@@ -1,0 +1,7 @@
+[
+{"action":"01","aeamt":-23270000,"aelf":0,"aelf_2010":47880000,"aeplf":23270000,"cpamt":-23270000,"cplf":0,"cplf_n1":47880000,"cpplf":23270000,"libelle_action":null,"mission":"Contrôle de la circulation et du stationnement routiers","programme":"751","titre":5},
+{"action":"01","aeamt":-6730000,"aelf":75650000,"aelf_2010":62640000,"aeplf":82380000,"cpamt":-6730000,"cplf":75650000,"cplf_n1":62640000,"cpplf":82380000,"libelle_action":"Dispositifs de contrôle","mission":"Contrôle de la circulation et du stationnement routiers","programme":"751","titre":3},
+{"action":"02","aeamt":0,"aelf":22580000,"aelf_2010":29210000,"aeplf":22580000,"cpamt":0,"cplf":22580000,"cplf_n1":29210000,"cpplf":22580000,"libelle_action":null,"mission":"Contrôle de la circulation et du stationnement routiers","programme":"751","titre":5},
+{"action":"02","aeamt":0,"aelf":52770000,"aelf_2010":50070000,"aeplf":52770000,"cpamt":0,"cplf":52770000,"cplf_n1":50070000,"cpplf":52770000,"libelle_action":"Centre National de Traitement","mission":"Contrôle de la circulation et du stationnement routiers","programme":"751","titre":3},
+{"action":"03","aeamt":0,"aelf":5000000,"aelf_2010":6200000,"aeplf":5000000,"cpamt":0,"cplf":5000000,"cplf_n1":6200000,"cpplf":5000000,"libelle_action":"Soutien au programme","mission":"Contrôle de la circulation et du stationnement routiers","programme":"751","titre":3}
+]

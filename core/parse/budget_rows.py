@@ -289,13 +289,15 @@ def map_annex_rows(
     t2_column: str,
     other_ae_column: str,
     other_cp_column: str,
-    programme_label_column: str,
-    mission_code_column: str,
-    mission_label_column: str,
+    programme_label_column: str | None,
+    mission_code_column: str | None,
+    mission_label_column: str | None,
+    t2_cp_column: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
-    The column `t2_column` (AE equal to CP) gives `T2` in AE and in CP; `other_ae_column` and
+    The column `t2_column` gives `T2` in AE and, unless `t2_cp_column` is given (AE and CP of
+    title 2 in two columns), in CP; `other_ae_column` and
     `other_cp_column` give `other` (the titles other than title 2) in AE and in CP. An empty
     cell gives no row. The rows must all be of the part `BA`.
 
@@ -307,12 +309,13 @@ def map_annex_rows(
         year_column: The column that holds the year of each row.
         programme_column: The column of the programme code.
         part_column: The column of the budget part, as published.
-        t2_column: The column of title 2.
+        t2_column: The column of title 2 (in AE and CP, or in AE only).
         other_ae_column: The column of the other titles in AE.
         other_cp_column: The column of the other titles in CP.
-        programme_label_column: The column of the programme label.
-        mission_code_column: The column of the mission code.
-        mission_label_column: The column of the mission label.
+        programme_label_column: The column of the programme label, if any.
+        mission_code_column: The column of the mission code, if any.
+        mission_label_column: The column of the mission label, if any.
+        t2_cp_column: The column of title 2 in CP, if it is not `t2_column`.
 
     Returns:
         The budget rows and the label frame.
@@ -324,7 +327,7 @@ def map_annex_rows(
     rows, labels = [], []
     for title, column, credit_type in (
         ("2", t2_column, "AE"),
-        ("2", t2_column, "CP"),
+        ("2", t2_cp_column or t2_column, "CP"),
         ("1", other_ae_column, "AE"),
         ("1", other_cp_column, "CP"),
     ):
