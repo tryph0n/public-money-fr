@@ -1,0 +1,36 @@
+id: voted-2018
+title: Loi de finances initiale pour 2018 (LFI 2018)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-initiale-pour-2018-lfi-2018
+  files:
+    - LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv
+    - LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-initiale-pour-2018-lfi-2018/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-initiale-pour-2018-lfi-2018/attachments
+  where: Header Last-Modified of the attachments, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-11-30
+  files:
+    LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv: 608e7e5b4df7a6da07f1ab0a3b57c7fb81d1c95d1ba039846c9f62a03b126e9d
+    LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv: 79a77042d6a04c319d053f723b7e898a416471084c782eff45c7fd3ac5eac559
+grain: One file of voted credits by mission, programme, action, sub-action, category and title (BG, CAS, CCF); one file of title 2 and other titles and staff (ETPT) by programme (BG, CAS, CCF and BA)
+years:
+  first: 2018
+  last: 2018
+format: CSV attachments, 2 files, semicolon separated, header on line 1
+encoding: Windows-1252
+generation: G3
+traps:
+  - The credits file has 2172 rows and excludes the annex budgets (its column says Hors Budgets annexes); the annex budgets are in the second file only (5 rows).
+  - Headers are long French labels with leading spaces in some cells (' AE HORS T2 LFI 2018') and double spaces.
+  - The year is a column (Année LFI) and not a preamble.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-11-30

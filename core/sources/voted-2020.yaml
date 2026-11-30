@@ -1,0 +1,40 @@
+id: voted-2020
+title: Projet de loi de finances initiale pour 2020 (LFI 2020)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-initiale-pour-2020-lfi-2020
+  files:
+    - LFI2020-crédits.csv
+    - LFI2020-Nomenclature.csv
+    - LFI2020-Emplois.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-initiale-pour-2020-lfi-2020/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2020-03-03
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-initiale-pour-2020-lfi-2020/attachments
+  where: Header Last-Modified of the attachments, 3 March 2020; the field metas.modified of the dataset says 2020-02-03
+  read_on: 2026-11-30
+  files:
+    LFI2020-crédits.csv: 59a1102012b32c3eda71ab6866873a7425e531fb2cbbc625b3a2ca615f6dec15
+    LFI2020-Nomenclature.csv: 9c03bc3011238bc9c26234b516610fec3ef82fb18b369a87a1a6ac98e6882da1
+    LFI2020-Emplois.csv: dd79a0c7ae109877872a52ca9d6f704cbbf5eca003d864d6afff7b34a6212bff
+grain: One credits file by ministry, mission, programme, action, sub-action, category and title; one nomenclature file with labels; one staff file
+years:
+  first: 2020
+  last: 2020
+format: CSV attachments, 3 files, semicolon separated, header on line 1
+encoding: ASCII (credits, staff); Windows-1252 (nomenclature)
+generation: G3
+traps:
+  - 'The dataset id and the portal title say ''Projet de loi de finances initiale'', but the data is the LFI (the column loi reads LFI): the vote, not the bill.'
+  - The credits file gives codes only; labels are in LFI2020-Nomenclature.csv.
+  - 'Codes carry their parents (action 612-01 for programme 612, ministry 6 in credits and 06 in staff): join on the right form.'
+  - 12 annex-budget rows have no title and no category.
+  - 8 amount cells are negative; they are valid cancellations.
+  - 476 rows have a sub_action and an empty action; the action code is in the sub_action code.
+status: verified
+verified_on: 2026-11-30

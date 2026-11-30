@@ -1,0 +1,54 @@
+id: voted-2017
+title: Loi de finances initiale pour 2017 (LFI 2017)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-initiale-pour-2017-lfi-2017
+  files:
+    - LFI2017-BG-Action_Titre.csv
+    - LFI2017-CAS-Action_Titre.csv
+    - LFI2017-CCF-Action_Titre.csv
+    - LFI2017-T2_HT2-BA-Programme.csv
+    - LFI2017-T2_HT2-CCF-Programme.csv
+    - LFI2017-ETP-BG-Ministere.csv
+    - LFI2017-ETP-BG-Programme.csv
+    - LFI2017-ETP-BA-Ministere.csv
+    - LFI2017-ETP-BA-Programme.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-initiale-pour-2017-lfi-2017/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-initiale-pour-2017-lfi-2017/attachments
+  where: Header Last-Modified of the attachments, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-11-30
+  files:
+    LFI2017-BG-Action_Titre.csv: 3be640592c4daf9a337ef55a923d01a02ecf0f584e597e0f3fb3ee53fd0af4d9
+    LFI2017-CAS-Action_Titre.csv: da39a1fcea59413eed4505c9f6350eed6a44fe0000d3219184d8e0ad329a0b39
+    LFI2017-CCF-Action_Titre.csv: 07ca5d3fc2b4e1f22a367b61976a335205497eb6d68c6ae22530a0c6563b42e1
+    LFI2017-T2_HT2-BA-Programme.csv: 6e5f229efc058ed35bca33627389d773683ea78d53197cff964db0b421babe05
+    LFI2017-T2_HT2-CCF-Programme.csv: f36ec74afe5f22966b5d717a0e5fb63a9f75880b893ca8f18c707be0ddc3a763
+    LFI2017-ETP-BG-Ministere.csv: c951c2aca6c3b3e813682feea2d139ebf5d56761555e59c247cd1dae13282d40
+    LFI2017-ETP-BG-Programme.csv: ac948feb1841155d751c559a8a7b499a5d9f3fedbe6629199f047d86c3dba28d
+    LFI2017-ETP-BA-Ministere.csv: 195a39ace5545c1401b4e82f7c8fe27beab63f9cb41b7269a6ec23aec00584c9
+    LFI2017-ETP-BA-Programme.csv: e752b1cf56239972afa1b0ba392f1539ed3e8f7cc0cb961089dd1846ca21a6f9
+grain: Voted credits by mission, programme, action and title for BG, CAS and CCF; annex budgets and CCF by programme; staff (ETP) by ministry and by programme
+years:
+  first: 2017
+  last: 2017
+format: CSV attachments, 9 files, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - The file LFI2017-T2_HT2-CCF-Programme.csv starts with Gestion;2016, not 2017, and Type Budget;Comptes de concours financiers; its 26 lines of 2016 reappear with one more semicolon at the end and programme 867 is added (27 lines); the year read in the file is wrong for this file.
+  - 'The files LFI2017-BG-Action_Categorie.csv, LFI2017-CAS-Action_Categorie.csv and LFI2017-CCF-Action_Categorie.csv (not pinned here) have no preamble line: the header is ANNEE;Mission;Programme;Libellé;Action;Libellé;Catégorie;Libellé;AE-LF_N1;AE-PLF;AE-AMT;AE-LF;CP-LF_N1;CP-PLF;CP-AMT;CP-LF, the CAS and CCF files add COD_TMS after ANNEE, and the BG file gives its budget part in its name only.'
+  - In those Action_Categorie files three columns are named Libellé, BG amounts have no spaces (38958551) while CAS and CCF amounts have spaces (236 001 000), and AE-AMT is empty where the 2016 file has 0.
+  - The columns AELF 2016 and CPLF 2016 give the vote of 2016 restated in the 2017 nomenclature.
+  - Files have extra empty columns at the end of each line.
+  - The action code has two digits (01), unlike 2016 (1).
+  - Amounts are written with spaces as thousands separators.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-11-30

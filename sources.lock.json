@@ -594,6 +594,14 @@
         "size": 4203630
       }
     },
+    "rbde-2015-check": {
+      "Ressources budgétaires": {
+        "path": "RBDE-2015-Ressource-budgetaire-CP.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "501f5c15e4baa1b98d3b45a73a65713dea470a8d4b11290b18ac225c96303389",
+        "size": 2167259
+      }
+    },
     "stability-programme-france-2016": {
       "european-semester-stability-programme_france_2016_fr.pdf": {
         "path": "european-semester-stability-programme_france_2016_fr.pdf",
@@ -728,6 +736,146 @@
         "retrieved_on": "2026-11-30",
         "sha256": "7d6a28e53cbfddfd8a06e94f692cfcf3382f3623b8077cab2219a8ef3ceeb671",
         "size": 12199
+      }
+    },
+    "voted-2016": {
+      "LFI2016-BG-Action_Titre.csv": {
+        "path": "LFI2016-BG-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "03839a91d0c455de409f183fad5b28d6f4e1072684e55fa44a63952a9c2cd58c",
+        "size": 154841
+      },
+      "LFI2016-CAS-Action_Titre.csv": {
+        "path": "LFI2016-CAS-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "b7801a7966d633818eea2f6056ad724e5165c3e7ec121961eac2a728d4d28652",
+        "size": 12261
+      },
+      "LFI2016-CCF-Action_Titre.csv": {
+        "path": "LFI2016-CCF-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "6f604c6a370210156d51a1b620da125a18734a31a66da3914cbc3bb0aecebdcb",
+        "size": 5281
+      },
+      "LFI2016-ETP-BA-Ministere.csv": {
+        "path": "LFI2016-ETP-BA-Ministere.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "e0a62296ff3ecac7abfd441cbab01db1c3ed61cf9379584483515c2058e19fdc",
+        "size": 1074
+      },
+      "LFI2016-ETP-BA-Programme.csv": {
+        "path": "LFI2016-ETP-BA-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "0d52762920a69b1f5b8a688fb84a2a75da0e346b55fa5af1e8e7cee4095a5047",
+        "size": 1275
+      },
+      "LFI2016-ETP-BG-Ministere.csv": {
+        "path": "LFI2016-ETP-BG-Ministere.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1bcfbabecda9537bdf0295da8ac63affa618a01be502cbafd469e3c58bb22a1b",
+        "size": 8160
+      },
+      "LFI2016-ETP-BG-Programme.csv": {
+        "path": "LFI2016-ETP-BG-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ec98f35fd603b1ca667b765bda05c63a836b7c0918ec139cc30578924f27b43e",
+        "size": 79838
+      },
+      "LFI2016-T2_HT2-BA-Programme.csv": {
+        "path": "LFI2016-T2_HT2-BA-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "2032c1fca0bbb53ea3c5b08da59f68f9ad8c7dc369d4440a6018f231b8581c7f",
+        "size": 692
+      }
+    },
+    "voted-2017": {
+      "LFI2017-BG-Action_Titre.csv": {
+        "path": "LFI2017-BG-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "3be640592c4daf9a337ef55a923d01a02ecf0f584e597e0f3fb3ee53fd0af4d9",
+        "size": 168370
+      },
+      "LFI2017-CAS-Action_Titre.csv": {
+        "path": "LFI2017-CAS-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "da39a1fcea59413eed4505c9f6350eed6a44fe0000d3219184d8e0ad329a0b39",
+        "size": 15557
+      },
+      "LFI2017-CCF-Action_Titre.csv": {
+        "path": "LFI2017-CCF-Action_Titre.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "07ca5d3fc2b4e1f22a367b61976a335205497eb6d68c6ae22530a0c6563b42e1",
+        "size": 5409
+      },
+      "LFI2017-ETP-BA-Ministere.csv": {
+        "path": "LFI2017-ETP-BA-Ministere.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "195a39ace5545c1401b4e82f7c8fe27beab63f9cb41b7269a6ec23aec00584c9",
+        "size": 1114
+      },
+      "LFI2017-ETP-BA-Programme.csv": {
+        "path": "LFI2017-ETP-BA-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "e752b1cf56239972afa1b0ba392f1539ed3e8f7cc0cb961089dd1846ca21a6f9",
+        "size": 1361
+      },
+      "LFI2017-ETP-BG-Ministere.csv": {
+        "path": "LFI2017-ETP-BG-Ministere.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c951c2aca6c3b3e813682feea2d139ebf5d56761555e59c247cd1dae13282d40",
+        "size": 8243
+      },
+      "LFI2017-ETP-BG-Programme.csv": {
+        "path": "LFI2017-ETP-BG-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ac948feb1841155d751c559a8a7b499a5d9f3fedbe6629199f047d86c3dba28d",
+        "size": 82618
+      },
+      "LFI2017-T2_HT2-BA-Programme.csv": {
+        "path": "LFI2017-T2_HT2-BA-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "6e5f229efc058ed35bca33627389d773683ea78d53197cff964db0b421babe05",
+        "size": 695
+      },
+      "LFI2017-T2_HT2-CCF-Programme.csv": {
+        "path": "LFI2017-T2_HT2-CCF-Programme.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "f36ec74afe5f22966b5d717a0e5fb63a9f75880b893ca8f18c707be0ddc3a763",
+        "size": 2406
+      }
+    },
+    "voted-2018": {
+      "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv": {
+        "path": "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "608e7e5b4df7a6da07f1ab0a3b57c7fb81d1c95d1ba039846c9f62a03b126e9d",
+        "size": 609102
+      },
+      "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv": {
+        "path": "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "79a77042d6a04c319d053f723b7e898a416471084c782eff45c7fd3ac5eac559",
+        "size": 35383
+      }
+    },
+    "voted-2020": {
+      "LFI2020-Emplois.csv": {
+        "path": "LFI2020-Emplois.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "dd79a0c7ae109877872a52ca9d6f704cbbf5eca003d864d6afff7b34a6212bff",
+        "size": 1538
+      },
+      "LFI2020-Nomenclature.csv": {
+        "path": "LFI2020-Nomenclature.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "9c03bc3011238bc9c26234b516610fec3ef82fb18b369a87a1a6ac98e6882da1",
+        "size": 190394
+      },
+      "LFI2020-crédits.csv": {
+        "path": "LFI2020-crédits.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "59a1102012b32c3eda71ab6866873a7425e531fb2cbbc625b3a2ca615f6dec15",
+        "size": 127017
       }
     }
   },
