@@ -105,7 +105,10 @@ LAW = {
 }
 
 
-@pytest.mark.skipif(not (RAW / "voted-2017").exists(), reason="raw files not downloaded")
+@pytest.mark.skipif(
+    not all((RAW / name).exists() for name in ("voted-2016", "voted-2017")),
+    reason="raw files not downloaded",
+)
 @pytest.mark.parametrize(("year", "part"), list(LAW))
 def test_full_file_matches_the_finance_law_and_bill_plus_amendments_is_the_vote(
     year: int, part: str
