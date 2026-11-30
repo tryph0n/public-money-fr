@@ -109,6 +109,36 @@ def test_a_total_line_that_differs_from_its_rows_fails_and_names_the_line(
         parse(SMALL.replace(old, new), tmp_path)
 
 
+MISSING_TOTALS = [
+    (";;Total 611;;;;10;1 020;-5;1 015;7;8;0;12\r\n", "", "programme 611 has no Total"),
+    (
+        ";Total Mission A;;;;;10;1 020;-5;1 015;7;8;0;12\r\n",
+        "",
+        "annex budget 'Mission A' has no Total",
+    ),
+    ("Total;;;;;;10;1 020;-5;1 015;7;8;0;12\r\n", "", "no Total line at its end"),
+    (
+        "Total;;;;;;10;1 020;-5;1 015;7;8;0;12\r\n",
+        "Total;;;;;;10;1 020;-5;1 015;7;8;0;12\r\n91;;612;P;01;A;1;1;1;1;1;1;1;1\r\n",
+        "comes after the Total",
+    ),
+    (
+        ";;Total 611;;;;10;1 020;-5;1 015;7;8;0;12\r\n",
+        ";;Total 611;;;;10;1 020;-5;1 015;7;8;0;12\r\n" * 2,
+        "has no rows above it",
+    ),
+]
+
+
+@pytest.mark.parametrize(("old", "new", "named"), MISSING_TOTALS)
+def test_a_missing_total_line_or_a_line_after_the_grand_total_fails(
+    tmp_path: Path, old: str, new: str, named: str
+) -> None:
+    assert old in SMALL
+    with pytest.raises(BudgetRowError, match=named):
+        parse(SMALL.replace(old, new), tmp_path)
+
+
 def test_a_programme_that_does_not_start_with_6_fails_and_names_it(tmp_path: Path) -> None:
     with pytest.raises(BudgetRowError, match="523"):
         parse(SMALL.replace("611", "523"), tmp_path)

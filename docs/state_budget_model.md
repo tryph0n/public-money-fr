@@ -272,8 +272,9 @@ before: in the 2012 and 2014 files they equal it exactly; in the 2013 file AE eq
 is 20,000,000 euros lower. There are three exceptions.
 
 - **Voted 2010** comes from the 2010 columns (`aelf_2010` and `cplf_n1`) of the voted 2011
-  datasets, because no voted 2010 dataset exists; for the annex budgets, from the columns `AELF 2010`
-  and `CPLF 2010` of the attachment of the 2011 annex budget dataset. It has no `bill` and no `amendments`. In the
+  datasets, because no voted 2010 dataset exists; for the annex budgets, from the columns
+  `AELF 2010` and `CPLF 2010` of the attachment of the 2011 annex budget dataset. It has no
+  `bill` and no `amendments`. In the
   budget général dataset these columns use the 2011 programmes: programmes 332, 333 and 334, new
   in 2011, give 0. Programmes executed in 2010 with no row in this file give no voted 2010 row:
   108, 171, 188, 189, 210, 213, 306, 311, 312, and 315 to 331 (credits opened by amending laws).
