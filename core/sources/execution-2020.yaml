@@ -1,0 +1,37 @@
+id: execution-2020
+title: Projet de loi de règlement 2020 (PLR 2020)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-reglement-2020-plr-2020
+  files:
+    - PLR2020-Credits_Destination_Nature.xls
+    - PLR2020-Nomenclature.xls
+    - PLR2020-emplois.xls
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-reglement-2020-plr-2020/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2021-04-16
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-reglement-2020-plr-2020/attachments
+  where: Header Last-Modified of the attachments, 2021-04-16; the field metas.modified of the dataset says 2021-04-15, one day earlier
+  read_on: 2026-11-30
+  files:
+    PLR2020-Credits_Destination_Nature.xls: 1f26015c358dc664974d659bc6bdd358d3750c783bf0a31947dd807bf624ada6
+    PLR2020-Nomenclature.xls: 6075ecad691009d93c6d1dcec258db4508e38bac3cb870a6c9799f84e4fac329
+    PLR2020-emplois.xls: c953e719e873507e7db95cc58ac3b7628d91ceeceb092d336a3eb5efc292dc78
+grain: 'Three Excel files: credits by destination and nature, nomenclature, staff'
+years:
+  first: 2020
+  last: 2020
+format: XLS attachments (OLE2, old Excel), 3 files
+encoding: Binary (XLS)
+generation: G3
+traps:
+  - Files are old Excel (.xls, OLE2), not CSV; a CSV reader cannot open them.
+  - The files give codes only (a file holds no labels).
+  - The dataset field says 2021-04-15 and the files say 2021-04-16; the manifest uses the files date.
+status: verified
+verified_on: 2026-11-30

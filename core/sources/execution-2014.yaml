@@ -1,0 +1,36 @@
+id: execution-2014
+title: Données de l'éxécution 2015 publiées dans les annexes RAP du projet de loi de règlement 2014 (PLR 2014)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: plr-2014-donnees-de-lexecution-2015-publiees-dans-les-annexes-rap-du-projet-de-l
+  files:
+    - PLR2014-Exec-Msn_AE.csv
+    - PLR2014-Exec-Msn_CP.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/plr-2014-donnees-de-lexecution-2015-publiees-dans-les-annexes-rap-du-projet-de-l/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-17
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plr-2014-donnees-de-lexecution-2015-publiees-dans-les-annexes-rap-du-projet-de-l/attachments
+  where: Header Last-Modified of the two attachments, 17 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-11-30
+  files:
+    PLR2014-Exec-Msn_AE.csv: 377c021df3d31d758aa89db449bb821fffd5f42ccf6ffdbaddd04e29cc4827d4
+    PLR2014-Exec-Msn_CP.csv: edeb3bdda53ceb2ce22cfca09707cdb4e29568252a589704d3cb536b11796ba7
+grain: One file per credit type (AE, CP); one row per mission and programme
+years:
+  first: 2014
+  last: 2014
+format: CSV attachments, 2 files, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - The dataset id and the portal title say 2015, but the data is the execution of 2014 (the preamble reads GESTION;2014); the manifest id follows the data.
+  - Each file starts with the preamble lines GESTION;2014 and Type budget;All before the header; the year is only there.
+  - Amounts are written with spaces as thousands separators.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-11-30

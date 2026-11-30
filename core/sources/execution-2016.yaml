@@ -1,0 +1,46 @@
+id: execution-2016
+title: PLR 2016 - projet de loi de règlement pour l'année 2016 - Données de l'exécution budgétaire
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: data_gouv
+  dataset_id: 595e006288ee3831bd5f689f
+  files:
+    - PLR 2016 - Exécution par Mission en AE pour le BG
+    - PLR2016-Exec-Msn_AE-CAS.csv
+    - PLR2016-Exec-Msn_AE-CCF.csv
+    - PLR2016-Exec-Msn_CP-BG.csv
+    - PLR 2016 - Exécution par Mission en CP pour les CAS
+    - PLR2016-Exec-Msn_CP-CCF.csv
+licence:
+  name: notspecified
+  url: https://www.data.gouv.fr/datasets/595e006288ee3831bd5f689f/
+  read_on: 2026-11-30
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article L321-1 lets any person reuse public information for other purposes than the public service mission. Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted, and that its source and the date of its last update are named. So the source and the date of the last update are named, and the meaning is not distorted.
+  decision: D24 (plan section 10), 26 November 2026
+last_update:
+  date: 2017-07-06
+  url: https://www.data.gouv.fr/api/1/datasets/595e006288ee3831bd5f689f/
+  where: Field last_update of the dataset, 2017-07-06T11:47:46+00:00
+  read_on: 2026-11-30
+  files:
+    PLR 2016 - Exécution par Mission en AE pour le BG: 06461ffea975de97c9222c8bd60964c4ba02e0c7a2591d2c825d5b539e4478f5
+    PLR2016-Exec-Msn_AE-CAS.csv: ad6fb6e7ad1d656d507e379d6df8309c41236884eee7a5a825cfa504cd70be25
+    PLR2016-Exec-Msn_AE-CCF.csv: 1e988924ec3c2ad68ecbafa19d8ef85a00bba38e1a2b5aab217b77b097c237b6
+    PLR2016-Exec-Msn_CP-BG.csv: 1ae6ffdfbb1af72b319853448e0c4b5b32efd47c6e039ae976f04270062b0e6d
+    PLR 2016 - Exécution par Mission en CP pour les CAS: 908409ee4f27f49dacff31430d425c3183a4e3d368f5c5ae18ddbe60e85fbcb8
+    PLR2016-Exec-Msn_CP-CCF.csv: c74ddc46dfc2be75a21c35ed8d3fd6a4aa67a4dc0e1212a4355c5897bd8b9365
+grain: One file per budget part (BG, CAS, CCF) and credit type (AE, CP); one row per mission and programme
+years:
+  first: 2016
+  last: 2016
+format: CSV resources, 6 files, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - The data.gouv.fr dataset declares no licence (notspecified); reuse rests on the basis above.
+  - 'Resource titles are of two kinds: three are sentences (PLR 2016 - Exécution par Mission en AE pour le BG) and three are file names (PLR2016-Exec-Msn_AE-CAS.csv); the manifest keeps each exact title.'
+  - 'Only 6 files exist: AE for BG, CAS and CCF, and CP for BG, CAS and CCF, all by mission; there is no view by ministry.'
+  - Each file starts with the preamble lines GESTION;2016 and Type budget before the header; the year and the budget part are only there.
+  - Amounts are written with spaces as thousands separators.
+status: verified
+verified_on: 2026-11-30

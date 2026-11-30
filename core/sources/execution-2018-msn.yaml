@@ -1,0 +1,33 @@
+id: execution-2018-msn
+title: Projet de loi de règlement 2018 (PLR 2018), execution by mission and programme
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-reglement-2019-plr-20190
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-reglement-2019-plr-20190/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-27
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-reglement-2019-plr-20190
+  where: Field metas.modified of the dataset, 2019-06-27T16:52:07+00:00, the producer date of this dataset (not the 2018-12-13 portal date)
+  read_on: 2026-11-30
+  files:
+    records: 8e855177878d151df412bf6820f65ce91adce510ca0bbaa30161455caf5cb550
+grain: One record per programme, action and title; budget parts BG, CAS and CCF
+years:
+  first: 2018
+  last: 2018
+format: Records export of the portal, 3060 records, canonical JSON hash
+encoding: UTF-8 (JSON)
+generation: G3
+traps:
+  - Three portal datasets share the title Projet de loi de règlement 2018; they differ only by id suffix (20190 by mission, 20191 by ministry, 2019 for staff).
+  - annee_rap is the string '2018' here and an integer in the staff dataset; code_programme is a string; code_categorie and code_titre are integers.
+  - 'The dataset holds no annex budget (BA): types are BG, CAS and CCF only.'
+  - 156 records have a negative AE amount; they are valid cancellations.
+  - There is no Total row.
+status: verified
+verified_on: 2026-11-30

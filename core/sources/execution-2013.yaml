@@ -1,0 +1,37 @@
+id: execution-2013
+title: Exécution du budget de l'État 2013, en autorisations d'engagement (AE) et des crédits de paiement (CP) (PLR 2013)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: execution-2013-du-budget-de-letat-en-cp-et-ae-
+  files:
+    - Exécution 2013 du budget de l'Etat en AE suivant la nomenclature Mission  Programme  Action et Titre
+    - Exécution 2013 du budget de l'Etat en CP suivant la nomenclature Mission  Programme  Action et Titre
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/execution-2013-du-budget-de-letat-en-cp-et-ae-/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-17
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/execution-2013-du-budget-de-letat-en-cp-et-ae-/attachments
+  where: Header Last-Modified of the two attachments, 17 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-11-30
+  files:
+    Exécution 2013 du budget de l'Etat en AE suivant la nomenclature Mission  Programme  Action et Titre: d598505c4de233f3c03ca6a77d0e858184805b94395f7f83e4b29cbe8e59e995
+    Exécution 2013 du budget de l'Etat en CP suivant la nomenclature Mission  Programme  Action et Titre: afe754f0d5c0da2b617a9564f75082406b417e22130d5f0ce4b9f6de1f8168fb
+grain: One file per credit type (AE, CP); one row per programme and action, with the amounts by title
+years:
+  first: 2013
+  last: 2013
+format: CSV attachments, 2 files, semicolon separated, CRLF line ends
+encoding: Windows-1252
+generation: G2
+traps:
+  - The two attachment titles hold two spaces between Mission, Programme and Action, and the portal cuts them at 100 characters; the manifest keeps the exact listed titles.
+  - Each file starts with the preamble lines Gestion;2013 and Type Budget;All, then a blank line and a line AE;;;;;TITRE, and the header is on line 5; the year is only in the preamble.
+  - 'The preamble says Type Budget;All: the file mixes the budget parts (the first row is programme 811) and has no budget part column.'
+  - Amounts are written with spaces as thousands separators.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-11-30

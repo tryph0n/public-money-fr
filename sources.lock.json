@@ -120,6 +120,216 @@
         "size": 201977
       }
     },
+    "execution-2013": {
+      "Exécution 2013 du budget de l'Etat en AE suivant la nomenclature Mission  Programme  Action et Titre": {
+        "path": "Exécution 2013 du budget de l'Etat en AE suivant la nomenclature Mission  Programme  Action et Titre",
+        "retrieved_on": "2026-11-30",
+        "sha256": "d598505c4de233f3c03ca6a77d0e858184805b94395f7f83e4b29cbe8e59e995",
+        "size": 128161
+      },
+      "Exécution 2013 du budget de l'Etat en CP suivant la nomenclature Mission  Programme  Action et Titre": {
+        "path": "Exécution 2013 du budget de l'Etat en CP suivant la nomenclature Mission  Programme  Action et Titre",
+        "retrieved_on": "2026-11-30",
+        "sha256": "afe754f0d5c0da2b617a9564f75082406b417e22130d5f0ce4b9f6de1f8168fb",
+        "size": 128159
+      }
+    },
+    "execution-2014": {
+      "PLR2014-Exec-Msn_AE.csv": {
+        "path": "PLR2014-Exec-Msn_AE.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "377c021df3d31d758aa89db449bb821fffd5f42ccf6ffdbaddd04e29cc4827d4",
+        "size": 127865
+      },
+      "PLR2014-Exec-Msn_CP.csv": {
+        "path": "PLR2014-Exec-Msn_CP.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "edeb3bdda53ceb2ce22cfca09707cdb4e29568252a589704d3cb536b11796ba7",
+        "size": 127857
+      }
+    },
+    "execution-2016": {
+      "PLR 2016 - Exécution par Mission en AE pour le BG": {
+        "path": "PLR2016-Exec-Msn_AE-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "06461ffea975de97c9222c8bd60964c4ba02e0c7a2591d2c825d5b539e4478f5",
+        "size": 96039
+      },
+      "PLR 2016 - Exécution par Mission en CP pour les CAS": {
+        "path": "PLR2016-Exec-Msn_CP-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "908409ee4f27f49dacff31430d425c3183a4e3d368f5c5ae18ddbe60e85fbcb8",
+        "size": 10835
+      },
+      "PLR2016-Exec-Msn_AE-CAS.csv": {
+        "path": "PLR2016-Exec-Msn_AE-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ad6fb6e7ad1d656d507e379d6df8309c41236884eee7a5a825cfa504cd70be25",
+        "size": 10828
+      },
+      "PLR2016-Exec-Msn_AE-CCF.csv": {
+        "path": "PLR2016-Exec-Msn_AE-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1e988924ec3c2ad68ecbafa19d8ef85a00bba38e1a2b5aab217b77b097c237b6",
+        "size": 4995
+      },
+      "PLR2016-Exec-Msn_CP-BG.csv": {
+        "path": "PLR2016-Exec-Msn_CP-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1ae6ffdfbb1af72b319853448e0c4b5b32efd47c6e039ae976f04270062b0e6d",
+        "size": 96075
+      },
+      "PLR2016-Exec-Msn_CP-CCF.csv": {
+        "path": "PLR2016-Exec-Msn_CP-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c74ddc46dfc2be75a21c35ed8d3fd6a4aa67a4dc0e1212a4355c5897bd8b9365",
+        "size": 4975
+      }
+    },
+    "execution-2017": {
+      "PLR 2017 - Exécution par Ministère en AE pour le BG": {
+        "path": "PLR2017-Exec-Min_AE-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1bbc7ec07170ce4177f618c385c1e67245fe473f4f0bbb072659050cab2ac4ee",
+        "size": 104472
+      },
+      "PLR 2017 - Exécution par Ministère en AE pour les CAS": {
+        "path": "PLR2017-Exec-Min_AE-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "75fb602ad1329f89fbc09c7c1696f4a1fcd08b868b68f0b8e70dae04436dd3d6",
+        "size": 13471
+      },
+      "PLR 2017 - Exécution par Ministère en AE pour les CCF": {
+        "path": "PLR2017-Exec-Min_AE-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "263c99ae6b726da09c4e9845fcc4ca7b159f293a38a43b744547078223ab0038",
+        "size": 4620
+      },
+      "PLR 2017 - Exécution par Ministère en AE, CP et ETPT par titre 2 / hors titre 2 pour le BG et les BAs ": {
+        "path": "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "df02de3007b8a177170a68ba9b110d0721b7f7393d9df63ab7181a40c4117aa7",
+        "size": 24243
+      },
+      "PLR 2017 - Exécution par Ministère en CP pour le BG": {
+        "path": "PLR2017-Exec-Min_CP-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "0e745ce01c2a5a9d60dfd7061697eff83f011fc54e5f4982f771883e77996522",
+        "size": 104270
+      },
+      "PLR 2017 - Exécution par Ministère en CP pour les CAS": {
+        "path": "PLR2017-Exec-Min_CP-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "cea533f78b0c6db5d594b1fa9eb0eee2a0e28d62b5adca55b4649f69f91cccc1",
+        "size": 13481
+      },
+      "PLR 2017 - Exécution par Ministère en CP pour les CCF": {
+        "path": "PLR2017-Exec-Min_CP-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "32833937b843b076f32d65a5324dc0464e49704c281b15a93099c3f295203066",
+        "size": 4619
+      },
+      "PLR 2017 - Exécution par Mission en AE pour le BG": {
+        "path": "PLR2017-Exec-Msn_AE-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "0888ae822548226cd6cff6f8d74fdaa91a50f2ed988f3fd55de7c81c2be7fe08",
+        "size": 781422
+      },
+      "PLR 2017 - Exécution par Mission en AE pour les CAS": {
+        "path": "PLR2017-Exec-Msn_AE-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1c2fdc77dbcab7ceb388e750a1ca8ee4dcc5bbf6a82876e3688eab5043225b98",
+        "size": 37119
+      },
+      "PLR 2017 - Exécution par Mission en AE pour les CCF": {
+        "path": "PLR2017-Exec-Msn_AE-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ea12815b349d21ae9a6bad0700d8851305c0f1a970d6ed2f7773de413081bac3",
+        "size": 6434
+      },
+      "PLR 2017 - Exécution par Mission en CP pour le BG": {
+        "path": "PLR2017-Exec-Msn_CP-BG.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "3c64501dcd13b28b142a4c9329565383dab81033bd45c9fda89cbdb762cf8f06",
+        "size": 781270
+      },
+      "PLR 2017 - Exécution par Mission en CP pour les CAS": {
+        "path": "PLR2017-Exec-Msn_CP-CAS.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "af5aaa1e6e338dcce150f8ef788a742bb8eca03bc95a0c6f4fa8c58a9e7e3c08",
+        "size": 37130
+      },
+      "PLR 2017 - Exécution par Mission en CP pour les CCF": {
+        "path": "PLR2017-Exec-Msn_CP-CCF.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "3b7c775a0a22f99dbac6bea84ca6436568ec40623d572346d6871a1c1fcdc725",
+        "size": 6433
+      }
+    },
+    "execution-2018-min": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "677a1b881f7993b81f12eec7c8a977b12b83632807bd41c7c2c2d0788f331de5",
+        "size": 446217
+      }
+    },
+    "execution-2018-msn": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "8e855177878d151df412bf6820f65ce91adce510ca0bbaa30161455caf5cb550",
+        "size": 1923705
+      }
+    },
+    "execution-2018-staff": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "36915de6fcc3e342103662aabdc9070c9ea21654aa886360857276a94e3fee87",
+        "size": 98307
+      }
+    },
+    "execution-2019": {
+      "PLR2019-Credits_Destination_Nature.xls": {
+        "path": "PLR2019-Credits_Destination_Nature.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "71c48cf6d4ab54528c7fe80f8ca9ff3a7842b9b09b94b5a274208e60fd5f99e7",
+        "size": 636416
+      },
+      "PLR2019-Nomenclature.xls": {
+        "path": "PLR2019-Nomenclature.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "223dd4b756db62e5c2b2d3e283374d4a6349e6d95a26532323c02b202e583071",
+        "size": 741376
+      },
+      "PLR2019-emplois.xls": {
+        "path": "PLR2019-emplois.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "102360fc32726f0be5b1c3ec8b3146e7dfa78e24848a6a14120b8c716a7d814b",
+        "size": 37888
+      }
+    },
+    "execution-2020": {
+      "PLR2020-Credits_Destination_Nature.xls": {
+        "path": "PLR2020-Credits_Destination_Nature.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "1f26015c358dc664974d659bc6bdd358d3750c783bf0a31947dd807bf624ada6",
+        "size": 632320
+      },
+      "PLR2020-Nomenclature.xls": {
+        "path": "PLR2020-Nomenclature.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "6075ecad691009d93c6d1dcec258db4508e38bac3cb870a6c9799f84e4fac329",
+        "size": 817152
+      },
+      "PLR2020-emplois.xls": {
+        "path": "PLR2020-emplois.xls",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c953e719e873507e7db95cc58ac3b7628d91ceeceb092d336a3eb5efc292dc78",
+        "size": 32256
+      }
+    },
     "lfi-2019-voted": {
       "records": {
         "path": "records.json",
