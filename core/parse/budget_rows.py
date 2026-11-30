@@ -1,0 +1,258 @@
+"""Turn rows that a State budget parser has read into rows of `state_budget_lines`.
+
+The steps are the rules of the page "State budget model" of the docs: budget part (rule 2),
+title group (rule 3), no row for an empty amount, negative amounts kept, a sum to the
+programme, one expected year, and the label frame (rule 1). A parser finds its columns by
+name and passes them to `map_budget_rows`.
+"""
+
+from collections.abc import Collection, Mapping
+from decimal import Decimal
+from typing import Any
+
+import pandas as pd
+
+from core.parse.numbers import normalise_code, parse_amount
+from core.tables.schemas import BUDGET_PARTS
+
+BASIS = "budget"
+
+#: Labels and codes of the part column (rule 2). The second apostrophe is the typographic one
+#: of the G5 files.
+BUDGET_PART_VALUES = {
+    "Budget général": "BG",
+    "Comptes d'affectation spéciale": "CAS",
+    "Comptes d’affectation spéciale": "CAS",
+    "Comptes de concours financiers": "CCF",
+    "Budgets annexes": "BA",
+    **{part: part for part in BUDGET_PARTS},
+}
+_PART_OF_FIRST_DIGIT = {"6": "BA", "7": "CAS", "8": "CCF"}
+_NO_TITLE = {"", "#N/A"}
+_OTHER_TITLES = {"1", "3", "4", "5", "6", "7"}
+_COLUMNS = (
+    "year",
+    "budget_part",
+    "programme_code",
+    "title_group",
+    "stage",
+    "credit_type",
+    "basis",
+    "amount_eur",
+    "source_id",
+)
+_LABEL_COLUMNS = (
+    "year",
+    "budget_part",
+    "programme_code",
+    "programme_label",
+    "mission_code",
+    "mission_label",
+    "source_id",
+)
+
+
+class BudgetRowError(ValueError):
+    """A row breaks a rule of the State budget model."""
+
+
+def _is_empty(value: Any) -> bool:
+    return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
+
+
+def _text(value: Any) -> str:
+    """Return a code cell as text, with the spaces around it removed."""
+    return "" if _is_empty(value) else normalise_code(str(value))
+
+
+def _label_text(value: Any) -> str | None:
+    return None if _is_empty(value) else str(value).strip() or None
+
+
+def budget_part_of_value(value: Any) -> str:
+    """Map a value of a part column to `BG`, `BA`, `CAS` or `CCF` (rule 2).
+
+    Args:
+        value: A label (`Budget général`) or a code (`BG`) as published.
+
+    Returns:
+        The budget part.
+
+    Raises:
+        BudgetRowError: If the value is not in the list; the message names it.
+    """
+    text = str(value).strip()
+    if text not in BUDGET_PART_VALUES:
+        raise BudgetRowError(f"Unknown budget part: {text!r}")
+    return BUDGET_PART_VALUES[text]
+
+
+def budget_part_of_programme(programme_code: str) -> str:
+    """Give the budget part of a programme code, for a file with no part column (rule 2).
+
+    Args:
+        programme_code: A programme code, three digits.
+
+    Returns:
+        `BA` for a code of 6xx, `CAS` for 7xx, `CCF` for 8xx, `BG` for any other.
+    """
+    return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
+
+
+def title_group_of(title_code: Any, category_code: Any = None) -> str:
+    """Map a title code, or else a category code, to a title group (rule 3).
+
+    Args:
+        title_code: The title code as read, or empty or `#N/A` where the file gives none.
+            A number such as `2.0` is normalised first.
+        category_code: The category code, used only where there is no title code. Its first
+            digit is the title, and category `0` is title 1.
+
+    Returns:
+        `T2` for title 2, `other` for titles 1 and 3 to 7, `unsplit` with no title and no
+        category.
+
+    Raises:
+        BudgetRowError: If the title is not 1 to 7.
+    """
+    title = _text(title_code)
+    if title in _NO_TITLE:
+        category = _text(category_code)
+        if category in _NO_TITLE:
+            return "unsplit"
+        title = "1" if category[0] == "0" else category[0]
+    if title == "2":
+        return "T2"
+    if title in _OTHER_TITLES:
+        return "other"
+    raise BudgetRowError(f"Unknown title code: {title!r}")
+
+
+def _amount(value: Any) -> Decimal | None:
+    if _is_empty(value):
+        return None
+    if isinstance(value, str):
+        return parse_amount(value)
+    if isinstance(value, (Decimal, int)) and not isinstance(value, bool):
+        return Decimal(value)
+    raise BudgetRowError(f"Amount that is not exact ({type(value).__name__}): {value!r}")
+
+
+def _merge_label(old: str | None, new: str | None, key: tuple[Any, ...], column: str) -> str | None:
+    """Keep one label for a key: the longer one if the shorter is its start (rule 1)."""
+    if old is None or new is None:
+        return new if old is None else old
+    longer, shorter = (old, new) if len(old) >= len(new) else (new, old)
+    if longer.startswith(shorter):
+        return longer
+    raise BudgetRowError(f"Two {column} for {key}: {old!r} and {new!r}")
+
+
+def _labels(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    merged: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for row in rows:
+        key = tuple(row[name] for name in _LABEL_COLUMNS[:3] + _LABEL_COLUMNS[-1:])
+        current = merged.setdefault(key, dict(row))
+        for column in _LABEL_COLUMNS[3:6]:
+            current[column] = _merge_label(current[column], row[column], key, column)
+    frame = pd.DataFrame(list(merged.values()), columns=list(_LABEL_COLUMNS))
+    return frame.astype({"year": "int16"}).astype({name: "string" for name in _LABEL_COLUMNS[1:]})
+
+
+def map_budget_rows(
+    frame: pd.DataFrame,
+    *,
+    year: int,
+    source_id: str,
+    year_column: str,
+    programme_column: str,
+    amount_columns: Mapping[str, tuple[str, str]],
+    part_column: str | None = None,
+    part: str | None = None,
+    allowed_parts: Collection[str] = BUDGET_PARTS,
+    title_column: str | None = None,
+    category_column: str | None = None,
+    programme_label_column: str | None = None,
+    mission_code_column: str | None = None,
+    mission_label_column: str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Map the rows of a file to `state_budget_lines` rows and the label frame.
+
+    The budget part comes from `part_column`, else from `part`, else from the programme code
+    (rule 2). An empty amount gives no row, `0` and a negative amount give one. Amounts are
+    summed, exactly, to year, part, programme, title group, stage and credit type, then
+    stored as `float64` as the schema says.
+
+    Args:
+        frame: The rows as read: text cells, or `Decimal` amounts from `read_records`.
+        year: The year of the manifest entry.
+        source_id: The manifest id of the file.
+        year_column: The column that holds the year of each row.
+        programme_column: The column of the programme code.
+        amount_columns: For each amount column, its `(stage, credit_type)`.
+        part_column: The column of the budget part, as published.
+        part: The budget part of the whole file, for a file that has no part column.
+        allowed_parts: The parts that the file holds. A programme code of another part fails,
+            because the code rule must not invent a part that the file does not hold.
+        title_column: The column of the title code, if the file has one.
+        category_column: The column of the category code, if the file has one.
+        programme_label_column: The column of the programme label, if any.
+        mission_code_column: The column of the mission code, if any.
+        mission_label_column: The column of the mission label, if any.
+
+    Returns:
+        The budget rows and the label frame, which has one row for each year, part,
+        programme and source id.
+
+    Raises:
+        BudgetRowError: If a row is of another year (the message gives the year found), has an
+            unknown part or title, an amount that is not exact, or a part outside
+            `allowed_parts`.
+        AmountError: If a text amount is not an exact amount.
+    """
+    amounts: dict[tuple[Any, ...], Decimal] = {}
+    labels: list[dict[str, Any]] = []
+    for position, row in frame.iterrows():
+        found = _text(row[year_column])
+        if found != str(year):
+            raise BudgetRowError(f"{source_id}: row {position}: year {found!r}, expected {year}")
+        programme = _text(row[programme_column])
+        if part_column is not None:
+            row_part = budget_part_of_value(row[part_column])
+        else:
+            row_part = part or budget_part_of_programme(programme)
+        if row_part not in allowed_parts:
+            raise BudgetRowError(
+                f"{source_id}: row {position}: programme {programme} is part {row_part}, "
+                f"not one of {sorted(allowed_parts)}"
+            )
+        title = title_group_of(
+            row[title_column] if title_column else None,
+            row[category_column] if category_column else None,
+        )
+        for column, (stage, credit_type) in amount_columns.items():
+            amount = _amount(row[column])
+            if amount is not None:
+                key = (row_part, programme, title, stage, credit_type)
+                amounts[key] = amounts.get(key, Decimal(0)) + amount
+        labels.append(
+            {
+                "year": year,
+                "budget_part": row_part,
+                "programme_code": programme,
+                **{
+                    name: _label_text(row[column]) if column else None
+                    for name, column in (
+                        ("programme_label", programme_label_column),
+                        ("mission_code", mission_code_column),
+                        ("mission_label", mission_label_column),
+                    )
+                },
+                "source_id": source_id,
+            }
+        )
+    rows = pd.DataFrame(
+        [(year, *key, BASIS, float(total), source_id) for key, total in amounts.items()],
+        columns=list(_COLUMNS),
+    ).astype({"year": "int16", "amount_eur": "float64"})
+    return rows.astype({name: "string" for name in _COLUMNS[1:7] + _COLUMNS[-1:]}), _labels(labels)
