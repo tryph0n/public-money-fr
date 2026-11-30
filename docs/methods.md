@@ -60,6 +60,19 @@ gives the programme and mission labels (joined on the budget part and the code, 
 unique only within a part). Its staff file is not loaded. The sums equal the finance law as adopted
 by the Assemblée nationale (états B, C and D), within 0.50 euro for each non-empty amount cell: the
 budget général differs by 1 euro in AE and in CP, and the data keeps the published figures.
+{py:mod}`core.tables.voted_2021_2022` parses the credits file of the voted budget of 2021 and 2022
+(`voted-2021`, `voted-2022`), which gives the four budget parts in AE and in CP with three stages:
+the `PLF` columns give `bill`, the `AMD` columns give `amendments` and the `LFI` columns give
+`voted`. The title group comes from the amount column (`T2` or `HT2`), not from `Code Titre`; the
+column names are compared with the case ignored and the spaces collapsed, and the year is the year
+of the manifest entry, because the file has no year column. The empty lines at the end of the 2021
+file give no row. Two checks report and do not stop the load: the row check (the total column
+equals the T2 plus the HT2 column, and the vote equals the bill plus the amendments, compared to the
+euro) gives the two cells of programme 124 in 2022 (the vote is one euro above the sum, in AE and in
+CP) and no other; the title group check against `Code Titre` finds no row that differs. The vote
+equals the finance law as adopted by the Assemblée nationale (états B, C and D, texts 538 and 737)
+in every part and credit type, except the budget général of 2021, which is one euro above the law
+in AE and in CP, within 0.50 euro for each non-empty amount cell.
 {py:mod}`core.tables.execution_plr` parses the execution 2019 and 2020 (`execution-2019`,
 `execution-2020`): the sheet `Credits` of each credits workbook (`.xls`, read with the engine
 `python-calamine`) gives the four budget parts in AE and in CP, and the nomenclature workbook of
