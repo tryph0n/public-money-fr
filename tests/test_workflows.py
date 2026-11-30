@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
@@ -182,3 +183,44 @@ def test_only_issues_of_the_workflow_are_found_and_the_open_one_gets_the_comment
 def test_the_cut_counts_characters_under_the_c_locale(tmp_path: Path) -> None:
     body = run_script(tmp_path, ("ERROR " + "\u20ac" * 3000).encode(), locale="C")[0]
     assert "cut to 2000 characters" in body
+
+
+@pytest.mark.parametrize(
+    ("error_line", "must_say", "must_not_say"),
+    [
+        (
+            "ERROR a: b.csv changed upstream (SHA-256 x became y); read the date of last update "
+            "again at https://p.test, then update the manifest and the lockfile in a pull request",
+            "changed upstream",
+            "Fill it",
+        ),
+        (
+            "ERROR a: b.csv has no entry in the committed lockfile; read the date of last update "
+            "at https://p.test, then add the entry in a pull request",
+            "nothing changed upstream",
+            "Fill it",
+        ),
+        (
+            "ERROR a: b.csv has no entry in the committed lockfile; the manifest entry of this "
+            "source has no last_update and must get one, then add the entry in a pull request",
+            "Fill it",
+            "nothing changed upstream",
+        ),
+        (
+            "ERROR a: b.csv changed upstream (SHA-256 x became y); the manifest entry of this "
+            "source has no last_update and must get one, then update the lockfile in a pull "
+            "request",
+            "Fill it",
+            "Read the date of last update again",
+        ),
+    ],
+)
+def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
+    tmp_path: Path, error_line: str, must_say: str, must_not_say: str
+) -> None:
+    text = post(tmp_path, error_line, step="pins")
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert must_say in advice
+    assert must_not_say not in advice
+    assert "Nothing was published." in advice
+    assert "The next run publishes after the pull request merges." in advice
