@@ -18,6 +18,7 @@ Open data projects on French public money, built on a shared core package.
 
 catalogue
 _generated/cli
+develop
 methods
 state_budget_model
 public_finance
