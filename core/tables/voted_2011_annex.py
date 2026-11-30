@@ -58,7 +58,7 @@ def read_attachment(path: Path, source_id: str, year: int) -> pd.DataFrame:
         year: The finance-law year (`entry_year`).
 
     Returns:
-        The table: `annexe`, `mission`, `programme`, `programme_label`, `action`,
+        A table with the columns `annexe`, `mission`, `programme`, `programme_label`, `action`,
         `action_label`, and the amount columns in lower case (`aelf_2010`, `aeplf`).
 
     Raises:
