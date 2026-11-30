@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import loaded_total, map_annex_rows, map_budget_rows
+from core.parse.budget_rows import annex_records, loaded_total, map_annex_rows, map_budget_rows
 from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 
@@ -25,7 +25,6 @@ STAFF_FILE = "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv"
 
 MISSION_PART_COLUMN = "Type de Budget (Hors Budgets annexes)"
 STAFF_PART_COLUMN = "Type de Budget"
-ANNEX_PART_LABEL = "Budgets annexes"
 NO_VALUE = "#N/A"
 
 CHANGES = (
@@ -112,10 +111,10 @@ def parse_staff_annex(
         The rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a row has another year.
+        BudgetRowError: If a row has another year or an unknown part.
         AmountError: If an amount cell is not an exact amount.
     """
-    annex = table[table[STAFF_PART_COLUMN].str.strip() == ANNEX_PART_LABEL]
+    annex = annex_records(table, STAFF_PART_COLUMN)
     t2 = _column_starting_with(table, "EXEC T2 (AE=CP)")
     other_ae = _column_starting_with(table, "EXEC AE Hors T2")
     other_cp = _column_starting_with(table, "EXEC CP Hors T2")

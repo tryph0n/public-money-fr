@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
+    annex_records,
     budget_part_of_value,
     loaded_total,
     map_annex_rows,
@@ -25,7 +26,6 @@ YEAR = 2018
 STAGE = "voted"
 CREDITS_FILE = "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv"
 STAFF_FILE = "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv"
-ANNEX_PART_LABEL = "Budgets annexes"
 
 CREDITS_PART_COLUMN = "Type de Budget (Hors Budgets annexes)"
 CREDIT_AMOUNTS = {"AE LFI 2018": (STAGE, "AE"), "CP LFI 2018": (STAGE, "CP")}
@@ -113,10 +113,10 @@ def parse_staff_annex(
         The rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a row has another year.
+        BudgetRowError: If a row has another year or an unknown part.
         AmountError: If an amount cell is not an exact amount.
     """
-    annex = table[table[STAFF_PART_COLUMN].str.strip() == ANNEX_PART_LABEL]
+    annex = annex_records(table, STAFF_PART_COLUMN)
     return map_annex_rows(
         annex,
         year=YEAR,

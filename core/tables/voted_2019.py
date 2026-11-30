@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import budget_part_of_value, map_annex_rows, map_credit_rows
+from core.parse.budget_rows import annex_records, map_annex_rows, map_credit_rows
 from core.parse.records import read_records
 
 SOURCE_ID = "lfi-2019-voted"
@@ -85,11 +85,6 @@ def read_staff(path: Path, source_id: str = STAFF_SOURCE_ID) -> pd.DataFrame:
     return read_records(path, source_id, amount_fields=amounts, code_fields=STAFF_CODES)
 
 
-def _annex_records(table: pd.DataFrame) -> pd.DataFrame:
-    """Keep the records of the part `BA`; the part of every record is mapped first."""
-    return table[table[STAFF_PART_FIELD].map(budget_part_of_value) == "BA"]
-
-
 def parse_staff_annex(
     table: pd.DataFrame, source_id: str = STAFF_SOURCE_ID
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -112,7 +107,7 @@ def parse_staff_annex(
         BudgetRowError: If a record has another year or a part that is not in the list.
     """
     return map_annex_rows(
-        _annex_records(table),
+        annex_records(table, STAFF_PART_FIELD),
         year=YEAR,
         stage=STAGE,
         source_id=source_id,
@@ -133,7 +128,7 @@ def annex_records_off_total(table: pd.DataFrame) -> list[str]:
 
     A null value counts as 0, because the total fields are given in full.
     """
-    annex = _annex_records(table)
+    annex = annex_records(table, STAFF_PART_FIELD)
     off = []
     for credit, other in STAFF_OTHER.items():
         for _, record in annex.iterrows():
