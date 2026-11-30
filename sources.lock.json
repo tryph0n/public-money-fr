@@ -392,6 +392,14 @@
         "size": 791973
       }
     },
+    "voted-2011-ba": {
+      "Loi de finances initiale 2011,budgets annexes .csv": {
+        "path": "Loi de finances initiale 2011,budgets annexes .csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "0c838d3f59a3ae108378bb41cee054b66750f127cf9fd2c8d0c25cf56397ce27",
+        "size": 3623
+      }
+    },
     "voted-2011-bg": {
       "records": {
         "path": "records.json",
@@ -414,6 +422,14 @@
         "retrieved_on": "2026-11-30",
         "sha256": "677ae26b959a42f4e6c447d047dfffe684e477ccb9fb08d14b9b606770978e27",
         "size": 9673
+      }
+    },
+    "voted-2012-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c130558f23c8747a224adbf162c4e31af2014237693e70b95e0279eaef679068",
+        "size": 1329
       }
     },
     "voted-2012-bg": {
@@ -440,6 +456,14 @@
         "size": 8705
       }
     },
+    "voted-2013-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3",
+        "size": 1301
+      }
+    },
     "voted-2013-bg": {
       "records": {
         "path": "records.json",
@@ -462,6 +486,14 @@
         "retrieved_on": "2026-11-30",
         "sha256": "97506a98d343feafb250e41c6d8d0354440d4d759c3e6681b9ac17384af99e65",
         "size": 7721
+      }
+    },
+    "voted-2014-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ef71fc10a00c9979070625e454fe0e47409719556422d941071d43b00f966eba",
+        "size": 1111
       }
     },
     "voted-2014-bg": {

@@ -1,0 +1,32 @@
+id: voted-2013-ba
+title: Loi de finances initiale 2013, dotation budgets annexes (BA) titre 2 et hors titre 2 (H2 et HT2) par programme (LFI 2013)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:51:46+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3
+grain: One record per programme of the annex budgets, with the AE and CP of the LFI 2013 in title 2 and in the other titles, and their totals
+years:
+  first: 2013
+  last: 2013
+format: Records served by the portal API (JSON), 5 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field and no previous-year column: the year 2013 is read in the dataset title (field metas.default.title, ''LFI 2013''). The id gives the same year.'
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is empty or the day the portal last processed the records); it is later than the end of the voted year.
+- 'The credits are by programme, title 2 and other titles (ae_titre_2, ae_autres_titres, total_ae, cp_titre_2, cp_autres_titres, total_cp), not by action: a parser cannot give them an action. They hold the voted amounts only: no bill, no amendment and no previous-year column.'
+- 'The dataset adds libelle_ministere to ministere. Five programmes (612 to 614, 623 and 624): programme 611 of 2012 is absent.'
+status: verified
+verified_on: 2026-11-30
