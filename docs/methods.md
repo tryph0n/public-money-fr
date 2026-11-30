@@ -60,15 +60,17 @@ sums of the other parts and credit types equal the settlement laws as adopted by
 Assemblée nationale, within 0.50 euro for each cell; the AE of the budget général (2019 and
 2020) and the AE and CP of the annex budgets of 2020 differ from the law for some programmes,
 and the data keeps the published figures.
+
 {py:mod}`core.tables.execution_2010_2012` parses the execution 2010 to 2012 (generation G1): the
 records datasets of data.economie.gouv.fr give one credit type each (AE or CP), in the wide shape
 (columns `t1` to `t7`) or, for the AE dataset of the budget général of 2011, in the long shape
 (`t_categorie`, `valeur`). The year is the single year of the manifest entry. No file has a part
 column, so the part comes from the programme code, and a code of a part that the dataset does not
 hold fails. The 2012 datasets hold the budget général, the CAS and the CCF together. No annex budget
-is executed for these years. `total_general` is not loaded; each record equals the sum of its title
-cells. The sums equal the settlement laws as adopted by the Assemblée nationale (article 4 for the
-budget général, article 6 for the special accounts), within 0.50 euro for each non-empty amount
+is executed for these years. `total_general` is not loaded; the parser checks that each wide
+record equals the sum of its title cells and fails on a difference. The sums equal the settlement
+laws as adopted by the Assemblée nationale (article 4 for the budget général, article 6 for the
+special accounts), within 0.50 euro for each non-empty amount
 cell, except the AE of the budget général of 2010 and 2012, the CP of the budget général of 2012
 and the AE of the CAS of 2010 and 2012,
 and the data keeps the published figures.

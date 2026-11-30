@@ -105,6 +105,12 @@ def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
         parsed("bg_ae_2011_long.json", 2011, "AE", ("BG",), table)
 
 
+def test_a_record_that_is_off_its_total_general_makes_the_parser_fail_and_names_it() -> None:
+    table = read_execution(FIXTURES / "bg_cp_2010.json", SOURCE).drop(columns="t3")
+    with pytest.raises(BudgetRowError, match=r"total_general differs .*first records \[1"):
+        parsed("bg_cp_2010.json", 2010, "CP", ("BG",), table)
+
+
 def test_the_year_is_the_single_year_of_the_manifest_entry() -> None:
     source = load_manifest()["execution-2012-cp"]
     assert entry_year(source) == 2012

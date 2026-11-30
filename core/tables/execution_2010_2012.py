@@ -37,7 +37,8 @@ CHANGES = (
     "and title. Rows are summed to year, part, programme, title group and credit type: title 2 "
     "gives T2 and the other titles give other. An empty title cell gives no row and a negative "
     "amount is kept. The part comes from the programme code. The column total_general is not "
-    "loaded. Amounts are as published."
+    "loaded; each wide record is checked against it and a difference fails. Amounts are as "
+    "published."
 )
 
 
@@ -151,10 +152,19 @@ def parse_execution(
         For each `(part, credit type)`, the rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a programme code belongs to a part outside `parts`, or a title is
-            unknown.
+        BudgetRowError: If a programme code belongs to a part outside `parts`, a title is
+            unknown, or a wide record has a `total_general` that is not the sum of its titles.
     """
-    flat = (long_to_long if "t_categorie" in table.columns else wide_to_long)(table, source_id)
+    if "t_categorie" in table.columns:
+        flat = long_to_long(table, source_id)
+    else:
+        off = records_off_total(table)
+        if off:
+            raise BudgetRowError(
+                f"{source_id}: total_general differs from the sum of the titles in "
+                f"{len(off)} records, first records {off[:5]}"
+            )
+        flat = wide_to_long(table, source_id)
     flat = flat.assign(year=year, budget_part=flat["programme"].map(budget_part_of_programme))
     return map_credit_rows(
         flat,
