@@ -45,10 +45,12 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   notation fails with the file, the line and the column: the 24 files hold none, so a new one
   means that the file changed and its amount has lost digits (decision D26).
 - The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
-  give `other`; any other code fails) and `pivot_rows`, which gives the rows of
-  `state_budget_lines` and the label frame. The label frame has the programme label where the
-  file gives one (`Libellé programme` of the execution files; the voted files give none), the
-  mission label from `Mission`, and no mission code.
+  give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
+  file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
+  the title columns `T1` to `T7` of an execution file to one title column, and `pivot_rows`,
+  which gives the rows of `state_budget_lines` and the label frame. The label frame has the
+  programme label where the file gives one (`Libellé programme` of the execution files; the
+  voted files give none), the mission label from `Mission`, and no mission code.
 
 ## 0. Grain and columns
 
