@@ -25,6 +25,16 @@ from core.parse.numbers import find_scientific_cells, parse_amount
 from core.sources.manifest import Source
 
 CREDIT_TYPES = ("AE", "CP")
+PARTS = ("BG", "CAS", "CCF")
+#: The amount columns of a voted file of the finance-law year, with their `(stage, credit_type)`.
+VOTED_COLUMNS = {
+    "aeplf": ("bill", "AE"),
+    "cpplf": ("bill", "CP"),
+    "aeamt": ("amendments", "AE"),
+    "cpamt": ("amendments", "CP"),
+    "aelf": ("voted", "AE"),
+    "cplf": ("voted", "CP"),
+}
 PREAMBLE_LINES = 10
 _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.items()} | {
     "all": None
@@ -32,6 +42,7 @@ _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.i
 _PROGRAMME_CODE = re.compile(r"\d{3}")
 _YEAR_COLUMN = "year"
 _TITLE_COLUMN = re.compile(r"t\d+")
+_VOTED_OF_YEAR = re.compile(r"(aelf|cplf) (\d{4})")
 TOTAL_COLUMN = "total général"
 
 
@@ -266,4 +277,68 @@ def rows_off_total(pivot: PivotFile) -> list[int]:
         cells = [_cell(row[name]) for name in titles]
         if sum(cells, Decimal(0)) != _cell(row[TOTAL_COLUMN]):
             off.append(pivot.header_line + 1 + position)
+    return off
+
+
+def previous_year_columns(pivot: PivotFile, year: int) -> dict[str, tuple[str, str]]:
+    """Find the vote columns of the year before in a voted file (`AELF 2015`, `CPLF 2015`).
+
+    Args:
+        pivot: A voted file as read by `read_pivot`.
+        year: The finance-law year of the file.
+
+    Returns:
+        The AE and CP column, each with `("voted", credit type)`, for `pivot_rows`.
+
+    Raises:
+        PivotError: If a column is missing or twice, or its year is not `year - 1`, because a
+            wrong file must not load under another year.
+    """
+    found: dict[str, list[tuple[str, str]]] = {"aelf": [], "cplf": []}
+    for name in pivot.rows.columns:
+        match = _VOTED_OF_YEAR.fullmatch(name)
+        if match:
+            found[match.group(1)].append((name, match.group(2)))
+    out = {}
+    for kind, credit in (("aelf", "AE"), ("cplf", "CP")):
+        if len(found[kind]) != 1:
+            raise PivotError(
+                f"expected one `{kind} <year>` column, got {[name for name, _ in found[kind]]}"
+            )
+        name, label = found[kind][0]
+        if label != str(year - 1):
+            raise PivotError(f"column {name!r} is not the year before {year}")
+        out[name] = ("voted", credit)
+    return out
+
+
+def rows_off_vote(pivot: PivotFile) -> list[int]:
+    """List the lines of a voted file whose bill plus amendments is not the vote.
+
+    The check is made in AE and in CP. A credit type with an empty cell is not compared.
+    Amounts are compared exactly.
+
+    Args:
+        pivot: A voted file as read by `read_pivot`.
+
+    Returns:
+        The line numbers of the file, from 1, of the rows that differ; empty if all add up.
+
+    Raises:
+        PivotError: If a column of `VOTED_COLUMNS` is missing.
+        AmountError: If a cell is not an exact amount.
+    """
+    missing = [name for name in VOTED_COLUMNS if name not in pivot.rows.columns]
+    if missing:
+        raise PivotError(f"no column {missing} in the header")
+    off = []
+    for position, (_, row) in enumerate(pivot.rows.iterrows()):
+        for credit in CREDIT_TYPES:
+            names = [f"{credit.lower()}{suffix}" for suffix in ("plf", "amt", "lf")]
+            if any(not isinstance(row[name], str) for name in names):
+                continue
+            bill, amendments, voted = (_cell(row[name]) for name in names)
+            if bill + amendments != voted:
+                off.append(pivot.header_line + 1 + position)
+                break
     return off

@@ -14,6 +14,7 @@ import pandas as pd
 from core.parse.budget_rows import BudgetRowError
 from core.parse.pivot import (
     CREDIT_TYPES,
+    PARTS,
     expected_year,
     pivot_rows,
     read_pivot,
@@ -23,7 +24,6 @@ from core.parse.pivot import (
 from core.sources.manifest import Source
 
 STAGE = "executed"
-PARTS = ("BG", "CAS", "CCF")
 
 CHANGES = (
     "The files give one row for each programme and action, with a column for each title. Rows "

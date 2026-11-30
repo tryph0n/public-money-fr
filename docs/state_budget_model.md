@@ -50,7 +50,10 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
   file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
   the title columns `T1` to `T7` of an execution file to one `title` column and one `amount`
-  column, and `pivot_rows`, which gives the rows of `state_budget_lines` and the label frame.
+  column, `rows_off_vote`, which lists the lines of a voted file whose bill plus amendments is
+  not the vote, `previous_year_columns`, which finds the columns `AELF 2015` and `CPLF 2015` and
+  checks that they name the year before, and `pivot_rows`, which gives the rows of
+  `state_budget_lines` and the label frame.
   The label frame has the programme label where the file gives one (`Libellé programme` of the
   execution files; the voted files give none), the mission label from `Mission`, and no mission
   code.
@@ -233,7 +236,7 @@ not be compared with executed title 2.
 | G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2015_2016` reads 2015 and 2016) |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
 | G2 voted 2016 and 2017 by action and title | `AEAMT`, `CPAMT` | `amendments` |
-| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` |
+| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2016_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |
 | G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 |
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted`; `Total AE` and `Total CP` are a check |

@@ -96,6 +96,18 @@ non-empty amount cell, except the AE of the budget général of 2015: the file i
 under the law (tolerance 749), and the programmes 141, 156 and 181 differ by -17,440.82, -692.92
 and +2,065.46 euros. The data keeps the published figures.
 
+{py:mod}`core.tables.voted_2016_2017` parses the 6 files by action and title of the voted 2016 and
+2017 (generation G2; `voted-2016` and `voted-2017`): one file for each year and budget part (BG,
+CAS, CCF). The columns `AEPLF` and `CPPLF` give `bill`, `AEAMT` and `CPAMT` give `amendments`,
+`AELF` and `CPLF` give `voted`, summed over the actions of a programme to the title group (title 2
+gives `T2`, the other titles give `other`). The year is the finance-law year, the last year of the
+entry, and the preamble must say it, so a file of another year fails. The columns of the year
+before (`AELF 2015`, `CPLF 2015` in 2016) are checked to name the year before and are not loaded.
+The parser checks that bill plus amendments equals the vote on each row, in AE and in CP, and
+fails on a difference. An amendment of 0 gives a row of 0 and a negative amendment is kept. The 12
+voted totals equal the finance laws to the euro (article 58 of the 2016 law and article 51 of the
+2017 law for the budget général, état D for the special accounts and the loan accounts).
+
 {py:mod}`core.tables.voted_2010_2014` parses the voted budgets of 2010 to 2014 (generation G1). The
 records datasets of the budget général, the CAS and the CCF give the bill (`aeplf`, `cpplf`), the
 amendments (`aeamt`, `cpamt`) and the vote (`aelf`, `cplf`); the annex budget datasets of 2012 to
