@@ -49,3 +49,19 @@ amounts. It keeps what the encoding test checks: Windows-1252 bytes that are not
 delimiter, the header on line 1, and an amount with spaces as thousands separators
 (`123 456 789`). It was written by a script that encodes the text as Windows-1252 and joins
 the lines with CRLF.
+
+## Licences of the sources
+
+Each fixture is an extract of third-party data. The only licence file of the repository is the
+Apache-2.0 licence of the code, so this section gives the licence of each source. Each licence
+was read on 30 November 2026 on the page named in the table.
+
+| Source | Licence read | Page where it was read | What it asks |
+| --- | --- | --- | --- |
+| The `data.economie.gouv.fr` datasets of the table above (LFI 2016, 2017, 2018, 2020, 2021, 2022; PLRG 2023, 2024, 2025; `situations-mensuelles-budgetaires-series-longues`) | Licence Ouverte v2.0 (Etalab) | field `license` of `https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/<dataset>`, shown on `https://data.economie.gouv.fr/explore/dataset/<dataset>/information/` | Name the producer and the date of the last update; do not give a false idea of the information |
+| data.gouv.fr dataset `5b116de2c751df6f660cccab` (`PLR2017-Exec-Msn_CP-BG.csv`) | Licence Ouverte 1.0 (`fr-lo`) | field `license` of `https://www.data.gouv.fr/api/1/datasets/5b116de2c751df6f660cccab/` | Name the producer and the date of the last update |
+| data.gouv.fr dataset `57559e6c88ee382aa2640390` (`PLR2015-Exec-Msn_CP-BG.csv`) | None declared (`notspecified`) | `https://www.data.gouv.fr/datasets/57559e6c88ee382aa2640390/` | Reused under articles L321-1 and L322-1 of the code des relations entre le public et l'administration: name the source and the date of its last update, 6 June 2016 (manifest entry `core/sources/plr-2015-execution.yaml`); do not alter the information or distort its meaning |
+| European Commission file `scp_database.xlsx` (`scp_database_France.csv`) | Creative Commons Attribution 4.0 (CC BY 4.0) for content owned by the EU, from the copyright notice that the page of the file links (`https://commission.europa.eu/legal-notice_en`) | page of the file, `https://economy-finance.ec.europa.eu/document/0c4dc557-d980-449b-b3f0-76737a269615_en` (published 5 January 2015) | Give credit to the European Commission and say what was changed. The notice names no file one by one, and the page of the file states no licence of its own |
+
+The extracts keep the producer's name and the file names above, and the dates of the last
+update of each dataset are in the manifest entries of `core/sources/`.

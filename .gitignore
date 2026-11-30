@@ -9,3 +9,5 @@ __pycache__/
 docs/_build/
 docs/api/generated/
 docs/_generated/
+dist/
+.env

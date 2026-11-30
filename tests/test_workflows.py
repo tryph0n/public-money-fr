@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,42 @@ WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
 def load(name: str) -> dict[str, Any]:
     return yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))
+
+
+def all_workflows() -> dict[str, dict[str, Any]]:
+    return {path.name: load(path.name) for path in sorted(WORKFLOWS.glob("*.yml"))}
+
+
+def test_each_action_is_pinned_by_a_full_commit_sha() -> None:
+    uses = [
+        step["uses"]
+        for workflow in all_workflows().values()
+        for job in workflow["jobs"].values()
+        for step in job["steps"]
+        if "uses" in step
+    ]
+    assert uses
+    for ref in uses:
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
+
+
+def test_no_job_name_occurs_in_two_workflows_and_ci_keeps_check() -> None:
+    names = [name for workflow in all_workflows().values() for name in workflow["jobs"]]
+    assert len(names) == len(set(names))
+    assert "check" in load("ci.yml")["jobs"]
+
+
+def test_only_the_two_publishing_workflows_name_the_token_and_use_its_environment() -> None:
+    publishing = {"data-refresh.yml", "hf-publish-check.yml"}
+    named = {
+        path.name
+        for path in WORKFLOWS.glob("*.yml")
+        if "HF_TOKEN" in path.read_text(encoding="utf-8")
+    }
+    assert named == publishing
+    for name in publishing:
+        for job in load(name)["jobs"].values():
+            assert job["environment"] == "huggingface"
 
 
 def test_both_workflows_that_write_to_hugging_face_share_one_group() -> None:

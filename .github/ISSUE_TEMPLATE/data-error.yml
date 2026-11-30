@@ -1,0 +1,35 @@
+name: Data error
+description: A value in a published dataset does not match its source.
+title: "Data error: "
+body:
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset and table
+    validations:
+      required: true
+  - type: input
+    id: row
+    attributes:
+      label: Row (its key)
+    validations:
+      required: true
+  - type: input
+    id: seen
+    attributes:
+      label: Value seen
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Value expected
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Link to the source that shows the expected value
+      placeholder: https://
+    validations:
+      required: true

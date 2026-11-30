@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: If you use this project or its data, please cite it as below.
+title: public-money-fr
+type: software
+abstract: >-
+  Open data projects on French public money. Three projects share one package, core.
+  Each project answers one question: public finance, security means, and the election of 2027.
+authors:
+  - family-names: Saad
+    given-names: Samy
+    alias: tryph0n
+repository-code: https://github.com/tryph0n/public-money-fr
+license: Apache-2.0
