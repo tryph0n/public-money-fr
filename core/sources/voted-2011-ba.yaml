@@ -1,0 +1,37 @@
+id: voted-2011-ba
+title: Loi de finances initiale 2011 - budgets annexes
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-initiale-2011-budgets-annexes
+  files:
+  - Loi de finances initiale 2011,budgets annexes .csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-initiale-2011-budgets-annexes/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-initiale-2011-budgets-annexes/attachments/loi_de_finances_initiale_2011_budgets_annexes_csv
+  where: HTTP Last-Modified header of the attachment, Fri, 07 Jun 2019 14:29:38 GMT; the dataset field metas.default.modified (2018-12-13T20:46:46+00:00) is the portal date of the traps and is earlier than the file
+  read_on: 2026-11-30
+  files:
+    Loi de finances initiale 2011,budgets annexes .csv: 0c838d3f59a3ae108378bb41cee054b66750f127cf9fd2c8d0c25cf56397ce27
+grain: One row per budget annex, programme and action, with the AE and CP of the LFI 2010 (nomenclature 2011), the bill, the amendments and the LFI 2011; total rows for each programme, each budget annex and the whole
+years:
+  first: 2010
+  last: 2011
+format: CSV attachment (1 file, 3,623 bytes, 32 lines), served as plain text; the dataset has 0 records
+encoding: Windows-1252
+generation: G1
+traps:
+- 'The dataset has 0 records and one attachment, so a records export is empty (0 records on 30 November 2026): the data is in the attachment, which the entry takes by its title.'
+- The year 2011 is read in the first line of the file ('GESTION;2011'), and in the dataset title (field metas.default.title).
+- 'Voted 2010: the columns ''AELF 2010'' and ''CPLF 2010'' hold the AE and CP of the loi de finances initiale 2010 "suivant la nomenclature 2011" (field metas.default.description); no other entry gives voted 2010 of the annex budgets, so years covers 2010 and 2011.'
+- The file has three preamble lines before the header (GESTION;2011, an empty line, a line with 'Donnees'); the separator is a semicolon and an amount is written with spaces as thousands separators ('1 094 167 324'); the encoding is Windows-1252, not UTF-8 (the portal serves it as text/csv with no charset).
+- 'The columns of the budget annex (code and label) and of the programme are filled on the first row of the group only; the next rows leave them empty. A line ''Total <programme>'', a line ''Total <budget annex label>'' and a line ''Total'' carry sums, not credits: a parser that adds all the rows counts each credit again in each total.'
+- The file holds the two budget annexes of 2011 (codes 91 and 93, programmes 611 to 614, 623 and 624), by programme and action, with a different shape from the datasets of 2012 to 2014 (by programme, title 2 and other titles).
+- 'Date: the Last-Modified header of the attachment (7 June 2019) is used, because the file is what the project reuses and the dataset date is the portal date of 13 December 2018 given to 254 of 637 datasets; neither is a date that the producer states, and both are later than the end of the voted year.'
+status: verified
+verified_on: 2026-11-30

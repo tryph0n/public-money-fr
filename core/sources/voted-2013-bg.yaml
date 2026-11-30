@@ -1,0 +1,35 @@
+id: voted-2013-bg
+title: Loi de finances initiale 2013, dotation budget général (BG) en autorisations d'engagement (AE), crédits de paiement (CP) par mission, programme, action et catégorie (LFI 2013)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2013-dotation-bg-en-ae-cp-par-mission-programme-action-et-categorie
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2013-dotation-bg-en-ae-cp-par-mission-programme-action-et-categorie/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2013-dotation-bg-en-ae-cp-par-mission-programme-action-et-categorie
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:47:14+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: b2986a4e46baf2c50b0d6b2721d557337cebd9fb09e3d1fb8b76502d1be08394
+grain: One record per mission, programme, action and category, with the voted AE and CP of 2013 (general budget)
+years:
+  first: 2013
+  last: 2013
+format: Records served by the portal API (JSON), 2,147 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field: the year 2013 is read in the dataset title (field metas.default.title) and in the name of the previous-year columns (aelf_2012). The id gives the same year.'
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is empty or the day the portal last processed the records); it is later than the end of the voted year.
+- 'Columns: aelf and cplf are the voted AE and CP of the year (loi de finances initiale); aeplf and cpplf are the bill (PLF), aeamt and cpamt are the amendments (they can be negative); aelf_2012 and cplf_2012 are the AE and CP of the previous year as the nomenclature of 2013 restates them, and they are not the voted amounts of 2013. Amounts are whole euros.'
+- 'The credits are by category (categorie: code of two digits, and libelle_categorie), not by title and not with libelle_action; the title is the first digit of the category (category 0, 11 records, is title 1, see the model page of the State budget).'
+- 'Programmes: codes 101 to 552, 125 distinct; the general budget only.'
+- The previous-year column cplf_2012 sums to 376,131,517,343, and cplf of voted-2012-bg to 376,151,517,343 (20,000,000 apart); aelf_2012 equals aelf of 2012.
+- 'The portal has no general budget dataset of 2013 by title: the data.gouv.fr dataset 5369989fa3a729239d204feb (LFI 2013 Dotation BG en AE / CP par Mission / Programme / Action et Titre) lists no resource on 30 November 2026, and the check against the title view that M2-02b plans has no file to read; only this view by category is registered.'
+status: verified
+verified_on: 2026-11-30

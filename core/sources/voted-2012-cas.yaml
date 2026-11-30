@@ -1,0 +1,33 @@
+id: voted-2012-cas
+title: Loi de finances initiale 2012, dotation comptes d'affectation spéciale (CAS) en autorisations d'engagement (AE) et crédit de paiement (CP) par mission, programme, action et titre (LFI 2012)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2012-dotation-cas-en-ae-cp-par-mission-programme-action-et-titre
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2012-dotation-cas-en-ae-cp-par-mission-programme-action-et-titre/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2012-dotation-cas-en-ae-cp-par-mission-programme-action-et-titre
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:31:57+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: 4efdbf16bc0cfe084bec9d337201c9e4f7e2623f1bde6b44703a107f3ec11cf9
+grain: One record per mission, programme, action and title, with the voted AE and CP of 2012 (special accounts of the CAS kind (comptes d'affectation speciale))
+years:
+  first: 2012
+  last: 2012
+format: Records served by the portal API (JSON), 61 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field: the year 2012 is read in the dataset title (field metas.default.title) and in the name of the previous-year columns (aelf_2011). The id gives the same year.'
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is empty or the day the portal last processed the records); it is later than the end of the voted year.
+- 'Columns: aelf and cplf are the voted AE and CP of the year (loi de finances initiale); aeplf and cpplf are the bill (PLF), aeamt and cpamt are the amendments (they can be negative); aelf_2011 and cplf_2011 are the AE and CP of the previous year as the nomenclature of 2012 restates them, and they are not the voted amounts of 2012. Amounts are whole euros.'
+- 'The credits are by title (titre: 1 to 7), with libelle_action null on some records.'
+- 'Programmes: codes 721 to 794, 27 distinct; the special accounts of the CAS kind (comptes d''affectation speciale) only.'
+status: verified
+verified_on: 2026-11-30

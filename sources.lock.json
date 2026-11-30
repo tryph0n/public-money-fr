@@ -391,6 +391,134 @@
         "sha256": "c5a23fc60f3fe1ce433ff6cd50811b2306e868dedfb109e2b3865273148f245e",
         "size": 791973
       }
+    },
+    "voted-2011-ba": {
+      "Loi de finances initiale 2011,budgets annexes .csv": {
+        "path": "Loi de finances initiale 2011,budgets annexes .csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "0c838d3f59a3ae108378bb41cee054b66750f127cf9fd2c8d0c25cf56397ce27",
+        "size": 3623
+      }
+    },
+    "voted-2011-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "90502de4084b3860384a179df73ff50d7ca95ec6e84d0f53e56c2ee041ce73b1",
+        "size": 324170
+      }
+    },
+    "voted-2011-cas": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "45663d47bad91d6759b94735d92031e3e045c3d9f5196d93746241b4c75f8ad7",
+        "size": 13733
+      }
+    },
+    "voted-2011-ccf": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "677ae26b959a42f4e6c447d047dfffe684e477ccb9fb08d14b9b606770978e27",
+        "size": 9673
+      }
+    },
+    "voted-2012-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c130558f23c8747a224adbf162c4e31af2014237693e70b95e0279eaef679068",
+        "size": 1329
+      }
+    },
+    "voted-2012-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "6e78f5c0f516d52a2913f7a8f4fa2f49cada8492b4389478ee560e1a2e9a7082",
+        "size": 325457
+      }
+    },
+    "voted-2012-cas": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "4efdbf16bc0cfe084bec9d337201c9e4f7e2623f1bde6b44703a107f3ec11cf9",
+        "size": 18283
+      }
+    },
+    "voted-2012-ccf": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ad4fe6a27e9d36e19f7ae8cd1ff472cc7c7c78f37827761c7fef671e88039743",
+        "size": 8705
+      }
+    },
+    "voted-2013-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3",
+        "size": 1301
+      }
+    },
+    "voted-2013-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "b2986a4e46baf2c50b0d6b2721d557337cebd9fb09e3d1fb8b76502d1be08394",
+        "size": 598179
+      }
+    },
+    "voted-2013-cas": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "9c3bd3abd113df31c4ce769234f04b25d590f337adf217ff05d48a2800582495",
+        "size": 24377
+      }
+    },
+    "voted-2013-ccf": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "97506a98d343feafb250e41c6d8d0354440d4d759c3e6681b9ac17384af99e65",
+        "size": 7721
+      }
+    },
+    "voted-2014-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ef71fc10a00c9979070625e454fe0e47409719556422d941071d43b00f966eba",
+        "size": 1111
+      }
+    },
+    "voted-2014-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "5a4f86b20da5299e113aa8f917899b986e409150235e6344a3d06e994e03295b",
+        "size": 320990
+      }
+    },
+    "voted-2014-cas": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "79949f0d94d4626907f2fa0c7a76696dbde40beeeb72b0f9a2dca61bc742373b",
+        "size": 25083
+      }
+    },
+    "voted-2014-ccf": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "7d6a28e53cbfddfd8a06e94f692cfcf3382f3623b8077cab2219a8ef3ceeb671",
+        "size": 12199
+      }
     }
   },
   "version": 1

@@ -1,0 +1,34 @@
+id: voted-2012-ccf
+title: Loi de finances initiale 2012, dotation comptes de concours financiers (CCF) en autorisations d'engagement (AE), crédits de paiement (CP) par mission, programme, action et titre (LFI 2012)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2012-dotation-ccf-en-ae-cp-par-mission-programme-action-et-titre
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2012-dotation-ccf-en-ae-cp-par-mission-programme-action-et-titre/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2012-dotation-ccf-en-ae-cp-par-mission-programme-action-et-titre
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:38:35+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: ad4fe6a27e9d36e19f7ae8cd1ff472cc7c7c78f37827761c7fef671e88039743
+grain: One record per mission, programme, action and title, with the voted AE and CP of 2012 (special accounts of the CCF kind (comptes de concours financiers))
+years:
+  first: 2012
+  last: 2012
+format: Records served by the portal API (JSON), 27 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field: the year 2012 is read in the dataset title (field metas.default.title) and in the name of the previous-year columns (aelf_2011). The id gives the same year.'
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is empty or the day the portal last processed the records); it is later than the end of the voted year.
+- 'Columns: aelf and cplf are the voted AE and CP of the year (loi de finances initiale); aeplf and cpplf are the bill (PLF), aeamt and cpamt are the amendments (they can be negative); aelf_2011 and cplf_2011 are the AE and CP of the previous year as the nomenclature of 2012 restates them, and they are not the voted amounts of 2012. Amounts are whole euros.'
+- 'The credits are by title (titre: 1 to 7), with libelle_action null on some records.'
+- 'Programmes: codes 811 to 865, 21 distinct; the special accounts of the CCF kind (comptes de concours financiers) only.'
+- 'The previous-year columns do not equal the voted 2011 dataset: aelf_2011 sums to 98,727,352,536 here, aelf of voted-2011-ccf to 99,099,352,536 (cplf_2011 104,672,352,536 against 105,044,352,536); for the general budget and the CAS they are equal.'
+status: verified
+verified_on: 2026-11-30
