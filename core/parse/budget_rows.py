@@ -336,3 +336,46 @@ def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
     if title_group is not None:
         rows = rows[rows["title_group"] == title_group]
     return sum((Decimal(repr(value)) for value in rows["amount_eur"]), Decimal(0))
+
+
+def map_credit_rows(
+    frame: pd.DataFrame,
+    *,
+    parts: Collection[str],
+    part_column: str,
+    amount_columns: Mapping[str, tuple[str, str]],
+    **kwargs: Any,
+) -> dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Map a file that holds several budget parts to rows, for each part and credit type.
+
+    Each part and each amount column go through `map_budget_rows`, so a file that gives AE and
+    CP in two columns, and several parts in one column, gives one result for each pair.
+
+    Args:
+        frame: The rows as read.
+        parts: The parts that the file may hold. A row of another part fails.
+        part_column: The column of the budget part, as published.
+        amount_columns: For each amount column, its `(stage, credit_type)`.
+        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns).
+
+    Returns:
+        For each `(part, credit type)`, the budget rows and the label frame.
+
+    Raises:
+        BudgetRowError: As `map_budget_rows`, or if a row holds a part outside `parts`.
+    """
+    row_parts = frame[part_column].map(budget_part_of_value)
+    unknown = set(row_parts) - set(parts)
+    if unknown:
+        raise BudgetRowError(f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}")
+    return {
+        (part, credit_type): map_budget_rows(
+            frame[row_parts == part],
+            amount_columns={column: (stage, credit_type)},
+            part_column=part_column,
+            allowed_parts={part},
+            **kwargs,
+        )
+        for part in parts
+        for column, (stage, credit_type) in amount_columns.items()
+    }
