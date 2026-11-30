@@ -90,6 +90,20 @@ def test_a_float_amount_is_read_from_its_shortest_text() -> None:
     assert table.loc[0, "AE EXEC"] == Decimal("2824855.80")
 
 
+@pytest.mark.parametrize("empty", [None, NAN])
+@pytest.mark.parametrize(("empty_column", "kept"), [("AE EXEC", "CP"), ("CP EXEC", "AE")])
+def test_an_empty_amount_cell_gives_no_row_and_the_other_cell_of_the_row_still_does(
+    empty: object, empty_column: str, kept: str
+) -> None:
+    row = [*ROW_2020[:10], 2824855.8, 3967514.59]
+    row[COLUMNS.index(empty_column)] = empty
+    parsed = parse(sheet(row))
+    empty_rows, _ = parsed[("BG", "AE" if kept == "CP" else "CP")]
+    assert empty_rows.empty
+    rows, _ = parsed[("BG", kept)]
+    assert rows["amount_eur"].tolist() == [2824855.8 if kept == "AE" else 3967514.59]
+
+
 def test_an_amount_with_an_exponent_fails() -> None:
     row = [*ROW_2020[:10], 1e16, 1]
     with pytest.raises(BudgetRowError, match="exponent"):

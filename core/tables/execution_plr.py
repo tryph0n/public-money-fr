@@ -14,7 +14,12 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, budget_part_of_value, map_credit_rows
+from core.parse.budget_rows import (
+    BudgetRowError,
+    budget_part_of_value,
+    is_empty,
+    map_credit_rows,
+)
 from core.parse.numbers import normalise_code, parse_amount
 
 STAGE = "executed"
@@ -33,13 +38,9 @@ CHANGES = (
 )
 
 
-def _blank(value: Any) -> bool:
-    return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
-
-
 def _amount(value: Any, where: str) -> Decimal | None:
     """Read an amount cell exactly: an integer, the shortest text of a float, or a text."""
-    if _blank(value):
+    if is_empty(value):
         return None
     if isinstance(value, str):
         return parse_amount(value)
@@ -74,7 +75,7 @@ def clean_credits(
         BudgetRowError: If a data row has an amount with an exponent.
         AmountError: If a data row has a text amount that is not exact.
     """
-    data = sheet[~(sheet["exercice"].map(_blank) & sheet["typeBudget"].map(_blank))].copy()
+    data = sheet[~(sheet["exercice"].map(is_empty) & sheet["typeBudget"].map(is_empty))].copy()
     footers = sheet.drop(data.index)
     for column in AMOUNTS:
         data[column] = pd.Series(
