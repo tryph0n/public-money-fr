@@ -84,7 +84,7 @@ cell, except the AE of the budget général of 2010 and 2012, the CP of the budg
 and the AE of the CAS of 2010 and 2012,
 and the data keeps the published figures.
 
-{py:mod}`core.tables.execution_2015_2016` parses the 12 files by mission of the execution 2015 and
+{py:mod}`core.tables.execution_2013_2016` parses the 12 files by mission of the execution 2015 and
 2016 (generation G2; `plr-2015-execution` and `execution-2016`): one file for each year, budget
 part (BG, CAS, CCF) and credit type (AE, CP). The year, the part and the credit type come from
 the file, and the year must equal the year of the manifest entry. The title columns differ from

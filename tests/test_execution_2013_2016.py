@@ -7,7 +7,7 @@ from core.parse.budget_rows import BudgetRowError, budget_part_of_programme, loa
 from core.parse.numbers import find_scientific_cells
 from core.parse.pivot import PivotError, read_pivot, rows_off_total
 from core.sources.manifest import load_manifest
-from core.tables.execution_2015_2016 import parse_execution_file
+from core.tables.execution_2013_2016 import parse_execution_file
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
 
