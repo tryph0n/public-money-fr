@@ -10,6 +10,8 @@ access:
     - Annexe1-Etat_AE_CP-2023.csv
     - Annexe1-Etat_CP-2023.csv
     - Annexe1-Etat_Recettes-2023.csv
+    - Annexe2-Etat_AE-2023.csv
+    - Annexe2-Etat_CP-2023.csv
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2023/information/
@@ -17,25 +19,31 @@ licence:
 last_update:
   date: 2025-05-20
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2023/attachments
-  where: Header Last-Modified of the four pinned attachments, 20 May 2025 (08:03:18 to 08:03:39 GMT)
+  where: Header Last-Modified of the six pinned attachments, 20 May 2025 (08:03:18 to 08:03:58 GMT)
   read_on: 2026-11-30
   files:
     Annexe1-Etat_AE-2023.csv: f266d080eacdd1534f13d59b13420a98b3ceab0773042b0fcccf0523d1c77813
     Annexe1-Etat_AE_CP-2023.csv: 8baa6cc493af545489d4f6c94016b39431c60855cce85a0faa03716980f6838c
     Annexe1-Etat_CP-2023.csv: 3729b37c66bce70b1efe08e5e769969f1bdb3302fed8cf3055f74eea8a8270cb
     Annexe1-Etat_Recettes-2023.csv: 4a11506f837190c81ab04cd4cf67f3d32f429d7f42d15b41f66163e6e27ca407
-grain: Annex 1 files of the execution law, with credits by programme and title group (voted, amended, carried over, opened, spent), credits by mission, and revenue by line
+    Annexe2-Etat_AE-2023.csv: 239f331a18a8932853ff8182c17283fb892ff236455db8ae2cb8c14aa90c4a52
+    Annexe2-Etat_CP-2023.csv: f1cb3db7b1c4f91f908f2b67d8027b15e9a6134d0f7da19b920aa0a8233a6199
+grain: Annex 1 and Annex 2 files of the execution law, with credits by programme and title group (voted, amended, carried over, opened, spent; Annex 1 for the general budget, Annex 2 for the special accounts), credits by mission, and revenue by line
 years:
   first: 2023
   last: 2023
-format: CSV attachments, 4 pinned files (of 27), semicolon separated, header on line 1, CRLF line ends
+format: CSV attachments, 6 pinned files (of 27), semicolon separated, header on line 1, CRLF line ends
 encoding: UTF-8
 generation: G5
 traps:
-- The dataset holds 27 attachments; only the four Annexe1 files that the parsers read are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
+- The dataset holds 27 attachments; only the four Annexe1 files that the parsers read and the two Annexe2 files that the check of voted 2023 reads are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
 - The year is read in the file names only (no file has a year column); the dataset field metas.default.modified (2025-05-22) is the date of a processing by the portal, so the date of last update comes from the Last-Modified header of the pinned attachments.
 - The voted amount of 2023 is the column LFI of Annexe1-Etat_AE-2023.csv and Annexe1-Etat_CP-2023.csv. Amounts are in whole euros with a decimal comma (742542019,3), not quoted.
 - Annexe1-Etat_AE-2023.csv has 13 columns and no Report_N+1 column, while the CP file has 14.
 - Annexe1-Etat_Recettes-2023.csv has the header Categorie;Section;Ligne_prevision;Ligne_d'execution;LFI;LFR;Total_prevision;Total_recouvrement; it has 2 bare CR bytes inside labels (a parser that ends a record at a bare CR reads 606 rows instead of 604), and the voted amounts and the collected amounts are in different rows (134 rows have the execution line 0).
+- Annexe2-Etat_AE-2023.csv and Annexe2-Etat_CP-2023.csv hold the programmes of the special accounts (CAS and CCF, programmes 7xx and 8xx) with 37 rows in the AE file and 40 in the CP file, below a header on line 1 with 14 columns (Mission;Programme;Titre;LFI;LFR;Report_N-1;Mvts_reglementaires;FDC_et_ADP;Fongibilite_asymetrique, then Total_AE_Ouvertes and AE_Consommees, or Total_CP_Ouverts and Depenses_constatees, then Modif_Ouvertures;Modif_Annulations;Report_N+1). They have no Categorie column, UTF-8 with no byte order mark, CRLF line ends, no quoted cell and no empty line at the end.
+- The code of a programme is the three digits at the end of the Programme cell (label, hyphen, code). In Annexe2-Etat_CP-2023.csv 23 of these cells have a space after the code; in the AE file none has.
+- In the Annexe2 files the LFI column holds whole euros, but other amount columns hold a decimal comma (742542019,3 style, up to 2 decimals).
+- On line 10 of both Annexe2 files (programme 833, Avances sur le montant des impositions revenant aux régions, départements, communes, établissements et divers organismes), three cells are in scientific notation, rounded to 6 digits (LFI is 1,24824E+11, the total of credits opened is 1,25945E+11 and the column AE_Consommees or Depenses_constatees is 1,23817E+11). A parser must not read 1,24824E+11 as an exact amount, so the check of voted 2023 lists programme 833 as not comparable.
 status: verified
 verified_on: 2026-11-30
