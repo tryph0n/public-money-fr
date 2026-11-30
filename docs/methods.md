@@ -83,8 +83,15 @@ amendments of each record, for each title group and credit type (decision D36), 
 are not read. The parser fails when the year in the field names is not the year of the manifest
 entry, and the records reader fails on a number with an exponent (none in the stored file). The
 computed vote equals the finance law as adopted by the Assemblée nationale (final text n° 51,
-états B, C and D) in every part and credit type, with no difference. The check of the computed
-vote against the `LFI` cells of the 2023 annex files is a separate step.
+états B, C and D) in every part and credit type, with no difference. The computed
+vote is also checked, for each programme and credit type, against the `LFI` column of the 2023 annex
+files (`Annexe1-Etat_AE-2023.csv` and `Annexe1-Etat_CP-2023.csv` for the budget général,
+`Annexe2-Etat_AE-2023.csv` and `Annexe2-Etat_CP-2023.csv` for the CAS and the CCF), summed over the
+rows of the programme; the programme code is the three digits at the end of the `Programme` cell.
+A programme with no row on one side counts as 0, and a programme whose `LFI` cell is in scientific
+notation (200 in Annexe1, 833 in Annexe2) is not comparable and is listed with its cell. The check
+reports and does not stop the load: the vote is loaded as published. On the stored files it finds
+no difference.
 {py:mod}`core.tables.execution_plr` parses the execution 2019 and 2020 (`execution-2019`,
 `execution-2020`): the sheet `Credits` of each credits workbook (`.xls`, read with the engine
 `python-calamine`) gives the four budget parts in AE and in CP, and the nomenclature workbook of

@@ -6,6 +6,7 @@ programme, one expected year, and the label frame (rule 1). A parser finds its c
 name and passes them to `map_budget_rows`.
 """
 
+import re
 from collections.abc import Callable, Collection, Mapping
 from decimal import Decimal
 from typing import Any
@@ -28,6 +29,7 @@ BUDGET_PART_VALUES = {
     **{part: part for part in BUDGET_PARTS},
 }
 _PART_OF_FIRST_DIGIT = {"6": "BA", "7": "CAS", "8": "CCF"}
+_CODE_AT_END = re.compile(r"(?<!\d)(\d{3})\s*$")
 _NO_TITLE = {"", "#N/A"}
 _OTHER_TITLES = {"1", "3", "4", "5", "6", "7"}
 _COLUMNS = (
@@ -116,6 +118,27 @@ def budget_part_of_programme(programme_code: str) -> str:
         `BA` for a code of 6xx, `CAS` for 7xx, `CCF` for 8xx, `BG` for any other.
     """
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
+
+
+def programme_code_of_cell(cell: str) -> str:
+    """Read the programme code at the end of a `Programme` cell of the annex files.
+
+    The cell is `label - NNN`, and some cells have spaces after the code. The code is the three
+    digits at the end, not preceded by another digit, so a number in the label is not read.
+
+    Args:
+        cell: The text of a `Programme` cell, for example `ARTE France - 842`, with or without spaces after the code.
+
+    Returns:
+        The code, three digits as text.
+
+    Raises:
+        BudgetRowError: If the cell does not end with a code of three digits.
+    """
+    found = _CODE_AT_END.search(cell)
+    if found is None:
+        raise BudgetRowError(f"No programme code at the end of the cell {cell!r}")
+    return found.group(1)
 
 
 def title_group_of(title_code: Any, category_code: Any = None) -> str:

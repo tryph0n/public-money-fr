@@ -9,11 +9,30 @@ import pytest
 from core.parse.budget_rows import BudgetRowError, loaded_total
 from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
-from core.tables.voted_2023 import parse_credits, read_credits
+from core.tables.voted_2023 import (
+    ProgrammeDifference,
+    UncomparableProgramme,
+    check_voted_against_annex,
+    parse_credits,
+    read_credits,
+)
 from core.tables.writer import validate_table
 
 SOURCE = load_manifest()["voted-2023-credits"]
 RAW = Path("data/raw/voted-2023-credits/records.json")
+ANNEX_RAW = Path("data/raw/execution-2023")
+#: Programmes, equal, and the not comparable programme with its line and cell, for each annex
+#: file of the full check (parent issue #25).
+ANNEX_CHECK = {
+    ("Annexe1-Etat_AE-2023.csv", ("BG",), "AE"): (129, 128, ("200", 147, "1,27055E+11")),
+    ("Annexe1-Etat_CP-2023.csv", ("BG",), "CP"): (131, 130, ("200", 150, "1,27055E+11")),
+    ("Annexe2-Etat_AE-2023.csv", ("CAS", "CCF"), "AE"): (34, 33, ("833", 10, "1,24824E+11")),
+    ("Annexe2-Etat_CP-2023.csv", ("CAS", "CCF"), "CP"): (37, 36, ("833", 10, "1,24824E+11")),
+}
+ZERO_ON_BOTH_SIDES = {
+    "Annexe1-Etat_AE-2023.csv": ["369", "423"],
+    "Annexe2-Etat_AE-2023.csv": ["829", "853", "876"],
+}
 #: Bill, amendments, voted, voted T2, rows, programmes and mission codes of each part and
 #: credit type of the full records (parent issue #25).
 MEASURED = {
@@ -167,3 +186,83 @@ def test_full_records_give_the_published_totals_and_counts() -> None:
         validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
     codes = {code for _, labels in result.values() for code in labels["mission_code"]}
     assert len(codes) == 46
+
+
+ANNEX_HEADER = "Mission;Programme;Titre;LFI;LFR\r\n"
+
+
+def annex_file(tmp_path: Path, *lines: tuple[str, str]) -> Path:
+    """An annex file in the shape of the 2023 files: `label - NNN` cells, whole-euro LFI."""
+    path = tmp_path / "Annexe-Etat_AE-2023.csv"
+    body = "".join(f"Mission;{programme};Titre 2;{lfi};0\r\n" for programme, lfi in lines)
+    path.write_text(ANNEX_HEADER + body, encoding="utf-8")
+    return path
+
+
+def voted_rows(**amounts: float | tuple[float, float]) -> pd.DataFrame:
+    """Rows of `state_budget_lines` with a vote (T2, other) for each programme, and a bill row."""
+    rows = [{"programme_code": "105", "stage": "bill", "title_group": "T2", "amount_eur": 9.0}]
+    for name, value in amounts.items():
+        t2, other = value if isinstance(value, tuple) else (value, 0.0)
+        for group, amount in (("T2", t2), ("other", other)):
+            rows.append(
+                {
+                    "programme_code": name[1:],
+                    "stage": "voted",
+                    "title_group": group,
+                    "amount_eur": amount,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def test_check_against_annex_counts_a_missing_programme_as_zero(tmp_path: Path) -> None:
+    annex = annex_file(
+        tmp_path,
+        ("Action - 105", "30"),
+        ("Action - 105 ", "70"),
+        ("Autre - 106", "40"),
+        ("Zero - 107", "0"),
+    )
+    voted = voted_rows(p105=(60.0, 40.0), p106=41.0, p108=5.0, p109=0.0)
+    result = check_voted_against_annex(voted, annex)
+    assert result.different == [
+        ProgrammeDifference("106", Decimal(41), Decimal(40)),
+        ProgrammeDifference("108", Decimal(5), Decimal(0)),
+    ]
+    assert (result.programmes, result.equal) == (4, 2)
+    assert result.zero_on_both_sides == ["109"]
+    assert result.not_comparable == []
+
+
+def test_check_against_annex_reports_a_cell_in_scientific_notation(tmp_path: Path) -> None:
+    annex = annex_file(
+        tmp_path,
+        ("Action - 105", "100"),
+        ("Remboursements - 200", "1,27055E+11"),
+        ("Remboursements - 200", "5"),
+        ("Autre - 106", "40"),
+    )
+    voted = voted_rows(p105=100.0, p200=127055014673.0, p106=40.0)
+    result = check_voted_against_annex(voted, annex)
+    assert result.not_comparable == [UncomparableProgramme("200", 3, "1,27055E+11")]
+    assert result.different == []
+    assert (result.programmes, result.equal) == (3, 2)
+
+
+def test_check_against_annex_fails_on_an_empty_lfi_cell(tmp_path: Path) -> None:
+    annex = annex_file(tmp_path, ("Action - 105", ""))
+    with pytest.raises(BudgetRowError, match="105"):
+        check_voted_against_annex(voted_rows(p105=1.0), annex)
+
+
+@pytest.mark.skipif(not (RAW.exists() and ANNEX_RAW.exists()), reason="raw files not downloaded")
+def test_full_files_give_the_published_check_of_voted_2023() -> None:
+    result = parse_credits(read_credits(RAW, SOURCE), SOURCE)
+    for (name, parts, credit), (programmes, equal, cell) in ANNEX_CHECK.items():
+        rows = pd.concat([result[(part, credit)][0] for part in parts])
+        check = check_voted_against_annex(rows, ANNEX_RAW / name)
+        assert (check.programmes, check.equal) == (programmes, equal)
+        assert check.different == []
+        assert [(c.programme, c.line, c.cell) for c in check.not_comparable] == [cell]
+        assert check.zero_on_both_sides == ZERO_ON_BOTH_SIDES.get(name, [])

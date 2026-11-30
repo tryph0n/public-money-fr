@@ -8,12 +8,21 @@ is computed (decision D36).
 """
 
 import re
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, is_empty, map_title_credit_columns
+from core.parse.budget_rows import (
+    BudgetRowError,
+    is_empty,
+    loaded_total,
+    map_title_credit_columns,
+    programme_code_of_cell,
+)
+from core.parse.decoding import read_table
+from core.parse.numbers import find_scientific_cells, is_scientific, parse_amount
 from core.parse.records import read_records
 from core.sources.manifest import Source
 
@@ -168,4 +177,101 @@ def parse_credits(
         programme_label_column="libelle_programme",
         mission_code_column="code_mission",
         mission_label_column="mission",
+    )
+
+
+@dataclass(frozen=True)
+class ProgrammeDifference:
+    """A programme whose computed vote differs from the `LFI` cells of the annex file."""
+
+    programme: str
+    voted: Decimal
+    lfi: Decimal
+
+
+@dataclass(frozen=True)
+class UncomparableProgramme:
+    """A programme with an `LFI` cell in scientific notation, which holds an approximate amount."""
+
+    programme: str
+    line: int
+    cell: str
+
+
+@dataclass(frozen=True)
+class AnnexCheck:
+    """The result of the comparison of voted 2023 with one annex file.
+
+    A programme is counted when it has a row in the file or a vote that is not 0; a programme
+    that has no row in the file and a vote of 0 compares 0 with 0 and is listed apart, not
+    counted. The not comparable programmes are counted in `programmes`, not in `equal`.
+    """
+
+    programmes: int
+    equal: int
+    different: list[ProgrammeDifference]
+    not_comparable: list[UncomparableProgramme]
+    zero_on_both_sides: list[str]
+
+
+def check_voted_against_annex(voted: pd.DataFrame, annex: Path) -> AnnexCheck:
+    """Compare the computed vote of each programme with the `LFI` cells of an annex file.
+
+    The `LFI` cells of the rows of a programme are summed and compared, exactly, with the sum of
+    the rows `voted` of that programme. A programme with no row on one side counts as 0. A
+    programme with an `LFI` cell in scientific notation is not comparable. The check reports;
+    the vote is loaded as published (decision D36).
+
+    Args:
+        voted: The rows of `state_budget_lines` of the parts that the file holds and of one
+            credit type; rows of another stage are ignored.
+        annex: The annex file (`Annexe1-Etat_AE-2023.csv` and the like).
+
+    Returns:
+        The counts, the programmes that differ and the programmes that are not comparable.
+
+    Raises:
+        BudgetRowError: If a `Programme` cell has no code, or an `LFI` cell is empty.
+        AmountError: If an `LFI` cell is not an amount.
+    """
+    table = read_table(annex)
+    codes = [programme_code_of_cell(cell) for cell in table["Programme"]]
+    scientific = [cell for cell in find_scientific_cells(annex) if cell.column == "LFI"]
+    lfi_cells = list(table["LFI"])
+    off = [code for code, cell in zip(codes, lfi_cells, strict=True) if is_scientific(cell)]
+    uncomparable = [
+        UncomparableProgramme(code, cell.line, cell.text)
+        for code, cell in zip(off, scientific, strict=True)
+    ]
+    lfi: dict[str, Decimal] = {}
+    for code, cell in zip(codes, lfi_cells, strict=True):
+        if is_scientific(cell):
+            continue
+        amount = parse_amount(cell)
+        if amount is None:
+            raise BudgetRowError(f"{annex.name}: empty LFI cell for the programme {code}")
+        lfi[code] = lfi.get(code, Decimal(0)) + amount
+    stage = voted[voted["stage"] == "voted"]
+    vote: dict[str, Decimal] = {}
+    for key, group in stage.groupby("programme_code"):
+        vote[str(key)] = loaded_total(group)
+    skipped = {item.programme for item in uncomparable}
+    in_file = set(codes)
+    compared = [
+        code
+        for code in sorted((set(vote) | in_file) - skipped)
+        if code in in_file or vote[code] != 0
+    ]
+    different = [
+        ProgrammeDifference(code, vote.get(code, Decimal(0)), lfi.get(code, Decimal(0)))
+        for code in compared
+        if vote.get(code, Decimal(0)) != lfi.get(code, Decimal(0))
+    ]
+    zero = sorted(code for code in set(vote) - in_file - skipped if vote[code] == 0)
+    return AnnexCheck(
+        programmes=len(compared) + len(skipped),
+        equal=len(compared) - len(different),
+        different=different,
+        not_comparable=uncomparable,
+        zero_on_both_sides=zero,
     )
