@@ -89,6 +89,17 @@ budgets of 2012 to 2014 (programme 613 is above the law by 160,000,000, 192,000,
 165,500,000 euros) and the budget général of 2010, where the mission "Plan de relance de
 l'économie" of the law has no record in the 2011 dataset. The data keeps the published figures.
 
+{py:mod}`core.tables.voted_2011_annex` parses the voted annex budgets of 2010 and 2011 from the one
+attachment of the 2011 annex budget dataset, which has no record: a CSV file by annex budget,
+programme and action, with the bill, the amendments and the vote of 2011 and the vote of 2010
+(columns `AELF 2010` and `CPLF 2010`). The file has no title column, so every row gets the
+title group `unsplit`: the annex budgets of 2010 and 2011 have no title 2 split. The annex budget and the
+programme are filled on the first row of their group; the lines `Total <programme>`,
+`Total <annex budget>` and `Total` give no row, and each is checked against the rows above it (a
+difference fails). The file must be that of 2011 (`GESTION;2011`), and a programme code outside
+6xx fails. The sums are not compared with the finance laws: état C (annex budgets) of the texts
+adopted by the Assemblée nationale for 2010 and 2011 shows dots in place of its table.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of

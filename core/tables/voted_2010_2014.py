@@ -127,7 +127,7 @@ def previous_year_columns(table: pd.DataFrame, year: int, source_id: str) -> tup
     return found["aelf"][0][0], found["cplf"][0][0]
 
 
-def _check_programmes(table: pd.DataFrame, part: str, source_id: str) -> None:
+def check_programmes(table: pd.DataFrame, part: str, source_id: str) -> None:
     other = sorted({code for code in table["programme"] if budget_part_of_programme(code) != part})
     if other:
         raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}")
@@ -151,6 +151,48 @@ def records_off_vote(table: pd.DataFrame) -> list[int]:
                 off.append(number)
                 break
     return off
+
+
+def map_runs(
+    flat: pd.DataFrame,
+    runs: list[tuple[int, str, dict[str, tuple[str, str]]]],
+    *,
+    source_id: str,
+    part: str,
+    **columns: str | None,
+) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Map the records of one budget part once for each year and stage that they give.
+
+    One file can hold the amounts of several years, and the row mapper checks one year per
+    call, so each run gets its own year.
+
+    Args:
+        flat: The records, with a `programme` column and a `budget_part` column.
+        runs: For each run, its year, its stage and its amount columns with their
+            `(stage, credit type)`.
+        source_id: Manifest id of the dataset.
+        part: The budget part of the records.
+        **columns: The other column arguments of `map_credit_rows` (title, category and
+            label columns).
+
+    Returns:
+        For each `(year, stage, part, credit type)`, the rows and the label frame.
+    """
+    out = {}
+    for run_year, stage, amount_columns in runs:
+        got = map_credit_rows(
+            flat.assign(year=run_year),
+            parts=(part,),
+            part_column="budget_part",
+            amount_columns=amount_columns,
+            year=run_year,
+            source_id=source_id,
+            year_column="year",
+            programme_column="programme",
+            **columns,
+        )
+        out.update({(run_year, stage, *key): value for key, value in got.items()})
+    return out
 
 
 def parse_voted(
@@ -185,7 +227,7 @@ def parse_voted(
             f"{source_id}: bill plus amendments differs from the vote in {len(off)} records, "
             f"first records {off[:5]}"
         )
-    _check_programmes(table, part, source_id)
+    check_programmes(table, part, source_id)
     title = "titre" if "titre" in table.columns else "categorie"
     if title not in table.columns or table[title].map(is_empty).any():
         raise BudgetRowError(f"{source_id}: a record has no titre or categorie")
@@ -197,23 +239,15 @@ def parse_voted(
         runs.append(
             (year - 1, "voted", {previous[0]: ("voted", "AE"), previous[1]: ("voted", "CP")})
         )
-    out = {}
-    for run_year, stage, columns in runs:
-        got = map_credit_rows(
-            flat.assign(year=run_year),
-            parts=(part,),
-            part_column="budget_part",
-            amount_columns=columns,
-            year=run_year,
-            source_id=source_id,
-            year_column="year",
-            programme_column="programme",
-            title_column="titre" if title == "titre" else None,
-            category_column="categorie" if title == "categorie" else None,
-            mission_label_column="mission",
-        )
-        out.update({(run_year, stage, *key): value for key, value in got.items()})
-    return out
+    return map_runs(
+        flat,
+        runs,
+        source_id=source_id,
+        part=part,
+        title_column="titre" if title == "titre" else None,
+        category_column="categorie" if title == "categorie" else None,
+        mission_label_column="mission",
+    )
 
 
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:
@@ -260,7 +294,7 @@ def parse_voted_annex(
         BudgetRowError: If a programme code is not of an annex budget, or a record is not its
             total (`total_ae`, `total_cp`).
     """
-    _check_programmes(table, "BA", source_id)
+    check_programmes(table, "BA", source_id)
     off = records_off_annex_total(table)
     if off:
         raise BudgetRowError(
