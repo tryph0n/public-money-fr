@@ -293,16 +293,16 @@ is 20,000,000 euros lower. There are three exceptions.
 ## 5. `totals_only` and the budget part `unsplit`
 
 Both are removed from `state_budget_lines`, and `unsplit` is removed from the budget parts of
-`nomenclature`. The reason: no year needs them, because 2021 and 2022 are read from budget
-files that give a part on each row (the RAP synthesis workbooks), and a value that no table
-needs is not kept. The schema now refuses them.
+`nomenclature`, `state_revenue_lines` and `state_employment`. The reason: no year needs them,
+because 2021 and 2022 are read from budget files that give a part on each row (the RAP
+synthesis workbooks), and a value that no table needs is not kept. The schema now refuses them.
 
 The title group `unsplit` stays, because voted 2020 and execution 2019 and 2020 need it
 (rule 3).
 
-`state_revenue_lines` and `state_employment` keep the budget part `unsplit` for now, because
-they have their own tickets. The follow-up ticket
-[#170](https://github.com/tryph0n/public-money-fr/issues/170) decides for them.
+No source of `state_revenue_lines` or `state_employment` gives an amount with no budget part:
+the revenue files are read as `BG`, and each staff file gives `BG` or `BA` in a column, a
+preamble or the dataset title.
 
 ## 6. Mission families
 
@@ -340,8 +340,6 @@ without the code at its end (`... - 176`).
   file does not say whether it is net of the credits restored. The check of the 2023 to 2025
   totals against the settlement laws ([#137](https://github.com/tryph0n/public-money-fr/issues/137))
   can answer it.
-- The budget part `unsplit` in `state_revenue_lines` and `state_employment`:
-  [#170](https://github.com/tryph0n/public-money-fr/issues/170).
 - Voted annex budgets of 2010 and 2011: the shape of the attachment of the 2011 annex budget
   dataset (0 records) is not described yet, so its title groups are not known
   ([#132](https://github.com/tryph0n/public-money-fr/issues/132)).
