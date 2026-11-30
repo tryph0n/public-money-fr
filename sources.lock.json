@@ -726,6 +726,14 @@
         "size": 9673
       }
     },
+    "voted-2011-revenue": {
+      "LFI 2011 Etat A.csv": {
+        "path": "LFI 2011 Etat A.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "d40739f9b568af373279103d4545fa38950cfcd77c6ecb2d94170c0460c1afe0",
+        "size": 1330
+      }
+    },
     "voted-2012-ba": {
       "records": {
         "path": "records.json",

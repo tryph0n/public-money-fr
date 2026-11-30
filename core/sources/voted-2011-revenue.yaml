@@ -1,0 +1,37 @@
+id: voted-2011-revenue
+title: Loi de finances initiale 2011, état A (ressources et charges du budget de l'État)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2011-etat-a
+  files:
+  - LFI 2011 Etat A.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2011-etat-a/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2011-etat-a/attachments/lfi_2011_etat_a_csv
+  where: HTTP Last-Modified header of the attachment, Fri, 07 Jun 2019 14:28:56 GMT; the dataset field metas.default.modified (2018-12-13T20:47:05+00:00) is the portal date of the traps and is earlier than the file
+  read_on: 2026-11-30
+  files:
+    LFI 2011 Etat A.csv: d40739f9b568af373279103d4545fa38950cfcd77c6ecb2d94170c0460c1afe0
+grain: One row per summary line of the état A of the LFI 2011 (general budget, annex budgets, special accounts), with the voted resources, the voted charges and the balance; 30 data rows
+years:
+  first: 2011
+  last: 2011
+format: CSV attachment (1 file, 1,330 bytes, 31 lines), served as plain text; the dataset has 0 records
+encoding: Windows-1252
+generation: G1
+traps:
+- 'The dataset has 0 records and one attachment, so a records export is empty (0 records on 30 November 2026): the data is in the attachment, which the entry takes by its title.'
+- 'The file is the summary table of the état A, not the revenue by line: the general budget has six revenue rows (gross tax revenue, refunds and relief, net tax revenue, non-tax revenue, total net revenue, levies on revenue) and a row of the net amounts, then the annex budgets (2 rows and their totals), the special accounts (CAS, CCF, and the balances of the commerce and monetary accounts) and the general balance. It has no tax line (no income tax, VAT or corporate tax), so it cannot be compared with the revenue files of 2023 to 2025 line by line, and it gives only voted amounts (no amending law and no collected amount).'
+- 'The file has no year: 2011 is read in the dataset title (field metas.default.title, "Loi de finances initiale 2011, Etat A (LFI 2011)").'
+- 'Layout: the header is ;RESSOURCES;CHARGES;SOLDES (the first column has no name), the separator is a semicolon and the line end is CRLF. Section rows (Budget général, Budgets annexes, Comptes spéciaux) have three empty cells. The first column mixes labels of different kinds, and a label ends with a colon on one row.'
+- 'Amounts: the file states no unit; the order of magnitude (337 034 for the gross tax revenue) shows millions of euros. An amount has a space as thousands separator on two rows (337 034, 368 543) and none elsewhere (82153); a negative amount has a minus sign (-88214). The cell is the character » (byte 0xBB, Windows-1252) on three cells where the amount is nil, and empty on others, so an empty cell and » are both zero or no value.'
+- 'Encoding: Windows-1252, not UTF-8 (the portal serves it as text/csv with no charset): é is the byte 0xE9.'
+- 'Date: the Last-Modified header of the attachment (7 June 2019) is used, because the file is what the project reuses and the dataset date is the portal date of 13 December 2018 given to 254 of 637 datasets; neither is a date that the producer states, and both are later than the end of the voted year.'
+status: verified
+verified_on: 2026-11-30
