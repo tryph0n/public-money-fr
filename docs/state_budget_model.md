@@ -52,7 +52,7 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   the title columns `T1` to `T7` of an execution file to one `title` column and one `amount`
   column, `rows_off_vote`, which lists the lines of a voted file whose bill plus amendments is
   not the vote, `previous_year_columns`, which finds the columns `AELF 2015` and `CPLF 2015` and
-  checks that they name the year before, and `pivot_rows`, which gives the rows of
+  checks that they name the year before (the voted 2015 parser maps them), and `pivot_rows`, which gives the rows of
   `state_budget_lines` and the label frame.
   The label frame has the programme label where the file gives one (`Libellé programme` of the
   execution files; the voted files give none), the mission label from `Mission`, and no mission
@@ -237,8 +237,8 @@ not be compared with executed title 2.
 | G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2013_2016`) |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
 | G2 voted 2016 and 2017 by action and title | `AEAMT`, `CPAMT` | `amendments` |
-| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2016_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |
-| G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 |
+| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2015_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |
+| G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 (`core.tables.voted_2015_2017`, `parse_voted_year_before`; the CAS 2016 file gives no row of 2015, because programme 762 is missing from it) |
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
@@ -320,8 +320,9 @@ is 20,000,000 euros lower. There are three exceptions.
   Totals of the budget général: AE 378,607,060,452 euros (title 2: 116,894,561,224; other
   titles: 261,712,499,228); CP 375,318,937,490 euros (title 2: 116,894,561,224; other titles:
   258,424,376,266).
-- **Voted 2015** comes from the 2015 columns of the 2016 files (budget général and CCF), because
-  it has no other source. The CAS columns of the 2016 file lack programme 762, so voted 2015 of
+- **Voted 2015** comes from the 2015 columns of the 2016 files (budget général and CCF;
+  `core.tables.voted_2015_2017`), because it has no other source. It has no `bill` and no
+  `amendments`. The CAS columns of the 2016 file lack programme 762, so voted 2015 of
   the CAS is not loaded.
 - **Voted 2023** is bill plus amendments of the 2023 dataset, record by record, for each title
   group and credit type. This amount is computed by the project. The reason is an error of the
