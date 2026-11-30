@@ -127,7 +127,8 @@ def programme_code_of_cell(cell: str) -> str:
     digits at the end, not preceded by another digit, so a number in the label is not read.
 
     Args:
-        cell: The text of a `Programme` cell, for example `ARTE France - 842`, with or without spaces after the code.
+        cell: The text of a `Programme` cell, for example `ARTE France - 842`, with or
+            without spaces after the code.
 
     Returns:
         The code, three digits as text.
