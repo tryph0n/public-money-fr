@@ -56,17 +56,17 @@ class BudgetRowError(ValueError):
     """A row breaks a rule of the State budget model."""
 
 
-def _is_empty(value: Any) -> bool:
+def is_empty(value: Any) -> bool:
     return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
 
 
 def _text(value: Any) -> str:
     """Return a code cell as text, with the spaces around it removed."""
-    return "" if _is_empty(value) else normalise_code(str(value))
+    return "" if is_empty(value) else normalise_code(str(value))
 
 
 def _label_text(value: Any) -> str | None:
-    return None if _is_empty(value) else str(value).strip() or None
+    return None if is_empty(value) else str(value).strip() or None
 
 
 def budget_part_of_value(value: Any) -> str:
@@ -148,7 +148,7 @@ def title_group_of(title_code: Any, category_code: Any = None) -> str:
 
 
 def _amount(value: Any) -> Decimal | None:
-    if _is_empty(value):
+    if is_empty(value):
         return None
     if isinstance(value, str):
         return parse_amount(value)
