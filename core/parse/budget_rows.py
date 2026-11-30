@@ -6,6 +6,7 @@ programme, one expected year, and the label frame (rule 1). A parser finds its c
 name and passes them to `map_budget_rows`.
 """
 
+import re
 from collections.abc import Callable, Collection, Mapping
 from decimal import Decimal
 from typing import Any
@@ -28,6 +29,7 @@ BUDGET_PART_VALUES = {
     **{part: part for part in BUDGET_PARTS},
 }
 _PART_OF_FIRST_DIGIT = {"6": "BA", "7": "CAS", "8": "CCF"}
+_CODE_AT_END = re.compile(r"(?<!\d)(\d{3})\s*$")
 _NO_TITLE = {"", "#N/A"}
 _OTHER_TITLES = {"1", "3", "4", "5", "6", "7"}
 _COLUMNS = (
@@ -116,6 +118,28 @@ def budget_part_of_programme(programme_code: str) -> str:
         `BA` for a code of 6xx, `CAS` for 7xx, `CCF` for 8xx, `BG` for any other.
     """
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
+
+
+def programme_code_of_cell(cell: str) -> str:
+    """Read the programme code at the end of a `Programme` cell of the annex files.
+
+    The cell is `label - NNN`, and some cells have spaces after the code. The code is the three
+    digits at the end, not preceded by another digit, so a number in the label is not read.
+
+    Args:
+        cell: The text of a `Programme` cell, for example `ARTE France - 842`, with or
+            without spaces after the code.
+
+    Returns:
+        The code, three digits as text.
+
+    Raises:
+        BudgetRowError: If the cell does not end with a code of three digits.
+    """
+    found = _CODE_AT_END.search(cell)
+    if found is None:
+        raise BudgetRowError(f"No programme code at the end of the cell {cell!r}")
+    return found.group(1)
 
 
 def title_group_of(title_code: Any, category_code: Any = None) -> str:
@@ -450,3 +474,55 @@ def label_credit_rows(
         programme_label=[programmes[key] for key in keys["programme"]],
         mission_label=[missions[key] for key in keys["mission"]],
     )
+
+
+def map_title_credit_columns(
+    frame: pd.DataFrame,
+    *,
+    columns: Mapping[str, tuple[str, str, str]],
+    year: int,
+    **kwargs: Any,
+) -> dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Map a file whose amount columns each name a stage, a credit type and a title group.
+
+    A file with no year column and no title code (the G4 files) gives the title group in the
+    name of the amount column. Each column goes through `map_credit_rows` with the year of the
+    manifest entry and its title group, and the results of the columns are joined for each
+    part and credit type.
+
+    Args:
+        frame: The rows as read.
+        columns: For each amount column, its `(stage, credit_type, title)`, the title being the
+            code `2` for the T2 column or `1` for the column of the other titles.
+        year: The year of the manifest entry.
+        **kwargs: The other arguments of `map_credit_rows` (`parts`, `part_column`, source id
+            and the programme and label columns).
+
+    Returns:
+        For each `(part, credit type)`, the budget rows and the label frame.
+
+    Raises:
+        BudgetRowError: As `map_credit_rows`.
+        AmountError: If a text amount is not an exact amount.
+    """
+    pairs: dict[tuple[str, str], list[tuple[pd.DataFrame, pd.DataFrame]]] = {}
+    for column, (stage, credit_type, title) in columns.items():
+        parsed = map_credit_rows(
+            frame.assign(year=str(year), title=title),
+            amount_columns={column: (stage, credit_type)},
+            year=year,
+            year_column="year",
+            title_column="title",
+            **kwargs,
+        )
+        for key, pair in parsed.items():
+            pairs.setdefault(key, []).append(pair)
+    return {
+        key: (
+            pd.concat([rows for rows, _ in found], ignore_index=True),
+            pd.concat([labels for _, labels in found], ignore_index=True).drop_duplicates(
+                ignore_index=True
+            ),
+        )
+        for key, found in pairs.items()
+    }

@@ -10,6 +10,7 @@ from core.parse.budget_rows import (
     budget_part_of_programme,
     budget_part_of_value,
     map_budget_rows,
+    programme_code_of_cell,
     title_group_of,
 )
 from core.parse.decoding import read_table
@@ -249,3 +250,22 @@ def test_label_frame_nulls_and_conflicting_labels() -> None:
     frame.loc[1, "label"] = "Autre libellé"
     with pytest.raises(BudgetRowError, match="Two programme_label"):
         run(frame)
+
+
+@pytest.mark.parametrize(
+    ("cell", "code"),
+    [
+        ("Action de la France en Europe et dans le monde - 105", "105"),
+        ("ARTE France - 842 ", "842"),
+        ("Plan 2030 - 129", "129"),
+        ("Programme sans tiret 369", "369"),
+    ],
+)
+def test_programme_code_of_a_cell_is_the_three_digits_at_the_end(cell: str, code: str) -> None:
+    assert programme_code_of_cell(cell) == code
+
+
+@pytest.mark.parametrize("cell", ["Programme - 12", "Programme 1050", "Programme", ""])
+def test_a_cell_with_no_code_of_three_digits_at_the_end_fails(cell: str) -> None:
+    with pytest.raises(BudgetRowError):
+        programme_code_of_cell(cell)

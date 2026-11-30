@@ -247,13 +247,13 @@ not be compared with executed title 2.
 | G3 voted 2019 | `ae_lfi_2019`, `cp_lfi_2019`; `t2_ae_cp_lfi_2019`, `ae_hors_t2_lfi_2019`, `cp_hors_t2_lfi_2019` (annex budgets, from the staff records) | `voted` |
 | G3 voted 2020 | `AE LFI 2020`, `CP LFI 2020` | `voted` |
 | G3 execution 2019 and 2020 | `AE EXEC`, `CP EXEC` (sheet `Credits`) | `executed` |
-| G4 2021 and 2022 | `AE T2 PLF`, `CP T2 PLF`, `AE HT2 PLF`, `CP HT2 PLF` | `bill` |
-| G4 2021 and 2022 | `AE T2 AMD`, `CP T2 AMD`, `AE HT2 AMD`, `CP HT2 AMD` (case ignored) | `amendments` |
-| G4 2021 and 2022 | `AE T2 LFI`, `CP T2 LFI`, `AE HT2 LFI`, `CP HT2 LFI` | `voted` |
-| G4 2021 and 2022 | `AE ( T2 + HT2) LFI`, `CP ( T2 + HT2) LFI` | none: a check of each row |
-| G4 2023 | `ae_t2_plf_2023`, `cp_t2_plf_2023`, `ae_hors_t2_plf_2023`, `cp_hors_t2_plf_2023` | `bill` |
-| G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` |
-| G4 2023 | bill plus amendments of each record | `voted` (computed, see below) |
+| G4 2021 and 2022 | `AE T2 PLF`, `CP T2 PLF`, `AE HT2 PLF`, `CP HT2 PLF` | `bill` (`core.tables.voted_2021_2022`) |
+| G4 2021 and 2022 | `AE T2 AMD`, `CP T2 AMD`, `AE HT2 AMD`, `CP HT2 AMD` (case ignored) | `amendments` (`core.tables.voted_2021_2022`) |
+| G4 2021 and 2022 | `AE T2 LFI`, `CP T2 LFI`, `AE HT2 LFI`, `CP HT2 LFI` | `voted` (`core.tables.voted_2021_2022`) |
+| G4 2021 and 2022 | `AE ( T2 + HT2) LFI`, `CP ( T2 + HT2) LFI` | none: a check of each row (`core.tables.voted_2021_2022`, `check_rows`) |
+| G4 2023 | `ae_t2_plf_2023`, `cp_t2_plf_2023`, `ae_hors_t2_plf_2023`, `cp_hors_t2_plf_2023` | `bill` (`core.tables.voted_2023`) |
+| G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` (`core.tables.voted_2023`) |
+| G4 2023 | bill plus amendments of each record | `voted` (computed, see below; `core.tables.voted_2023`) |
 | RAP synthesis 2021 and 2022 | the title 2 and other-title columns of the executed block of the year (the AE and CP totals are a check) | `executed`; the voted and previous-year blocks are not read |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` |

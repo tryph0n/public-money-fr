@@ -354,6 +354,18 @@
         "retrieved_on": "2026-11-30",
         "sha256": "4a11506f837190c81ab04cd4cf67f3d32f429d7f42d15b41f66163e6e27ca407",
         "size": 138877
+      },
+      "Annexe2-Etat_AE-2023.csv": {
+        "path": "Annexe2-Etat_AE-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "239f331a18a8932853ff8182c17283fb892ff236455db8ae2cb8c14aa90c4a52",
+        "size": 8457
+      },
+      "Annexe2-Etat_CP-2023.csv": {
+        "path": "Annexe2-Etat_CP-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "f1cb3db7b1c4f91f908f2b67d8027b15e9a6134d0f7da19b920aa0a8233a6199",
+        "size": 9280
       }
     },
     "execution-2025": {
