@@ -20,7 +20,9 @@ changes only when its records change. A file that a host does not serve to a scr
 normalises its line ends. It keeps every cell as text, so a code such as `07` never becomes a
 number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
-(a scientific notation or a lone `-` included) with an error that names the text. The
+(a scientific notation or a lone `-` included) with an error that names the text.
+{py:mod}`core.parse.records` reads the records of a data.economie.gouv.fr dataset with exact
+amounts and text codes, and fails on a number written with an exponent. The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
 files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
 two tables is registered yet.

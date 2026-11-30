@@ -1,0 +1,79 @@
+"""Read the records export of a dataset of data.economie.gouv.fr.
+
+The fetcher stores a `records` source as `records.json`. The reader returns one row for each
+record, with the field names as published. Every JSON number is read from its text, so an
+amount is an exact `Decimal`, never a float. A number written with an exponent has lost
+digits (decision D26) and makes the reader fail.
+"""
+
+import json
+from collections.abc import Collection
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from core.parse.numbers import AmountError, normalise_code, parse_amount
+
+
+class RecordsError(ValueError):
+    """A records file holds a value that cannot be read exactly."""
+
+
+class _Exponent:
+    """Stands for a JSON number written with an exponent, until its record is known."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+
+def _parse_float(text: str) -> Decimal | _Exponent:
+    return _Exponent(text) if "e" in text.lower() else Decimal(text)
+
+
+def read_records(
+    path: Path,
+    source_id: str,
+    *,
+    amount_fields: Collection[str],
+    code_fields: Collection[str],
+) -> pd.DataFrame:
+    """Read the records of a source as a table.
+
+    Args:
+        path: The `records.json` file written by the fetcher.
+        source_id: The manifest id, named in the errors.
+        amount_fields: The fields that hold amounts. A number stays an exact `Decimal`, a text
+            goes through `parse_amount`, a null stays null (an empty amount gives no row).
+        code_fields: The fields that hold codes. Each one becomes text through
+            `normalise_code`, so `200.0` gives `200` and `07` stays `07`; a null stays null.
+
+    Returns:
+        One row for each record, in file order, with the fields as published. Every other
+        field keeps its JSON value, and a JSON number there is a `Decimal`.
+
+    Raises:
+        RecordsError: If a number has an exponent, or an amount is not an exact amount. The
+            message gives the source id, the record number (counting from 1) and the field.
+    """
+    with path.open(encoding="utf-8") as file:
+        records = json.load(file, parse_float=_parse_float, parse_int=Decimal)
+    amounts, codes = set(amount_fields), set(code_fields)
+    rows = []
+    for number, record in enumerate(records, start=1):
+        row: dict[str, Any] = {}
+        for field, value in record.items():
+            where = f"{source_id}: record {number}, field {field!r}"
+            if isinstance(value, _Exponent):
+                raise RecordsError(f"{where}: number with an exponent, not exact: {value.text}")
+            if value is not None and field in amounts and isinstance(value, str):
+                try:
+                    value = parse_amount(value)
+                except AmountError as error:
+                    raise RecordsError(f"{where}: {error}") from error
+            elif value is not None and field in codes:
+                value = normalise_code(str(value))
+            row[field] = value
+        rows.append(row)
+    return pd.DataFrame(rows, dtype=object)
