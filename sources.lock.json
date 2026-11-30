@@ -423,42 +423,6 @@
       }
     },
     "plr-2015-execution": {
-      "PLR 2015 - Exécution par Ministère en AE pour le BG": {
-        "path": "PLR2015-Exec-Min_AE-BG.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "56727220a9c7beda8d827e863ff659a0576bd402423d504286dc89d3d2f73729",
-        "size": 114167
-      },
-      "PLR 2015 - Exécution par Ministère en AE pour les CAS": {
-        "path": "PLR2015-Exec-Min_AE-CAS.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "0892d73a8604fd024cbe1a7b6963f775271bd2da3a7d5299f58cb9c8adce01fb",
-        "size": 14606
-      },
-      "PLR 2015 - Exécution par Ministère en AE pour les CCF": {
-        "path": "PLR2015-Exec-Min_AE-CCF.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "0ffae6de3b536e5bc569a51b380a459ac99bde3f8dee9c9caa962bd63318df7d",
-        "size": 8208
-      },
-      "PLR 2015 - Exécution par Ministère en CP pour le BG": {
-        "path": "PLR2015-Exec-Min_CP-BG.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "b9dab1b49181495f7a206c7155da159bc28af8fe3bde736f894ad7e59a750f5d",
-        "size": 114140
-      },
-      "PLR 2015 - Exécution par Ministère en CP pour les CAS": {
-        "path": "PLR2015-Exec-Min_CP-CAS.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "308f910646a6611288c23560f48885005c2193173c15ce769b8b8be083ebd9ec",
-        "size": 14606
-      },
-      "PLR 2015 - Exécution par Ministère en CP pour les CCF": {
-        "path": "PLR2015-Exec-Min_CP-CCF.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "b41143beadd8a13c45a19e4d58d52b00fa77a06606dc6890381804f7db4a49fd",
-        "size": 8208
-      },
       "PLR 2015 - Exécution par Mission en AE pour le BG": {
         "path": "PLR2015-Exec-Msn_AE-BG.csv",
         "retrieved_on": "2026-11-26",
@@ -494,24 +458,6 @@
         "retrieved_on": "2026-11-26",
         "sha256": "8288b3376b79df556914ac8ecf85d368e66a7440fccdabf21bb89fb4a0640615",
         "size": 6751
-      },
-      "PLR 2015 - Exécution par Mission et catégorie pour le BG": {
-        "path": "PLR2015-Exec-Msn_Cat-BG.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "8fea72437cf3cd5e5e6880a638305ea3db6ccf7bce1cf5725a8a5e454106a652",
-        "size": 303348
-      },
-      "PLR 2015 - Exécution par Mission et catégorie pour les CAS": {
-        "path": "PLR2015-Exec-Msn_Cat-CAS.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "dd598483c0e7df81cda146652de1b3bb2ac07b4f9af740a6addd4a750fbdf4f4",
-        "size": 17621
-      },
-      "PLR 2015 - Exécution par Mission et catégorie pour les CCF": {
-        "path": "PLR2015-Exec-Msn_Cat-CCF.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "56807fab2abd890395fc47d69acff3c5746e857eb64c12a8183c892e341e5b0f",
-        "size": 4833
       }
     },
     "plrg-2024-execution": {
