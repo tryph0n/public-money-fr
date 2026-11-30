@@ -106,7 +106,7 @@ def title_group_of(title_code: Any, category_code: Any = None) -> str:
         title_code: The title code as read, or empty or `#N/A` where the file gives none.
             A number such as `2.0` is normalised first.
         category_code: The category code, used only where there is no title code. Its first
-            digit is the title.
+            digit is the title, and category `0` is title 1.
 
     Returns:
         `T2` for title 2, `other` for titles 1 and 3 to 7, `unsplit` with no title and no
@@ -120,7 +120,7 @@ def title_group_of(title_code: Any, category_code: Any = None) -> str:
         category = _text(category_code)
         if category in _NO_TITLE:
             return "unsplit"
-        title = category[0]
+        title = "1" if category[0] == "0" else category[0]
     if title == "2":
         return "T2"
     if title in _OTHER_TITLES:
