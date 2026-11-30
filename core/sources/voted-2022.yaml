@@ -1,0 +1,41 @@
+id: voted-2022
+title: Projet de loi de finances initiale pour 2022 (LFI 2022)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-initiale-pour-2022-lfi-2022
+  files:
+    - LFI2022_detaillee.csv
+    - LFI2022_Nomenclature_destination.csv
+    - LFI2022-Emplois.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-initiale-pour-2022-lfi-2022/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2022-01-17
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-initiale-pour-2022-lfi-2022/attachments
+  where: Header Last-Modified of the three CSV attachments, 17 January 2022 (15:02:04 to 15:02:47 GMT); the field metas.default.modified of the dataset says the same day
+  read_on: 2026-11-30
+  files:
+    LFI2022_detaillee.csv: 45dc8233ed11e388e36820c0e28dc4d99dd691b7efe0319c76348e09682ed980
+    LFI2022_Nomenclature_destination.csv: 451790d89cc09a0b7c86fc59cc8983a1eabaa5ab3759d5ef4799a30142cc0f39
+    LFI2022-Emplois.csv: 9637d93035d75b9df0b36bba5a9db4868c9ccb551c7ba9c8099b6af7491b4971
+grain: One credits file by mission, programme, action, sub-action, category and title, with the AE and CP of the bill (PLF), the amendments (AMD) and the vote (LFI), title 2 and other titles; one nomenclature file with labels; one staff file (ETPT) by ministry, mission and programme
+years:
+  first: 2022
+  last: 2022
+format: CSV attachments, 3 files, semicolon separated, header on line 1, CRLF line ends
+encoding: Windows-1252 (credits, nomenclature); ASCII (staff)
+generation: G4
+traps:
+- 'The dataset id and the portal title say ''Projet de loi de finances initiale'', but the data is the LFI (the column loi of the staff file reads LFI, the credits file has LFI columns): the vote, not the bill. The PLF and AMD columns are the bill and the amendments.'
+- The dataset also holds the three .xls copies of the CSV files; they are not pinned, because the CSV files hold the same data.
+- LFI2022_detaillee.csv is Windows-1252, not valid UTF-8. A first download of this file returned 0 bytes on 25 November 2026 and a retry returned the 591,141 bytes; a fetch that gets an empty body must fail and be run again.
+- Amounts are written with spaces as thousands separators; 277 amount cells are negative (valid cancellations); no cell is empty.
+- The credits file has 2,351 data rows, 12 of them annex-budget rows with no title (Code Titre). Its sub-action column is named SousAction (Sous Action in 2021).
+- The staff file gives ETPT with a decimal comma and a thousands space (8 069,00, 43 954,02), unlike 2021.
+- The nomenclature file has an eighth column, commentFP, with long texts; its labels hold 76 bare CR bytes; the file holds 2,571 data rows when read with a CSV parser that honours quotes. Its header 'Type ligne ' ends with a space.
+status: verified
+verified_on: 2026-11-30

@@ -1,0 +1,31 @@
+id: voted-2023-staff
+title: ETPT par ministere,mission, programme pour le BG et les BA LFI 2023
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: etpt-par-ministere-mission-programme-pour-le-bg-et-les-ba-lfi-2023
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/etpt-par-ministere-mission-programme-pour-le-bg-et-les-ba-lfi-2023/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2023-03-10
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/etpt-par-ministere-mission-programme-pour-le-bg-et-les-ba-lfi-2023
+  where: Field metas.default.modified of the dataset, 2023-03-10T09:54:49+00:00
+  read_on: 2026-11-30
+  files:
+    records: ad57aa9bd4ae6c255d6802ffb80e404912117b701ed38c71083fa5debd267d10
+grain: One record per budget part, ministry, programme and employment category, with the staff (ETPT) of the bill (PLF), the amendments and the vote (LFI) of 2023
+years:
+  first: 2023
+  last: 2023
+format: Records served by the portal API (JSON), 242 records
+encoding: UTF-8
+generation: G4
+traps:
+- The year 2023 is in the field annee (a float, 2023.0). The voted staff is etpt_lfi_2023, which equals etpt_plf_2023 plus etpt_amendements_2023 in all 242 records (sum 1,961,093.7; the amendments add 263.1).
+- The field extraction_du holds the date of extraction (20221230_16_43_50); the categories are in code_categorie_d_emploi and the misnamed code_categorie_d_emploi0 (the label).
+- The portal field metas.default.data_processed (2023-03-10T09:55:17) is the day the portal processed the records; last_update uses metas.default.modified.
+status: verified
+verified_on: 2026-11-30

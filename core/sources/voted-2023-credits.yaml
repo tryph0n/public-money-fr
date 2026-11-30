@@ -1,0 +1,32 @@
+id: voted-2023-credits
+title: Credits AE et CP votes (nomenclature par destination et nature) LFI 2023
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: credits-ae-et-cp-votes-nomenclature-par-destination-et-nature-lfi-2023
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/credits-ae-et-cp-votes-nomenclature-par-destination-et-nature-lfi-2023/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2023-03-10
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/credits-ae-et-cp-votes-nomenclature-par-destination-et-nature-lfi-2023
+  where: Field metas.default.modified of the dataset, 2023-03-10T11:22:19+00:00
+  read_on: 2026-11-30
+  files:
+    records: 4f74c7ebb48cabf4dd6a38feddbde65a50c0015b64dce33469b3311eb09a9fd0
+grain: One record per mission, programme, action, sub-action, category and title, with the AE and CP of the bill (PLF), the amendments and the vote (LFI), title 2 and other titles, for 2023
+years:
+  first: 2023
+  last: 2023
+format: Records served by the portal API (JSON), 2,322 records
+encoding: UTF-8
+generation: G4
+traps:
+- The six voted columns (ae_t2_lfi_2023, ae_hors_t2_lfi_2023, ae_t2_hors_t2_lfi_2023, cp_t2_lfi_2023, cp_hors_t2_lfi_2023, cp_t2_hors_t2_lfi_2023) and the two check columns hold 4.0 in every one of the 2,322 rows, so they are not the voted amounts. The voted amount of 2023 is the bill plus the amendments (the columns *_plf_2023 and *_amendements_2023), by decision D36; 44 amendment cells are negative.
+- 'The records hold no year field: the year 2023 is read in the title of the dataset and in the column names. Amounts are whole euros (floats in the JSON).'
+- The records give the budget part in type_mission (BG, CAS, CCF, BA); code_titre, categorie, programme and code_ministere are floats (21.0, 166.0); sousaction and libelle_sousaction are null in 1,821 records.
+- The portal field metas.default.data_processed (2023-03-10T09:24:39) is the day the portal processed the records; last_update uses metas.default.modified.
+status: verified
+verified_on: 2026-11-30

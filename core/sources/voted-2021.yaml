@@ -1,0 +1,41 @@
+id: voted-2021
+title: Projet de loi de finances initiale pour 2021 (LFI 2021)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-initiale-pour-2021-lfi-2021
+  files:
+    - LFI2021_crédits-AE_CP.csv
+    - LFI2021_Nomenclature-destination.csv
+    - LFI2021-Emplois.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-initiale-pour-2021-lfi-2021/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2021-02-11
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-initiale-pour-2021-lfi-2021/attachments
+  where: Header Last-Modified of the three attachments, 11 February 2021 (13:32:46 to 13:32:59 GMT); the field metas.default.modified of the dataset says the same day
+  read_on: 2026-11-30
+  files:
+    LFI2021_crédits-AE_CP.csv: a9631de808490168f0d6812f0c401b99c13a8465fea3e907891b0c31677c0c94
+    LFI2021_Nomenclature-destination.csv: 3e13d06e11f95a33196cdfabb646668cfe47807249567e639bed8f47f5a9f836
+    LFI2021-Emplois.csv: b3087ca8dc1bb116a527d356efac7ef8eda5e2f25a3278c93f386ee721f82fd0
+grain: One credits file by mission, programme, action, sub-action, category and title, with the AE and CP of the bill (PLF), the amendments (AMD) and the vote (LFI), title 2 and other titles; one nomenclature file with labels; one staff file (ETPT) by ministry, mission and programme
+years:
+  first: 2021
+  last: 2021
+format: CSV attachments, 3 files, semicolon separated, header on line 1, CRLF line ends
+encoding: Windows-1252 (credits, nomenclature); ASCII (staff)
+generation: G4
+traps:
+- 'The dataset id and the portal title say ''Projet de loi de finances initiale'', but the data is the LFI (the column loi of the staff file reads LFI, the credits file has LFI columns): the vote, not the bill. The PLF and AMD columns are the bill and the amendments.'
+- LFI2021_crédits-AE_CP.csv is Windows-1252, not UTF-8 (the byte 0xE9 in 'Libellé' is not valid UTF-8); the research note R2 lists it as UTF-8 by mistake. The nomenclature file is also Windows-1252.
+- Amounts are written with spaces as thousands separators (533 092 043); 375 amount cells are negative (valid cancellations) and 84 are empty.
+- The credits file has 2,333 data rows, 6 of them blank (only semicolons), and 12 annex-budget rows with no title (Code Titre).
+- The column names are inconsistent in case (AE HT2 LFI, AE HT2 amd) and the totals are in the columns AE ( T2 + HT2) LFI and CP ( T2 + HT2) LFI.
+- The staff file pads typeBudget with trailing spaces to 20 characters (the value BG has 18 spaces after it), and gives ETPT as whole numbers with a space (8 068).
+- The nomenclature file has one table of seven kinds of line (MIN, MSN, PGM, ACT, SSA, CAT, TTR) and its header 'Type ligne ' ends with a space. The label of the 49 mission lines (MSN) is empty (only the short label is filled), and 5 bare CR bytes sit inside labels.
+status: verified
+verified_on: 2026-11-30

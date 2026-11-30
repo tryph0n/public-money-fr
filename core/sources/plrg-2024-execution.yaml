@@ -82,5 +82,6 @@ traps:
   - The record of the dataset is not the data; the data is in the attachments.
   - The revenue file is named Annexe1-Etat_Recettes.csv, without the year; the 2023 and 2025 datasets name it differently.
   - last_update comes from the HTTP Last-Modified header of the attachments (all 27 give 29 April 2025), because the dataset field is wrong. On the data.economie.gouv.fr API (read on 26 November 2026), metas.default.modified and dcat.created are 2024-04-17, which is before the end of the year 2024 that the data covers and is also the value of the PLRG 2025 dataset. The attachment files are what this project reuses. metas.default.data_processed (2025-05-05) is the day the portal last processed the dataset, not a date that the producer states.
+  - Voted 2024 is not a dataset of its own, it is the column LFI of Annexe1-Etat_CP-2024.csv (and of Annexe1-Etat_AE-2024.csv), so a parser reads the vote of 2024 in this entry; years covers the execution year only.
 status: verified
 verified_on: 2026-11-26
