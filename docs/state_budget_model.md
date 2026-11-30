@@ -225,7 +225,7 @@ not be compared with executed title 2.
 | G1 voted annex budgets 2012 to 2014 | title 2 and other-title fields | `voted` |
 | G1 voted annex budgets 2010 and 2011 (attachment) | `AEPLF`, `CPPLF`; `AEAMT`, `CPAMT`; `AELF`, `CPLF`; `AELF 2010`, `CPLF 2010` | `bill`, `amendments` and `voted` of 2011; `voted` of 2010; the lines `Total <programme>`, `Total <annex budget>` and `Total` are a check of the rows above them |
 | G1 execution 2010 to 2012 | `t1` to `t7`; `valeur` (AE 2011) | `executed`; `total_general` is a check of each row |
-| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row |
+| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2015_2016` reads 2015 and 2016) |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
 | G2 voted 2016 and 2017 by action and title | `AEAMT`, `CPAMT` | `amendments` |
 | G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` |

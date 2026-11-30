@@ -84,6 +84,18 @@ cell, except the AE of the budget général of 2010 and 2012, the CP of the budg
 and the AE of the CAS of 2010 and 2012,
 and the data keeps the published figures.
 
+{py:mod}`core.tables.execution_2015_2016` parses the 12 files by mission of the execution 2015 and
+2016 (generation G2; `plr-2015-execution` and `execution-2016`): one file for each year, budget
+part (BG, CAS, CCF) and credit type (AE, CP). The year, the part and the credit type come from
+the file, and the year must equal the year of the manifest entry. The title columns differ from
+file to file (`T4;T7` for the CCF of 2015), so `core.parse.pivot.title_cells_to_long` reshapes
+them to one title column. `Total général` is not loaded; the parser checks that each row equals
+the sum of its title cells and fails on a difference. The 12 sums equal the settlement laws
+(article 4 for the budget général, article 6 for the special accounts) within 0.50 euro for each
+non-empty amount cell, except the AE of the budget général of 2015: the file is 16,057.96 euros
+under the law (tolerance 749), and the programmes 141, 156 and 181 differ by -17,440.82, -692.92
+and +2,065.46 euros. The data keeps the published figures.
+
 {py:mod}`core.tables.voted_2010_2014` parses the voted budgets of 2010 to 2014 (generation G1). The
 records datasets of the budget général, the CAS and the CCF give the bill (`aeplf`, `cpplf`), the
 amendments (`aeamt`, `cpamt`) and the vote (`aelf`, `cplf`); the annex budget datasets of 2012 to

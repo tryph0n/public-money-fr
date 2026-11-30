@@ -8,7 +8,8 @@ the mapping of rows to `state_budget_lines` rows and to the label frame.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -20,7 +21,7 @@ from core.parse.budget_rows import (
     title_group_of,
 )
 from core.parse.decoding import normalise_line_ends, read_preamble, read_table, read_text
-from core.parse.numbers import find_scientific_cells
+from core.parse.numbers import find_scientific_cells, parse_amount
 from core.sources.manifest import Source
 
 CREDIT_TYPES = ("AE", "CP")
@@ -30,6 +31,8 @@ _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.i
 }
 _PROGRAMME_CODE = re.compile(r"\d{3}")
 _YEAR_COLUMN = "year"
+_TITLE_COLUMN = re.compile(r"t\d+")
+TOTAL_COLUMN = "total général"
 
 
 class PivotError(ValueError):
@@ -202,3 +205,65 @@ def pivot_rows(
         programme_label_column=programme_label_column,
         mission_label_column="mission",
     )
+
+
+def _title_columns(pivot: PivotFile) -> list[str]:
+    titles = [name for name in pivot.rows.columns if _TITLE_COLUMN.fullmatch(name)]
+    if not titles:
+        raise PivotError("no title column (T1 to T7) in the header")
+    return titles
+
+
+def _cell(value: object) -> Decimal:
+    """Read an amount cell; an empty cell is 0."""
+    return (parse_amount(value) if isinstance(value, str) else None) or Decimal(0)
+
+
+def title_cells_to_long(pivot: PivotFile) -> PivotFile:
+    """Reshape the title columns `T1` to `T7` of an execution file to one title column.
+
+    Args:
+        pivot: A file whose header has a column for each title (the columns of the 2013 to 2016
+            execution files, which differ from file to file).
+
+    Returns:
+        The file with one row for each row and title column, in the columns `title` (`1` to
+        `7`, the column name without its `t`) and `amount` (the cell as text, or missing),
+        and the other columns unchanged. Use `title` as the `title_column` and `amount` as the
+        amount column of `pivot_rows`; a title that is not 1 to 7 fails there and is named.
+
+    Raises:
+        PivotError: If the file has no column named `T` and a number.
+    """
+    titles = _title_columns(pivot)
+    long = pivot.rows.melt(
+        id_vars=[name for name in pivot.rows.columns if name not in titles],
+        value_vars=titles,
+        var_name="title",
+        value_name="amount",
+    )
+    return replace(pivot, rows=long.assign(title=long["title"].str[1:]))
+
+
+def rows_off_total(pivot: PivotFile) -> list[int]:
+    """List the lines of an execution file whose `Total général` is not the sum of its titles.
+
+    An empty total is 0. Amounts are compared exactly.
+
+    Args:
+        pivot: The file as read by `read_pivot`, before `title_cells_to_long`.
+
+    Returns:
+        The line numbers of the file, from 1, of the rows that differ; empty if all add up.
+
+    Raises:
+        PivotError: If the file has no title column.
+        AmountError: If a cell is not an exact amount.
+    """
+    titles = _title_columns(pivot)
+    off = []
+    for position, (_, row) in enumerate(pivot.rows.iterrows()):
+        cells = [_cell(row[name]) for name in titles]
+        if sum(cells, Decimal(0)) != _cell(row[TOTAL_COLUMN]):
+            off.append(pivot.header_line + 1 + position)
+    return off
