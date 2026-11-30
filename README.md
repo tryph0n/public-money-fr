@@ -40,9 +40,12 @@ Open data projects on French public money. Three projects share one package, `co
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
 - Tables: `uv run python -m core build` writes the table `state_revenue_lines` (dataset `core`)
   in `data/build/core/`. Each pull request that adds or removes a table updates this line.
+- Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
+  `publish` on GitHub Actions; see [How it works](#how-it-works).
 - Application: a walking skeleton. Its pages are in French and show no data yet.
-- Docs: the data catalogue, the command help, the developer reference, the State budget model and
-  the API reference of `core`. The pages of the methods and of the projects are empty for now.
+- Docs: the data catalogue, the command help, the developer reference, the methods of fetch,
+  parse and check, the State budget model and the API reference of `core`. The pages of the
+  projects are empty for now.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
 ## How it works
@@ -58,8 +61,15 @@ Open data projects on French public money. Three projects share one package, `co
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
 pinned files, `build`, `validate` and `publish`; it is set to run on the first day of each month
-and by hand. Its [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
-shows whether it is enabled and the result of each run.
+and by hand. When a pinned file changed upstream, the run publishes nothing, fails with the name
+of the file and opens the issue "Data refresh failed" (or comments on it while it is open). A
+person then reads the date of last update again and updates the manifest and `sources.lock.json`
+in a pull request; the next run publishes. The runner has no copy of a file downloaded by hand,
+so the rows of such a source come from the file that `extract` wrote and that is committed. The
+[Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml) of
+the workflow shows whether it is enabled and the result of each run. Details: section
+[Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh)
+of the docs.
 
 ## Develop
 
@@ -104,12 +114,17 @@ Run the application locally: `uv run streamlit run app/Home.py`, then open
 
 Add a source: write one YAML file in `core/sources/`. The API page of
 [`core.sources.manifest`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.sources.manifest.html)
-gives the rules of its fields. The data catalogue is generated from the source manifest at each
-build (`core/publish/catalogue.py`, called from `docs/conf.py`): one page per `core/sources/*.yaml`
-file, in `docs/_generated/` (git-ignored). An entry that breaks a manifest rule, such as a
-missing licence, fails the build.
+gives the rules of its fields. Then run `uv run python -m core fetch <source id>`, write the
+SHA-256 of each fetched file (from `sources.lock.json`) in `last_update.files`, and commit the
+YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on a fetched
+file that has no entry in the committed lockfile, and a publish of a table that reads the source
+stops when a pinned file does not match `last_update.files`. The data catalogue is generated
+from the source manifest at each build (`core/publish/catalogue.py`, called from
+`docs/conf.py`): one page per `core/sources/*.yaml` file, in `docs/_generated/` (git-ignored).
+An entry that breaks a manifest rule, such as a missing licence, fails the build.
 
 The reference for a developer is the page [Develop](https://public-money-fr.readthedocs.io/en/latest/develop.html) of the docs.
+The help of each command is on the page [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 The exit codes are on the API page of [`core.cli`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.cli.html).
 
 ## Publishing
@@ -131,7 +146,7 @@ the docs.
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
 | `tests/` | the pytest tests and their fixtures |
-| `.github/` | the workflows, the issue form, the pull request template and the Dependabot settings |
+| `.github/` | the workflows, the script that reports a failed refresh (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
 | `sources.lock.json` | the size and SHA-256 of each fetched file |
 | `render.yaml` | the Render settings of the application |
 | `data/` | the raw files and the built tables, made by the commands; git-ignored |

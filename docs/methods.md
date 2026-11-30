@@ -1,3 +1,36 @@
 # Methods
 
-This section will describe how the projects fetch, parse and check the source data, and how they compute each indicator. It is empty for now.
+This page says how the shared package `core` fetches, parses and checks the source data. The
+methods of the indicators of each project are not written yet.
+
+## Fetch
+
+Each source has one file in the source manifest (`core/sources/`), and the
+[data catalogue](catalogue.md) lists them. `fetch` downloads the files of each source into
+`data/raw/<source id>/` and pins the size and the SHA-256 of each file in `sources.lock.json`,
+which is committed. A records export of a portal is stored in a fixed order, so its SHA-256
+changes only when its records change. A file that a host does not serve to a script (kind
+`manual`) is downloaded by hand and checked against the SHA-256 of the manifest. The page
+[Develop](develop.md), section "Fetch the sources", gives the details.
+
+## Parse
+
+{py:mod}`core.parse.decoding` reads a delimited text file in UTF-16, UTF-8 or Windows-1252
+(gzip-compressed or not), with a `;` or `,` delimiter and preamble lines before the header, and
+normalises its line ends. It keeps every cell as text, so a code such as `07` never becomes a
+number. {py:mod}`core.parse.numbers` reads an
+amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
+(a scientific notation or a lone `-` included) with an error that names the text. The
+[State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
+files apply.
+
+## Check
+
+- {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
+  the table before it writes the file; it writes no file for a table that breaks them.
+- `validate` reads the written files back and checks them against the schemas, the builders and
+  the manifest.
+- `publish` stops before any upload when a pinned file of an input changed after its date of
+  last update was read, and the monthly refresh publishes nothing when a pinned file changed
+  upstream. The page [Develop](develop.md), sections "Publishing" and "Monthly refresh", gives
+  the details.

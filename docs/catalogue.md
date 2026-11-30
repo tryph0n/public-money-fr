@@ -6,7 +6,7 @@ producer states, with the page where it was read; it must be read again when the
 a source change. The Sphinx build writes it from the source manifest
 (`core/sources/*.yaml`): one page per source and the table below. A new manifest file adds a page.
 
-The data is also available as Hugging Face datasets and through the application:
+Other links of the project:
 
 - Application: <https://public-money-fr.onrender.com>.
 - Source code: <https://github.com/tryph0n/public-money-fr>.

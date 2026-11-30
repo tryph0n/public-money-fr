@@ -6,9 +6,14 @@ gives the quick start and the checks that CI runs.
 ## Fetch the sources
 
 The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [Commands](_generated/cli.md) of the
-docs gives the help of each command, generated from the parser. Five commands, run in this
-order. On a clean clone, start with `uv run python -m core fetch --skip-manual`: plain `fetch`
-exits 1 until each source of kind `manual` has its file in `data/manual/`.
+docs gives the help of each command, generated from the parser. Five commands, run in the order
+of the list below. On a clean clone, start with `uv run python -m core fetch --skip-manual`:
+plain `fetch` exits 1 until each source of kind `manual` has its file in `data/manual/`.
+`extract` runs only after a change of a file of kind `manual` or of its parser, on a machine that
+has the file, and before `build`: `build` reads the committed rows, not the raw file. If
+`extract` does not run, `build` refuses rows made from another file than the one that the
+manifest pins (it names both checksums), and after a change of the parser alone it builds from
+the old rows.
 
 - `fetch [source id ...]` fetches the sources of the manifest
   (`core/sources/`) into `data/raw/<source id>/` (git-ignored) and pins each file in
@@ -18,12 +23,12 @@ exits 1 until each source of kind `manual` has its file in `data/manual/`.
   web page where data was asked for) stops the run with an error that names the host, with no
   retry. A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
   `data/raw/<source id>/`); it is copied and checked against the SHA-256 of the manifest.
+- `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
+  manual sources" below.
 - `build [table or dataset ...]` runs the registered table builders on the raw cache and writes
   `data/build/<dataset>/<table>.parquet` (`--build-dir`). A project registers builders through the
   entry point group `public_money_fr.builders`; with none registered, the command does nothing
   and exits 0.
-- `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
-  manual sources" below.
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the
   schemas, the builders and the manifest; each problem is one line that names the file.
 - `publish`: see Publishing below.
