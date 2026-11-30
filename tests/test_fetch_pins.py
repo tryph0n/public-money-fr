@@ -1,4 +1,7 @@
+import dataclasses
 from pathlib import Path
+
+import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import main, pin_problems
@@ -34,6 +37,22 @@ def test_source_without_committed_entry_is_a_problem() -> None:
     assert len(problems) == 1
     assert SOURCE_ID in problems[0]
     assert "no entry" in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("committed", "current"),
+    [(Lockfile(), lock("a" * 64)), (lock("a" * 64), lock("b" * 64))],
+    ids=["new file", "changed file"],
+)
+def test_source_without_last_update_says_to_fill_it(committed: Lockfile, current: Lockfile) -> None:
+    source = dataclasses.replace(load_manifest(MANIFEST_DIR)[SOURCE_ID], last_update=None)
+    problems = pin_problems(committed, current, {SOURCE_ID: source})
+    assert len(problems) == 1
+    assert SOURCE_ID in problems[0]
+    assert "a.txt" in problems[0]
+    assert "has no last_update" in problems[0]
+    assert "at no last_update" not in problems[0]
+    assert "pull request" in problems[0]
 
 
 def test_main_exit_codes(tmp_path: Path) -> None:
