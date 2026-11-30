@@ -1,0 +1,39 @@
+id: rap-synthese-2024
+title: Synthèse chiffrée du rapport annuel de performance (RAP) 2024, emplois exécutés par mission et programme
+producer: Direction du budget (Ministères économiques et financiers), through budget.gouv.fr
+access:
+  kind: manual
+  page_url: https://www.budget.gouv.fr/documentation/documents-budgetaires-lois/exercice-2024/plrg-2024
+  download_url: https://www.budget.gouv.fr/documentation/file-download/30164
+  sha256: d762424397a48f4de86aac048a0d3fd269f630ccdee6e5e8e76d35a61495b8d7
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.budget.gouv.fr/mentions-legales
+  read_on: 2026-11-27
+  basis: >-
+    The legal notice of budget.gouv.fr, section « Réutilisation des contenus et liens », says:
+    "Sauf mention explicite de propriété intellectuelle détenue par des tiers, les contenus de ce
+    site sont proposés sous licence ouverte Etalab 2.0." The notice names no file one by one.
+  decision: D30 (plan section 10), 26 November 2026
+last_update:
+  date: 2025-04-16
+  url: https://www.budget.gouv.fr/documentation/documents-budgetaires-lois/exercice-2024/plrg-2024
+  where: date shown above the file title in the document list of the page, no label
+  read_on: 2026-11-27
+  files:
+    "30164": d762424397a48f4de86aac048a0d3fd269f630ccdee6e5e8e76d35a61495b8d7
+grain: Workbook with the sheets Crédits, Emplois (one row per mission and programme) and Performance; only Emplois is read
+years:
+  first: 2024
+  last: 2024
+format: XLS workbook
+encoding: not applicable
+generation: not applicable
+traps:
+- 'Access: a script got a stub page, not the file, from budget.gouv.fr (see the RAP synthesis files of 2021 and 2022), so the owner downloads the file in a browser on 27 November 2026. Local copy in data/manual/rap-synthese/ under the name 30164 (the last part of the download URL, which is the key of the fetcher); the browser saved it as Synthese chiffree des rapports annuels de performance (RAP) 2024.xls.'
+- Only the sheet Emplois is read; the sheets Crédits and Performance are not read by the project.
+- 'In the sheet Emplois, the columns Réalisation (2) (the year before) and Réalisation (5) (the year of the file) have the same name; only the number in brackets and the year row (row 3) tell them apart.'
+- Programme codes are stored as numbers (613.0), and some cells hold floats such as 441.50000000000006.
+- 'Some rows of kind Programme have an empty Réalisation (5) cell. None was found in 2024.'
+status: verified
+verified_on: 2026-11-30
