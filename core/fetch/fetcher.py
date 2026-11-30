@@ -184,7 +184,8 @@ class Fetcher:
             found = sorted(self.manual_dir.rglob(key)) if self.manual_dir.is_dir() else []
             if not found:
                 raise FetchError(
-                    f"{source.id}: file placed by hand is missing: put {key} in {placed.parent} "
+                    f"{source.id}: file placed by hand is missing: put {key} in {self.manual_dir} "
+                    f"(any subfolder) or in {placed.parent} "
                     f"(download page: {source.access['page_url']})"
                 )
             placed.parent.mkdir(parents=True, exist_ok=True)
