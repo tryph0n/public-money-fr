@@ -88,7 +88,12 @@ equal the finance laws as adopted by the Assemblée nationale (état B, état D)
 budgets of 2010 to 2014 (the next paragraph gives 2010 and 2011; programme 613 is above the law
 by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014) and the budget général of 2010,
 where the mission "Plan de relance de l'économie" of the law has no record in the 2011 dataset.
-The data keeps the published figures.
+The special accounts of 2010 equal état D of the first-reading text adopted by the Assemblée
+nationale (n° 360), because état D of the final text (n° 383) shows dots: CAS 57,950,543,529
+euros in AE and 57,955,543,529 in CP, CCF 72,419,668,620 in AE and 72,152,668,620 in CP, with a
+difference of 0. The table of balance of the final text gives the CP of the two accounts as
+57,956 and 72,153 millions of euros, as état D of the first reading; it has no AE column. The
+data keeps the published figures.
 
 {py:mod}`core.tables.voted_2011_annex` parses the voted annex budgets of 2010 and 2011 from the
 one attachment of the 2011 annex budget dataset, which has no record: a CSV file by annex budget,
