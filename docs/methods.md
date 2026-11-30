@@ -22,7 +22,8 @@ number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
 (a scientific notation or a lone `-` included) with an error that names the text. The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
-files apply.
+files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
+two tables is registered yet.
 
 ## Check
 

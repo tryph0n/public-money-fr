@@ -34,14 +34,16 @@ Open data projects on French public money. Three projects share one package, `co
 
 ## Status
 
-- Commands (`core/cli.py`): `fetch`, `build`, `extract`, `validate` and `publish`; their help is
+- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`; their help is
   on the page [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
 - Tables: `uv run python -m core build` writes the table `state_revenue_lines` (dataset `core`)
   in `data/build/core/`. Each pull request that adds or removes a table updates this line.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
-  `publish` on GitHub Actions; see [How it works](#how-it-works).
+  `publish` on GitHub Actions only while it is enabled. Its
+  [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
+  shows whether it is enabled; see [How it works](#how-it-works).
 - Application: a walking skeleton. Its pages are in French and show no data yet.
 - Docs: the data catalogue, the command help, the developer reference, the methods of fetch,
   parse and check, the State budget model and the API reference of `core`. The pages of the
@@ -112,13 +114,16 @@ on the Python files of each commit (`.pre-commit-config.yaml`).
 Run the application locally: `uv run streamlit run app/Home.py`, then open
 <http://localhost:8501>.
 
-Add a source: write one YAML file in `core/sources/`. The API page of
+Add a source: write one YAML file in `core/sources/`, with `last_update: null` until its files
+are fetched. The API page of
 [`core.sources.manifest`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.sources.manifest.html)
-gives the rules of its fields. Then run `uv run python -m core fetch <source id>`, write the
-SHA-256 of each fetched file (from `sources.lock.json`) in `last_update.files`, and commit the
-YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on a fetched
-file that has no entry in the committed lockfile, and a publish of a table that reads the source
-stops when a pinned file does not match `last_update.files`. The data catalogue is generated
+gives the rules of its fields. Then run `uv run python -m core fetch <source id>`. Read the date
+of last update that the producer states, and fill `last_update`: `date`, `url`, `where`,
+`read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
+`sources.lock.json`. Commit the YAML file with the new entries of `sources.lock.json`: the
+monthly refresh fails on a fetched file that has no entry in the committed lockfile, and a
+publish of a table that reads the source stops when a pinned file does not match
+`last_update.files`. The data catalogue is generated
 from the source manifest at each build (`core/publish/catalogue.py`, called from
 `docs/conf.py`): one page per `core/sources/*.yaml` file, in `docs/_generated/` (git-ignored).
 An entry that breaks a manifest rule, such as a missing licence, fails the build.
