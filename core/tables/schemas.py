@@ -13,11 +13,8 @@ from typing import Any
 import pandas as pd
 import pandera.pandas as pa
 
-#: The four budget parts. `state_budget_lines` and `nomenclature` allow these only.
+#: The four budget parts. Every table with a budget part allows these only.
 BUDGET_PARTS = ("BG", "BA", "CAS", "CCF")
-#: Budget parts of `state_revenue_lines` and `state_employment`, which keep `unsplit` until
-#: their follow-up ticket decides (M2-01a, issue #170).
-BUDGET_PARTS_OR_UNSPLIT = (*BUDGET_PARTS, "unsplit")
 UNITS = ("eur", "pct_gdp", "pct")
 
 
@@ -94,9 +91,6 @@ def _schema(
 
 
 _BUDGET_PART = "Budget part: BG, BA, CAS or CCF."
-_BUDGET_PART_OR_UNSPLIT = (
-    "Budget part: BG, BA, CAS, CCF, or unsplit where the source gives no part."
-)
 _PROGRAMME = "Programme code, three digits, kept as published."
 PROGRAMME_CODE_PATTERN = r"[0-9]{3}"
 MISSION_CODE_PATTERN = r"[A-Z]{2}"
@@ -203,7 +197,7 @@ STATE_REVENUE_LINES = _schema(
     "state_revenue_lines",
     {
         "year": _year(),
-        "budget_part": _text(_BUDGET_PART_OR_UNSPLIT, allowed=BUDGET_PARTS_OR_UNSPLIT),
+        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
         "hierarchy_level": _small_int(
             "Hierarchy level of the line as published; null where the file has no level.",
             nullable=True,
@@ -232,7 +226,7 @@ STATE_EMPLOYMENT = _schema(
     "state_employment",
     {
         "year": _year(),
-        "budget_part": _text(_BUDGET_PART_OR_UNSPLIT, allowed=BUDGET_PARTS_OR_UNSPLIT),
+        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
         "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
         "stage": _text("Stage of the figure.", allowed=("bill", "amendments", "voted", "executed")),
         "fte": _amount("ETPT, full-time equivalent worked over the year."),
