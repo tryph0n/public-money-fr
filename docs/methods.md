@@ -36,6 +36,15 @@ the files by ministry and the budget général rows of the staff file are checks
 the dataset by mission gives the budget général, the special accounts and the loan accounts in AE
 and in CP, the staff dataset gives the five annex budgets, and the dataset by ministry and the
 other records of the staff dataset are checks of the totals.
+{py:mod}`core.tables.voted_2018` parses the two attachments of the voted budget of 2018
+(`voted-2018`): the credits file gives the budget général, the special accounts and the loan
+accounts in AE and in CP, the staff file gives the five annex budgets, and its other rows are a
+check of the totals. {py:mod}`core.tables.voted_2019` parses the records of the voted budget of 2019
+(`lfi-2019-voted`), which give the same three parts. The annex budgets of voted 2019 are not loaded
+yet: the voted staff records of 2019 (`voted-2019-staff`) give them, and
+[#214](https://github.com/tryph0n/public-money-fr/issues/214) loads them. On the full files, the
+totals of both years equal the figures of the finance laws (états B, C and D, as adopted by the
+Assemblée nationale).
 
 ## Check
 

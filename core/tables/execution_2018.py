@@ -17,7 +17,7 @@ from core.parse.budget_rows import (
     budget_part_of_value,
     loaded_total,
     map_annex_rows,
-    map_budget_rows,
+    map_credit_rows,
 )
 from core.parse.records import read_records
 
@@ -81,29 +81,21 @@ def parse_mission(
         For each `(part, credit type)`, the rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a record has another year or an unknown part.
-        ValueError: If a record is of the part BA, which this dataset does not hold.
+        BudgetRowError: If a record has another year, an unknown part, or the part BA, which
+            this dataset does not hold.
     """
-    parts = table["type_de_budget_hors_budgets_annexes"].map(budget_part_of_value)
-    unknown = set(parts) - {"BG", "CAS", "CCF"}
-    if unknown:
-        raise ValueError(f"{source_id}: the dataset by mission holds the parts {sorted(unknown)}")
-    out = {}
-    for part in ("BG", "CAS", "CCF"):
-        for column, credit_type in MISSION_AMOUNTS.items():
-            out[(part, credit_type)] = map_budget_rows(
-                table[parts == part],
-                year=YEAR,
-                source_id=source_id,
-                year_column="annee_rap",
-                programme_column="code_programme",
-                amount_columns={column: (STAGE, credit_type)},
-                part_column="type_de_budget_hors_budgets_annexes",
-                allowed_parts={part},
-                title_column="code_titre",
-                **_LABELS,
-            )
-    return out
+    return map_credit_rows(
+        table,
+        parts=("BG", "CAS", "CCF"),
+        part_column="type_de_budget_hors_budgets_annexes",
+        amount_columns={column: (STAGE, credit) for column, credit in MISSION_AMOUNTS.items()},
+        year=YEAR,
+        source_id=source_id,
+        year_column="annee_rap",
+        programme_column="code_programme",
+        title_column="code_titre",
+        **_LABELS,
+    )
 
 
 def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame, pd.DataFrame]:
