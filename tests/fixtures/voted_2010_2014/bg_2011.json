@@ -1,0 +1,9 @@
+[
+{"action":"01","aeamt":-13069336,"aelf":686930664,"aelf_2010":1591891393,"aeplf":700000000,"cpamt":-13121796,"cplf":686878204,"cplf_n1":1597541874,"cpplf":700000000,"libelle_action":"Revenu de solidarité active","mission":"Solidarité, insertion et égalité des chances","programme":"304","titre":"6"},
+{"action":"02","aeamt":0,"aelf":230000,"aelf_2010":300000,"aeplf":230000,"cpamt":0,"cplf":230000,"cplf_n1":300000,"cpplf":230000,"libelle_action":"Expérimentation sociale et autres expériences en matière sociale et d'économie sociale","mission":"Solidarité, insertion et égalité des chances","programme":"304","titre":"3"},
+{"action":"02","aeamt":41500,"aelf":4811500,"aelf_2010":9761000,"aeplf":4770000,"cpamt":41500,"cplf":4811500,"cplf_n1":9761000,"cpplf":4770000,"libelle_action":null,"mission":"Solidarité, insertion et égalité des chances","programme":"304","titre":"6"},
+{"action":"06","aeamt":-101192,"aelf":125203332,"aelf_2010":159573522,"aeplf":125304524,"cpamt":-114349,"cplf":129535589,"cplf_n1":129426644,"cpplf":129649938,"libelle_action":null,"mission":"Action extérieure de l'État","programme":"105","titre":"3"},
+{"action":"06","aeamt":-8433,"aelf":10434094,"aelf_2010":10648261,"aeplf":10442527,"cpamt":-13681,"cplf":15498379,"cplf_n1":19461694,"cpplf":15512060,"libelle_action":null,"mission":"Action extérieure de l'État","programme":"105","titre":"5"},
+{"action":"06","aeamt":0,"aelf":0,"aelf_2010":0,"aeplf":0,"cpamt":0,"cplf":0,"cplf_n1":0,"cpplf":0,"libelle_action":null,"mission":"Action extérieure de l'État","programme":"105","titre":"6"},
+{"action":"06","aeamt":0,"aelf":99326245,"aelf_2010":99949380,"aeplf":99326245,"cpamt":0,"cplf":99326245,"cplf_n1":99949380,"cpplf":99326245,"libelle_action":"Soutien","mission":"Action extérieure de l'État","programme":"105","titre":"2"}
+]

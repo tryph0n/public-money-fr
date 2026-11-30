@@ -1,0 +1,8 @@
+[
+{"action":"01","aeamt":-100000,"aelf":3299713,"aelf_2012":3126441,"aeplf":3399713,"categorie":"31","cpamt":-100000,"cplf":3299713,"cplf_2012":3126441,"cpplf":3399713,"libelle_categorie":"Dépenses de fonctionnement autres que celles de personnel","mission":"Sécurité","programme":"207"},
+{"action":"01","aeamt":0,"aelf":103483252,"aelf_2012":108929739,"aeplf":103483252,"categorie":"0","cpamt":0,"cplf":103483252,"cplf_2012":108929739,"cpplf":103483252,"libelle_categorie":"0","mission":"Pouvoirs publics","programme":"501"},
+{"action":"01","aeamt":0,"aelf":31598907,"aelf_2012":0,"aeplf":31598907,"categorie":"22","cpamt":0,"cplf":31598907,"cplf_2012":0,"cpplf":31598907,"libelle_categorie":"Cotisations et contributions sociales","mission":"Sécurité","programme":"207"},
+{"action":"01","aeamt":0,"aelf":45509733,"aelf_2012":0,"aeplf":45509733,"categorie":"21","cpamt":0,"cplf":45509733,"cplf_2012":0,"cpplf":45509733,"libelle_categorie":"Rémunérations d’activité","mission":"Sécurité","programme":"207"},
+{"action":"01","aeamt":0,"aelf":840000,"aelf_2012":520000,"aeplf":840000,"categorie":"62","cpamt":0,"cplf":840000,"cplf_2012":520000,"cpplf":840000,"libelle_categorie":"Transferts aux entreprises","mission":"Sécurité","programme":"207"},
+{"action":"01","aeamt":0,"aelf":96728,"aelf_2012":0,"aeplf":96728,"categorie":"23","cpamt":0,"cplf":96728,"cplf_2012":0,"cpplf":96728,"libelle_categorie":"Prestations sociales et allocations diverses","mission":"Sécurité","programme":"207"}
+]
