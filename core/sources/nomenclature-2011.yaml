@@ -1,0 +1,32 @@
+id: nomenclature-2011
+title: Loi de finances initiale 2011, nomenclature mission, programme (LFI 2011)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2011-nomenclature-mission-programme
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2011-nomenclature-mission-programme/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2011-nomenclature-mission-programme
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:47:03+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: b88e475dddbb7abfca46d01d5664217633cb4ca1291f243c4a2669ba311e594f
+grain: One record per programme of the nomenclature of the finance law of 2011, with its mission and its budget part
+years:
+  first: 2011
+  last: 2011
+format: Records served by the portal API (JSON), 176 records
+encoding: UTF-8
+generation: G1
+traps:
+- The dataset holds no amount; it is read for the mission codes only. The field annee (2011, text) is the year of the finance law, not a year of execution.
+- '176 records: 124 of the general budget, 23 of special accounts of allocation, 23 of loans and advances accounts and 6 of annex budgets; 50 distinct mission codes; the programme code is unique in the file.'
+- The fields are all text (annee, code_de_programme, programme, code_de_mission, mission, type_de_budget) and the budget part is spelled out in type_de_budget (Budget général, Comptes d'affectation spéciale, Comptes de concours financiers, Budgets annexes).
+- metas.default.modified (2018-12-13, between 20:47 and 20:48 UTC) is the only date of the dataset and looks like a date of the portal (a move), not a date that the producer states; it is used by decision D38 (3), as for lfi-2019-voted, and the portal field data_processed (2024-09-20) is the day the portal processed the records.
+status: verified
+verified_on: 2026-11-30

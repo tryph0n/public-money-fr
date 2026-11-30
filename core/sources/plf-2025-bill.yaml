@@ -1,0 +1,31 @@
+id: plf-2025-bill
+title: PLF 2025 - Dépenses 2025 du BG et des BA selon nomenclatures destination et nature
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2024-10-11
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature
+  where: Field metas.default.modified of the dataset, 2024-10-11T11:49:23+00:00
+  read_on: 2026-11-30
+  files:
+    records: 625b511c86c941fb962d7fb5d81f473ea5b230c2a579afb082434132eddbffed
+grain: One record per mission, programme, action, sub-action, category and title, with the AE and CP of the bill (PLF) of 2025 for the general budget and the annex budgets
+years:
+  first: 2025
+  last: 2025
+format: Records served by the portal API (JSON), 2,415 records
+encoding: UTF-8
+generation: G5
+traps:
+- This dataset holds the bill (PLF) of 2025, not the vote. It is read for the mission codes (code_mission) and for the labels of the annex budgets 612, 613, 614, 623 and 624 only, because a bill amount is not a voted amount.
+- 'The records give the budget part in type_mission (BG 2,300, CAS 65, BA 34, CCF 16) and no year field: the year 2025 is read in the title and the id. code_titre is text (''2''), programme and categorie are floats.'
+- The portal field metas.default.data_processed (2024-10-11T11:50:19) is the day the portal processed the records; last_update uses metas.default.modified.
+status: verified
+verified_on: 2026-11-30

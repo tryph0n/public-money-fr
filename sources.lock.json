@@ -330,12 +330,88 @@
         "size": 32256
       }
     },
+    "execution-2023": {
+      "Annexe1-Etat_AE-2023.csv": {
+        "path": "Annexe1-Etat_AE-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "f266d080eacdd1534f13d59b13420a98b3ceab0773042b0fcccf0523d1c77813",
+        "size": 34230
+      },
+      "Annexe1-Etat_AE_CP-2023.csv": {
+        "path": "Annexe1-Etat_AE_CP-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "8baa6cc493af545489d4f6c94016b39431c60855cce85a0faa03716980f6838c",
+        "size": 2552
+      },
+      "Annexe1-Etat_CP-2023.csv": {
+        "path": "Annexe1-Etat_CP-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "3729b37c66bce70b1efe08e5e769969f1bdb3302fed8cf3055f74eea8a8270cb",
+        "size": 35505
+      },
+      "Annexe1-Etat_Recettes-2023.csv": {
+        "path": "Annexe1-Etat_Recettes-2023.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "4a11506f837190c81ab04cd4cf67f3d32f429d7f42d15b41f66163e6e27ca407",
+        "size": 138877
+      }
+    },
+    "execution-2025": {
+      "Annexe1-Etat_AE-2025.csv": {
+        "path": "Annexe1-Etat_AE-2025.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "df97f73aefe4073f4ed37e05d9aed62d7332840c3a0a65d82d2fcfd72d644b96",
+        "size": 34624
+      },
+      "Annexe1-Etat_AE_CP-2025.csv": {
+        "path": "Annexe1-Etat_AE_CP-2025.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ffa348ed5e4a219557884687b84333ac89b3f3bf1e2814a9396404f81e90d7dd",
+        "size": 2895
+      },
+      "Annexe1-Etat_CP-2025.csv": {
+        "path": "Annexe1-Etat_CP-2025.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "6e9e0ddb861a6eb47857b0a481d3e1a293ba8ce96bb9c880431f9d689ce9d5c8",
+        "size": 34516
+      },
+      "Annexe1-Etat_Recettes 2025.csv": {
+        "path": "Annexe1-Etat_Recettes 2025.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "a5522721ac13758c7ee0bf1b8fcea4f0922ef34673ad5a9af38d5bc94b92ae31",
+        "size": 114979
+      }
+    },
     "lfi-2019-voted": {
       "records": {
         "path": "records.json",
         "retrieved_on": "2026-11-27",
         "sha256": "dbe9698fc641ba267273caf079b5e470c7d1bc16baddad0aaedc6a4da014a9bb",
         "size": 1344342
+      }
+    },
+    "nomenclature-2011": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "b88e475dddbb7abfca46d01d5664217633cb4ca1291f243c4a2669ba311e594f",
+        "size": 38456
+      }
+    },
+    "nomenclature-2012": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "591ebe4ea6700bc7b8c4a903910826d586e0b8023d589c19112f1ee0ddd73957",
+        "size": 39188
+      }
+    },
+    "plf-2025-bill": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "625b511c86c941fb962d7fb5d81f473ea5b230c2a579afb082434132eddbffed",
+        "size": 1128420
       }
     },
     "plr-2015-execution": {
@@ -876,6 +952,62 @@
         "retrieved_on": "2026-11-30",
         "sha256": "59a1102012b32c3eda71ab6866873a7425e531fb2cbbc625b3a2ca615f6dec15",
         "size": 127017
+      }
+    },
+    "voted-2021": {
+      "LFI2021-Emplois.csv": {
+        "path": "LFI2021-Emplois.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "b3087ca8dc1bb116a527d356efac7ef8eda5e2f25a3278c93f386ee721f82fd0",
+        "size": 2413
+      },
+      "LFI2021_Nomenclature-destination.csv": {
+        "path": "LFI2021_Nomenclature-destination.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "3e13d06e11f95a33196cdfabb646668cfe47807249567e639bed8f47f5a9f836",
+        "size": 227825
+      },
+      "LFI2021_crédits-AE_CP.csv": {
+        "path": "LFI2021_crédits-AE_CP.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "a9631de808490168f0d6812f0c401b99c13a8465fea3e907891b0c31677c0c94",
+        "size": 586283
+      }
+    },
+    "voted-2022": {
+      "LFI2022-Emplois.csv": {
+        "path": "LFI2022-Emplois.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "9637d93035d75b9df0b36bba5a9db4868c9ccb551c7ba9c8099b6af7491b4971",
+        "size": 1693
+      },
+      "LFI2022_Nomenclature_destination.csv": {
+        "path": "LFI2022_Nomenclature_destination.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "451790d89cc09a0b7c86fc59cc8983a1eabaa5ab3759d5ef4799a30142cc0f39",
+        "size": 366592
+      },
+      "LFI2022_detaillee.csv": {
+        "path": "LFI2022_detaillee.csv",
+        "retrieved_on": "2026-11-30",
+        "sha256": "45dc8233ed11e388e36820c0e28dc4d99dd691b7efe0319c76348e09682ed980",
+        "size": 591141
+      }
+    },
+    "voted-2023-credits": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "4f74c7ebb48cabf4dd6a38feddbde65a50c0015b64dce33469b3311eb09a9fd0",
+        "size": 2108698
+      }
+    },
+    "voted-2023-staff": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "ad57aa9bd4ae6c255d6802ffb80e404912117b701ed38c71083fa5debd267d10",
+        "size": 105563
       }
     }
   },
