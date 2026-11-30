@@ -24,6 +24,7 @@ format: Records export of the portal, 177 records, canonical JSON hash
 encoding: UTF-8 (JSON)
 generation: G3
 traps:
+  - The portal id says 2019 (projet-de-loi-de-reglement-2019-plr-2019), but the data is the execution of 2018 (the title and annee_rap say 2018); the manifest id follows the data.
   - This is the only 2018 dataset with the five annex budget programmes (612, 613, 614, 623, 624).
   - Title 2 is one field with AE equal to CP (exec_t2_ae_cp_2018_rap_2018); other titles have separate AE and CP fields, and a total field adds both.
   - annee_rap is the integer 2018 here, a string in the two other 2018 datasets.

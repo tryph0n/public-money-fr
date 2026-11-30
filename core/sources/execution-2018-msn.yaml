@@ -24,6 +24,7 @@ format: Records export of the portal, 3060 records, canonical JSON hash
 encoding: UTF-8 (JSON)
 generation: G3
 traps:
+  - The portal id says 2019 (projet-de-loi-de-reglement-2019-plr-20190), but the data is the execution of 2018 (the title and annee_rap say 2018); the manifest id follows the data.
   - Three portal datasets share the title Projet de loi de règlement 2018; they differ only by id suffix (20190 by mission, 20191 by ministry, 2019 for staff).
   - annee_rap is the string '2018' here and an integer in the staff dataset; code_programme is a string; code_categorie and code_titre are integers.
   - 'The dataset holds no annex budget (BA): types are BG, CAS and CCF only.'

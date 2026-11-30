@@ -24,6 +24,7 @@ format: Records export of the portal, 668 records, canonical JSON hash
 encoding: UTF-8 (JSON)
 generation: G3
 traps:
+  - The portal id says 2019 (projet-de-loi-de-reglement-2019-plr-20191), but the data is the execution of 2018 (the title and the amount fields such as t1_exec_ae_2018 say 2018); the manifest id follows the data.
   - 'The export holds two junk pivot rows: annee_rap ''Total général'', which holds the sums, and annee_rap ''(vide)''; drop both before any sum.'
   - Amounts are wide by title (fields like t1_exec_ae_2018); a reader must unpivot them.
   - code_programme is an integer or null; there is no mission field.
