@@ -11,4 +11,4 @@ then whole lines of the file, unchanged (Windows-1252, CRLF).
 | `LFI2017-BG-Action_Titre.csv` | `voted-2017` | 9 | voted, header on line 4, upper-case preamble, two actions of programme 105 |
 | `LFI2016-BG-Action_Titre.csv` | `voted-2016` | 8 | voted 2016 file of an entry that covers 2015 and 2016 |
 | `LFI2016-T2_HT2-BA-Programme.csv` | `voted-2016` | 9 | whole file, annex budgets, no credit type |
-| `LFI2017-T2_HT2-CCF-Programme.csv` | `voted-2017` | 7 | starts with `Gestion;2016` |
+| `LFI2017-T2_HT2-CCF-Programme.csv` | `voted-2017` | 7 | starts with `Gestion;2016`; the entry does not list this file, fetched from the portal before it was removed |
