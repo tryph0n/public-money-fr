@@ -119,30 +119,29 @@ def parse_staff_annex(
     t2 = _column_starting_with(table, "EXEC T2 (AE=CP)")
     other_ae = _column_starting_with(table, "EXEC AE Hors T2")
     other_cp = _column_starting_with(table, "EXEC CP Hors T2")
-    options = {
-        "year": YEAR,
-        "source_id": source_id,
-        "year_column": _COLUMN["year"],
-        "programme_column": _COLUMN["programme"],
-        "part_column": STAFF_PART_COLUMN,
-        "allowed_parts": {"BA"},
-        "title_column": "title",
-        **_LABELS,
-    }
     rows, labels = [], []
-    for title, columns in (
-        ("2", {t2: [(STAGE, "AE"), (STAGE, "CP")]}),
-        ("1", {other_ae: [(STAGE, "AE")], other_cp: [(STAGE, "CP")]}),
+    for title, column, credit_type in (
+        ("2", t2, "AE"),
+        ("2", t2, "CP"),
+        ("1", other_ae, "AE"),
+        ("1", other_cp, "CP"),
     ):
-        for column, targets in columns.items():
-            for stage, credit_type in targets:
-                got = map_budget_rows(
-                    annex.assign(title=title),
-                    amount_columns={column: (stage, credit_type)},
-                    **options,
-                )
-                rows.append(got[0])
-                labels.append(got[1])
+        got = map_budget_rows(
+            annex.assign(title=title),
+            year=YEAR,
+            source_id=source_id,
+            year_column=_COLUMN["year"],
+            programme_column=_COLUMN["programme"],
+            amount_columns={column: (STAGE, credit_type)},
+            part_column=STAFF_PART_COLUMN,
+            allowed_parts={"BA"},
+            title_column="title",
+            programme_label_column="Programme",
+            mission_code_column="Code Mission",
+            mission_label_column="Mission",
+        )
+        rows.append(got[0])
+        labels.append(got[1])
     return (
         pd.concat(rows, ignore_index=True),
         pd.concat(labels, ignore_index=True).drop_duplicates(ignore_index=True),
