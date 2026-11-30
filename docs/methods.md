@@ -73,6 +73,18 @@ CP) and no other; the title group check against `Code Titre` finds no row that d
 equals the finance law as adopted by the Assemblée nationale (états B, C and D, texts 538 and 737)
 in every part and credit type, except the budget général of 2021, which is one euro above the law
 in AE and in CP, within 0.50 euro for each non-empty amount cell.
+{py:mod}`core.tables.voted_2023` parses the records of the voted budget of 2023
+(`voted-2023-credits`, generation G4), which give the four budget parts in AE and in CP with the
+bill (`plf` fields) and the amendments (`amendements` fields). The title group comes from the
+amount field (`t2` or `hors_t2`), not from `code_titre`, which is `4.0` on every record, and the
+programme code is read as text (`166.0` gives `166`). The `voted` stage is computed: bill plus
+amendments of each record, for each title group and credit type (decision D36), because the six
+`*_lfi_2023` fields and the two `check_*` fields of the dataset hold `4.0` on every record; they
+are not read. The parser fails when the year in the field names is not the year of the manifest
+entry, and the records reader fails on a number with an exponent (none in the stored file). The
+computed vote equals the finance law as adopted by the Assemblée nationale (final text n° 51,
+états B, C and D) in every part and credit type, with no difference. The check of the computed
+vote against the `LFI` cells of the 2023 annex files is a separate step.
 {py:mod}`core.tables.execution_plr` parses the execution 2019 and 2020 (`execution-2019`,
 `execution-2020`): the sheet `Credits` of each credits workbook (`.xls`, read with the engine
 `python-calamine`) gives the four budget parts in AE and in CP, and the nomenclature workbook of

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, map_credit_rows, title_group_of
+from core.parse.budget_rows import BudgetRowError, map_title_credit_columns, title_group_of
 from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
@@ -202,33 +202,20 @@ def parse_credits(
             difference.expected,
             difference.found,
         )
-    results: dict[tuple[str, str], list[tuple[pd.DataFrame, pd.DataFrame]]] = {}
-    for group, title in GROUPS.items():
-        frame = table.assign(year=str(source.last_year), title=title)
-        for credit in CREDITS:
-            for suffix, stage in STAGES.items():
-                parsed = map_credit_rows(
-                    frame,
-                    parts=PARTS,
-                    part_column="type mission",
-                    amount_columns={_amount_column(credit, group, suffix): (stage, credit)},
-                    year=source.last_year,
-                    source_id=source.id,
-                    year_column="year",
-                    programme_column="programme",
-                    title_column="title",
-                    programme_label_column="libellé programme",
-                    mission_code_column="code mission",
-                    mission_label_column="mission",
-                )
-                for key, pair in parsed.items():
-                    results.setdefault(key, []).append(pair)
-    return {
-        key: (
-            pd.concat([rows for rows, _ in pairs], ignore_index=True),
-            pd.concat([labels for _, labels in pairs], ignore_index=True).drop_duplicates(
-                ignore_index=True
-            ),
-        )
-        for key, pairs in results.items()
-    }
+    return map_title_credit_columns(
+        table,
+        columns={
+            _amount_column(credit, group, suffix): (stage, credit, title)
+            for group, title in GROUPS.items()
+            for credit in CREDITS
+            for suffix, stage in STAGES.items()
+        },
+        year=source.last_year,
+        source_id=source.id,
+        parts=PARTS,
+        part_column="type mission",
+        programme_column="programme",
+        programme_label_column="libellé programme",
+        mission_code_column="code mission",
+        mission_label_column="mission",
+    )

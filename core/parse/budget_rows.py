@@ -450,3 +450,55 @@ def label_credit_rows(
         programme_label=[programmes[key] for key in keys["programme"]],
         mission_label=[missions[key] for key in keys["mission"]],
     )
+
+
+def map_title_credit_columns(
+    frame: pd.DataFrame,
+    *,
+    columns: Mapping[str, tuple[str, str, str]],
+    year: int,
+    **kwargs: Any,
+) -> dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Map a file whose amount columns each name a stage, a credit type and a title group.
+
+    A file with no year column and no title code (the G4 files) gives the title group in the
+    name of the amount column. Each column goes through `map_credit_rows` with the year of the
+    manifest entry and its title group, and the results of the columns are joined for each
+    part and credit type.
+
+    Args:
+        frame: The rows as read.
+        columns: For each amount column, its `(stage, credit_type, title)`, the title being the
+            code `2` for the T2 column or `1` for the column of the other titles.
+        year: The year of the manifest entry.
+        **kwargs: The other arguments of `map_credit_rows` (`parts`, `part_column`, source id
+            and the programme and label columns).
+
+    Returns:
+        For each `(part, credit type)`, the budget rows and the label frame.
+
+    Raises:
+        BudgetRowError: As `map_credit_rows`.
+        AmountError: If a text amount is not an exact amount.
+    """
+    pairs: dict[tuple[str, str], list[tuple[pd.DataFrame, pd.DataFrame]]] = {}
+    for column, (stage, credit_type, title) in columns.items():
+        parsed = map_credit_rows(
+            frame.assign(year=str(year), title=title),
+            amount_columns={column: (stage, credit_type)},
+            year=year,
+            year_column="year",
+            title_column="title",
+            **kwargs,
+        )
+        for key, pair in parsed.items():
+            pairs.setdefault(key, []).append(pair)
+    return {
+        key: (
+            pd.concat([rows for rows, _ in found], ignore_index=True),
+            pd.concat([labels for _, labels in found], ignore_index=True).drop_duplicates(
+                ignore_index=True
+            ),
+        )
+        for key, found in pairs.items()
+    }
