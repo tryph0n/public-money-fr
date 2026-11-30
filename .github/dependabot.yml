@@ -10,7 +10,7 @@ updates:
       uv-dependencies:
         patterns: ["*"]
     commit-message:
-      prefix: "build(deps)"
+      prefix: "build"
       include: scope
   - package-ecosystem: github-actions
     directory: /
@@ -22,5 +22,5 @@ updates:
       github-actions:
         patterns: ["*"]
     commit-message:
-      prefix: "ci(deps)"
+      prefix: "ci"
       include: scope
