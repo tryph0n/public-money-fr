@@ -1,0 +1,249 @@
+from decimal import Decimal
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from core.parse.budget_rows import (
+    BUDGET_PART_VALUES,
+    BudgetRowError,
+    budget_part_of_programme,
+    budget_part_of_value,
+    map_budget_rows,
+    title_group_of,
+)
+from core.parse.decoding import read_table
+from core.parse.numbers import AmountError
+from core.parse.records import read_records
+from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
+from core.tables.writer import validate_table
+
+FIXTURES = Path(__file__).parent / "fixtures"
+EXEC_2017 = FIXTURES / "decoding" / "PLR2017-Exec-Msn_CP-BG.csv"
+VOTED_2019 = FIXTURES / "records" / "lfi-2019-voted.json"
+
+
+def rows(*cells: tuple[str, str, str, str, object]) -> pd.DataFrame:
+    return pd.DataFrame(
+        cells, columns=["year", "part", "programme", "title", "amount"], dtype=object
+    )
+
+
+def map_simple(frame: pd.DataFrame, **options: object) -> pd.DataFrame:
+    return map_budget_rows(
+        frame,
+        year=2019,
+        source_id="s",
+        year_column="year",
+        programme_column="programme",
+        amount_columns={"amount": ("voted", "CP")},
+        part_column="part",
+        title_column="title",
+        **options,
+    )[0]
+
+
+@pytest.mark.parametrize(
+    ("value", "part"),
+    [
+        ("Budget général", "BG"),
+        ("Comptes d'affectation spéciale", "CAS"),
+        ("Comptes d’affectation spéciale", "CAS"),
+        ("Comptes de concours financiers", "CCF"),
+        ("Budgets annexes", "BA"),
+        ("BG", "BG"),
+        ("CAS", "CAS"),
+        ("CCF", "CCF"),
+        ("BA", "BA"),
+    ],
+)
+def test_each_part_label_and_code_maps(value: str, part: str) -> None:
+    assert budget_part_of_value(value) == part
+    assert BUDGET_PART_VALUES[value] == part
+
+
+def test_unknown_part_fails_and_names_the_value() -> None:
+    with pytest.raises(BudgetRowError, match="Hors Budgets annexes"):
+        budget_part_of_value("Hors Budgets annexes")
+
+
+@pytest.mark.parametrize(
+    ("code", "part"), [("105", "BG"), ("501", "BG"), ("612", "BA"), ("731", "CAS"), ("842", "CCF")]
+)
+def test_programme_code_gives_the_part_of_a_file_with_no_part_column(code: str, part: str) -> None:
+    assert budget_part_of_programme(code) == part
+
+
+@pytest.mark.parametrize(
+    ("title", "category", "group"),
+    [
+        ("2", None, "T2"),
+        ("2.0", None, "T2"),
+        ("1", None, "other"),
+        ("3.0", None, "other"),
+        ("7", None, "other"),
+        ("#N/A", "10", "other"),
+        ("", "21", "T2"),
+        (float("nan"), "10", "other"),
+        ("", "", "unsplit"),
+        (float("nan"), None, "unsplit"),
+    ],
+)
+def test_title_group(title: object, category: object, group: str) -> None:
+    assert title_group_of(title, category) == group
+
+
+def test_unknown_title_fails() -> None:
+    with pytest.raises(BudgetRowError, match="'8'"):
+        title_group_of("8")
+
+
+def test_rows_of_execution_2017_fixture_give_other_for_n_a_title() -> None:
+    table = read_table(EXEC_2017)
+    amount = next(column for column in table.columns if column.startswith("EXEC CP"))
+    result, _ = map_budget_rows(
+        table,
+        year=2017,
+        source_id="exec-2017",
+        year_column="Année RAP",
+        programme_column="Code Programme",
+        amount_columns={amount: ("executed", "CP")},
+        part_column="Type de Budget (Hors Budgets annexes)",
+        title_column="Code Titre",
+        category_column="Code Catégorie",
+    )
+    by_programme = result.set_index("programme_code")
+    assert by_programme.loc["105", "title_group"] == "T2"
+    assert by_programme.loc["105", "amount_eur"] == 44553801 + 18788691 + 1080933
+    assert by_programme.loc["501", "title_group"] == "other"
+    assert by_programme.loc["501", "amount_eur"] == 100000000
+
+
+def test_actions_of_one_programme_are_summed_exactly_and_negatives_kept() -> None:
+    frame = rows(
+        ("2019", "BG", "104", "3", Decimal("0.1")),
+        ("2019", "BG", "104", "3", Decimal("0.2")),
+        ("2019", "BG", "104", "2", Decimal(-5)),
+        ("2019", "BG", "104", "2", "-7"),
+        ("2019", "BG", "105", "3", Decimal(0)),
+    )
+    result = map_simple(frame).set_index(["programme_code", "title_group"])["amount_eur"]
+    assert len(result) == 3
+    assert result.loc[("104", "other")] == 0.3
+    assert result.loc[("104", "T2")] == -12
+    assert result.loc[("105", "other")] == 0
+
+
+def test_empty_amount_gives_no_row() -> None:
+    frame = rows(
+        ("2019", "BG", "104", "3", None),
+        ("2019", "BG", "105", "3", float("nan")),
+        ("2019", "BG", "106", "3", ""),
+    )
+    assert map_simple(frame).empty
+
+
+def test_amount_as_float_fails() -> None:
+    with pytest.raises(BudgetRowError, match="float"):
+        map_simple(rows(("2019", "BG", "104", "3", 0.5)))
+
+
+def test_text_amount_in_scientific_notation_fails() -> None:
+    with pytest.raises(AmountError):
+        map_simple(rows(("2019", "BG", "104", "3", "1,27E+11")))
+
+
+def test_row_of_another_year_fails_with_the_year_found() -> None:
+    frame = rows(("2019", "BG", "104", "3", 1), ("2020", "BG", "104", "3", 1))
+    with pytest.raises(BudgetRowError, match="year '2020', expected 2019"):
+        map_simple(frame)
+
+
+def test_part_of_the_file_and_the_code_rule_and_allowed_parts() -> None:
+    frame = pd.DataFrame(
+        {
+            "year": ["2019", "2019"],
+            "programme": ["105", "731"],
+            "amount": [1, 2],
+            "title": ["2", "2"],
+        },
+        dtype=object,
+    )
+
+    def run(**options: object) -> pd.DataFrame:
+        return map_budget_rows(
+            frame,
+            year=2019,
+            source_id="s",
+            year_column="year",
+            programme_column="programme",
+            amount_columns={"amount": ("voted", "AE")},
+            title_column="title",
+            **options,
+        )[0]
+
+    assert run()["budget_part"].tolist() == ["BG", "CAS"]
+    assert run(part="BA")["budget_part"].tolist() == ["BA", "BA"]
+    with pytest.raises(BudgetRowError, match="programme 731 is part CAS"):
+        run(allowed_parts=("BG",))
+
+
+def test_voted_2019_records_validate_against_both_schemas() -> None:
+    table = read_records(
+        VOTED_2019,
+        "lfi-2019-voted",
+        amount_fields=("ae_lfi_2019", "cp_lfi_2019"),
+        code_fields=("code_programme", "code_titre", "code_categorie", "code_mission"),
+    )
+    lines, labels = map_budget_rows(
+        table,
+        year=2019,
+        source_id="lfi-2019-voted",
+        year_column="annee_lfi",
+        programme_column="code_programme",
+        amount_columns={"ae_lfi_2019": ("voted", "AE"), "cp_lfi_2019": ("voted", "CP")},
+        part_column="type_de_budget_hors_budgets_annexes",
+        title_column="code_titre",
+        category_column="code_categorie",
+        programme_label_column="programme",
+        mission_code_column="code_mission",
+        mission_label_column="mission",
+    )
+    validate_table(lines, "state_budget_lines")
+    validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
+    assert len(lines) == 9
+    assert not ((lines["programme_code"] == "423") & (lines["credit_type"] == "AE")).any()
+    assert lines.loc[lines["programme_code"] == "731", "amount_eur"].tolist() == [0, 0]
+    assert len(labels) == 5
+    assert labels.set_index("programme_code").loc["842", "mission_code"] == "ZD"
+
+
+def test_label_frame_nulls_and_conflicting_labels() -> None:
+    frame = pd.DataFrame(
+        {
+            "year": ["2019"] * 3,
+            "programme": ["104", "104", "105"],
+            "amount": [1, 1, 1],
+            "label": ["Intégration", " Intégration et accès ", None],
+        },
+        dtype=object,
+    )
+
+    def run(frame: pd.DataFrame) -> pd.DataFrame:
+        return map_budget_rows(
+            frame,
+            year=2019,
+            source_id="s",
+            year_column="year",
+            programme_column="programme",
+            amount_columns={"amount": ("voted", "AE")},
+            programme_label_column="label",
+        )[1]
+
+    labels = run(frame).set_index("programme_code")
+    assert labels.loc["104", "programme_label"] == "Intégration et accès"
+    assert pd.isna(labels.loc["105", "programme_label"])
+    assert pd.isna(labels.loc["105", "mission_code"])
+    frame.loc[1, "label"] = "Autre libellé"
+    with pytest.raises(BudgetRowError, match="Two programme_label"):
+        run(frame)
