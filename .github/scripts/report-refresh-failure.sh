@@ -46,7 +46,7 @@ case "$FAILED_STEP" in
         step_text="The pinned file named in the error line changed upstream. Read the date of last update again at the page named in the error line, then update the manifest and the lockfile in a pull request."
         ;;
       *)
-        step_text="Read the error line and do the step that it gives, in a pull request."
+        step_text="Read the error line and the log of the step."
         ;;
     esac
     advice="Nothing was published. $step_text Other files may fail too; the log of the step lists each one. The next run publishes after the pull request merges."
