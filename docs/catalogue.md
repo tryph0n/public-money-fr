@@ -15,7 +15,7 @@ The data is also available as Hugging Face datasets and through the application:
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
   [public-money-security](https://huggingface.co/datasets/sam-bot/public-money-security) and
   [public-money-election](https://huggingface.co/datasets/sam-bot/public-money-election).
-  They hold no table yet.
+  The file list of each dataset shows what it holds.
 
 ## Sources
 
