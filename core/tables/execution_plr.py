@@ -18,6 +18,7 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_value,
     is_empty,
+    label_credit_rows,
     map_credit_rows,
 )
 from core.parse.numbers import normalise_code, parse_amount
@@ -149,16 +150,14 @@ def parse_credits(
         BudgetRowError: If a row has another year, an unknown part or title, or a programme
             or mission code with no label.
     """
-    codes = table["programme"].map(lambda value: normalise_code(str(value)))
-    missing = sorted(set(codes) - set(programmes))
-    if missing:
-        raise BudgetRowError(f"{source_id}: no programme label for {missing}")
-    missing = sorted(set(table["mission"].map(str).str.strip()) - set(missions))
-    if missing:
-        raise BudgetRowError(f"{source_id}: no mission label for {missing}")
-    labelled = table.assign(
-        programme_label=codes.map(programmes),
-        mission_label=table["mission"].map(lambda value: missions[str(value).strip()]),
+    labelled = label_credit_rows(
+        table,
+        programmes,
+        missions,
+        part_column="typeBudget",
+        programme_column="programme",
+        mission_column="mission",
+        source_id=source_id,
     )
     return map_credit_rows(
         labelled,

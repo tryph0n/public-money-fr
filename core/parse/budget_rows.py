@@ -6,7 +6,7 @@ programme, one expected year, and the label frame (rule 1). A parser finds its c
 name and passes them to `map_budget_rows`.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -398,3 +398,52 @@ def map_credit_rows(
         for part in parts
         for column, (stage, credit_type) in amount_columns.items()
     }
+
+
+def label_credit_rows(
+    table: pd.DataFrame,
+    programmes: Mapping[Any, str],
+    missions: Mapping[Any, str],
+    *,
+    part_column: str,
+    programme_column: str,
+    mission_column: str,
+    source_id: str,
+    label_key: Callable[[str, str], Any] = lambda part, code: code,
+) -> pd.DataFrame:
+    """Add `programme_label` and `mission_label` to rows that give codes only.
+
+    Args:
+        table: The rows as read.
+        programmes: The programme labels, by the key that `label_key` gives.
+        missions: The mission labels, by the key that `label_key` gives.
+        part_column: The column of the budget part, as published.
+        programme_column: The column of the programme code.
+        mission_column: The column of the mission code.
+        source_id: The manifest id, named in the errors.
+        label_key: Gives the key of a label from the budget part and the code. The default is
+            the code alone; a file whose codes are unique only within a part gives
+            `(part, code)`.
+
+    Returns:
+        A copy of `table` with the two label columns.
+
+    Raises:
+        BudgetRowError: If a programme or a mission code has no label, or the part is unknown.
+    """
+    parts = table[part_column].map(budget_part_of_value)
+    programme_codes = table[programme_column].map(lambda value: normalise_code(str(value)))
+    mission_codes = table[mission_column].map(lambda value: str(value).strip())
+    keys = {
+        "programme": ([label_key(p, c) for p, c in zip(parts, programme_codes, strict=True)]),
+        "mission": ([label_key(p, c) for p, c in zip(parts, mission_codes, strict=True)]),
+    }
+    labels = {"programme": programmes, "mission": missions}
+    for name, found in keys.items():
+        missing = sorted(set(found) - set(labels[name]))
+        if missing:
+            raise BudgetRowError(f"{source_id}: no {name} label for {missing}")
+    return table.assign(
+        programme_label=[programmes[key] for key in keys["programme"]],
+        mission_label=[missions[key] for key in keys["mission"]],
+    )
