@@ -742,6 +742,14 @@
         "size": 9673
       }
     },
+    "voted-2011-staff": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "dfbfbd96fc2e262003d5ff41d3f880d4d9e034ace569ffa471a46abec3b143a0",
+        "size": 216568
+      }
+    },
     "voted-2012-ba": {
       "records": {
         "path": "records.json",
@@ -772,6 +780,22 @@
         "retrieved_on": "2026-11-30",
         "sha256": "ad4fe6a27e9d36e19f7ae8cd1ff472cc7c7c78f37827761c7fef671e88039743",
         "size": 8705
+      }
+    },
+    "voted-2012-staff-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "c622a0c890a9ae5753fcbee47b32f5aff3659660618c1146741f1b08a1011d37",
+        "size": 4184
+      }
+    },
+    "voted-2012-staff-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "600758aaf7308c921580d2b5d7167e611fd67220a63611db6dc52468de14eee1",
+        "size": 210020
       }
     },
     "voted-2013-ba": {
@@ -806,6 +830,22 @@
         "size": 7721
       }
     },
+    "voted-2013-staff-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "69ced45464441a8aacd8073ffea173050213cf113558f2596ba5ab86d4260e09",
+        "size": 5167
+      }
+    },
+    "voted-2013-staff-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "173b263d867f6d38563277099d3801f39cebea968659ca02abfd766f02d7079b",
+        "size": 213834
+      }
+    },
     "voted-2014-ba": {
       "records": {
         "path": "records.json",
@@ -836,6 +876,22 @@
         "retrieved_on": "2026-11-30",
         "sha256": "7d6a28e53cbfddfd8a06e94f692cfcf3382f3623b8077cab2219a8ef3ceeb671",
         "size": 12199
+      }
+    },
+    "voted-2014-staff-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "5a5ab040b314735ab6260f36f4678975d738c8013c7b73eec6c2cada48201297",
+        "size": 4754
+      }
+    },
+    "voted-2014-staff-bg": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "316ad1443b1768ea26e7591b32d006c0bf9c166d656f1cb6bf65947f40668357",
+        "size": 223270
       }
     },
     "voted-2016": {
@@ -956,6 +1012,14 @@
         "retrieved_on": "2026-11-30",
         "sha256": "79a77042d6a04c319d053f723b7e898a416471084c782eff45c7fd3ac5eac559",
         "size": 35383
+      }
+    },
+    "voted-2019-staff": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-11-30",
+        "sha256": "55c2f1aa74185438260f05d588df26eadd507fd9248cf851f93a08c5513a5894",
+        "size": 82065
       }
     },
     "voted-2020": {
