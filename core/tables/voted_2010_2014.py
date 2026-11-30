@@ -110,7 +110,7 @@ def previous_year_columns(table: pd.DataFrame, year: int, source_id: str) -> tup
         BudgetRowError: If a column is missing or twice, or its year is not `year - 1`, because
             a wrong file must not load under another year.
     """
-    found = {"aelf": [], "cplf": []}
+    found: dict[str, list[tuple[str, str]]] = {"aelf": [], "cplf": []}
     for name in table.columns:
         match = re.fullmatch(r"(aelf|cplf)_(\d{4}|n1)", name)
         if match:
