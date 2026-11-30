@@ -27,7 +27,10 @@ amounts and text codes, and fails on a number written with an exponent.
 rows and the label frame, by rules 1 to 3 of the State budget model. The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
 files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
-two tables is registered yet.
+two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13 files of the
+execution 2017 (`execution-2017`): the six files by mission give the budget général, the special
+accounts and the loan accounts in AE and in CP, the staff file gives the five annex budgets, and
+the files by ministry and the budget général rows of the staff file are checks of the totals.
 
 ## Check
 
