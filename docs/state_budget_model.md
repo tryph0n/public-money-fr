@@ -239,7 +239,7 @@ not be compared with executed title 2.
 | G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2016_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |
 | G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 |
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
-| G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted`; `Total AE` and `Total CP` are a check |
+| G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
 | G3 voted 2018 | `AE LFI 2018`, `CP LFI 2018`; `T2 AE=CP LFI 2018`, `AE HORS T2 LFI 2018`, `CP HORS T2 LFI 2018` (staff file) | `voted` |

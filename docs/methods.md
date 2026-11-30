@@ -108,6 +108,23 @@ fails on a difference. An amendment of 0 gives a row of 0 and a negative amendme
 voted totals equal the finance laws to the euro (article 58 of the 2016 law and article 51 of the
 2017 law for the budget général, état D for the special accounts and the loan accounts).
 
+{py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
+2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
+G2 source of the credits of programmes 612, 613, 614, 623 and 624. The file has one row for each
+programme; `AE Titre 2` and `CP Titre 2` give `T2`, `AE Autres titres` and `CP Autres titres`
+(`autres titres` in 2017) give `other`, all `voted`, in AE and in CP, so each file gives 20 rows.
+The column `Ministère` is not loaded. The year is the finance-law year, the last year of the
+entry, the preamble must say it and the part `Budgets annexes`, so a file of another year or part
+fails. The parser checks that `Total AE` and `Total CP` equal the sum of the two columns on each
+row and fails on a difference, naming the file and the lines; an empty cell gives no row and a 0
+gives a row of 0. The files hold no amount in scientific notation. The sums equal état C of the
+finance laws (text n° 865 for 2017, 2,322,828,315 euros in AE and 2,312,473,315 in CP) except in
+2016 (text n° 648: 2,303,164,320 and 2,297,181,534): the file is 160,000,000 euros above the law in
+AE and in CP, all in programme 613 (1,697,046,987 and 1,696,626,130 against 1,537,046,987 and
+1,536,626,130). The data keeps the published figures. The files give title 2 as 0 except
+631,890 euros in CP for programme 624 in 2016, while état C gives staff costs for programmes 613
+and 624 (see the warning in "State budget model").
+
 {py:mod}`core.tables.voted_2010_2014` parses the voted budgets of 2010 to 2014 (generation G1). The
 records datasets of the budget général, the CAS and the CCF give the bill (`aeplf`, `cpplf`), the
 amendments (`aeamt`, `cpamt`) and the vote (`aelf`, `cplf`); the annex budget datasets of 2012 to
