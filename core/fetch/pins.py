@@ -3,7 +3,8 @@
 A fetch rewrites the lockfile with the checksum of what a host served. Comparing that file with
 itself finds nothing, so the check compares it with the lockfile committed to the repository.
 `python -m core.fetch.pins COMMITTED CURRENT` exits 1 and names each source, file and the page
-where its date of last update is read, when a pinned file changed or has no committed entry.
+where its date of last update is read, when a pinned file changed or has no committed entry. A
+source with no `last_update` in the manifest gets the step to fill it instead of a page.
 """
 
 import argparse
@@ -16,6 +17,11 @@ from core.fetch.lockfile import Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 
 logger = logging.getLogger(__name__)
+
+_FILL_LAST_UPDATE = (
+    "the manifest entry of this source has no last_update and must get one, because the "
+    "lockfile entry and the date of last update are added together"
+)
 
 
 def pin_problems(
@@ -35,20 +41,31 @@ def pin_problems(
     for source_id, files in sorted(current.entries.items()):
         source = manifest.get(source_id)
         update = source.last_update if source is not None else None
-        page = update.url if update is not None else "no last_update in the manifest"
         for key, entry in sorted(files.items()):
             old = committed.entries.get(source_id, {}).get(key)
             if old is None:
-                problems.append(
-                    f"{source_id}: {key} has no entry in the committed lockfile; read the date of "
-                    f"last update at {page}, then add the entry in a pull request"
-                )
+                head = f"{source_id}: {key} has no entry in the committed lockfile; "
+                if update is None:
+                    action = _FILL_LAST_UPDATE + ", then add the entry in a pull request"
+                else:
+                    action = (
+                        f"read the date of last update at {update.url}, then add the entry in a "
+                        "pull request"
+                    )
+                problems.append(head + action)
             elif old.sha256 != entry.sha256:
-                problems.append(
+                head = (
                     f"{source_id}: {key} changed upstream (SHA-256 {old.sha256} became "
-                    f"{entry.sha256}); read the date of last update again at {page}, then update "
-                    "the manifest and the lockfile in a pull request"
+                    f"{entry.sha256}); "
                 )
+                if update is None:
+                    action = _FILL_LAST_UPDATE + ", then update the lockfile in a pull request"
+                else:
+                    action = (
+                        f"read the date of last update again at {update.url}, then update the "
+                        "manifest and the lockfile in a pull request"
+                    )
+                problems.append(head + action)
     return problems
 
 

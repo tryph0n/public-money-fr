@@ -1,10 +1,16 @@
+import dataclasses
 import os
 import re
 import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
+
+from core.fetch.lockfile import LockedFile, Lockfile
+from core.fetch.pins import pin_problems
+from core.sources.manifest import MANIFEST_DIR, load_manifest
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
@@ -182,3 +188,48 @@ def test_only_issues_of_the_workflow_are_found_and_the_open_one_gets_the_comment
 def test_the_cut_counts_characters_under_the_c_locale(tmp_path: Path) -> None:
     body = run_script(tmp_path, ("ERROR " + "\u20ac" * 3000).encode(), locale="C")[0]
     assert "cut to 2000 characters" in body
+
+
+GENERIC_ADVICE = "Read the error line and the log of the step."
+
+
+def lock_of(sha: str | None) -> Lockfile:
+    entries = {} if sha is None else {"a.txt": LockedFile("a.txt", 1, sha, "2026-11-26")}
+    return Lockfile({"ameco-net-lending": entries})
+
+
+@pytest.mark.parametrize(
+    ("committed", "with_last_update", "must_say", "must_not_say"),
+    [
+        ("a" * 64, True, "changed upstream", "Fill it"),
+        (None, True, "nothing changed upstream", "Fill it"),
+        (None, False, "Fill it", "nothing changed upstream"),
+        ("a" * 64, False, "Fill it", "Read the date of last update again"),
+    ],
+    ids=["changed", "no entry", "no entry and no last_update", "changed and no last_update"],
+)
+def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
+    tmp_path: Path,
+    committed: str | None,
+    with_last_update: bool,
+    must_say: str,
+    must_not_say: str,
+) -> None:
+    source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
+    if not with_last_update:
+        source = dataclasses.replace(source, last_update=None)
+    problems = pin_problems(lock_of(committed), lock_of("b" * 64), {source.id: source})
+    assert len(problems) == 1
+    text = post(tmp_path, f"ERROR {problems[0]}", step="pins")
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert must_say in advice
+    assert must_not_say not in advice
+    assert GENERIC_ADVICE not in advice
+    assert "Nothing was published." in advice
+    assert "The next run publishes after the pull request merges." in advice
+
+
+def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_path: Path) -> None:
+    advice = post(tmp_path, "ERROR manifest: bad entry", step="pins")
+    assert GENERIC_ADVICE in advice
+    assert "step that it gives" not in advice

@@ -33,7 +33,23 @@ case "$FAILED_STEP" in
     ;;
   pins)
     host="the pinned file is named in the error line"
-    advice="A pinned file changed upstream and nothing was published. Read the date of last update again at the page named in the error line, update the manifest and the lockfile in a pull request; the next run publishes."
+    # The issue holds only the first error line, and the pin check gives one line for each
+    # problem. Pick the step from that line alone, and keep the two facts that fit every message.
+    case "$error_line" in
+      *"has no last_update"*)
+        step_text="The manifest entry of the source named in the error line has no last_update. Fill it (read the date of last update at the page of the source), and add or update the lockfile entry together with it, in a pull request."
+        ;;
+      *"has no entry in the committed lockfile"*)
+        step_text="The file named in the error line has no entry in the committed lockfile; nothing changed upstream. Add the entry in a pull request."
+        ;;
+      *"changed upstream"*)
+        step_text="The pinned file named in the error line changed upstream. Read the date of last update again at the page named in the error line, then update the manifest and the lockfile in a pull request."
+        ;;
+      *)
+        step_text="Read the error line and the log of the step."
+        ;;
+    esac
+    advice="Nothing was published. $step_text Other files may fail too; the log of the step lists each one. The next run publishes after the pull request merges."
     ;;
   publish)
     host="huggingface.co"

@@ -86,8 +86,9 @@ notice.
 The check compares the lockfile that the fetch wrote with the committed one
 (`python -m core.fetch.pins`). When a pinned file changed upstream, or a source has no committed
 entry, the run publishes nothing and fails with the source and the file. To go on: read the
-date of last update again at the page named in the error, then update the manifest
-(`last_update`) and `sources.lock.json` in a pull request; the next run publishes.
+date of last update again at the page named in the error (if the source has no `last_update`,
+the error says to fill it), then update the manifest (`last_update`) and `sources.lock.json` in a
+pull request; the next run publishes.
 
 A failed step opens the issue "Data refresh failed", which names the step, the host and the
 error line. While that issue is open, a later failure adds a comment to it. A manual run with
@@ -134,6 +135,17 @@ The name must not be that of a shared table, and every column type must be one o
 Int8, int16, float64, bool, date or string; else `TableError` names the table, and the
 column and the type. `core.publish` takes the file like a shared table and puts it in
 `data/<table>.parquet` of the dataset of the project.
+
+## Import boundary
+
+A project under `projects/` imports `core` and never another project, and `core` imports no
+project. A project can then move to its own repository later, by moving its folder and its
+dataset.
+
+The test `tests/test_import_boundaries.py` enforces the rule in CI. It reads every `.py` and
+`.pyi` file under `core/` and under each folder of `projects/`, so a new project is covered with
+no change to the test. It is a static scan: an import built at run time (from a computed string
+or through `getattr`) is out of its reach, as the docstring of the test says.
 
 ## Docstring style
 
