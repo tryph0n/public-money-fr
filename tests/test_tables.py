@@ -475,8 +475,10 @@ def test_line_code_must_be_digits() -> None:
         validate_table(frame, "state_revenue_lines")
 
 
-@pytest.mark.parametrize("table", ["state_budget_lines", "nomenclature"])
-def test_budget_lines_and_nomenclature_allow_the_four_parts_only(table: str) -> None:
+@pytest.mark.parametrize(
+    "table", ["state_budget_lines", "nomenclature", "state_revenue_lines", "state_employment"]
+)
+def test_tables_with_a_budget_part_allow_the_four_parts_only(table: str) -> None:
     frame = good_frames()[table]
     for part in ("BG", "BA", "CAS", "CCF"):
         frame["budget_part"] = [part, part]
@@ -484,13 +486,6 @@ def test_budget_lines_and_nomenclature_allow_the_four_parts_only(table: str) -> 
     frame["budget_part"] = ["BG", "unsplit"]
     with pytest.raises(TableError, match="budget_part"):
         validate_table(frame, table)
-
-
-@pytest.mark.parametrize("table", ["state_revenue_lines", "state_employment"])
-def test_revenue_and_employment_keep_the_part_unsplit(table: str) -> None:
-    frame = good_frames()[table]
-    frame["budget_part"] = ["BG", "unsplit"]
-    validate_table(frame, table)
 
 
 def test_basis_totals_only_is_refused() -> None:
