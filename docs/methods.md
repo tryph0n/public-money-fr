@@ -96,6 +96,23 @@ non-empty amount cell, except the AE of the budget général of 2015: the file i
 under the law (tolerance 749), and the programmes 141, 156 and 181 differ by -17,440.82, -692.92
 and +2,065.46 euros. The data keeps the published figures.
 
+The same module parses the 4 files by mission of the execution 2013 and 2014 (`execution-2013` and
+`execution-2014`): one file for each year and credit type (AE, CP), with the preamble `Type
+budget;All`, so no file gives a part. The part comes from the programme code (700 to 799 is CAS,
+800 to 899 is CCF, any other code is BG), a rule that gives the part of the preamble for every
+programme of the 12 files of 2015 and 2016. A code from 600 to 699 fails with the file and the
+programme, because no annex budget is executed in these files. The programmes 401 to 412 and 414
+of 2014 are in budget général missions, so they are BG. The other checks are those of 2015 and
+2016. The 12 sums equal the settlement laws (article 4 for the budget général, article 6 for the
+special accounts) within 0.50 euro for each non-empty amount cell, except the budget général in AE
+and CP of 2013 and 2014, the CAS in AE of 2014 and the CCF in AE of 2014. The programmes that
+differ from the law are 19 of the budget général in AE of 2013 (the largest, 156, 203 and 141, by
++6,300.57, +5,456.50 and -3,950.42 euros), programme 178 in CP of 2013 (+15,367.29), 45 programmes
+of the budget général in AE of 2014 (the largest, 107, 148 and 501, by +2,942,643.45, +2,315,433.84
+and -1,660,000.00), programmes 501 and 102 in CP of 2014 (-1,660,000.00 and +2.53), programme 751
+in AE of 2014 for the CAS (+5,627.04) and programme 833 in AE of 2014 for the CCF (-2,240,745.10).
+The data keeps the published figures.
+
 {py:mod}`core.tables.voted_2016_2017` parses the 6 files by action and title of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`): one file for each year and budget part (BG,
 CAS, CCF). The columns `AEPLF` and `CPPLF` give `bill`, `AEAMT` and `CPAMT` give `amendments`,

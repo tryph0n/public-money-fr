@@ -8,6 +8,7 @@ the mapping of rows to `state_budget_lines` rows and to the label frame.
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
@@ -23,6 +24,7 @@ from core.parse.budget_rows import (
 from core.parse.decoding import normalise_line_ends, read_preamble, read_table, read_text
 from core.parse.numbers import find_scientific_cells, parse_amount
 from core.sources.manifest import Source
+from core.tables.schemas import BUDGET_PARTS
 
 CREDIT_TYPES = ("AE", "CP")
 PARTS = ("BG", "CAS", "CCF")
@@ -178,6 +180,7 @@ def pivot_rows(
     title_column: str | None = None,
     programme_label_column: str | None = None,
     part: str | None = None,
+    allowed_parts: Collection[str] | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a G2 file to `state_budget_lines` rows and to the label frame.
 
@@ -191,18 +194,22 @@ def pivot_rows(
         title_column: The column of the title code, if the file has one.
         programme_label_column: The column of the programme label, if the file has one.
         part: The budget part, for a file whose preamble says `All`.
+        allowed_parts: For a file whose preamble says `All` and with no `part`, the parts that
+            the file holds: the part of each programme comes from its code (rule 2), and a
+            code of another part fails.
 
     Returns:
         The budget rows and the label frame.
 
     Raises:
-        BudgetRowError: As `map_budget_rows`, or if the file and `part` give no part.
+        BudgetRowError: As `map_budget_rows`, or if the preamble says `All` and neither `part`
+            nor `allowed_parts` is given.
     """
     if title_column is not None:
         for code in pivot.rows[title_column]:
             pivot_title_group(code)
     budget_part = pivot.budget_part or part
-    if budget_part is None:
+    if budget_part is None and allowed_parts is None:
         raise BudgetRowError(f"{source_id}: the preamble says All, the parser must pass the part")
     return map_budget_rows(
         pivot.rows.assign(**{_YEAR_COLUMN: pivot.year}),
@@ -212,6 +219,7 @@ def pivot_rows(
         programme_column="programme",
         amount_columns=amount_columns,
         part=budget_part,
+        allowed_parts=allowed_parts if allowed_parts is not None else BUDGET_PARTS,
         title_column=title_column,
         programme_label_column=programme_label_column,
         mission_label_column="mission",

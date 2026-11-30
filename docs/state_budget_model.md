@@ -150,8 +150,9 @@ Where the file gives no part, the part comes from the first digit of the program
 gives `BA`, `7` gives `CAS`, `8` gives `CCF`, any other digit gives `BG`. This rule agrees with
 the part column in every file that has both: voted 2021 and 2022 (`Type Mission`), voted 2023,
 `Annexe2-Etat_CP-2024.csv` (its 17 CAS rows are 7xx, its 23 CCF rows are 8xx), execution 2019
-and 2020 (`typeBudget`) and execution 2012 (its CAS and CCF missions). The programmes 401 to 412
-and 414 of execution 2014 are in budget général missions, so they are `BG`.
+and 2020 (`typeBudget`), execution 2012 (its CAS and CCF missions) and the 12 files by mission of
+execution 2015 and 2016, whose preamble gives the part (2,648 rows, no code differs). The
+programmes 401 to 412 and 414 of execution 2014 are in budget général missions, so they are `BG`.
 
 A parser whose file holds only some parts fails on a code of another part, because the code
 rule must not invent a part that the file does not hold. For example, the `Annexe1` files of
@@ -233,7 +234,7 @@ not be compared with executed title 2.
 | G1 voted annex budgets 2012 to 2014 | title 2 and other-title fields | `voted` |
 | G1 voted annex budgets 2010 and 2011 (attachment) | `AEPLF`, `CPPLF`; `AEAMT`, `CPAMT`; `AELF`, `CPLF`; `AELF 2010`, `CPLF 2010` | `bill`, `amendments` and `voted` of 2011; `voted` of 2010; the lines `Total <programme>`, `Total <annex budget>` and `Total` are a check of the rows above them |
 | G1 execution 2010 to 2012 | `t1` to `t7`; `valeur` (AE 2011) | `executed`; `total_general` is a check of each row |
-| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2015_2016` reads 2015 and 2016) |
+| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2015_2016` reads 2013 to 2016) |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
 | G2 voted 2016 and 2017 by action and title | `AEAMT`, `CPAMT` | `amendments` |
 | G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2016_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |

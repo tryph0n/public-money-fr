@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from core.parse.budget_rows import BudgetRowError, loaded_total
+from core.parse.budget_rows import BudgetRowError, budget_part_of_programme, loaded_total
 from core.parse.numbers import find_scientific_cells
 from core.parse.pivot import PivotError, read_pivot, rows_off_total
 from core.sources.manifest import load_manifest
@@ -15,8 +15,15 @@ FIXTURES = Path(__file__).parent / "fixtures"
 CCF_2015 = FIXTURES / "g2_pivot" / "PLR2015-Exec-Msn_AE-CCF.csv"
 BG_2015_AE = FIXTURES / "execution_2015_2016" / "PLR2015-Exec-Msn_AE-BG.csv"
 BG_2016_CP = FIXTURES / "execution_2015_2016" / "PLR2016-Exec-Msn_CP-BG.csv"
+AE_2013 = FIXTURES / "execution_2013_2014" / "Execution-2013-Msn_AE.csv"
+CP_2014 = FIXTURES / "execution_2013_2014" / "PLR2014-Exec-Msn_CP.csv"
 RAW = Path("data/raw")
-SOURCES = {2015: "plr-2015-execution", 2016: "execution-2016"}
+SOURCES = {
+    2013: "execution-2013",
+    2014: "execution-2014",
+    2015: "plr-2015-execution",
+    2016: "execution-2016",
+}
 
 
 def parsed(path: Path, source_id: str):
@@ -65,6 +72,33 @@ def test_negative_cell_is_kept_in_the_sum_of_other() -> None:
     }
 
 
+def test_all_part_file_takes_the_part_of_each_programme_from_its_code() -> None:
+    rows, labels = parsed(CP_2014, "execution-2014")
+    assert {(r.programme_code, r.budget_part) for r in rows.itertuples()} == {
+        ("811", "CCF"),
+        ("791", "CAS"),
+        ("401", "BG"),
+    }
+    assert set(zip(rows["stage"], rows["credit_type"], rows["year"], strict=True)) == {
+        ("executed", "CP", 2014)
+    }
+    assert dict(zip(labels["programme_code"], labels["budget_part"], strict=True)) == {
+        "811": "CCF",
+        "791": "CAS",
+        "401": "BG",
+    }
+
+
+def test_2013_negative_cell_is_kept_in_the_sum_of_other() -> None:
+    rows, _ = parsed(AE_2013, "execution-2013")
+    assert amounts(rows) == {
+        ("811", "other"): 0,
+        ("105", "T2"): 46430004,
+        ("105", "other"): 105576983 + 4285488 - 381755,
+        ("791", "other"): 280932191,
+    }
+
+
 @pytest.mark.parametrize(
     ("source", "old", "new", "error", "match"),
     [
@@ -80,6 +114,20 @@ def test_a_file_that_breaks_a_rule_fails_and_names_the_value(
 ) -> None:
     with pytest.raises(error, match=match):
         parsed(edited(tmp_path, source, old, new), "plr-2015-execution")
+
+
+@pytest.mark.parametrize("code", ["600", "601", "699"])
+def test_all_part_file_with_a_code_from_600_to_699_fails_and_names_file_and_code(
+    tmp_path, code: str
+) -> None:
+    path = edited(tmp_path, CP_2014, b";401;", f";{code};".encode())
+    with pytest.raises(BudgetRowError, match=rf"{path.name}.*programme {code} is part BA"):
+        parsed(path, "execution-2014")
+
+
+def test_a_2013_file_read_with_the_entry_of_2014_fails_on_the_year() -> None:
+    with pytest.raises(PivotError, match="2013, expected 2014"):
+        parsed(AE_2013, "execution-2014")
 
 
 MEASURED = {
@@ -118,3 +166,57 @@ def test_full_file_matches_the_measured_total_the_law_and_total_general(
         assert difference > Decimal("0.5") * int(cells)
     else:
         assert difference <= Decimal("0.5") * int(cells)
+
+
+ALL_PARTS = {
+    (2013, "BG", "AE"): ("387277381121", "387277366188.78"),
+    (2013, "BG", "CP"): ("384862879271", "384862863863.32"),
+    (2013, "CAS", "AE"): ("70976629921", "70976629923.89"),
+    (2013, "CAS", "CP"): ("70887034313", "70887034311.59"),
+    (2013, "CCF", "AE"): ("111238788037", "111238788036.84"),
+    (2013, "CCF", "CP"): ("110942192987", "110942192987.04"),
+    (2014, "BG", "AE"): ("399215440367", "399212536885.73"),
+    (2014, "BG", "CP"): ("399011728401", "399013388377.79"),
+    (2014, "CAS", "AE"): ("67446173436", "67446167811.82"),
+    (2014, "CAS", "CP"): ("67466460407", "67466460409.89"),
+    (2014, "CCF", "AE"): ("113166218088", "113168458832.65"),
+    (2014, "CCF", "CP"): ("118528041200", "118528041198.44"),
+}
+ABOVE_TOLERANCE = {
+    (2013, "BG", "AE"),
+    (2013, "BG", "CP"),
+    (2014, "BG", "AE"),
+    (2014, "BG", "CP"),
+    (2014, "CAS", "AE"),
+    (2014, "CCF", "AE"),
+}
+
+
+def all_part_file(year: int, credit: str) -> Path:
+    folder = RAW / SOURCES[year]
+    if year == 2013:
+        stem = "Exécution 2013 du budget de l'Etat en {} suivant la nomenclature "
+        return folder / (stem.format(credit) + "Mission  Programme  Action et Titre")
+    return folder / f"PLR2014-Exec-Msn_{credit}.csv"
+
+
+@pytest.mark.skipif(not (RAW / "execution-2014").exists(), reason="raw files not downloaded")
+@pytest.mark.parametrize("year", [2013, 2014])
+@pytest.mark.parametrize("credit", ["AE", "CP"])
+def test_all_part_full_file_matches_the_measured_totals_the_law_and_total_general(
+    year: int, credit: str
+) -> None:
+    path = all_part_file(year, credit)
+    pivot = read_pivot(path, year)
+    assert (pivot.budget_part, pivot.credit_type) == (None, credit)
+    assert find_scientific_cells(path, header_line=pivot.header_line) == []
+    assert rows_off_total(pivot) == []
+    rows, _ = parse_execution_file(path, load_manifest()[SOURCES[year]])
+    cells = pivot.rows.filter(regex=r"^t\d$").notna().sum(axis=1)
+    cells_of_part = cells.groupby(pivot.rows["programme"].map(budget_part_of_programme)).sum()
+    for part in ("BG", "CAS", "CCF"):
+        measured, law = ALL_PARTS[(year, part, credit)]
+        assert loaded_total(rows[rows["budget_part"] == part]) == Decimal(measured)
+        difference = abs(Decimal(measured) - Decimal(law))
+        tolerance = Decimal("0.5") * int(cells_of_part[part])
+        assert (difference > tolerance) == ((year, part, credit) in ABOVE_TOLERANCE)
