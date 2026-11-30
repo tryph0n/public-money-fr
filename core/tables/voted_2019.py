@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import map_annex_rows, map_credit_rows
+from core.parse.budget_rows import budget_part_of_value, map_annex_rows, map_credit_rows
 from core.parse.records import read_records
 
 SOURCE_ID = "lfi-2019-voted"
@@ -23,7 +23,6 @@ CODES = ("code_programme", "code_titre", "code_categorie", "code_mission")
 
 STAFF_SOURCE_ID = "voted-2019-staff"
 STAFF_PART_FIELD = "type_de_budget"
-ANNEX_PART_LABEL = "Budgets annexes"
 STAFF_T2 = "t2_ae_cp_lfi_2019"
 STAFF_OTHER = {"AE": "ae_hors_t2_lfi_2019", "CP": "cp_hors_t2_lfi_2019"}
 STAFF_TOTAL = {"AE": "ae_t2_hors_t2_lfi2019", "CP": "cp_t2_hors_t2_lfi_2019"}
@@ -86,6 +85,11 @@ def read_staff(path: Path, source_id: str = STAFF_SOURCE_ID) -> pd.DataFrame:
     return read_records(path, source_id, amount_fields=amounts, code_fields=STAFF_CODES)
 
 
+def _annex_records(table: pd.DataFrame) -> pd.DataFrame:
+    """Keep the records of the part `BA`; the part of every record is mapped first."""
+    return table[table[STAFF_PART_FIELD].map(budget_part_of_value) == "BA"]
+
+
 def parse_staff_annex(
     table: pd.DataFrame, source_id: str = STAFF_SOURCE_ID
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -105,11 +109,10 @@ def parse_staff_annex(
         The rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a record has another year.
+        BudgetRowError: If a record has another year or a part that is not in the list.
     """
-    annex = table[table[STAFF_PART_FIELD] == ANNEX_PART_LABEL]
     return map_annex_rows(
-        annex,
+        _annex_records(table),
         year=YEAR,
         stage=STAGE,
         source_id=source_id,
@@ -130,7 +133,7 @@ def annex_records_off_total(table: pd.DataFrame) -> list[str]:
 
     A null value counts as 0, because the total fields are given in full.
     """
-    annex = table[table[STAFF_PART_FIELD] == ANNEX_PART_LABEL]
+    annex = _annex_records(table)
     off = []
     for credit, other in STAFF_OTHER.items():
         for _, record in annex.iterrows():

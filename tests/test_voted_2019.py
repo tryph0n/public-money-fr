@@ -121,6 +121,20 @@ def test_staff_records_give_the_annex_rows_and_no_row_for_a_null_or_another_part
     }
 
 
+@pytest.mark.parametrize(("part", "rows"), [("Budgets annexes ", 14), ("Budget général", 12)])
+def test_staff_part_is_mapped_for_every_record_and_only_ba_gives_rows(part: str, rows: int) -> None:
+    table = read_staff(STAFF_FIXTURE)
+    table.loc[table["code_programme"] == "612", "type_de_budget"] = part
+    assert len(parse_staff_annex(table)[0]) == rows
+
+
+def test_staff_record_of_an_unknown_part_makes_the_parser_fail() -> None:
+    table = read_staff(STAFF_FIXTURE)
+    table.loc[table["code_programme"] == "551", "type_de_budget"] = "Foo"
+    with pytest.raises(BudgetRowError, match="'Foo'"):
+        parse_staff_annex(table)
+
+
 def test_staff_record_of_another_year_makes_the_parser_fail() -> None:
     table = read_staff(STAFF_FIXTURE)
     table.loc[0, "annee_lfi"] = "2020"
