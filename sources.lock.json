@@ -694,6 +694,30 @@
         "size": 1531392
       }
     },
+    "rap-synthese-2023": {
+      "23517": {
+        "path": "23517",
+        "retrieved_on": "2026-11-30",
+        "sha256": "b94cbfa36e6f3663f724ecbb26e5469ced59ae64abefc6c4354e943cdee6b09e",
+        "size": 1498112
+      }
+    },
+    "rap-synthese-2024": {
+      "30164": {
+        "path": "30164",
+        "retrieved_on": "2026-11-30",
+        "sha256": "d762424397a48f4de86aac048a0d3fd269f630ccdee6e5e8e76d35a61495b8d7",
+        "size": 1542144
+      }
+    },
+    "rap-synthese-2025": {
+      "33265": {
+        "path": "33265",
+        "retrieved_on": "2026-11-30",
+        "sha256": "73c98946e1c7a8f4e0623df0e3ceaf5181d7a7741494ce0eb9b80d37bd337a13",
+        "size": 2045440
+      }
+    },
     "rbde-2015-check": {
       "Ressources budgétaires": {
         "path": "RBDE-2015-Ressource-budgetaire-CP.csv",

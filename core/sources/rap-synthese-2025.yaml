@@ -1,0 +1,39 @@
+id: rap-synthese-2025
+title: Synthèse chiffrée du rapport annuel de performance (RAP) 2025, emplois exécutés par mission et programme
+producer: Direction du budget (Ministères économiques et financiers), through budget.gouv.fr
+access:
+  kind: manual
+  page_url: https://www.budget.gouv.fr/documentation/documents-budgetaires-lois/exercice-2025/projet-loi-relatif-aux-resultats
+  download_url: https://www.budget.gouv.fr/documentation/file-download/33265
+  sha256: 73c98946e1c7a8f4e0623df0e3ceaf5181d7a7741494ce0eb9b80d37bd337a13
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.budget.gouv.fr/mentions-legales
+  read_on: 2026-11-27
+  basis: >-
+    The legal notice of budget.gouv.fr, section « Réutilisation des contenus et liens », says:
+    "Sauf mention explicite de propriété intellectuelle détenue par des tiers, les contenus de ce
+    site sont proposés sous licence ouverte Etalab 2.0." The notice names no file one by one.
+  decision: D30 (plan section 10), 26 November 2026
+last_update:
+  date: 2026-06-09
+  url: https://www.budget.gouv.fr/documentation/documents-budgetaires-lois/exercice-2025/projet-loi-relatif-aux-resultats
+  where: the document list of the page shows two dates, 22/04/2026 and a modification on 09/06/2026; the modification date, the last change that the producer states, is used
+  read_on: 2026-11-27
+  files:
+    "33265": 73c98946e1c7a8f4e0623df0e3ceaf5181d7a7741494ce0eb9b80d37bd337a13
+grain: Workbook with the sheets Crédits, Emplois (one row per mission and programme) and Performance; only Emplois is read
+years:
+  first: 2025
+  last: 2025
+format: XLS workbook
+encoding: not applicable
+generation: not applicable
+traps:
+- 'Access: a script got a stub page, not the file, from budget.gouv.fr (see the RAP synthesis files of 2021 and 2022), so the owner downloads the file in a browser on 27 November 2026. Local copy in data/manual/rap-synthese/ under the name 33265 (the last part of the download URL, which is the key of the fetcher); the browser saved it as RAP_synthese_2025.xls.'
+- Only the sheet Emplois is read; the sheets Crédits and Performance are not read by the project.
+- 'In the sheet Emplois, the header Shéma d''emplois (spelled so in the file) is written twice, in the last two columns; only row 3 tells them apart (Réalisation and Prévision PAP). The columns Réalisation (2) and Réalisation (5) differ by the number in brackets, and the year in row 3 is the year before for (2) and the year of the file for (5).'
+- Programme codes are stored as numbers (613.0), and some cells hold floats such as 441.50000000000006.
+- 'Some rows of kind Programme have an empty Réalisation (5) cell. Programmes 147, 149, 151, 181, 185 and 209 have an empty Réalisation (5) cell in 2025.'
+status: verified
+verified_on: 2026-11-30
