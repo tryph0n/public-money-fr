@@ -6,7 +6,15 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
-from core.tables.voted_2019 import parse_credits, read_credits
+from core.tables.voted_2019 import (
+    STAFF_OTHER,
+    STAFF_T2,
+    annex_records_off_total,
+    parse_credits,
+    parse_staff_annex,
+    read_credits,
+    read_staff,
+)
 from core.tables.writer import validate_table
 
 FIXTURE = Path(__file__).parent / "fixtures" / "records" / "lfi-2019-voted.json"
@@ -79,3 +87,77 @@ def test_full_records_match_the_law() -> None:
     for key, figure in LAW.items():
         found = loaded_total(parsed[key][0])
         assert abs(found - Decimal(figure)) <= Decimal("0.5") * cells[key], key
+
+
+STAFF_FIXTURE = Path(__file__).parent / "fixtures" / "records" / "voted-2019-staff.json"
+STAFF_RAW = Path("data/raw/voted-2019-staff/records.json")
+ANNEX_LAW = {("BA", "AE"): 2298043671, ("BA", "CP"): 2288038671}
+
+
+def test_staff_records_give_the_annex_rows_and_no_row_for_a_null_or_another_part() -> None:
+    rows, labels = parse_staff_annex(read_staff(STAFF_FIXTURE))
+    check_frames(rows, labels)
+    assert set(rows["budget_part"]) == {"BA"}
+    assert set(rows["year"]) == {2019}
+    assert set(rows["stage"]) == {"voted"}
+    got = {
+        (r.programme_code, r.title_group, r.credit_type): r.amount_eur for r in rows.itertuples()
+    }
+    assert got == {
+        ("613", "T2", "AE"): 1212396147,
+        ("613", "T2", "CP"): 1212396147,
+        ("624", "T2", "AE"): 65912746,
+        ("624", "T2", "CP"): 65912746,
+        ("612", "other", "AE"): 572223059,
+        ("612", "other", "CP"): 572223059,
+        ("613", "other", "AE"): 295041750,
+        ("613", "other", "CP"): 295041750,
+        ("614", "other", "AE"): 42370969,
+        ("614", "other", "CP"): 42370969,
+        ("623", "other", "AE"): 62240000,
+        ("623", "other", "CP"): 52535000,
+        ("624", "other", "AE"): 47859000,
+        ("624", "other", "CP"): 47559000,
+    }
+
+
+@pytest.mark.parametrize(("part", "rows"), [("Budgets annexes ", 14), ("Budget général", 12)])
+def test_staff_part_is_mapped_for_every_record_and_only_ba_gives_rows(part: str, rows: int) -> None:
+    table = read_staff(STAFF_FIXTURE)
+    table.loc[table["code_programme"] == "612", "type_de_budget"] = part
+    assert len(parse_staff_annex(table)[0]) == rows
+
+
+def test_staff_record_of_an_unknown_part_makes_the_parser_fail() -> None:
+    table = read_staff(STAFF_FIXTURE)
+    table.loc[table["code_programme"] == "551", "type_de_budget"] = "Foo"
+    with pytest.raises(BudgetRowError, match="'Foo'"):
+        parse_staff_annex(table)
+
+
+def test_staff_record_of_another_year_makes_the_parser_fail() -> None:
+    table = read_staff(STAFF_FIXTURE)
+    table.loc[0, "annee_lfi"] = "2020"
+    with pytest.raises(BudgetRowError, match="year '2020'"):
+        parse_staff_annex(table)
+
+
+def test_annex_records_off_total_names_the_programme_and_the_credit_type() -> None:
+    table = read_staff(STAFF_FIXTURE)
+    assert annex_records_off_total(table) == []
+    table.loc[table["code_programme"] == "623", "cp_t2_hors_t2_lfi_2019"] += 1
+    assert annex_records_off_total(table) == ["623 CP"]
+
+
+@pytest.mark.skipif(not STAFF_RAW.exists(), reason="raw files not downloaded")
+def test_full_staff_records_match_the_law_and_the_total_fields() -> None:
+    table = read_staff(STAFF_RAW)
+    annex = parse_staff_annex(table)[0]
+    assert annex_records_off_total(table) == []
+    annex_records = table[table["type_de_budget"] == "Budgets annexes"]
+    for (part, credit), figure in ANNEX_LAW.items():
+        cells = int(annex_records[STAFF_T2].notna().sum()) + int(
+            annex_records[STAFF_OTHER[credit]].notna().sum()
+        )
+        found = loaded_total(annex[annex["credit_type"] == credit])
+        assert abs(found - Decimal(figure)) <= Decimal("0.5") * cells, (part, credit)
