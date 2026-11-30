@@ -10,9 +10,7 @@ access:
     - LFI2016-CAS-Action_Titre.csv
     - LFI2016-CCF-Action_Titre.csv
     - LFI2016-T2_HT2-BA-Programme.csv
-    - LFI2016-ETP-BG-Ministere.csv
     - LFI2016-ETP-BG-Programme.csv
-    - LFI2016-ETP-BA-Ministere.csv
     - LFI2016-ETP-BA-Programme.csv
 licence:
   name: Licence Ouverte v2.0 (Etalab)
@@ -28,15 +26,13 @@ last_update:
     LFI2016-CAS-Action_Titre.csv: b7801a7966d633818eea2f6056ad724e5165c3e7ec121961eac2a728d4d28652
     LFI2016-CCF-Action_Titre.csv: 6f604c6a370210156d51a1b620da125a18734a31a66da3914cbc3bb0aecebdcb
     LFI2016-T2_HT2-BA-Programme.csv: 2032c1fca0bbb53ea3c5b08da59f68f9ad8c7dc369d4440a6018f231b8581c7f
-    LFI2016-ETP-BG-Ministere.csv: 1bcfbabecda9537bdf0295da8ac63affa618a01be502cbafd469e3c58bb22a1b
     LFI2016-ETP-BG-Programme.csv: ec98f35fd603b1ca667b765bda05c63a836b7c0918ec139cc30578924f27b43e
-    LFI2016-ETP-BA-Ministere.csv: e0a62296ff3ecac7abfd441cbab01db1c3ed61cf9379584483515c2058e19fdc
     LFI2016-ETP-BA-Programme.csv: 0d52762920a69b1f5b8a688fb84a2a75da0e346b55fa5af1e8e7cee4095a5047
-grain: Voted credits by mission, programme, action and title for BG, CAS and CCF; annex budgets by programme; staff (ETP) by ministry and by programme
+grain: Voted credits by mission, programme, action and title for BG, CAS and CCF; annex budgets by programme; staff (ETP) by programme
 years:
   first: 2015
   last: 2016
-format: CSV attachments, 8 files, semicolon separated
+format: CSV attachments, 6 files, semicolon separated
 encoding: Windows-1252
 generation: G2
 traps:

@@ -20,6 +20,44 @@ gives another date.
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls`), downloaded by hand |
 
+## Layout of the G2 files
+
+The 24 G2 files that the parsers read (checked on 26 November 2026, all 8,109 data rows) are of
+three kinds. {py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
+`Mission`, compares preamble labels and column names without case and without the spaces
+around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a line.
+
+| Kind | Before the header | Header |
+| --- | --- | --- |
+| Execution by mission and title, 2013 to 2016 | `GESTION;<year>`, `Type budget;<part>` (`All` in 2013 and 2014), an empty line, then `AE;;;;;TITRE;...` or `CP;;;;;TITRE;...` | line 5: `Mission;Programme;Libellé programme;Action;Libellé action;T1;...;T7;Total général` |
+| Voted by action and title, 2016 and 2017 | `Gestion;<year>`, `Type Budget;<part>`, `;;;;;Données;...` | line 4: `Mission;Programme;Action;Libellé action;Titre;AELF 2015;AEPLF;AEAMT;AELF;CPLF 2015;CPPLF;CPAMT;CPLF` (`AELF 2016` and `CPLF 2016` in 2017) |
+| Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
+
+- Year: the preamble year must be the expected year, because dataset ids and titles give wrong
+  years. `expected_year` gives it: the year of the manifest entry, or the year that the parser
+  passes when the entry covers several years (the voted 2016 entry covers 2015 and 2016).
+  `LFI2017-T2_HT2-CCF-Programme.csv`, served in the voted 2017 dataset, starts with
+  `Gestion;2016` and fails.
+- Credit type: only the execution files have it (the line above the header starts with `AE` or
+  `CP`); the voted files give it in the column names.
+- A data row whose programme code is not three digits fails, because a total row must never
+  become a programme. The 24 files hold none; other G2 files do (`Total 12` in
+  `LFI2017-ETP-BA-Ministere.csv`).
+- An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
+  notation fails with the file, the line and the column: the 24 files hold none, so a new one
+  means that the file changed and its amount has lost digits (decision D26).
+- The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
+  give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
+  file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
+  the title columns `T1` to `T7` of an execution file to one `title` column and one `amount`
+  column, `rows_off_vote`, which lists the lines of a voted file whose bill plus amendments is
+  not the vote, `previous_year_columns`, which finds the columns `AELF 2015` and `CPLF 2015` and
+  checks that they name the year before (the voted 2015 parser maps them), and `pivot_rows`, which gives the rows of
+  `state_budget_lines` and the label frame.
+  The label frame has the programme label where the file gives one (`Libellé programme` of the
+  execution files; the voted files give none), the mission label from `Mission`, and no mission
+  code.
+
 ## 0. Grain and columns
 
 - One row of `state_budget_lines` for each year, budget part, programme, title group, stage and
@@ -112,8 +150,9 @@ Where the file gives no part, the part comes from the first digit of the program
 gives `BA`, `7` gives `CAS`, `8` gives `CCF`, any other digit gives `BG`. This rule agrees with
 the part column in every file that has both: voted 2021 and 2022 (`Type Mission`), voted 2023,
 `Annexe2-Etat_CP-2024.csv` (its 17 CAS rows are 7xx, its 23 CCF rows are 8xx), execution 2019
-and 2020 (`typeBudget`) and execution 2012 (its CAS and CCF missions). The programmes 401 to 412
-and 414 of execution 2014 are in budget général missions, so they are `BG`.
+and 2020 (`typeBudget`), execution 2012 (its CAS and CCF missions) and the 12 files by mission of
+execution 2015 and 2016, whose preamble gives the part (2,648 rows, no code differs). The
+programmes 401 to 412 and 414 of execution 2014 are in budget général missions, so they are `BG`.
 
 A parser whose file holds only some parts fails on a code of another part, because the code
 rule must not invent a part that the file does not hold. For example, the `Annexe1` files of
@@ -195,13 +234,13 @@ not be compared with executed title 2.
 | G1 voted annex budgets 2012 to 2014 | title 2 and other-title fields | `voted` |
 | G1 voted annex budgets 2010 and 2011 (attachment) | `AEPLF`, `CPPLF`; `AEAMT`, `CPAMT`; `AELF`, `CPLF`; `AELF 2010`, `CPLF 2010` | `bill`, `amendments` and `voted` of 2011; `voted` of 2010; the lines `Total <programme>`, `Total <annex budget>` and `Total` are a check of the rows above them |
 | G1 execution 2010 to 2012 | `t1` to `t7`; `valeur` (AE 2011) | `executed`; `total_general` is a check of each row |
-| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row |
+| G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row (`core.tables.execution_2013_2016`) |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
 | G2 voted 2016 and 2017 by action and title | `AEAMT`, `CPAMT` | `amendments` |
-| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` |
-| G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 |
+| G2 voted 2016 and 2017 by action and title | `AELF`, `CPLF` | `voted` (`core.tables.voted_2015_2017` reads the three stages; each row is checked: bill plus amendments equals the vote) |
+| G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 (`core.tables.voted_2015_2017`, `parse_voted_year_before`; the CAS 2016 file gives no row of 2015, because programme 762 is missing from it) |
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
-| G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted`; `Total AE` and `Total CP` are a check |
+| G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
 | G3 voted 2018 | `AE LFI 2018`, `CP LFI 2018`; `T2 AE=CP LFI 2018`, `AE HORS T2 LFI 2018`, `CP HORS T2 LFI 2018` (staff file) | `voted` |
@@ -281,8 +320,9 @@ is 20,000,000 euros lower. There are three exceptions.
   Totals of the budget général: AE 378,607,060,452 euros (title 2: 116,894,561,224; other
   titles: 261,712,499,228); CP 375,318,937,490 euros (title 2: 116,894,561,224; other titles:
   258,424,376,266).
-- **Voted 2015** comes from the 2015 columns of the 2016 files (budget général and CCF), because
-  it has no other source. The CAS columns of the 2016 file lack programme 762, so voted 2015 of
+- **Voted 2015** comes from the 2015 columns of the 2016 files (budget général and CCF;
+  `core.tables.voted_2015_2017`), because it has no other source. It has no `bill` and no
+  `amendments`. The CAS columns of the 2016 file lack programme 762, so voted 2015 of
   the CAS is not loaded.
 - **Voted 2023** is bill plus amendments of the 2023 dataset, record by record, for each title
   group and credit type. This amount is computed by the project. The reason is an error of the

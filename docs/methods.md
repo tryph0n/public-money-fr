@@ -24,7 +24,16 @@ amount as an exact decimal, never as a float, and refuses a text that is not an 
 {py:mod}`core.parse.records` reads the records of a data.economie.gouv.fr dataset with exact
 amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
-rows and the label frame, by rules 1 to 3 of the State budget model. The
+rows and the label frame, by rules 1 to 3 of the State budget model.
+{py:mod}`core.parse.pivot` reads one file of generation G2 (a pivot export with a preamble): the
+year of the line `Gestion` must be the expected year, which is the year of the manifest entry or
+the year that the parser passes when the entry covers more than one year, and the budget part
+comes from the line `Type budget` (`All` gives none). It finds the header by its first cell
+`Mission`, gives the header line, the credit type of the line above it (`AE` or `CP`) and the
+rows with the column names stripped and in lower case, and fails on a budget part that it does
+not know, on a data row whose programme code is not three digits (a total row), and on an amount
+in scientific notation, with the file, the line and the column. The layout of each kind of
+file is in the [State budget model](state_budget_model.md), section "Layout of the G2 files". The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
 files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
 two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13 files of the
@@ -74,6 +83,84 @@ special accounts), within 0.50 euro for each non-empty amount
 cell, except the AE of the budget général of 2010 and 2012, the CP of the budget général of 2012
 and the AE of the CAS of 2010 and 2012,
 and the data keeps the published figures.
+
+{py:mod}`core.tables.execution_2013_2016` parses the 12 files by mission of the execution 2015 and
+2016 (generation G2; `plr-2015-execution` and `execution-2016`): one file for each year, budget
+part (BG, CAS, CCF) and credit type (AE, CP). The year, the part and the credit type come from
+the file, and the year must equal the year of the manifest entry. The title columns differ from
+file to file (`T4;T7` for the CCF of 2015), so `core.parse.pivot.title_cells_to_long` reshapes
+them to one title column. `Total général` is not loaded; the parser checks that each row equals
+the sum of its title cells and fails on a difference. The 12 sums equal the settlement laws
+(article 4 for the budget général, article 6 for the special accounts) within 0.50 euro for each
+non-empty amount cell, except the AE of the budget général of 2015: the file is 16,057.96 euros
+under the law (tolerance 749), and the programmes 141, 156 and 181 differ by -17,440.82, -692.92
+and +2,065.46 euros. The data keeps the published figures.
+
+The same module parses the 4 files by mission of the execution 2013 and 2014 (`execution-2013` and
+`execution-2014`): one file for each year and credit type (AE, CP), with the preamble `Type
+budget;All`, so no file gives a part. The part comes from the programme code (700 to 799 is CAS,
+800 to 899 is CCF, any other code is BG), a rule that gives the part of the preamble for every
+programme of the 12 files of 2015 and 2016. A code from 600 to 699 fails with the file and the
+programme, because no annex budget is executed in these files. The programmes 401 to 412 and 414
+of 2014 are in budget général missions, so they are BG. The other checks are those of 2015 and
+2016. The 12 sums equal the settlement laws (article 4 for the budget général, article 6 for the
+special accounts) within 0.50 euro for each non-empty amount cell, except the budget général in AE
+and CP of 2013 and 2014, the CAS in AE of 2014 and the CCF in AE of 2014. The programmes that
+differ from the law are 19 of the budget général in AE of 2013 (the largest, 156, 203 and 141, by
++6,300.57, +5,456.50 and -3,950.42 euros), programme 178 in CP of 2013 (+15,367.29), 45 programmes
+of the budget général in AE of 2014 (the largest, 107, 148 and 501, by +2,942,643.45, +2,315,433.84
+and -1,660,000.00), programmes 501 and 102 in CP of 2014 (-1,660,000.00 and +2.53), programme 751
+in AE of 2014 for the CAS (+5,627.04) and programme 833 in AE of 2014 for the CCF (-2,240,745.10).
+The data keeps the published figures.
+
+{py:mod}`core.tables.voted_2015_2017` parses the 6 files by action and title of the voted 2016 and
+2017 (generation G2; `voted-2016` and `voted-2017`): one file for each year and budget part (BG,
+CAS, CCF). The columns `AEPLF` and `CPPLF` give `bill`, `AEAMT` and `CPAMT` give `amendments`,
+`AELF` and `CPLF` give `voted`, summed over the actions of a programme to the title group (title 2
+gives `T2`, the other titles give `other`). The year is the finance-law year, the last year of the
+entry, and the preamble must say it, so a file of another year fails. The columns of the year
+before (`AELF 2015`, `CPLF 2015` in 2016) are checked to name the year before; the next paragraph
+loads them. The parser checks that bill plus amendments equals the vote on each row, in AE and in CP, and
+fails on a difference. An amendment of 0 gives a row of 0 and a negative amendment is kept. The 12
+voted totals equal the finance laws to the euro (article 58 of the 2016 law and article 51 of the
+2017 law for the budget général, état D for the special accounts and the loan accounts).
+
+`parse_voted_year_before` of the same module loads voted 2015, which has no file of its own, from
+the columns `AELF 2015` and `CPLF 2015` of the 2016 files of the budget général and the CCF
+(`voted-2016`, `LFI2016-BG-Action_Titre.csv` and `LFI2016-CCF-Action_Titre.csv`). It gives `voted`
+in AE and in CP, with year 2015, summed over the actions of a programme to the title group; the
+columns have no bill and no amendments. The preamble must say 2016, and the columns must name
+2015, so a file of another year fails. The CAS file gives no row of 2015 and the parser fails on
+it, because its 2015 columns lack programme 762 (2,167,000,000 euros in AE and in CP in état D of
+the law), so its sums are below the law. The programmes are those of the 2016 nomenclature, so a
+programme that ended in 2015 has no row. A published 0 gives a row of 0: 6 programmes of the
+budget général (336, 338, 345, 532, 542 and 551) and 5 of the CCF (811, 812, 813, 854 and 863)
+have 0 in AE and in CP; all are in the 2015 law with 0 except programme 345, which état B does
+not list. The 4 voted totals equal the 2015 finance law to the euro: article 50 of text n° 459 of
+the Assemblée nationale for the budget général (411,138,245,923 euros in AE and 395,570,974,527
+in CP) and état D of the same text for the CCF (114,520,656,434 and 114,260,656,434). The files
+hold no amount in scientific notation. The Cour des comptes file `RBDE-2015-Ressource-budgetaire-CP.csv`
+(`rbde-2015-check`, ODbL, never loaded into a table) is a check of the CP of each programme: the
+sum of its column `Crédits CP ouverts par LFI` equals the voted 2015 CP for 116 of the 123
+programmes of the budget général and 17 of the 22 of the CCF, and the others have 0 here and no
+row there. A test runs this check when the raw files are present.
+
+{py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
+2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
+G2 source of the credits of programmes 612, 613, 614, 623 and 624. The file has one row for each
+programme; `AE Titre 2` and `CP Titre 2` give `T2`, `AE Autres titres` and `CP Autres titres`
+(`autres titres` in 2017) give `other`, all `voted`, in AE and in CP, so each file gives 20 rows.
+The column `Ministère` is not loaded. The year is the finance-law year, the last year of the
+entry, the preamble must say it and the part `Budgets annexes`, so a file of another year or part
+fails. The parser checks that `Total AE` and `Total CP` equal the sum of the two columns on each
+row and fails on a difference, naming the file and the lines; an empty cell gives no row and a 0
+gives a row of 0. The files hold no amount in scientific notation. The sums equal état C of the
+finance laws (text n° 865 for 2017, 2,322,828,315 euros in AE and 2,312,473,315 in CP) except in
+2016 (text n° 648: 2,303,164,320 and 2,297,181,534): the file is 160,000,000 euros above the law in
+AE and in CP, all in programme 613 (1,697,046,987 and 1,696,626,130 against 1,537,046,987 and
+1,536,626,130). The data keeps the published figures. The files give title 2 as 0 except
+631,890 euros in CP for programme 624 in 2016, while état C gives staff costs for programmes 613
+and 624 (see the warning in "State budget model").
 
 {py:mod}`core.tables.voted_2010_2014` parses the voted budgets of 2010 to 2014 (generation G1). The
 records datasets of the budget général, the CAS and the CCF give the bill (`aeplf`, `cpplf`), the
