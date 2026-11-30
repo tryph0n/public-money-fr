@@ -59,7 +59,7 @@ def serve_manifest(
                 server.serve(f"/att/{quote(title)}", body(f"content of {title}".encode()))
         elif kind == "data_gouv":
             resources = [
-                {"title": title, "url": f"{server.url}/res/{i}/file{i}.csv"}
+                {"title": title, "url": f"{server.url}/res/{access['dataset_id']}/{i}/file{i}.csv"}
                 for i, title in enumerate(access["files"])
             ]
             server.serve(
@@ -67,7 +67,10 @@ def serve_manifest(
                 body(json.dumps({"resources": resources}).encode(), "application/json"),
             )
             for i, title in enumerate(access["files"]):
-                server.serve(f"/res/{i}/file{i}.csv", body(f"content of {title}".encode()))
+                server.serve(
+                    f"/res/{access['dataset_id']}/{i}/file{i}.csv",
+                    body(f"content of {title}".encode()),
+                )
         elif kind == "archive":
             server.serve(
                 "/ameco.zip", body(make_zip(access["member"], b"FRA;1;2\n"), "application/zip")

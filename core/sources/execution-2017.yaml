@@ -1,0 +1,59 @@
+id: execution-2017
+title: PLR 2017 - projet de loi de règlement pour l'année 2017 - Données de l'exécution budgétaire
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: data_gouv
+  dataset_id: 5b116de2c751df6f660cccab
+  files:
+    - 'PLR 2017 - Exécution par Ministère en AE, CP et ETPT par titre 2 / hors titre 2 pour le BG et les BAs '
+    - PLR 2017 - Exécution par Ministère en AE pour le BG
+    - PLR 2017 - Exécution par Ministère en CP pour le BG
+    - PLR 2017 - Exécution par Ministère en AE pour les CCF
+    - PLR 2017 - Exécution par Ministère en CP pour les CCF
+    - PLR 2017 - Exécution par Ministère en AE pour les CAS
+    - PLR 2017 - Exécution par Ministère en CP pour les CAS
+    - PLR 2017 - Exécution par Mission en CP pour les CCF
+    - PLR 2017 - Exécution par Mission en AE pour les CCF
+    - PLR 2017 - Exécution par Mission en CP pour les CAS
+    - PLR 2017 - Exécution par Mission en CP pour le BG
+    - PLR 2017 - Exécution par Mission en AE pour les CAS
+    - PLR 2017 - Exécution par Mission en AE pour le BG
+licence:
+  name: Licence Ouverte / Open Licence
+  url: https://www.data.gouv.fr/datasets/5b116de2c751df6f660cccab/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-06-01
+  url: https://www.data.gouv.fr/api/1/datasets/5b116de2c751df6f660cccab/
+  where: Field last_update of the dataset, 2018-06-01T18:23:32+00:00
+  read_on: 2026-11-30
+  files:
+    'PLR 2017 - Exécution par Ministère en AE, CP et ETPT par titre 2 / hors titre 2 pour le BG et les BAs ': df02de3007b8a177170a68ba9b110d0721b7f7393d9df63ab7181a40c4117aa7
+    PLR 2017 - Exécution par Ministère en AE pour le BG: 1bbc7ec07170ce4177f618c385c1e67245fe473f4f0bbb072659050cab2ac4ee
+    PLR 2017 - Exécution par Ministère en CP pour le BG: 0e745ce01c2a5a9d60dfd7061697eff83f011fc54e5f4982f771883e77996522
+    PLR 2017 - Exécution par Ministère en AE pour les CCF: 263c99ae6b726da09c4e9845fcc4ca7b159f293a38a43b744547078223ab0038
+    PLR 2017 - Exécution par Ministère en CP pour les CCF: 32833937b843b076f32d65a5324dc0464e49704c281b15a93099c3f295203066
+    PLR 2017 - Exécution par Ministère en AE pour les CAS: 75fb602ad1329f89fbc09c7c1696f4a1fcd08b868b68f0b8e70dae04436dd3d6
+    PLR 2017 - Exécution par Ministère en CP pour les CAS: cea533f78b0c6db5d594b1fa9eb0eee2a0e28d62b5adca55b4649f69f91cccc1
+    PLR 2017 - Exécution par Mission en CP pour les CCF: 3b7c775a0a22f99dbac6bea84ca6436568ec40623d572346d6871a1c1fcdc725
+    PLR 2017 - Exécution par Mission en AE pour les CCF: ea12815b349d21ae9a6bad0700d8851305c0f1a970d6ed2f7773de413081bac3
+    PLR 2017 - Exécution par Mission en CP pour les CAS: af5aaa1e6e338dcce150f8ef788a742bb8eca03bc95a0c6f4fa8c58a9e7e3c08
+    PLR 2017 - Exécution par Mission en CP pour le BG: 3c64501dcd13b28b142a4c9329565383dab81033bd45c9fda89cbdb762cf8f06
+    PLR 2017 - Exécution par Mission en AE pour les CAS: 1c2fdc77dbcab7ceb388e750a1ca8ee4dcc5bbf6a82876e3688eab5043225b98
+    PLR 2017 - Exécution par Mission en AE pour le BG: 0888ae822548226cd6cff6f8d74fdaa91a50f2ed988f3fd55de7c81c2be7fe08
+grain: Files by mission or by ministry, per budget part and credit type; one row per programme; one staff file by ministry
+years:
+  first: 2017
+  last: 2017
+format: CSV resources, 13 files, semicolon separated
+encoding: Windows-1252
+generation: G3
+traps:
+  - The licence is named 'Licence Ouverte / Open Licence' on data.gouv.fr; the manifest links the dataset page, which shows it.
+  - One resource title ends with a space (PLR 2017 - Exécution par Ministère en AE, CP et ETPT par titre 2 / hors titre 2 pour le BG et les BAs ); the manifest keeps it.
+  - 'There is no preamble: the header is on line 1. Header cells hold a quoted line break (EXEC AE 2017 then RAP 2017), so a file has bare LF inside CRLF lines.'
+  - 'The mission files hold rows with the value #N/A in the amount columns.'
+  - The staff file (by ministry, with T2 and hors T2 and ETPT) is the only 2017 file that holds the annex budgets.
+  - Amounts are written with spaces as thousands separators.
+status: verified
+verified_on: 2026-11-30

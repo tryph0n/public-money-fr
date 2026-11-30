@@ -1,0 +1,33 @@
+id: execution-2018-min
+title: Projet de loi de règlement 2018 (PLR 2018), execution by ministry
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-reglement-2019-plr-20191
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-reglement-2019-plr-20191/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-27
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-reglement-2019-plr-20191
+  where: Field metas.modified of the dataset, 2019-06-27T17:00:37+00:00, the producer date of this dataset (not the 2018-12-13 portal date)
+  read_on: 2026-11-30
+  files:
+    records: 677a1b881f7993b81f12eec7c8a977b12b83632807bd41c7c2c2d0788f331de5
+grain: One record per ministry and programme; amounts are wide by title (one field per title and credit type)
+years:
+  first: 2018
+  last: 2018
+format: Records export of the portal, 668 records, canonical JSON hash
+encoding: UTF-8 (JSON)
+generation: G3
+traps:
+  - The portal id says 2019 (projet-de-loi-de-reglement-2019-plr-20191), but the data is the execution of 2018 (the title and the amount fields such as t1_exec_ae_2018 say 2018); the manifest id follows the data.
+  - 'The export holds two junk pivot rows: annee_rap ''Total général'', which holds the sums, and annee_rap ''(vide)''; drop both before any sum.'
+  - Amounts are wide by title (fields like t1_exec_ae_2018); a reader must unpivot them.
+  - code_programme is an integer or null; there is no mission field.
+  - annee_rap is a string.
+status: verified
+verified_on: 2026-11-30

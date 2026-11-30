@@ -1,0 +1,48 @@
+id: voted-2016
+title: Loi de finances initiale pour 2016 (LFI 2016)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-initiale-pour-2016-lfi-2016
+  files:
+    - LFI2016-BG-Action_Titre.csv
+    - LFI2016-CAS-Action_Titre.csv
+    - LFI2016-CCF-Action_Titre.csv
+    - LFI2016-T2_HT2-BA-Programme.csv
+    - LFI2016-ETP-BG-Ministere.csv
+    - LFI2016-ETP-BG-Programme.csv
+    - LFI2016-ETP-BA-Ministere.csv
+    - LFI2016-ETP-BA-Programme.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-initiale-pour-2016-lfi-2016/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-initiale-pour-2016-lfi-2016/attachments
+  where: Header Last-Modified of the attachments, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-11-30
+  files:
+    LFI2016-BG-Action_Titre.csv: 03839a91d0c455de409f183fad5b28d6f4e1072684e55fa44a63952a9c2cd58c
+    LFI2016-CAS-Action_Titre.csv: b7801a7966d633818eea2f6056ad724e5165c3e7ec121961eac2a728d4d28652
+    LFI2016-CCF-Action_Titre.csv: 6f604c6a370210156d51a1b620da125a18734a31a66da3914cbc3bb0aecebdcb
+    LFI2016-T2_HT2-BA-Programme.csv: 2032c1fca0bbb53ea3c5b08da59f68f9ad8c7dc369d4440a6018f231b8581c7f
+    LFI2016-ETP-BG-Ministere.csv: 1bcfbabecda9537bdf0295da8ac63affa618a01be502cbafd469e3c58bb22a1b
+    LFI2016-ETP-BG-Programme.csv: ec98f35fd603b1ca667b765bda05c63a836b7c0918ec139cc30578924f27b43e
+    LFI2016-ETP-BA-Ministere.csv: e0a62296ff3ecac7abfd441cbab01db1c3ed61cf9379584483515c2058e19fdc
+    LFI2016-ETP-BA-Programme.csv: 0d52762920a69b1f5b8a688fb84a2a75da0e346b55fa5af1e8e7cee4095a5047
+grain: Voted credits by mission, programme, action and title for BG, CAS and CCF; annex budgets by programme; staff (ETP) by ministry and by programme
+years:
+  first: 2015
+  last: 2016
+format: CSV attachments, 8 files, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - The columns AELF 2015 and CPLF 2015 give the vote of 2015 restated in the 2016 nomenclature, not the vote of 2015 as published in 2015.
+  - Each file starts with the preamble lines Gestion;2016, Type Budget and a Données line before the header on line 4; the year and the budget part are only there.
+  - Amounts are written with spaces as thousands separators; the staff header ETPLF has a leading space.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-11-30

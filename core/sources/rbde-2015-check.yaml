@@ -1,0 +1,34 @@
+id: rbde-2015-check
+title: Budget de l'État - Exercice 2015 (résultats et gestion)
+producer: Cour des comptes, through data.gouv.fr
+access:
+  kind: data_gouv
+  dataset_id: 574706f7c751df425b8cc4b3
+  files:
+    - Ressources budgétaires
+licence:
+  name: Open Data Commons Open Database License (ODbL)
+  url: https://www.data.gouv.fr/datasets/574706f7c751df425b8cc4b3/
+  read_on: 2026-11-30
+last_update:
+  date: 2017-06-06
+  url: https://www.data.gouv.fr/api/1/datasets/574706f7c751df425b8cc4b3/
+  where: Field last_update of the dataset, 2017-06-06T10:30:39+00:00
+  read_on: 2026-11-30
+  files:
+    Ressources budgétaires: 501f5c15e4baa1b98d3b45a73a65713dea470a8d4b11290b18ac225c96303389
+grain: One row per programme, financial centre and budget account (T2 or HT2); payment credits only
+years:
+  first: 2015
+  last: 2015
+format: CSV resource, 1 file (RBDE-2015-Ressource-budgetaire-CP.csv, 2,167,259 bytes, 10,240 data rows), semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - This is a check of the voted 2015 only; it is never the source of a published table.
+  - The column to use is 'Crédits CP ouverts par LFI'; the other columns are credits after movements.
+  - Only payment credits (CP) exist; there is no AE.
+  - The licence is ODbL, not the Licence Ouverte of the other sources; the producer is the Cour des comptes.
+  - The Compte budgétaire column holds T2 (1940 rows) and HT2 (8300 rows); a sum over both gives the programme total.
+status: verified
+verified_on: 2026-11-30
