@@ -32,6 +32,16 @@ def _parse_float(text: str) -> Decimal | _Exponent:
     return _Exponent(text) if "e" in text.lower() else Decimal(text)
 
 
+def _exponent_in(value: Any) -> _Exponent | None:
+    """Find a number with an exponent in a value, however deep it is nested."""
+    if isinstance(value, _Exponent):
+        return value
+    children = (
+        value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    )
+    return next((found for child in children if (found := _exponent_in(child))), None)
+
+
 def read_records(
     path: Path,
     source_id: str,
@@ -54,7 +64,8 @@ def read_records(
         field keeps its JSON value, and a JSON number there is a `Decimal`.
 
     Raises:
-        RecordsError: If a number has an exponent, or an amount is not an exact amount. The
+        RecordsError: If a number has an exponent (at any depth of a field), an amount is not an
+            exact amount, or an amount or code field holds a boolean. The
             message gives the source id, the record number (counting from 1) and the field.
     """
     with path.open(encoding="utf-8") as file:
@@ -65,8 +76,10 @@ def read_records(
         row: dict[str, Any] = {}
         for field, value in record.items():
             where = f"{source_id}: record {number}, field {field!r}"
-            if isinstance(value, _Exponent):
-                raise RecordsError(f"{where}: number with an exponent, not exact: {value.text}")
+            if exponent := _exponent_in(value):
+                raise RecordsError(f"{where}: number with an exponent, not exact: {exponent.text}")
+            if isinstance(value, bool) and (field in amounts or field in codes):
+                raise RecordsError(f"{where}: a boolean is neither an amount nor a code")
             if value is not None and field in amounts and isinstance(value, str):
                 try:
                     value = parse_amount(value)

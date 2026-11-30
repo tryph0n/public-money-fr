@@ -59,10 +59,15 @@ def test_text_amount_is_parsed_and_leading_zero_code_is_kept(tmp_path: Path) -> 
         ('[{"a": 1, "montant": 1e5}]', "montant"),
         ('[{"montant": "1,27055E+11"}]', "montant"),
         ('[{"montant": "-"}]', "montant"),
+        ('[{"a": 1, "montant": {"lat": 1e-5}}]', "montant"),
+        ('[{"montant": [1.5E+3]}]', "montant"),
+        ('[{"montant": true}]', "montant"),
     ],
 )
 def test_inexact_amount_fails_with_source_record_and_field(
     tmp_path: Path, text: str, field: str
 ) -> None:
     with pytest.raises(RecordsError, match=rf"my-source: record \d, field '{field}'"):
-        read_records(write(tmp_path, text), "my-source", amount_fields=(field,), code_fields=())
+        read_records(
+            write(tmp_path, text), "my-source", amount_fields=(field,), code_fields=(field,)
+        )
