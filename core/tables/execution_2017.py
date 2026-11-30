@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import map_budget_rows
+from core.parse.budget_rows import loaded_total, map_annex_rows, map_budget_rows
 from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 
@@ -119,32 +119,18 @@ def parse_staff_annex(
     t2 = _column_starting_with(table, "EXEC T2 (AE=CP)")
     other_ae = _column_starting_with(table, "EXEC AE Hors T2")
     other_cp = _column_starting_with(table, "EXEC CP Hors T2")
-    rows, labels = [], []
-    for title, column, credit_type in (
-        ("2", t2, "AE"),
-        ("2", t2, "CP"),
-        ("1", other_ae, "AE"),
-        ("1", other_cp, "CP"),
-    ):
-        got = map_budget_rows(
-            annex.assign(title=title),
-            year=YEAR,
-            source_id=source_id,
-            year_column=_COLUMN["year"],
-            programme_column=_COLUMN["programme"],
-            amount_columns={column: (STAGE, credit_type)},
-            part_column=STAFF_PART_COLUMN,
-            allowed_parts={"BA"},
-            title_column="title",
-            programme_label_column="Programme",
-            mission_code_column="Code Mission",
-            mission_label_column="Mission",
-        )
-        rows.append(got[0])
-        labels.append(got[1])
-    return (
-        pd.concat(rows, ignore_index=True),
-        pd.concat(labels, ignore_index=True).drop_duplicates(ignore_index=True),
+    return map_annex_rows(
+        annex,
+        year=YEAR,
+        stage=STAGE,
+        source_id=source_id,
+        year_column=_COLUMN["year"],
+        programme_column=_COLUMN["programme"],
+        part_column=STAFF_PART_COLUMN,
+        t2_column=t2,
+        other_ae_column=other_ae,
+        other_cp_column=other_cp,
+        **_LABELS,
     )
 
 
@@ -195,13 +181,6 @@ def staff_rows_off_total(table: pd.DataFrame) -> list[str]:
             if _sum([t2[index], other[index]]) != _sum([total[index]]):
                 off.append(f"{table.loc[index, 'Code Programme']} {credit}")
     return off
-
-
-def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
-    """Sum the `amount_eur` of rows, optionally of one title group, as an exact `Decimal`."""
-    if title_group is not None:
-        rows = rows[rows["title_group"] == title_group]
-    return sum((Decimal(repr(value)) for value in rows["amount_eur"]), Decimal(0))
 
 
 def check_totals(

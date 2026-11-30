@@ -256,3 +256,83 @@ def map_budget_rows(
         columns=list(_COLUMNS),
     ).astype({"year": "int16", "amount_eur": "float64"})
     return rows.astype({name: "string" for name in _COLUMNS[1:7] + _COLUMNS[-1:]}), _labels(labels)
+
+
+def map_annex_rows(
+    annex: pd.DataFrame,
+    *,
+    year: int,
+    stage: str,
+    source_id: str,
+    year_column: str,
+    programme_column: str,
+    part_column: str,
+    t2_column: str,
+    other_ae_column: str,
+    other_cp_column: str,
+    programme_label_column: str,
+    mission_code_column: str,
+    mission_label_column: str,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Map the annex budget rows of a file that has one wide record for each programme.
+
+    The column `t2_column` (AE equal to CP) gives `T2` in AE and in CP; `other_ae_column` and
+    `other_cp_column` give `other` (the titles other than title 2) in AE and in CP. An empty
+    cell gives no row. The rows must all be of the part `BA`.
+
+    Args:
+        annex: The rows of the annex budgets, as read.
+        year: The year of the manifest entry.
+        stage: The stage of the amounts.
+        source_id: The manifest id of the file.
+        year_column: The column that holds the year of each row.
+        programme_column: The column of the programme code.
+        part_column: The column of the budget part, as published.
+        t2_column: The column of title 2.
+        other_ae_column: The column of the other titles in AE.
+        other_cp_column: The column of the other titles in CP.
+        programme_label_column: The column of the programme label.
+        mission_code_column: The column of the mission code.
+        mission_label_column: The column of the mission label.
+
+    Returns:
+        The budget rows and the label frame.
+
+    Raises:
+        BudgetRowError: As `map_budget_rows`.
+        AmountError: If a text amount is not an exact amount.
+    """
+    rows, labels = [], []
+    for title, column, credit_type in (
+        ("2", t2_column, "AE"),
+        ("2", t2_column, "CP"),
+        ("1", other_ae_column, "AE"),
+        ("1", other_cp_column, "CP"),
+    ):
+        got = map_budget_rows(
+            annex.assign(title=title),
+            year=year,
+            source_id=source_id,
+            year_column=year_column,
+            programme_column=programme_column,
+            amount_columns={column: (stage, credit_type)},
+            part_column=part_column,
+            allowed_parts={"BA"},
+            title_column="title",
+            programme_label_column=programme_label_column,
+            mission_code_column=mission_code_column,
+            mission_label_column=mission_label_column,
+        )
+        rows.append(got[0])
+        labels.append(got[1])
+    return (
+        pd.concat(rows, ignore_index=True),
+        pd.concat(labels, ignore_index=True).drop_duplicates(ignore_index=True),
+    )
+
+
+def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
+    """Sum the `amount_eur` of rows, optionally of one title group, as an exact `Decimal`."""
+    if title_group is not None:
+        rows = rows[rows["title_group"] == title_group]
+    return sum((Decimal(repr(value)) for value in rows["amount_eur"]), Decimal(0))

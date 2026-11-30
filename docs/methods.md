@@ -31,6 +31,11 @@ two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13
 execution 2017 (`execution-2017`): the six files by mission give the budget général, the special
 accounts and the loan accounts in AE and in CP, the staff file gives the five annex budgets, and
 the files by ministry and the budget général rows of the staff file are checks of the totals.
+{py:mod}`core.tables.execution_2018` parses the three records datasets of the execution 2018
+(`execution-2018-msn`, `execution-2018-staff` and `execution-2018-min`, whose portal ids say 2019):
+the dataset by mission gives the budget général, the special accounts and the loan accounts in AE
+and in CP, the staff dataset gives the five annex budgets, and the dataset by ministry and the
+other records of the staff dataset are checks of the totals.
 
 ## Check
 
