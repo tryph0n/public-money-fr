@@ -45,6 +45,12 @@ the voted staff records of 2019 (`voted-2019-staff`), whose 5 records of `Budget
 annex budgets (title 2 and other titles, in AE and in CP). On the full files, the totals of both
 years equal the figures of the finance laws (états B, C and D, as adopted by the Assemblée
 nationale).
+{py:mod}`core.tables.voted_2020` parses the credits file of the voted budget of 2020
+(`voted-2020`), which gives the four budget parts in AE and in CP, and its nomenclature file, which
+gives the programme and mission labels (joined on the budget part and the code, because a code is
+unique only within a part). Its staff file is not loaded. The sums equal the finance law as adopted
+by the Assemblée nationale (états B, C and D), within 0.50 euro for each non-empty amount cell: the
+budget général differs by 1 euro in AE and in CP, and the data keeps the published figures.
 {py:mod}`core.tables.execution_plr` parses the execution 2019 and 2020 (`execution-2019`,
 `execution-2020`): the sheet `Credits` of each credits workbook (`.xls`, read with the engine
 `python-calamine`) gives the four budget parts in AE and in CP, and the nomenclature workbook of
