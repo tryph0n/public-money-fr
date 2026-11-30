@@ -247,8 +247,16 @@ def test_manual_file_with_another_checksum_is_refused(server: FakeServer, tmp_pa
 
 def test_manual_file_missing_says_where_to_put_it(server: FakeServer, tmp_path: Path) -> None:
     source = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
-    with pytest.raises(FetchError, match="placed by hand is missing"):
+    with pytest.raises(FetchError, match="placed by hand is missing") as error:
         fetcher(server, tmp_path).fetch(source)
+    message = str(error.value)
+    for expected in (
+        manual_name(source),
+        str(tmp_path / "manual"),
+        str(tmp_path / "raw" / source.id),
+        source.access["page_url"],
+    ):
+        assert expected in message
 
 
 def test_skip_manual_names_the_source_and_keeps_the_lockfile(
