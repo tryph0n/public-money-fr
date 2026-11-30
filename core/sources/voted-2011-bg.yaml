@@ -1,0 +1,34 @@
+id: voted-2011-bg
+title: Loi de finances initiale 2011, budget général
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-intiale-2011-budget-general
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-intiale-2011-budget-general/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-intiale-2011-budget-general
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:47:15+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: 90502de4084b3860384a179df73ff50d7ca95ec6e84d0f53e56c2ee041ce73b1
+grain: One record per mission, programme, action and title, with the voted AE and CP of 2011 (general budget)
+years:
+  first: 2010
+  last: 2011
+format: Records served by the portal API (JSON), 1,271 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field: the year 2011 is read in the dataset title (field metas.default.title) and in the name of the previous-year columns (aelf_2010). The id says ''intiale'' (misspelled; the portal keeps it), so a search of the catalogue for ''initiale'' does not find it, and the id gives the same year.'
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is empty or the day the portal last processed the records); it is later than the end of the voted year.
+- 'Columns: aelf and cplf are the voted AE and CP of the year (loi de finances initiale); aeplf and cpplf are the bill (PLF), aeamt and cpamt are the amendments (they can be negative); aelf_2010 and cplf_2010 are the AE and CP of the previous year as the nomenclature of 2011 restates them, and they are not the voted amounts of 2011. Amounts are whole euros.'
+- 'The credits are by title (titre: 1 to 7), with libelle_action null on some records.'
+- 'Programmes: codes 101 to 552, 124 distinct; the general budget only.'
+- 'Voted 2010: the columns aelf_2010 and cplf_n1 hold the AE and CP of the loi de finances initiale 2010 "suivant la nomenclature 2011" (field metas.default.description); no other entry gives voted 2010, so years covers 2010 and 2011. The CP column of the previous year is named cplf_n1, not cplf_2010.'
+status: verified
+verified_on: 2026-11-30
