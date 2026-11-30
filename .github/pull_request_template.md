@@ -25,8 +25,8 @@ Closes #
 
 <!-- Answer each line. Tick it when it is answered. -->
 
-- [ ] README (`README.md`): updated in this pull request (say what), or no update needed (say why):
-- [ ] Docs (`docs/`, the Read the Docs site): updated in this pull request (say what), or no update needed (say why):
+- [ ] README (`README.md`, for a visitor: what the project does now, where the data is, how to run it): does a sentence become false with this change? Updated in this pull request (say what), or no sentence becomes false (say which ones you checked):
+- [ ] Docs (`docs/`, the Read the Docs site, the reference: methods, sources, commands, tables): does a sentence become false with this change? Updated in this pull request (say what), or no sentence becomes false (say which ones you checked):
 - [ ] CI (`.github/workflows/`): updated in this pull request (say what), or no update needed (say why):
 - [ ] Data pipeline (refresh workflow, source manifest, data catalogue): updated in this pull request (say what), or no update needed (say why):
 - [ ] Other shared files (for example `pyproject.toml`, `uv.lock`, `render.yaml`, `.readthedocs.yaml`, this template): updated in this pull request (say what), or no update needed (say why):

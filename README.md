@@ -15,8 +15,9 @@ Each project answers one question.
 
 ## Status
 
-This repository is a skeleton. It builds no table yet. The application is a walking skeleton:
-its pages are in French and are empty.
+`uv run python -m core build` writes one table, `state_revenue_lines` (dataset `core`), in
+`data/build/core/`. Each pull request that adds or removes a table updates this line. The
+application is a walking skeleton: its pages are in French and are empty.
 
 Public URL: <https://public-money-fr.onrender.com>. It is a free Render instance: it
 sleeps after 15 minutes without a visit and takes about a minute to wake. Render
@@ -31,15 +32,15 @@ called from `docs/conf.py`): one page per `core/sources/*.yaml` file, in `docs/_
 Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
 pytest and the docs build on each pull request and on each push to `main`.
 
-Datasets: four public datasets on Hugging Face, in the `sam-bot` namespace. Each one holds
-only its card (`README.md`) and `.gitattributes`.
+Datasets: four public datasets on Hugging Face, in the `sam-bot` namespace. The file list of
+each one shows what it holds now.
 
-| Dataset | Holds a table |
+| Dataset | Files |
 | --- | --- |
-| [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) | No |
-| [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance) | No |
-| [`sam-bot/public-money-security`](https://huggingface.co/datasets/sam-bot/public-money-security) | No |
-| [`sam-bot/public-money-election`](https://huggingface.co/datasets/sam-bot/public-money-election) | No |
+| `sam-bot/public-money-core` | [file list](https://huggingface.co/datasets/sam-bot/public-money-core/tree/main) |
+| `sam-bot/public-money-finance` | [file list](https://huggingface.co/datasets/sam-bot/public-money-finance/tree/main) |
+| `sam-bot/public-money-security` | [file list](https://huggingface.co/datasets/sam-bot/public-money-security/tree/main) |
+| `sam-bot/public-money-election` | [file list](https://huggingface.co/datasets/sam-bot/public-money-election/tree/main) |
 
 Publishing: `uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables
 of each named dataset (core, finance, security or election; all four if none is named), read
@@ -78,7 +79,8 @@ Install: `uv sync`
 
 Test: `uv run pytest`
 
-Check: `uv run ruff check .` and `uv run mypy core`
+Check, the commands that CI runs: `uv run ruff check .`, `uv run ruff format --check .` and
+`uv run mypy`
 
 Run the application locally: `uv run streamlit run app/Home.py`, then open
 <http://localhost:8501>.
@@ -87,7 +89,8 @@ Run the application locally: `uv run streamlit run app/Home.py`, then open
 
 The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page "Commands" of the
 docs gives the help of each command, generated from the parser. Five commands, run in this
-order:
+order. On a clean clone, start with `uv run python -m core fetch --skip-manual`: plain `fetch`
+exits 1 until each source of kind `manual` has its file in `data/manual/`.
 
 - `fetch [source id ...]` fetches the sources of the manifest
   (`core/sources/`) into `data/raw/<source id>/` (git-ignored) and pins each file in
@@ -111,18 +114,21 @@ Exit codes: 0 on success (a command with nothing to do included); 1 when a sourc
 fetched, a builder fails, an extraction is refused, or a real `publish` finds `HF_TOKEN` unset; 2 for a bad argument or an
 unknown name (a table or parser key that `extract` cannot find), an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a
 publish that stops (a file that is not Parquet, two files for one table, a table that the dataset
-holds and the publish does not, a stale date of last update).
+holds and the publish does not, a stale date of last update, a card that cannot state a licence).
 
 ### Monthly refresh
 
-`.github/workflows/data-refresh.yml` runs on the first day of each month and by hand (Actions
-tab, "Run workflow"). It runs `fetch --skip-manual`, a check of the pinned files, `build`,
+The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month
+and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
+file: read it on its [page in the Actions
+tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It runs `fetch --skip-manual`, a check of the pinned files, `build`,
 `validate` and `publish` for all four datasets, with the runtime dependencies only. The
 runner has no copy of a file downloaded by hand, so the fetch skips each source of kind `manual`
 with a notice that names it; its rows come from the committed rows. The workflow only reads the
-repository (`contents: read`, `issues: write`); it never commits. While no table builder
-exists, a green run means every remote source was fetched, no pinned file changed, and `publish`
-skipped each dataset with a notice.
+repository (`contents: read`, `issues: write`); it never commits. A green run means every
+remote source was fetched, no pinned file changed, the tables were built and validated, and
+`publish` gave each dataset its tables; a dataset with no registered builder is skipped with a
+notice.
 
 The check compares the lockfile that the fetch wrote with the committed one
 (`python -m core.fetch.pins`). When a pinned file changed upstream, or a source has no committed
