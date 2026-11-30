@@ -1,0 +1,204 @@
+"""Read the pivot exports of generation G2 (State budget files of 2013 to 2017).
+
+Every G2 file starts with a preamble, then a header whose first cell is `Mission`. The layout
+of each kind of file is in the page "State budget model" of the docs. The reader gives the
+year, the budget part, the credit type, the header line and the rows of one file, and the
+shared steps that the parsers of the five kinds need: the year to expect, the title group and
+the mapping of rows to `state_budget_lines` rows and to the label frame.
+"""
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from core.parse.budget_rows import (
+    BUDGET_PART_VALUES,
+    BudgetRowError,
+    map_budget_rows,
+    title_group_of,
+)
+from core.parse.decoding import normalise_line_ends, read_preamble, read_table, read_text
+from core.parse.numbers import find_scientific_cells
+from core.sources.manifest import Source
+
+CREDIT_TYPES = ("AE", "CP")
+PREAMBLE_LINES = 10
+_PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.items()} | {
+    "all": None
+}
+_PROGRAMME_CODE = re.compile(r"\d{3}")
+_YEAR_COLUMN = "year"
+
+
+class PivotError(ValueError):
+    """A G2 file breaks a rule of the reader."""
+
+
+@dataclass(frozen=True)
+class PivotFile:
+    """One G2 file as read."""
+
+    #: The year of the preamble line `Gestion`.
+    year: int
+    #: `BG`, `CAS`, `CCF` or `BA`; None where the line `Type budget` says `All`.
+    budget_part: str | None
+    #: `AE` or `CP` where the line above the header starts with it, else None.
+    credit_type: str | None
+    #: The line of the header, counting from 1, for `find_scientific_cells`.
+    header_line: int
+    #: The data rows as text, with the column names stripped and in lower case. An empty cell
+    #: is missing. The empty columns at the end of a line are dropped.
+    rows: pd.DataFrame
+
+
+def expected_year(source: Source, year: int | None = None) -> int:
+    """Give the year that a file of a manifest entry must have.
+
+    Args:
+        source: The manifest entry of the file.
+        year: The year that the parser passes. It is required when the entry covers more
+            than one year (the voted 2016 entry covers 2015 and 2016).
+
+    Returns:
+        The year of the entry, or `year`.
+
+    Raises:
+        PivotError: If the entry covers several years and no year is passed, or the year is
+            outside the years of the entry.
+    """
+    if year is None:
+        if source.first_year != source.last_year:
+            raise PivotError(
+                f"{source.id}: the entry covers {source.first_year} to {source.last_year}, "
+                "so the parser must pass the year"
+            )
+        return source.first_year
+    if not source.first_year <= year <= source.last_year:
+        raise PivotError(
+            f"{source.id}: year {year} is outside {source.first_year} to {source.last_year}"
+        )
+    return year
+
+
+def _header_line(lines: list[str], name: str) -> int:
+    for number, line in enumerate(lines[:PREAMBLE_LINES], start=1):
+        if line.split(";")[0].strip().casefold() == "mission":
+            return number
+    raise PivotError(f"{name}: no header line (first cell `Mission`) in the first lines")
+
+
+def read_pivot(path: Path, year: int) -> PivotFile:
+    """Read a G2 file.
+
+    Args:
+        path: The file, in Windows-1252 and separated by `;`.
+        year: The year that the file must have (see `expected_year`).
+
+    Returns:
+        The file as a `PivotFile`.
+
+    Raises:
+        PivotError: If the preamble year is not `year` (the message names both), the budget
+            part label is unknown, an amount cell is in scientific notation (the message
+            names the file, the line and the column), or a data row has a programme code
+            that is not three digits (a total row, for example).
+    """
+    name = path.name
+    preamble = read_preamble(path)
+    if preamble.year != year:
+        raise PivotError(f"{name}: the file says year {preamble.year}, expected {year}")
+    label = preamble.budget_part.strip().casefold()
+    if label not in _PART_OF_LABEL:
+        raise PivotError(f"{name}: unknown budget part {preamble.budget_part!r}")
+    lines = normalise_line_ends(read_text(path)).split("\n")
+    header_line = _header_line(lines, name)
+    for cell in find_scientific_cells(path, header_line=header_line):
+        raise PivotError(
+            f"{name}: line {cell.line}, column {cell.column!r}: amount in scientific notation "
+            f"({cell.text}), the file changed and the amount lost digits"
+        )
+    above = lines[header_line - 2].split(";")[0].strip().upper() if header_line > 1 else ""
+    rows = read_table(path, header_line=header_line, na_values=("",))
+    rows = rows.rename(columns=lambda column: column.strip().casefold())
+    rows = rows.loc[:, ~rows.columns.str.startswith("unnamed:")]
+    for position, code in enumerate(rows["programme"].fillna("")):
+        if not _PROGRAMME_CODE.fullmatch(code.strip()):
+            raise PivotError(
+                f"{name}: line {header_line + 1 + position}: programme {code!r} is not a "
+                "three-digit code (a total row?)"
+            )
+    return PivotFile(
+        year=preamble.year,
+        budget_part=_PART_OF_LABEL[label],
+        credit_type=above if above in CREDIT_TYPES else None,
+        header_line=header_line,
+        rows=rows,
+    )
+
+
+def pivot_title_group(title_code: str) -> str:
+    """Map a title code of a G2 file to a title group: `2` is `T2`, `1` and `3` to `7` are `other`.
+
+    Args:
+        title_code: The code, for example `2`.
+
+    Returns:
+        `T2` or `other`.
+
+    Raises:
+        BudgetRowError: If the code is empty or is not 1 to 7.
+    """
+    group = title_group_of(title_code)
+    if group == "unsplit":
+        raise BudgetRowError(f"Unknown title code: {title_code!r}")
+    return group
+
+
+def pivot_rows(
+    pivot: PivotFile,
+    *,
+    source_id: str,
+    amount_columns: dict[str, tuple[str, str]],
+    title_column: str | None = None,
+    programme_label_column: str | None = None,
+    part: str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Map the rows of a G2 file to `state_budget_lines` rows and to the label frame.
+
+    The amounts are summed to year, part, programme, title group, stage and credit type. The
+    mission label is the `mission` column, with no mission code.
+
+    Args:
+        pivot: The file, from `read_pivot`.
+        source_id: The manifest id.
+        amount_columns: For each amount column (lower case), its `(stage, credit_type)`.
+        title_column: The column of the title code, if the file has one.
+        programme_label_column: The column of the programme label, if the file has one.
+        part: The budget part, for a file whose preamble says `All`.
+
+    Returns:
+        The budget rows and the label frame.
+
+    Raises:
+        BudgetRowError: As `map_budget_rows`, or if the file and `part` give no part.
+    """
+    if title_column is not None:
+        for code in pivot.rows[title_column]:
+            pivot_title_group(code)
+    budget_part = pivot.budget_part or part
+    if budget_part is None:
+        raise BudgetRowError(f"{source_id}: the preamble says All, the parser must pass the part")
+    return map_budget_rows(
+        pivot.rows.assign(**{_YEAR_COLUMN: pivot.year}),
+        year=pivot.year,
+        source_id=source_id,
+        year_column=_YEAR_COLUMN,
+        programme_column="programme",
+        amount_columns=amount_columns,
+        part=budget_part,
+        title_column=title_column,
+        programme_label_column=programme_label_column,
+        mission_label_column="mission",
+    )

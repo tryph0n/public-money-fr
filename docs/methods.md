@@ -24,7 +24,16 @@ amount as an exact decimal, never as a float, and refuses a text that is not an 
 {py:mod}`core.parse.records` reads the records of a data.economie.gouv.fr dataset with exact
 amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
-rows and the label frame, by rules 1 to 3 of the State budget model. The
+rows and the label frame, by rules 1 to 3 of the State budget model.
+{py:mod}`core.parse.pivot` reads one file of generation G2 (a pivot export with a preamble): the
+year of the line `Gestion` must be the expected year, which is the year of the manifest entry or
+the year that the parser passes when the entry covers more than one year, and the budget part
+comes from the line `Type budget` (`All` gives none). It finds the header by its first cell
+`Mission`, gives the header line, the credit type of the line above it (`AE` or `CP`) and the
+rows with the column names stripped and in lower case, and fails on a budget part that it does
+not know, on a data row whose programme code is not three digits (a total row), and on an amount
+in scientific notation, with the file, the line and the column. The layout of each kind of
+file is in the [State budget model](state_budget_model.md), section "Layout of the G2 files". The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
 files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
 two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13 files of the

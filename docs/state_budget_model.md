@@ -20,6 +20,36 @@ gives another date.
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls`), downloaded by hand |
 
+## Layout of the G2 files
+
+The 24 G2 files that the parsers read (checked on 26 November 2026, all 8,109 data rows) are of
+three kinds. {py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
+`Mission`, compares preamble labels and column names without case and without the spaces
+around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a line.
+
+| Kind | Before the header | Header |
+| --- | --- | --- |
+| Execution by mission and title, 2013 to 2016 | `GESTION;<year>`, `Type budget;<part>` (`All` in 2013 and 2014), an empty line, then `AE;;;;;TITRE;...` or `CP;;;;;TITRE;...` | line 5: `Mission;Programme;Libellé programme;Action;Libellé action;T1;...;T7;Total général` |
+| Voted by action and title, 2016 and 2017 | `Gestion;<year>`, `Type Budget;<part>`, `;;;;;Données;...` | line 4: `Mission;Programme;Action;Libellé action;Titre;AELF 2015;AEPLF;AEAMT;AELF;CPLF 2015;CPPLF;CPAMT;CPLF` (`AELF 2016` and `CPLF 2016` in 2017) |
+| Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
+
+- Year: the preamble year must be the expected year, because dataset ids and titles give wrong
+  years. `LFI2017-T2_HT2-CCF-Programme.csv`, served in the voted 2017 dataset, starts with
+  `Gestion;2016` and fails.
+- Credit type: only the execution files have it (the line above the header starts with `AE` or
+  `CP`); the voted files give it in the column names.
+- A data row whose programme code is not three digits fails, because a total row must never
+  become a programme. The 24 files hold none; other G2 files do (`Total 12` in
+  `LFI2017-ETP-BA-Ministere.csv`).
+- An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
+  notation fails with the file, the line and the column: the 24 files hold none, so a new one
+  means that the file changed and its amount has lost digits (decision D26).
+- The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
+  give `other`; any other code fails) and `pivot_rows`, which gives the rows of
+  `state_budget_lines` and the label frame. The label frame has the programme label where the
+  file gives one (`Libellé programme` of the execution files; the voted files give none), the
+  mission label from `Mission`, and no mission code.
+
 ## 0. Grain and columns
 
 - One row of `state_budget_lines` for each year, budget part, programme, title group, stage and
