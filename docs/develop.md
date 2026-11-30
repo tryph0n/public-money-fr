@@ -80,8 +80,9 @@ notice.
 The check compares the lockfile that the fetch wrote with the committed one
 (`python -m core.fetch.pins`). When a pinned file changed upstream, or a source has no committed
 entry, the run publishes nothing and fails with the source and the file. To go on: read the
-date of last update again at the page named in the error, then update the manifest
-(`last_update`) and `sources.lock.json` in a pull request; the next run publishes.
+date of last update again at the page named in the error (if the source has no `last_update`,
+the error says to fill it), then update the manifest (`last_update`) and `sources.lock.json` in a
+pull request; the next run publishes.
 
 A failed step opens the issue "Data refresh failed", which names the step, the host and the
 error line. While that issue is open, a later failure adds a comment to it. A manual run with

@@ -33,10 +33,14 @@ def test_changed_checksum_names_the_source_the_file_and_the_date_page() -> None:
 
 
 def test_source_without_committed_entry_is_a_problem() -> None:
-    problems = pin_problems(Lockfile(), lock("a" * 64), load_manifest(MANIFEST_DIR))
+    manifest = load_manifest(MANIFEST_DIR)
+    problems = pin_problems(Lockfile(), lock("a" * 64), manifest)
     assert len(problems) == 1
     assert SOURCE_ID in problems[0]
     assert "no entry" in problems[0]
+    last_update = manifest[SOURCE_ID].last_update
+    assert last_update is not None
+    assert last_update.url in problems[0]
 
 
 @pytest.mark.parametrize(
