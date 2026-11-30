@@ -75,6 +75,20 @@ cell, except the AE of the budget général of 2010 and 2012, the CP of the budg
 and the AE of the CAS of 2010 and 2012,
 and the data keeps the published figures.
 
+{py:mod}`core.tables.voted_2010_2014` parses the voted budgets of 2010 to 2014 (generation G1). The
+records datasets of the budget général, the CAS and the CCF give the bill (`aeplf`, `cpplf`), the
+amendments (`aeamt`, `cpamt`) and the vote (`aelf`, `cplf`); the annex budget datasets of 2012 to
+2014 give the vote from their title 2 and other-title columns. The budget part comes from the
+dataset and a programme code of another part fails. The title group comes from `titre`, and in
+2013 from the first digit of `categorie` (category 0 gives `other`). Each record is checked: bill
+plus amendments must equal the vote, and an annex record must equal its total; a difference
+fails. The columns of the year before are loaded only from the dataset of 2011, as voted 2010;
+the parser fails when the year in their names is not the year before the finance law. The sums
+equal the finance laws as adopted by the Assemblée nationale (état B, état D), except the annex
+budgets of 2012 to 2014 (programme 613 is above the law by 160,000,000, 192,000,000 and
+165,500,000 euros) and the budget général of 2010, where the mission "Plan de relance de
+l'économie" of the law has no record in the 2011 dataset. The data keeps the published figures.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of

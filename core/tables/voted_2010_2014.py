@@ -1,14 +1,16 @@
 """Parsers of the voted 2010 to 2014 records (generation G1) into `state_budget_lines` rows.
 
 Each dataset of data.economie.gouv.fr holds one budget part of one finance law (budget général,
-CAS or CCF). The part comes from the dataset and the programme code must agree
+CAS, CCF or annex budgets). The part comes from the dataset and the programme code must agree
 with it (rule 2 of the State budget model). The datasets of the budget général, the CAS and the
 CCF give the bill (`aeplf`, `cpplf`), the amendments (`aeamt`, `cpamt`) and the vote (`aelf`,
-`cplf`), by programme, action and title (by category in 2013).
+`cplf`), by programme, action and title (by category in 2013). The annex budget datasets give
+one record for each programme, with title 2 and other-title amounts of the vote.
 The columns of the year before are loaded only from the dataset of 2011, which gives voted 2010.
 """
 
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -17,6 +19,7 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
     is_empty,
+    map_annex_rows,
     map_credit_rows,
 )
 from core.parse.records import read_records
@@ -28,10 +31,17 @@ STAGES = {
     "voted": ("aelf", "cplf"),
 }
 VOTED_OF_YEAR_BEFORE_IN = 2011
+ANNEX_FIELDS = ("ae_titre_2", "ae_autres_titres", "cp_titre_2", "cp_autres_titres")
+ANNEX_TOTALS = {
+    "total_ae": ("ae_titre_2", "ae_autres_titres"),
+    "total_cp": ("cp_titre_2", "cp_autres_titres"),
+}
 AMOUNT_FIELDS = (
     *(column for pair in STAGES.values() for column in pair),
     *(f"{kind}_{year}" for kind in ("aelf", "cplf") for year in range(2009, 2014)),
     "cplf_n1",
+    *ANNEX_FIELDS,
+    *ANNEX_TOTALS,
 )
 CODE_FIELDS = ("programme", "titre", "categorie")
 _ID_YEAR = re.compile(r"voted-(\d{4})-")
@@ -44,7 +54,8 @@ CHANGES = (
     "amendments, aelf and cplf give voted; each record is checked against bill plus "
     "amendments equal to voted, and a difference fails. The columns of the year before are "
     "loaded only in the dataset of 2011, as voted 2010; in the other datasets they are not "
-    "loaded. The programme label is empty. "
+    "loaded. The annex budget datasets give voted from their title 2 and other-title "
+    "columns, and each record is checked against its total. The programme label is empty. "
     "Amounts are as published."
 )
 
@@ -203,3 +214,76 @@ def parse_voted(
         )
         out.update({(run_year, stage, *key): value for key, value in got.items()})
     return out
+
+
+def records_off_annex_total(table: pd.DataFrame) -> list[int]:
+    """List the annex records whose `total_ae` or `total_cp` is not the sum of its columns.
+
+    Args:
+        table: The records of an annex dataset read by `read_voted`.
+
+    Returns:
+        The record numbers (from 1) that have a total and differ.
+    """
+    off = []
+    for number, (_, row) in enumerate(table.iterrows(), start=1):
+        for total, columns in ANNEX_TOTALS.items():
+            if is_empty(row[total]):
+                continue
+            if (
+                sum((row[name] for name in columns if not is_empty(row[name])), Decimal(0))
+                != row[total]
+            ):
+                off.append(number)
+                break
+    return off
+
+
+def parse_voted_annex(
+    table: pd.DataFrame, *, source_id: str, year: int
+) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Turn the records of an annex budget dataset into rows (stage `voted`, part `BA`).
+
+    Each record gives `T2` from `ae_titre_2` and `cp_titre_2`, and `other` from
+    `ae_autres_titres` and `cp_autres_titres`. An empty cell gives no row.
+
+    Args:
+        table: The records read by `read_voted`.
+        source_id: Manifest id of the dataset.
+        year: The finance-law year (`entry_year`).
+
+    Returns:
+        For each `(year, stage, part, credit type)`, the rows and the label frame (mission
+        label from `mission`, no programme label).
+
+    Raises:
+        BudgetRowError: If a programme code is not of an annex budget, or a record is not its
+            total (`total_ae`, `total_cp`).
+    """
+    _check_programmes(table, "BA", source_id)
+    off = records_off_annex_total(table)
+    if off:
+        raise BudgetRowError(
+            f"{source_id}: total differs from the sum of its columns in {len(off)} records, "
+            f"first records {off[:5]}"
+        )
+    rows, labels = map_annex_rows(
+        table.assign(year=year, budget_part="BA"),
+        year=year,
+        stage="voted",
+        source_id=source_id,
+        year_column="year",
+        programme_column="programme",
+        part_column="budget_part",
+        t2_column="ae_titre_2",
+        t2_cp_column="cp_titre_2",
+        other_ae_column="ae_autres_titres",
+        other_cp_column="cp_autres_titres",
+        programme_label_column=None,
+        mission_code_column=None,
+        mission_label_column="mission",
+    )
+    return {
+        (year, "voted", "BA", credit): (rows[rows["credit_type"] == credit], labels)
+        for credit in ("AE", "CP")
+    }

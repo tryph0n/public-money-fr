@@ -10,7 +10,9 @@ from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2010_2014 import (
     entry_year,
     parse_voted,
+    parse_voted_annex,
     read_voted,
+    records_off_annex_total,
     records_off_vote,
 )
 from core.tables.writer import validate_table
@@ -156,6 +158,35 @@ def test_a_record_that_is_off_its_vote_makes_the_parser_fail_and_names_it() -> N
         voted("bg_2011.json", 2011, "BG", table)
 
 
+def test_an_annex_dataset_gives_part_ba_with_the_title_groups_of_its_columns() -> None:
+    table = read_voted(FIXTURES / "ba_2012.json", SOURCE)
+    result = checked(parse_voted_annex(table, source_id=SOURCE, year=2012))
+    assert set(result) == {(2012, "voted", "BA", "AE"), (2012, "voted", "BA", "CP")}
+    assert amounts(result, (2012, "voted", "BA", "AE")) == {
+        ("613", "T2"): 1104687753,
+        ("613", "other"): 445404469,
+        ("624", "T2"): 0,
+        ("624", "other"): 86046571,
+    }
+    assert amounts(result, (2012, "voted", "BA", "CP"))[("613", "other")] == 439648470
+    assert set(result[(2012, "voted", "BA", "CP")][0]["budget_part"]) == {"BA"}
+    assert result[(2012, "voted", "BA", "AE")][1]["programme_label"].isna().all()
+
+
+def test_an_annex_record_that_is_off_its_total_fails_and_a_programme_of_another_part_fails() -> (
+    None
+):
+    table = read_voted(FIXTURES / "ba_2012.json", SOURCE)
+    assert records_off_annex_total(table) == []
+    table.loc[1, "ae_autres_titres"] += Decimal(1)
+    assert records_off_annex_total(table) == [2]
+    with pytest.raises(BudgetRowError, match=r"first records \[2\]"):
+        parse_voted_annex(table, source_id=SOURCE, year=2012)
+    other = read_voted(FIXTURES / "bg_2014.json", SOURCE)
+    with pytest.raises(BudgetRowError, match="not of the part BA"):
+        parse_voted_annex(other, source_id=SOURCE, year=2014)
+
+
 MEASURED = {
     ("voted-2011-bg", 2011, "bill"): (378380826683, 368557871114),
     ("voted-2011-bg", 2011, "amendments"): (135191934, -15608066),
@@ -170,16 +201,19 @@ MEASURED = {
     ("voted-2012-bg", 2012, "voted"): (380746233581, 376151517343),
     ("voted-2012-cas", 2012, "voted"): (63953432422, 64053432422),
     ("voted-2012-ccf", 2012, "voted"): (103155431607, 106945431607),
+    ("voted-2012-ba", 2012, "voted"): (2394009610, 2387898252),
     ("voted-2013-bg", 2013, "bill"): (390916117185, 395371039655),
     ("voted-2013-bg", 2013, "amendments"): (121167179, 112667179),
     ("voted-2013-bg", 2013, "voted"): (391037284364, 395483706834),
     ("voted-2013-cas", 2013, "voted"): (74545257654, 74525257654),
     ("voted-2013-ccf", 2013, "voted"): (114975564260, 114925564260),
+    ("voted-2013-ba", 2013, "voted"): (2496925727, 2499525727),
     ("voted-2014-bg", 2014, "bill"): (410458992562, 407409515462),
     ("voted-2014-bg", 2014, "amendments"): (-41083512, -41083512),
     ("voted-2014-bg", 2014, "voted"): (410417909050, 407368431950),
     ("voted-2014-cas", 2014, "voted"): (70836549025, 70923349025),
     ("voted-2014-ccf", 2014, "voted"): (124253321757, 124236321757),
+    ("voted-2014-ba", 2014, "voted"): (2535601727, 2523148697),
 }
 VOTED_T2 = {2011: 117122817766, 2012: 118067046722, 2013: 120161744988, 2014: 120391810119}
 needs_raw = pytest.mark.skipif(
@@ -190,6 +224,8 @@ needs_raw = pytest.mark.skipif(
 def parse_full(source_id: str):
     year = entry_year(load_manifest()[source_id])
     table = read_voted(RAW / source_id / "records.json", source_id)
+    if source_id.endswith("-ba"):
+        return parse_voted_annex(table, source_id=source_id, year=year)
     part = source_id.rsplit("-", 1)[1].upper()
     return parse_voted(table, source_id=source_id, year=year, part=part)
 
