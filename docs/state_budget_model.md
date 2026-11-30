@@ -34,7 +34,9 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
 | Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
 
 - Year: the preamble year must be the expected year, because dataset ids and titles give wrong
-  years. `LFI2017-T2_HT2-CCF-Programme.csv`, served in the voted 2017 dataset, starts with
+  years. `expected_year` gives it: the year of the manifest entry, or the year that the parser
+  passes when the entry covers several years (the voted 2016 entry covers 2015 and 2016).
+  `LFI2017-T2_HT2-CCF-Programme.csv`, served in the voted 2017 dataset, starts with
   `Gestion;2016` and fails.
 - Credit type: only the execution files have it (the line above the header starts with `AE` or
   `CP`); the voted files give it in the column names.
@@ -47,10 +49,11 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
 - The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
   give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
   file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
-  the title columns `T1` to `T7` of an execution file to one title column, and `pivot_rows`,
-  which gives the rows of `state_budget_lines` and the label frame. The label frame has the
-  programme label where the file gives one (`Libellé programme` of the execution files; the
-  voted files give none), the mission label from `Mission`, and no mission code.
+  the title columns `T1` to `T7` of an execution file to one `title` column and one `amount`
+  column, and `pivot_rows`, which gives the rows of `state_budget_lines` and the label frame.
+  The label frame has the programme label where the file gives one (`Libellé programme` of the
+  execution files; the voted files give none), the mission label from `Mission`, and no mission
+  code.
 
 ## 0. Grain and columns
 
