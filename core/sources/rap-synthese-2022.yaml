@@ -1,0 +1,39 @@
+id: rap-synthese-2022
+title: Synthèse chiffrée du rapport annuel de performance (RAP) 2022, crédits exécutés par mission, programme et action
+producer: Direction du budget (Ministères économiques et financiers), through budget.gouv.fr
+access:
+  kind: manual
+  page_url: https://www.budget.gouv.fr/documentation/documents-budgetaires/exercice-2022-anterieurs/exercice-2022/projet-loi-reglement
+  download_url: https://www.budget.gouv.fr/documentation/file-download/20847
+  sha256: 898e4adced10cdd22a019c84a5d27254a0c47fb2d61c3d1a47d2ba2922635333
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.budget.gouv.fr/mentions-legales
+  read_on: 2026-11-26
+  basis: >-
+    The legal notice of budget.gouv.fr says: "Sauf mention explicite de propriété intellectuelle
+    détenue par des tiers, les contenus de ce site sont proposés sous licence ouverte Etalab 2.0."
+    The notice names no file one by one, and the source page of this file was not read for a
+    licence.
+  decision: D30 (plan section 10), 26 November 2026
+last_update:
+  date: 2023-04-27
+  url: https://www.budget.gouv.fr/documentation/documents-budgetaires/exercice-2022-anterieurs/exercice-2022/projet-loi-reglement
+  where: date shown above the file title in the document list of the page, no label
+  read_on: 2026-11-27
+  files:
+    "20847": 898e4adced10cdd22a019c84a5d27254a0c47fb2d61c3d1a47d2ba2922635333
+grain: Workbook with the sheets Crédits (one row per mission, programme and action), Emplois and Performance
+years:
+  first: 2022
+  last: 2022
+format: XLS workbook
+encoding: not applicable
+generation: not applicable
+traps:
+- 'Access: both file URLs of budget.gouv.fr returned a stub page of 212 bytes, not the file, to a script on 26 November 2026, and a PDF of the same host answered a script with the file and later with a stub page the same day. So the owner downloads the file in a browser. Local copy in data/manual/rap-synthese/ under the name 20847 (the last part of the download URL, which is the key of the fetcher); the browser saved it as RAP2022_synthese_chiffres.xls.'
+- 'In the sheet Crédits, the voted and executed blocks have the same column names in the third header row; only the second header row (Prévision (Loi de finances initiale) and Consommation) tells them apart.'
+- Programme codes are stored as numbers, not as text.
+- The previous-year block restates that year in the structure of the next year, so each year is read from its own file.
+status: verified
+verified_on: 2026-11-30

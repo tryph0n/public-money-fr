@@ -107,7 +107,9 @@ def test_five_manifest_entries_twice_download_once(server: FakeServer, tmp_path:
     }
     first = fetcher(server, tmp_path).fetch_all(sources.values())
     hits_after_first = dict(server.hits)
-    assert all(item.downloaded for item in first if item.source_id != MANUAL_ID)
+    assert all(
+        item.downloaded for item in first if sources[item.source_id].access["kind"] != "manual"
+    )
     assert hits_after_first
     assert all(count == 1 for count in hits_after_first.values())
 

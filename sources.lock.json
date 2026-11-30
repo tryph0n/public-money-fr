@@ -678,6 +678,22 @@
         "size": 4203630
       }
     },
+    "rap-synthese-2021": {
+      "16267": {
+        "path": "16267",
+        "retrieved_on": "2026-11-30",
+        "sha256": "95a0343007b61f8c577e7250a23c729720b2a815986e8540686ed5fb44d4e2dd",
+        "size": 1512960
+      }
+    },
+    "rap-synthese-2022": {
+      "20847": {
+        "path": "20847",
+        "retrieved_on": "2026-11-30",
+        "sha256": "898e4adced10cdd22a019c84a5d27254a0c47fb2d61c3d1a47d2ba2922635333",
+        "size": 1531392
+      }
+    },
     "rbde-2015-check": {
       "Ressources budgétaires": {
         "path": "RBDE-2015-Ressource-budgetaire-CP.csv",
