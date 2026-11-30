@@ -1,0 +1,32 @@
+id: voted-2019-staff
+title: "Loi de finances initiale pour 2019 (LFI 2019)"
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: loi-de-finances-initiale-pour-2019-lfi-2019
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/loi-de-finances-initiale-pour-2019-lfi-2019/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2019-03-20
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/loi-de-finances-initiale-pour-2019-lfi-2019
+  where: Field metas.default.modified of the dataset, 2019-03-20T08:51:51+00:00
+  read_on: 2026-11-30
+  files:
+    records: 55c2f1aa74185438260f05d588df26eadd507fd9248cf851f93a08c5513a5894
+grain: One record per programme (and per budget part), with the credits and the ETPT of the voted law of 2019 (only the ETPT field is read)
+years:
+  first: 2019
+  last: 2019
+format: Records served by the portal API (JSON), 178 records
+encoding: UTF-8
+generation: G3
+traps:
+- The year 2019 is read in the field annee_lfi (2019 in each record).
+- One staff field, etpt_lfi_2019, among credit fields; 127 of the 178 records have it empty (no ETPT value). The credit fields are not read, because lfi-2019-voted gives the voted credits.
+- The dataset id differs from the id of lfi-2019-voted (loi-de-finances-initiale-pour-2019-lfi-2019-1) only by the end -1; they are two datasets with different records.
+- The portal also gives metas.default.data_processed, 2019-06-07; it is the day the portal last processed the records, not a date that the producer states, so last_update uses metas.default.modified, as lfi-2019-voted. The date is after the vote of the finance law for 2019 in December 2018.
+status: verified
+verified_on: 2026-11-30

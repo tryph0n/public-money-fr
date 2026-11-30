@@ -1,0 +1,33 @@
+id: voted-2014-staff-ba
+title: "Loi de finances initiale 2014, dotation en emplois temps plein travaillé (ETPT) par programme des budgets annexes (LFI 2014)"
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-de-la-loi-de-finance
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-de-la-loi-de-finance/information/
+  read_on: 2026-11-30
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-de-la-loi-de-finance
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:46:40+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-11-30
+  files:
+    records: 5a5ab040b314735ab6260f36f4678975d738c8013c7b73eec6c2cada48201297
+grain: One record per mission, programme, action and job category, with the voted staff of 2014 (annex budgets) and the bill, the amendments and the previous year
+years:
+  first: 2014
+  last: 2014
+format: Records served by the portal API (JSON), 22 records
+encoding: UTF-8
+generation: G1
+traps:
+- "The records hold no year field: the year 2014 is read in the dataset title (field metas.default.title) and in the label of the previous-year field (etpt_lf_2013, label 'ETPT-LF 2013', the year before)."
+- "Fields: etpt_lf is the voted staff of the year (loi de finances initiale); etpt_plf is the bill (PLF) and etpt_amt the amendments; etpt_lf_2013 is the previous year, not the voted staff of 2014."
+- "No total rows: no record has an empty programme and a mission that starts with Total."
+- The dataset id ends with a cut word (...-de-la-loi-de-finance, with no final s); copy it from the manifest.
+- On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is 2024-09-20, the day the portal last processed the records); it is later than the end of the voted year.
+status: verified
+verified_on: 2026-11-30
