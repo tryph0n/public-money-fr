@@ -14,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from core.parse.budget_rows import (
+    annex_records,
     budget_part_of_value,
     loaded_total,
     map_annex_rows,
@@ -23,7 +24,6 @@ from core.parse.records import read_records
 
 YEAR = 2018
 STAGE = "executed"
-ANNEX_PART_LABEL = "Budgets annexes"
 NOT_A_PROGRAMME = {"Total général", "(vide)"}
 
 MISSION_AMOUNTS = {"exec_ae_2018_rap_2018": "AE", "exec_cp_2018_rap_2018": "CP"}
@@ -115,9 +115,9 @@ def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame
         The rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a record has another year.
+        BudgetRowError: If a record has another year or an unknown part.
     """
-    annex = table[table["type_de_budget"].str.strip() == ANNEX_PART_LABEL]
+    annex = annex_records(table, "type_de_budget")
     return map_annex_rows(
         annex,
         year=YEAR,

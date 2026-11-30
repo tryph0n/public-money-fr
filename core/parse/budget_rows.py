@@ -87,6 +87,25 @@ def budget_part_of_value(value: Any) -> str:
     return BUDGET_PART_VALUES[text]
 
 
+def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
+    """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
+
+    The part of every row is mapped first, so a row of an unknown part makes the step fail
+    instead of being dropped by a label filter.
+
+    Args:
+        table: The file or records, as read.
+        part_column: The column that holds the part.
+
+    Returns:
+        The rows whose part is `BA`.
+
+    Raises:
+        BudgetRowError: If a row has a part that is not in the list; the message names it.
+    """
+    return table[table[part_column].map(budget_part_of_value) == "BA"]
+
+
 def budget_part_of_programme(programme_code: str) -> str:
     """Give the budget part of a programme code, for a file with no part column (rule 2).
 
