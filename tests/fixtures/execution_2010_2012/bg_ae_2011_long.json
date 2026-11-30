@@ -1,0 +1,10 @@
+[
+{"action":"01","libelle_action":"Coordination de l'action diplomatique","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T2","valeur":63347612},
+{"action":"01","libelle_action":"Coordination de l'action diplomatique","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T3","valeur":17021463},
+{"action":"01","libelle_action":"Coordination de l'action diplomatique","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T5","valeur":-9229},
+{"action":"01","libelle_action":"Coordination de l'action diplomatique","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T6","valeur":2485085},
+{"action":"02","libelle_action":"Action européenne","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T2","valeur":4106599},
+{"action":"02","libelle_action":"Action européenne","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T3","valeur":1112362},
+{"action":"02","libelle_action":"Action européenne","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T5","valeur":2169238},
+{"action":"02","libelle_action":"Action européenne","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t_categorie":"T6","valeur":41697548}
+]

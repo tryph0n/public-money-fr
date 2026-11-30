@@ -1,0 +1,7 @@
+[
+{"action":"01","libelle_action":"ARTE France","libelle_programme":"ARTE France","mission":"Avances à l'audiovisuel public","programme":"842","t1":null,"t2":null,"t3":null,"t4":null,"t5":null,"t6":null,"t7":268145230},
+{"action":"01","libelle_action":"Augmentations de capital, dotations en fonds propres, avances d'actionnaire et prêts assimilés","libelle_programme":"Opérations en capital intéressant les participations financières de l'État","mission":"Participations financières de l'État","programme":"731","t1":null,"t2":null,"t3":null,"t4":null,"t5":null,"t6":null,"t7":3480680245},
+{"action":"01","libelle_action":"Coordination de l'action diplomatique","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t1":null,"t2":58213922,"t3":17035391,"t4":null,"t5":0,"t6":2347994,"t7":null},
+{"action":"02","libelle_action":"Action européenne","libelle_programme":"Action de la France en Europe et dans le monde","mission":"Action extérieure de l'État","programme":"105","t1":null,"t2":5772468,"t3":559873,"t4":null,"t5":1518467,"t6":40287635,"t7":null},
+{"action":"04","libelle_action":"Développement des télécommunications, des postes et de la société de l'information","libelle_programme":"Développement des entreprises et de l'emploi","mission":"Économie","programme":"134","t1":null,"t2":null,"t3":34888633,"t4":null,"t5":null,"t6":166958225,"t7":-120000000}
+]
