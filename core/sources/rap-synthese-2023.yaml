@@ -32,7 +32,7 @@ generation: not applicable
 traps:
 - 'Access: a script got a stub page, not the file, from budget.gouv.fr (see the RAP synthesis files of 2021 and 2022), so the owner downloads the file in a browser on 27 November 2026. Local copy in data/manual/rap-synthese/ under the name 23517 (the last part of the download URL, which is the key of the fetcher); the browser saved it as Copie de RAP_synthese chiffree_2023.xls.'
 - Only the sheet Emplois is read; the sheets Crédits and Performance are not read by the project.
-- 'In the sheet Emplois, the columns Réalisation (2) (the year before) and Réalisation (5) (the year of the file) have the same name; only the number in brackets and the year row (row 3) tell them apart.'
+- 'In the sheet Emplois, the header Shéma d''emplois (spelled so in the file) is written twice, in the last two columns; only row 3 tells them apart (Réalisation and Prévision PAP). The columns Réalisation (2) and Réalisation (5) differ by the number in brackets, and the year in row 3 is the year before for (2) and the year of the file for (5).'
 - Programme codes are stored as numbers (613.0), and some cells hold floats such as 441.50000000000006.
 - 'Some rows of kind Programme have an empty Réalisation (5) cell. Programme 147 has an empty Réalisation (5) cell in 2023.'
 status: verified
