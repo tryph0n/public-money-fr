@@ -12,6 +12,18 @@ Open data projects on French public money, built on a shared core package.
   [public-money-election](https://huggingface.co/datasets/sam-bot/public-money-election).
   The file list of each dataset shows what it holds.
 
+This site holds:
+
+- the [data catalogue](catalogue.md): the producer, licence and date of last update of each
+  source of the manifest, with one page for each source;
+- the help of each command ([Commands](_generated/cli.md)) and the reference for a developer
+  ([Develop](develop.md));
+- the [methods](methods.md) of fetch, parse and check;
+- the [State budget model](state_budget_model.md): the rules that turn the State budget files
+  into shared tables;
+- one page for each project, empty for now;
+- the [API reference](api/index.md) of the package `core`.
+
 ```{toctree}
 :maxdepth: 2
 :caption: Contents

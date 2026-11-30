@@ -3,8 +3,9 @@
 This page gives the rules that turn the State budget files of 2010 to 2025 into two shared
 tables: `state_budget_lines` (one amount for each year, budget part, programme, title group,
 stage and credit type) and `nomenclature` (the labels of each year and programme). The parsers
-of the five generations of files apply these rules, so that one amount gets the same stage,
-budget part and title group in every year. The schemas of the two tables are in
+of the five generations of files must apply these rules, so that one amount gets the same stage,
+budget part and title group in every year. No builder of these two tables is registered yet
+(entry point group `public_money_fr.builders` in `pyproject.toml`). The schemas of the two tables are in
 `core/tables/schemas.py`; the writer refuses a row that breaks them.
 
 The figures on this page were measured on the full files on 27 November 2026, unless the text
