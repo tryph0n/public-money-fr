@@ -9,6 +9,7 @@ dataset by ministry and the other rows of the staff dataset are checks of the to
 from collections.abc import Iterable
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -140,7 +141,7 @@ def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame
     )
 
 
-def _sum(values: Iterable[object]) -> Decimal:
+def _sum(values: Iterable[Any]) -> Decimal:
     return sum((Decimal(v) for v in values if v is not None and not pd.isna(v)), Decimal(0))
 
 
