@@ -85,9 +85,33 @@ plus amendments must equal the vote, and an annex record must equal its total; a
 fails. The columns of the year before are loaded only from the dataset of 2011, as voted 2010;
 the parser fails when the year in their names is not the year before the finance law. The sums
 equal the finance laws as adopted by the Assemblée nationale (état B, état D), except the annex
-budgets of 2012 to 2014 (programme 613 is above the law by 160,000,000, 192,000,000 and
-165,500,000 euros) and the budget général of 2010, where the mission "Plan de relance de
-l'économie" of the law has no record in the 2011 dataset. The data keeps the published figures.
+budgets of 2010 to 2014 (the next paragraph gives 2010 and 2011; programme 613 is above the law
+by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014) and the budget général of 2010,
+where the mission "Plan de relance de l'économie" of the law has no record in the 2011 dataset.
+The special accounts of 2010 equal état D of the first-reading text adopted by the Assemblée
+nationale (n° 360), because état D of the final text (n° 383) shows dots: CAS 57,950,543,529
+euros in AE and 57,955,543,529 in CP, CCF 72,419,668,620 in AE and 72,152,668,620 in CP, with a
+difference of 0. The table of balance of the final text gives the CP of the two accounts as
+57,956 and 72,153 millions of euros, as état D of the first reading; it has no AE column. The
+data keeps the published figures.
+
+{py:mod}`core.tables.voted_2011_annex` parses the voted annex budgets of 2010 and 2011 from the
+one attachment of the 2011 annex budget dataset, which has no record: a CSV file by annex budget,
+programme and action, with the bill, the amendments and the vote of 2011 and the vote of 2010
+(columns `AELF 2010` and `CPLF 2010`). The file has no title column, so every row gets the
+title group `unsplit`: the annex budgets of 2010 and 2011 have no title 2 split. The annex
+budget and the programme are filled on the first row of their group; the lines
+`Total <programme>`, `Total <annex budget>` and `Total` give no row, and each is checked against
+the rows above it; a difference, a missing `Total` line or a line after the last `Total` fails.
+The file must be that of 2011 (`GESTION;2011`), and a programme code outside 6xx fails.
+The finance laws are the first-reading texts adopted by the Assemblée nationale (n° 360 for 2010
+and n° 555 for 2011, état C), because the final texts (n° 383 and n° 574) show dots in place of
+état C; the table of balance of the final texts agrees with the CP total of état C to the
+million. The voted sums equal état C except, in 2010, programme 611 (above the law by
+25,933,000 euros in AE and 22,568,000 in CP), programme 613 (above by 121,553,148 in AE and
+121,552,948 in CP) and programme 614 (below by 965,000 in both); the totals are above the law by
+146,521,148 euros in AE and 143,155,948 in CP. In 2011 only programme 613 differs, above the law
+by 160,000,000 euros in AE and in CP. The data keeps the published figures.
 
 ## Check
 

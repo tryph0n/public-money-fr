@@ -13,7 +13,7 @@ gives another date.
 
 | Generation | Years | Files |
 | --- | --- | --- |
-| G1 | execution 2010 to 2012, voted 2010 to 2014 | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013) |
+| G1 | execution 2010 to 2012, voted 2010 to 2014 | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013); for the annex budgets of 2010 and 2011, one CSV attachment by programme and action, with no title |
 | G2 | execution 2013 to 2016, voted 2015 to 2017 | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
 | G3 | execution 2017 to 2020, voted 2018 to 2020 | long files, records and workbooks by programme, action, sub-action and category |
 | G4 | voted 2021 to 2023 | bill, amendments and vote, with title 2 and other-title columns |
@@ -135,7 +135,7 @@ as budget général counts the special accounts twice. The code rule gives the p
 | a long file of titles | execution 2011, AE dataset of the budget général (`t_categorie`, `valeur`) | `t_categorie` holds the titles `T1` to `T7`, not categories (title 2: 306 rows) |
 | one column per title | G1 execution (`t1` to `t7`), G2 execution (`T1` to `T7`) | the column gives the title |
 | title 2 and other-title columns | G4 voted 2021 to 2023, the G3 staff files, the voted annex budget files of G1 and G2, the RAP synthesis workbooks | the column gives the group, not `Code Titre` |
-| no title and no category | voted 2020 and execution 2019 and 2020: 12 annex budget rows each year (12 of the 19 annex budget rows of each execution year) | `unsplit` |
+| no title and no category | voted 2020 and execution 2019 and 2020: 12 annex budget rows each year (12 of the 19 annex budget rows of each execution year); voted 2010 and 2011 annex budgets: every row of the attachment of the 2011 annex budget dataset (it has no title column, so these annex budgets have no title 2 split) | `unsplit` |
 | `Titre N` rows | annex budget files of 2023 to 2025 (`Libelle`) | `Titre 2` gives `T2`; `Titre 3` to `Titre 7` give `other` |
 | `Titre` column | G5 `Annexe1` and `Annexe2` | `Titre 2 - Dépenses de personnel` gives `T2`; `Autres titres - Autres dépenses` gives `other` |
 
@@ -168,6 +168,7 @@ published:
 | voted 2016 and 2017 | `LFI2016-T2_HT2-BA-Programme.csv`, `LFI2017-T2_HT2-BA-Programme.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` |
 | executed 2017, voted 2018, executed 2018 | the staff files (title 2 and other titles) |
 | executed 2019, voted 2020, executed 2020 | 12 rows each year with no title and no category give `unsplit` |
+| voted 2010 and 2011 | every row of the attachment of the 2011 annex budget dataset gives `unsplit`: the file has no title column, so the annex budgets of 2010 and 2011 have no title 2 split |
 | voted 2021 to 2023 | the G4 title 2 and other-title columns |
 | executed 2021 and 2022 | the title 2 and other-title columns of the RAP synthesis workbooks |
 | 2023 to 2025 | the `Titre N` rows of the annex budget files |
@@ -192,6 +193,7 @@ not be compared with executed title 2.
 | G1 voted 2011 | `aelf_2010`, `cplf_n1` | `voted` of 2010 |
 | G1 voted 2012 to 2014 | `aelf_<year-1>`, `cplf_<year-1>` | none |
 | G1 voted annex budgets 2012 to 2014 | title 2 and other-title fields | `voted` |
+| G1 voted annex budgets 2010 and 2011 (attachment) | `AEPLF`, `CPPLF`; `AEAMT`, `CPAMT`; `AELF`, `CPLF`; `AELF 2010`, `CPLF 2010` | `bill`, `amendments` and `voted` of 2011; `voted` of 2010; the lines `Total <programme>`, `Total <annex budget>` and `Total` are a check of the rows above them |
 | G1 execution 2010 to 2012 | `t1` to `t7`; `valeur` (AE 2011) | `executed`; `total_general` is a check of each row |
 | G2 execution 2013 to 2016 | `T1` to `T7` | `executed`; `Total général` is a check of each row |
 | G2 voted 2016 and 2017 by action and title | `AEPLF`, `CPPLF` | `bill` |
@@ -270,7 +272,9 @@ before: in the 2012 and 2014 files they equal it exactly; in the 2013 file AE eq
 is 20,000,000 euros lower. There are three exceptions.
 
 - **Voted 2010** comes from the 2010 columns (`aelf_2010` and `cplf_n1`) of the voted 2011
-  datasets, because no voted 2010 dataset exists. It has no `bill` and no `amendments`. In the
+  datasets, because no voted 2010 dataset exists; for the annex budgets, from the columns
+  `AELF 2010` and `CPLF 2010` of the attachment of the 2011 annex budget dataset. It has no
+  `bill` and no `amendments`. In the
   budget général dataset these columns use the 2011 programmes: programmes 332, 333 and 334, new
   in 2011, give 0. Programmes executed in 2010 with no row in this file give no voted 2010 row:
   108, 171, 188, 189, 210, 213, 306, 311, 312, and 315 to 331 (credits opened by amending laws).
@@ -297,8 +301,8 @@ Both are removed from `state_budget_lines`, and `unsplit` is removed from the bu
 because 2021 and 2022 are read from budget files that give a part on each row (the RAP
 synthesis workbooks), and a value that no table needs is not kept. The schema now refuses them.
 
-The title group `unsplit` stays, because voted 2020 and execution 2019 and 2020 need it
-(rule 3).
+The title group `unsplit` stays, because voted 2020, execution 2019 and 2020, and the voted annex
+budgets of 2010 and 2011 need it (rule 3).
 
 No source of `state_revenue_lines` or `state_employment` gives an amount with no budget part:
 the revenue files are read as `BG`, and each staff file gives `BG` or `BA` in a column, a
@@ -340,6 +344,3 @@ without the code at its end (`... - 176`).
   file does not say whether it is net of the credits restored. The check of the 2023 to 2025
   totals against the settlement laws ([#137](https://github.com/tryph0n/public-money-fr/issues/137))
   can answer it.
-- Voted annex budgets of 2010 and 2011: the shape of the attachment of the 2011 annex budget
-  dataset (0 records) is not described yet, so its title groups are not known
-  ([#132](https://github.com/tryph0n/public-money-fr/issues/132)).
