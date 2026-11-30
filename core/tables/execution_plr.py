@@ -98,7 +98,7 @@ def read_nomenclature(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     """Read the programme labels and the mission labels of the nomenclature workbook.
 
     Args:
-        path: The nomenclature workbook (one sheet; the header `Type ligne ` has a trailing
+        path: The nomenclature workbook (one sheet; the name of its first column ends with a
             space, so the names are stripped).
 
     Returns:
