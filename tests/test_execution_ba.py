@@ -140,6 +140,17 @@ def test_2023_gives_no_voted_row_and_reads_amounts_with_spaces() -> None:
             "voted",
         ),
         (BACEA_AE, f"123- Police;{T2};" + ";".join(["0"] * 14), "not an annex budget"),
+        (BACEA_AE, f"{AIRPORTS};Titre 10 - Autres;" + ";".join(["0"] * 14), "Unknown title"),
+        (
+            BACEA_AE.replace("Programme;", ""),
+            f"{T2};" + ";".join(["0"] * 14),
+            "no column Programme",
+        ),
+        (
+            BACEA_AE.replace("Libelle;", ""),
+            f"{AIRPORTS};" + ";".join(["0"] * 14),
+            "no column Libelle",
+        ),
     ],
 )
 def test_a_file_that_the_table_does_not_describe_fails(header: str, row: str, message: str) -> None:
@@ -166,6 +177,9 @@ def test_opened_check_lists_a_row_above_the_tolerance() -> None:
 )
 def test_credit_of_file_comes_from_its_name(name: str, credit: str) -> None:
     assert credit_of_file(Path(name)) == credit
+
+
+def test_credit_of_file_rejects_another_file() -> None:
     with pytest.raises(BudgetRowError, match="not an annex budget file"):
         credit_of_file(Path("BACEA-Bilan-2024.csv"))
 

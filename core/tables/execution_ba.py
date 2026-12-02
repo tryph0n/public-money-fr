@@ -106,7 +106,7 @@ STAGES: dict[str, str | None] = {
 _OPENED_PARTS = {"voted", "amending_laws", "regulatory_moves", "asymmetric_fungibility"}
 _RECYCLING = "Recyclage_d'AE"
 _PROGRAMME = re.compile(r"^(\d{3})\s*-\s*")
-_TITLE = re.compile(r"^Titre\s+(\d)")
+_TITLE = re.compile(r"^Titre\s+(\d+)\b")
 
 CHANGES = (
     "The annex budget files BACEA-Dev_AEN, BACEA-Dev_CPN, BAPOIA-Synt_AE and BAPOIA-Synt_CP "
@@ -171,9 +171,12 @@ def _title_rows(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame, list
     """Keep the rows of a programme and a title, and list the `Libelle` of the others.
 
     Raises:
-        BudgetRowError: If a column is not in `STAGES`, or `voted`, `opened` or `executed` is
-            not given by exactly one column.
+        BudgetRowError: If `Programme` or `Libelle` is missing, a column is not in `STAGES`, or
+            `voted`, `opened` or `executed` is not given by exactly one column.
     """
+    for name in ("Programme", "Libelle"):
+        if name not in table.columns:
+            raise BudgetRowError(f"{source_id}: no column {name}")
     if unknown := sorted(set(table.columns) - {"Programme", "Libelle", *STAGES}):
         raise BudgetRowError(f"{source_id}: column not in the stage table: {unknown}")
     for stage in ("voted", "opened", "executed"):
@@ -206,7 +209,8 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
 
     Raises:
         BudgetRowError: If a column is not in `STAGES`, a programme code does not start with
-            `6`, or a title is not 0 to 7.
+            `6`, or a title is not one of the titles 1 to 7 (`Titre 0`, `Titre 8` and a number
+            with two digits fail).
         AmountError: If an amount is not exact.
     """
     kept, skipped = _title_rows(table, source_id)
