@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.decoding import read_table
-from core.parse.numbers import SPACES, is_scientific, parse_amount, to_euros
+from core.parse.numbers import SPACES, is_scientific, parse_amount, scientific_value, to_euros
 from core.tables.build import Builder, BuiltTable
 
 logger = logging.getLogger(__name__)
@@ -132,7 +132,7 @@ def _read_amount(text: str, shape: RevenueShape) -> Decimal | None:
     if shape.dash_is_gap and cleaned == "-":
         return None
     if is_scientific(cleaned):
-        return Decimal(cleaned.replace(",", "."))
+        return scientific_value(cleaned)
     return parse_amount(text)
 
 

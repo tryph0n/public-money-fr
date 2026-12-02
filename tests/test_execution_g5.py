@@ -9,6 +9,7 @@ from core.parse.decoding import read_table
 from core.parse.numbers import find_scientific_cells
 from core.sources.manifest import load_manifest
 from core.tables.execution_g5 import (
+    VOTED_FROM,
     check_missions,
     check_opened,
     parse_annex,
@@ -118,7 +119,9 @@ def test_annexe2_part_comes_from_categorie_or_else_from_the_code() -> None:
 @pytest.mark.parametrize(
     ("cell", "title", "message"),
     [
+        ("Police - 601", OTHER, "holds the parts"),
         ("Police - 701", OTHER, "holds the parts"),
+        ("Police - 801", OTHER, "holds the parts"),
         ("Police - 176", "Titre 3", "unknown Titre"),
         ("Police", OTHER, "0 cells give the code"),
     ],
@@ -225,9 +228,18 @@ TOTALS = {
     (2025, "CCF", "AE"): (19, 19, "149750847982", "147484591818", "140955366802.17", ""),
     (2025, "CCF", "CP"): (20, 20, "149879650533", "146760194794", "142045987987.59", ""),
 }
+#: The `LFI` sums of 2023 (a check, not rows), by part and credit type, as in the issue.
+LFI_2023 = {
+    ("BG", "AE"): "575839780112",
+    ("BG", "CP"): "577037745723",
+    ("CAS", "AE"): "84083858477",
+    ("CAS", "CP"): "83943858477",
+    ("CCF", "AE"): "140738295551",
+    ("CCF", "CP"): "140855207820",
+}
 SOURCES = {2023: "execution-2023", 2024: "plrg-2024-execution", 2025: "execution-2025"}
-#: The largest difference of the opened check of each year.
-OPENED_LARGEST = {2023: "0.5", 2024: "0", 2025: "0"}
+#: The largest difference of the opened check: 0.5 on the Annexe1 files of 2023, 0 elsewhere.
+OPENED_LARGEST = {(2023, 1): "0.5"}
 
 
 @pytest.mark.skipif(not (RAW / "execution-2023").exists(), reason="raw files not downloaded")
@@ -242,14 +254,13 @@ def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> No
         for credit in ("AE", "CP")
     }
     for (annex, credit), table in tables.items():
-        parsed = parse_annex(
-            table,
-            annex=annex,
-            credit=credit,
-            year=year,
-            source_id=source_id,
-            reference=tables[annex, "CP"] if credit == "AE" else None,
-        )
+        kwargs = {
+            "annex": annex,
+            "credit": credit,
+            "source_id": source_id,
+            "reference": tables[annex, "CP"] if credit == "AE" else None,
+        }
+        parsed = parse_annex(table, year=year, **kwargs)
         for (part, _), (rows, labels) in parsed.rows.items():
             count, programmes, voted, opened, executed, off = TOTALS[year, part, credit]
             assert len(rows.drop_duplicates(["programme_code", "title_group"])) == count
@@ -262,10 +273,15 @@ def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> No
             }
             validate_table(rows, "state_budget_lines")
             validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
-        largest = OPENED_LARGEST[year]
+        if year == 2023:
+            as_voted = parse_annex(table, year=VOTED_FROM, **kwargs)
+            for (part, _), (rows, _) in as_voted.rows.items():
+                total = sum(rows.loc[rows["stage"] == "voted", "amount_eur"], Decimal(0))
+                assert total == Decimal(LFI_2023[part, credit]), (part, credit)
+        largest = OPENED_LARGEST.get((year, annex), "0")
         opened_check = check_opened(table, credit)
         assert opened_check.different == []
-        assert opened_check.largest <= Decimal(largest)
+        assert opened_check.largest == Decimal(largest)
         assert len(opened_check.not_comparable) == (1 if year == 2023 else 0)
         cells = find_scientific_cells(folder / f"Annexe{annex}-Etat_{credit}-{year}.csv")
         assert len(cells) == (3 if year == 2023 else 0)

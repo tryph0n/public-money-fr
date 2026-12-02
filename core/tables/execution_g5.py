@@ -24,7 +24,7 @@ from core.parse.budget_rows import (
     programme_code_of_cell,
 )
 from core.parse.decoding import read_table
-from core.parse.numbers import is_scientific, parse_amount
+from core.parse.numbers import is_scientific, parse_amount, scientific_value
 from core.sources.manifest import Source
 
 PARTS = {1: ("BG",), 2: ("CAS", "CCF")}
@@ -141,7 +141,7 @@ def _programme_cells(table: pd.DataFrame, reference: pd.DataFrame | None) -> lis
 
 def _published(text: str) -> str | Decimal:
     """Read a cell in scientific notation as the number that it writes (`1,37322E+11`)."""
-    return Decimal(text.strip().replace(",", ".")) if is_scientific(text) else text
+    return scientific_value(text) if is_scientific(text) else text
 
 
 def parse_annex(
