@@ -36,7 +36,7 @@ format: CSV attachments, 6 pinned files (of 27), semicolon separated, header on 
 encoding: UTF-8
 generation: G5
 traps:
-- The dataset holds 27 attachments; only the four Annexe1 files that the parsers read and the two Annexe2 files that the check of voted 2023 reads are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
+- The dataset holds 27 attachments; only the six files that the parsers read (four Annexe1 files and two Annexe2 files) are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
 - The year is read in the file names only (no file has a year column); the dataset field metas.default.modified (2025-05-22) is the date of a processing by the portal, so the date of last update comes from the Last-Modified header of the pinned attachments.
 - The voted amount of 2023 is the column LFI of Annexe1-Etat_AE-2023.csv and Annexe1-Etat_CP-2023.csv. Amounts are in whole euros with a decimal comma (742542019,3), not quoted.
 - Annexe1-Etat_AE-2023.csv has 13 columns and no Report_N+1 column, while the CP file has 14.

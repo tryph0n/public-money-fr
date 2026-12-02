@@ -105,11 +105,11 @@ def test_new_and_gone_files_stop_and_a_missing_entry_is_skipped(
 ) -> None:
     entries = {key: dict(files) for key, files in LOCK.entries.items()}
     entries[AMECO]["EXTRA.TXT"] = LockedFile("EXTRA.TXT", 1, OTHER, TODAY)
-    del entries["plrg-2024-execution"]["BACEA-Bilan-2024.csv"]
+    del entries["plrg-2024-execution"]["Annexe1-Etat_AE-2024.csv"]
     with pytest.raises(StaleDateError) as raised:
         check_last_update([AMECO, "plrg-2024-execution"], manifest, Lockfile(entries))
     assert "new: EXTRA.TXT" in str(raised.value)
-    assert "gone: BACEA-Bilan-2024.csv" in str(raised.value)
+    assert "gone: Annexe1-Etat_AE-2024.csv" in str(raised.value)
     check_last_update([AMECO], manifest, Lockfile())
     assert "not in the lockfile" in caplog.text
 
