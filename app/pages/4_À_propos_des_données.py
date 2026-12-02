@@ -8,4 +8,11 @@ st.write(
     "Chaque page indiquera ses sources et sa méthode, avec un téléchargement des données "
     "affichées."
 )
-st.info("Cette page est en construction. Aucune donnée n'est encore publiée.")
+st.write(
+    "Les tables publiées sont dans le jeu de données `sam-bot/public-money-core` sur "
+    "Hugging Face. La liste des fichiers montre ce qu'il contient à ce jour."
+)
+st.link_button(
+    "Liste des fichiers du jeu de données",
+    "https://huggingface.co/datasets/sam-bot/public-money-core/tree/main",
+)
