@@ -89,7 +89,10 @@ def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
     assert all(f.article and f.url.startswith("https://") for f in figures)
 
 
-@pytest.mark.skipif(not RAW.exists(), reason="raw files not downloaded")
+@pytest.mark.skipif(
+    not all((RAW / source / name).exists() for source, name in FILES.items()),
+    reason="raw files not downloaded",
+)
 @pytest.mark.parametrize("figure", read_figures(), ids=lambda f: f"{f.year}-{f.stage}")
 def test_the_tax_total_of_the_table_matches_the_law_within_the_tolerance(figure: Figure) -> None:
     (builder,) = builders()

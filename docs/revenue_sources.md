@@ -83,7 +83,7 @@ they do not prove that no source exists.
 | 2025 | `voted` | none | No row: `Annexe1-Etat_Recettes 2025.csv` has no `LFI` column, and no other file of the voted revenue of 2025 was found. |
 | 2025 | `amending_laws` | none | No row: `Annexe1-Etat_Recettes 2025.csv` has no `LFR` column. |
 | 2025 | `collected` | none | No row: the file has one collected column, `Total_des_recouvrements`, and its notice does not say that it is net. |
-| 2025 | `collected_gross` | `execution-2025` | Column `Total_des_recouvrements` of `Annexe1-Etat_Recettes 2025.csv`; the cell that shows `-` (line 175) gives no row. |
+| 2025 | `collected_gross` | `execution-2025` | Column `Total_des_recouvrements` of `Annexe1-Etat_Recettes 2025.csv`; the DGFiP gives no amount in the cell at line 175 (it shows `-`), so it gives no row. |
 
 ## Revenue that the table does not load
 
@@ -106,13 +106,18 @@ fiscales`) is compared with the figure of the law: the rows of level 4 for 2024,
 category for 2023 and 2025. The tolerance is 0.50 euro for each non-empty amount cell summed. A
 total that holds a cell in scientific notation is not comparable. The figures, with their law,
 article and URL, are in `tests/fixtures/revenue_totals/law_figures.csv`, and
-`tests/test_revenue_totals.py` runs the check on the files after each change of a parser. Where
+`tests/test_revenue_totals.py` runs the check on the files after each change of a parser, but
+only where the raw files are fetched; the CI does not fetch them and skips it. Where
 a settlement bill was not adopted, the figure is the one of its article 1, and the files are
 the annexes of that bill.
 
 Two totals differ from the law, and the cause is the same line in both files. The voted tax
 revenue of 2023 and of 2024 is above the finance law by the amount of its line 18, *Autres
 remboursements et dégrèvements d'impôts d'État* (7,599,510,036 euros in 2023, 7,791,909,018
-euros in 2024): the 2023 file has no row for that line, and the 2024 file shows 0 for it in
-`LFI`. The total of 2023 collected gross is not comparable, because the cell `1,728E+11` of the
-file is rounded by the producer.
+euros in 2024): the DGFiP file `Annexe1-Etat_Recettes-2023.csv` has no row for that line, and
+the DGFiP file `Annexe1-Etat_Recettes.csv` shows 0 for it in `LFI`. In that 2024 file the row
+of the line (file line 302) is labelled as a second `(total)` of section 17, so its
+`line_code` is 17: a sum of section 17 at level 3 by `line_code` must leave it out. The total
+of 2023 collected gross is not comparable, because the DGFiP rounded the cell `1,728E+11` of
+`Annexe1-Etat_Recettes-2023.csv` to four significant digits, which leaves a margin of 50,000,000
+euros on its value.
