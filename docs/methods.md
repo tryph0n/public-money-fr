@@ -263,6 +263,27 @@ programmes (0 in 2024 and 2025; 1.20 euros in 2023, mission `Écologie, dévelop
 durables`, AE consumed; the mission `Remboursements et dégrèvements` is not comparable). The
 data keeps the published figures.
 
+{py:mod}`core.tables.execution_ba` parses the annex budget files of the same three years
+(`BACEA-Dev_AEN`, `BACEA-Dev_CPN`, `BAPOIA-Synt_AE` and `BAPOIA-Synt_CP`, programmes 612 to 614
+and 623 and 624) into rows of the part `BA`. A line gives rows only if its `Programme` cell
+starts with a three-digit code and its `Libelle` starts with `Titre` and a digit (title 2 is
+`T2`, titles 3 to 7 are `other`); the others are memo lines (`(V) Solde budgétaire`, `(II) Fonds
+de concours`, `(IX) A déduire : Fonds de concours et ADP`, `Mode de réalisation de l'équilibre`
+and the like) and are skipped. The initial credits give `voted` for 2024 and 2025 and are a check
+for 2023; the two legislative columns of BACEA (opening and cancellation) sum to
+`amending_laws` and the two regulatory columns to `regulatory_moves`; `Fongibilite_asymetrique`
+and `Fongibilite_intertitres` give `asymmetric_fungibility`, the total gives `opened`, and the
+net spending gives `executed` (`Depenses_nettes`, not `Depenses_constatees`). `Recyclage_d'AE`
+gives no stage but is part of the opened AE of BACEA, so there the stages do not add up to
+`opened`. Each column name is listed, and a column that the table does not name makes the parser
+fail. The checks report and do not stop the load: on each title row `opened` equals the sum of
+the columns between the initial credits and the total (0 difference on the 132 title rows of the 12
+files), and the initial credits of 2023 equal voted 2023 of the voted 2023 records for the part
+`BA` (AE 2,256,427,854 euros, CP 2,274,412,855). The totals loaded, BACEA plus BAPOIA, are
+opened AE 2,385,869,688.65 euros in 2023, 2,678,685,326.35 in 2024 and 2,659,407,141.85 in 2025,
+and executed AE 2,260,055,553.93, 2,459,879,826.78 and 2,509,010,652.89. The data keeps the
+published figures.
+
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
 `collected_gross`; 2024 (`plrg-2024-execution`) gives `voted`, `amending_laws`, `collected` and
