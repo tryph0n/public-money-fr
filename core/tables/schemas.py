@@ -12,6 +12,7 @@ from typing import Any
 
 import pandas as pd
 import pandera.pandas as pa
+from pandera.engines import pandas_engine
 
 #: The four budget parts. Every table with a budget part allows these only.
 BUDGET_PARTS = ("BG", "BA", "CAS", "CCF")
@@ -49,6 +50,10 @@ def _small_int(description: str, *, nullable: bool = False, low: int, high: int)
 
 def _amount(description: str, *, nullable: bool = False) -> pa.Column:
     return pa.Column("float64", nullable=nullable, description=description)
+
+
+def _euros_amount(description: str, *, nullable: bool = False) -> pa.Column:
+    return pa.Column(pandas_engine.Decimal(18, 2), nullable=nullable, description=description)
 
 
 def _source_id() -> pa.Column:
@@ -130,7 +135,7 @@ STATE_BUDGET_LINES = _schema(
             "Basis of the figure: budget or pdf_extraction.",
             allowed=("budget", "pdf_extraction"),
         ),
-        "amount_eur": _amount(_EUROS),
+        "amount_eur": _euros_amount(_EUROS),
         "source_id": _source_id(),
     },
     checks=[
@@ -217,7 +222,7 @@ STATE_REVENUE_LINES = _schema(
             "the refunds and tax reliefs of the State are deducted).",
             allowed=("voted", "amending_laws", "collected", "collected_gross"),
         ),
-        "amount_eur": _amount(_EUROS),
+        "amount_eur": _euros_amount(_EUROS),
         "source_id": _source_id(),
     },
 )
@@ -245,7 +250,7 @@ STATE_MONTHLY = _schema(
         "category": _text("Category as published."),
         "sub_category": _text("Sub-category as published.", nullable=True),
         "line_label": _text("Line label as published."),
-        "amount_eur": _amount(
+        "amount_eur": _euros_amount(
             "Amount in euros (not thousands or billions), cumulative from January according "
             "to version 0; may be negative."
         ),
@@ -271,7 +276,7 @@ STATE_BALANCE_SHEET = _schema(
             allowed=("balance_sheet", "income_statement"),
         ),
         "line_label": _text("Line label as published."),
-        "amount_eur": _amount(_EUROS),
+        "amount_eur": _euros_amount(_EUROS),
         "source_id": _source_id(),
     },
 )

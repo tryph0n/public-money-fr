@@ -1,5 +1,6 @@
 import dataclasses
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -18,10 +19,12 @@ from core.tables.manual import (
     compare_rows,
     extract_rows,
     read_rows,
+    render_rows,
     rows_path,
 )
 from core.tables.writer import TableError
 from tests.test_project_tables import KEY, mart_frame, mart_schema
+from tests.test_tables import euros, good_frames
 
 REAL = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
 TABLE = "mart_example"
@@ -304,3 +307,16 @@ def test_extract_with_a_parser_key_that_is_not_in_the_manifest_exits_2(
     )  # fmt: skip
     assert main(["extract", "--rows-dir", str(tmp_path)], [builder]) == 2
     assert "not-a-source" in caplog.text
+
+
+def test_a_decimal_amount_is_committed_with_its_exact_text_and_read_back_equal(
+    tmp_path: Path,
+) -> None:
+    frame = good_frames()["state_revenue_lines"]
+    frame["amount_eur"] = euros("2824855.80", "-0.05")
+    text = render_rows(frame, "a", "state_revenue_lines", "0" * 64)
+    path = tmp_path / "state_revenue_lines.jsonl"
+    path.write_text(text, encoding="utf-8")
+    assert '"amount_eur": 2824855.80,' in text
+    read = read_rows(path, "state_revenue_lines")
+    assert read["amount_eur"].tolist() == [Decimal("2824855.80"), Decimal("-0.05")]

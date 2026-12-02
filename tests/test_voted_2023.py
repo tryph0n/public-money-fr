@@ -78,7 +78,7 @@ def read(tmp_path: Path, records: list[dict[str, Any]]) -> pd.DataFrame:
     return read_credits(path, SOURCE)
 
 
-def amount(rows: pd.DataFrame, programme: str, group: str, stage: str) -> float:
+def amount(rows: pd.DataFrame, programme: str, group: str, stage: str) -> Decimal:
     found = rows[
         (rows["programme_code"] == programme)
         & (rows["title_group"] == group)
@@ -199,11 +199,13 @@ def annex_file(tmp_path: Path, *lines: tuple[str, str]) -> Path:
     return path
 
 
-def voted_rows(**amounts: float | tuple[float, float]) -> pd.DataFrame:
+def voted_rows(**amounts: Decimal | tuple[Decimal, Decimal]) -> pd.DataFrame:
     """Rows of `state_budget_lines` with a vote (T2, other) for each programme, and a bill row."""
-    rows = [{"programme_code": "105", "stage": "bill", "title_group": "T2", "amount_eur": 9.0}]
+    rows = [
+        {"programme_code": "105", "stage": "bill", "title_group": "T2", "amount_eur": Decimal(9)}
+    ]
     for name, value in amounts.items():
-        t2, other = value if isinstance(value, tuple) else (value, 0.0)
+        t2, other = value if isinstance(value, tuple) else (value, Decimal(0))
         for group, amount in (("T2", t2), ("other", other)):
             rows.append(
                 {
@@ -224,7 +226,9 @@ def test_check_against_annex_counts_a_missing_programme_as_zero(tmp_path: Path) 
         ("Autre - 106", "40"),
         ("Zero - 107", "0"),
     )
-    voted = voted_rows(p105=(60.0, 40.0), p106=41.0, p108=5.0, p109=0.0)
+    voted = voted_rows(
+        p105=(Decimal(60), Decimal(40)), p106=Decimal(41), p108=Decimal(5), p109=Decimal(0)
+    )
     result = check_voted_against_annex(voted, annex)
     assert result.different == [
         ProgrammeDifference("106", Decimal(41), Decimal(40)),
@@ -243,7 +247,7 @@ def test_check_against_annex_reports_a_cell_in_scientific_notation(tmp_path: Pat
         ("Remboursements - 200", "5"),
         ("Autre - 106", "40"),
     )
-    voted = voted_rows(p105=100.0, p200=127055014673.0, p106=40.0)
+    voted = voted_rows(p105=Decimal(100), p200=Decimal(127055014673), p106=Decimal(40))
     result = check_voted_against_annex(voted, annex)
     assert result.not_comparable == [UncomparableProgramme("200", 3, "1,27055E+11")]
     assert result.different == []
@@ -253,7 +257,7 @@ def test_check_against_annex_reports_a_cell_in_scientific_notation(tmp_path: Pat
 def test_check_against_annex_fails_on_an_empty_lfi_cell(tmp_path: Path) -> None:
     annex = annex_file(tmp_path, ("Action - 105", ""))
     with pytest.raises(BudgetRowError, match="105"):
-        check_voted_against_annex(voted_rows(p105=1.0), annex)
+        check_voted_against_annex(voted_rows(p105=Decimal(1)), annex)
 
 
 @pytest.mark.skipif(not (RAW.exists() and ANNEX_RAW.exists()), reason="raw files not downloaded")

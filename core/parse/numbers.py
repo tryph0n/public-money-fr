@@ -7,7 +7,7 @@ error that names the text, so that a parser cannot turn it into a zero by accide
 import csv
 import io
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -42,6 +42,36 @@ class ScientificCell:
 def is_scientific(text: str) -> bool:
     """Tell whether a text is an amount in scientific notation, such as `1,07584E+11`."""
     return bool(_SCIENTIFIC.match(text.strip()))
+
+
+#: Largest absolute amount, in euros, that the `amount_eur` columns hold (18 digits, 2 decimals).
+MAX_EUROS = Decimal(10) ** 16
+_CENT = Decimal("0.01")
+
+
+def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
+    """Convert exact amounts to the values of an `amount_eur` column, rounding nothing.
+
+    Args:
+        amounts: The exact amounts that a parser read.
+        source_id: Manifest id of the source file; the error message names it.
+
+    Returns:
+        The amounts as `Decimal` values with 2 decimals, which the schema of the euro columns
+        accepts and which the writer stores as a Parquet `decimal128(18, 2)`.
+
+    Raises:
+        AmountError: If an amount has more than 2 decimals or does not fit 18 digits.
+    """
+    values = []
+    for amount in amounts:
+        if amount != amount.quantize(_CENT) or abs(amount) >= MAX_EUROS:
+            raise AmountError(
+                f"{source_id}: amount {amount} has more than 2 decimals or more than 16 digits "
+                "before the point; it cannot be stored as exact euros and cents"
+            )
+        values.append(amount.quantize(_CENT))
+    return values
 
 
 def parse_amount(text: str) -> Decimal | None:

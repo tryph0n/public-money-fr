@@ -20,7 +20,10 @@ changes only when its records change. A file that a host does not serve to a scr
 normalises its line ends. It keeps every cell as text, so a code such as `07` never becomes a
 number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
-(a scientific notation or a lone `-` included) with an error that names the text.
+(a scientific notation or a lone `-` included) with an error that names the text. `to_euros` converts the amounts of a table to the exact
+`amount_eur` type, and refuses an amount with more than 2 decimals. The shared tables store
+`amount_eur` as a Parquet `decimal128(18, 2)`; a reader with pandas keeps the type with
+`pd.read_parquet(path, dtype_backend="pyarrow")`.
 {py:mod}`core.parse.records` reads the records of a data.economie.gouv.fr dataset with exact
 amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`

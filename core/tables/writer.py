@@ -35,6 +35,7 @@ _ARROW_TYPES: dict[str, pa.DataType] = {
     "Int8": pa.int8(),
     "int16": pa.int16(),
     "float64": pa.float64(),
+    "Decimal(18, 2)": pa.decimal128(18, 2),
     "bool": pa.bool_(),
     "date": pa.date32(),
 }
