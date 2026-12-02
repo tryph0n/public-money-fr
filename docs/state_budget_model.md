@@ -175,7 +175,7 @@ as budget général counts the special accounts twice. The code rule gives the p
 | one column per title | G1 execution (`t1` to `t7`), G2 execution (`T1` to `T7`) | the column gives the title |
 | title 2 and other-title columns | G4 voted 2021 to 2023, the G3 staff files, the voted annex budget files of G1 and G2, the RAP synthesis workbooks | the column gives the group, not `Code Titre` |
 | no title and no category | voted 2020 and execution 2019 and 2020: 12 annex budget rows each year (12 of the 19 annex budget rows of each execution year); voted 2010 and 2011 annex budgets: every row of the attachment of the 2011 annex budget dataset (it has no title column, so these annex budgets have no title 2 split) | `unsplit` |
-| `Titre N` rows | annex budget files of 2023 to 2025 (`Libelle`) | `Titre 2` gives `T2`; `Titre 3` to `Titre 7` give `other` |
+| `Titre N` rows | annex budget files of 2023 to 2025 (`Libelle`) | `Titre 2` gives `T2`; `Titre 3` to `Titre 7` give `other` (`core.tables.execution_ba`) |
 | `Titre` column | G5 `Annexe1` and `Annexe2` | `Titre 2 - Dépenses de personnel` gives `T2`; `Autres titres - Autres dépenses` gives `other` |
 
 Why the first digit of the category is the title: wherever a file gives both codes, the title
@@ -255,20 +255,25 @@ not be compared with executed title 2.
 | G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` (`core.tables.voted_2023`) |
 | G4 2023 | bill plus amendments of each record | `voted` (computed, see below; `core.tables.voted_2023`) |
 | RAP synthesis 2021 and 2022 | the title 2 and other-title columns of the executed block of the year (the AE and CP totals are a check) | `executed`; the voted and previous-year blocks are not read |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Report_N-1` | `carried_over` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Mvts_reglementaires` | `regulatory_moves` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `FDC_et_ADP` | `funds_attached` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Fongibilite_asymetrique` | `asymmetric_fungibility` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Total_AE_Ouvertes`, `Total_CP_Ouverts` | `opened` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `AE_Consommees`, `Depenses_constatees` | `executed` |
-| annex budget files 2023 to 2025 | `AE_Initiales`, `CP_Initiaux` (BACEA), `CP_Initiales` (BAPOIA) | `voted` from 2024; in 2023 a check of voted 2023 |
-| annex budget files 2023 to 2025 | opening and cancellation linked to legislative measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_legislatives` (BAPOIA) | `amending_laws`, the sum of the columns |
-| annex budget files 2023 to 2025 | opening and cancellation linked to regulatory measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_reglementaires` (BAPOIA) | `regulatory_moves`, the sum of the columns |
-| annex budget files 2023 to 2025 | `Fongibilite_asymetrique` (BACEA), `Fongibilite_intertitres` (BAPOIA) | `asymmetric_fungibility` |
-| annex budget files 2023 to 2025 | `Total_des_autorisations_d'engagement(_)`, `Total_des_credits_de_paiement(s)` | `opened` |
-| annex budget files 2023 to 2025 | `Autorisations_consommees_nettes` (BACEA AE), `Autorisations_consommees` (BAPOIA AE, its only consumed column), `Depenses_nettes(_)` | `executed` |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Report_N-1` | `carried_over` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Mvts_reglementaires` | `regulatory_moves` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `FDC_et_ADP` | `funds_attached` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Fongibilite_asymetrique` | `asymmetric_fungibility` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Total_AE_Ouvertes`, `Total_CP_Ouverts` | `opened` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `AE_Consommees`, `Depenses_constatees` | `executed` (`core.tables.execution_g5`) |
+| annex budget files 2023 to 2025 | `AE_Initiales`, `CP_Initiaux` (BACEA), `CP_Initiales` (BAPOIA) | `voted` from 2024; in 2023 a check of voted 2023 (`core.tables.execution_ba`) |
+| annex budget files 2023 to 2025 | opening and cancellation linked to legislative measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_legislatives` (BAPOIA) | `amending_laws`, the sum of the columns (`core.tables.execution_ba`) |
+| annex budget files 2023 to 2025 | opening and cancellation linked to regulatory measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_reglementaires` (BAPOIA) | `regulatory_moves`, the sum of the columns (`core.tables.execution_ba`) |
+| annex budget files 2023 to 2025 | `Fongibilite_asymetrique` (BACEA), `Fongibilite_intertitres` (BAPOIA) | `asymmetric_fungibility` (`core.tables.execution_ba`) |
+| annex budget files 2023 to 2025 | `Total_des_autorisations_d'engagement(_)`, `Total_des_credits_de_paiement(s)` | `opened` (`core.tables.execution_ba`) |
+| annex budget files 2023 to 2025 | `Autorisations_consommees_nettes` (BACEA AE), `Autorisations_consommees` (BAPOIA AE, its only consumed column), `Depenses_nettes(_)` | `executed` (`core.tables.execution_ba`) |
+
+The annex budget files give a row only for a `Programme` cell that starts with a three-digit
+code and a `Libelle` that starts with `Titre` and a digit; the other lines (`(V) Solde
+budgétaire`, `(II) Fonds de concours` and the like) are memo lines and give no row. The parser
+fails on a column that the table does not name.
 
 The G5 files: `Annexe1-Etat_AE-2023.csv` has 13 columns, with no `Report_N+1`; the other AE and
 CP files have one, and the `Annexe2` files of 2024 and 2025 start with a `Categorie` column. The
@@ -301,7 +306,9 @@ columns that have no stage: the largest difference is 0.50 euro per row (the 202
 and CP files, whose amounts are rounded to one decimal), and 0 in all other annex files of 2023
 to 2025. The check cannot be made on programme 200 of `Annexe1` and programme 833 of `Annexe2`
 in 2023, because their `LFI` cell is in scientific notation. In the 12 annex budget files, `opened` equals the sum of the columns between the
-initial credits and the total, with `Recyclage_d'AE` in BACEA AE (difference 0).
+initial credits and the total, with `Recyclage_d'AE` in BACEA AE (difference 0); so in
+BACEA AE the stages do not add up to `opened`, and the rows of the other stages of a BACEA AE
+title are short of `opened` by its `Recyclage_d'AE`.
 
 ### Voted 2010, 2015 and 2023
 

@@ -11,6 +11,7 @@ from core.parse.numbers import (
     find_scientific_cells,
     normalise_code,
     parse_amount,
+    scientific_value,
     to_euros,
 )
 
@@ -64,6 +65,23 @@ def test_dash_of_revenue_2025_is_an_error_not_zero_nor_empty() -> None:
         parse_amount(dash)
     with pytest.raises(AmountError):
         parse_amount("-")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("1,37322E+11", Decimal(137322000000)),
+        (" -2,6931e+10 ", Decimal(-26931000000)),
+        ("5E-1", Decimal("0.5")),
+    ],
+)
+def test_scientific_value_is_the_number_that_the_cell_writes(text: str, expected: Decimal) -> None:
+    assert scientific_value(text) == expected
+
+
+def test_scientific_value_refuses_a_plain_amount() -> None:
+    with pytest.raises(AmountError, match="scientific"):
+        scientific_value("137322000000")
 
 
 def test_scientific_notation_is_not_read_as_an_exact_amount() -> None:

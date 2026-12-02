@@ -92,7 +92,8 @@ annex budgets and of the special accounts is not loaded, because the project has
 shapes and the files have no budget-part column:
 
 - the annex budget files `BACEA-Recettes-2024.csv` and `BAPOIA-Recettes-2024.csv`, and
-  `Annexe2-Etat_Recouvt-2024.csv` (special accounts), in `plrg-2024-execution`;
+  `Annexe2-Etat_Recouvt-2024.csv` (special accounts), attachments of the dataset `plrg-2024`
+  that `plrg-2024-execution` does not pin;
 - the voted datasets `ba-recette-lfi-2023` and `cas-ccf-recettes-lf-2023`.
 
 The datasets of bills (`plf-2012-recettes-fiscales-nettes`, `plf-2013-recettes-fiscales-nettes`,

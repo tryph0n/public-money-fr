@@ -44,6 +44,26 @@ def is_scientific(text: str) -> bool:
     return bool(_SCIENTIFIC.match(text.strip()))
 
 
+def scientific_value(text: str) -> Decimal:
+    """Read an amount in scientific notation as the number that it writes.
+
+    The value is the published one, rounded by the producer, not the exact amount:
+    `1,37322E+11` gives 137322000000.
+
+    Args:
+        text: The text of one cell, for which `is_scientific` is true.
+
+    Returns:
+        The number that the text writes, with a decimal comma read as a point.
+
+    Raises:
+        AmountError: If the text is not in scientific notation.
+    """
+    if not is_scientific(text):
+        raise AmountError(f"Not an amount in scientific notation: {text!r}")
+    return Decimal(text.strip().replace(",", "."))
+
+
 #: Largest absolute amount, in euros, that the `amount_eur` columns hold (18 digits, 2 decimals).
 MAX_EUROS = Decimal(10) ** 16
 _CENT = Decimal("0.01")

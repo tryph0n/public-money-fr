@@ -366,6 +366,30 @@
         "retrieved_on": "2026-11-30",
         "sha256": "f1cb3db7b1c4f91f908f2b67d8027b15e9a6134d0f7da19b920aa0a8233a6199",
         "size": 9280
+      },
+      "BACEA-Dev_AEN-2023.csv": {
+        "path": "BACEA-Dev_AEN-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e7cc55b6a958ead7252815a61057154729e39a7db85c54de47004e233ab9b8db",
+        "size": 3464
+      },
+      "BACEA-Dev_CPN-2023.csv": {
+        "path": "BACEA-Dev_CPN-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "3b249f7a2945f669142895497dd77b7fc839ace62e0b6192064e38c8e2b14ad3",
+        "size": 3601
+      },
+      "BAPOIA-Synt_AE-2023.csv": {
+        "path": "BAPOIA-Synt_AE-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "814c5f6152fe00e742d8d58e57b5b7f7063a917ae0d688a38f66e5dac6f80f32",
+        "size": 1953
+      },
+      "BAPOIA-Synt_CP-2023.csv": {
+        "path": "BAPOIA-Synt_CP-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "819a25aaa7b5a6d20eec30e5287cc6de641766aad270fcb09496e23b508ecafe",
+        "size": 2590
       }
     },
     "execution-2025": {
@@ -392,6 +416,42 @@
         "retrieved_on": "2026-11-30",
         "sha256": "a5522721ac13758c7ee0bf1b8fcea4f0922ef34673ad5a9af38d5bc94b92ae31",
         "size": 114979
+      },
+      "Annexe2-Etat_AE-2025.csv": {
+        "path": "Annexe2-Etat_AE-2025.csv",
+        "retrieved_on": "2026-12-02",
+        "sha256": "bf577fecf323a72bf4c8d233e9569a22d4a826241d0238db6af6a7b9e03b7be7",
+        "size": 9574
+      },
+      "Annexe2-Etat_CP-2025.csv": {
+        "path": "Annexe2-Etat_CP-2025.csv",
+        "retrieved_on": "2026-12-02",
+        "sha256": "d477ba4e77303ee0b18e0f8317154dd930f7cecd0d5abe35a7623fa56797e159",
+        "size": 9918
+      },
+      "BACEA-Dev_AEN-2025.csv": {
+        "path": "BACEA-Dev_AEN-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e5a2328ecf216a52b8351e61595ffc7ca852960c2201b57ebd5b45d6ee5d9397",
+        "size": 2650
+      },
+      "BACEA-Dev_CPN-2025.csv": {
+        "path": "BACEA-Dev_CPN-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "de7a9201badb89c24f8b368b85be925d21574e1a8cce369f68b89b49a3a49333",
+        "size": 2794
+      },
+      "BAPOIA-Synt_AE-2025.csv": {
+        "path": "BAPOIA-Synt_AE-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e7473cefbcfdf4e9aca5755921baa131b036f7ff65f48e207887bfa9298488dd",
+        "size": 1639
+      },
+      "BAPOIA-Synt_CP-2025.csv": {
+        "path": "BAPOIA-Synt_CP-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "d4b8430da08f09a5169cc89e8e8185558ff77931a13462dfc156074a4b618c70",
+        "size": 1862
       }
     },
     "lfi-2019-voted": {
@@ -491,29 +551,11 @@
         "sha256": "2ec0b30f934104ea11c863fc044932c5e260930d0c06e8e05aa0977aa315e90b",
         "size": 36318
       },
-      "Annexe1-Etat_FDC_ADP-2024.csv": {
-        "path": "Annexe1-Etat_FDC_ADP-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "d025c1ca1318027a93e50f838c04c9463a355cf2b132e8a564e913e44b2e13c1",
-        "size": 12016
-      },
       "Annexe1-Etat_Recettes.csv": {
         "path": "Annexe1-Etat_Recettes.csv",
         "retrieved_on": "2026-11-26",
         "sha256": "79812995f0429e31f1d60bdf749290ef9d6f003d9c14d018f267cd171d5eb35a",
         "size": 199845
-      },
-      "Annexe1-Etat_Titre_Cat-2024.csv": {
-        "path": "Annexe1-Etat_Titre_Cat-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "1308a9e8574866d4402b42c9b413c7b6eb6cab451e19836c142b488fe2aabc68",
-        "size": 88267
-      },
-      "Annexe2-Dec_Auto-2024.csv": {
-        "path": "Annexe2-Dec_Auto-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "dded98d482c0bdadc79b5d9c36be8f497214637adb6a35149a2e22b286a697b2",
-        "size": 1492
       },
       "Annexe2-Etat_AE-2024.csv": {
         "path": "Annexe2-Etat_AE-2024.csv",
@@ -527,113 +569,29 @@
         "sha256": "5acf533d6fe5c7be08f7671556f611b94e8fd8304abdef671579b1e3c6fd13d0",
         "size": 10431
       },
-      "Annexe2-Etat_Comptable-2024.csv": {
-        "path": "Annexe2-Etat_Comptable-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "1f298641d8994a824f820c6ad618067669558f01c08f13965c7475d28e9f1da9",
-        "size": 3514
-      },
-      "Annexe2-Etat_Recouvt-2024.csv": {
-        "path": "Annexe2-Etat_Recouvt-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "9c7bcf1e556ef7081a8c0f79b63298a8e8d2a5fe59db5cbc677e410c53158741",
-        "size": 141004
-      },
-      "AnnexeSec-Fonc-2024.csv": {
-        "path": "AnnexeSec-Fonc-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "f214710646791d8443c106bbb6e639baf9a469fc9b7576b46da54bc591c65907",
-        "size": 1944
-      },
-      "AnnexeSec-Invest-2024.csv": {
-        "path": "AnnexeSec-Invest-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "3d10e60844511e1439c1c065b3feb83860b0c4c75f9a1f12e8acdf3afbbb4a04",
-        "size": 1066
-      },
-      "BACEA-Bilan-2024.csv": {
-        "path": "BACEA-Bilan-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "a05663af17129e93422f95df2d884697dc2005e793a994dd258383e2bfa9d346",
-        "size": 5054
-      },
       "BACEA-Dev_AEN-2024.csv": {
         "path": "BACEA-Dev_AEN-2024.csv",
-        "retrieved_on": "2026-11-26",
+        "retrieved_on": "2026-12-03",
         "sha256": "f228d76635d2ac85c05731d2e08bb05351082b21b2a2111bdfaced9c3513856a",
         "size": 2558
       },
       "BACEA-Dev_CPN-2024.csv": {
         "path": "BACEA-Dev_CPN-2024.csv",
-        "retrieved_on": "2026-11-26",
+        "retrieved_on": "2026-12-03",
         "sha256": "ae3010cb114d9f5c3dc71f0642232ef4a4e90e323a019f8f9a8b38061f723c95",
         "size": 2713
       },
-      "BACEA-Pres_Bud-2024.csv": {
-        "path": "BACEA-Pres_Bud-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "e99487cc14384de04e75d1926330909ce95918c6b64dfb3ad2249bd20991314f",
-        "size": 1936
-      },
-      "BACEA-Recettes-2024.csv": {
-        "path": "BACEA-Recettes-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "def3f82dfed99ef762a68f527c86829a6971455cdb8898d5de4b59d5773627aa",
-        "size": 1890
-      },
-      "BACEA-Resultat-2024.csv": {
-        "path": "BACEA-Resultat-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "c9451c2d54ce393e8fbe16af5631dca71622d9e2825ca0e6b5d5d302a8f138dc",
-        "size": 6943
-      },
-      "BAPOIA-Bilan-2024.csv": {
-        "path": "BAPOIA-Bilan-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "ac11dc0017f22be65550b97d549af021737dc6945319e63f12e0f1b5ad815e34",
-        "size": 2765
-      },
-      "BAPOIA-CDR-2024.csv": {
-        "path": "BAPOIA-CDR-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "b4a9f42c3ae949708bd2795fbe76892e866b6190169cbafeeb0b087cef14353f",
-        "size": 3120
-      },
-      "BAPOIA-Pres_Bud-2024.csv": {
-        "path": "BAPOIA-Pres_Bud-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "b45d558f09cfa39f6a87122d2d48fabbd2d2549f7467b16c5aa4806786c5f9e5",
-        "size": 1561
-      },
-      "BAPOIA-Recettes-2024.csv": {
-        "path": "BAPOIA-Recettes-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "a5893031b7e21d9cf45f08c739312f8e24c62c7801921fe0e18628788c877342",
-        "size": 1268
-      },
       "BAPOIA-Synt_AE-2024.csv": {
         "path": "BAPOIA-Synt_AE-2024.csv",
-        "retrieved_on": "2026-11-26",
+        "retrieved_on": "2026-12-03",
         "sha256": "eaad858196b75b3846581bb7fe2a466d2107d88761886d6ae158538c435a0c1f",
         "size": 1660
       },
       "BAPOIA-Synt_CP-2024.csv": {
         "path": "BAPOIA-Synt_CP-2024.csv",
-        "retrieved_on": "2026-11-26",
+        "retrieved_on": "2026-12-03",
         "sha256": "8c1c82297527c283c085671a87592f72ab60cb888e50e27011834120668a158c",
         "size": 1934
-      },
-      "ListDepFisc-PLRN-2024.csv": {
-        "path": "ListDepFisc-PLRN-2024.csv",
-        "retrieved_on": "2026-11-26",
-        "sha256": "78bce09c297c0b06025ba0ab622c7a8403305788d405d48ff316100e8565e64c",
-        "size": 173228
-      },
-      "notices_par_fichiers_csv_plrg_2024.zip": {
-        "path": "notices_par_fichiers_csv_plrg_2024.zip",
-        "retrieved_on": "2026-11-26",
-        "sha256": "3b7faaad363affbdd1eeceb23e42fddb273488627a1f1c3f40f72c72eccad924",
-        "size": 4203630
       }
     },
     "rap-synthese-2021": {

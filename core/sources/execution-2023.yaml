@@ -12,6 +12,10 @@ access:
     - Annexe1-Etat_Recettes-2023.csv
     - Annexe2-Etat_AE-2023.csv
     - Annexe2-Etat_CP-2023.csv
+    - BACEA-Dev_AEN-2023.csv
+    - BACEA-Dev_CPN-2023.csv
+    - BAPOIA-Synt_AE-2023.csv
+    - BAPOIA-Synt_CP-2023.csv
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2023/information/
@@ -19,7 +23,7 @@ licence:
 last_update:
   date: 2025-05-20
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2023/attachments
-  where: Header Last-Modified of the six pinned attachments, 20 May 2025 (08:03:18 to 08:03:58 GMT)
+  where: Header Last-Modified of the ten pinned attachments, 20 May 2025 (08:03:18 to 08:04:46 GMT)
   read_on: 2026-11-30
   files:
     Annexe1-Etat_AE-2023.csv: f266d080eacdd1534f13d59b13420a98b3ceab0773042b0fcccf0523d1c77813
@@ -28,15 +32,19 @@ last_update:
     Annexe1-Etat_Recettes-2023.csv: 4a11506f837190c81ab04cd4cf67f3d32f429d7f42d15b41f66163e6e27ca407
     Annexe2-Etat_AE-2023.csv: 239f331a18a8932853ff8182c17283fb892ff236455db8ae2cb8c14aa90c4a52
     Annexe2-Etat_CP-2023.csv: f1cb3db7b1c4f91f908f2b67d8027b15e9a6134d0f7da19b920aa0a8233a6199
-grain: Annex 1 and Annex 2 files of the execution law, with credits by programme and title group (voted, amended, carried over, opened, spent; Annex 1 for the general budget, Annex 2 for the special accounts), credits by mission, and revenue by line
+    BACEA-Dev_AEN-2023.csv: e7cc55b6a958ead7252815a61057154729e39a7db85c54de47004e233ab9b8db
+    BACEA-Dev_CPN-2023.csv: 3b249f7a2945f669142895497dd77b7fc839ace62e0b6192064e38c8e2b14ad3
+    BAPOIA-Synt_AE-2023.csv: 814c5f6152fe00e742d8d58e57b5b7f7063a917ae0d688a38f66e5dac6f80f32
+    BAPOIA-Synt_CP-2023.csv: 819a25aaa7b5a6d20eec30e5287cc6de641766aad270fcb09496e23b508ecafe
+grain: Annex 1 and Annex 2 files of the execution law, with credits by programme and title group (voted, amended, carried over, opened, spent; Annex 1 for the general budget, Annex 2 for the special accounts), credits by mission, and revenue by line, and the annex budgets (BACEA and BAPOIA) by programme and title
 years:
   first: 2023
   last: 2023
-format: CSV attachments, 6 pinned files (of 27), semicolon separated, header on line 1, CRLF line ends
+format: CSV attachments, 10 pinned files (of 27), semicolon separated, header on line 1, CRLF line ends
 encoding: UTF-8
 generation: G5
 traps:
-- The dataset holds 27 attachments; only the four Annexe1 files that the parsers read and the two Annexe2 files that the check of voted 2023 reads are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
+- The dataset holds 27 attachments; only the ten files that the parsers read (four Annexe1 files, two Annexe2 files and the four annex budget files BACEA-Dev_AEN, BACEA-Dev_CPN, BAPOIA-Synt_AE and BAPOIA-Synt_CP) are pinned. The revenue file is named Annexe1-Etat_Recettes-2023.csv, with a hyphen before the year; the 2024 and 2025 datasets name it differently.
 - The year is read in the file names only (no file has a year column); the dataset field metas.default.modified (2025-05-22) is the date of a processing by the portal, so the date of last update comes from the Last-Modified header of the pinned attachments.
 - The voted amount of 2023 is the column LFI of Annexe1-Etat_AE-2023.csv and Annexe1-Etat_CP-2023.csv. Amounts are in whole euros with a decimal comma (742542019,3), not quoted.
 - Annexe1-Etat_AE-2023.csv has 13 columns and no Report_N+1 column, while the CP file has 14.
