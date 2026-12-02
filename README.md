@@ -35,6 +35,7 @@ Built on `main`:
   refresh failed" issue, turn the monthly schedule on again, extract the rows of a manual source,
   write a project table, report a data error); explanation pages (the methods of fetch, parse and
   check, the State budget model, the import boundary); and reference pages (the data catalogue,
+  the data dictionary of the tables,
   the command help, the pipeline reference, the revenue sources with the years and stages of the
   revenue table and why the others are missing, and the API reference of `core`).
 
@@ -81,6 +82,9 @@ Each line names the file that does it and the docs page that gives its rules.
 - The docs build writes one catalogue page for each source of the manifest. Code:
   [`core/publish/catalogue.py`](core/publish/catalogue.py); rules:
   [Data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
+- The docs build also writes the data dictionary, one section for each table of `SCHEMAS`. Code:
+  [`core/tables/dictionary.py`](core/tables/dictionary.py); page:
+  [Data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html).
 
 ## How it works
 
