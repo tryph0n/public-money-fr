@@ -76,6 +76,12 @@ def test_each_trap_is_a_warning_block() -> None:
             assert f"```{{warning}}\n{trap}\n```" in page.replace("\\", "")
 
 
+def test_description_comes_before_traps_on_each_page() -> None:
+    for source in load_manifest().values():
+        page = render_page(source)
+        assert page.index("## Description") < page.index("## Traps"), source.id
+
+
 def test_markup_in_a_value_is_escaped() -> None:
     source = next(iter(load_manifest().values()))
     changed = type(source)(**{**source.__dict__, "title": "a *b* | c_d"})

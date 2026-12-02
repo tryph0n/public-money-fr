@@ -1,11 +1,9 @@
-import argparse
-import os
 from pathlib import Path
 
 from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
 
-from core.cli import build_parser
+from core.cli import commands_page
 from core.publish.catalogue import TABLE_FILE, write_catalogue
 from core.sources.manifest import ManifestError
 
@@ -60,23 +58,9 @@ def write_catalogue_pages(app: Sphinx) -> None:
 
 
 def write_cli_page(app: Sphinx) -> None:
-    """Write the page with the help of each command from the parser of the command line."""
-    parser = build_parser()
-    commands = next(
-        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
-    )
-    # argparse wraps its help at the terminal width; fix it so that the page does not vary.
-    os.environ["COLUMNS"] = "100"
-    parts = [
-        "# Commands\n",
-        "Generated from the parser of the command line (`core/cli.py`) when the docs are built. "
-        "Run a command with `uv run python -m core COMMAND`.\n",
-        f"## core\n\n```text\n{parser.format_help()}```\n",
-    ]
-    for name, command in commands.choices.items():
-        parts.append(f"## core {name}\n\n```text\n{command.format_help()}```\n")
+    """Write the page Commands: the help of each command and the exit codes of the command line."""
     CLI_PAGE.parent.mkdir(parents=True, exist_ok=True)
-    CLI_PAGE.write_text("\n".join(parts), encoding="utf-8")
+    CLI_PAGE.write_text(commands_page(), encoding="utf-8")
 
 
 def setup(app: Sphinx) -> None:
