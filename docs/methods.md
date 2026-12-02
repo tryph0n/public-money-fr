@@ -235,6 +235,16 @@ million. The voted sums equal état C except, in 2010, programme 611 (above the 
 146,521,148 euros in AE and 143,155,948 in CP. In 2011 only programme 613 differs, above the law
 by 160,000,000 euros in AE and in CP. The data keeps the published figures.
 
+{py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
+general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
+`collected_gross`; 2024 (`plrg-2024-execution`) gives `voted`, `amending_laws`, `collected` and
+`collected_gross`; 2025 (`execution-2025`) gives `collected_gross` only, because the file has no
+voted or amending column. `collected` is loaded only where the notice says that the column is net
+(2024). The 5 loaded cells of 2023 in scientific notation are loaded with the value they show, and
+the 2025 cell that shows `-` gives no row.
+The page [Revenue sources](revenue_sources.md) gives the file or the reason of each year and stage,
+and the result of the check of the tax totals against the laws.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
