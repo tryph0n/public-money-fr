@@ -5,10 +5,12 @@ A reproducible pipeline for open data on French public finances.
 [![CI](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://app.readthedocs.org/projects/public-money-fr/badge/?version=latest)](https://public-money-fr.readthedocs.io/en/latest/)
 
+<!-- docs/index.md includes from here -->
 Pre-release: no release yet (version 1.0 is planned in
 [milestone M5 Release](https://github.com/tryph0n/public-money-fr/milestones)). The tables, their
 columns and the application can change from one commit to the next. The data is not yet ready for
 reuse in a publication.
+<!-- docs/index.md includes up to here -->
 
 ## Status
 
@@ -29,10 +31,12 @@ Built on `main`:
   yet. It is a free Render instance: it sleeps after 15 minutes without a visit and takes about a
   minute to wake. `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI
   checks of that commit pass.
-- Docs: the data catalogue, the command help, the developer reference, the methods of fetch,
-  parse and check, the State budget model, the revenue sources (the years and stages of the
-  revenue table, and why the others are missing) and the API reference of `core`. The pages of the
-  projects are empty for now.
+- Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
+  refresh failed" issue, turn the monthly schedule on again, extract the rows of a manual source,
+  write a project table, report a data error); explanation pages (the methods of fetch, parse and
+  check, the State budget model, the import boundary); and reference pages (the data catalogue,
+  the command help, the pipeline reference, the revenue sources with the years and stages of the
+  revenue table and why the others are missing, and the API reference of `core`).
 
 Not built yet:
 
@@ -70,10 +74,10 @@ Each line names the file that does it and the docs page that gives its rules.
 - A table is written only after its schema and its key are checked, and the file stores its
   source ids, change notes, build date and commit. Code:
   [`core/tables/writer.py`](core/tables/writer.py); rules:
-  [Develop, Write a shared table](https://public-money-fr.readthedocs.io/en/latest/develop.html#write-a-shared-table).
+  [Pipeline reference, Write a shared table](https://public-money-fr.readthedocs.io/en/latest/develop.html#write-a-shared-table).
 - A publish never deletes a file, a second publish of the same content makes no commit, and a dry
   run makes no network call. Code: [`core/publish/publisher.py`](core/publish/publisher.py);
-  rules: [Develop, Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing).
+  rules: [Pipeline reference, Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing).
 - The docs build writes one catalogue page for each source of the manifest. Code:
   [`core/publish/catalogue.py`](core/publish/catalogue.py); rules:
   [Data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
@@ -111,9 +115,11 @@ for the docs.
 
 `uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables of each named
 dataset (all four if none is named) to Hugging Face, with a card generated from the manifest. The
-rules, and what to do when a publish stops: section [Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing) of the docs.
+rules: section [Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing) of the docs. What to do when a publish
+stops: [After a "Data refresh failed" issue](https://public-money-fr.readthedocs.io/en/latest/refresh_failed.html#step-publish).
 
 ## Quick start
+<!-- docs/getting_started.md includes from here -->
 
 Prerequisites: git, [uv](https://docs.astral.sh/uv/) and Python 3.12 (`.python-version`, `requires-python`).
 
@@ -134,6 +140,7 @@ hand: its access kind in the manifest is `manual`) has its file in `data/manual/
 
 Run the application locally: `uv run streamlit run app/Home.py`, then open
 <http://localhost:8501>. This command does not exit: it serves the application until it is stopped.
+<!-- docs/getting_started.md includes up to here -->
 
 ## The three questions
 

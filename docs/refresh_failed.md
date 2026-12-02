@@ -1,0 +1,21 @@
+# After a "Data refresh failed" issue
+
+The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
+to do for the steps `pins` and `publish`; for the other steps, follow the advice in the issue.
+
+## Step: pins
+
+The check of the pinned files fails when a pinned file changed upstream, or a source has no
+committed entry, and the error names the source and the file
+([Pipeline reference](develop.md#monthly-refresh)). To go on: read the date of last update again
+at the page named in the error (if the source has no `last_update`, the error says to fill it),
+then update the manifest (`last_update`) and `sources.lock.json` in a pull request; the next run
+publishes.
+
+## Step: publish
+
+`publish` stops with exit code 2 when a pinned file of an input changed after its date of last
+update was read, and the error names the source, the files and `last_update.url`
+([Pipeline reference](develop.md#publishing)). After such a stop, read the date again at
+`last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`, `files`),
+and commit it with the new lockfile in one pull request; the next run publishes.

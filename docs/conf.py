@@ -22,6 +22,8 @@ extensions = [
 autosummary_generate = True
 autodoc_member_order = "bysource"
 nitpicky = True
+# A Markdown link can then open a section of a page, for example develop.md#publishing.
+myst_heading_anchors = 2
 
 # nitpicky fails the build on a type it cannot link. When a library type appears in a core
 # signature, add one line for that library here (name: (docs URL, None)).

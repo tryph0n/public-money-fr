@@ -8,7 +8,7 @@
   commit message.
 - Answer each line of the checklist in `.github/pull_request_template.md`.
 
-The reference for a developer is the page [Develop](https://public-money-fr.readthedocs.io/en/latest/develop.html) of the docs.
+The reference for a developer is the page [Pipeline reference](https://public-money-fr.readthedocs.io/en/latest/develop.html) of the docs.
 
 ## Checks
 
