@@ -1,14 +1,90 @@
 # Contributing
 
 - Open an issue before you open a pull request.
-- The install, test and check commands are in the section "Develop" of the [README](README.md#develop),
-  and the pull request rules are in the section
-  ["Pull requests"](https://public-money-fr.readthedocs.io/en/latest/develop.html#pull-requests)
-  of the page "Develop" of the docs.
+- Install the project with the [quick start](README.md#quick-start) of the README. The checks
+  that CI runs, the docstring style and the rules for pull requests are below.
 - Write the pull request title in the [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
   form, for example `fix(core): handle an empty file`. A squash merge uses the title as the
   commit message.
 - Answer each line of the checklist in `.github/pull_request_template.md`.
+
+The reference for a developer is the page [Pipeline reference](https://public-money-fr.readthedocs.io/en/latest/develop.html) of the docs.
+
+## Checks
+
+Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
+pytest and the docs build on each pull request and on each push to `main`. Run the same checks;
+on a clean clone, each one exits 0:
+
+```sh
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+uv run pytest
+uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
+`uv run pre-commit install` installs a git hook that runs `ruff check --fix` and `ruff format`
+on the Python files of each commit (`.pre-commit-config.yaml`).
+
+## Add a source
+
+The page [Add a source](https://public-money-fr.readthedocs.io/en/latest/add_source.html) of the
+docs gives the steps.
+
+## Repository layout
+
+| Path | Content |
+| --- | --- |
+| `app/` | the Streamlit application: `Home.py` and `pages/` |
+| `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
+| `projects/` | one package for each project |
+| `docs/` | the documentation that Read the Docs builds with Sphinx |
+| `tests/` | the pytest tests and their fixtures |
+| `.github/` | the workflows, the script that reports a failed refresh (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
+| `sources.lock.json` | the size and SHA-256 of each fetched file |
+| `render.yaml` | the Render settings of the application |
+| `data/` | the raw files and the built tables, made by the commands; git-ignored |
+
+## Docstring style
+
+Docstrings in `core` use the [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings).
+Sphinx renders the `Args`, `Returns` and `Raises` sections as a parameter list on the API
+reference page (`sphinx.ext.napoleon`). Ruff checks the style (`D` rules, Google convention);
+it does not require a docstring on every object. A test (`tests/test_packages.py`) requires one
+in the `__init__.py` of `core` and of each of its packages: the API reference shows it as the
+summary of the package.
+
+Write types in the function signature, not in the docstring. Mypy checks the annotations, a
+copy in the docstring can drift from them, and a docstring type such as `int, optional`
+breaks the docs build (`nitpicky` mode).
+
+```python
+def share(part: float, total: float) -> float:
+    """Return a part as a share of a total.
+
+    Args:
+        part: Amount of the part, in euros.
+        total: Amount of the total, in euros.
+
+    Returns:
+        The share, between 0 and 1.
+
+    Raises:
+        ValueError: If `total` is zero.
+    """
+```
+
+## Pull requests
+
+Each pull request answers the side-effects checklist of `.github/pull_request_template.md`:
+for the README, the docs, the CI, the data pipeline and the other shared files, it updates each
+one that the change affects in the same pull request, or says why no update is needed.
+
+The web form and an interactive `gh pr create` offer the template. A body given with `--body`,
+`--body-file` or to the REST API does not get it. So a pull request created from a terminal or with the REST API
+takes a copy of the template as its body and answers each line: copy the file, answer each
+line, then run `gh pr create --title "..." --body-file <file>`.
 
 ## Licence of a contribution
 

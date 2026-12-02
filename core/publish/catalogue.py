@@ -66,14 +66,27 @@ def render_page(source: Source) -> str:
         source: The manifest entry.
 
     Returns:
-        The Markdown text of the page. Each trap is a warning block. The section on the last
-        update gives the date that the producer states and where it was read.
+        The Markdown text of the page. The description comes before the traps, so that a
+        reader knows what the source is before its warnings. Each trap is a warning block. The
+        section on the last update gives the date that the producer states and where it was
+        read.
     """
     licence = source.licence
     lines = [
         f"# {_escape(source.id)}",
         "",
         _escape(source.title),
+        "",
+        "## Description",
+        "",
+        f"- Producer: {_escape(source.producer)}",
+        f"- Years: {_years(source)}",
+        f"- Grain: {_escape(source.grain)}",
+        f"- Format: {_escape(source.format)}",
+        f"- Encoding: {_escape(source.encoding)}",
+        f"- Format generation: {_escape(source.generation)}",
+        f"- Status: {source.status}",
+        f"- Verified on: {source.verified_on.isoformat()}",
         "",
         "## Traps",
         "",
@@ -82,17 +95,6 @@ def render_page(source: Source) -> str:
         lines.extend(["```{warning}", _escape(trap), "```", ""])
     lines.extend(
         [
-            "## Description",
-            "",
-            f"- Producer: {_escape(source.producer)}",
-            f"- Years: {_years(source)}",
-            f"- Grain: {_escape(source.grain)}",
-            f"- Format: {_escape(source.format)}",
-            f"- Encoding: {_escape(source.encoding)}",
-            f"- Format generation: {_escape(source.generation)}",
-            f"- Status: {source.status}",
-            f"- Verified on: {source.verified_on.isoformat()}",
-            "",
             "## Licence",
             "",
             f"- Name: {_escape(licence.name)}",

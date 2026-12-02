@@ -1,43 +1,86 @@
 # public-money-fr
 
-Open data projects on French public money, built on a shared core package.
+public-money-fr is a reproducible pipeline for open data on French public finances. Its commands
+fetch the files of public sources and pin them, build tables from them, check the tables and
+publish them as datasets on Hugging Face, with a card that names the producer and the licence of
+each input.
 
-- Application: <https://public-money-fr.onrender.com>. Its pages are in French. It runs on a free instance: after 15 minutes without a visit, the first page takes
-  about a minute to load.
-- Source code: <https://github.com/tryph0n/public-money-fr>.
-- Datasets, on Hugging Face in the `sam-bot` namespace:
+```{include} ../README.md
+:start-after: <!-- docs/index.md includes from here -->
+:end-before: <!-- docs/index.md includes up to here -->
+```
+
+Where to start:
+
+- To reuse the data: the [data catalogue](catalogue.md) gives the producer, licence and date of
+  last update of each source. Datasets, on Hugging Face in the `sam-bot` namespace:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core),
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
   [public-money-security](https://huggingface.co/datasets/sam-bot/public-money-security) and
   [public-money-election](https://huggingface.co/datasets/sam-bot/public-money-election).
   The file list of each dataset shows what it holds.
+- To reproduce the data: [Getting started](getting_started.md).
+- To contribute: the
+  [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md).
+- To maintain the monthly refresh: [After a "Data refresh failed" issue](refresh_failed.md),
+  [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
+  [monthly refresh](develop.md#monthly-refresh).
+- To visit the application: <https://public-money-fr.onrender.com>. Its pages are in French and
+  show no data yet. It runs on a free instance: after 15 minutes without a visit, the first page
+  takes about a minute to load.
 
-This site holds:
+Links of the project:
 
-- the [data catalogue](catalogue.md): the producer, licence and date of last update of each
-  source of the manifest, with one page for each source;
-- the help of each command ([Commands](_generated/cli.md)) and the reference for a developer
-  ([Develop](develop.md));
-- the [methods](methods.md) of fetch, parse and check;
-- the [State budget model](state_budget_model.md): the rules that turn the State budget files
-  into shared tables;
-- the [Revenue sources](revenue_sources.md): the file of each year and stage of the revenue
-  table, or the reason why there is none;
-- one page for each project, empty for now;
-- the [API reference](api/index.md) of the package `core`.
+- Source code: <https://github.com/tryph0n/public-money-fr>.
+- On GitHub: [CONTRIBUTING.md](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md),
+  [SECURITY.md](https://github.com/tryph0n/public-money-fr/blob/main/SECURITY.md) and
+  [LICENSE](https://github.com/tryph0n/public-money-fr/blob/main/LICENSE).
 
 ```{toctree}
-:maxdepth: 2
-:caption: Contents
+:hidden:
+:caption: Getting started
+
+getting_started
+```
+
+```{toctree}
+:hidden:
+:caption: How-to guides
+
+add_source
+refresh_failed
+enable_schedule
+extract_rows
+project_table
+Report a data error <https://github.com/tryph0n/public-money-fr/issues/new?template=data-error.yml>
+```
+
+```{toctree}
+:hidden:
+:caption: Explanation
+
+methods
+state_budget_model
+import_boundary
+```
+
+```{toctree}
+:hidden:
+:caption: Reference
 
 catalogue
 _generated/cli
 develop
-methods
-state_budget_model
 revenue_sources
-public_finance
-security_means
-election_2027
 api/index
+```
+
+```{toctree}
+:hidden:
+:caption: Project links
+
+Contributing guide <https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md>
+Security policy <https://github.com/tryph0n/public-money-fr/blob/main/SECURITY.md>
+Licence <https://github.com/tryph0n/public-money-fr/blob/main/LICENSE>
+Roadmap <https://github.com/tryph0n/public-money-fr/milestones>
 ```

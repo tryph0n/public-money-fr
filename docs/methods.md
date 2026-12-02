@@ -11,7 +11,7 @@ Each source has one file in the source manifest (`core/sources/`), and the
 which is committed. A records export of a portal is stored in a fixed order, so its SHA-256
 changes only when its records change. A file that a host does not serve to a script (kind
 `manual`) is downloaded by hand and checked against the SHA-256 of the manifest. The page
-[Develop](develop.md), section "Fetch the sources", gives the details.
+[Pipeline reference](develop.md#fetch-the-sources), section "Fetch the sources", gives the details.
 
 ## Parse
 
@@ -253,5 +253,6 @@ and the result of the check of the tax totals against the laws.
   the manifest.
 - `publish` stops before any upload when a pinned file of an input changed after its date of
   last update was read, and the monthly refresh publishes nothing when a pinned file changed
-  upstream. The page [Develop](develop.md), sections "Publishing" and "Monthly refresh", gives
+  upstream. The page [Pipeline reference](develop.md), sections
+  [Publishing](develop.md#publishing) and [Monthly refresh](develop.md#monthly-refresh), gives
   the details.

@@ -1,7 +1,10 @@
 import importlib
 import importlib.util
+import pkgutil
 
 import pytest
+
+import core
 
 PACKAGES = [
     "core",
@@ -17,6 +20,10 @@ PACKAGES = [
 
 MODULES = ["core.cli"]
 
+CORE_PACKAGES = ["core"] + [
+    module.name for module in pkgutil.walk_packages(core.__path__, "core.") if module.ispkg
+]
+
 
 @pytest.mark.parametrize("name", PACKAGES)
 def test_package_has_init_file(name: str) -> None:
@@ -29,3 +36,9 @@ def test_package_has_init_file(name: str) -> None:
 @pytest.mark.parametrize("name", MODULES)
 def test_module_imports(name: str) -> None:
     assert importlib.import_module(name) is not None
+
+
+@pytest.mark.parametrize("name", CORE_PACKAGES)
+def test_core_package_has_a_docstring(name: str) -> None:
+    doc = importlib.import_module(name).__doc__
+    assert doc and doc.strip(), f"{name}: __init__.py has no docstring, so its API summary is empty"

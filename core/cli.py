@@ -14,6 +14,7 @@ Commands: `fetch`, `build`, `extract`, `validate` and `publish`. Exit codes:
 """
 
 import argparse
+import functools
 import logging
 import sys
 from collections.abc import Mapping, Sequence
@@ -47,6 +48,48 @@ from core.tables.writer import TableError
 
 logger = logging.getLogger(__name__)
 
+# The folder that holds the package `core`: the root of the repository in a clone.
+_ROOT = Path(__file__).parents[1]
+
+# The help text and the default of each path option of the commands.
+_PATH_OPTIONS = {
+    "--raw-dir": ("folder of the raw cache, one subfolder for each source", DEFAULT_RAW_DIR),
+    "--manual-dir": (
+        "folder where the files of the sources of kind manual are put by hand",
+        DEFAULT_MANUAL_DIR,
+    ),
+    "--lock": ("lockfile that pins the size and SHA-256 of each raw file", DEFAULT_LOCK_PATH),
+    "--manifest-dir": (
+        "folder of the source manifest, one YAML file for each source",
+        MANIFEST_DIR,
+    ),
+    "--build-dir": (
+        "folder of the built tables, one subfolder for each dataset",
+        DEFAULT_BUILD_DIR,
+    ),
+    "--rows-dir": ("folder of the committed rows of the sources of kind manual", DEFAULT_ROWS_DIR),
+}
+
+
+def _add_path_options(parser: argparse.ArgumentParser, *flags: str) -> None:
+    """Add path options to a command, each with a help text that gives its default.
+
+    A default inside the package is written from the root of the repository, so that the help
+    shows no folder of the machine that prints it; any other default is relative to the current
+    folder.
+
+    Args:
+        parser: The parser of the command.
+        flags: The options to add, keys of `_PATH_OPTIONS`, in the order of the help.
+    """
+    for flag in flags:
+        text, default = _PATH_OPTIONS[flag]
+        if default.is_absolute():
+            where = f"{default.relative_to(_ROOT).as_posix()}/ in the repository"
+        else:
+            where = f"{default.as_posix()}, relative to the current folder"
+        parser.add_argument(flag, type=Path, default=default, help=f"{text} (default: {where})")
+
 
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser of the command line."""
@@ -61,47 +104,63 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="skip sources of kind manual with a notice (for a machine with no copy of the file)",
     )
-    fetch.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
-    fetch.add_argument("--manual-dir", type=Path, default=DEFAULT_MANUAL_DIR)
-    fetch.add_argument("--lock", type=Path, default=DEFAULT_LOCK_PATH)
-    fetch.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
+    _add_path_options(fetch, "--raw-dir", "--manual-dir", "--lock", "--manifest-dir")
     publish = commands.add_parser(
         "publish", help="publish the built tables of datasets to Hugging Face"
     )
     publish.add_argument("datasets", nargs="*", help="dataset names; all four if omitted")
-    publish.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR)
+    _add_path_options(publish, "--build-dir")
     publish.add_argument(
         "--dry-run",
         action="store_true",
         help="print the files and the card that would be uploaded; makes no network call, so it "
         "shows neither a refusal nor an unchanged hash",
     )
-    publish.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
-    publish.add_argument("--lock", type=Path, default=DEFAULT_LOCK_PATH)
+    _add_path_options(publish, "--manifest-dir", "--lock")
     build = commands.add_parser(
         "build", help="run the table builders and write their Parquet files"
     )
     build.add_argument("targets", nargs="*", help="table or dataset names; all builders if omitted")
-    build.add_argument("--raw-dir", type=Path, default=DEFAULT_RAW_DIR)
-    build.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR)
-    build.add_argument("--lock", type=Path, default=DEFAULT_LOCK_PATH)
-    build.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
-    build.add_argument("--rows-dir", type=Path, default=DEFAULT_ROWS_DIR)
+    _add_path_options(build, "--raw-dir", "--build-dir", "--lock", "--manifest-dir", "--rows-dir")
     extract = commands.add_parser(
         "extract",
         help="write the committed rows of manual sources from their raw files",
     )
     extract.add_argument("targets", nargs="*", help="table names; all manual tables if omitted")
-    extract.add_argument("--manual-dir", type=Path, default=DEFAULT_MANUAL_DIR)
-    extract.add_argument("--rows-dir", type=Path, default=DEFAULT_ROWS_DIR)
-    extract.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
+    _add_path_options(extract, "--manual-dir", "--rows-dir", "--manifest-dir")
     validate = commands.add_parser(
         "validate", help="check the Parquet files of the build folders before a publish"
     )
     validate.add_argument("datasets", nargs="*", help="dataset names; all four if omitted")
-    validate.add_argument("--build-dir", type=Path, default=DEFAULT_BUILD_DIR)
-    validate.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
+    _add_path_options(validate, "--build-dir", "--manifest-dir")
     return parser
+
+
+def commands_page() -> str:
+    """Return the Markdown text of the page Commands of the docs.
+
+    Returns:
+        The help of the command line and of each command, from the parser, then the exit
+        codes, read from the docstring of this module so that their text has one copy.
+    """
+    parser = build_parser()
+    commands = next(
+        action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
+    )
+    parts = [
+        "# Commands\n",
+        "Generated from the parser and the docstring of the command line (`core/cli.py`) when "
+        "the docs are built. Run a command with `uv run python -m core COMMAND`.\n",
+    ]
+    titled = [("core", parser)]
+    titled.extend((f"core {name}", command) for name, command in commands.choices.items())
+    for title, command in titled:
+        # argparse wraps its help at the terminal width; fix it so that the page does not vary.
+        command.formatter_class = functools.partial(argparse.HelpFormatter, width=100)
+        parts.append(f"## {title}\n\n```text\n{command.format_help()}```\n")
+    _, _, exit_codes = (__doc__ or "").partition("Exit codes:")
+    parts.append(f"## Exit codes\n\n{exit_codes.strip()}\n")
+    return "\n".join(parts)
 
 
 def _build(
