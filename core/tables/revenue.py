@@ -4,14 +4,19 @@ Each source file of revenue has its own shape, so each has a parser from the tab
 the rows of the table. The load rules of a file are in the docstring of its parser.
 """
 
-from collections.abc import Mapping
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 
 from core.parse.decoding import read_table
-from core.parse.numbers import parse_amount, to_euros
+from core.parse.numbers import SPACES, is_scientific, parse_amount, to_euros
 from core.tables.build import Builder, BuiltTable
+
+logger = logging.getLogger(__name__)
 
 TABLE = "state_revenue_lines"
 DATASET = "core"
@@ -19,6 +24,10 @@ DATASET = "core"
 SOURCE_2024 = "plrg-2024-execution"
 FILE_2024 = "Annexe1-Etat_Recettes.csv"
 YEAR_2024 = 2024
+SOURCE_2023 = "execution-2023"
+FILE_2023 = "Annexe1-Etat_Recettes-2023.csv"
+SOURCE_2025 = "execution-2025"
+FILE_2025 = "Annexe1-Etat_Recettes 2025.csv"
 BUDGET_PART = "BG"
 
 LEVEL_2024 = "Niveau hiérarchique de la ligne"
@@ -41,6 +50,143 @@ CHANGES_2024 = (
     "The label is the execution line where it is filled, else the forecast line, without "
     "surrounding spaces."
 )
+
+
+@dataclass(frozen=True)
+class RevenueShape:
+    """The columns and the rules of one revenue file that has no level column."""
+
+    year: int
+    source_id: str
+    forecast_column: str
+    #: Amount column of the file mapped to the stage that it gives.
+    stage_columns: Mapping[str, str]
+    #: Whether an amount cell that holds only `-` means that the file gives no amount.
+    dash_is_gap: bool
+
+
+SHAPE_2023 = RevenueShape(
+    year=2023,
+    source_id=SOURCE_2023,
+    forecast_column="Ligne_prevision",
+    stage_columns={
+        "LFI": "voted",
+        "LFR": "amending_laws",
+        "Total_recouvrement": "collected_gross",
+    },
+    dash_is_gap=False,
+)
+SHAPE_2025 = RevenueShape(
+    year=2025,
+    source_id=SOURCE_2025,
+    forecast_column="Ligne_de_prevision",
+    stage_columns={"Total_des_recouvrements": "collected_gross"},
+    dash_is_gap=True,
+)
+
+CHANGES_2023 = (
+    "Source limit (DGFiP, file Annexe1-Etat_Recettes-2023.csv): the producer rounded 5 loaded "
+    "amount cells to at most six significant digits and wrote them in scientific notation "
+    "(for example -2,6931E+10); they are loaded with the digits they show, so a total that "
+    "holds one is not exact to the euro. "
+    "Project choice: LFI gives voted, LFR gives amending_laws and Total_recouvrement gives "
+    "collected_gross, because the notice of the file does not say that this column is net of "
+    "the refunds and tax reliefs of the State, so it is not the concept of LFI. "
+    "Project choice: Total_prevision is not loaded, because the table has no stage for it. "
+    "Project choice: the label is the execution line unless it is the text 0, else the "
+    "forecast line, without surrounding spaces, because the file gives 0 as the execution "
+    "line in 134 rows that hold the voted amounts of a forecast line, and this rule leaves no "
+    "label repeated; the one row whose forecast line and execution line are both 0 keeps the "
+    "label 0. hierarchy_level is null because the file has no level column."
+)
+CHANGES_2025 = (
+    "Source gap (DGFiP, file Annexe1-Etat_Recettes 2025.csv): the producer gives no amount "
+    "in the cell at line 175 of the file (it shows - padded with spaces), so the table has no "
+    "row for it. "
+    "Project choice: Total_des_recouvrements gives collected_gross, because the notice of the "
+    "file says that only the forecasts and the total of revenue are net of the refunds and tax "
+    "reliefs of the State, not this column. The file has no voted or amending column, so the "
+    "table has no voted or amending_laws row for 2025. hierarchy_level is null because the "
+    "file has no level column. The label is the execution line unless it is the text 0, else "
+    "the forecast line, without surrounding spaces."
+)
+
+
+def _read_amount(text: str, shape: RevenueShape) -> Decimal | None:
+    """Read one amount cell of a file with no level column, as published."""
+    cleaned = text.translate(str.maketrans("", "", SPACES))
+    if shape.dash_is_gap and cleaned == "-":
+        return None
+    if is_scientific(cleaned):
+        return Decimal(cleaned.replace(",", "."))
+    return parse_amount(text)
+
+
+def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFrame:
+    """Turn the table of text of a revenue file with no level column into revenue rows.
+
+    Every row is loaded. `hierarchy_level` is null. `line_label` is `Ligne_d'execution` unless
+    it is the text `0`, else the forecast line, with surrounding spaces (non-breaking spaces
+    included) removed. `line_code` is the digits before ` - ` at the start of the label, else
+    null. `category` is `Categorie` as published and `budget_part` is `BG`. Each column of
+    `shape.stage_columns` gives one row for each row of the file; the other amount columns
+    are not loaded. An empty cell gives no row, and neither does a cell that holds only `-`
+    if `shape.dash_is_gap`. A cell in scientific notation is loaded with the value it shows.
+
+    Args:
+        table: The file read as text (`core.parse.decoding.read_table`).
+        shape: The column names, the stage map and the dash rule of the file.
+
+    Returns:
+        The rows of `state_revenue_lines`, in the order of the file and then of the stages.
+
+    Raises:
+        AmountError: If an amount cell is not an amount (a lone `-` included unless the shape
+            allows it), or has more than 2 decimals.
+    """
+    execution = table["Ligne_d'execution"].str.strip()
+    label = execution.where(execution != "0", table[shape.forecast_column].str.strip())
+    base = pd.DataFrame(
+        {
+            "year": shape.year,
+            "budget_part": BUDGET_PART,
+            "hierarchy_level": pd.Series(pd.NA, index=table.index, dtype="Int8"),
+            "line_label": label,
+            "line_code": label.str.extract(r"^([0-9]+) - ", expand=False),
+            "category": table["Categorie"],
+        }
+    )
+    return _stack(
+        base, table, shape.stage_columns, shape.source_id, lambda t: _read_amount(t, shape)
+    )
+
+
+def _stack(
+    base: pd.DataFrame,
+    table: pd.DataFrame,
+    stage_columns: Mapping[str, str],
+    source_id: str,
+    read: Callable[[str], Decimal | None],
+) -> pd.DataFrame:
+    """Make one row for each non-empty amount of each stage column, and set the column types."""
+    parts = []
+    for column, stage in stage_columns.items():
+        amounts = table[column].map(read).dropna()
+        parts.append(
+            base.loc[amounts.index].assign(
+                stage=stage,
+                amount_eur=pd.Series(
+                    to_euros(amounts, source_id), index=amounts.index, dtype=object
+                ),
+                source_id=source_id,
+            )
+        )
+    rows = pd.concat(parts).sort_index(kind="stable").reset_index(drop=True)
+    rows["year"] = rows["year"].astype("int16")
+    rows["hierarchy_level"] = rows["hierarchy_level"].astype("Int8")
+    for column in ("budget_part", "line_label", "line_code", "category", "stage", "source_id"):
+        rows[column] = rows[column].astype("string")
+    return rows
 
 
 def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.DataFrame:
@@ -77,32 +223,27 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
             "category": table["Catégorie"],
         }
     )
-    parts = []
-    for column, stage in STAGE_COLUMNS_2024.items():
-        amounts = table[column].map(parse_amount).dropna()
-        parts.append(
-            base.loc[amounts.index].assign(
-                stage=stage,
-                amount_eur=pd.Series(
-                    to_euros(amounts, source_id), index=amounts.index, dtype=object
-                ),
-                source_id=source_id,
-            )
-        )
-    rows = pd.concat(parts).sort_index(kind="stable").reset_index(drop=True)
-    rows["year"] = rows["year"].astype("int16")
-    rows["hierarchy_level"] = rows["hierarchy_level"].astype("Int8")
-    for column in ("budget_part", "line_label", "line_code", "category", "stage", "source_id"):
-        rows[column] = rows[column].astype("string")
-    return rows
+    return _stack(base, table, STAGE_COLUMNS_2024, source_id, parse_amount)
+
+
+def _path(files: Mapping[str, list[Path]], source_id: str, name: str) -> Path:
+    return next(path for path in files[source_id] if path.name == name)
 
 
 def _build(files: Mapping[str, list[Path]]) -> BuiltTable:
-    path = next(path for path in files[SOURCE_2024] if path.name == FILE_2024)
-    rows = parse_revenue_2024(read_table(path))
-    return BuiltTable(rows, {SOURCE_2024: CHANGES_2024})
+    frames = []
+    for source_id, name, parse in (
+        (SOURCE_2023, FILE_2023, lambda t: parse_revenue_shape(t, SHAPE_2023)),
+        (SOURCE_2024, FILE_2024, parse_revenue_2024),
+        (SOURCE_2025, FILE_2025, lambda t: parse_revenue_shape(t, SHAPE_2025)),
+    ):
+        rows = parse(read_table(_path(files, source_id, name)))
+        logger.info("%s: %s gives %d rows", source_id, name, len(rows))
+        frames.append(rows)
+    changes = {SOURCE_2023: CHANGES_2023, SOURCE_2024: CHANGES_2024, SOURCE_2025: CHANGES_2025}
+    return BuiltTable(pd.concat(frames, ignore_index=True), changes)
 
 
 def builders() -> list[Builder]:
     """Return the builders of the shared revenue tables (entry point of the package)."""
-    return [Builder(TABLE, DATASET, (SOURCE_2024,), _build)]
+    return [Builder(TABLE, DATASET, (SOURCE_2023, SOURCE_2024, SOURCE_2025), _build)]
