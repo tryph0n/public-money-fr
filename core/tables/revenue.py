@@ -1,7 +1,8 @@
 """Builder of `state_revenue_lines`: the State revenue by line, year and stage.
 
-Each source file of revenue has its own shape, so each has a parser from the table of text to
-the rows of the table. The load rules of a file are in the docstring of its parser.
+Each shape of revenue file has a parser from the table of text to the rows of the table: one
+for the 2024 file, which has a level column, and one for the 2023 and 2025 files, which have
+none. The load rules are in the docstring of each parser.
 """
 
 import logging
@@ -87,11 +88,12 @@ SHAPE_2025 = RevenueShape(
 CHANGES_2023 = (
     "Source limit (DGFiP, file Annexe1-Etat_Recettes-2023.csv): the producer rounded 5 loaded "
     "amount cells to at most six significant digits and wrote them in scientific notation "
-    "(for example -2,6931E+10); they are loaded with the digits they show, so a total that "
-    "holds one is not exact to the euro. "
+    "(LFI at file lines 322 and 335: -2,6931E+10 and -2,4994E+10; Total_recouvrement at "
+    "lines 131, 472 and 524: 1,728E+11, -1,8156E+10 and -2,693E+10); they are loaded with the "
+    "digits they show, so a total that holds one is not exact to the euro. "
     "Project choice: LFI gives voted, LFR gives amending_laws and Total_recouvrement gives "
     "collected_gross, because the notice of the file does not say that this column is net of "
-    "the refunds and tax reliefs of the State, so it is not the concept of LFI. "
+    "the refunds and tax reliefs of the State, so its concept is not known to be that of LFI. "
     "Project choice: Total_prevision is not loaded, because the table has no stage for it. "
     "Project choice: the label is the execution line unless it is the text 0, else the "
     "forecast line, without surrounding spaces, because the file gives 0 as the execution "
@@ -103,9 +105,10 @@ CHANGES_2025 = (
     "Source gap (DGFiP, file Annexe1-Etat_Recettes 2025.csv): the producer gives no amount "
     "in the cell at line 175 of the file (it shows - padded with spaces), so the table has no "
     "row for it. "
-    "Project choice: Total_des_recouvrements gives collected_gross, because the notice of the "
-    "file says that only the forecasts and the total of revenue are net of the refunds and tax "
-    "reliefs of the State, not this column. The file has no voted or amending column, so the "
+    "Project choice: Total_des_recouvrements gives collected_gross, because collected holds a "
+    "net amount only where the notice says that the column is net, and the notice of the file "
+    "says it only of the forecasts and of the total of revenue (Total des recettes), a column "
+    "that the file does not hold. The file has no voted or amending column, so the "
     "table has no voted or amending_laws row for 2025. hierarchy_level is null because the "
     "file has no level column. The label is the execution line unless it is the text 0, else "
     "the forecast line, without surrounding spaces."
