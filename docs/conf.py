@@ -6,6 +6,7 @@ from sphinx.errors import ExtensionError
 from core.cli import commands_page
 from core.publish.catalogue import TABLE_FILE, write_catalogue
 from core.sources.manifest import ManifestError
+from core.tables.dictionary import dictionary_page
 
 project = "public-money-fr"
 author = "tryph0n"
@@ -49,6 +50,7 @@ html_theme = "furo"
 
 CATALOGUE_DIR = Path(__file__).parent / "_generated" / "catalogue"
 CLI_PAGE = Path(__file__).parent / "_generated" / "cli.md"
+DICTIONARY_PAGE = Path(__file__).parent / "_generated" / "data_dictionary.md"
 
 
 def write_catalogue_pages(app: Sphinx) -> None:
@@ -65,6 +67,13 @@ def write_cli_page(app: Sphinx) -> None:
     CLI_PAGE.write_text(commands_page(), encoding="utf-8")
 
 
+def write_dictionary_page(app: Sphinx) -> None:
+    """Write the page Data dictionary from the table schemas."""
+    DICTIONARY_PAGE.parent.mkdir(parents=True, exist_ok=True)
+    DICTIONARY_PAGE.write_text(dictionary_page(), encoding="utf-8")
+
+
 def setup(app: Sphinx) -> None:
     app.connect("builder-inited", write_catalogue_pages)
     app.connect("builder-inited", write_cli_page)
+    app.connect("builder-inited", write_dictionary_page)

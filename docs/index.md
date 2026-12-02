@@ -19,6 +19,7 @@ Where to start:
   [public-money-security](https://huggingface.co/datasets/sam-bot/public-money-security) and
   [public-money-election](https://huggingface.co/datasets/sam-bot/public-money-election).
   The file list of each dataset shows what it holds.
+  The [data dictionary](_generated/data_dictionary.md) gives the columns of each table.
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md).
@@ -69,6 +70,7 @@ import_boundary
 :caption: Reference
 
 catalogue
+_generated/data_dictionary
 _generated/cli
 develop
 revenue_sources

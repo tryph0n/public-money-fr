@@ -129,5 +129,8 @@ which names the column, and no file is written. The `amount_eur` columns hold ex
 amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
 with more than 2 decimals and rounds nothing. The other amount columns are `float64`.
 
+The page [Data dictionary](_generated/data_dictionary.md) lists the columns, checks, key and rules of each
+table; the docs build writes it from `SCHEMAS` and `KEYS`, so a change of a schema needs no docs edit.
+
 How a project writes its own table with the same function:
 [Write a project table](project_table.md).
