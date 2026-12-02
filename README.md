@@ -46,7 +46,8 @@ Open data projects on French public money. Three projects share one package, `co
   shows whether it is enabled; see [How it works](#how-it-works).
 - Application: a walking skeleton. Its pages are in French and show no data yet.
 - Docs: the data catalogue, the command help, the developer reference, the methods of fetch,
-  parse and check, the State budget model and the API reference of `core`. The pages of the
+  parse and check, the State budget model, the revenue sources (the years and stages of the
+  revenue table, and why the others are missing) and the API reference of `core`. The pages of the
   projects are empty for now.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 

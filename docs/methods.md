@@ -242,6 +242,8 @@ general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` an
 voted or amending column. `collected` is loaded only where the notice says that the column is net
 (2024). The 5 loaded cells of 2023 in scientific notation are loaded with the value they show, and
 the 2025 cell that shows `-` gives no row.
+The page [Revenue sources](revenue_sources.md) gives the file or the reason of each year and stage,
+and the result of the check of the tax totals against the laws.
 
 ## Check
 

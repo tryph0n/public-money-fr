@@ -21,6 +21,8 @@ This site holds:
 - the [methods](methods.md) of fetch, parse and check;
 - the [State budget model](state_budget_model.md): the rules that turn the State budget files
   into shared tables;
+- the [Revenue sources](revenue_sources.md): the file of each year and stage of the revenue
+  table, or the reason why there is none;
 - one page for each project, empty for now;
 - the [API reference](api/index.md) of the package `core`.
 
@@ -33,6 +35,7 @@ _generated/cli
 develop
 methods
 state_budget_model
+revenue_sources
 public_finance
 security_means
 election_2027

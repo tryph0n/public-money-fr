@@ -40,6 +40,11 @@ STAGE_COLUMNS_2024 = {
 }
 
 CHANGES_2024 = (
+    "Source limit (DGFiP, file Annexe1-Etat_Recettes.csv): the file shows 0 in LFI for the "
+    "refunds line (line 18, Autres remboursements et dégrèvements d'impôts d'État; the row at "
+    "file line 302, which the file labels as a second (total) of section 17), while the finance "
+    "law of 2024 gives -7,791,909,018 euros for it, so the voted tax revenue of the table is "
+    "that amount above the law. "
     "All rows of Annexe1-Etat_Recettes.csv are loaded, the rows labelled (total) included, "
     "with one row for each amount column that the table holds: LFI gives voted, LFR/LFG gives "
     "amending_laws, Total des recettes** gives collected and Total des recouvrements gives "
@@ -86,6 +91,10 @@ SHAPE_2025 = RevenueShape(
 )
 
 CHANGES_2023 = (
+    "Source gap (DGFiP, file Annexe1-Etat_Recettes-2023.csv): the file has no row for the "
+    "refunds line (line 18, Autres remboursements et dégrèvements d'impôts d'État), which the "
+    "finance law of 2023 gives at -7,599,510,036 euros, so the voted tax revenue of the table "
+    "is that amount above the law. "
     "Source limit (DGFiP, file Annexe1-Etat_Recettes-2023.csv): the producer rounded 5 loaded "
     "amount cells to at most six significant digits and wrote them in scientific notation "
     "(LFI at file lines 322 and 335: -2,6931E+10 and -2,4994E+10; Total_recouvrement at "
