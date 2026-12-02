@@ -24,13 +24,14 @@ Open data projects on French public money. Three projects share one package, `co
 
 ## The three questions
 
-1. **Security** (Project 1, `projects/security_means`): does the State keep its own commitments on
-   security means? What can be shown to reduce insecurity?
-2. **Public finance** (Project 2, `projects/public_finance`): do successive governments do what they say
-   they will do? Is what they vote, then what they do, consistent with the State's finances at
-   that time?
-3. **Election 2027** (Project 3, `projects/election_2027`): are the figures that the candidates put
-   forward consistent with the real accounts of France?
+1. **Security** (Project 1, `projects/security_means`): How do the means that the State gives to
+   security compare with the commitments that it published? Which published data can show a
+   change in crime or in the feeling of insecurity, and what are their limits?
+2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
+   announce, what Parliament votes and what the State spends and collects compare? And how do
+   they compare with the State's finances at that time?
+3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
+   candidates put forward compare with the published accounts of France?
 
 ## Status
 

@@ -17,20 +17,21 @@ st.info(
 
 st.header("Finances publiques")
 st.write(
-    "Les gouvernements successifs font-ils ce qu'ils annoncent ? "
-    "Ce qu'ils votent, puis ce qu'ils exécutent, est-il cohérent avec l'état des finances "
-    "de l'État à ce moment-là ?"
+    "Comment se comparent ce qu'annoncent les gouvernements successifs, ce que vote le "
+    "Parlement et ce que l'État dépense et encaisse ? Et avec l'état des finances de l'État "
+    "à ce moment ?"
 )
 
 st.header("Sécurité")
 st.write(
-    "L'État tient-il ses propres engagements sur les moyens de la sécurité ? "
-    "Qu'est-ce qui permet de montrer une baisse de l'insécurité ?"
+    "Comment les moyens que l'État donne à la sécurité se comparent-ils aux engagements "
+    "qu'il a publiés ? Quelles données publiées peuvent montrer une évolution de la "
+    "délinquance ou du sentiment d'insécurité, et quelles sont leurs limites ?"
 )
 
 st.header("Élection 2027")
 st.write(
-    "Les chiffres avancés par les candidats sont-ils cohérents avec les comptes réels "
+    "Comment les chiffres avancés par les candidats se comparent-ils aux comptes publiés "
     "de la France ?"
 )
 
