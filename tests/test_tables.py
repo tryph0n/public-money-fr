@@ -1,7 +1,9 @@
 import datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
@@ -10,6 +12,11 @@ from core.tables.writer import TableError, read_metadata, validate_table, write_
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 BUILD_DATE = datetime.date(2026, 11, 26)
+
+
+def euros(*amounts: str) -> pd.Series:  # type: ignore[type-arg]
+    """A column of exact euro amounts, as the parsers build it."""
+    return pd.Series([Decimal(amount) for amount in amounts], dtype=object)
 
 
 def good_frames() -> dict[str, pd.DataFrame]:
@@ -24,7 +31,7 @@ def good_frames() -> dict[str, pd.DataFrame]:
                 "stage": ["voted", "voted"],
                 "credit_type": ["AE", "CP"],
                 "basis": ["budget", "budget"],
-                "amount_eur": [1.5, -2.0],
+                "amount_eur": euros("1.5", "-2.00"),
                 "source_id": ["a", "a"],
             }
         ),
@@ -48,7 +55,7 @@ def good_frames() -> dict[str, pd.DataFrame]:
                 "line_code": ["1101", None],
                 "category": ["c", "c"],
                 "stage": ["voted", "collected"],
-                "amount_eur": [1.0, 2.0],
+                "amount_eur": euros("1.00", "2"),
                 "source_id": ["a", "a"],
             }
         ),
@@ -70,7 +77,7 @@ def good_frames() -> dict[str, pd.DataFrame]:
                 "category": ["Dépenses", "Recettes"],
                 "sub_category": ["x", None],
                 "line_label": ["l", "l"],
-                "amount_eur": [1.0, 2.0],
+                "amount_eur": euros("1.00", "2"),
                 "source_id": ["a", "a"],
             }
         ),
@@ -86,7 +93,7 @@ def good_frames() -> dict[str, pd.DataFrame]:
                 "year": pd.array([2022, 2022], dtype="int16"),
                 "statement": ["balance_sheet", "income_statement"],
                 "line_label": ["l", "l"],
-                "amount_eur": [1.0, 2.0],
+                "amount_eur": euros("1.00", "2"),
                 "source_id": ["a", "a"],
             }
         ),
@@ -158,11 +165,14 @@ def test_every_column_has_a_description(table: str) -> None:
         assert column.description, f"{table}.{name} has no description"
 
 
+EURO_COLUMNS = {"amount_eur"}
+
+
 def test_each_amount_column_states_its_unit() -> None:
     amount_columns = 0
     for table, schema in SCHEMAS.items():
         for name, column in schema.columns.items():
-            if str(column.dtype) != "float64":
+            if name not in EURO_COLUMNS and str(column.dtype) != "float64":
                 continue
             amount_columns += 1
             description = (column.description or "").lower()
@@ -233,22 +243,22 @@ def test_year_must_be_int16() -> None:
         validate_table(frame, "state_budget_lines")
 
 
-def test_amount_must_be_float64() -> None:
+def test_amount_must_be_exact_decimals() -> None:
     frame = good_frames()["state_budget_lines"]
-    frame["amount_eur"] = pd.array([1, 2], dtype="int64")
+    frame["amount_eur"] = pd.array([1.5, 2.0], dtype="float64")
     with pytest.raises(TableError, match="amount_eur"):
         validate_table(frame, "state_budget_lines")
 
 
 def test_negative_amount_is_allowed() -> None:
     frame = good_frames()["state_budget_lines"]
-    assert (frame["amount_eur"] < 0).any()
+    assert any(amount < 0 for amount in frame["amount_eur"])
     validate_table(frame, "state_budget_lines")
 
 
 def test_empty_amount_is_refused() -> None:
     frame = good_frames()["state_budget_lines"]
-    frame.loc[0, "amount_eur"] = float("nan")
+    frame["amount_eur"] = pd.Series([None, Decimal(1)], dtype=object)
     with pytest.raises(TableError, match="amount_eur"):
         validate_table(frame, "state_budget_lines")
 
@@ -690,3 +700,25 @@ def test_three_bad_rows_of_one_rule_are_each_named_once() -> None:
 def test_a_rule_on_the_whole_frame_names_the_frame_when_no_row_is_bad() -> None:
     message = _cross_column_error(*CROSS_COLUMN_CASES[0][:2])
     assert "fails for the frame as a whole" in message
+
+
+def test_euro_amounts_are_stored_as_exact_decimals_with_2_decimals(tmp_path: Path) -> None:
+    path = tmp_path / "t.parquet"
+    frame = good_frames()["state_revenue_lines"]
+    frame["amount_eur"] = euros("2824855.80", "-0.05")
+    write_table(frame, "state_revenue_lines", path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
+    assert pq.read_schema(path).field("amount_eur").type == pa.decimal128(18, 2)
+    back = pq.read_table(path).to_pandas()
+    assert back["amount_eur"].tolist() == [Decimal("2824855.80"), Decimal("-0.05")]
+    validate_table(back, "state_revenue_lines")
+
+
+def test_an_amount_with_more_than_2_decimals_is_refused_and_no_file_is_written(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "t.parquet"
+    frame = good_frames()["state_revenue_lines"]
+    frame["amount_eur"] = euros("1.234", "2")
+    with pytest.raises(TableError, match="amount_eur"):
+        write_table(frame, "state_revenue_lines", path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
+    assert not path.exists()

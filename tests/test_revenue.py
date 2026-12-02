@@ -1,8 +1,10 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from core.parse.decoding import read_table
+from core.parse.numbers import AmountError
 from core.tables.revenue import (
     CHANGES_2024,
     FILE_2024,
@@ -54,6 +56,11 @@ def test_each_rule_of_the_2024_load() -> None:
     assert set(frame["budget_part"]) == {"BG"}
     assert set(frame["year"]) == {2024}
     assert set(frame["category"]) == {"Recettes fiscales"}
+
+
+def test_an_amount_with_3_decimals_stops_the_load_and_names_the_source() -> None:
+    with pytest.raises(AmountError, match="plrg-2024-execution.*7.555"):
+        rows_of('1,Recettes fiscales,S,1101 - A,110101 - B,0,0,0,"7,555",0\n')
 
 
 def test_the_fixture_gives_one_row_for_each_row_and_stage_with_a_unique_key() -> None:

@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.decoding import read_table
-from core.parse.numbers import parse_amount
+from core.parse.numbers import parse_amount, to_euros
 from core.tables.build import Builder, BuiltTable
 
 TABLE = "state_revenue_lines"
@@ -63,7 +63,7 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
 
     Raises:
         AmountError: If an amount cell is not an exact amount (a scientific notation or a
-            lone `-` included).
+            lone `-` included), or has more than 2 decimals.
     """
     execution = table["Ligne d'exécution"].str.strip()
     label = execution.where(execution != "", table["Ligne de prévision"].str.strip())
@@ -82,7 +82,11 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
         amounts = table[column].map(parse_amount).dropna()
         parts.append(
             base.loc[amounts.index].assign(
-                stage=stage, amount_eur=amounts.astype("float64"), source_id=source_id
+                stage=stage,
+                amount_eur=pd.Series(
+                    to_euros(amounts, source_id), index=amounts.index, dtype=object
+                ),
+                source_id=source_id,
             )
         )
     rows = pd.concat(parts).sort_index(kind="stable").reset_index(drop=True)

@@ -13,7 +13,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.numbers import normalise_code, parse_amount
+from core.parse.numbers import normalise_code, parse_amount, to_euros
 from core.tables.schemas import BUDGET_PARTS
 
 BASIS = "budget"
@@ -224,7 +224,7 @@ def map_budget_rows(
     The budget part comes from `part_column`, else from `part`, else from the programme code
     (rule 2). An empty amount gives no row, `0` and a negative amount give one. Amounts are
     summed, exactly, to year, part, programme, title group, stage and credit type, then
-    stored as `float64` as the schema says.
+    converted by `to_euros` to exact amounts with 2 decimals.
 
     Args:
         frame: The rows as read: text cells, or `Decimal` amounts from `read_records`.
@@ -251,7 +251,7 @@ def map_budget_rows(
         BudgetRowError: If a row is of another year (the message gives the year found), has an
             unknown part or title, an amount that is not exact, or a part outside
             `allowed_parts`.
-        AmountError: If a text amount is not an exact amount.
+        AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
     """
     amounts: dict[tuple[Any, ...], Decimal] = {}
     labels: list[dict[str, Any]] = []
@@ -295,9 +295,12 @@ def map_budget_rows(
             }
         )
     rows = pd.DataFrame(
-        [(year, *key, BASIS, float(total), source_id) for key, total in amounts.items()],
+        [(year, *key, BASIS, total, source_id) for key, total in amounts.items()],
         columns=list(_COLUMNS),
-    ).astype({"year": "int16", "amount_eur": "float64"})
+    ).astype({"year": "int16"})
+    rows["amount_eur"] = pd.Series(
+        to_euros(rows["amount_eur"], source_id), index=rows.index, dtype=object
+    )
     return rows.astype({name: "string" for name in _COLUMNS[1:7] + _COLUMNS[-1:]}), _labels(labels)
 
 
@@ -346,7 +349,7 @@ def map_annex_rows(
 
     Raises:
         BudgetRowError: As `map_budget_rows`.
-        AmountError: If a text amount is not an exact amount.
+        AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
     """
     rows, labels = [], []
     for title, column, credit_type in (
@@ -381,7 +384,7 @@ def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
     """Sum the `amount_eur` of rows, optionally of one title group, as an exact `Decimal`."""
     if title_group is not None:
         rows = rows[rows["title_group"] == title_group]
-    return sum((Decimal(repr(value)) for value in rows["amount_eur"]), Decimal(0))
+    return sum(rows["amount_eur"], Decimal(0))
 
 
 def map_credit_rows(
@@ -503,7 +506,7 @@ def map_title_credit_columns(
 
     Raises:
         BudgetRowError: As `map_credit_rows`.
-        AmountError: If a text amount is not an exact amount.
+        AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
     """
     pairs: dict[tuple[str, str], list[tuple[pd.DataFrame, pd.DataFrame]]] = {}
     for column, (stage, credit_type, title) in columns.items():

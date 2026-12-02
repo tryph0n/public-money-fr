@@ -74,7 +74,7 @@ def test_a_2020_row_gives_programme_text_title_and_year_and_the_footers_give_no_
             "stage": "executed",
             "credit_type": "AE",
             "basis": "budget",
-            "amount_eur": 2824855.8,
+            "amount_eur": Decimal("2824855.80"),
             "source_id": "execution-2020",
         }
     ]
@@ -101,7 +101,9 @@ def test_an_empty_amount_cell_gives_no_row_and_the_other_cell_of_the_row_still_d
     empty_rows, _ = parsed[("BG", "AE" if kept == "CP" else "CP")]
     assert empty_rows.empty
     rows, _ = parsed[("BG", kept)]
-    assert rows["amount_eur"].tolist() == [2824855.8 if kept == "AE" else 3967514.59]
+    assert rows["amount_eur"].tolist() == [
+        Decimal("2824855.80") if kept == "AE" else Decimal("3967514.59")
+    ]
 
 
 def test_an_amount_with_an_exponent_fails() -> None:
@@ -189,7 +191,7 @@ def test_full_workbooks_give_the_measured_totals_and_pass_the_footer_check(
     parsed = parse_credits(table, programmes, missions, year=year, source_id=f"execution-{year}")
     for key, expected in sums.items():
         rows, labels = parsed[key]
-        assert sum((Decimal(repr(v)) for v in rows["amount_eur"]), Decimal(0)) == Decimal(expected)
+        assert sum(rows["amount_eur"], Decimal(0)) == Decimal(expected)
         validate_table(rows, "state_budget_lines")
         validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
     assert len(footers) == (2 if year == 2020 else 0)

@@ -107,7 +107,7 @@ def test_full_records_match_the_checks_and_the_measured_totals() -> None:
         loaded[("BA", credit)] = annex[annex["credit_type"] == credit]
     for check, expected, found in check_totals(RAW, loaded):
         assert expected == found, check
-    sums = {key: sum(Decimal(repr(v)) for v in rows["amount_eur"]) for key, rows in loaded.items()}
+    sums = {key: sum(rows["amount_eur"], Decimal(0)) for key, rows in loaded.items()}
     assert sums[("BG", "AE")] == 456833846146
     assert sums[("BG", "CP")] == 455449033211
     assert sums[("CAS", "AE")] == 74421701390

@@ -8,8 +8,10 @@ request commits. The build reads that file with `read_rows` and never the raw fi
 File format: the first line is a header with the source id, the table name and the SHA-256 of
 the raw file; each other line is one row, an object whose keys follow the column order of the
 parser frame. Dates are ISO strings. The text is UTF-8, so accents stay readable. The
-writer is deterministic (same rows, same bytes), and a float is written with the shortest
-text that reads back as the same number.
+writer is deterministic (same rows, same bytes). A float is written with the shortest
+text that reads back as the same number; an exact decimal (an `amount_eur` cell) is written
+as a JSON number with its exact text, for example `2824855.80`. The reader gives every JSON
+number with decimals as a `Decimal`.
 """
 
 import datetime
@@ -17,6 +19,7 @@ import json
 import logging
 import math
 from collections.abc import Callable
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +61,13 @@ def _cell(value: object) -> object:
     return value
 
 
+def _json(value: object) -> str:
+    """Return the JSON text of a cell; a `Decimal` keeps its exact text."""
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    return json.dumps(value, ensure_ascii=False)
+
+
 def render_rows(frame: pd.DataFrame, source_id: str, table: str, sha256: str) -> str:
     """Return the text of a committed file.
 
@@ -75,11 +85,11 @@ def render_rows(frame: pd.DataFrame, source_id: str, table: str, sha256: str) ->
     ]
     columns = list(frame.columns)
     for values in frame.itertuples(index=False, name=None):
-        lines.append(
-            json.dumps(
-                {c: _cell(v) for c, v in zip(columns, values, strict=True)}, ensure_ascii=False
-            )
+        cells = (
+            f"{json.dumps(c, ensure_ascii=False)}: {_json(_cell(v))}"
+            for c, v in zip(columns, values, strict=True)
         )
+        lines.append("{" + ", ".join(cells) + "}")
     return "\n".join(lines) + "\n"
 
 
@@ -87,7 +97,9 @@ def _read_lines(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Return the header and the rows of a committed file."""
     try:
         text = path.read_text(encoding="utf-8")
-        parsed = [json.loads(line) for line in text.removesuffix("\n").split("\n")]
+        parsed = [
+            json.loads(line, parse_float=Decimal) for line in text.removesuffix("\n").split("\n")
+        ]
     except (OSError, ValueError) as error:
         raise ManualRowsError(f"{path}: cannot be read as committed rows: {error}") from error
     if not parsed or not all(isinstance(item, dict) for item in parsed):
@@ -126,6 +138,7 @@ def check_header(path: Path, source: Source, table: str) -> None:
         )
 
 
+_EUROS_DTYPE = "Decimal(18, 2)"
 _INT_RANGES = {"int8": 8, "Int8": 8, "int16": 16}
 
 
@@ -145,8 +158,11 @@ def _convert(value: object, dtype: str, nullable: bool, where: str) -> object:
             and -(2 ** (bits - 1)) <= value < 2 ** (bits - 1)
         )
     elif dtype == "float64":
-        ok = isinstance(value, int | float) and not isinstance(value, bool)
+        ok = isinstance(value, int | float | Decimal) and not isinstance(value, bool)
         value = float(value) if ok else value  # type: ignore[arg-type]
+    elif dtype == _EUROS_DTYPE:
+        ok = isinstance(value, int | Decimal) and not isinstance(value, bool)
+        value = Decimal(value) if ok else value  # type: ignore[arg-type]
     elif dtype == "bool":
         ok = isinstance(value, bool)
     elif dtype == "date":
@@ -165,7 +181,7 @@ def _convert(value: object, dtype: str, nullable: bool, where: str) -> object:
 
 def _column(values: list[object], dtype: str) -> "pd.Series[Any]":
     """Return the cells of a column as a pandas column of the given type."""
-    if dtype == "date":
+    if dtype in ("date", _EUROS_DTYPE):
         return pd.Series(values, dtype=object)
     return pd.Series(pd.array(values, dtype=dtype))  # type: ignore[call-overload]
 

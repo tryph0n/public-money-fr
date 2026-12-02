@@ -125,14 +125,17 @@ allowed values, and the unit of each amount column in its description). `core.ta
 checks a frame against the schema of its table and against the key of that table (a null counts as
 one key value), then writes Parquet with the source ids, the build date and the git commit in the
 file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
-which names the column, and no file is written.
+which names the column, and no file is written. The `amount_eur` columns hold exact euro
+amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
+with more than 2 decimals and rounds nothing. The other amount columns are `float64`.
 
 A project writes its own table (a mart) with the same function: build a pandera schema
 (rules of the whole frame come from `core.tables.schemas.frame_check`, which records the
 columns that the error names) and pass it with the key of the table:
 `write_table(frame, "my_mart", path, source_ids, schema=SCHEMA, key=("year", "code"))`.
 The name must not be that of a shared table, and every column type must be one of int8,
-Int8, int16, float64, bool, date or string; else `TableError` names the table, and the
+Int8, int16, float64, bool, date, string or the exact euro amount (pandera `Decimal(18, 2)`
+on a column of `Decimal` values, stored as Parquet `decimal128(18, 2)`); else `TableError` names the table, and the
 column and the type. `core.publish` takes the file like a shared table and puts it in
 `data/<table>.parquet` of the dataset of the project.
 

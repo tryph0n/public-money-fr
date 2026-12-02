@@ -132,7 +132,7 @@ def test_actions_of_one_programme_are_summed_exactly_and_negatives_kept() -> Non
     )
     result = map_simple(frame).set_index(["programme_code", "title_group"])["amount_eur"]
     assert len(result) == 3
-    assert result.loc[("104", "other")] == 0.3
+    assert result.loc[("104", "other")] == Decimal("0.3")
     assert result.loc[("104", "T2")] == -12
     assert result.loc[("105", "other")] == 0
 
