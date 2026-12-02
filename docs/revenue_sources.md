@@ -24,7 +24,7 @@ they do not prove that no source exists.
 | 2010 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
 | 2010 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
 | 2010 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2011 | `voted` | not registered | The only file found, `lfi-2011-etat-a`, is the summary of the état A: 6 total rows, no tax line (decision D50), so it gives no revenue line. |
+| 2011 | `voted` | not registered | The only file found, `lfi-2011-etat-a`, is the summary of the état A: 6 total rows, no tax line, so it gives no revenue line. |
 | 2011 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
 | 2011 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
 | 2011 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
@@ -88,7 +88,7 @@ they do not prove that no source exists.
 ## Revenue that the table does not load
 
 The table holds the revenue of the general budget (`budget_part` `BG`) only. The revenue of the
-annex budgets and of the special accounts is not loaded, because no research note describes its
+annex budgets and of the special accounts is not loaded, because the project has not studied its
 shapes and the files have no budget-part column:
 
 - the annex budget files `BACEA-Recettes-2024.csv` and `BAPOIA-Recettes-2024.csv`, and

@@ -16,7 +16,7 @@ licence:
     altered, that its meaning is not distorted, and that its source and the date of its last
     update are named. So the source and the date of the last update are named, and the
     meaning is not distorted.
-  decision: D49 (plan section 10), 30 November 2026
+  decision: Project owner, 30 November 2026
 last_update:
   date: 2023-10-03
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature
@@ -33,7 +33,7 @@ encoding: UTF-8
 generation: G4
 traps:
 - This dataset holds the bill (PLF) of 2024, not the vote. It is read for the mission labels and codes only, because a bill amount is not a voted amount.
-- The catalogue record states no licence (metas.default.license is null on 30 November 2026); the reuse rests on the basis above (decision D49).
+- The catalogue record states no licence (metas.default.license is null on 30 November 2026); the reuse rests on the basis above.
 - 'The records give the budget part in type_mission (BG 2,266, CAS 65, BA 34, CCF 27) and no year field: the year 2024 is read in the title and the id. code_titre is text, programme and categorie are floats.'
 - The portal field metas.default.data_processed (2023-10-03T18:40:34) is the day the portal processed the records; last_update uses metas.default.modified.
 status: verified

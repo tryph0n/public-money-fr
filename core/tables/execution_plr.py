@@ -183,7 +183,7 @@ def check_footer_totals(
 
     The first footer total is the sum of the budget général, the special accounts and the loan
     accounts, and the second is the sum of the annex budgets. The tolerance is 0.50 euro for
-    each non-empty amount cell summed (decision D26).
+    each non-empty amount cell summed.
 
     Args:
         table: The rows read by `read_credits`.

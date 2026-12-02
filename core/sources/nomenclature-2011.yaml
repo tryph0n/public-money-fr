@@ -27,6 +27,6 @@ traps:
 - The dataset holds no amount; it is read for the mission codes only. The field annee (2011, text) is the year of the finance law, not a year of execution.
 - '176 records: 124 of the general budget, 23 of special accounts of allocation, 23 of loans and advances accounts and 6 of annex budgets; 50 distinct mission codes; the programme code is unique in the file.'
 - The fields are all text (annee, code_de_programme, programme, code_de_mission, mission, type_de_budget) and the budget part is spelled out in type_de_budget (Budget général, Comptes d'affectation spéciale, Comptes de concours financiers, Budgets annexes).
-- metas.default.modified (2018-12-13, between 20:47 and 20:48 UTC) is the only date of the dataset and looks like a date of the portal (a move), not a date that the producer states; it is used by decision D38 (3), as for lfi-2019-voted, and the portal field data_processed (2024-09-20) is the day the portal processed the records.
+- metas.default.modified (2018-12-13, between 20:47 and 20:48 UTC) is the only date of the dataset and looks like a date of the portal (a move), not a date that the producer states; it is used as the date of last update because the portal gives no other date for these records and the card refuses an empty date; the portal field data_processed (2024-09-20) is the day the portal processed the records.
 status: verified
 verified_on: 2026-11-30

@@ -15,7 +15,7 @@ licence:
     détenue par des tiers, les contenus de ce site sont proposés sous licence ouverte Etalab 2.0."
     The notice names no file one by one, and the source page of this file was not read for a
     licence.
-  decision: D30 (plan section 10), 26 November 2026
+  decision: Project owner, 26 November 2026
 last_update:
   date: 2022-07-05
   url: https://www.budget.gouv.fr/documentation/documents-budgetaires/exercice-2022-anterieurs/exercice-2021/projet-loi-reglement
@@ -36,6 +36,6 @@ traps:
 - 'In the sheet Emplois, the header Shéma d''emplois (spelled so in the file) is written twice, in the last two columns; only row 3 tells them apart (Réalisation and Prévision PAP). The columns Réalisation (2) and Réalisation (5) differ by the number in brackets, and the year in row 3 is 2020 for (2) and 2021 for (5).'
 - Programme codes are stored as numbers, not as text.
 - The previous-year block restates that year in the structure of the next year, so each year is read from its own file.
-- 'On 20 rows of budget part BA, title 2 plus other titles differs from the total: other titles is about 100 times too high. Other titles is rebuilt as total minus title 2 (D28). The totals are right.'
+- 'On 20 rows of budget part BA, title 2 plus other titles differs from the total: other titles is about 100 times too high. Other titles is rebuilt as total minus title 2. The totals are right.'
 status: verified
 verified_on: 2026-11-30

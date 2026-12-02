@@ -45,7 +45,7 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   `LFI2017-ETP-BA-Ministere.csv`).
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
   notation fails with the file, the line and the column: the 24 files hold none, so a new one
-  means that the file changed and its amount has lost digits (decision D26).
+  means that the file changed and its amount has lost digits.
 - The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
   give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
   file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
