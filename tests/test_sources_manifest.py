@@ -61,7 +61,7 @@ def test_last_update_loads_and_may_be_empty(tmp_path: Path) -> None:
     assert last_update.date == datetime.date(2026, 10, 2)
     assert last_update.url == "https://data.example.org/api/demo"
     assert last_update.where == "Field modified of the dataset"
-    assert last_update.read_on >= datetime.date(2026, 11, 26)
+    assert last_update.read_on == datetime.date(2026, 11, 26)
     assert last_update.files == {"records": "ab" * 32}
     assert load_source(write(tmp_path, last_update=None)).last_update is None
 
