@@ -52,7 +52,9 @@ def workspace(server: FakeServer, tmp_path: Path) -> list[str]:
     manifest_dir.mkdir()
     text = (MANIFEST_DIR / f"{SOURCE_ID}.yaml").read_text(encoding="utf-8")
     old = "https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco16.zip"
-    pinned = "e24acd0ef2b9773817c51ae29ea3d3a6562c751f1bb395e96bdb1a5f8c102380"
+    last_update = load_manifest(MANIFEST_DIR)[SOURCE_ID].last_update
+    assert last_update is not None
+    pinned = last_update.files[MEMBER]
     assert old in text
     assert pinned in text
     text = text.replace(old, f"{server.url}/ameco.zip")
