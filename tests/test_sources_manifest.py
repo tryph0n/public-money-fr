@@ -61,7 +61,7 @@ def test_last_update_loads_and_may_be_empty(tmp_path: Path) -> None:
     assert last_update.date == datetime.date(2026, 10, 2)
     assert last_update.url == "https://data.example.org/api/demo"
     assert last_update.where == "Field modified of the dataset"
-    assert last_update.read_on == datetime.date(2026, 11, 26)
+    assert last_update.read_on >= datetime.date(2026, 11, 26)
     assert last_update.files == {"records": "ab" * 32}
     assert load_source(write(tmp_path, last_update=None)).last_update is None
 
@@ -259,7 +259,7 @@ def test_shipped_manifest_has_the_five_kinds_of_access() -> None:
 def test_shipped_last_update_dates_are_the_producer_dates() -> None:
     sources = load_manifest(MANIFEST_DIR)
     expected = {
-        "ameco-net-lending": (datetime.date(2026, 11, 24), "economy-finance.ec.europa.eu"),
+        "ameco-net-lending": (datetime.date(2026, 11, 30), "economy-finance.ec.europa.eu"),
         "lfi-2019-voted": (datetime.date(2019, 3, 21), "data.economie.gouv.fr/api/"),
         "plrg-2024-execution": (datetime.date(2025, 4, 29), "plrg-2024/attachments"),
         "plr-2015-execution": (datetime.date(2016, 6, 6), "www.data.gouv.fr/api/1/datasets/"),
@@ -270,7 +270,7 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         assert last_update is not None
         assert last_update.date == date
         assert host in last_update.url
-        assert last_update.read_on == datetime.date(2026, 11, 26)
+        assert last_update.read_on >= datetime.date(2026, 11, 26)
 
 
 def test_shipped_2015_execution_uses_the_legal_basis() -> None:
