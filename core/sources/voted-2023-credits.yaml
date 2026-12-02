@@ -24,7 +24,7 @@ format: Records served by the portal API (JSON), 2,322 records
 encoding: UTF-8
 generation: G4
 traps:
-- The six voted columns (ae_t2_lfi_2023, ae_hors_t2_lfi_2023, ae_t2_hors_t2_lfi_2023, cp_t2_lfi_2023, cp_hors_t2_lfi_2023, cp_t2_hors_t2_lfi_2023) and the two check columns hold 4.0 in every one of the 2,322 rows, so they are not the voted amounts. The voted amount of 2023 is the bill plus the amendments (the columns *_plf_2023 and *_amendements_2023), by decision D36; 44 amendment cells are negative.
+- The six voted columns (ae_t2_lfi_2023, ae_hors_t2_lfi_2023, ae_t2_hors_t2_lfi_2023, cp_t2_lfi_2023, cp_hors_t2_lfi_2023, cp_t2_hors_t2_lfi_2023) and the two check columns hold 4.0 in every one of the 2,322 rows, so they are not the voted amounts. The voted amount of 2023 is the bill plus the amendments (the columns *_plf_2023 and *_amendements_2023); 44 amendment cells are negative.
 - 'The records hold no year field: the year 2023 is read in the title of the dataset and in the column names. Amounts are whole euros (floats in the JSON).'
 - The records give the budget part in type_mission (BG, CAS, CCF, BA); code_titre, categorie, programme and code_ministere are floats (21.0, 166.0); sousaction and libelle_sousaction are null in 1,821 records.
 - The portal field metas.default.data_processed (2023-03-10T09:24:39) is the day the portal processed the records; last_update uses metas.default.modified.

@@ -164,10 +164,14 @@ def test_no_declared_licence_needs_basis_and_decision(tmp_path: Path) -> None:
 
 
 def test_no_declared_licence_loads_with_basis_and_decision(tmp_path: Path) -> None:
-    licence = {**NO_LICENCE, "basis": "Articles L321-1, L322-1", "decision": "D24"}
+    licence = {
+        **NO_LICENCE,
+        "basis": "Articles L321-1, L322-1",
+        "decision": "Project owner, 26 November 2026",
+    }
     source = load_source(write(tmp_path, licence=licence))
     assert source.licence.basis == "Articles L321-1, L322-1"
-    assert source.licence.decision == "D24"
+    assert source.licence.decision == "Project owner, 26 November 2026"
 
 
 @pytest.mark.parametrize(
@@ -230,7 +234,7 @@ def test_shipped_stability_programme_has_no_declared_licence() -> None:
     assert "L321-1" in licence.basis
     assert "L322-1" in licence.basis
     assert licence.decision is not None
-    assert licence.decision.startswith("D30")
+    assert licence.decision.startswith("Project owner")
 
 
 def test_shipped_text_makes_no_absolute_gzip_claim() -> None:
@@ -280,4 +284,4 @@ def test_shipped_2015_execution_uses_the_legal_basis() -> None:
     assert "L321-1" in licence.basis
     assert "L322-1" in licence.basis
     assert licence.decision is not None
-    assert licence.decision.startswith("D24")
+    assert licence.decision.startswith("Project owner")

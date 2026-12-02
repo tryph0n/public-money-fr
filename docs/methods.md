@@ -81,7 +81,7 @@ in AE and in CP, within 0.50 euro for each non-empty amount cell.
 bill (`plf` fields) and the amendments (`amendements` fields). The title group comes from the
 amount field (`t2` or `hors_t2`), not from `code_titre`, which is `4.0` on every record, and the
 programme code is read as text (`166.0` gives `166`). The `voted` stage is computed: bill plus
-amendments of each record, for each title group and credit type (decision D36), because the six
+amendments of each record, for each title group and credit type, because the six
 `*_lfi_2023` fields and the two `check_*` fields of the dataset hold `4.0` on every record; they
 are not read. The parser fails when the year in the field names is not the year of the manifest
 entry, and the records reader fails on a number with an exponent (none in the stored file). The

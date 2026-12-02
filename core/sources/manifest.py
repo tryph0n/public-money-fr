@@ -98,7 +98,8 @@ class Licence:
     read_on: datetime.date
     #: The legal basis of reuse, for a source with no declared licence.
     basis: str | None = None
-    #: The decision that allows the reuse, for a source with no declared licence.
+    #: Who allowed the reuse and when (for example "Project owner, 26 November 2026"), for a
+    #: source with no declared licence.
     decision: str | None = None
 
 

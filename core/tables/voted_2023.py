@@ -4,7 +4,7 @@ The source `voted-2023-credits` holds one record for each mission, programme, ac
 category and title, with the bill (`plf`) and the amendments of the finance law in title 2
 (`t2`) and in the other titles (`hors_t2`), in AE and in CP. The vote fields of the dataset
 (`*_lfi_2023`) and its check fields hold `4.0` in every record, so they are not read: the vote
-is computed (decision D36).
+is computed.
 """
 
 import re
@@ -220,7 +220,7 @@ def check_voted_against_annex(voted: pd.DataFrame, annex: Path) -> AnnexCheck:
     The `LFI` cells of the rows of a programme are summed and compared, exactly, with the sum of
     the rows `voted` of that programme. A programme with no row on one side counts as 0. A
     programme with an `LFI` cell in scientific notation is not comparable. The check reports;
-    the vote is loaded as published (decision D36).
+    the vote is loaded as published.
 
     Args:
         voted: The rows of `state_budget_lines` of the parts that the file holds and of one

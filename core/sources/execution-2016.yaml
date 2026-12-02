@@ -16,7 +16,7 @@ licence:
   url: https://www.data.gouv.fr/datasets/595e006288ee3831bd5f689f/
   read_on: 2026-11-30
   basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article L321-1 lets any person reuse public information for other purposes than the public service mission. Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted, and that its source and the date of its last update are named. So the source and the date of the last update are named, and the meaning is not distorted.
-  decision: D24 (plan section 10), 26 November 2026
+  decision: Project owner, 26 November 2026
 last_update:
   date: 2017-07-06
   url: https://www.data.gouv.fr/api/1/datasets/595e006288ee3831bd5f689f/

@@ -3,7 +3,7 @@
 The fetcher stores a `records` source as `records.json`. The reader returns one row for each
 record, with the field names as published. Every JSON number is read from its text, so an
 amount is an exact `Decimal`, never a float. A number written with an exponent has lost
-digits (decision D26) and makes the reader fail.
+digits and makes the reader fail.
 """
 
 import json

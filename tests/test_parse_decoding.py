@@ -17,7 +17,7 @@ from core.parse.numbers import parse_amount
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
 RAW = Path(__file__).parent.parent / "data" / "raw"
 
-# One row per row of the encoding table of research note R2: file, encoding, delimiter, line of
+# One row per producer file: file, encoding, delimiter, line of
 # the header, a column, and the text that the first data row holds in it.
 ENCODING_ROWS = [
     ("LFI2016-BG-Action_Titre.csv", "cp1252", ";", 4, "AELF 2015", "61 692 523"),

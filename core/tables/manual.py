@@ -1,4 +1,4 @@
-"""Committed rows of manual sources (decision D34).
+"""Committed rows of manual sources.
 
 A source of kind `manual` is a file that the owner downloads by hand; the refresh runner has
 no copy of it. The project parser of that file runs on the machine of the owner, and

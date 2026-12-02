@@ -26,7 +26,7 @@ generation: G1
 traps:
 - "The records hold no year field: the year 2012 is read in the dataset title (field metas.default.title) and in the label of the previous-year field (etplf_2011, label 'ETPLF 2011', the year before)."
 - "Fields: etplf is the voted staff of the year (loi de finances initiale); etpplf is the bill (PLF) and etpamt the amendments; etplf_2011 is the previous year, not the voted staff of 2012."
-- The title says ETP, not ETPT. The unit is ETPT, because the sums of etplf equal the ceilings of the finance law of 2012, which are stated in ETPT (research note R1, section "Unit proof of voted 2011 and 2012").
+- The title says ETP, not ETPT. The unit is ETPT, because the sums of etplf equal the ceilings of the finance law of 2012, which are stated in ETPT.
 - On 30 November 2026, 254 of the 637 datasets of data.economie.gouv.fr have metas.default.modified on 13 December 2018, between 20:21 and 22:10 UTC, which looks like a date of the portal (a move), not a date that the producer states. It is used here because this dataset has no other date (no attachment, and metas.default.data_processed is 2024-09-20, the day the portal last processed the records); it is later than the end of the voted year.
 status: verified
 verified_on: 2026-11-30

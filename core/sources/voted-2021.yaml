@@ -31,7 +31,7 @@ encoding: Windows-1252 (credits, nomenclature); ASCII (staff)
 generation: G4
 traps:
 - 'The dataset id and the portal title say ''Projet de loi de finances initiale'', but the data is the LFI (the column loi of the staff file reads LFI, the credits file has LFI columns): the vote, not the bill. The PLF and AMD columns are the bill and the amendments.'
-- LFI2021_crédits-AE_CP.csv is Windows-1252, not UTF-8 (the byte 0xE9 in 'Libellé' is not valid UTF-8); the research note R2 lists it as UTF-8 by mistake. The nomenclature file is also Windows-1252.
+- LFI2021_crédits-AE_CP.csv is Windows-1252, not UTF-8 (the byte 0xE9 in 'Libellé' is not valid UTF-8). The nomenclature file is also Windows-1252.
 - Amounts are written with spaces as thousands separators (533 092 043); 375 amount cells are negative (valid cancellations) and 84 are empty.
 - The credits file has 2,333 data rows, 6 of them blank (only semicolons), and 12 annex-budget rows with no title (Code Titre).
 - The column names are inconsistent in case (AE HT2 LFI, AE HT2 amd) and the totals are in the columns AE ( T2 + HT2) LFI and CP ( T2 + HT2) LFI.
