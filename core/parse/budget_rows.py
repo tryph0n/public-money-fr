@@ -18,6 +18,9 @@ from core.tables.schemas import BUDGET_PARTS
 
 BASIS = "budget"
 
+#: Tolerance of the totals checks of the parsers, for each non-empty amount cell summed.
+TOLERANCE_PER_CELL = Decimal("0.5")
+
 #: Labels and codes of the part column (rule 2). The second apostrophe is the typographic one
 #: of the G5 files.
 BUDGET_PART_VALUES = {

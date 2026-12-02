@@ -3,10 +3,12 @@
 Each year has `Annexe1` files (budget général) and `Annexe2` files (CAS and CCF), one for AE and
 one for CP, with a row for each programme and title group and a column for each stage. The files
 have no year column, so the year is the one of the manifest entry, and no file gives a mission
-code, only the mission label.
+code, only the mission label. The `Annexe1-Etat_AE_CP` file gives the credits of each mission,
+which `check_missions` compares with the programmes.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
+    TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_programme,
     budget_part_of_value,
@@ -21,7 +24,7 @@ from core.parse.budget_rows import (
     programme_code_of_cell,
 )
 from core.parse.decoding import read_table
-from core.parse.numbers import is_scientific
+from core.parse.numbers import is_scientific, parse_amount
 from core.sources.manifest import Source
 
 PARTS = {1: ("BG",), 2: ("CAS", "CCF")}
@@ -37,6 +40,12 @@ STAGES = {
 OPENED = {"AE": "Total_AE_Ouvertes", "CP": "Total_CP_Ouverts"}
 EXECUTED = {"AE": "AE_Consommees", "CP": "Depenses_constatees"}
 TITLES = {"Titre 2 - Dépenses de personnel": "2", "Autres titres - Autres dépenses": "1"}
+MISSION_COLUMNS = {
+    "AE_Ouvertes": ("AE", OPENED["AE"]),
+    "AE_Consommees": ("AE", EXECUTED["AE"]),
+    "CP_Ouverts": ("CP", OPENED["CP"]),
+    "CP_Consommes": ("CP", EXECUTED["CP"]),
+}
 _YEAR_IN_NAME = re.compile(r"-(\d{4})\.csv$")
 _CODE_TAIL = re.compile(r"\s*-\s*\d{3}\s*$")
 
@@ -59,6 +68,24 @@ class Parsed:
     #: The `(part, credit type, stage)` of each total that holds a cell in scientific notation,
     #: the `voted` stage of 2023 included although it is not loaded.
     not_comparable: frozenset[tuple[str, str, str]]
+
+
+@dataclass(frozen=True)
+class RowDifference:
+    """A row or a mission whose sum differs from the published total by more than the tolerance."""
+
+    where: str
+    difference: Decimal
+
+
+@dataclass(frozen=True)
+class Check:
+    """The result of a check of sums: what it compared, what differs, what it could not compare."""
+
+    compared: int
+    largest: Decimal
+    different: list[RowDifference]
+    not_comparable: list[str]
 
 
 def read_annex(path: Path, source: Source) -> pd.DataFrame:
@@ -201,3 +228,82 @@ def parse_annex(
         for part in PARTS[annex]
     }
     return Parsed(rows, not_comparable)
+
+
+def _amount(text: str, where: str) -> Decimal:
+    amount = parse_amount(text)
+    if amount is None:
+        raise BudgetRowError(f"{where}: empty amount cell")
+    return amount
+
+
+def check_opened(table: pd.DataFrame, credit: str) -> Check:
+    """Check that the opened credits of each row equal the sum of the five stages and the vote.
+
+    The tolerance is 0.50 euro for each cell summed. A row with a cell in scientific notation is
+    not comparable and is listed by its line in the file (the header is line 1).
+
+    Args:
+        table: The rows read by `read_annex`.
+        credit: `AE` or `CP`.
+
+    Returns:
+        The number of rows compared, the largest difference, the rows above the tolerance and
+        the lines that are not comparable.
+
+    Raises:
+        BudgetRowError: If a cell of the check is empty.
+        AmountError: If a cell is not an exact amount and not in scientific notation.
+    """
+    columns = [*STAGES, OPENED[credit]]
+    different, off, largest = [], [], Decimal(0)
+    for position, cells in enumerate(zip(*(table[column] for column in columns), strict=True)):
+        where = f"line {position + 2}, {table['Programme'][position].strip()}"
+        if any(is_scientific(cell) for cell in cells):
+            off.append(where)
+            continue
+        *stage_cells, total = (_amount(cell, where) for cell in cells)
+        gap = total - sum(stage_cells, Decimal(0))
+        largest = max(largest, abs(gap))
+        if abs(gap) > TOLERANCE_PER_CELL * len(stage_cells):
+            different.append(RowDifference(where, gap))
+    return Check(len(table) - len(off), largest, different, off)
+
+
+def check_missions(missions: pd.DataFrame, annex: Mapping[str, pd.DataFrame]) -> Check:
+    """Check each mission of `Annexe1-Etat_AE_CP` against the sum of its programme rows.
+
+    Each of the four columns of the mission file is compared with the sum of the matching column
+    of the `Annexe1` file of that credit type, over the rows of the mission (found by its
+    label). The tolerance is 0.50 euro for each cell summed.
+
+    Args:
+        missions: The mission file read by `read_table`.
+        annex: The `Annexe1` tables read by `read_annex`, by credit type (`AE`, `CP`).
+
+    Returns:
+        The number of mission columns compared, the largest difference, the differences above
+        the tolerance, and the missions that are not comparable (a cell in scientific notation)
+        or that no row of an `Annexe1` file names.
+
+    Raises:
+        AmountError: If a cell is not an exact amount and not in scientific notation.
+    """
+    different, off, largest, compared = [], [], Decimal(0), 0
+    for _, row in missions.iterrows():
+        name = row["Mission"]
+        for column, (credit, source_column) in MISSION_COLUMNS.items():
+            table = annex[credit]
+            cells = list(table.loc[table["Mission"] == name, source_column])
+            where = f"{name}, {column}"
+            if not cells or any(is_scientific(cell) for cell in [*cells, row[column]]):
+                off.append(where if cells else f"{where}, no row")
+                continue
+            gap = sum((_amount(cell, where) for cell in cells), Decimal(0)) - _amount(
+                row[column], where
+            )
+            compared += 1
+            largest = max(largest, abs(gap))
+            if abs(gap) > TOLERANCE_PER_CELL * len(cells):
+                different.append(RowDifference(where, gap))
+    return Check(compared, largest, different, off)

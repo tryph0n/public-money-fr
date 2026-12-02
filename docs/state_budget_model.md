@@ -255,14 +255,14 @@ not be compared with executed title 2.
 | G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` (`core.tables.voted_2023`) |
 | G4 2023 | bill plus amendments of each record | `voted` (computed, see below; `core.tables.voted_2023`) |
 | RAP synthesis 2021 and 2022 | the title 2 and other-title columns of the executed block of the year (the AE and CP totals are a check) | `executed`; the voted and previous-year blocks are not read |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Report_N-1` | `carried_over` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Mvts_reglementaires` | `regulatory_moves` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `FDC_et_ADP` | `funds_attached` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Fongibilite_asymetrique` | `asymmetric_fungibility` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `Total_AE_Ouvertes`, `Total_CP_Ouverts` | `opened` |
-| G5 `Annexe1` and `Annexe2`, AE and CP | `AE_Consommees`, `Depenses_constatees` | `executed` |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Report_N-1` | `carried_over` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Mvts_reglementaires` | `regulatory_moves` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `FDC_et_ADP` | `funds_attached` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Fongibilite_asymetrique` | `asymmetric_fungibility` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `Total_AE_Ouvertes`, `Total_CP_Ouverts` | `opened` (`core.tables.execution_g5`) |
+| G5 `Annexe1` and `Annexe2`, AE and CP | `AE_Consommees`, `Depenses_constatees` | `executed` (`core.tables.execution_g5`) |
 | annex budget files 2023 to 2025 | `AE_Initiales`, `CP_Initiaux` (BACEA), `CP_Initiales` (BAPOIA) | `voted` from 2024; in 2023 a check of voted 2023 |
 | annex budget files 2023 to 2025 | opening and cancellation linked to legislative measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_legislatives` (BAPOIA) | `amending_laws`, the sum of the columns |
 | annex budget files 2023 to 2025 | opening and cancellation linked to regulatory measures (BACEA, two columns); `Modifications_..._liees_aux_mesures_reglementaires` (BAPOIA) | `regulatory_moves`, the sum of the columns |

@@ -15,6 +15,7 @@ from typing import Any
 import pandas as pd
 
 from core.parse.budget_rows import (
+    TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_value,
     is_empty,
@@ -27,7 +28,6 @@ STAGE = "executed"
 SHEET = "Credits"
 PARTS = ("BG", "CAS", "CCF", "BA")
 AMOUNTS = {"AE EXEC": (STAGE, "AE"), "CP EXEC": (STAGE, "CP")}
-TOLERANCE_PER_CELL = Decimal("0.5")
 
 CHANGES = (
     "The sheet Credits gives one row for each year, part, programme, title group and credit "

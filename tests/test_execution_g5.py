@@ -6,8 +6,11 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.parse.decoding import read_table
+from core.parse.numbers import find_scientific_cells
 from core.sources.manifest import load_manifest
 from core.tables.execution_g5 import (
+    check_missions,
+    check_opened,
     parse_annex,
     read_annex,
 )
@@ -15,6 +18,7 @@ from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
+RAW = Path("data/raw")
 T2 = "Titre 2 - Dépenses de personnel"
 OTHER = "Autres titres - Autres dépenses"
 AE_2023 = (
@@ -158,8 +162,116 @@ def test_executed_cell_in_scientific_notation_is_loaded_as_written_and_not_compa
     assert parsed.not_comparable == {("BG", "CP", "executed")}
 
 
+def test_opened_check_lists_a_row_above_the_tolerance_of_each_cell_summed() -> None:
+    table = csv(
+        CP_2024,
+        f"A;Un - 101;{OTHER};10;1;0;0;0;0;12,5;0;0;0",
+        f"A;Deux - 102;{OTHER};10;1;0;0;0;0;15;0;0;0",
+    )
+    check = check_opened(table, "CP")
+    assert (check.compared, check.largest) == (2, Decimal(4))
+    assert [(item.where, item.difference) for item in check.different] == [
+        ("line 3, Deux - 102", Decimal(4))
+    ]
+
+
+def test_mission_check_compares_the_sum_of_the_programmes_and_lists_what_it_cannot() -> None:
+    zeros = "0;0;0;0;0;0"
+    annex = {
+        "AE": csv(
+            AE_2023,
+            f"A;Un - 101;{OTHER};{zeros};10;5;0;0",
+            f"A;Deux - 102;{OTHER};{zeros};20,5;6;0;0",
+        ),
+        "CP": csv(CP_2024, f"A;Un - 101;{OTHER};{zeros};30;2;0;0"),
+    }
+    missions = csv(
+        "Mission;AE_Ouvertes;AE_Consommees;CP_Ouverts;CP_Consommes", "A;30;11;30,5;20", "B;1;1;1;1"
+    )
+    check = check_missions(missions, annex)
+    assert check.compared == 4
+    assert [(item.where, item.difference) for item in check.different] == [
+        ("A, CP_Consommes", Decimal(-18))
+    ]
+    assert check.not_comparable[0] == "B, AE_Ouvertes, no row"
+
+
 def test_file_of_another_year_is_refused(tmp_path: Path) -> None:
     source = load_manifest()["plrg-2024-execution"]
     (tmp_path / "Annexe1-Etat_CP-2023.csv").write_text("Mission\n", encoding="utf-8")
     with pytest.raises(BudgetRowError, match="does not end with the year"):
         read_annex(tmp_path / "Annexe1-Etat_CP-2023.csv", source)
+
+
+#: Rows, programmes, voted (None in 2023: a check), opened and executed of each year, part and
+#: credit type of the full files, and the stages that are not comparable (parent issue #26).
+TOTALS = {
+    (2023, "BG", "AE"): (182, 129, None, "649724675129.28", "590785389677.50", "voe"),
+    (2023, "BG", "CP"): (185, 131, None, "614125914014.70", "591887410601.46", "voe"),
+    (2023, "CAS", "AE"): (17, 14, None, "92887513840.70", "82418660571.64", ""),
+    (2023, "CAS", "CP"): (17, 14, None, "93441073399.50", "82574674986.98", ""),
+    (2023, "CCF", "AE"): (20, 20, None, "140942832275", "136134650844.72", "voe"),
+    (2023, "CCF", "CP"): (23, 23, None, "140950444544", "136759323640.72", "voe"),
+    (2024, "BG", "AE"): (180, 127, "586620606852", "636335505647.54", "575104246155.51", ""),
+    (2024, "BG", "CP"): (184, 130, "582031147844", "601024936317.55", "584981581788.17", ""),
+    (2024, "CAS", "AE"): (17, 14, "79951764321", "86543190958.27", "79984114615.48", ""),
+    (2024, "CAS", "CP"): (17, 14, "79951764321", "86983897736.09", "80003160646.47", ""),
+    (2024, "CCF", "AE"): (21, 21, "149122470475", "147944654998", "141205291581.89", ""),
+    (2024, "CCF", "CP"): (23, 23, "149112673279", "147768857802", "141181390812.24", ""),
+    (2025, "BG", "AE"): (175, 127, "615594222754", "666433680451.27", "591344073901.26", ""),
+    (2025, "BG", "CP"): (177, 129, "582396983244", "591452148618.10", "578038661317.33", ""),
+    (2025, "CAS", "AE"): (17, 14, "76430492240", "81116486538.82", "75516582634.30", ""),
+    (2025, "CAS", "CP"): (17, 14, "76430492240", "81544022987.66", "75380924957.42", ""),
+    (2025, "CCF", "AE"): (19, 19, "149750847982", "147484591818", "140955366802.17", ""),
+    (2025, "CCF", "CP"): (20, 20, "149879650533", "146760194794", "142045987987.59", ""),
+}
+SOURCES = {2023: "execution-2023", 2024: "plrg-2024-execution", 2025: "execution-2025"}
+#: The largest difference of the opened check of each year.
+OPENED_LARGEST = {2023: "0.5", 2024: "0", 2025: "0"}
+
+
+@pytest.mark.skipif(not (RAW / "execution-2023").exists(), reason="raw files not downloaded")
+@pytest.mark.parametrize("year", [2023, 2024, 2025])
+def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> None:
+    source_id = SOURCES[year]
+    source = load_manifest()[source_id]
+    folder = RAW / source_id
+    tables = {
+        (annex, credit): read_annex(folder / f"Annexe{annex}-Etat_{credit}-{year}.csv", source)
+        for annex in (1, 2)
+        for credit in ("AE", "CP")
+    }
+    for (annex, credit), table in tables.items():
+        parsed = parse_annex(
+            table,
+            annex=annex,
+            credit=credit,
+            year=year,
+            source_id=source_id,
+            reference=tables[annex, "CP"] if credit == "AE" else None,
+        )
+        for (part, _), (rows, labels) in parsed.rows.items():
+            count, programmes, voted, opened, executed, off = TOTALS[year, part, credit]
+            assert len(rows.drop_duplicates(["programme_code", "title_group"])) == count
+            assert rows["programme_code"].nunique() == programmes
+            for stage, expected in (("voted", voted), ("opened", opened), ("executed", executed)):
+                total = sum(rows.loc[rows["stage"] == stage, "amount_eur"], Decimal(0))
+                assert total == (Decimal(expected) if expected else 0), (part, credit, stage)
+            assert {s for p, c, s in parsed.not_comparable if (p, c) == (part, credit)} == {
+                {"v": "voted", "o": "opened", "e": "executed"}[letter] for letter in off
+            }
+            validate_table(rows, "state_budget_lines")
+            validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
+        largest = OPENED_LARGEST[year]
+        opened_check = check_opened(table, credit)
+        assert opened_check.different == []
+        assert opened_check.largest <= Decimal(largest)
+        assert len(opened_check.not_comparable) == (1 if year == 2023 else 0)
+        cells = find_scientific_cells(folder / f"Annexe{annex}-Etat_{credit}-{year}.csv")
+        assert len(cells) == (3 if year == 2023 else 0)
+    missions = read_table(folder / f"Annexe1-Etat_AE_CP-{year}.csv")
+    check = check_missions(missions, {"AE": tables[1, "AE"], "CP": tables[1, "CP"]})
+    assert check.different == []
+    assert len(missions) == 33
+    assert check.largest == Decimal("1.2" if year == 2023 else "0")
+    assert len(check.not_comparable) == (4 if year == 2023 else 0)

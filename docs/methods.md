@@ -235,6 +235,34 @@ million. The voted sums equal état C except, in 2010, programme 611 (above the 
 146,521,148 euros in AE and 143,155,948 in CP. In 2011 only programme 613 differs, above the law
 by 160,000,000 euros in AE and in CP. The data keeps the published figures.
 
+{py:mod}`core.tables.execution_g5` parses the credit annex files of the settlement law of 2023 to
+2025 (generation G5; `execution-2023`, `plrg-2024-execution` and `execution-2025`): for each year
+the four files `Annexe1-Etat_AE`, `Annexe1-Etat_CP` (budget général) and `Annexe2-Etat_AE`,
+`Annexe2-Etat_CP` (CAS and CCF), and `Annexe1-Etat_AE_CP` for the check by mission. Each column
+gives a stage (`LFI` is `voted`, `LFR` is `amending_laws`, `Report_N-1`, `Mvts_reglementaires`,
+`FDC_et_ADP` and `Fongibilite_asymetrique` give the next four, the total opened is `opened` and
+the spending is `executed`); `Modif_Ouvertures`, `Modif_Annulations` and `Report_N+1` give no
+stage. `Titre` gives the title group (title 2 is `T2`, the other titles are `other`) and any
+other value fails. The year is the year of the manifest entry, and a file named for another year
+fails. The 2023 rule: the `LFI` of 2023 gives no `voted` row, because voted 2023 comes from the
+voted 2023 records; it stays in the opened check. The part of an `Annexe1` row comes from the
+programme code and a code of 6xx, 7xx or 8xx fails; an `Annexe2` row takes the part of
+`Categorie` in 2024 and 2025 (the two must agree with the code), and the code in 2023, which has
+no such column. The code is the three digits at the end of the `Programme` cell. One cell of
+`Annexe1-Etat_AE-2024.csv` (mission `Santé`) is cut before its code: it takes the code of the one
+cell of `Annexe1-Etat_CP-2024.csv` with the same mission that starts with the same text, and the
+parser fails if no cell or two cells match. `mission_code` is null, because the files give the
+mission label only. A cell in scientific notation (the producer rounds an amount of 12 digits to
+six significant digits) is loaded with the value it shows, and the totals that hold one are
+reported as not comparable; there are 12 such cells, all in 2023 (programme 200 in `Annexe1`,
+programme 833 in `Annexe2`, in `LFI`, the opened credits and the spending). Two checks report and
+do not stop the load, with 0.50 euro for each cell summed: the opened credits of each row equal
+the vote plus the five other stages (the largest difference is 0.50 euro, in `Annexe1` of 2023,
+and 0 elsewhere), and the credits of each mission of `Annexe1-Etat_AE_CP` equal the sum of its
+programmes (0 in 2024 and 2025; 1.20 euros in 2023, mission `Écologie, développement et mobilité
+durables`, AE consumed; the mission `Remboursements et dégrèvements` is not comparable). The
+data keeps the published figures.
+
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
 `collected_gross`; 2024 (`plrg-2024-execution`) gives `voted`, `amending_laws`, `collected` and
