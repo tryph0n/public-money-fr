@@ -1,0 +1,16 @@
+# Add a source
+
+1. Write one YAML file in `core/sources/`, with `last_update: null` until its files are fetched.
+   The API page of {py:mod}`core.sources.manifest` gives the rules of its fields.
+2. Then run `uv run python -m core fetch <source id>`.
+3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
+   `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
+   `sources.lock.json`.
+4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
+   a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
+   the source stops when a pinned file does not match `last_update.files`.
+
+The data catalogue is generated from the source manifest at each build
+(`core/publish/catalogue.py`, called from `docs/conf.py`): one page per `core/sources/*.yaml`
+file, in `docs/_generated/` (git-ignored). An entry that breaks a manifest rule, such as a
+missing licence, fails the build.

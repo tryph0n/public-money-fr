@@ -1,42 +1,22 @@
 # public-money-fr
 
-Open data projects on French public money. Three projects share one package, `core`. Each project answers one question.
+A reproducible pipeline for open data on French public finances.
 
 [![CI](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://app.readthedocs.org/projects/public-money-fr/badge/?version=latest)](https://public-money-fr.readthedocs.io/en/latest/)
 
-## Links
-
-- Application: <https://public-money-fr.onrender.com>. It is a free Render instance: it
-  sleeps after 15 minutes without a visit and takes about a minute to wake. `render.yaml` sets
-  when it deploys: a commit of `main` deploys only after the CI checks of that commit pass.
-- Documentation: <https://public-money-fr.readthedocs.io/en/latest/>. Read the Docs builds it from `main`.
-- Data catalogue, with the producer, licence and date of last update of each source: <https://public-money-fr.readthedocs.io/en/latest/catalogue.html>.
-- Datasets: four public datasets on Hugging Face, in the `sam-bot` namespace. The file list of
-  each one shows what it holds now.
-
-| Dataset | Files |
-| --- | --- |
-| `sam-bot/public-money-core` | [file list](https://huggingface.co/datasets/sam-bot/public-money-core/tree/main) |
-| `sam-bot/public-money-finance` | [file list](https://huggingface.co/datasets/sam-bot/public-money-finance/tree/main) |
-| `sam-bot/public-money-security` | [file list](https://huggingface.co/datasets/sam-bot/public-money-security/tree/main) |
-| `sam-bot/public-money-election` | [file list](https://huggingface.co/datasets/sam-bot/public-money-election/tree/main) |
-
-## The three questions
-
-1. **Security** (Project 1, `projects/security_means`): How do the means that the State gives to
-   security compare with the commitments that it published? Which published data can show a
-   change in crime or in the feeling of insecurity, and what are their limits?
-2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
-   announce, what Parliament votes and what the State spends and collects compare? And how do
-   they compare with the State's finances at that time?
-3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
-   candidates put forward compare with the published accounts of France?
+Pre-release: no release yet (version 1.0 is planned in
+[milestone M5 Release](https://github.com/tryph0n/public-money-fr/milestones)). The tables, their
+columns and the application can change from one commit to the next. The data is not yet ready for
+reuse in a publication.
 
 ## Status
 
-- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`; their help is
-  on the page [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
+Built on `main`:
+
+- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`; their help and
+  their exit codes are on the page
+  [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
 - Tables: `uv run python -m core build` writes the table `state_revenue_lines` (dataset `core`)
@@ -45,14 +25,70 @@ Open data projects on French public money. Three projects share one package, `co
   `publish` on GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
-- Application: a walking skeleton. Its pages are in French and show no data yet.
+- Application: <https://public-money-fr.onrender.com>. Its pages are in French and show no data
+  yet. It is a free Render instance: it sleeps after 15 minutes without a visit and takes about a
+  minute to wake. `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI
+  checks of that commit pass.
 - Docs: the data catalogue, the command help, the developer reference, the methods of fetch,
   parse and check, the State budget model, the revenue sources (the years and stages of the
   revenue table, and why the others are missing) and the API reference of `core`. The pages of the
   projects are empty for now.
+
+Not built yet:
+
+- The other shared tables of `core/tables/schemas.py`, such as `state_budget_lines`: the parsers
+  of the State budget files are in `core/tables/`, but no builder writes these tables yet.
+- The tables of the three projects (see [The three questions](#the-three-questions)): the packages
+  in `projects/` hold no code yet, and no builder writes to the datasets `finance`, `security` and
+  `election`.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
+## Links
+
+- Documentation: <https://public-money-fr.readthedocs.io/en/latest/>. Read the Docs builds it from `main`.
+- Data catalogue, with the producer, licence and date of last update of each source: <https://public-money-fr.readthedocs.io/en/latest/catalogue.html>.
+- Dataset: the [file list](https://huggingface.co/datasets/sam-bot/public-money-core/tree/main) of
+  `sam-bot/public-money-core` on Hugging Face shows what it holds now. `sam-bot` is the Hugging
+  Face account of the author.
+
+## What the pipeline guarantees
+
+Each line names the file that does it and the docs page that gives its rules.
+
+- Each fetched file is pinned: `fetch` writes its size and SHA-256 in `sources.lock.json`. The pin
+  check exits 1 when a pinned file changed or has no committed entry. Code:
+  [`core/fetch/pins.py`](core/fetch/pins.py); rules:
+  [Methods, Fetch](https://public-money-fr.readthedocs.io/en/latest/methods.html#fetch).
+- Each source has a licence (name, URL, date read) and, when no licence is declared, also a basis
+  of reuse and the decision that allows it. Code:
+  [`core/sources/manifest.py`](core/sources/manifest.py); rules: API page of
+  [`core.sources.manifest`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.sources.manifest.html).
+- An amount is read as an exact decimal, an empty cell is not a zero, and a number written with an
+  exponent fails. Code: [`core/parse/numbers.py`](core/parse/numbers.py) and
+  [`core/parse/records.py`](core/parse/records.py); rules:
+  [Methods, Parse](https://public-money-fr.readthedocs.io/en/latest/methods.html#parse).
+- A table is written only after its schema and its key are checked, and the file stores its
+  source ids, change notes, build date and commit. Code:
+  [`core/tables/writer.py`](core/tables/writer.py); rules:
+  [Develop, Write a shared table](https://public-money-fr.readthedocs.io/en/latest/develop.html#write-a-shared-table).
+- A publish never deletes a file, a second publish of the same content makes no commit, and a dry
+  run makes no network call. Code: [`core/publish/publisher.py`](core/publish/publisher.py);
+  rules: [Develop, Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing).
+- The docs build writes one catalogue page for each source of the manifest. Code:
+  [`core/publish/catalogue.py`](core/publish/catalogue.py); rules:
+  [Data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
+
 ## How it works
+
+```mermaid
+flowchart LR
+    manifest["Source manifest<br>core/sources/*.yaml"] --> fetch["fetch"]
+    fetch --> pins["Pin check<br>sources.lock.json"]
+    pins --> build["build"]
+    build --> validate["validate"]
+    validate --> publish["publish"]
+    publish --> hf["Hugging Face datasets"]
+```
 
 1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
    the date of last update of each source. The docs build makes the data catalogue from it.
@@ -65,21 +101,21 @@ Open data projects on French public money. Three projects share one package, `co
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
 pinned files, `build`, `validate` and `publish`; it is set to run on the first day of each month
-and by hand. When a pinned file changed upstream, the run publishes nothing, fails with the name
-of the file and opens the issue "Data refresh failed" (or comments on it while it is open). A
-person then reads the date of last update again and updates the manifest and `sources.lock.json`
-in a pull request; the next run publishes. The runner has no copy of a file downloaded by hand,
-so the rows of such a source come from the file that `extract` wrote and that is committed. The
-[Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml) of
-the workflow shows whether it is enabled and the result of each run. Details: section
-[Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh)
-of the docs.
+and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
-## Develop
+Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
+huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
+for the docs.
+
+## Publishing
+
+`uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables of each named
+dataset (all four if none is named) to Hugging Face, with a card generated from the manifest. The
+rules, and what to do when a publish stops: section [Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing) of the docs.
+
+## Quick start
 
 Prerequisites: git, [uv](https://docs.astral.sh/uv/) and Python 3.12 (`.python-version`, `requires-python`).
-
-### Quick start
 
 On a clean clone, each command below exits 0. The last one makes no network call.
 
@@ -87,76 +123,34 @@ On a clean clone, each command below exits 0. The last one makes no network call
 git clone https://github.com/tryph0n/public-money-fr.git
 cd public-money-fr
 uv sync
-uv run pytest
 uv run python -m core fetch --skip-manual
 uv run python -m core build
 uv run python -m core validate
 uv run python -m core publish --dry-run
 ```
 
-Plain `fetch` exits 1 until each source of kind `manual` has its file in `data/manual/`.
-
-### Commands
-
-Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
-pytest and the docs build on each pull request and on each push to `main`. Run the same checks;
-on a clean clone, each one exits 0:
-
-```sh
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
-uv run pytest
-uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
-```
-
-`uv run pre-commit install` installs a git hook that runs `ruff check --fix` and `ruff format`
-on the Python files of each commit (`.pre-commit-config.yaml`).
+Plain `fetch` exits 1 until each source of kind `manual` (a source whose file a person downloads by
+hand: its access kind in the manifest is `manual`) has its file in `data/manual/`.
 
 Run the application locally: `uv run streamlit run app/Home.py`, then open
-<http://localhost:8501>.
+<http://localhost:8501>. This command does not exit: it serves the application until it is stopped.
 
-Add a source: write one YAML file in `core/sources/`, with `last_update: null` until its files
-are fetched. The API page of
-[`core.sources.manifest`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.sources.manifest.html)
-gives the rules of its fields. Then run `uv run python -m core fetch <source id>`. Read the date
-of last update that the producer states, and fill `last_update`: `date`, `url`, `where`,
-`read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
-`sources.lock.json`. Commit the YAML file with the new entries of `sources.lock.json`: the
-monthly refresh fails on a fetched file that has no entry in the committed lockfile, and a
-publish of a table that reads the source stops when a pinned file does not match
-`last_update.files`. The data catalogue is generated
-from the source manifest at each build (`core/publish/catalogue.py`, called from
-`docs/conf.py`): one page per `core/sources/*.yaml` file, in `docs/_generated/` (git-ignored).
-An entry that breaks a manifest rule, such as a missing licence, fails the build.
+## The three questions
 
-The reference for a developer is the page [Develop](https://public-money-fr.readthedocs.io/en/latest/develop.html) of the docs.
-The help of each command is on the page [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
-The exit codes are on the API page of [`core.cli`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.cli.html).
+Three projects share one package, `core`. Each project answers one question.
 
-## Publishing
+1. **Security** (Project 1, `projects/security_means`): How do the means that the State gives to
+   security compare with the commitments that it published? Which published data can show a
+   change in crime or in the feeling of insecurity, and what are their limits?
+2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
+   announce, what Parliament votes and what the State spends and collects compare? And how do
+   they compare with the State's finances at that time?
+3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
+   candidates put forward compare with the published accounts of France?
 
-`uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables of each named
-dataset (all four if none is named) to Hugging Face, with a card generated from the manifest. A
-publish never deletes a file. It stops before any upload when a check fails, for example when a
-pinned file of an input changed after its date of last update was read. A real run reads the
-token from the `HF_TOKEN` environment variable only. The full rules, and what to do after a stop:
-section [Publishing](https://public-money-fr.readthedocs.io/en/latest/develop.html#publishing) of
-the docs.
+## How the project is developed
 
-## Repository layout
-
-| Path | Content |
-| --- | --- |
-| `app/` | the Streamlit application: `Home.py` and `pages/` |
-| `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
-| `projects/` | one package for each project |
-| `docs/` | the documentation that Read the Docs builds with Sphinx |
-| `tests/` | the pytest tests and their fixtures |
-| `.github/` | the workflows, the script that reports a failed refresh (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
-| `sources.lock.json` | the size and SHA-256 of each fetched file |
-| `render.yaml` | the Render settings of the application |
-| `data/` | the raw files and the built tables, made by the commands; git-ignored |
+AI coding agents write the code, the tests, the docs and the text of the issues, in a workflow that the author designed. The author builds each issue with an orchestrator agent, reads it, and takes the design decisions. For each issue, a builder agent writes the commit, a separate verifier agent checks it against the issue, and a corrector agent fixes what the verifier finds. Each pull request lists its claims with the test or run that proves each one ([pull request template](.github/pull_request_template.md)). Hooks and CI run the mechanical checks. The author reviews each pull request before it is merged.
 
 ## Roadmap
 

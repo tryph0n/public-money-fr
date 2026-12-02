@@ -33,6 +33,7 @@ This site holds:
 catalogue
 _generated/cli
 develop
+add_source
 methods
 state_budget_model
 revenue_sources

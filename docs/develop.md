@@ -1,7 +1,9 @@
 # Develop
 
 The reference for a developer. The [README](https://github.com/tryph0n/public-money-fr#readme)
-gives the quick start and the checks that CI runs.
+gives the quick start, and the
+[contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md)
+gives the checks that CI runs, the docstring style and the rules for pull requests.
 
 ## Fetch the sources
 
@@ -149,44 +151,3 @@ The test `tests/test_import_boundaries.py` enforces the rule in CI. It reads eve
 `.pyi` file under `core/` and under each folder of `projects/`, so a new project is covered with
 no change to the test. It is a static scan: an import built at run time (from a computed string
 or through `getattr`) is out of its reach, as the docstring of the test says.
-
-## Docstring style
-
-Docstrings in `core` use the [Google style](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings).
-Sphinx renders the `Args`, `Returns` and `Raises` sections as a parameter list on the API
-reference page (`sphinx.ext.napoleon`). Ruff checks the style (`D` rules, Google convention);
-it does not require a docstring on every object.
-
-Write types in the function signature, not in the docstring. Mypy checks the annotations, a
-copy in the docstring can drift from them, and a docstring type such as `int, optional`
-breaks the docs build (`nitpicky` mode).
-
-```python
-def share(part: float, total: float) -> float:
-    """Return a part as a share of a total.
-
-    Args:
-        part: Amount of the part, in euros.
-        total: Amount of the total, in euros.
-
-    Returns:
-        The share, between 0 and 1.
-
-    Raises:
-        ValueError: If `total` is zero.
-    """
-```
-
-Build the docs as CI does:
-`uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html`.
-
-## Pull requests
-
-Each pull request answers the side-effects checklist of `.github/pull_request_template.md`:
-for the README, the docs, the CI, the data pipeline and the other shared files, it updates each
-one that the change affects in the same pull request, or says why no update is needed.
-
-The web form and an interactive `gh pr create` offer the template. A body given with `--body`,
-`--body-file` or to the REST API does not get it. So a pull request created from a terminal or with the REST API
-takes a copy of the template as its body and answers each line: copy the file, answer each
-line, then run `gh pr create --title "..." --body-file <file>`.
