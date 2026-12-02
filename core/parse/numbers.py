@@ -65,7 +65,7 @@ def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
     """
     values = []
     for amount in amounts:
-        if amount != amount.quantize(_CENT) or abs(amount) >= MAX_EUROS:
+        if abs(amount) >= MAX_EUROS or amount != amount.quantize(_CENT):
             raise AmountError(
                 f"{source_id}: amount {amount} has more than 2 decimals or more than 16 digits "
                 "before the point; it cannot be stored as exact euros and cents"

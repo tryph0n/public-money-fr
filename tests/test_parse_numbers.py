@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -177,11 +178,11 @@ def test_preamble_cell_that_looks_scientific_is_not_reported() -> None:
     ]
 
 
-@pytest.mark.parametrize("text", ["1.234", "10000000000000000", "-0.001"])
+@pytest.mark.parametrize("text", ["1.234", "10000000000000000", "-0.001", "1E+26"])
 def test_an_amount_that_does_not_fit_exact_euros_and_cents_is_refused_with_source_and_amount(
     text: str,
 ) -> None:
-    with pytest.raises(AmountError, match=f"plrg-2024-execution.*{text}"):
+    with pytest.raises(AmountError, match=f"plrg-2024-execution.*{re.escape(text)}"):
         to_euros([Decimal("1"), Decimal(text)], "plrg-2024-execution")
 
 
