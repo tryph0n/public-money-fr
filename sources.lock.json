@@ -366,6 +366,30 @@
         "retrieved_on": "2026-11-30",
         "sha256": "f1cb3db7b1c4f91f908f2b67d8027b15e9a6134d0f7da19b920aa0a8233a6199",
         "size": 9280
+      },
+      "BACEA-Dev_AEN-2023.csv": {
+        "path": "BACEA-Dev_AEN-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e7cc55b6a958ead7252815a61057154729e39a7db85c54de47004e233ab9b8db",
+        "size": 3464
+      },
+      "BACEA-Dev_CPN-2023.csv": {
+        "path": "BACEA-Dev_CPN-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "3b249f7a2945f669142895497dd77b7fc839ace62e0b6192064e38c8e2b14ad3",
+        "size": 3601
+      },
+      "BAPOIA-Synt_AE-2023.csv": {
+        "path": "BAPOIA-Synt_AE-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "814c5f6152fe00e742d8d58e57b5b7f7063a917ae0d688a38f66e5dac6f80f32",
+        "size": 1953
+      },
+      "BAPOIA-Synt_CP-2023.csv": {
+        "path": "BAPOIA-Synt_CP-2023.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "819a25aaa7b5a6d20eec30e5287cc6de641766aad270fcb09496e23b508ecafe",
+        "size": 2590
       }
     },
     "execution-2025": {
@@ -404,6 +428,30 @@
         "retrieved_on": "2026-12-02",
         "sha256": "d477ba4e77303ee0b18e0f8317154dd930f7cecd0d5abe35a7623fa56797e159",
         "size": 9918
+      },
+      "BACEA-Dev_AEN-2025.csv": {
+        "path": "BACEA-Dev_AEN-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e5a2328ecf216a52b8351e61595ffc7ca852960c2201b57ebd5b45d6ee5d9397",
+        "size": 2650
+      },
+      "BACEA-Dev_CPN-2025.csv": {
+        "path": "BACEA-Dev_CPN-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "de7a9201badb89c24f8b368b85be925d21574e1a8cce369f68b89b49a3a49333",
+        "size": 2794
+      },
+      "BAPOIA-Synt_AE-2025.csv": {
+        "path": "BAPOIA-Synt_AE-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "e7473cefbcfdf4e9aca5755921baa131b036f7ff65f48e207887bfa9298488dd",
+        "size": 1639
+      },
+      "BAPOIA-Synt_CP-2025.csv": {
+        "path": "BAPOIA-Synt_CP-2025.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "d4b8430da08f09a5169cc89e8e8185558ff77931a13462dfc156074a4b618c70",
+        "size": 1862
       }
     },
     "lfi-2019-voted": {
@@ -520,6 +568,30 @@
         "retrieved_on": "2026-11-26",
         "sha256": "5acf533d6fe5c7be08f7671556f611b94e8fd8304abdef671579b1e3c6fd13d0",
         "size": 10431
+      },
+      "BACEA-Dev_AEN-2024.csv": {
+        "path": "BACEA-Dev_AEN-2024.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "f228d76635d2ac85c05731d2e08bb05351082b21b2a2111bdfaced9c3513856a",
+        "size": 2558
+      },
+      "BACEA-Dev_CPN-2024.csv": {
+        "path": "BACEA-Dev_CPN-2024.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "ae3010cb114d9f5c3dc71f0642232ef4a4e90e323a019f8f9a8b38061f723c95",
+        "size": 2713
+      },
+      "BAPOIA-Synt_AE-2024.csv": {
+        "path": "BAPOIA-Synt_AE-2024.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "eaad858196b75b3846581bb7fe2a466d2107d88761886d6ae158538c435a0c1f",
+        "size": 1660
+      },
+      "BAPOIA-Synt_CP-2024.csv": {
+        "path": "BAPOIA-Synt_CP-2024.csv",
+        "retrieved_on": "2026-12-03",
+        "sha256": "8c1c82297527c283c085671a87592f72ab60cb888e50e27011834120668a158c",
+        "size": 1934
       }
     },
     "rap-synthese-2021": {
