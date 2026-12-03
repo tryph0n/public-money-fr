@@ -110,7 +110,7 @@ budget part or a stage, for example voted 2018 and 2019 have no `bill` or `amend
 `state_budget_lines` has no label column, and `nomenclature.mission_family` is not nullable, so
 a parser cannot write `nomenclature` rows. Each parser returns a label frame next to its budget
 rows. The label frame is not a published table. It has no `mission_family`, because the
-nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) sets it from a reviewed mapping file. Its schema is `LABEL_FRAME` in
+nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) sets it from two reviewed files (rule 6). Its schema is `LABEL_FRAME` in
 `core/tables/schemas.py`, with the key `LABEL_FRAME_KEY`; a parser checks its frame with
 `validate_table(frame, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)`.
 
@@ -130,7 +130,25 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
 - Where the files of one source give two labels for one programme, the parser keeps the longer
   label if the shorter one is its start (a label cut by the file), and fails otherwise.
 - A label frame can hold a programme that has no budget row (a nomenclature file lists every
-  programme). The nomenclature build keeps only the years and programmes of the budget rows.
+  programme). The nomenclature build keeps only the years and programmes of the budget rows,
+  and lists the frame rows that it drops.
+
+The function `build_nomenclature` of `core/tables/nomenclature.py` merges the frames of each
+year with these rules:
+
+- The budget part of a programme is the same in all the frames and budget rows of a year, else
+  the build fails. Two mission codes for one programme in one year make it fail too.
+- Labels are compared with case, spaces and apostrophes (`'` and `’`) made uniform. Where two
+  files of a year still give two labels, the label of the execution file of the year wins,
+  because it is the last file published for the year; the build lists each such label. If no
+  file of the two is an execution file, the build fails.
+- A null programme label takes the label of the same code in the nearest later year that gives
+  one, because voted 2010 comes from the 2011 file; the build lists each label filled this way,
+  with the year that gave it. If no later year gives one, the build fails.
+- A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
+  PLF 2024 and PLF 2025 records) where it gives the programme; the build lists it.
+- The build returns the table with these lists (class `Nomenclature`), because the page of the
+  changes between years ([#135](https://github.com/tryph0n/public-money-fr/issues/135)) is written from them.
 
 ## 2. Budget part
 
@@ -360,10 +378,19 @@ preamble or the dataset title.
 `mission_family` is an editorial grouping that the public pages show, so it is reviewed before
 it is published:
 
-1. The nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) writes a mapping file from every mission label of 2010 to
-   2025.
-2. A second reviewer, who did not write the file, checks it against every mission label.
-3. The owner of the project approves the file in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
+1. Two files in `core/tables/` give the family, because `data/` is not committed:
+   `mission_families.csv` (`mission_label`, `mission_family`) has one row for each mission
+   label of 2010 to 2025, compared as in rule 1; `programme_families.csv` (`year`,
+   `programme_code`, `mission_family`, `source`) has one row for each year and programme with
+   a null mission label, with the document that names its mission (for 2010, the settlement
+   law of the year or of the last year that lists the programme).
+2. A family groups the missions that follow one another (the same programmes or the same
+   mission code in two years in a row), so that a renamed, split or merged mission keeps its
+   family. A mission that no document links to an earlier one has its own family.
+3. The build fails on a mission label with no row, on a year and programme with a null mission
+   label and no row, and on a row that matches nothing, because a stale row hides an error.
+4. A second reviewer, who did not write the files, checks them against every mission label.
+5. The owner of the project approves the files in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
 
 ## 7. One programme from 2010 to 2024
 

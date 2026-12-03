@@ -163,7 +163,7 @@ NOMENCLATURE = _schema(
             "Mission label as published that year; null where the source gives no mission.",
             nullable=True,
         ),
-        "mission_family": _text("Stable mission grouping, one value of the reviewed mapping file."),
+        "mission_family": _text("Stable mission grouping, from the two reviewed family files."),
     },
 )
 

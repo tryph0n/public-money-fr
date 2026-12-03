@@ -294,6 +294,16 @@ the 2025 cell that shows `-` gives no row.
 The page [Revenue sources](revenue_sources.md) gives the file or the reason of each year and stage,
 and the result of the check of the tax totals against the laws.
 
+{py:mod}`core.tables.nomenclature` builds `nomenclature` from the label frames and the budget
+rows of the State budget parsers, and from the mission labels of the bills of 2024 and 2025
+(`plf-2024-bill`, `plf-2025-bill`; no amount is read). It gives one row for each year and
+programme of the budget rows, merges the frames of a year, fills a null programme label from the
+nearest later year, and takes `mission_family` from the two reviewed files
+`core/tables/mission_families.csv` and `core/tables/programme_families.csv`. It fails on a rule
+that the data breaks, and returns the lists of the labels that it filled or chose. The rules are
+in the [State budget model](state_budget_model.md), rules 1 and 6. The function is not
+registered as a builder yet.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
