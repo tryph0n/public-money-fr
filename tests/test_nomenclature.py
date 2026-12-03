@@ -9,6 +9,8 @@ from core.tables.nomenclature import (
     Nomenclature,
     NomenclatureError,
     build_nomenclature,
+    normalise_label,
+    read_families,
 )
 
 EXEC = "execution-2018"
@@ -184,3 +186,10 @@ def test_bill_gives_a_missing_mission_label() -> None:
 def test_build_fails(changes: dict[str, pd.DataFrame], message: str) -> None:
     with pytest.raises(NomenclatureError, match=message):
         build(**changes)
+
+
+def test_family_files_hold_one_row_for_each_key() -> None:
+    mission_rows, programme_rows = read_families()
+    assert not mission_rows["mission_label"].map(normalise_label).duplicated().any()
+    assert not programme_rows.duplicated(["year", "programme_code"]).any()
+    assert programme_rows["source"].str.contains("https://", regex=False).all()
