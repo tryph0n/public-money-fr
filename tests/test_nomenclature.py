@@ -10,11 +10,27 @@ from core.tables.nomenclature import (
     NomenclatureError,
     build_nomenclature,
     normalise_label,
-    read_families,
+    read_reviewed_files,
 )
 
 EXEC = "execution-2018"
 VOTED = "voted-2018"
+#: The two labels of programme 379 of 2023: cut at 254 characters by the execution file, and
+#: in full (267 characters) in the voted file.
+START_379 = (
+    "Compensation à la Sécurité sociale du coût des dons de vaccins à des pays tiers et "
+    "reversement des recettes de la Facilité pour la "
+)
+CUT_379 = (
+    START_379
+    + "relance et la résilience (FRR) européenne au titre du volet «Ségur investissement» "
+    "du plan national de relance et de résili"
+)
+FULL_379 = (
+    START_379
+    + "Relance et la Résilience (FRR) européenne au titre du volet « Ségur investissement » "
+    "du plan national de relance et de résilience (PNRR)"
+)
 
 
 def frame(columns: str, *rows: tuple[Any, ...]) -> pd.DataFrame:
@@ -44,6 +60,10 @@ def programmes(*rows: tuple[Any, ...]) -> pd.DataFrame:
     return frame("year programme_code mission_family source", *rows)
 
 
+def file_labels(*rows: tuple[Any, ...]) -> pd.DataFrame:
+    return frame("year programme_code programme_label source", *rows)
+
+
 BASE = {
     "labels": labels(
         (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
@@ -55,6 +75,7 @@ BASE = {
     "bills": bills(),
     "mission_families": missions(("Mission A", "Family A")),
     "programme_families": programmes((2018, "102", "Family B", "Finance law 2018")),
+    "programme_labels": file_labels(),
 }
 
 
@@ -110,6 +131,69 @@ def test_programme_label_comes_from_the_nearest_later_year() -> None:
     assert result.filled_labels[["year", "from_year"]].values.tolist() == [[2010, 2011]]
 
 
+def test_file_gives_the_label_that_no_file_of_the_year_or_later_gives() -> None:
+    result = build(
+        labels=labels(
+            (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
+            (2018, "BG", "102", None, None, None, EXEC),
+            (2017, "BG", "102", "Earlier", None, None, "voted-2017"),
+        ),
+        programme_labels=file_labels((2018, "102", "From the law", "Finance law 2018")),
+    )
+    assert result.table["programme_label"].tolist() == ["P", "From the law"]
+    assert result.file_labels.values.tolist() == [[2018, "102", "From the law", "Finance law 2018"]]
+    assert result.filled_labels.empty
+
+
+@pytest.mark.parametrize(
+    ("executed_label", "voted_label", "stage", "kept", "longer_from"),
+    [
+        (CUT_379, FULL_379, "executed", FULL_379, VOTED),
+        (FULL_379, CUT_379, "executed", FULL_379, EXEC),
+        (
+            "Aide à l'emploi",
+            "aide à l’emploi des jeunes",
+            "executed",
+            "aide à l’emploi des jeunes",
+            VOTED,
+        ),
+        (
+            "Plan\u00a0«Ségur»",
+            "Plan « Ségur » et suite",
+            "executed",
+            "Plan « Ségur » et suite",
+            VOTED,
+        ),
+        ("P", "P long", "voted", "P long", VOTED),
+        ("Plan «Ségur»", "Plan « Ségur »", "executed", "Plan «Ségur»", None),
+        ("P long", "P other", "executed", "P long", None),
+    ],
+    ids=[
+        "379",
+        "379 swapped",
+        "apostrophes",
+        "no-break space",
+        "no execution",
+        "equal",
+        "no start",
+    ],
+)
+def test_longer_label_wins_where_the_other_is_its_start(
+    executed_label: str, voted_label: str, stage: str, kept: str, longer_from: str | None
+) -> None:
+    result = build(
+        labels=labels(
+            (2018, "BG", "101", executed_label, "AA", "Mission A", EXEC),
+            (2018, "BG", "101", voted_label, None, None, VOTED),
+            (2018, "BG", "102", "Q", None, None, EXEC),
+        ),
+        budget_rows=budget((2018, "BG", "101", stage, EXEC), (2018, "BG", "102", stage, EXEC)),
+    )
+    assert result.table.loc[0, "programme_label"] == kept
+    listed = result.longer_labels[["programme_code", "source_id", "label"]].values.tolist()
+    assert listed == ([] if longer_from is None else [["101", longer_from, kept]])
+
+
 def test_bill_gives_a_missing_mission_label() -> None:
     result = build(
         labels=labels(
@@ -160,7 +244,34 @@ def test_bill_gives_a_missing_mission_label() -> None:
                     (2017, "BG", "102", "Earlier", None, None, "voted-2017"),
                 )
             },
-            "later year gives the programme label: \\['2018/102'\\]",
+            "programme_labels.csv gives the programme label: \\['2018/102'\\]",
+        ),
+        (
+            {"programme_labels": file_labels((2018, "103", "R", "Law"))},
+            "programme_labels.csv with no budget row: \\['2018/103'\\]",
+        ),
+        (
+            {"programme_labels": file_labels((2018, "102", "R", "Law"))},
+            "programme_labels.csv for a label that a file gives: \\['2018/102'\\]",
+        ),
+        (
+            {
+                "labels": more("labels", labels((2017, "BG", "102", None, None, None, "v-2017"))),
+                "budget_rows": more("budget_rows", budget((2017, "BG", "102", "voted", "v-2017"))),
+                "programme_families": more(
+                    "programme_families", programmes((2017, "102", "B", "L"))
+                ),
+                "programme_labels": file_labels((2017, "102", "R", "Law")),
+            },
+            "programme_labels.csv for a label that a file gives: \\['2017/102'\\]",
+        ),
+        (
+            {"programme_labels": file_labels((2018, "103", "R", "L"), (2018, "103", "S", "L"))},
+            "two rows in programme_labels.csv for: \\['2018/103'\\]",
+        ),
+        (
+            {"programme_labels": file_labels((2018, "102", "R", None))},
+            "empty cells in: \\['programme_labels.csv'\\]",
         ),
         (
             {"bills": bills((2018, "102", "Mission A", "b"), (2018, "102", "Mission B", "b"))},
@@ -188,8 +299,9 @@ def test_build_fails(changes: dict[str, pd.DataFrame], message: str) -> None:
         build(**changes)
 
 
-def test_family_files_hold_one_row_for_each_key() -> None:
-    mission_rows, programme_rows = read_families()
-    assert not mission_rows["mission_label"].map(normalise_label).duplicated().any()
-    assert not programme_rows.duplicated(["year", "programme_code"]).any()
-    assert programme_rows["source"].str.contains("https://", regex=False).all()
+def test_reviewed_files_hold_one_row_for_each_key() -> None:
+    files = read_reviewed_files()
+    assert not files["mission_families"]["mission_label"].map(normalise_label).duplicated().any()
+    for name in ("programme_families", "programme_labels"):
+        assert not files[name].duplicated(["year", "programme_code"]).any()
+        assert files[name]["source"].str.contains("https://", regex=False).all()

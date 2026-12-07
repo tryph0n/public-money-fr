@@ -142,9 +142,17 @@ year with these rules:
   files of a year still give two labels, the label of the execution file of the year wins,
   because it is the last file published for the year; the build lists each such label. If no
   file of the two is an execution file, the build fails.
+- One exception: where each label of a year and programme is the start of the longest one, in
+  the compared form with all white space removed (no-break spaces included), the longest label
+  wins, in the text of its file, execution file or not, because a file can cut a long label
+  (the execution file of 2023 cuts the label of programme 379 at 254 characters). The build
+  lists each label kept this way. Labels whose compared forms are equal with no white space
+  (`«Ségur»` and `« Ségur »`) follow the rule above.
 - A null programme label takes the label of the same code in the nearest later year that gives
   one, because voted 2010 comes from the 2011 file; the build lists each label filled this way,
-  with the year that gave it. If no later year gives one, the build fails.
+  with the year that gave it. If no later year gives one, the label comes from the reviewed
+  file `programme_labels.csv` (rule 6), and the build lists it; with no row there, the build
+  fails.
 - A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
   PLF 2024 and PLF 2025 records) where it gives the programme; the build lists it.
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
@@ -391,6 +399,16 @@ it is published:
    label and no row, and on a row that matches nothing, because a stale row hides an error.
 4. A second reviewer, who did not write the files, checks them against every mission label.
 5. The owner of the project approves the files in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
+
+A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_code`,
+`programme_label`, `source`), gives the programme label of a year and programme that no file of
+the year and no later year labels (rule 1). The label is the one of the finance law of that
+year (état B for the budget général, état C for the annex budgets, état D for the special
+accounts), and `source` names the adopted text and links to it, because a label of another year
+can differ. The build fails on a row with no budget row, on a row for a year and programme that
+a file of the year or a later year labels, on two rows for one year and programme and on an
+empty cell, because a stale row hides an error. The file is reviewed and approved as in points
+4 and 5 ([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
 
 ## 7. One programme from 2010 to 2024
 

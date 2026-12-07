@@ -3,7 +3,8 @@
 `state_budget_lines` has no label column, so each parser returns a label frame next to its
 budget rows (docs page "State budget model", rule 1). The build merges the frames of each year
 into one row for each year and programme of the budget rows, fills the labels that the rules
-allow, and takes `mission_family` from the two reviewed files of this folder.
+allow, and takes `mission_family` from the two reviewed family files of this folder. The
+third reviewed file, `programme_labels.csv`, gives the programme labels that no file gives.
 """
 
 import re
@@ -19,6 +20,7 @@ from core.tables.writer import validate_table
 TABLES_DIR = Path(__file__).parent
 KEY = ["year", "programme_code"]
 LABEL_COLUMNS = ("programme_label", "mission_label")
+REVIEWED_FILES = ("mission_families", "programme_families", "programme_labels")
 _SPACES = re.compile(r"\s+")
 
 
@@ -41,6 +43,20 @@ def normalise_label(label: str) -> str:
     return _SPACES.sub(" ", label.replace("’", "'")).strip().casefold()
 
 
+def squeeze_label(label: str) -> str:
+    """Give the form in which the build finds a cut label: the compared form with no white space.
+
+    No-break spaces go too, because a file can write `« Ségur »` where another writes `«Ségur»`.
+
+    Args:
+        label: A programme or mission label as published.
+
+    Returns:
+        The compared form of the label (`normalise_label`) with all white space removed.
+    """
+    return "".join(normalise_label(label).split())
+
+
 @dataclass(frozen=True)
 class Nomenclature:
     """The table `nomenclature` and the lists of its build."""
@@ -57,6 +73,12 @@ class Nomenclature:
     #: compared, with the columns `year`, `programme_code`, `source_id`, `column`, `label` and
     #: `kept` (true for the label of the table).
     label_differences: pd.DataFrame
+    #: Programme labels taken from `programme_labels.csv`, with the columns `year`,
+    #: `programme_code`, `programme_label` and `source`.
+    file_labels: pd.DataFrame
+    #: Labels kept by the rule of the longer label, with the columns `year`, `programme_code`,
+    #: `column`, `source_id` and `label` (the kept label, in the text of that file).
+    longer_labels: pd.DataFrame
     #: Label frame rows with no budget row (they give no table row), with the columns `year`,
     #: `programme_code` and `source_id`.
     frames_without_rows: pd.DataFrame
@@ -77,6 +99,7 @@ def build_nomenclature(
     bills: pd.DataFrame,
     mission_families: pd.DataFrame,
     programme_families: pd.DataFrame,
+    programme_labels: pd.DataFrame,
 ) -> Nomenclature:
     """Merge the label frames of each year into the table `nomenclature`.
 
@@ -91,28 +114,38 @@ def build_nomenclature(
         mission_families: `mission_label` and `mission_family`, one row for each mission label.
         programme_families: `year`, `programme_code`, `mission_family` and `source`, one row
             for each year and programme with a null mission label.
+        programme_labels: `year`, `programme_code`, `programme_label` and `source`, one row
+            for each year and programme that no file of the year or of a later year labels.
 
     Returns:
         The table and the lists of the build.
 
     Raises:
         NomenclatureError: If a programme has two budget parts or two mission codes in a year,
-            two files of a year give two labels and none is an execution file, a programme
-            label stays null, a bill gives two mission labels for a programme, or the family
-            files miss a row, repeat a row, have an empty cell or hold a row that matches
-            nothing.
+            two files of a year give two labels, neither is the start of the other and none is
+            an execution file, a programme label stays null, a bill gives two mission labels
+            for a programme, or the reviewed files miss a row, repeat a row, have an empty cell
+            or hold a row that matches nothing.
     """
+    files = {
+        "mission_families.csv": mission_families,
+        "programme_families.csv": programme_families,
+        "programme_labels.csv": programme_labels,
+    }
+    _fail_if(
+        {"empty cells in": [name for name, frame in files.items() if frame.isna().to_numpy().any()]}
+    )
     labels = labels.drop_duplicates(ignore_index=True)
     validate_table(labels, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
     pairs = budget_rows[[*KEY, "budget_part"]].drop_duplicates(ignore_index=True)
     parts = pd.concat([pairs, labels[[*KEY, "budget_part"]]])
     _fail_if({"two budget parts in one year": _repeats(parts, "budget_part")})
     executed = budget_rows.loc[budget_rows["stage"] == "executed", ["year", "source_id"]]
-    merged, differences = _merge_years(
+    merged, differences, longer = _merge_years(
         labels, set(zip(executed["year"], executed["source_id"], strict=True))
     )
     table = pairs.merge(merged, on=KEY, how="left")
-    table, filled = _fill_programme_labels(table, merged)
+    table, filled, from_file = _fill_programme_labels(table, merged, programme_labels)
     table, from_bills = _fill_mission_labels(table, bills)
     table["mission_family"] = _families(table, mission_families, programme_families)
     table = table[list(NOMENCLATURE.columns)].sort_values(KEY, ignore_index=True)
@@ -122,22 +155,30 @@ def build_nomenclature(
         filled_labels=filled,
         bill_labels=from_bills,
         label_differences=differences,
+        file_labels=from_file,
+        longer_labels=longer,
         frames_without_rows=without.loc[without["_merge"] == "left_only", [*KEY, "source_id"]],
     )
 
 
-def read_families(directory: Path = TABLES_DIR) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Read the two reviewed family files.
+def read_reviewed_files(directory: Path = TABLES_DIR) -> dict[str, pd.DataFrame]:
+    """Read the three reviewed files of the build.
 
     Args:
-        directory: The folder of `mission_families.csv` and `programme_families.csv`.
+        directory: The folder of `mission_families.csv`, `programme_families.csv` and
+            `programme_labels.csv`.
 
     Returns:
-        The mission families and the programme families, as text with `year` as int16.
+        Each file as text, with `year` as int16, by the name of its argument of
+        `build_nomenclature`.
     """
-    missions = pd.read_csv(directory / "mission_families.csv", dtype="string")
-    programmes = pd.read_csv(directory / "programme_families.csv", dtype="string")
-    return missions, programmes.astype({"year": "int16"})
+    files = {
+        name: pd.read_csv(directory / f"{name}.csv", dtype="string") for name in REVIEWED_FILES
+    }
+    return {
+        name: frame.astype({"year": "int16"}) if "year" in frame else frame
+        for name, frame in files.items()
+    }
 
 
 def read_bill(path: Path, source_id: str, year: int) -> pd.DataFrame:
@@ -160,51 +201,100 @@ def read_bill(path: Path, source_id: str, year: int) -> pd.DataFrame:
 
 def _merge_years(
     labels: pd.DataFrame, executed: set[tuple[int, str]]
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Keep the first value of each column for each year and programme, execution files first."""
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Keep one value of each column for each year and programme.
+
+    The longer label wins where each label of a year and programme is the start of it (in the
+    form of `squeeze_label`); else the first value wins, execution files first.
+    """
     is_executed = [
         pair in executed for pair in zip(labels["year"], labels["source_id"], strict=True)
     ]
     frame = labels.assign(executed=is_executed)
     frame = frame.sort_values(["executed", "source_id"], ascending=[False, True])
+    merged = frame.groupby(KEY)[["mission_code"]].first()
     found = []
     for column in LABEL_COLUMNS:
         given = frame.dropna(subset=[column])
+        squeezed = given[column].map(squeeze_label)
+        longer = _is_longer_group(squeezed, [given["year"], given["programme_code"]])
+        size = squeezed.str.len().where(longer, 0)
+        given = given.assign(longer=longer, size=size).sort_values(
+            "size", ascending=False, kind="stable"
+        )
+        merged[column] = given.groupby(KEY)[column].first()
         compared = given[column].map(normalise_label)
         counts = compared.groupby([given["year"], given["programme_code"]]).transform("nunique")
         differ = given[counts > 1]
         found.append(
-            differ[[*KEY, "source_id", "executed"]].assign(
+            differ[[*KEY, "source_id", "executed", "longer"]].assign(
                 column=column, label=differ[column], kept=~differ.duplicated(KEY)
             )
         )
     differences = pd.concat(found, ignore_index=True)
-    with_execution = differences.groupby([*KEY, "column"])["executed"].any()
+    chosen = differences.groupby([*KEY, "column"])[["executed", "longer"]].any()
     _fail_if(
         {
             "two mission codes in one year": _repeats(frame, "mission_code"),
             "two labels in one year and no execution file": _pairs(
-                with_execution[~with_execution].index.to_frame()
+                chosen[~chosen.any(axis=1)].index.to_frame()
             ),
         }
     )
-    merged = frame.groupby(KEY, sort=False)[[*LABEL_COLUMNS, "mission_code"]].first()
-    return merged.reset_index(), differences.drop(columns="executed")
+    won = differences.loc[differences["kept"] & differences["longer"]]
+    return (
+        merged.reset_index(),
+        differences.drop(columns=["executed", "longer"]),
+        won[[*KEY, "column", "source_id", "label"]].reset_index(drop=True),
+    )
+
+
+def _is_longer_group(squeezed: pd.Series, groups: list[pd.Series]) -> pd.Series:
+    """Mark the rows of each group whose labels differ and are all starts of the longest one."""
+    size = squeezed.str.len()
+    longest = squeezed.where(size == size.groupby(groups).transform("max")).groupby(groups)
+    starts = [
+        long.startswith(short)
+        for short, long in zip(squeezed, longest.transform("first"), strict=True)
+    ]
+    all_starts = pd.Series(starts, index=squeezed.index).groupby(groups).transform("all")
+    return all_starts & (squeezed.groupby(groups).transform("nunique") > 1)
 
 
 def _fill_programme_labels(
-    table: pd.DataFrame, merged: pd.DataFrame
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Fill a null programme label from the nearest later year that gives one."""
+    table: pd.DataFrame, merged: pd.DataFrame, file: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Fill a null programme label from the nearest later year that gives one, else the file."""
     need = table.loc[table["programme_label"].isna(), KEY]
     known = merged.dropna(subset=["programme_label"]).rename(columns={"year": "from_year"})
     later = need.merge(known[["from_year", "programme_code", "programme_label"]])
     later = later[later["from_year"] > later["year"]].sort_values("from_year").drop_duplicates(KEY)
     missing = need.merge(later[KEY], how="left", indicator=True)
-    unfilled = _pairs(missing[missing["_merge"] == "left_only"])
-    _fail_if({"no file of the year or of a later year gives the programme label": unfilled})
+    match = missing.loc[missing["_merge"] == "left_only", KEY].merge(
+        file, how="outer", indicator="found"
+    )
+    unused = match.loc[match["found"] == "right_only", KEY].merge(
+        table[KEY], how="left", indicator=True
+    )
+    _fail_if(
+        {
+            "two rows in programme_labels.csv for": _pairs(file[file.duplicated(KEY)]),
+            "rows of programme_labels.csv with no budget row": _pairs(
+                unused[unused["_merge"] == "left_only"]
+            ),
+            "rows of programme_labels.csv for a label that a file gives": _pairs(
+                unused[unused["_merge"] == "both"]
+            ),
+            "no file of the year or of a later year and no row of programme_labels.csv gives "
+            "the programme label": _pairs(match[match["found"] == "left_only"]),
+        }
+    )
     filled = later.sort_values(KEY, ignore_index=True)
-    return _fill(table, filled, "programme_label"), filled
+    from_file = match.loc[match["found"] == "both", file.columns].sort_values(
+        KEY, ignore_index=True
+    )
+    table = _fill(_fill(table, filled, "programme_label"), from_file, "programme_label")
+    return table, filled, from_file
 
 
 def _fill_mission_labels(
@@ -224,12 +314,8 @@ def _families(table: pd.DataFrame, missions: pd.DataFrame, programmes: pd.DataFr
     keys = missions["mission_label"].map(normalise_label, na_action="ignore")
     compared = table["mission_label"].map(normalise_label, na_action="ignore")
     rows = table.loc[compared.isna(), KEY].merge(programmes, how="outer", indicator=True)
-    files = {"mission_families.csv": missions, "programme_families.csv": programmes}
     _fail_if(
         {
-            "empty cells in": [
-                name for name, frame in files.items() if frame.isna().to_numpy().any()
-            ],
             "two rows in mission_families.csv for": sorted(set(keys[keys.duplicated()])),
             "no row in mission_families.csv for": sorted(set(compared.dropna()) - set(keys)),
             "rows of mission_families.csv that match no mission label": sorted(
