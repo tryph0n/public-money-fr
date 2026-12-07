@@ -1,8 +1,8 @@
 """Write the docs page of the programme and mission changes from the table `nomenclature`.
 
 The page compares each year with the year before and lists the labels and mission codes that the
-build of `nomenclature` filled, took from a reviewed file or left null, with the source of each gap
-(decision D41: a gap of a source names the producer and the files, a rule of the project says so).
+build of `nomenclature` filled, took from a reviewed file or left null. A gap of a source names the
+producer and the files; a gap that a rule of the project causes says so.
 """
 
 from typing import cast
