@@ -297,10 +297,10 @@ and the result of the check of the tax totals against the laws.
 {py:mod}`core.tables.nomenclature` builds `nomenclature` from the label frames and the budget
 rows of the State budget parsers, and from the mission labels of the bills of 2024 and 2025
 (`plf-2024-bill`, `plf-2025-bill`; no amount is read). It gives one row for each year and
-programme of the budget rows, merges the frames of a year (where one label of a year is the cut
-start of another, the longer label wins), fills a null programme label from the nearest later
-year or else from the reviewed file `core/tables/programme_labels.csv` (the label of the finance
-law of the year, with its source), and takes `mission_family` from the two reviewed files
+programme of the budget rows, merges the frames of a year (where each label of a year is the start
+of the longest one, the longest label wins), fills a null programme label from the nearest later
+year or else from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law
+of the year, with its source), and takes `mission_family` from the two reviewed files
 `core/tables/mission_families.csv` and `core/tables/programme_families.csv`. It fails on a rule
 that the data breaks, and returns the lists of the labels that it filled or chose. The rules are
 in the [State budget model](state_budget_model.md), rules 1 and 6. The function is not

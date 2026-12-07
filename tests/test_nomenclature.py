@@ -15,6 +15,7 @@ from core.tables.nomenclature import (
 
 EXEC = "execution-2018"
 VOTED = "voted-2018"
+THIRD = "voted-2018-b"
 #: The two labels of programme 379 of 2023: cut at 254 characters by the execution file, and
 #: in full (267 characters) in the voted file.
 START_379 = (
@@ -146,27 +147,36 @@ def test_file_gives_the_label_that_no_file_of_the_year_or_later_gives() -> None:
 
 
 @pytest.mark.parametrize(
-    ("executed_label", "voted_label", "stage", "kept", "longer_from"),
+    ("column", "given", "kept", "longer_from", "stage"),
     [
-        (CUT_379, FULL_379, "executed", FULL_379, VOTED),
-        (FULL_379, CUT_379, "executed", FULL_379, EXEC),
+        ("programme_label", (CUT_379, FULL_379), FULL_379, VOTED, "executed"),
+        ("programme_label", (FULL_379, CUT_379), FULL_379, EXEC, "executed"),
         (
-            "Aide à l'emploi",
-            "aide à l’emploi des jeunes",
-            "executed",
+            "programme_label",
+            ("Aide à l'emploi", "aide à l’emploi des jeunes"),
             "aide à l’emploi des jeunes",
             VOTED,
+            "executed",
         ),
         (
-            "Plan\u00a0«Ségur»",
-            "Plan « Ségur » et suite",
-            "executed",
+            "programme_label",
+            ("Plan\u00a0«Ségur»", "Plan « Ségur » et suite"),
             "Plan « Ségur » et suite",
             VOTED,
+            "executed",
         ),
-        ("P", "P long", "voted", "P long", VOTED),
-        ("Plan «Ségur»", "Plan « Ségur »", "executed", "Plan «Ségur»", None),
-        ("P long", "P other", "executed", "P long", None),
+        ("programme_label", ("P", "P long"), "P long", VOTED, "voted"),
+        ("programme_label", ("Plan «Ségur»", "Plan « Ségur »"), "Plan «Ségur»", None, "executed"),
+        ("programme_label", ("P long", "P other"), "P long", None, "executed"),
+        (
+            "mission_label",
+            ("Mission A", "Mission A and more"),
+            "Mission A and more",
+            VOTED,
+            "executed",
+        ),
+        ("programme_label", ("P", "P lo", "P long"), "P long", THIRD, "executed"),
+        ("programme_label", ("P", "P long", "P other"), "P", None, "executed"),
     ],
     ids=[
         "379",
@@ -176,20 +186,28 @@ def test_file_gives_the_label_that_no_file_of_the_year_or_later_gives() -> None:
         "no execution",
         "equal",
         "no start",
+        "mission label",
+        "three starts",
+        "three labels, one not a start",
     ],
 )
-def test_longer_label_wins_where_the_other_is_its_start(
-    executed_label: str, voted_label: str, stage: str, kept: str, longer_from: str | None
+def test_longer_label_wins_where_each_label_is_the_start_of_it(
+    column: str, given: tuple[str, ...], kept: str, longer_from: str | None, stage: str
 ) -> None:
+    rows = []
+    for label, source in zip(given, (EXEC, VOTED, THIRD), strict=False):
+        values = {"programme_label": "P", "mission_label": "Mission A"} | {column: label}
+        code = "AA" if source == EXEC else None
+        rows.append(
+            (2018, "BG", "101", values["programme_label"], code, values["mission_label"], source)
+        )
+    kept_mission = kept if column == "mission_label" else "Mission A"
     result = build(
-        labels=labels(
-            (2018, "BG", "101", executed_label, "AA", "Mission A", EXEC),
-            (2018, "BG", "101", voted_label, None, None, VOTED),
-            (2018, "BG", "102", "Q", None, None, EXEC),
-        ),
+        labels=labels(*rows, (2018, "BG", "102", "Q", None, None, EXEC)),
         budget_rows=budget((2018, "BG", "101", stage, EXEC), (2018, "BG", "102", stage, EXEC)),
+        mission_families=missions((kept_mission, "Family A")),
     )
-    assert result.table.loc[0, "programme_label"] == kept
+    assert result.table.loc[0, column] == kept
     listed = result.longer_labels[["programme_code", "source_id", "label"]].values.tolist()
     assert listed == ([] if longer_from is None else [["101", longer_from, kept]])
 
