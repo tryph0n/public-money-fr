@@ -72,6 +72,7 @@ import_boundary
 catalogue
 _generated/data_dictionary
 _generated/cli
+nomenclature_changes
 develop
 revenue_sources
 api/index

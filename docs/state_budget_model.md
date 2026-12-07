@@ -169,7 +169,9 @@ year with these rules:
   fail. The codes of the other years come from the frames (rule 1), so the code stays null in
   2010 and 2013 to 2016, and for the programmes that no file of 2017 or 2023 gives with a code.
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
-  changes between years ([#135](https://github.com/tryph0n/public-money-fr/issues/135)) is written from them.
+  changes between years ([Programme and mission changes](nomenclature_changes.md)) is written from
+  them. `Nomenclature.to_folder` writes the table and the lists as Parquet files, and the command
+  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder.
 
 ## 2. Budget part
 

@@ -11,7 +11,7 @@ lists of the finance laws of 2011 and 2012, and the bills of 2024 and 2025).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import pandas as pd
@@ -96,6 +96,33 @@ class Nomenclature:
     #: Label frame rows with no budget row (they give no table row), with the columns `year`,
     #: `programme_code` and `source_id`.
     frames_without_rows: pd.DataFrame
+
+    def to_folder(self, directory: Path) -> None:
+        """Write the table and each list as a Parquet file named after its field.
+
+        Args:
+            directory: The folder to write; it is created if it is missing.
+        """
+        directory.mkdir(parents=True, exist_ok=True)
+        for field in fields(self):
+            getattr(self, field.name).to_parquet(directory / f"{field.name}.parquet", index=False)
+
+    @classmethod
+    def from_folder(cls, directory: Path) -> "Nomenclature":
+        """Read the files that `to_folder` wrote.
+
+        Args:
+            directory: The folder of the files.
+
+        Returns:
+            The table and the lists.
+
+        Raises:
+            FileNotFoundError: If a file is missing.
+        """
+        return cls(
+            **{f.name: pd.read_parquet(directory / f"{f.name}.parquet") for f in fields(cls)}
+        )
 
     def null_counts(self) -> pd.DataFrame:
         """Count the null mission codes and mission labels of each year.

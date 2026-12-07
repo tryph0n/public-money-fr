@@ -308,7 +308,10 @@ on a rule that the data breaks, and returns the lists of the labels that it fill
 the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give
 the programme, the table has no mission label, or the mission labels differ). The rules are in the
 [State budget model](state_budget_model.md), rules 1 and 6. The function is not registered as a
-builder yet.
+builder yet. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
+year, the programmes that appear, disappear or change mission label, family or budget part, and the
+source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
+build (`Nomenclature.to_folder`).
 
 ## Check
 
