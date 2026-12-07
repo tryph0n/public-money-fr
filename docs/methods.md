@@ -300,9 +300,9 @@ rows of the State budget parsers, from the mission labels of the bills of 2024 a
 lists of the finance laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the
 two bills). No bill amount is read. It gives one row for each year and
 programme of the budget rows, merges the frames of a year (where each label of a year is the start
-of the longest one, the longest label wins), fills a null programme label from the nearest later
-year or else from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law
-of the year, with its source), and takes `mission_family` from the two reviewed files
+of the longest one, the longest label wins), fills a null programme label of 2010 or 2015 from the
+next year, and any other null programme label from the reviewed file `core/tables/programme_labels.csv`
+(the label of the finance law of the year, with its source; a label of a later year fills nothing), and takes `mission_family` from the two reviewed files
 `core/tables/mission_families.csv` and `core/tables/programme_families.csv`. It fails on a rule
 that the data breaks, and returns the lists of the labels that it filled or chose and of the
 programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give

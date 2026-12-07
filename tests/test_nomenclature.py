@@ -126,33 +126,41 @@ def test_execution_label_wins_and_is_listed() -> None:
     assert kept.to_dict() == {EXEC: True, VOTED: False}
 
 
-def test_programme_label_comes_from_the_nearest_later_year() -> None:
-    years = (2010, 2011, 2012)
-    result = build(
-        labels=labels(
-            (2010, "BG", "102", None, None, None, "voted-2010"),
-            (2011, "BG", "102", "Label 2011", None, None, "voted-2011"),
-            (2012, "BG", "102", "Label 2012", None, None, "voted-2012"),
+def programme_102(given: dict[int, str | None], budget_years: tuple[int, ...]) -> dict[str, Any]:
+    """Give inputs for programme 102 with its label in the given years (None: a null label)."""
+    return {
+        "labels": labels(
+            *[(y, "BG", "102", label, None, None, f"voted-{y}") for y, label in given.items()]
         ),
-        budget_rows=budget(*[(y, "BG", "102", "voted", f"voted-{y}") for y in years]),
-        mission_families=missions(),
-        programme_families=programmes(*[(y, "102", "Family B", "Law") for y in years]),
-    )
-    assert result.table["programme_label"].tolist() == ["Label 2011", "Label 2011", "Label 2012"]
-    assert result.filled_labels[["year", "from_year"]].values.tolist() == [[2010, 2011]]
+        "budget_rows": budget(*[(y, "BG", "102", "voted", f"voted-{y}") for y in budget_years]),
+        "mission_families": missions(),
+        "programme_families": programmes(*[(y, "102", "Family B", "Law") for y in budget_years]),
+    }
 
 
-def test_file_gives_the_label_that_no_file_of_the_year_or_later_gives() -> None:
+@pytest.mark.parametrize("year", [2010, 2015])
+def test_next_year_gives_the_programme_label_of_2010_and_2015(year: int) -> None:
+    years = (year, year + 1, year + 2)
+    given = {y: None if y == year else f"Label {y}" for y in years}
+    result = build(**programme_102(given, years))
+    assert result.table["programme_label"].tolist() == [
+        f"Label {year + 1}",
+        f"Label {year + 1}",
+        f"Label {year + 2}",
+    ]
+    assert result.filled_labels[["year", "from_year"]].values.tolist() == [[year, year + 1]]
+    assert result.file_labels.empty
+
+
+@pytest.mark.parametrize(("year", "later"), [(2018, 2019), (2010, 2012), (2015, 2017)])
+def test_file_gives_the_label_that_no_file_of_the_year_gives(year: int, later: int) -> None:
+    given = {year - 1: "Earlier", year: None, later: "Later"}
     result = build(
-        labels=labels(
-            (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
-            (2018, "BG", "102", None, None, None, EXEC),
-            (2017, "BG", "102", "Earlier", None, None, "voted-2017"),
-        ),
-        programme_labels=file_labels((2018, "102", "From the law", "Finance law 2018")),
+        **programme_102(given, (year,)),
+        programme_labels=file_labels((year, "102", "From the law", "Finance law")),
     )
-    assert result.table["programme_label"].tolist() == ["P", "From the law"]
-    assert result.file_labels.values.tolist() == [[2018, "102", "From the law", "Finance law 2018"]]
+    assert result.table["programme_label"].tolist() == ["From the law"]
+    assert result.file_labels.values.tolist() == [[year, "102", "From the law", "Finance law"]]
     assert result.filled_labels.empty
 
 
@@ -395,6 +403,18 @@ def test_list_of_another_year_is_refused(tmp_path: Path) -> None:
             "programme_labels.csv gives the programme label: \\['2018/102'\\]",
         ),
         (
+            programme_102({2011: None, 2012: "Later"}, (2011,)),
+            "programme_labels.csv gives the programme label: \\['2011/102'\\]",
+        ),
+        (
+            programme_102({2018: None, 2019: "Later"}, (2018,)),
+            "programme_labels.csv gives the programme label: \\['2018/102'\\]",
+        ),
+        (
+            programme_102({2010: None, 2012: "Later"}, (2010,)),
+            "programme_labels.csv gives the programme label: \\['2010/102'\\]",
+        ),
+        (
             {"programme_labels": file_labels((2018, "103", "R", "Law"))},
             "programme_labels.csv with no budget row: \\['2018/103'\\]",
         ),
@@ -402,17 +422,14 @@ def test_list_of_another_year_is_refused(tmp_path: Path) -> None:
             {"programme_labels": file_labels((2018, "102", "R", "Law"))},
             "programme_labels.csv for a label that a file gives: \\['2018/102'\\]",
         ),
-        (
-            {
-                "labels": more("labels", labels((2017, "BG", "102", None, None, None, "v-2017"))),
-                "budget_rows": more("budget_rows", budget((2017, "BG", "102", "voted", "v-2017"))),
-                "programme_families": more(
-                    "programme_families", programmes((2017, "102", "B", "L"))
-                ),
-                "programme_labels": file_labels((2017, "102", "R", "Law")),
-            },
-            "programme_labels.csv for a label that a file gives: \\['2017/102'\\]",
-        ),
+        *[
+            (
+                programme_102({year: None, year + 1: "Next"}, (year,))
+                | {"programme_labels": file_labels((year, "102", "R", "Law"))},
+                f"programme_labels.csv for a label that a file gives: \\['{year}/102'\\]",
+            )
+            for year in (2010, 2015)
+        ],
         (
             {"programme_labels": file_labels((2018, "103", "R", "L"), (2018, "103", "S", "L"))},
             "two rows in programme_labels.csv for: \\['2018/103'\\]",

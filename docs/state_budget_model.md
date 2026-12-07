@@ -84,7 +84,7 @@ Code columns:
 | `credit_type` | `state_budget_lines` | `AE`: autorisations d'engagement, the ceiling of the legal commitments of the year; `CP`: crédits de paiement, the ceiling of the payments of the year |
 | `basis` | `state_budget_lines` | `budget`: budget files, including the RAP synthesis workbooks of 2021 and 2022; `pdf_extraction`: amounts extracted from PDF files (2006 to 2009, not loaded yet) |
 | `source_id` | `state_budget_lines` | manifest id of the source of the row (see the data catalogue) |
-| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it |
+| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it, or where the dataset gives a code but its mission label differs from the one of the table |
 | `mission_family` | `nomenclature` | stable group of missions, so that a renamed mission keeps its group (rule 6) |
 
 Stages:
@@ -148,11 +148,14 @@ year with these rules:
   (the execution file of 2023 cuts the label of programme 379 at 254 characters). The build
   lists each label kept this way. Labels whose compared forms are equal with no white space
   (`«Ségur»` and `« Ségur »`) follow the rule above.
-- A null programme label takes the label of the same code in the nearest later year that gives
-  one, because voted 2010 comes from the 2011 file; the build lists each label filled this way,
-  with the year that gave it. If no later year gives one, the label comes from the reviewed
-  file `programme_labels.csv` (rule 6), and the build lists it; with no row there, the build
-  fails.
+- A null programme label of 2010 or 2015 takes the label of the same code in the next year (2011
+  or 2016), because the voted amounts of these two years come from the 2011 and 2016 files and
+  use the programmes of the next year; the build lists each label filled this way, with the year
+  that gave it. Any other null programme label, and a null label of 2010 or 2015 that no file of
+  the next year gives, comes from the reviewed file `programme_labels.csv` (rule 6), and the
+  build lists it. With no row there, the build fails, even where a later year labels the code,
+  because the label of a later year can differ from the label voted that year (programme 624 is
+  named differently in 2012 and in 2017).
 - A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
   PLF 2024 and PLF 2025 records) where it gives the programme; the build lists it.
 - A null mission code of 2011, 2012, 2024 or 2025 takes the code of the dataset of the same year
@@ -412,12 +415,18 @@ it is published:
 
 A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_code`,
 `programme_label`, `source`), gives the programme label of a year and programme that no file of
-the year and no later year labels (rule 1). The label is the one of the finance law of that
+the year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The
+voted files of 2010 to 2017 give no programme label, so the file holds the pairs of 2012 to
+2017 that no other file of the year labels. The label is the one of the finance law of that
 year (état B for the budget général, état C for the annex budgets, état D for the special
 accounts), and `source` names the adopted text and links to it, because a label of another year
-can differ. The build fails on a row with no budget row, on a row for a year and programme that
-a file of the year or a later year labels, on two rows for one year and programme and on an
-empty cell, because a stale row hides an error. The file is reviewed and approved as in points
+can differ. The états print the mission, then the label and the amounts of each programme, but
+no code, so each row is linked to its code by the voted AE and CP of the line, or else by the
+action label of the voted file, and the pull request lists the evidence of each row. The build
+fails on a row with no budget row, on a row for a year and programme that a file of the year
+labels (or, for 2010 and 2015, a file of the next year), on two rows for one year and programme
+and on an empty cell, because a stale row hides an error; a row stays valid where only a later
+year labels the pair. The file is reviewed and approved as in points
 4 and 5 ([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
 
 ## 7. One programme from 2010 to 2024
