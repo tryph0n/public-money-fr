@@ -306,8 +306,9 @@ with its source; a label of a later year fills nothing), and takes `mission_fami
 reviewed files `core/tables/mission_families.csv` and `core/tables/programme_families.csv`. It fails
 on a rule that the data breaks, and returns the lists of the labels that it filled or chose and of
 the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give
-the programme, or its mission label differs). The rules are in the [State budget
-model](state_budget_model.md), rules 1 and 6. The function is not registered as a builder yet.
+the programme, the table has no mission label, or the mission labels differ). The rules are in the
+[State budget model](state_budget_model.md), rules 1 and 6. The function is not registered as a
+builder yet.
 
 ## Check
 

@@ -119,7 +119,7 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
 | `year` | int16 | year of the amounts, as for the budget rows |
 | `budget_part` | string | as in `state_budget_lines` |
 | `programme_code` | string | three digits, as in `state_budget_lines` |
-| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted G1 files and the voted G2 files by action) |
+| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted G1 files, except the voted annex budget file of 2011, which gives the labels of 2010 and 2011, and the voted G2 files by action) |
 | `mission_code` | string, nullable | two letters as published; null where the file gives no code. Never read from a label |
 | `mission_label` | string, nullable | as published; null where the file gives no mission |
 | `source_id` | string | manifest id of the file |
