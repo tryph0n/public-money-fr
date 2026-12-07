@@ -84,7 +84,7 @@ Code columns:
 | `credit_type` | `state_budget_lines` | `AE`: autorisations d'engagement, the ceiling of the legal commitments of the year; `CP`: crédits de paiement, the ceiling of the payments of the year |
 | `basis` | `state_budget_lines` | `budget`: budget files, including the RAP synthesis workbooks of 2021 and 2022; `pdf_extraction`: amounts extracted from PDF files (2006 to 2009, not loaded yet) |
 | `source_id` | `state_budget_lines` | manifest id of the source of the row (see the data catalogue) |
-| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it, or where the dataset gives a code but its mission label differs from the one of the table |
+| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it, or where the dataset gives a code but the table has no mission label or a different one |
 | `mission_family` | `nomenclature` | stable group of missions, so that a renamed mission keeps its group (rule 6) |
 
 Stages:
@@ -414,19 +414,20 @@ it is published:
 5. The owner of the project approves the files in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
 
 A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_code`,
-`programme_label`, `source`), gives the programme label of a year and programme that no file of
-the year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The
-voted files of 2010 to 2017 give no programme label, so the file holds the pairs of 2012 to
-2017 that no other file of the year labels. The label is the one of the finance law of that
-year (état B for the budget général, état C for the annex budgets, état D for the special
-accounts), and `source` names the adopted text and links to it, because a label of another year
-can differ. The états print the mission, then the label and the amounts of each programme, but
-no code, so each row is linked to its code by the voted AE and CP of the line, or else by the
-action label of the voted file, and the pull request lists the evidence of each row. The build
-fails on a row with no budget row, on a row for a year and programme that a file of the year
-labels (or, for 2010 and 2015, a file of the next year), on two rows for one year and programme
-and on an empty cell, because a stale row hides an error; a row stays valid where only a later
-year labels the pair. The file is reviewed and approved as in points
+`programme_label`, `source`), gives the programme label of a year and programme that no file of the
+year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The voted files
+of 2010 to 2017 give no programme label, except the voted annex budget file of 2011 (for 2010 and
+2011), so the file holds the pairs of 2012 to 2017 that no other file of the year labels. The label
+is the one of the finance law of that year (état B for the budget général, état C for the annex
+budgets, état D for the special accounts), and `source` names the adopted text and links to it,
+because a label of another year can differ. The états print the mission, then the label and the
+amounts of each programme, but no code, so each row is linked to its code by the voted AE and CP of
+the line, or else by the action label of the voted file, or else as the one line of the mission that
+no other code matches (programme 613, whose voted amounts are above état C), and the pull request
+lists the evidence of each row. The build fails on a row with no budget row, on a row for a year and
+programme that a file of the year labels (or, for 2010 and 2015, a file of the next year), on two
+rows for one year and programme and on an empty cell, because a stale row hides an error; a row
+stays valid where only a later year labels the pair. The file is reviewed and approved as in points
 4 and 5 ([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
 
 ## 7. One programme from 2010 to 2024

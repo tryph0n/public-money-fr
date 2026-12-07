@@ -158,8 +158,8 @@ NOMENCLATURE = _schema(
             "Mission code, two letters as published; "
             "from the files of the year, or from the nomenclature datasets for "
             "2011, 2012, 2024 and 2025; "
-            "null where neither gives it, or where the dataset gives a code but its mission "
-            "label differs from the one of the table.",
+            "null where neither gives it, or where the dataset gives a code but the table has "
+            "no mission label or a different one.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
