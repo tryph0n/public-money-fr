@@ -9,7 +9,9 @@ gives the checks that CI runs, the docstring style and the rules for pull reques
 
 The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [Commands](_generated/cli.md) of the
 docs gives the help of each command, generated from the parser. Five commands, run in the order
-of the list below. On a clean clone, start with `fetch --skip-manual`, as in
+of the list below; a sixth, `nomenclature-page`, writes the page
+[Programme and mission changes](nomenclature_changes.md) from the lists of the nomenclature build
+([State budget model](state_budget_model.md), rule 1). On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after

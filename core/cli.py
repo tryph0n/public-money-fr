@@ -11,7 +11,8 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
   that stops (a table file that is not Parquet, two files for one table, a table that the
   dataset holds and the publish does not, a stale date of last update, a card that cannot
   state a licence). Nothing is uploaded. Also 2 for `nomenclature-page` when a file of its
-  lists folder is missing.
+  lists folder is missing, or when a gap of mission codes has no note (the message names the
+  year and the programmes).
 """
 
 import argparse
@@ -46,7 +47,7 @@ from core.tables.build import (
 )
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
 from core.tables.nomenclature import Nomenclature
-from core.tables.nomenclature_changes import nomenclature_changes_page
+from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 from core.tables.writer import TableError
 
 logger = logging.getLogger(__name__)
@@ -94,7 +95,8 @@ def _add_path_options(parser: argparse.ArgumentParser, *flags: str) -> None:
     for flag in flags:
         text, default = _PATH_OPTIONS[flag]
         if default.is_absolute():
-            where = f"{default.relative_to(_ROOT).as_posix()}/ in the repository"
+            slash = "" if default.suffix else "/"
+            where = f"{default.relative_to(_ROOT).as_posix()}{slash} in the repository"
         else:
             where = f"{default.as_posix()}, relative to the current folder"
         parser.add_argument(flag, type=Path, default=default, help=f"{text} (default: {where})")
@@ -251,7 +253,12 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
     except FileNotFoundError as error:
         logger.error("%s; write the lists with Nomenclature.to_folder", error)
         return 2
-    args.output.write_text(nomenclature_changes_page(nomenclature), encoding="utf-8")
+    try:
+        page = nomenclature_changes_page(nomenclature)
+    except UnexplainedGapError as error:
+        logger.error("%s", error)
+        return 2
+    args.output.write_text(page, encoding="utf-8")
     print(f"wrote {args.output}")
     return 0
 

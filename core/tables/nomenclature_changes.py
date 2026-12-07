@@ -22,8 +22,8 @@ NO_CODE_YEARS = {
     2014: "the execution file `execution-2014` and the voted datasets `voted-2014-*` of the "
     "Direction du budget on data.economie.gouv.fr give a mission label and no code",
     2015: "the execution files `plr-2015-execution` (Ministères économiques et financiers, on "
-    "data.gouv.fr only) and the voted files `voted-2016` (the columns of 2015) give a mission "
-    "label and no code",
+    "data.gouv.fr only) and the voted files `voted-2016` of the Direction du budget (the columns "
+    "of 2015) give a mission label and no code",
     2016: "the execution files `execution-2016` and the voted files `voted-2016` of the Direction "
     "du budget give a mission label and no code",
 }
@@ -46,6 +46,10 @@ RULE_REASONS = {
     "no mission label": "the table has no mission label for the programme",
     "mission labels differ": "the mission label of the table and the one of the dataset differ",
 }
+
+
+class UnexplainedGapError(ValueError):
+    """A gap of mission codes that no note of this module explains."""
 
 
 def _codes(codes: pd.Series) -> str:
@@ -113,8 +117,8 @@ def nomenclature_changes_page(nomenclature: Nomenclature) -> str:
         build filled, took from a reviewed file or left null, with the source of each gap.
 
     Raises:
-        KeyError: If a year has a gap of mission codes that the notes of this module do not
-            explain, because a guess would put a wrong statement on the page.
+        UnexplainedGapError: If a year has a gap of mission codes that the notes of this module
+            do not explain, because a guess would put a wrong statement on the page.
     """
     table = nomenclature.table
     years = sorted(table["year"].unique())
@@ -198,18 +202,29 @@ def _mission_sections(nomenclature: Nomenclature) -> list[str]:
     ]
     empty = table.groupby("year")["mission_code"].apply(lambda s: s.isna().all())
     out += ["Years with no mission code:", ""]
-    out += [f"- {year}: {NO_CODE_YEARS[year]}." for year in empty[empty].index]
+    for year in empty[empty].index:
+        if year not in NO_CODE_YEARS:
+            codes = _codes(table.loc[table["year"] == year, "programme_code"])
+            raise UnexplainedGapError(f"no note explains that {year} has no mission code: {codes}")
+        out += [f"- {year}: {NO_CODE_YEARS[year]}."]
     partial = table[table["mission_code"].isna() & ~table["year"].isin(empty[empty].index)]
     partial = partial[~partial["year"].isin(datasets.index)]
     out += ["", "Programmes with no mission code in a year that has codes:", ""]
     for year, codes in partial.groupby("year")["programme_code"].apply(_codes).items():
-        out += [f"- {year}: {codes}. Gap of the source: {PARTIAL_YEARS[cast(int, year)]}."]
+        if year not in PARTIAL_YEARS:
+            raise UnexplainedGapError(f"no note explains the null mission codes of {year}: {codes}")
+        out += [f"- {year}: {codes}. Gap of the source: {PARTIAL_YEARS[year]}."]
     left = nomenclature.codes_left_null
     out += ["", "Programmes of a year that a dataset covers, left with no mission code:", ""]
     for (year, reason), group in left.groupby(["year", "reason"]):
         if reason == "not in the dataset":
             why = f"gap of the source: `{datasets[cast(int, year)]}` does not give the programme"
         else:
+            if reason not in RULE_REASONS:
+                raise UnexplainedGapError(
+                    f"no note explains the reason {reason!r} of {year}: "
+                    f"{_codes(group['programme_code'])}"
+                )
             why = f"rule of the project: {RULE_REASONS[str(reason)]}, so the code is not taken"
         out += [f"- {year}: {_codes(group['programme_code'])}; {why}."]
     return [*out, ""]

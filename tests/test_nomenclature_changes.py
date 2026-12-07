@@ -6,7 +6,7 @@ import pytest
 
 from core.cli import main
 from core.tables.nomenclature import Nomenclature
-from core.tables.nomenclature_changes import nomenclature_changes_page
+from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 
 LISTS = {
     "filled_labels": "year programme_code programme_label from_year",
@@ -158,9 +158,40 @@ def test_each_gap_of_mission_codes_says_whether_it_comes_from_the_source_or_from
     assert any(line.startswith(expected) for line in lines)
 
 
-def test_a_year_with_a_gap_that_no_note_explains_is_refused() -> None:
-    table = nomenclature(row(2011, "101"), (2030, "101", "BG", "P", None, "M", "F"))
-    with pytest.raises(KeyError):
+UNEXPLAINED = [
+    pytest.param(
+        nomenclature(row(2011, "101"), (2030, "101", "BG", "P", None, "M", "F")),
+        "2030 has no mission code: 101",
+        id="year with no code",
+    ),
+    pytest.param(
+        nomenclature(
+            row(2011, "101"),
+            (2030, "101", "BG", "P", "AA", "M", "F"),
+            (2030, "102", "BG", "P", None, "M", "F"),
+        ),
+        "null mission codes of 2030: 102",
+        id="year with some codes",
+    ),
+    pytest.param(
+        nomenclature(
+            row(2011, "101"),
+            (2024, "101", "BG", "P", None, "M", "F"),
+            (2024, "102", "BG", "P", "AA", "M", "F"),
+            dataset_codes=[(2024, "102", "AA", "plf-2024-bill")],
+            codes_left_null=[(2024, "101", "other reason", "M", "N")],
+        ),
+        "reason 'other reason' of 2024: 101",
+        id="reason of a left code",
+    ),
+]
+
+
+@pytest.mark.parametrize(("table", "message"), UNEXPLAINED)
+def test_a_gap_that_no_note_explains_is_refused_with_the_year_and_the_programmes(
+    table: Nomenclature, message: str
+) -> None:
+    with pytest.raises(UnexplainedGapError, match=message):
         nomenclature_changes_page(table)
 
 
@@ -173,3 +204,13 @@ def test_command_writes_the_page_from_the_lists_folder_and_refuses_a_missing_fil
     assert output.read_text(encoding="utf-8") == nomenclature_changes_page(GAPS)
     (lists / "bill_labels.parquet").unlink()
     assert main(["nomenclature-page", "--lists-dir", str(lists), "--output", str(output)]) == 2
+
+
+def test_command_exits_2_with_the_message_on_a_gap_that_no_note_explains(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    lists, output = tmp_path / "lists", tmp_path / "page.md"
+    UNEXPLAINED[0].values[0].to_folder(lists)
+    assert main(["nomenclature-page", "--lists-dir", str(lists), "--output", str(output)]) == 2
+    assert "2030 has no mission code: 101" in caplog.text
+    assert not output.exists()

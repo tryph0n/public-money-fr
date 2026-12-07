@@ -16,7 +16,8 @@ reuse in a publication.
 
 Built on `main`:
 
-- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`; their help and
+- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, and `nomenclature-page`, which
+  writes the page Programme and mission changes; their help and
   their exit codes are on the page
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
