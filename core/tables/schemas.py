@@ -155,7 +155,10 @@ NOMENCLATURE = _schema(
         "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
         "programme_label": _text("Programme label as published that year."),
         "mission_code": _text(
-            "Mission code, two letters as published; null where the file gives a label only.",
+            "Mission code, two letters as published; "
+            "from the files of the year, or from the nomenclature datasets for "
+            "2011, 2012, 2024 and 2025; "
+            "null where neither gives it.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),

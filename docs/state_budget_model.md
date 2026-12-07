@@ -84,7 +84,7 @@ Code columns:
 | `credit_type` | `state_budget_lines` | `AE`: autorisations d'engagement, the ceiling of the legal commitments of the year; `CP`: crédits de paiement, the ceiling of the payments of the year |
 | `basis` | `state_budget_lines` | `budget`: budget files, including the RAP synthesis workbooks of 2021 and 2022; `pdf_extraction`: amounts extracted from PDF files (2006 to 2009, not loaded yet) |
 | `source_id` | `state_budget_lines` | manifest id of the source of the row (see the data catalogue) |
-| `mission_code` | `nomenclature` | two letters as published (`JA`); null where the files of the year give a mission label only |
+| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it |
 | `mission_family` | `nomenclature` | stable group of missions, so that a renamed mission keeps its group (rule 6) |
 
 Stages:
