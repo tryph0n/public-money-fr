@@ -153,7 +153,11 @@ NOMENCLATURE = _schema(
         "year": _year(),
         "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
         "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_label": _text("Programme label as published that year."),
+        "programme_label": _text(
+            "Programme label as published that year. In 2010 and 2015, whose voted amounts "
+            "come from the files of the next year, a programme that no file of the year labels "
+            "takes the label of a file of the next year, if one gives it."
+        ),
         "mission_code": _text(
             "Mission code, two letters as published; "
             "from the files of the year, or from the nomenclature datasets for "

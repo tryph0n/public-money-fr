@@ -119,7 +119,7 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
 | `year` | int16 | year of the amounts, as for the budget rows |
 | `budget_part` | string | as in `state_budget_lines` |
 | `programme_code` | string | three digits, as in `state_budget_lines` |
-| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted G1 files, except the voted annex budget file of 2011, which gives the labels of 2010 and 2011, and the voted G2 files by action) |
+| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted files of 2010 to 2017, except the voted annex budget file of 2011, which gives the labels of 2010 and 2011) |
 | `mission_code` | string, nullable | two letters as published; null where the file gives no code. Never read from a label |
 | `mission_label` | string, nullable | as published; null where the file gives no mission |
 | `source_id` | string | manifest id of the file |
@@ -417,18 +417,19 @@ A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_co
 `programme_label`, `source`), gives the programme label of a year and programme that no file of the
 year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The voted files
 of 2010 to 2017 give no programme label, except the voted annex budget file of 2011 (for 2010 and
-2011), so the file holds the pairs of 2012 to 2017 that no other file of the year labels. The label
-is the one of the finance law of that year (état B for the budget général, état C for the annex
-budgets, état D for the special accounts), and `source` names the adopted text and links to it,
-because a label of another year can differ. The états print the mission, then the label and the
-amounts of each programme, but no code, so each row is linked to its code by the voted AE and CP of
-the line, or else by the action label of the voted file, or else as the one line of the mission that
-no other code matches (programme 613, whose voted amounts are above état C), and the pull request
-lists the evidence of each row. The build fails on a row with no budget row, on a row for a year and
-programme that a file of the year labels (or, for 2010 and 2015, a file of the next year), on two
-rows for one year and programme and on an empty cell, because a stale row hides an error; a row
-stays valid where only a later year labels the pair. The file is reviewed and approved as in points
-4 and 5 ([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
+2011), so the file holds only pairs of 2012 to 2017: the pairs that no file of the year labels, and
+for 2015 no file of 2016 either. The label is the one of the finance law of that year (état B for
+the budget général, état C for the annex budgets, état D for the special accounts), and `source`
+names the adopted text and links to it, because a label of another year can differ. The états print
+the mission, then the label and the amounts of each programme, but no code, so each row is linked to
+its code by the voted AE and CP of the line, or else by the action label of the voted file, or else
+as the one line of the mission that no other code matches (programme 613, whose voted amounts are
+above état C), and the pull request lists the evidence of each row. The build fails on a row with no
+budget row, on a row for a year and programme that a file of the year labels (or, for 2010 and 2015,
+a file of the next year), on two rows for one year and programme and on an empty cell, because a
+stale row hides an error; a row stays valid where only a later year labels the pair. The file is
+reviewed and approved as in points 4 and 5
+([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
 
 ## 7. One programme from 2010 to 2024
 
