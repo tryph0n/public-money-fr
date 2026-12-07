@@ -153,9 +153,17 @@ NOMENCLATURE = _schema(
         "year": _year(),
         "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
         "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_label": _text("Programme label as published that year."),
+        "programme_label": _text(
+            "Programme label as published that year. In 2010 and 2015, whose voted amounts "
+            "come from the files of the next year, a programme that no file of the year labels "
+            "takes the label of a file of the next year, if one gives it."
+        ),
         "mission_code": _text(
-            "Mission code, two letters as published; null where the file gives a label only.",
+            "Mission code, two letters as published; "
+            "from the files of the year, or from the nomenclature datasets for "
+            "2011, 2012, 2024 and 2025; "
+            "null where neither gives it, or where the dataset gives a code but the table has "
+            "no mission label or a different one.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
@@ -163,7 +171,7 @@ NOMENCLATURE = _schema(
             "Mission label as published that year; null where the source gives no mission.",
             nullable=True,
         ),
-        "mission_family": _text("Stable mission grouping, one value of the reviewed mapping file."),
+        "mission_family": _text("Stable mission grouping, from the two reviewed family files."),
     },
 )
 

@@ -84,7 +84,7 @@ Code columns:
 | `credit_type` | `state_budget_lines` | `AE`: autorisations d'engagement, the ceiling of the legal commitments of the year; `CP`: crédits de paiement, the ceiling of the payments of the year |
 | `basis` | `state_budget_lines` | `budget`: budget files, including the RAP synthesis workbooks of 2021 and 2022; `pdf_extraction`: amounts extracted from PDF files (2006 to 2009, not loaded yet) |
 | `source_id` | `state_budget_lines` | manifest id of the source of the row (see the data catalogue) |
-| `mission_code` | `nomenclature` | two letters as published (`JA`); null where the files of the year give a mission label only |
+| `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it, or where the dataset gives a code but the table has no mission label or a different one |
 | `mission_family` | `nomenclature` | stable group of missions, so that a renamed mission keeps its group (rule 6) |
 
 Stages:
@@ -110,7 +110,7 @@ budget part or a stage, for example voted 2018 and 2019 have no `bill` or `amend
 `state_budget_lines` has no label column, and `nomenclature.mission_family` is not nullable, so
 a parser cannot write `nomenclature` rows. Each parser returns a label frame next to its budget
 rows. The label frame is not a published table. It has no `mission_family`, because the
-nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) sets it from a reviewed mapping file. Its schema is `LABEL_FRAME` in
+nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) sets it from two reviewed files (rule 6). Its schema is `LABEL_FRAME` in
 `core/tables/schemas.py`, with the key `LABEL_FRAME_KEY`; a parser checks its frame with
 `validate_table(frame, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)`.
 
@@ -119,7 +119,7 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
 | `year` | int16 | year of the amounts, as for the budget rows |
 | `budget_part` | string | as in `state_budget_lines` |
 | `programme_code` | string | three digits, as in `state_budget_lines` |
-| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted G1 files and the voted G2 files by action) |
+| `programme_label` | string, nullable | as published, with the spaces around it removed (in the G5 files, without the code at its end, `... - 176`); null where the file gives no programme label (the voted files of 2010 to 2017, except the voted annex budget file of 2011, which gives the labels of 2010 and 2011) |
 | `mission_code` | string, nullable | two letters as published; null where the file gives no code. Never read from a label |
 | `mission_label` | string, nullable | as published; null where the file gives no mission |
 | `source_id` | string | manifest id of the file |
@@ -130,7 +130,50 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
 - Where the files of one source give two labels for one programme, the parser keeps the longer
   label if the shorter one is its start (a label cut by the file), and fails otherwise.
 - A label frame can hold a programme that has no budget row (a nomenclature file lists every
-  programme). The nomenclature build keeps only the years and programmes of the budget rows.
+  programme). The nomenclature build keeps only the years and programmes of the budget rows,
+  and lists the frame rows that it drops.
+
+The function `build_nomenclature` of `core/tables/nomenclature.py` merges the frames of each
+year with these rules:
+
+- The budget part of a programme is the same in all the frames and budget rows of a year, else
+  the build fails. Two mission codes for one programme in one year make it fail too.
+- Labels are compared with case, spaces and apostrophes (`'` and `’`) made uniform. Where two
+  files of a year still give two labels, the label of the execution file of the year wins,
+  because it is the last file published for the year; the build lists each such label. If no
+  file of the two is an execution file, the build fails.
+- One exception: where each label of a year and programme is the start of the longest one, in
+  the compared form with all white space removed (no-break spaces included), the longest label
+  wins, in the text of its file, execution file or not, because a file can cut a long label
+  (the execution file of 2023 cuts the label of programme 379 at 254 characters). The build
+  lists each label kept this way. Labels whose compared forms are equal with no white space
+  (`«Ségur»` and `« Ségur »`) follow the rule above.
+- A null programme label of 2010 or 2015 takes the label of the same code in the next year (2011
+  or 2016), because the voted amounts of these two years come from the 2011 and 2016 files and
+  use the programmes of the next year; the build lists each label filled this way, with the year
+  that gave it. Any other null programme label, and a null label of 2010 or 2015 that no file of
+  the next year gives, comes from the reviewed file `programme_labels.csv` (rule 6), and the
+  build lists it. With no row there, the build fails, even where a later year labels the code,
+  because the label of a later year can differ from the label voted that year (programme 624 is
+  named differently in 2012 and in 2017).
+- A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
+  PLF 2024 and PLF 2025 records) where it gives the programme; the build lists it.
+- A null mission code of 2011, 2012, 2024 or 2025 takes the code of the dataset of the same year
+  (`nomenclature-2011`, `nomenclature-2012`, `plf-2024-bill`, `plf-2025-bill`) where the dataset
+  gives the programme and its mission label equals the mission label of the table, compared as
+  the labels are; else the code stays null and the build lists the programme, with the reason
+  (not in the dataset, no mission label in the table, or mission labels that differ) and both
+  labels, because the bill can differ from the law and a code of another mission is wrong. A
+  code is never read from a label, never taken from another year, and no bill amount is read.
+  A programme that a dataset gives with two codes, or with two mission labels, makes the build
+  fail. The codes of the other years come from the frames (rule 1), so the code stays null in
+  2010 and 2013 to 2016, and for the programmes that no file of 2017 or 2023 gives with a code.
+- The build returns the table with these lists (class `Nomenclature`), because the page of the
+  changes between years ([Programme and mission changes](nomenclature_changes.md)) is written from
+  them. `Nomenclature.to_folder` writes the table and the lists as Parquet files, and the command
+  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder. No
+  command writes the folder yet: a developer builds `Nomenclature` with `build_nomenclature` from
+  the parser outputs, then calls `to_folder`.
 
 ## 2. Budget part
 
@@ -360,10 +403,37 @@ preamble or the dataset title.
 `mission_family` is an editorial grouping that the public pages show, so it is reviewed before
 it is published:
 
-1. The nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27)) writes a mapping file from every mission label of 2010 to
-   2025.
-2. A second reviewer, who did not write the file, checks it against every mission label.
-3. The owner of the project approves the file in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
+1. Two files in `core/tables/` give the family, because `data/` is not committed:
+   `mission_families.csv` (`mission_label`, `mission_family`) has one row for each mission
+   label of 2010 to 2025, compared as in rule 1; `programme_families.csv` (`year`,
+   `programme_code`, `mission_family`, `source`) has one row for each year and programme with
+   a null mission label, with the document that names its mission (for 2010, the settlement
+   law of the year or of the last year that lists the programme).
+2. A family groups the missions that follow one another (the same programmes or the same
+   mission code in two years in a row), so that a renamed, split or merged mission keeps its
+   family. A mission that no document links to an earlier one has its own family.
+3. The build fails on a mission label with no row, on a year and programme with a null mission
+   label and no row, and on a row that matches nothing, because a stale row hides an error.
+4. A second reviewer, who did not write the files, checks them against every mission label.
+5. The owner of the project approves the files in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
+
+A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_code`,
+`programme_label`, `source`), gives the programme label of a year and programme that no file of the
+year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The voted files
+of 2010 to 2017 give no programme label, except the voted annex budget file of 2011 (for 2010 and
+2011), so the file holds only pairs of 2012 to 2017: the pairs that no file of the year labels, and
+for 2015 no file of 2016 either. The label is the one of the finance law of that year (état B for
+the budget général, état C for the annex budgets, état D for the special accounts), and `source`
+names the adopted text and links to it, because a label of another year can differ. The états print
+the mission, then the label and the amounts of each programme, but no code, so each row is linked to
+its code by the voted AE and CP of the line, or else by the action label of the voted file, or else
+as the one line of the mission that no other code matches (programme 613, whose voted amounts are
+above état C), and the pull request lists the evidence of each row. The build fails on a row with no
+budget row, on a row for a year and programme that a file of the year labels (or, for 2010 and 2015,
+a file of the next year), on two rows for one year and programme and on an empty cell, because a
+stale row hides an error; a row stays valid where only a later year labels the pair. The file is
+reviewed and approved as in points 4 and 5
+([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
 
 ## 7. One programme from 2010 to 2024
 

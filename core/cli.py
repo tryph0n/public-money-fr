@@ -1,6 +1,6 @@
 """Command line of the project: `uv run python -m core COMMAND`.
 
-Commands: `fetch`, `build`, `extract`, `validate` and `publish`. Exit codes:
+Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`. Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
 - 1: a source could not be fetched, a builder failed, an extraction was refused (raw file
@@ -10,7 +10,9 @@ Commands: `fetch`, `build`, `extract`, `validate` and `publish`. Exit codes:
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
   dataset holds and the publish does not, a stale date of last update, a card that cannot
-  state a licence). Nothing is uploaded.
+  state a licence). Nothing is uploaded. Also 2 for `nomenclature-page` when a file of its
+  lists folder is missing, or when a gap of mission codes has no note (the message names the
+  year and the programmes).
 """
 
 import argparse
@@ -44,6 +46,8 @@ from core.tables.build import (
     validate_build,
 )
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
+from core.tables.nomenclature import Nomenclature
+from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 from core.tables.writer import TableError
 
 logger = logging.getLogger(__name__)
@@ -68,6 +72,12 @@ _PATH_OPTIONS = {
         DEFAULT_BUILD_DIR,
     ),
     "--rows-dir": ("folder of the committed rows of the sources of kind manual", DEFAULT_ROWS_DIR),
+    "--lists-dir": (
+        "folder of the files that `Nomenclature.to_folder` writes: the table `nomenclature` and "
+        "the lists of its build",
+        DEFAULT_BUILD_DIR / "nomenclature",
+    ),
+    "--output": ("page to write", _ROOT / "docs" / "nomenclature_changes.md"),
 }
 
 
@@ -85,7 +95,8 @@ def _add_path_options(parser: argparse.ArgumentParser, *flags: str) -> None:
     for flag in flags:
         text, default = _PATH_OPTIONS[flag]
         if default.is_absolute():
-            where = f"{default.relative_to(_ROOT).as_posix()}/ in the repository"
+            slash = "" if default.suffix else "/"
+            where = f"{default.relative_to(_ROOT).as_posix()}{slash} in the repository"
         else:
             where = f"{default.as_posix()}, relative to the current folder"
         parser.add_argument(flag, type=Path, default=default, help=f"{text} (default: {where})")
@@ -133,6 +144,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("datasets", nargs="*", help="dataset names; all four if omitted")
     _add_path_options(validate, "--build-dir", "--manifest-dir")
+    page = commands.add_parser(
+        "nomenclature-page",
+        help="write the docs page of the programme and mission changes from the nomenclature lists",
+    )
+    _add_path_options(page, "--lists-dir", "--output")
     return parser
 
 
@@ -230,6 +246,23 @@ def _extract(
     return 0
 
 
+def _nomenclature_page(args: argparse.Namespace) -> int:
+    """Run the `nomenclature-page` command."""
+    try:
+        nomenclature = Nomenclature.from_folder(args.lists_dir)
+    except FileNotFoundError as error:
+        logger.error("%s; write the lists with Nomenclature.to_folder", error)
+        return 2
+    try:
+        page = nomenclature_changes_page(nomenclature)
+    except UnexplainedGapError as error:
+        logger.error("%s", error)
+        return 2
+    args.output.write_text(page, encoding="utf-8")
+    print(f"wrote {args.output}")
+    return 0
+
+
 def _validate(
     args: argparse.Namespace, builders: Sequence[Builder], manifest: Mapping[str, Source]
 ) -> int:
@@ -284,6 +317,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = build_parser().parse_args(argv)
+    if args.command == "nomenclature-page":
+        return _nomenclature_page(args)
     try:
         manifest = load_manifest(args.manifest_dir)
     except ManifestError as error:

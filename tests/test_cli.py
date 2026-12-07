@@ -39,5 +39,40 @@ def test_each_option_has_a_help_that_gives_a_path_default_from_the_repository(
     assert str(ROOT) not in text
     if isinstance(action.default, Path):
         default = action.default
-        shown = f"{default.relative_to(ROOT)}/" if default.is_absolute() else str(default)
+        slash = "" if default.suffix else "/"
+        shown = f"{default.relative_to(ROOT)}{slash}" if default.is_absolute() else str(default)
         assert f"(default: {shown}" in text
+
+
+@pytest.mark.parametrize(
+    ("command", "flag", "expected"),
+    [
+        pytest.param(
+            "nomenclature-page",
+            "--output",
+            "page to write (default: docs/nomenclature_changes.md in the repository)",
+            id="file in the repository",
+        ),
+        pytest.param(
+            "validate",
+            "--manifest-dir",
+            "(default: core/sources/ in the repository)",
+            id="folder in the repository",
+        ),
+        pytest.param(
+            "build",
+            "--build-dir",
+            "(default: data/build, relative to the current folder)",
+            id="relative folder",
+        ),
+    ],
+)
+def test_the_help_of_a_path_option_ends_with_its_default_in_the_form_of_its_kind(
+    command: str, flag: str, expected: str
+) -> None:
+    commands = next(
+        a for a in build_parser()._actions if isinstance(a, argparse._SubParsersAction)
+    ).choices
+    action = next(a for a in commands[command]._actions if flag in a.option_strings)
+    text = commands[command]._get_formatter()._expand_help(action)
+    assert text.endswith(expected)
