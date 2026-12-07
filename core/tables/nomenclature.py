@@ -4,7 +4,9 @@
 budget rows (docs page "State budget model", rule 1). The build merges the frames of each year
 into one row for each year and programme of the budget rows, fills the labels that the rules
 allow, and takes `mission_family` from the two reviewed family files of this folder. The
-third reviewed file, `programme_labels.csv`, gives the programme labels that no file gives.
+third reviewed file, `programme_labels.csv`, gives the programme labels that no file gives. The
+mission code of 2011, 2012, 2024 and 2025 comes from four datasets of data.economie.gouv.fr (the
+lists of the finance laws of 2011 and 2012, and the bills of 2024 and 2025).
 """
 
 import re
@@ -79,6 +81,14 @@ class Nomenclature:
     #: Labels kept by the rule of the longer label, with the columns `year`, `programme_code`,
     #: `column`, `source_id` and `label` (the kept label, in the text of that file).
     longer_labels: pd.DataFrame
+    #: Mission codes taken from a dataset, with the columns `year`, `programme_code`,
+    #: `mission_code` and `source_id` (the dataset).
+    dataset_codes: pd.DataFrame
+    #: Programmes of a year that a dataset covers and whose mission code stays null, with the
+    #: columns `year`, `programme_code`, `reason` (`not in the dataset`, `no mission label` or
+    #: `mission labels differ`), `mission_label` (of the table) and `dataset_label` (of the
+    #: dataset, null where it does not give the programme).
+    codes_left_null: pd.DataFrame
     #: Label frame rows with no budget row (they give no table row), with the columns `year`,
     #: `programme_code` and `source_id`.
     frames_without_rows: pd.DataFrame
@@ -97,6 +107,7 @@ def build_nomenclature(
     labels: pd.DataFrame,
     budget_rows: pd.DataFrame,
     bills: pd.DataFrame,
+    mission_codes: pd.DataFrame,
     mission_families: pd.DataFrame,
     programme_families: pd.DataFrame,
     programme_labels: pd.DataFrame,
@@ -111,6 +122,10 @@ def build_nomenclature(
             `executed` row in a year is an execution file of that year.
         bills: Mission labels of the bills, as `read_bill` gives them; they fill a null mission
             label of the same year and programme.
+        mission_codes: Mission codes of the datasets of the years that they cover, as
+            `read_bill` and `read_mission_list` give them, one dataset for each year: a null
+            mission code of the table takes the code of the dataset of its year where the dataset
+            gives the programme and the mission labels agree.
         mission_families: `mission_label` and `mission_family`, one row for each mission label.
         programme_families: `year`, `programme_code`, `mission_family` and `source`, one row
             for each year and programme with a null mission label.
@@ -124,7 +139,8 @@ def build_nomenclature(
         NomenclatureError: If a programme has two budget parts or two mission codes in a year,
             two files of a year give two labels, neither is the start of the other and none is
             an execution file, a programme label stays null, a bill gives two mission labels
-            for a programme, or the reviewed files miss a row, repeat a row, have an empty cell
+            for a programme, a dataset gives two mission codes or two mission labels for a
+            programme, or the reviewed files miss a row, repeat a row, have an empty cell
             or hold a row that matches nothing.
     """
     files = {
@@ -147,13 +163,16 @@ def build_nomenclature(
     table = pairs.merge(merged, on=KEY, how="left")
     table, filled, from_file = _fill_programme_labels(table, merged, programme_labels)
     table, from_bills = _fill_mission_labels(table, bills)
+    table, from_datasets, left_null = _fill_mission_codes(table, mission_codes)
     table["mission_family"] = _families(table, mission_families, programme_families)
     table = table[list(NOMENCLATURE.columns)].sort_values(KEY, ignore_index=True)
     without = labels.merge(pairs[KEY], how="left", indicator=True)
     return Nomenclature(
         table=validate_table(table, "nomenclature"),
         filled_labels=filled,
-        bill_labels=from_bills,
+        bill_labels=from_bills[[*KEY, "mission_label", "source_id"]],
+        dataset_codes=from_datasets,
+        codes_left_null=left_null,
         label_differences=differences,
         file_labels=from_file,
         longer_labels=longer,
@@ -182,7 +201,7 @@ def read_reviewed_files(directory: Path = TABLES_DIR) -> dict[str, pd.DataFrame]
 
 
 def read_bill(path: Path, source_id: str, year: int) -> pd.DataFrame:
-    """Read the mission label of each programme of a bill (PLF records); no amount is read.
+    """Read the mission label and code of each programme of a bill (PLF records); no amount is read.
 
     Args:
         path: The `records.json` file of the bill.
@@ -190,11 +209,47 @@ def read_bill(path: Path, source_id: str, year: int) -> pd.DataFrame:
         year: The year of the bill.
 
     Returns:
-        The columns `year`, `programme_code`, `mission_label` and `source_id`, one row a record.
+        The columns `year`, `programme_code`, `mission_label`, `mission_code` and `source_id`,
+        one row a record.
     """
     records = read_records(path, source_id, amount_fields=(), code_fields=("programme",))
+    return _mission_frame(
+        records["programme"], records["mission"], records["code_mission"], source_id, year
+    )
+
+
+def read_mission_list(path: Path, source_id: str, year: int) -> pd.DataFrame:
+    """Read the mission label and code of each programme of a nomenclature list of a finance law.
+
+    Args:
+        path: The `records.json` file of the list (`lfi-2011-nomenclature-mission-programme`
+            and the list of 2012).
+        source_id: The manifest id of the list.
+        year: The year of the finance law.
+
+    Returns:
+        The same columns as `read_bill`.
+
+    Raises:
+        NomenclatureError: If a record gives another year than `year`.
+    """
+    records = read_records(path, source_id, amount_fields=(), code_fields=("code_de_programme",))
+    other = records.loc[records["annee"].astype("string") != str(year), "annee"]
+    _fail_if({f"{source_id} gives a year other than {year}": sorted(set(other.astype(str)))})
+    return _mission_frame(
+        records["code_de_programme"],
+        records["mission"],
+        records["code_de_mission"],
+        source_id,
+        year,
+    )
+
+
+def _mission_frame(
+    programmes: pd.Series, missions: pd.Series, codes: pd.Series, source_id: str, year: int
+) -> pd.DataFrame:
     frame = pd.DataFrame(
-        {"programme_code": records["programme"], "mission_label": records["mission"]}
+        {"programme_code": programmes, "mission_label": missions, "mission_code": codes}
     )
     return frame.astype("string").assign(year=year, source_id=source_id).astype({"year": "int16"})
 
@@ -307,6 +362,46 @@ def _fill_mission_labels(
     need = table.loc[table["mission_label"].isna(), KEY]
     found = need.merge(given.drop_duplicates(KEY)).sort_values(KEY, ignore_index=True)
     return _fill(table, found, "mission_label"), found
+
+
+def _fill_mission_codes(
+    table: pd.DataFrame, datasets: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Fill a null mission code from the dataset of the same year, where the labels agree."""
+    given = datasets.dropna(subset=["mission_code"])
+    compared = given[KEY].assign(
+        label=given["mission_label"].map(normalise_label, na_action="ignore")
+    )
+    _fail_if(
+        {
+            "two mission codes in one dataset": _repeats(given, "mission_code"),
+            "two mission labels in one dataset": _repeats(compared.dropna(), "label"),
+        }
+    )
+    need = table.loc[
+        table["year"].isin(datasets["year"]) & table["mission_code"].isna(),
+        [*KEY, "mission_label"],
+    ]
+    asked = need.merge(
+        given.drop_duplicates(KEY)[[*KEY, "mission_label", "mission_code", "source_id"]],
+        on=KEY,
+        how="left",
+        suffixes=("", "_dataset"),
+    )
+    own = asked["mission_label"].map(normalise_label, na_action="ignore")
+    theirs = asked["mission_label_dataset"].map(normalise_label, na_action="ignore")
+    agree = (own == theirs).fillna(False).astype(bool)
+    reason = pd.Series("mission labels differ", index=asked.index)
+    reason[asked["mission_code"].isna()] = "not in the dataset"
+    reason[asked["mission_label"].isna() & asked["mission_code"].notna()] = "no mission label"
+    left = asked.loc[~agree].assign(reason=reason[~agree])
+    left = left.rename(columns={"mission_label_dataset": "dataset_label"})
+    found = asked.loc[agree, [*KEY, "mission_code", "source_id"]].reset_index(drop=True)
+    return (
+        _fill(table, found, "mission_code"),
+        found,
+        left[[*KEY, "reason", "mission_label", "dataset_label"]].reset_index(drop=True),
+    )
 
 
 def _families(table: pd.DataFrame, missions: pd.DataFrame, programmes: pd.DataFrame) -> pd.Series:

@@ -155,6 +155,16 @@ year with these rules:
   fails.
 - A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
   PLF 2024 and PLF 2025 records) where it gives the programme; the build lists it.
+- A null mission code of 2011, 2012, 2024 or 2025 takes the code of the dataset of the same year
+  (`nomenclature-2011`, `nomenclature-2012`, `plf-2024-bill`, `plf-2025-bill`) where the dataset
+  gives the programme and its mission label equals the mission label of the table, compared as
+  the labels are; else the code stays null and the build lists the programme, with the reason
+  (not in the dataset, no mission label in the table, or mission labels that differ) and both
+  labels, because the bill can differ from the law and a code of another mission is wrong. A
+  code is never read from a label, never taken from another year, and no bill amount is read.
+  A programme that a dataset gives with two codes, or with two mission labels, makes the build
+  fail. The codes of the other years come from the frames (rule 1), so the code stays null in
+  2010 and 2013 to 2016, and for the programmes that no file of 2017 or 2023 gives with a code.
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
   changes between years ([#135](https://github.com/tryph0n/public-money-fr/issues/135)) is written from them.
 

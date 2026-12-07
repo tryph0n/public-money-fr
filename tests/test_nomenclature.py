@@ -1,5 +1,8 @@
 """Tests of the build of the table `nomenclature` on small frames."""
 
+import json
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -10,6 +13,8 @@ from core.tables.nomenclature import (
     NomenclatureError,
     build_nomenclature,
     normalise_label,
+    read_bill,
+    read_mission_list,
     read_reviewed_files,
 )
 
@@ -53,6 +58,10 @@ def bills(*rows: tuple[Any, ...]) -> pd.DataFrame:
     return frame("year programme_code mission_label source_id", *rows)
 
 
+def codes(*rows: tuple[Any, ...]) -> pd.DataFrame:
+    return frame("year programme_code mission_label mission_code source_id", *rows)
+
+
 def missions(*rows: tuple[str, str]) -> pd.DataFrame:
     return frame("mission_label mission_family", *rows)
 
@@ -74,6 +83,7 @@ BASE = {
         (2018, "BG", "101", "executed", EXEC), (2018, "BG", "102", "executed", EXEC)
     ),
     "bills": bills(),
+    "mission_codes": codes(),
     "mission_families": missions(("Mission A", "Family A")),
     "programme_families": programmes((2018, "102", "Family B", "Finance law 2018")),
     "programme_labels": file_labels(),
@@ -234,6 +244,126 @@ def test_bill_gives_a_missing_mission_label() -> None:
     ]
 
 
+def table_2024(*rows: tuple[Any, ...]) -> dict[str, pd.DataFrame]:
+    """Give inputs for programmes of 2024 whose files give a mission label and no code."""
+    execution = "plrg-2024-execution"
+    return {
+        "labels": labels(*[(2024, "BG", c, "P", None, label, execution) for c, label in rows]),
+        "budget_rows": budget(*[(2024, "BG", c, "executed", execution) for c, _ in rows]),
+        "mission_families": missions(
+            ("Mission A", "Family A"), ("Mission B", "Family B"), ("Mission C", "Family C")
+        ),
+        "programme_families": programmes(),
+    }
+
+
+def test_dataset_gives_the_mission_code_where_the_mission_labels_agree() -> None:
+    result = build(
+        **table_2024(
+            ("101", "Mission A"),
+            ("102", "Mission B"),
+            ("103", "Mission C"),
+            ("104", "Mission A"),
+            ("105", "Mission A"),
+        ),
+        mission_codes=codes(
+            (2024, "101", "mission\u00a0 a", "AA", "plf-2024-bill"),
+            (2024, "102", "Mission A", "AB", "plf-2024-bill"),
+            (2024, "104", "Mission A", None, "plf-2024-bill"),
+            (2023, "103", "Mission C", "AC", "plf-2024-bill"),
+            (2025, "105", "Mission A", "AA", "plf-2025-bill"),
+        ),
+    )
+    assert result.table["mission_code"].fillna("-").tolist() == ["AA", "-", "-", "-", "-"]
+    assert result.dataset_codes.values.tolist() == [[2024, "101", "AA", "plf-2024-bill"]]
+    left = result.codes_left_null.set_index("programme_code")
+    assert left[["reason", "dataset_label"]].fillna("-").values.tolist() == [
+        ["mission labels differ", "Mission A"],
+        ["not in the dataset", "-"],
+        ["not in the dataset", "-"],
+        ["not in the dataset", "-"],
+    ]
+    assert left.index.tolist() == ["102", "103", "104", "105"]
+    assert left.loc["102", "mission_label"] == "Mission B"
+
+
+def test_dataset_code_is_left_null_for_a_programme_with_no_mission_label() -> None:
+    inputs = table_2024(("101", None)) | {
+        "mission_families": missions(),
+        "programme_families": programmes((2024, "101", "A", "L")),
+    }
+    result = build(**inputs, mission_codes=codes((2024, "101", "Mission A", "AA", "plf-2024-bill")))
+    assert result.table["mission_code"].isna().all()
+    assert result.codes_left_null["reason"].tolist() == ["no mission label"]
+
+
+def test_a_year_that_no_dataset_covers_keeps_its_codes_and_lists_nothing() -> None:
+    result = build(mission_codes=codes((2024, "101", "Mission A", "AB", "plf-2024-bill")))
+    assert result.table["mission_code"].fillna("-").tolist() == ["AA", "-"]
+    assert result.dataset_codes.empty
+    assert result.codes_left_null.empty
+
+
+@pytest.mark.parametrize(
+    ("reader", "records", "expected"),
+    [
+        (
+            read_bill,
+            [
+                {
+                    "programme": 344.0,
+                    "mission": "Mission A",
+                    "code_mission": "AA",
+                    "cp_plf": 90000.0,
+                    "libelle_programme": "P",
+                }
+            ],
+            ["344", "Mission A", "AA"],
+        ),
+        (
+            read_mission_list,
+            [
+                {
+                    "annee": "2024",
+                    "code_de_programme": "344",
+                    "mission": "Mission A",
+                    "code_de_mission": "AA",
+                    "programme": "P",
+                    "type_de_budget": "Budget général",
+                }
+            ],
+            ["344", "Mission A", "AA"],
+        ),
+    ],
+    ids=["bill", "list"],
+)
+def test_readers_give_the_programme_mission_label_and_code(
+    tmp_path: Path,
+    reader: Callable[[Path, str, int], pd.DataFrame],
+    records: list[dict[str, Any]],
+    expected: list[str],
+) -> None:
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps(records), encoding="utf-8")
+    result = reader(path, "dataset", 2024)
+    assert result.columns.tolist() == [
+        "programme_code",
+        "mission_label",
+        "mission_code",
+        "year",
+        "source_id",
+    ]
+    assert result.iloc[0].tolist() == [*expected, 2024, "dataset"]
+
+
+def test_list_of_another_year_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "records.json"
+    record = {"annee": "2012", "code_de_programme": "1", "mission": "M", "code_de_mission": "A"}
+    path.write_text(json.dumps([record]), encoding="utf-8")
+    with pytest.raises(NomenclatureError, match="gives a year other than 2011"):
+        read_mission_list(path, "nomenclature-2011", 2011)
+
+
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
@@ -294,6 +424,24 @@ def test_bill_gives_a_missing_mission_label() -> None:
         (
             {"bills": bills((2018, "102", "Mission A", "b"), (2018, "102", "Mission B", "b"))},
             "two mission labels in one bill",
+        ),
+        (
+            {
+                **table_2024(("101", "Mission A")),
+                "mission_codes": codes(
+                    (2024, "101", "Mission A", "AA", "b"), (2024, "101", "Mission A", "AB", "b")
+                ),
+            },
+            "two mission codes in one dataset: \\['2024/101'\\]",
+        ),
+        (
+            {
+                **table_2024(("101", "Mission A")),
+                "mission_codes": codes(
+                    (2024, "101", "Mission A", "AA", "b"), (2024, "101", "Mission B", "AA", "b")
+                ),
+            },
+            "two mission labels in one dataset: \\['2024/101'\\]",
         ),
         ({"mission_families": missions(("Mission B", "Family A"))}, "no row in mission_families"),
         ({"programme_families": programmes()}, "no row in programme_families.csv for"),
