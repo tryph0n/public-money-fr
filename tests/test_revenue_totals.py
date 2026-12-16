@@ -97,7 +97,7 @@ def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
 def test_the_tax_total_of_the_table_matches_the_law_within_the_tolerance(figure: Figure) -> None:
     (builder,) = builders()
     files = {sid: [RAW / sid / name] for sid, name in FILES.items()}
-    frame = builder.build(files).frame
+    frame = builder.build(files)
     rows = tax_rows(frame, figure.year, figure.stage)
     difference = sum(rows["amount_eur"], Decimal(0)) - figure.amount
     tolerance = TOLERANCE_PER_CELL * len(rows)
