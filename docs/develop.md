@@ -55,7 +55,14 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
   date of its last update that the producer states (manifest field `last_update`); it refuses an
   input without that date.
   - For a CC BY 4.0 input it links the material and prints the change notes that the table
-    builder stores with `write_table(..., changes=...)`, and refuses the input without them.
+    builder declares in `Builder.changes` (by source id), and refuses the input without them.
+    A note is static text of the code, not computed from the rows of a build, because the
+    documentation build has no built table and lists the notes from the code. A fact of the
+    rows goes to a summary of the quality report or to a test. A count measured once on the
+    pinned file and typed into a note is allowed: a changed file fails the check of the pinned
+    files before any publish. `build` refuses a note for a source id that is not in the
+    `source_ids` of the builder, and an empty note, with an error that names the table and the
+    source id.
   - For an input with no declared licence it gives the basis of reuse from the manifest, the
     source page and the date of its last update.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
