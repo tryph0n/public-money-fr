@@ -290,6 +290,16 @@ only from `voted-2023-credits`. Two different sources for the same year, stage, 
 credit type fail the build, naming both source ids. The change notes of the parsers, and the notes
 on voted 2023, on the rows not loaded and on the rounded cells, are declared by source id.
 
+{py:mod}`core.tables.state_budget_totals` compares the totals of `state_budget_lines` of 2023 to
+2025 (voted 2024 and 2025, executed 2023 to 2025; each budget part and credit type) with the figures
+of the finance and settlement laws, kept with their law, article and URL in
+`core/tables/state_budget_law_figures.csv`. The tolerance is 0.50 euro for each non-empty amount
+cell summed. A total that includes a cell in scientific notation is not comparable; the cells are
+found in the raw files with `find_scientific_cells` and given to the total of their file, line and
+column. The executed amount of the budget annexes is the net column, as in the laws. Run it with
+`uv run python -m core.tables.state_budget_totals --table <parquet> --raw-dir <raw> --lock <lock>`;
+it needs the raw files, and its exit code is 1 if a total fails.
+
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
 `collected_gross`; 2024 (`plrg-2024-execution`) gives `voted`, `amending_laws`, `collected` and
