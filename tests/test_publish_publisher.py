@@ -13,7 +13,7 @@ from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.publish import publisher
 from core.sources.manifest import Source, load_manifest
-from core.tables.build import Builder, BuiltTable
+from core.tables.build import Builder
 from core.tables.writer import write_table
 from tests.test_tables import good_frames
 
@@ -114,7 +114,7 @@ def run_cli(tmp_path: Path, paths: Sequence[Path], *extra: str) -> int:
     for path in paths:
         (folder / path.name).write_bytes(path.read_bytes())
 
-    def unused(files: object) -> BuiltTable:
+    def unused(files: object) -> pd.DataFrame:
         raise AssertionError("publish does not build")
 
     builder = Builder("macro_fr", "core", (AMECO,), unused)

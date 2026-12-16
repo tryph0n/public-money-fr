@@ -40,19 +40,10 @@ class BuildError(ValueError):
     """A build cannot run: an unknown name, a source that is not fetched, or a failed builder."""
 
 
-@dataclass(frozen=True)
-class BuiltTable:
-    """What a builder returns: the rows and what it changed in the data of each source."""
-
-    frame: pd.DataFrame
-    #: Change notes by source id; see `write_table`.
-    changes: Mapping[str, str]
-
-
 class BuildFunction(Protocol):
-    """A function that makes a table from the local files of its sources."""
+    """A function that makes the rows of a table from the local files of its sources."""
 
-    def __call__(self, files: Mapping[str, list[Path]], /) -> BuiltTable: ...
+    def __call__(self, files: Mapping[str, list[Path]], /) -> pd.DataFrame: ...
 
 
 @dataclass(frozen=True)
@@ -70,6 +61,15 @@ class Builder:
     key: tuple[str, ...] | None = None
     #: Parser of each manual source that the table reads, by source id; `extract` runs it.
     manual_parsers: Mapping[str, RowParser] = field(default_factory=dict)
+    #: What the code of the builder changes in the data of each source, by source id; empty
+    #: if it changes nothing. The card of a CC BY 4.0 source prints the note. A note is static
+    #: text of the code and does not depend on the rows of a build, because the documentation
+    #: build has no built table and lists the notes from the code. A fact of the rows goes to
+    #: a summary of the quality report or to a test. A count measured once on the pinned file
+    #: and typed into a note is allowed: a changed file fails the check of the pinned files
+    #: before any publish. `write_table` refuses a source id that is not in `source_ids` and
+    #: an empty note.
+    changes: Mapping[str, str] = field(default_factory=dict)
 
 
 def load_builders() -> list[Builder]:
@@ -206,13 +206,13 @@ def build_tables(
         path = table_path(build_dir, builder.dataset, builder.table)
         temporary = path.with_name(path.name + ".part")
         try:
-            built = builder.build(inputs[(builder.dataset, builder.table)])
+            frame = builder.build(inputs[(builder.dataset, builder.table)])
             write_table(
-                built.frame,
+                frame,
                 builder.table,
                 temporary,
                 list(builder.source_ids),
-                changes=built.changes,
+                changes=builder.changes,
                 schema=builder.schema,
                 key=builder.key,
             )

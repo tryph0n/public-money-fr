@@ -6,14 +6,15 @@ import zipfile
 from collections.abc import Iterator, Mapping
 from pathlib import Path
 
+import pandas as pd
 import pandera.pandas as pa
 import pytest
 
 from core.cli import main
 from core.publish import publisher
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from core.tables.build import Builder, BuildError, BuiltTable, check_builders, validate_build
-from core.tables.writer import write_table
+from core.tables.build import Builder, BuildError, check_builders, validate_build
+from core.tables.writer import read_metadata, write_table
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_project_tables import COMMIT, DAY, KEY, mart_frame, mart_schema
 from tests.test_publish_publisher import FakeApi
@@ -37,11 +38,19 @@ def archive() -> bytes:
 
 
 def mart_builder(table: str = "mart_example", dataset: str = "finance") -> Builder:
-    def build(files: Mapping[str, list[Path]]) -> BuiltTable:
+    def build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
         assert [path.name for path in files[SOURCE_ID]] == [MEMBER]
-        return BuiltTable(mart_frame(), {SOURCE_ID: "kept the three series"})
+        return mart_frame()
 
-    return Builder(table, dataset, (SOURCE_ID,), build, schema=mart_schema(), key=KEY)
+    return Builder(
+        table,
+        dataset,
+        (SOURCE_ID,),
+        build,
+        schema=mart_schema(),
+        key=KEY,
+        changes={SOURCE_ID: "kept the three series"},
+    )
 
 
 @pytest.fixture
@@ -131,15 +140,46 @@ def test_build_of_a_source_not_in_the_raw_cache_names_it_and_writes_nothing(
 def test_a_failed_builder_names_its_table_and_leaves_no_file(
     workspace: list[str], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    def broken(files: Mapping[str, list[Path]]) -> BuiltTable:
+    def broken(files: Mapping[str, list[Path]]) -> pd.DataFrame:
         frame = mart_frame()
         frame.loc[0, "amount"] = 5.0
-        return BuiltTable(frame, {SOURCE_ID: "x"})
+        return frame
 
     builder = dataclasses.replace(mart_builder(), build=broken)
     assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
     assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 1
     assert "mart_example" in caplog.text
+    assert list((tmp_path / "build").rglob("*.parquet*")) == []
+
+
+def test_build_stores_the_change_notes_of_the_builder(workspace: list[str], tmp_path: Path) -> None:
+    builder = mart_builder()
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+    assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 0
+    path = tmp_path / "build" / "finance" / "mart_example.parquet"
+    assert read_metadata(path).changes == {SOURCE_ID: "kept the three series"}
+
+
+@pytest.mark.parametrize(
+    ("changes", "named"),
+    [
+        ({"not-a-source": "a note"}, "not-a-source"),
+        ({SOURCE_ID: ""}, SOURCE_ID),
+    ],
+    ids=["source id outside source_ids", "empty note"],
+)
+def test_a_bad_change_note_names_the_table_and_leaves_no_file(
+    workspace: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    changes: dict[str, str],
+    named: str,
+) -> None:
+    builder = dataclasses.replace(mart_builder(), changes=changes)
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+    assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 1
+    assert "mart_example" in caplog.text
+    assert named in caplog.text
     assert list((tmp_path / "build").rglob("*.parquet*")) == []
 
 
