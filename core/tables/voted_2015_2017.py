@@ -34,7 +34,8 @@ CHANGES = (
     "titles give other. AEPLF and CPPLF give bill, AEAMT and CPAMT give amendments, AELF and "
     "CPLF give voted; each row is checked against bill plus amendments equal to voted, and a "
     "difference fails. The columns of the year before give voted of that year, from the 2016 "
-    "files of the budget général and the CCF only: the CAS file lacks programme 762. A 0 in "
+    "files of the budget général and the CCF only, because the CAS file of the Direction du "
+    "budget (LFI2016-CAS-Action_Titre.csv) lacks programme 762. A 0 in "
     "AEAMT or CPAMT gives an amendment of 0 and a negative amendment is kept. The mission is "
     "a label, with no code. Amounts are as published."
 )

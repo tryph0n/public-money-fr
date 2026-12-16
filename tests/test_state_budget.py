@@ -5,7 +5,7 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
-from core.tables.state_budget import EXECUTION_G1, assemble
+from core.tables.state_budget import CHANGES, EXECUTION_G1, NOTE_613, assemble
 
 EXECUTION = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 VOTED = Path(__file__).parent / "fixtures" / "voted_2010_2014"
@@ -57,3 +57,16 @@ def test_ae_from_one_source_and_cp_from_another_are_not_an_overlap() -> None:
     assert set(table["year"]) == {2011}
     assert set(table["budget_part"]) == {"BG"}
     assert set(table["stage"]) == {"executed"}
+
+
+@pytest.mark.parametrize("source_id", sorted(NOTE_613))
+def test_the_note_on_programme_613_names_the_producer_and_the_file_of_its_source(
+    source_id: str,
+) -> None:
+    source = load_manifest()[source_id]
+    note = CHANGES[source_id]
+    names = [source.access["dataset_id"], *source.access.get("files", [])]
+    assert NOTE_613[source_id] in note
+    assert "Direction du budget" in note
+    assert any(name in note for name in names)
+    assert "programme 613" in note

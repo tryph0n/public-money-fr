@@ -279,6 +279,41 @@ NOTE_2023_ROUNDED = (
 )
 
 
+_P613 = (
+    'Source limit ({source}): the voted credits of programme 613 "Soutien aux prestations de '
+    'l\'aviation civile" (annex budget "Contrôle et exploitation aériens") are above état C '
+    "of the finance law {years}. They are kept as published; the cause is not known."
+)
+NOTE_613 = {
+    "voted-2011-ba": _P613.format(
+        source='Direction du budget, attachment "Loi de finances initiale 2011,budgets '
+        'annexes .csv" of the dataset loi-de-finances-initiale-2011-budgets-annexes',
+        years="of 2010, by 121,553,148 euros in AE and 121,552,948 in CP, and of 2011, by "
+        "160,000,000 euros in AE and in CP",
+    ),
+    "voted-2012-ba": _P613.format(
+        source="Direction du budget, dataset lfi-2012-dotation-ba-titre-2-et-hors-titre-2-par-"
+        "programme",
+        years="of 2012, by 160,000,000 euros in AE and in CP: 1,550,092,222 euros in AE in the "
+        "dataset against 1,390,092,222 in état C",
+    ),
+    "voted-2013-ba": _P613.format(
+        source="Direction du budget, dataset lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-"
+        "programme",
+        years="of 2013, by 192,000,000 euros in AE and in CP",
+    ),
+    "voted-2014-ba": _P613.format(
+        source="Direction du budget, dataset lfi-2014-dotation-t2-ht2-par-programme-des-ba",
+        years="of 2014, by 165,500,000 euros in AE and in CP",
+    ),
+    "voted-2016": _P613.format(
+        source="Direction du budget, file LFI2016-T2_HT2-BA-Programme.csv",
+        years="of 2016, by 160,000,000 euros in AE and in CP: 1,697,046,987 euros in AE in the "
+        "file against 1,537,046,987 in état C",
+    ),
+}
+
+
 def _join(*notes: str) -> str:
     return " ".join(notes)
 
@@ -302,11 +337,16 @@ CHANGES: dict[str, str] = {
     **{
         f"voted-{year}-{part}": voted_g1.CHANGES
         for year in (2012, 2013, 2014)
-        for part in ("bg", "cas", "ccf", "ba")
+        for part in ("bg", "cas", "ccf")
+    },
+    **{
+        f"voted-{year}-ba": _join(voted_g1.CHANGES, NOTE_613[f"voted-{year}-ba"])
+        for year in (2012, 2013, 2014)
     },
     **dict.fromkeys(("voted-2011-bg", "voted-2011-cas", "voted-2011-ccf"), voted_g1.CHANGES),
-    "voted-2011-ba": annex_2011.CHANGES,
-    **dict.fromkeys(("voted-2016", "voted-2017"), _join(voted_g2.CHANGES, annex_g2.CHANGES)),
+    "voted-2011-ba": _join(annex_2011.CHANGES, NOTE_613["voted-2011-ba"]),
+    "voted-2016": _join(voted_g2.CHANGES, annex_g2.CHANGES, NOTE_613["voted-2016"]),
+    "voted-2017": _join(voted_g2.CHANGES, annex_g2.CHANGES),
     "voted-2018": voted_2018.CHANGES,
     **dict.fromkeys(("lfi-2019-voted", "voted-2019-staff"), voted_2019.CHANGES),
     "voted-2020": voted_2020.CHANGES,

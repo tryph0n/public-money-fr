@@ -207,7 +207,7 @@ fails. The columns of the year before are loaded only from the dataset of 2011, 
 the parser fails when the year in their names is not the year before the finance law. The sums
 equal the finance laws as adopted by the Assemblée nationale (état B, état D), except the annex
 budgets of 2010 to 2014 (the next paragraph gives 2010 and 2011; programme 613 is above the law
-by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014) and the budget général of 2010,
+by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014, in AE and in CP) and the budget général of 2010,
 where the mission "Plan de relance de l'économie" of the law has no record in the 2011 dataset.
 The special accounts of 2010 equal état D of the first-reading text adopted by the Assemblée
 nationale (n° 360), because état D of the final text (n° 383) shows dots: CAS 57,950,543,529
@@ -329,8 +329,11 @@ reviewed files `core/tables/mission_families.csv` and `core/tables/programme_fam
 on a rule that the data breaks, and returns the lists of the labels that it filled or chose and of
 the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give
 the programme, the table has no mission label, or the mission labels differ). The rules are in the
-[State budget model](state_budget_model.md), rules 1 and 6. The function is not registered as a
-builder yet. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
+[State budget model](state_budget_model.md), rules 1 and 6. The builder
+{py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
+of `state_budget_lines` with the same parsers, adds the two bills and the two lists, writes the table
+and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
+build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
 source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
 build (`Nomenclature.to_folder`).
