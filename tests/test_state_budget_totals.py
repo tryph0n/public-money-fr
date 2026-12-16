@@ -1,9 +1,12 @@
 from decimal import Decimal
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
+from core.fetch.lockfile import Lockfile
 from core.parse.numbers import ScientificCell
+from core.tables.state_budget import builders
 from core.tables.state_budget_totals import (
     Cells,
     Result,
@@ -11,11 +14,29 @@ from core.tables.state_budget_totals import (
     cells_by_total,
     check_totals,
     read_figures,
+    rounding_margin,
+    run_check,
     total_of_cell,
 )
 
+RAW = Path("data/raw")
+LOCK = Path("sources.lock.json")
+
 G5_HEADER = "Mission;Programme;Titre;LFI;AE_Consommees"
 CELL = ScientificCell(line=3, column_index=4, column="AE_Consommees", text="1,37324E+11")
+
+
+def _figure(amount: str) -> dict[str, str]:
+    return {
+        "year": "2023",
+        "stage": "executed",
+        "budget_part": "BG",
+        "credit_type": "AE",
+        "amount_eur": amount,
+        "law": "law",
+        "article": "4",
+        "url": "https://example.org",
+    }
 
 
 def _result(table_sum: str, cells: int, scientific=()) -> Result:
@@ -68,6 +89,30 @@ def _result(table_sum: str, cells: int, scientific=()) -> Result:
             id="stage-not-voted-nor-executed",
         ),
         pytest.param(
+            "BACEA-Dev_AEN-2023.csv",
+            2023,
+            {"Programme": "150 - Fonds", "Libelle": "Titre 2 - Dépenses de personnel"},
+            "Autorisations_consommees_nettes",
+            Total(2023, "executed", "BA", "AE"),
+            id="annex-budget-title-row-is-ba",
+        ),
+        pytest.param(
+            "BAPOIA-Synt_CP-2024.csv",
+            2024,
+            {"Programme": "168 - Fonds", "Libelle": "Titre 3 - Autres"},
+            "CP_Initiaux",
+            Total(2024, "voted", "BA", "CP"),
+            id="annex-budget-voted-2024",
+        ),
+        pytest.param(
+            "BACEA-Dev_AEN-2023.csv",
+            2023,
+            {"Programme": "150 - Fonds", "Libelle": "Total"},
+            "Autorisations_consommees_nettes",
+            None,
+            id="annex-budget-memo-line",
+        ),
+        pytest.param(
             "Annexe1-Etat_Mission-2023.csv", 2023, {}, "AE_Consommees", None, id="other-file"
         ),
     ],
@@ -101,16 +146,47 @@ def test_scientific_cell_of_a_column_outside_the_totals_is_kept_apart():
 @pytest.mark.parametrize(
     ("table_sum", "cells", "scientific", "outcome"),
     [
-        pytest.param("1002", 4, (), "passed", id="within-tolerance-at-the-limit"),
-        pytest.param("1002.5", 4, (), "failed", id="just-over-tolerance"),
-        pytest.param("1000", 4, (("f.csv", CELL),), "not comparable", id="scientific-cell"),
-        pytest.param("5000", 4, (("f.csv", CELL),), "not comparable", id="scientific-over"),
+        pytest.param("1002", 4, (), "passed", id="above-the-law-at-the-tolerance"),
+        pytest.param("1002.5", 4, (), "failed", id="above-the-law-over-the-tolerance"),
+        pytest.param("998", 4, (), "passed", id="below-the-law-at-the-tolerance"),
+        pytest.param("997.5", 4, (), "failed", id="below-the-law-over-the-tolerance"),
+        pytest.param("501000", 4, (("f.csv", CELL),), "not comparable", id="above-at-margin"),
+        pytest.param("501001", 4, (("f.csv", CELL),), "failed", id="above-over-margin"),
+        pytest.param("-499000", 4, (("f.csv", CELL),), "not comparable", id="below-at-margin"),
+        pytest.param("-499001", 4, (("f.csv", CELL),), "failed", id="below-over-margin"),
     ],
 )
-def test_outcome_applies_half_a_euro_per_cell_and_skips_scientific_totals(
+def test_outcome_applies_the_tolerance_or_the_rounding_margin_of_scientific_cells(
     table_sum, cells, scientific, outcome
 ):
     assert _result(table_sum, cells, scientific).outcome == outcome
+
+
+def test_rounding_margin_is_half_a_unit_of_the_last_digit_shown():
+    assert rounding_margin("1,37324E+11") == Decimal("500000")
+    assert rounding_margin("1,728E+11") == Decimal("50000000")
+
+
+def test_check_totals_passes_the_scientific_cells_of_the_total_to_its_result():
+    found = cells_by_total(
+        "Annexe1-Etat_AE-2023.csv",
+        2023,
+        f"{G5_HEADER}\nM;P1 - 200;T;5;1,37324E+11\nM;P2 - 201;T;6;12\n".encode(),
+    )
+    table = pd.DataFrame(
+        {
+            "year": [2023, 2023],
+            "stage": ["executed", "executed"],
+            "budget_part": ["BG", "BG"],
+            "credit_type": ["AE", "AE"],
+            "amount_eur": [Decimal("137324000000"), Decimal("12")],
+        }
+    )
+    [result] = check_totals(table, found, [_figure("137324000012")])
+    assert [(n, c.line, c.column, c.text) for n, c in result.scientific] == [
+        ("Annexe1-Etat_AE-2023.csv", 2, "AE_Consommees", "1,37324E+11")
+    ]
+    assert (result.cells, result.outcome) == (2, "not comparable")
 
 
 def test_check_totals_sums_the_table_by_total_and_ignores_other_stages():
@@ -125,19 +201,7 @@ def test_check_totals_sums_the_table_by_total_and_ignores_other_stages():
     )
     cells = Cells()
     cells.non_empty[Total(2023, "executed", "BG", "AE")] = 2
-    figures = [
-        {
-            "year": "2023",
-            "stage": "executed",
-            "budget_part": "BG",
-            "credit_type": "AE",
-            "amount_eur": "1000",
-            "law": "law",
-            "article": "4",
-            "url": "https://example.org",
-        }
-    ]
-    [result] = check_totals(table, cells, figures)
+    [result] = check_totals(table, cells, [_figure("1000")])
     assert (result.table_sum, result.difference, result.cells, result.outcome) == (
         Decimal("1000.00"),
         Decimal("0.00"),
@@ -148,6 +212,42 @@ def test_check_totals_sums_the_table_by_total_and_ignores_other_stages():
 
 def test_law_figures_give_one_cited_figure_for_each_total_of_2023_to_2025():
     figures = read_figures()
-    keys = {(f["year"], f["stage"], f["budget_part"], f["credit_type"]) for f in figures}
-    assert len(figures) == len(keys) == 40
+    keys = [(int(f["year"]), f["stage"], f["budget_part"], f["credit_type"]) for f in figures]
+    expected = {
+        (year, stage, part, credit)
+        for year, stage in [
+            (2024, "voted"),
+            (2025, "voted"),
+            (2023, "executed"),
+            (2024, "executed"),
+            (2025, "executed"),
+        ]
+        for part in ("BG", "BA", "CAS", "CCF")
+        for credit in ("AE", "CP")
+    }
+    assert len(keys) == 40
+    assert set(keys) == expected
     assert all(f["law"] and f["article"] and f["url"].startswith("https://") for f in figures)
+
+
+def _entry_paths(lock: Lockfile, source_id: str) -> list[Path]:
+    return [RAW / source_id / entry.path for entry in lock.entries[source_id].values()]
+
+
+@pytest.mark.skipif(
+    not LOCK.exists()
+    or not all(
+        path.is_file()
+        for source_id in builders()[0].source_ids
+        for path in _entry_paths(Lockfile.load(LOCK), source_id)
+    ),
+    reason="raw files not downloaded",
+)
+def test_no_total_of_the_built_table_fails_against_the_laws():
+    lock = Lockfile.load(LOCK)
+    (builder,) = builders()
+    files = {source_id: _entry_paths(lock, source_id) for source_id in builder.source_ids}
+    results, _ = run_check(builder.build(files), RAW, lock)
+    assert len(results) == 40
+    assert [r.total for r in results if r.outcome == "failed"] == []
+    assert {r.total.year for r in results if r.outcome == "not comparable"} == {2023}

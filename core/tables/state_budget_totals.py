@@ -2,11 +2,14 @@
 
 The figures of the laws are read by hand and kept in `state_budget_law_figures.csv`, with the
 law, the article and the URL of each. A total of the table is compared with its figure within
-0.50 euro for each non-empty amount cell summed. A total that includes a cell in scientific
-notation is not comparable: the producer rounded that cell, so the lost digits can exceed the
-tolerance. The cells are found in the raw files, because the table has no flag for them.
+0.50 euro for each non-empty amount cell summed. The producer rounded a cell in scientific
+notation, so a total that includes one is compared with another margin: the most that the rounding
+of its scientific cells can lose, half a unit of the last digit that each shows. Within that margin
+the total is not comparable; above it, it failed. The cells are found in the raw files, because the
+table has no flag for them.
 
-Run `uv run python -m core.tables.state_budget_totals` to print the result table.
+Run `uv run python -m core.tables.state_budget_totals --table <state_budget_lines.parquet>
+--raw-dir <raw cache> --lock <lockfile>` to print the result table.
 """
 
 import argparse
@@ -88,11 +91,34 @@ class Result:
         return TOLERANCE_PER_CELL * self.cells
 
     @property
+    def margin(self) -> Decimal:
+        """The most that the rounding of the scientific cells can lose; 0 if there is none."""
+        return sum((rounding_margin(cell.text) for _, cell in self.scientific), Decimal(0))
+
+    @property
     def outcome(self) -> str:
-        """`not comparable`, `passed` or `failed`."""
+        """`passed`, `not comparable` or `failed`.
+
+        A total with a scientific cell is `not comparable` if the difference is within the
+        margin of its rounding, and `failed` above it.
+        """
         if self.scientific:
-            return "not comparable"
+            return "not comparable" if abs(self.difference) <= self.margin else "failed"
         return "passed" if abs(self.difference) <= self.tolerance else "failed"
+
+
+def rounding_margin(text: str) -> Decimal:
+    """Give half a unit of the last digit that a cell in scientific notation shows.
+
+    Args:
+        text: The cell, for example `1,37324E+11`.
+
+    Returns:
+        The most that the producer lost by rounding it, 500000 for the example.
+    """
+    number = Decimal(text.strip().replace(",", "."))
+    last_digit = number.adjusted() - (len(number.as_tuple().digits) - 1)
+    return Decimal("0.5").scaleb(last_digit)
 
 
 def total_of_cell(name: str, year: int, row: dict[str, str], column: str) -> Total | None:
@@ -236,6 +262,22 @@ def read_cells(raw_dir: Path, lock: Lockfile, years: list[int]) -> Cells:
     return found
 
 
+def run_check(table: pd.DataFrame, raw_dir: Path, lock: Lockfile) -> tuple[list[Result], Cells]:
+    """Compare the table with the figures of the laws and read the cells of the raw files.
+
+    Args:
+        table: The rows of `state_budget_lines`.
+        raw_dir: The raw cache.
+        lock: The lockfile of the raw cache.
+
+    Returns:
+        The result of each figure, and the cells read.
+    """
+    figures = read_figures()
+    cells = read_cells(raw_dir, lock, sorted(SOURCE_OF_YEAR))
+    return check_totals(table, cells, figures), cells
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the result table; the exit code is 1 if a total failed."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -243,15 +285,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--raw-dir", type=Path, required=True, help="the raw cache")
     parser.add_argument("--lock", type=Path, required=True, help="the lockfile of the raw cache")
     args = parser.parse_args(argv)
-    figures = read_figures()
-    years = sorted({int(figure["year"]) for figure in figures} | set(SOURCE_OF_YEAR))
-    cells = read_cells(args.raw_dir, Lockfile.load(args.lock), years)
-    results = check_totals(pd.read_parquet(args.table), cells, figures)
-    print("year stage part credit figure table_sum difference cells tolerance result")
+    results, cells = run_check(pd.read_parquet(args.table), args.raw_dir, Lockfile.load(args.lock))
+    print("year stage part credit figure table_sum difference cells tolerance margin result")
     for r in results:
-        print(*r.total, r.figure, r.table_sum, r.difference, r.cells, r.tolerance, r.outcome)
+        print(
+            *r.total, r.figure, r.table_sum, r.difference, r.cells, r.tolerance, r.margin, r.outcome
+        )
         for name, cell in r.scientific:
             print(f"  {name} line {cell.line} column {cell.column}: {cell.text}")
+    print(f"{len(cells.elsewhere)} cells in scientific notation feed no total:")
+    for name, cell in cells.elsewhere:
+        print(f"  {name} line {cell.line} column {cell.column}: {cell.text}")
     return 1 if any(r.outcome == "failed" for r in results) else 0
 
 
