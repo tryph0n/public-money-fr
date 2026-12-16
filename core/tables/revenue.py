@@ -15,7 +15,7 @@ import pandas as pd
 
 from core.parse.decoding import read_table
 from core.parse.numbers import SPACES, is_scientific, parse_amount, scientific_value, to_euros
-from core.tables.build import Builder, BuiltTable
+from core.tables.build import Builder
 
 logger = logging.getLogger(__name__)
 
@@ -244,7 +244,7 @@ def _path(files: Mapping[str, list[Path]], source_id: str, name: str) -> Path:
     return next(path for path in files[source_id] if path.name == name)
 
 
-def _build(files: Mapping[str, list[Path]]) -> BuiltTable:
+def _build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
     frames = []
     for source_id, name, parse in (
         (SOURCE_2023, FILE_2023, lambda t: parse_revenue_shape(t, SHAPE_2023)),
@@ -254,10 +254,12 @@ def _build(files: Mapping[str, list[Path]]) -> BuiltTable:
         rows = parse(read_table(_path(files, source_id, name)))
         logger.info("%s: %s gives %d rows", source_id, name, len(rows))
         frames.append(rows)
-    changes = {SOURCE_2023: CHANGES_2023, SOURCE_2024: CHANGES_2024, SOURCE_2025: CHANGES_2025}
-    return BuiltTable(pd.concat(frames, ignore_index=True), changes)
+    return pd.concat(frames, ignore_index=True)
 
 
 def builders() -> list[Builder]:
     """Return the builders of the shared revenue tables (entry point of the package)."""
-    return [Builder(TABLE, DATASET, (SOURCE_2023, SOURCE_2024, SOURCE_2025), _build)]
+    changes = {SOURCE_2023: CHANGES_2023, SOURCE_2024: CHANGES_2024, SOURCE_2025: CHANGES_2025}
+    return [
+        Builder(TABLE, DATASET, (SOURCE_2023, SOURCE_2024, SOURCE_2025), _build, changes=changes)
+    ]

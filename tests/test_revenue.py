@@ -24,7 +24,7 @@ from core.tables.revenue import (
     parse_revenue_shape,
 )
 from core.tables.schemas import KEYS
-from core.tables.writer import read_metadata, validate_table, write_table
+from core.tables.writer import validate_table
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
 FIXTURE = FIXTURES / FILE_2024
@@ -154,18 +154,15 @@ def test_the_fixtures_give_unique_valid_rows(
     assert not frame.duplicated(subset=list(KEYS["state_revenue_lines"])).any()
 
 
-def test_the_builder_gives_the_rows_and_the_change_notes(tmp_path: Path) -> None:
+def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
     (builder,) = builders()
     assert builder.source_ids == (SOURCE_2023, SOURCE_2024, SOURCE_2025)
-    built = builder.build(
-        {SOURCE_2023: [FIXTURE_2023], SOURCE_2024: [FIXTURE], SOURCE_2025: [FIXTURE_2025]}
-    )
-    assert set(built.frame["source_id"]) == {SOURCE_2023, SOURCE_2024, SOURCE_2025}
-    path = tmp_path / "state_revenue_lines.parquet"
-    write_table(built.frame, builder.table, path, list(builder.source_ids), changes=built.changes)
-    metadata = read_metadata(path)
-    assert metadata.changes == {
+    assert builder.changes == {
         SOURCE_2023: CHANGES_2023,
         SOURCE_2024: CHANGES_2024,
         SOURCE_2025: CHANGES_2025,
     }
+    frame = builder.build(
+        {SOURCE_2023: [FIXTURE_2023], SOURCE_2024: [FIXTURE], SOURCE_2025: [FIXTURE_2025]}
+    )
+    assert set(frame["source_id"]) == {SOURCE_2023, SOURCE_2024, SOURCE_2025}

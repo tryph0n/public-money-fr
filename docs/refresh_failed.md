@@ -10,7 +10,8 @@ committed entry, and the error names the source and the file
 ([Pipeline reference](develop.md#monthly-refresh)). To go on: read the date of last update again
 at the page named in the error (if the source has no `last_update`, the error says to fill it),
 then update the manifest (`last_update`) and `sources.lock.json` in a pull request; the next run
-publishes.
+publishes. When you pin a changed file again, also read the change notes (`Builder.changes`)
+of the builders that read its source: a count typed into a note was measured on the old file.
 
 ## Step: publish
 
