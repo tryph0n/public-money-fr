@@ -39,17 +39,21 @@ def test_two_sources_with_ae_of_the_same_year_and_part_fail_naming_both(
     files = {"execution-2012-ae": [EXECUTION / "cp_2012.json"], other: [EXECUTION / "cp_2012.json"]}
     with pytest.raises(BuildError) as error:
         assemble(files, manifest)
-    message = str(error.value)
-    for named in ("2012", "execution", "BG", "AE", "execution-2012-ae", other):
-        assert named in message
+    assert (
+        "year 2012, stage executed, budget part BG, credit type AE, "
+        "sources execution-2012-ae and execution-2012-ae-other"
+    ) in str(error.value)
 
 
 def test_ae_from_one_source_and_cp_from_another_are_not_an_overlap() -> None:
     manifest = load_manifest()
     files = {
-        "execution-2012-ae": [EXECUTION / "cp_2012.json"],
-        "execution-2012-cp": [EXECUTION / "cp_2012.json"],
+        "execution-2011-bg-ae": [EXECUTION / "bg_ae_2011_long.json"],
+        "execution-2011-bg-cp": [EXECUTION / "bg_cp_2010.json"],
     }
     table = assemble(files, manifest)
     pairs = set(zip(table["source_id"], table["credit_type"], strict=True))
-    assert pairs == {("execution-2012-ae", "AE"), ("execution-2012-cp", "CP")}
+    assert pairs == {("execution-2011-bg-ae", "AE"), ("execution-2011-bg-cp", "CP")}
+    assert set(table["year"]) == {2011}
+    assert set(table["budget_part"]) == {"BG"}
+    assert set(table["stage"]) == {"executed"}

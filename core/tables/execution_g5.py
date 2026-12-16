@@ -54,9 +54,8 @@ CHANGES = (
     "stage and credit type: Titre gives the title group (title 2 gives T2, the other titles "
     "give other) and each column gives a stage. voted comes from LFI for 2024 and 2025 only; "
     "the LFI of 2023 is a check, because voted 2023 comes from the voted 2023 records. The "
-    "columns Modif_Ouvertures, Modif_Annulations and Report_N+1 give no stage. A cell in "
-    "scientific notation is loaded with the value it shows, rounded by the producer to six "
-    "significant digits. Amounts are as published."
+    "columns Modif_Ouvertures, Modif_Annulations and Report_N+1 give no stage. Amounts are "
+    "as published."
 )
 
 
