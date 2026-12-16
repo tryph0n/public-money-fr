@@ -1,6 +1,7 @@
 import datetime
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 import yaml
@@ -285,3 +286,36 @@ def test_shipped_2015_execution_uses_the_legal_basis() -> None:
     assert "L322-1" in licence.basis
     assert licence.decision is not None
     assert licence.decision.startswith("Project owner")
+
+
+def _producer_site_matches(producer: str, access: dict[str, object]) -> bool | None:
+    """Tell whether the site that a producer names is the site of the access.
+
+    Returns None when the producer names no site after "through" or "on ... only".
+    """
+    named = re.search(r"(?:through|on) (\S+?)(?: only)?$", producer)
+    if named is None:
+        return None
+    site = named.group(1)
+    hosts = {str(access["portal"])} if "portal" in access else set()
+    if access["kind"] == "data_gouv":
+        hosts.add("data.gouv.fr")
+    for key in ("download_url", "page_url"):
+        if key in access:
+            hosts.add(urlparse(str(access[key])).hostname or "")
+    return any(host == site or host.endswith("." + site) for host in hosts)
+
+
+def test_shipped_producer_site_is_the_site_of_the_access() -> None:
+    results = {
+        source_id: _producer_site_matches(source.producer, source.access)
+        for source_id, source in load_manifest(MANIFEST_DIR).items()
+    }
+    assert [i for i, ok in results.items() if ok is False] == []
+    assert sum(ok is True for ok in results.values()) > 60
+
+
+def test_producer_site_check_refuses_a_wrong_site() -> None:
+    access = {"kind": "data_gouv", "dataset_id": "x"}
+    assert _producer_site_matches("Budget, through data.economie.gouv.fr", access) is False
+    assert _producer_site_matches("Budget, on data.gouv.fr only", access) is True
