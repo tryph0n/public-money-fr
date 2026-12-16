@@ -171,9 +171,11 @@ year with these rules:
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
   changes between years ([Programme and mission changes](nomenclature_changes.md)) is written from
   them. `Nomenclature.to_folder` writes the table and the lists as Parquet files, and the command
-  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder. No
-  command writes the folder yet: a developer builds `Nomenclature` with `build_nomenclature` from
-  the parser outputs, then calls `to_folder`.
+  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder. The
+  command `build` writes the folder for the table `nomenclature`: `data/build/nomenclature` with the
+  default `--build-dir`, else `<build dir>/nomenclature`, which `--lists-dir` then names.
+  `nomenclature-page` reads the folder it is given and does not check that the lists are those of
+  the latest build; it prints the folder it read.
 
 ## 2. Budget part
 

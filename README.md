@@ -22,8 +22,9 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the tables `state_revenue_lines` and `state_budget_lines`
-  (dataset `core`) in `data/build/core/`. Each pull request that adds or removes a table updates this line.
+- Tables: `uv run python -m core build` writes the tables `state_revenue_lines`, `state_budget_lines`
+  and `nomenclature` (dataset `core`) in `data/build/core/`, and the lists of the nomenclature build
+  in `data/build/nomenclature/`, which `nomenclature-page` reads. Each pull request that adds or removes a table updates this line.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
   `publish` on GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)

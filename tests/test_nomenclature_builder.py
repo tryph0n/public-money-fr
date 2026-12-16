@@ -100,4 +100,4 @@ def test_build_then_the_page_with_the_default_folders_gives_the_page(
     assert main(["build", "nomenclature", "--raw-dir", str(raw), "--lock", str(lock)]) == 0
     assert main(["nomenclature-page", "--output", str(tmp_path / "page.md")]) == 0
     page = (tmp_path / "page.md").read_text(encoding="utf-8")
-    assert "2025" in page
+    assert "### 2025" in page
