@@ -4,8 +4,8 @@ This page gives the rules that turn the State budget files of 2010 to 2025 into 
 tables: `state_budget_lines` (one amount for each year, budget part, programme, title group,
 stage and credit type) and `nomenclature` (the labels of each year and programme). The parsers
 of the five generations of files must apply these rules, so that one amount gets the same stage,
-budget part and title group in every year. {py:mod}`core.tables.state_budget` builds `state_budget_lines` from the parsers of all five
-generations; no builder of `nomenclature` is described here. The schemas of the two tables are in
+budget part and title group in every year. {py:mod}`core.tables.state_budget` builds `state_budget_lines` from the parsers of the budget
+files; the executed stage of 2021 and 2022 (RAP synthesis workbooks) is not loaded yet. The schemas of the two tables are in
 `core/tables/schemas.py`; the writer refuses a row that breaks them.
 
 The figures on this page were measured on the full files on 27 November 2026, unless the text
