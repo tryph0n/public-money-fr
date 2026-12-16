@@ -455,9 +455,12 @@ without the code at its end (`... - 176`).
 
 ## Open questions
 
-- Net or gross executed amounts: the annex budget files give both and `executed` takes the net
-  amount. `AE_Consommees` and `Depenses_constatees` of the `Annexe1` and `Annexe2` files, and
-  `Autorisations_consommees` of BAPOIA AE, are the only consumed column of their file, and the
-  file does not say whether it is net of the credits restored. The check of the 2023 to 2025
-  totals against the settlement laws ([#137](https://github.com/tryph0n/public-money-fr/issues/137))
-  can answer it.
+- Net or gross executed amounts: answered by the check of the 2023 to 2025 totals against the laws
+  ([#137](https://github.com/tryph0n/public-money-fr/issues/137)). The laws give the net amounts.
+  In the BACEA files and in BAPOIA CP, `executed` takes the net column, and gross plus restored
+  credits equals it in CP for 2023, 2024 and 2025. BAPOIA AE has one consumed column,
+  `Autorisations_consommees`, and no column of restored credits. The 12 BA totals equal the laws to
+  the cent. The `Annexe1` and `Annexe2` files have one executed column, and the 14 comparable
+  executed totals of the budget général and the special accounts equal the laws (within the
+  tolerance), so each column is
+  the one that the laws give. No text of the files or the laws says that it is net.

@@ -294,11 +294,17 @@ on voted 2023, on the rows not loaded and on the rounded cells, are declared by 
 2025 (voted 2024 and 2025, executed 2023 to 2025; each budget part and credit type) with the figures
 of the finance and settlement laws, kept with their law, article and URL in
 `core/tables/state_budget_law_figures.csv`. The tolerance is 0.50 euro for each non-empty amount
-cell summed. A total that includes a cell in scientific notation is not comparable; the cells are
-found in the raw files with `find_scientific_cells` and given to the total of their file, line and
-column. The executed amount of the budget annexes is the net column, as in the laws. Run it with
-`uv run python -m core.tables.state_budget_totals --table <parquet> --raw-dir <raw> --lock <lock>`;
-it needs the raw files, and its exit code is 1 if a total fails.
+cell summed. A total that includes a cell in scientific notation is compared with another margin,
+the most that the rounding of those cells can lose (half a unit of the last digit that each shows,
+500,000 euros for `1,37324E+11`): within it the total is not comparable, above it the total failed.
+This is stricter than a rule that excludes such a total, which would hide a real gap of any size.
+The cells are found in the raw files with `find_scientific_cells` and given to the total of their
+file, line and column. The executed amount of the budget annexes is the net column in the BACEA
+files and in BAPOIA CP; BAPOIA AE has one consumed column and no column of restored credits. In
+each case it equals the law. Run it with `uv run python -m core.tables.state_budget_totals --table
+<parquet> --raw-dir <raw> --lock <lock>`; the exit code is 1 if a total failed. The test
+`test_no_total_of_the_built_table_fails_against_the_laws` runs it on the built table where the raw
+files are fetched, and is skipped elsewhere.
 
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
