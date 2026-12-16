@@ -4,8 +4,8 @@ This page gives the rules that turn the State budget files of 2010 to 2025 into 
 tables: `state_budget_lines` (one amount for each year, budget part, programme, title group,
 stage and credit type) and `nomenclature` (the labels of each year and programme). The parsers
 of the five generations of files must apply these rules, so that one amount gets the same stage,
-budget part and title group in every year. No builder of these two tables is registered yet
-(entry point group `public_money_fr.builders` in `pyproject.toml`). The schemas of the two tables are in
+budget part and title group in every year. {py:mod}`core.tables.state_budget` builds `state_budget_lines` from the parsers of the budget
+files; the executed stage of 2021 and 2022 (RAP synthesis workbooks) is not loaded yet. The schemas of the two tables are in
 `core/tables/schemas.py`; the writer refuses a row that breaks them.
 
 The figures on this page were measured on the full files on 27 November 2026, unless the text
@@ -171,9 +171,11 @@ year with these rules:
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
   changes between years ([Programme and mission changes](nomenclature_changes.md)) is written from
   them. `Nomenclature.to_folder` writes the table and the lists as Parquet files, and the command
-  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder. No
-  command writes the folder yet: a developer builds `Nomenclature` with `build_nomenclature` from
-  the parser outputs, then calls `to_folder`.
+  `uv run python -m core nomenclature-page --lists-dir DIR` writes the page from that folder. The
+  command `build` writes the folder for the table `nomenclature`: `data/build/nomenclature` with the
+  default `--build-dir`, else `<build dir>/nomenclature`, which `--lists-dir` then names.
+  `nomenclature-page` reads the folder it is given and does not check that the lists are those of
+  the latest build; it prints the folder it read.
 
 ## 2. Budget part
 
@@ -455,9 +457,12 @@ without the code at its end (`... - 176`).
 
 ## Open questions
 
-- Net or gross executed amounts: the annex budget files give both and `executed` takes the net
-  amount. `AE_Consommees` and `Depenses_constatees` of the `Annexe1` and `Annexe2` files, and
-  `Autorisations_consommees` of BAPOIA AE, are the only consumed column of their file, and the
-  file does not say whether it is net of the credits restored. The check of the 2023 to 2025
-  totals against the settlement laws ([#137](https://github.com/tryph0n/public-money-fr/issues/137))
-  can answer it.
+- Net or gross executed amounts: answered by the check of the 2023 to 2025 totals against the laws
+  ([#137](https://github.com/tryph0n/public-money-fr/issues/137)). The laws give the net amounts.
+  In the BACEA files and in BAPOIA CP, `executed` takes the net column, and gross plus restored
+  credits equals it in CP for 2023, 2024 and 2025. BAPOIA AE has one consumed column,
+  `Autorisations_consommees`, and no column of restored credits. The 12 BA totals equal the laws to
+  the cent. The `Annexe1` and `Annexe2` files have one executed column, and the 14 comparable
+  executed totals of the budget général and the special accounts equal the laws (within the
+  tolerance), so each column is
+  the one that the laws give. No text of the files or the laws says that it is net.

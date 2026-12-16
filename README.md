@@ -22,8 +22,9 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the table `state_revenue_lines` (dataset `core`)
-  in `data/build/core/`. Each pull request that adds or removes a table updates this line.
+- Tables: `uv run python -m core build` writes the tables `state_revenue_lines`, `state_budget_lines`
+  and `nomenclature` (dataset `core`) in `data/build/core/`, and the lists of the nomenclature build
+  in `data/build/nomenclature/`, which `nomenclature-page` reads. Each pull request that adds or removes a table updates this line.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
   `publish` on GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
@@ -42,8 +43,7 @@ Built on `main`:
 
 Not built yet:
 
-- The other shared tables of `core/tables/schemas.py`, such as `state_budget_lines`: the parsers
-  of the State budget files are in `core/tables/`, but no builder writes these tables yet.
+- The other shared tables of `core/tables/schemas.py`: no builder writes them yet.
 - The tables of the three projects (see [The three questions](#the-three-questions)): the packages
   in `projects/` hold no code yet, and no builder writes to the datasets `finance`, `security` and
   `election`.

@@ -38,8 +38,7 @@ not know, on a data row whose programme code is not three digits (a total row), 
 in scientific notation, with the file, the line and the column. The layout of each kind of
 file is in the [State budget model](state_budget_model.md), section "Layout of the G2 files". The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
-files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
-two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13 files of the
+files must apply to build the tables `state_budget_lines` and `nomenclature`. {py:mod}`core.tables.execution_2017` parses the 13 files of the
 execution 2017 (`execution-2017`): the six files by mission give the budget général, the special
 accounts and the loan accounts in AE and in CP, the staff file gives the five annex budgets, and
 the files by ministry and the budget général rows of the staff file are checks of the totals.
@@ -208,7 +207,7 @@ fails. The columns of the year before are loaded only from the dataset of 2011, 
 the parser fails when the year in their names is not the year before the finance law. The sums
 equal the finance laws as adopted by the Assemblée nationale (état B, état D), except the annex
 budgets of 2010 to 2014 (the next paragraph gives 2010 and 2011; programme 613 is above the law
-by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014) and the budget général of 2010,
+by 160,000,000, 192,000,000 and 165,500,000 euros in 2012 to 2014, in AE and in CP) and the budget général of 2010,
 where the mission "Plan de relance de l'économie" of the law has no record in the 2011 dataset.
 The special accounts of 2010 equal état D of the first-reading text adopted by the Assemblée
 nationale (n° 360), because état D of the final text (n° 383) shows dots: CAS 57,950,543,529
@@ -284,6 +283,29 @@ opened AE 2,385,869,688.65 euros in 2023, 2,678,685,326.35 in 2024 and 2,659,407
 and executed AE 2,260,055,553.93, 2,459,879,826.78 and 2,509,010,652.89. The data keeps the
 published figures.
 
+{py:mod}`core.tables.state_budget` builds `state_budget_lines`: it reads each source with its
+parser, takes the credit type and budget parts of the execution 2010 to 2012 sources from a table of
+source ids, and the year of the voted annexes 2010 to 2014 from the manifest entry. Voted 2023 comes
+only from `voted-2023-credits`. Two different sources for the same year, stage, budget part and
+credit type fail the build, naming both source ids. The change notes of the parsers, and the notes
+on voted 2023, on the rows not loaded and on the rounded cells, are declared by source id.
+
+{py:mod}`core.tables.state_budget_totals` compares the totals of `state_budget_lines` of 2023 to
+2025 (voted 2024 and 2025, executed 2023 to 2025; each budget part and credit type) with the figures
+of the finance and settlement laws, kept with their law, article and URL in
+`core/tables/state_budget_law_figures.csv`. The tolerance is 0.50 euro for each non-empty amount
+cell summed. A total that includes a cell in scientific notation is compared with another margin,
+the most that the rounding of those cells can lose (half a unit of the last digit that each shows,
+500,000 euros for `1,37324E+11`): within it the total is not comparable, above it the total failed.
+This is stricter than a rule that excludes such a total, which would hide a real gap of any size.
+The cells are found in the raw files with `find_scientific_cells` and given to the total of their
+file, line and column. The executed amount of the budget annexes is the net column in the BACEA
+files and in BAPOIA CP; BAPOIA AE has one consumed column and no column of restored credits. In
+each case it equals the law. Run it with `uv run python -m core.tables.state_budget_totals --table
+<parquet> --raw-dir <raw> --lock <lock>`; the exit code is 1 if a total failed. The test
+`test_no_total_of_the_built_table_fails_against_the_laws` runs it on the built table where the raw
+files are fetched, and is skipped elsewhere.
+
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
 `collected_gross`; 2024 (`plrg-2024-execution`) gives `voted`, `amending_laws`, `collected` and
@@ -307,8 +329,11 @@ reviewed files `core/tables/mission_families.csv` and `core/tables/programme_fam
 on a rule that the data breaks, and returns the lists of the labels that it filled or chose and of
 the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give
 the programme, the table has no mission label, or the mission labels differ). The rules are in the
-[State budget model](state_budget_model.md), rules 1 and 6. The function is not registered as a
-builder yet. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
+[State budget model](state_budget_model.md), rules 1 and 6. The builder
+{py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
+of `state_budget_lines` with the same parsers, adds the two bills and the two lists, writes the table
+and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
+build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
 source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
 build (`Nomenclature.to_folder`).

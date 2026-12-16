@@ -163,6 +163,6 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
         SOURCE_2025: CHANGES_2025,
     }
     frame = builder.build(
-        {SOURCE_2023: [FIXTURE_2023], SOURCE_2024: [FIXTURE], SOURCE_2025: [FIXTURE_2025]}
+        {SOURCE_2023: [FIXTURE_2023], SOURCE_2024: [FIXTURE], SOURCE_2025: [FIXTURE_2025]}, {}
     )
     assert set(frame["source_id"]) == {SOURCE_2023, SOURCE_2024, SOURCE_2025}

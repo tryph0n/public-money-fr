@@ -32,7 +32,8 @@ builds from the old rows.
 - `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
   manual sources" below.
 - `build [table or dataset ...]` runs the registered table builders on the raw cache and writes
-  `data/build/<dataset>/<table>.parquet` (`--build-dir`). A project registers builders through the
+  `data/build/<dataset>/<table>.parquet` (`--build-dir`); for the table `nomenclature` it also
+  writes the lists of the build to `data/build/nomenclature/`, which `nomenclature-page` reads. A project registers builders through the
   entry point group `public_money_fr.builders`; with none registered, the command does nothing
   and exits 0.
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the

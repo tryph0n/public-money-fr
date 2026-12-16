@@ -1,0 +1,120 @@
+"""Builder of `nomenclature`: the programmes of each year with their labels, mission and family.
+
+The build reads the sources of `state_budget_lines` for the budget rows and the label frames,
+and four datasets of data.economie.gouv.fr for the mission codes (`nomenclature.py`). It also
+writes the lists of the build, which the command `nomenclature-page` reads, to the folder
+`nomenclature` of the build folder.
+"""
+
+import logging
+from collections.abc import Callable, Mapping
+from pathlib import Path
+
+import pandas as pd
+
+from core.sources.manifest import Source
+from core.tables.build import Builder
+from core.tables.nomenclature import (
+    Nomenclature,
+    build_nomenclature,
+    read_bill,
+    read_mission_list,
+    read_reviewed_files,
+)
+from core.tables.state_budget import DATASET, SOURCE_IDS, assemble_with_labels
+
+logger = logging.getLogger(__name__)
+
+TABLE = "nomenclature"
+LISTS_FOLDER = "nomenclature"
+BILLS = ("plf-2024-bill", "plf-2025-bill")
+MISSION_LISTS = ("nomenclature-2011", "nomenclature-2012")
+RECORDS = "records.json"
+NOTE = (
+    "The table keeps no amount: from this source it keeps only the labels and codes that the "
+    "source gives, among the budget part, the programme code, the programme label, the mission "
+    "label and the mission code of each year and programme. Project choices: the sources of one "
+    "year are merged into one row for each year and programme, so that one row describes a "
+    "programme whatever the file that names it; a label or a code that a file lacks is filled "
+    "only by the rules of the page State budget model of the documentation; the lists of the "
+    "values filled are written by the build and are not published; the mission family comes "
+    "from three files that the project reviewed, because no source gives it."
+)
+NOTE_CODES = (
+    "Project choice: the table takes from this source (Direction du budget, dataset {dataset}) "
+    "only the mission code (a bill also gives the mission label, which fills a null one). A "
+    "code is taken only where the source gives the programme and its mission label equals the "
+    "mission label of the table; else the code stays null, because a {kind} can differ from "
+    "the finance law and a code of another mission would be wrong."
+)
+DATASETS = {
+    "nomenclature-2011": ("lfi-2011-nomenclature-mission-programme", "list"),
+    "nomenclature-2012": ("lfi-2012-nomenclature-mission-programme", "list"),
+    "plf-2024-bill": ("plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature", "bill"),
+    "plf-2025-bill": (
+        "plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature",
+        "bill",
+    ),
+}
+
+
+def build_from_files(
+    files: Mapping[str, list[Path]], manifest: Mapping[str, Source]
+) -> Nomenclature:
+    """Build the table `nomenclature` and the lists of its build.
+
+    Args:
+        files: The local files of each source, by source id: the sources of
+            `state_budget_lines`, the two plf bills and the two mission lists.
+        manifest: The sources by id.
+
+    Returns:
+        The table and the lists.
+
+    Raises:
+        BuildError: If the State budget sources break a rule of their assembly.
+        NomenclatureError: If the labels or the codes break a rule of the nomenclature build.
+    """
+    rows, labels = assemble_with_labels({i: files[i] for i in SOURCE_IDS}, manifest)
+
+    def read(reader: Callable[[Path, str, int], pd.DataFrame], source_id: str) -> pd.DataFrame:
+        path = next(path for path in files[source_id] if path.name == RECORDS)
+        return reader(path, source_id, manifest[source_id].last_year)
+
+    bills = pd.concat([read(read_bill, i) for i in BILLS], ignore_index=True)
+    lists = pd.concat([read(read_mission_list, i) for i in MISSION_LISTS], ignore_index=True)
+    return build_nomenclature(
+        labels,
+        rows,
+        bills,
+        pd.concat([bills, lists], ignore_index=True),
+        **read_reviewed_files(),
+    )
+
+
+def _build(
+    files: Mapping[str, list[Path]], sources: Mapping[str, Source], lists_dir: Path
+) -> pd.DataFrame:
+    nomenclature = build_from_files(files, sources)
+    nomenclature.to_folder(lists_dir)
+    logger.info("wrote the lists of the nomenclature build to %s", lists_dir)
+    return nomenclature.table
+
+
+def builders() -> list[Builder]:
+    """Return the builder of `nomenclature` (entry point of the package)."""
+    source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
+    changes = dict.fromkeys(SOURCE_IDS, NOTE) | {
+        source_id: NOTE_CODES.format(dataset=dataset, kind=kind)
+        for source_id, (dataset, kind) in DATASETS.items()
+    }
+    return [
+        Builder(
+            TABLE,
+            DATASET,
+            source_ids,
+            _build,
+            changes=changes,
+            lists_folder=LISTS_FOLDER,
+        )
+    ]
