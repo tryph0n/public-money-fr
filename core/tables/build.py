@@ -13,7 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 import pandas as pd
 import pandera.pandas as pandera_pd
@@ -46,6 +46,12 @@ class BuildFunction(Protocol):
     def __call__(self, files: Mapping[str, list[Path]], /) -> pd.DataFrame: ...
 
 
+class ListsBuildFunction(Protocol):
+    """A function that makes the rows of a table and writes the lists of its build."""
+
+    def __call__(self, files: Mapping[str, list[Path]], lists_dir: Path, /) -> pd.DataFrame: ...
+
+
 @dataclass(frozen=True)
 class Builder:
     """One table, the dataset it goes to, the sources it reads and the function that makes it."""
@@ -54,8 +60,10 @@ class Builder:
     #: One of `DATASET_NAMES`.
     dataset: str
     source_ids: tuple[str, ...]
-    #: Gets the local files of each source (by source id, in the order of the manifest).
-    build: BuildFunction
+    #: Gets the local files of each source (by source id, in the order of the manifest). With
+    #: `lists_folder` set, it also gets that folder of the build folder, where it writes the
+    #: lists of its build.
+    build: BuildFunction | ListsBuildFunction
     #: Schema and key of a project table; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
     key: tuple[str, ...] | None = None
@@ -70,6 +78,9 @@ class Builder:
     #: before any publish. `write_table` refuses a source id that is not in `source_ids` and
     #: an empty note.
     changes: Mapping[str, str] = field(default_factory=dict)
+    #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
+    #: builder writes next to its table; None if it writes none.
+    lists_folder: str | None = None
 
 
 def load_builders() -> list[Builder]:
@@ -206,7 +217,13 @@ def build_tables(
         path = table_path(build_dir, builder.dataset, builder.table)
         temporary = path.with_name(path.name + ".part")
         try:
-            frame = builder.build(inputs[(builder.dataset, builder.table)])
+            given = inputs[(builder.dataset, builder.table)]
+            if builder.lists_folder is None:
+                frame = cast(BuildFunction, builder.build)(given)
+            else:
+                frame = cast(ListsBuildFunction, builder.build)(
+                    given, build_dir / builder.lists_folder
+                )
             write_table(
                 frame,
                 builder.table,

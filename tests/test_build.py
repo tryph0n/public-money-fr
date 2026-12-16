@@ -160,6 +160,22 @@ def test_build_stores_the_change_notes_of_the_builder(workspace: list[str], tmp_
     assert read_metadata(path).changes == {SOURCE_ID: "kept the three series"}
 
 
+def test_a_builder_with_a_lists_folder_writes_its_lists_beside_the_dataset_folders(
+    workspace: list[str], tmp_path: Path
+) -> None:
+    def build(files: Mapping[str, list[Path]], lists_dir: Path) -> pd.DataFrame:
+        lists_dir.mkdir(parents=True)
+        (lists_dir / "list.txt").write_text("a list", encoding="utf-8")
+        return mart_frame()
+
+    builder = dataclasses.replace(mart_builder(), build=build, lists_folder="mart_lists")
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+    assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 0
+    assert (tmp_path / "build" / "mart_lists" / "list.txt").read_text(encoding="utf-8") == "a list"
+    assert (tmp_path / "build" / "finance" / "mart_example.parquet").is_file()
+    assert main(["validate", *workspace, "--build-dir", str(tmp_path / "build")], [builder]) == 0
+
+
 @pytest.mark.parametrize(
     ("changes", "named"),
     [
