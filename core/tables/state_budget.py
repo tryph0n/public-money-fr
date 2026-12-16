@@ -63,7 +63,9 @@ _CREDITS_2021_2022 = {
     "voted-2022": "LFI2022_detaillee.csv",
 }
 
-Loader = Callable[[Source, Mapping[str, Path]], list[pd.DataFrame]]
+#: The rows and the label frame that a parser returns.
+Parsed = tuple[pd.DataFrame, pd.DataFrame]
+Loader = Callable[[Source, Mapping[str, Path]], list[Parsed]]
 
 
 def check_overlap(rows: pd.DataFrame) -> None:
@@ -93,69 +95,70 @@ def check_overlap(rows: pd.DataFrame) -> None:
         )
 
 
-def _rows(result: Any) -> list[pd.DataFrame]:
-    """Give the rows of a parser result: one `(rows, labels)` or a dict of them."""
-    pairs = result.values() if isinstance(result, dict) else [result]
-    return [rows for rows, _ in pairs]
+def _parsed(result: Any) -> list[Parsed]:
+    """Give the `(rows, labels)` of a parser result: one pair or a dict of them."""
+    return list(result.values()) if isinstance(result, dict) else [result]
 
 
-def _execution_g1(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _execution_g1(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     if source.id not in EXECUTION_G1:
         raise BuildError(f"{source.id}: no credit type and budget parts for this source")
     credit, parts = EXECUTION_G1[source.id]
     table = exec_g1.read_execution(next(iter(paths.values())), source.id)
     year = exec_g1.entry_year(source)
-    return _rows(
+    return _parsed(
         exec_g1.parse_execution(
             table, source_id=source.id, year=year, credit_type=credit, parts=parts
         )
     )
 
 
-def _voted_g1(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_g1(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     path = next(iter(paths.values()))
     year = voted_g1.entry_year(source)
     part = source.id.rsplit("-", 1)[1].upper()
     if source.id == "voted-2011-ba":
         table = annex_2011.read_attachment(path, source.id, year)
-        return _rows(annex_2011.parse_voted_annex_attachment(table, source_id=source.id, year=year))
+        return _parsed(
+            annex_2011.parse_voted_annex_attachment(table, source_id=source.id, year=year)
+        )
     table = voted_g1.read_voted(path, source.id)
     if part == "BA":
-        return _rows(voted_g1.parse_voted_annex(table, source_id=source.id, year=year))
-    return _rows(voted_g1.parse_voted(table, source_id=source.id, year=year, part=part))
+        return _parsed(voted_g1.parse_voted_annex(table, source_id=source.id, year=year))
+    return _parsed(voted_g1.parse_voted(table, source_id=source.id, year=year, part=part))
 
 
-def _each_file(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _each_file(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     return [
-        rows
+        pair
         for path in paths.values()
-        for rows in _rows(exec_g2.parse_execution_file(path, source))
+        for pair in _parsed(exec_g2.parse_execution_file(path, source))
     ]
 
 
-def _execution_2017(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _execution_2017(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     out = []
     for credit in ("AE", "CP"):
         for part in _PARTS:
             name = exec_2017.MISSION_FILE.format(credit=credit, part=part)
             table = read_table(paths[name])
-            out += _rows(exec_2017.parse_mission_file(table, part, credit, source.id))
+            out += _parsed(exec_2017.parse_mission_file(table, part, credit, source.id))
     staff = read_table(paths[exec_2017.STAFF_FILE])
-    return [*out, *_rows(exec_2017.parse_staff_annex(staff, source.id))]
+    return [*out, *_parsed(exec_2017.parse_staff_annex(staff, source.id))]
 
 
-def _execution_plr(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _execution_plr(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     year = source.last_year
     table, _ = execution_plr.read_credits(
         paths[f"PLR{year}-Credits_Destination_Nature.xls"], source.id
     )
     programmes, missions = execution_plr.read_nomenclature(paths[f"PLR{year}-Nomenclature.xls"])
-    return _rows(
+    return _parsed(
         execution_plr.parse_credits(table, programmes, missions, year=year, source_id=source.id)
     )
 
 
-def _execution_g5(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _execution_g5(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     year = source.last_year
     tables = {
         (annex, credit): execution_g5.read_annex(
@@ -164,7 +167,7 @@ def _execution_g5(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFram
         for annex in (1, 2)
         for credit in ("AE", "CP")
     }
-    out = []
+    out: list[Parsed] = []
     for (annex, credit), table in tables.items():
         parsed = execution_g5.parse_annex(
             table,
@@ -174,56 +177,57 @@ def _execution_g5(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFram
             source_id=source.id,
             reference=tables[annex, "CP"] if credit == "AE" else None,
         )
-        out += _rows(parsed.rows)
+        out += _parsed(parsed.rows)
     for name in execution_ba.CREDIT_OF_FILE:
         table, credit = execution_ba.read_file(paths[f"{name}-{year}.csv"], source)
-        out.append(execution_ba.parse_ba(table, credit=credit, year=year, source_id=source.id).rows)
+        annex_budget = execution_ba.parse_ba(table, credit=credit, year=year, source_id=source.id)
+        out.append((annex_budget.rows, annex_budget.labels))
     return out
 
 
-def _voted_g2(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_g2(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     year = source.last_year
     out = []
     for part in _PARTS:
         path = paths[f"LFI{year}-{part}-Action_Titre.csv"]
-        out += _rows(voted_g2.parse_voted_file(path, source))
+        out += _parsed(voted_g2.parse_voted_file(path, source))
         if source.first_year < year and part in voted_g2.YEAR_BEFORE_PARTS:
-            out += _rows(voted_g2.parse_voted_year_before(path, source))
+            out += _parsed(voted_g2.parse_voted_year_before(path, source))
     annex = paths[f"LFI{year}-T2_HT2-BA-Programme.csv"]
-    return [*out, *_rows(annex_g2.parse_voted_annex_file(annex, source))]
+    return [*out, *_parsed(annex_g2.parse_voted_annex_file(annex, source))]
 
 
-def _voted_2018(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_2018(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     credits = voted_2018.parse_credits(read_table(paths[voted_2018.CREDITS_FILE]), source.id)
     staff = voted_2018.parse_staff_annex(read_table(paths[voted_2018.STAFF_FILE]), source.id)
-    return [*_rows(credits), *_rows(staff)]
+    return [*_parsed(credits), *_parsed(staff)]
 
 
-def _voted_2020(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_2020(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     programmes, missions = voted_2020.read_nomenclature(
         paths[voted_2020.NOMENCLATURE_FILE], source.id
     )
     table = read_table(paths[voted_2020.CREDITS_FILE])
-    return _rows(voted_2020.parse_credits(table, programmes, missions, source.id))
+    return _parsed(voted_2020.parse_credits(table, programmes, missions, source.id))
 
 
-def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     table = voted_2021_2022.read_credits(paths[_CREDITS_2021_2022[source.id]])
-    return _rows(voted_2021_2022.parse_credits(table, source))
+    return _parsed(voted_2021_2022.parse_credits(table, source))
 
 
 def _only(read: Callable[..., Any], parse: Callable[..., Any]) -> Loader:
     """Make a loader for a source of one records file, read and parsed with the source id."""
 
-    def load(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
-        return _rows(parse(read(next(iter(paths.values())), source.id), source.id))
+    def load(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
+        return _parsed(parse(read(next(iter(paths.values())), source.id), source.id))
 
     return load
 
 
-def _voted_2023(source: Source, paths: Mapping[str, Path]) -> list[pd.DataFrame]:
+def _voted_2023(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     table = voted_2023.read_credits(next(iter(paths.values())), source)
-    return _rows(voted_2023.parse_credits(table, source))
+    return _parsed(voted_2023.parse_credits(table, source))
 
 
 LOADERS: dict[str, Loader] = {
@@ -311,6 +315,40 @@ CHANGES: dict[str, str] = {
 }
 
 
+def assemble_with_labels(
+    files: Mapping[str, list[Path]], manifest: Mapping[str, Source]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Join the rows and the label frames of the parsers and check that no credits come twice.
+
+    Args:
+        files: The local files of each source, by source id.
+        manifest: The sources by id.
+
+    Returns:
+        The rows of `state_budget_lines` and the label frames of the parsers, end to end.
+
+    Raises:
+        BuildError: If a source has no loader, an execution 2010 to 2012 source has no credit
+            type, or two sources give the same credits (see `check_overlap`).
+    """
+    parsed: list[Parsed] = []
+    for source_id, paths in files.items():
+        source = manifest[source_id]
+        load: Loader
+        if _G1_EXECUTION.match(source_id):
+            load = _execution_g1
+        elif source_id in LOADERS:
+            load = LOADERS[source_id]
+        else:
+            raise BuildError(f"{source_id}: no loader for this source")
+        pairs = load(source, {path.name: path for path in paths})
+        logger.info("%s: %d rows", source_id, sum(len(rows) for rows, _ in pairs))
+        parsed.extend(pairs)
+    table = pd.concat([rows for rows, _ in parsed], ignore_index=True)
+    check_overlap(table)
+    return table, pd.concat([labels for _, labels in parsed], ignore_index=True)
+
+
 def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) -> pd.DataFrame:
     """Join the rows of the parsers of the sources and check that no credits come twice.
 
@@ -322,25 +360,9 @@ def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) ->
         The rows of `state_budget_lines`.
 
     Raises:
-        BuildError: If a source has no loader, an execution 2010 to 2012 source has no credit
-            type, or two sources give the same credits (see `check_overlap`).
+        BuildError: As `assemble_with_labels`.
     """
-    frames: list[pd.DataFrame] = []
-    for source_id, paths in files.items():
-        source = manifest[source_id]
-        load: Loader
-        if _G1_EXECUTION.match(source_id):
-            load = _execution_g1
-        elif source_id in LOADERS:
-            load = LOADERS[source_id]
-        else:
-            raise BuildError(f"{source_id}: no loader for this source")
-        rows = load(source, {path.name: path for path in paths})
-        logger.info("%s: %d rows", source_id, sum(len(frame) for frame in rows))
-        frames.extend(rows)
-    table = pd.concat(frames, ignore_index=True)
-    check_overlap(table)
-    return table
+    return assemble_with_labels(files, manifest)[0]
 
 
 def _build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
