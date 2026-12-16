@@ -38,8 +38,7 @@ not know, on a data row whose programme code is not three digits (a total row), 
 in scientific notation, with the file, the line and the column. The layout of each kind of
 file is in the [State budget model](state_budget_model.md), section "Layout of the G2 files". The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
-files must apply to build the tables `state_budget_lines` and `nomenclature`; no builder of these
-two tables is registered yet. {py:mod}`core.tables.execution_2017` parses the 13 files of the
+files must apply to build the tables `state_budget_lines` and `nomenclature`. {py:mod}`core.tables.execution_2017` parses the 13 files of the
 execution 2017 (`execution-2017`): the six files by mission give the budget général, the special
 accounts and the loan accounts in AE and in CP, the staff file gives the five annex budgets, and
 the files by ministry and the budget général rows of the staff file are checks of the totals.
@@ -283,6 +282,13 @@ files), and the initial credits of 2023 equal voted 2023 of the voted 2023 recor
 opened AE 2,385,869,688.65 euros in 2023, 2,678,685,326.35 in 2024 and 2,659,407,141.85 in 2025,
 and executed AE 2,260,055,553.93, 2,459,879,826.78 and 2,509,010,652.89. The data keeps the
 published figures.
+
+{py:mod}`core.tables.state_budget` builds `state_budget_lines`: it reads each source with its
+parser, takes the credit type and budget parts of the execution 2010 to 2012 sources from a table of
+source ids, and the year of the voted annexes 2010 to 2014 from the manifest entry. Voted 2023 comes
+only from `voted-2023-credits`. Two different sources for the same year, stage, budget part and
+credit type fail the build, naming both source ids. The change notes of the parsers, and the notes
+on voted 2023, on the rows not loaded and on the rounded cells, are declared by source id.
 
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
