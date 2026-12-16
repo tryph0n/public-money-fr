@@ -74,7 +74,8 @@ _PATH_OPTIONS = {
     "--rows-dir": ("folder of the committed rows of the sources of kind manual", DEFAULT_ROWS_DIR),
     "--lists-dir": (
         "folder of the files that `Nomenclature.to_folder` writes: the table `nomenclature` and "
-        "the lists of its build",
+        "the lists of its build (not tied to --build-dir; the command does not detect an older "
+        "folder)",
         DEFAULT_BUILD_DIR / "nomenclature",
     ),
     "--output": ("page to write", _ROOT / "docs" / "nomenclature_changes.md"),
@@ -251,7 +252,9 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
     try:
         nomenclature = Nomenclature.from_folder(args.lists_dir)
     except FileNotFoundError as error:
-        logger.error("%s; write the lists with Nomenclature.to_folder", error)
+        logger.error(
+            "%s; run build nomenclature with the same --build-dir, or pass --lists-dir", error
+        )
         return 2
     try:
         page = nomenclature_changes_page(nomenclature)
@@ -259,7 +262,7 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
         logger.error("%s", error)
         return 2
     args.output.write_text(page, encoding="utf-8")
-    print(f"wrote {args.output}")
+    print(f"wrote {args.output} from the lists in {args.lists_dir}")
     return 0
 
 
