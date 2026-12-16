@@ -96,7 +96,7 @@ def test_a_cell_that_does_not_convert_to_its_column_type_fails(
 
 
 def mart_builder(source: Source, seen: list[Path]) -> Builder:
-    def build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
+    def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
         seen.extend(files[source.id])
         return read_rows(files[source.id][0], TABLE, schema=mart_schema(), key=KEY)
 
@@ -301,7 +301,7 @@ def test_extract_with_a_parser_key_that_is_not_in_the_manifest_exits_2(
     caplog: pytest.LogCaptureFixture, tmp_path: Path
 ) -> None:
     builder = Builder(
-        TABLE, "finance", ("not-a-source",), lambda files: mart_frame(),
+        TABLE, "finance", ("not-a-source",), lambda files, sources: mart_frame(),
         schema=mart_schema(), key=KEY, manual_parsers={"not-a-source": toy_parser},
     )  # fmt: skip
     assert main(["extract", "--rows-dir", str(tmp_path)], [builder]) == 2

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.sources.manifest import Source, load_manifest
+from core.sources.manifest import Source
 from core.tables.build import Builder
 from core.tables.nomenclature import (
     Nomenclature,
@@ -92,8 +92,10 @@ def build_from_files(
     )
 
 
-def _build(files: Mapping[str, list[Path]], lists_dir: Path) -> pd.DataFrame:
-    nomenclature = build_from_files(files, load_manifest())
+def _build(
+    files: Mapping[str, list[Path]], sources: Mapping[str, Source], lists_dir: Path
+) -> pd.DataFrame:
+    nomenclature = build_from_files(files, sources)
     nomenclature.to_folder(lists_dir)
     logger.info("wrote the lists of the nomenclature build to %s", lists_dir)
     return nomenclature.table

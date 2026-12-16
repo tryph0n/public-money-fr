@@ -5,7 +5,7 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
-from core.tables.state_budget import CHANGES, EXECUTION_G1, NOTE_613, assemble
+from core.tables.state_budget import CHANGES, EXECUTION_G1, NOTE_613, assemble, builders
 
 EXECUTION = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 VOTED = Path(__file__).parent / "fixtures" / "voted_2010_2014"
@@ -20,6 +20,15 @@ def test_an_execution_2010_2012_source_with_no_credit_type_fails_and_is_named() 
     manifest = {source_id: copy_of("execution-2011-bg-ae", source_id)}
     with pytest.raises(BuildError, match=source_id):
         assemble({source_id: [EXECUTION / "bg_ae_2011_long.json"]}, manifest)
+
+
+def test_the_build_function_reads_the_entries_that_it_is_given() -> None:
+    source_id = "execution-2012-cp"
+    entry = dataclasses.replace(load_manifest()[source_id], first_year=2011, last_year=2011)
+    build = builders()[0].build
+    table = build({source_id: [EXECUTION / "cp_2012.json"]}, {source_id: entry})
+    assert set(table["year"]) == {2011}
+    assert set(table["source_id"]) == {source_id}
 
 
 def test_a_voted_annex_of_2010_2014_takes_its_year_from_the_manifest_entry() -> None:

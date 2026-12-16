@@ -15,6 +15,7 @@ import pandas as pd
 
 from core.parse.decoding import read_table
 from core.parse.numbers import SPACES, is_scientific, parse_amount, scientific_value, to_euros
+from core.sources.manifest import Source
 from core.tables.build import Builder
 
 logger = logging.getLogger(__name__)
@@ -244,7 +245,7 @@ def _path(files: Mapping[str, list[Path]], source_id: str, name: str) -> Path:
     return next(path for path in files[source_id] if path.name == name)
 
 
-def _build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
+def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
     frames = []
     for source_id, name, parse in (
         (SOURCE_2023, FILE_2023, lambda t: parse_revenue_shape(t, SHAPE_2023)),

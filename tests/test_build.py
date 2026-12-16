@@ -38,7 +38,7 @@ def archive() -> bytes:
 
 
 def mart_builder(table: str = "mart_example", dataset: str = "finance") -> Builder:
-    def build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
+    def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
         assert [path.name for path in files[SOURCE_ID]] == [MEMBER]
         return mart_frame()
 
@@ -140,7 +140,7 @@ def test_build_of_a_source_not_in_the_raw_cache_names_it_and_writes_nothing(
 def test_a_failed_builder_names_its_table_and_leaves_no_file(
     workspace: list[str], tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    def broken(files: Mapping[str, list[Path]]) -> pd.DataFrame:
+    def broken(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
         frame = mart_frame()
         frame.loc[0, "amount"] = 5.0
         return frame
@@ -149,6 +149,39 @@ def test_a_failed_builder_names_its_table_and_leaves_no_file(
     assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
     assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 1
     assert "mart_example" in caplog.text
+    assert list((tmp_path / "build").rglob("*.parquet*")) == []
+
+
+def test_a_builder_gets_the_entry_of_the_manifest_that_the_command_names(
+    workspace: list[str], tmp_path: Path
+) -> None:
+    given: list[Source] = []
+
+    def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+        given.append(sources[SOURCE_ID])
+        return mart_frame()
+
+    builder = dataclasses.replace(mart_builder(), build=build)
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+    assert main(["build", *workspace, *build_options(tmp_path)], [builder]) == 0
+    named = load_manifest(Path(workspace[1]))[SOURCE_ID]
+    assert given == [named]
+    assert named != load_manifest(MANIFEST_DIR)[SOURCE_ID]
+
+
+def test_a_source_with_no_entry_in_the_manifest_fails_the_build_before_any_table(
+    workspace: list[str], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    other = tmp_path / "other"
+    other.mkdir()
+    name = "ameco-net-lending.yaml"
+    other_name = next(path.name for path in MANIFEST_DIR.glob("*.yaml") if path.name != name)
+    (other / other_name).write_bytes((MANIFEST_DIR / other_name).read_bytes())
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+    assert (tmp_path / "raw" / SOURCE_ID).is_dir()
+    code = main(["build", "--manifest-dir", str(other), *build_options(tmp_path)], [mart_builder()])
+    assert code == 1
+    assert f"table 'mart_example': source {SOURCE_ID} has no entry in the manifest" in caplog.text
     assert list((tmp_path / "build").rglob("*.parquet*")) == []
 
 
@@ -163,7 +196,9 @@ def test_build_stores_the_change_notes_of_the_builder(workspace: list[str], tmp_
 def test_a_builder_with_a_lists_folder_writes_its_lists_beside_the_dataset_folders(
     workspace: list[str], tmp_path: Path
 ) -> None:
-    def build(files: Mapping[str, list[Path]], lists_dir: Path) -> pd.DataFrame:
+    def build(
+        files: Mapping[str, list[Path]], sources: Mapping[str, Source], lists_dir: Path
+    ) -> pd.DataFrame:
         lists_dir.mkdir(parents=True)
         (lists_dir / "list.txt").write_text("a list", encoding="utf-8")
         return mart_frame()

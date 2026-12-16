@@ -41,15 +41,19 @@ class BuildError(ValueError):
 
 
 class BuildFunction(Protocol):
-    """A function that makes the rows of a table from the local files of its sources."""
+    """A function that makes the rows of a table from the local files and entries of its sources."""
 
-    def __call__(self, files: Mapping[str, list[Path]], /) -> pd.DataFrame: ...
+    def __call__(
+        self, files: Mapping[str, list[Path]], sources: Mapping[str, Source], /
+    ) -> pd.DataFrame: ...
 
 
 class ListsBuildFunction(Protocol):
     """A function that makes the rows of a table and writes the lists of its build."""
 
-    def __call__(self, files: Mapping[str, list[Path]], lists_dir: Path, /) -> pd.DataFrame: ...
+    def __call__(
+        self, files: Mapping[str, list[Path]], sources: Mapping[str, Source], lists_dir: Path, /
+    ) -> pd.DataFrame: ...
 
 
 @dataclass(frozen=True)
@@ -60,9 +64,10 @@ class Builder:
     #: One of `DATASET_NAMES`.
     dataset: str
     source_ids: tuple[str, ...]
-    #: Gets the local files of each source (by source id, in the order of the manifest). With
-    #: `lists_folder` set, it also gets that folder of the build folder, where it writes the
-    #: lists of its build.
+    #: Gets the local files of each source (by source id, in the order of the manifest) and the
+    #: manifest entry of each source, taken from the manifest of the build and from no other.
+    #: With `lists_folder` set, it also gets that folder of the build folder, where it writes
+    #: the lists of its build.
     build: BuildFunction | ListsBuildFunction
     #: Schema and key of a project table; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
@@ -168,7 +173,8 @@ def build_tables(
 ) -> list[Path]:
     """Run the builders and write their tables.
 
-    All sources are checked before the first builder runs. For a source of kind `manual`, the
+    All sources are checked before the first builder runs: each source of a builder needs an
+    entry in the manifest, which the builder gets with its files. For a source of kind `manual`, the
     builder gets the committed rows file of its table in place of the raw file, whether or
     not the raw file is on the machine, so that a local build and a runner build agree; it
     reads the file with `core.tables.manual.read_rows`. A table is written to a
@@ -186,7 +192,8 @@ def build_tables(
         The files written.
 
     Raises:
-        BuildError: If a source has no file in the raw cache (the message names it and says
+        BuildError: If a source has no entry in the manifest (the message names the table and
+            the source), a source has no file in the raw cache (the message names it and says
             to run `fetch`), the committed rows of a manual source are missing or come from
             another file than the one the manifest pins (the message names the source and
             both checksums), or a builder fails (the message names the table).
@@ -196,7 +203,11 @@ def build_tables(
         files: dict[str, list[Path]] = {}
         for source_id in builder.source_ids:
             source = manifest.get(source_id)
-            if source is not None and source.access["kind"] == "manual":
+            if source is None:
+                raise BuildError(
+                    f"table {builder.table!r}: source {source_id} has no entry in the manifest"
+                )
+            if source.access["kind"] == "manual":
                 committed = rows_path(rows_dir, source_id, builder.table)
                 try:
                     check_header(committed, source, builder.table)
@@ -218,11 +229,12 @@ def build_tables(
         temporary = path.with_name(path.name + ".part")
         try:
             given = inputs[(builder.dataset, builder.table)]
+            entries = {source_id: manifest[source_id] for source_id in builder.source_ids}
             if builder.lists_folder is None:
-                frame = cast(BuildFunction, builder.build)(given)
+                frame = cast(BuildFunction, builder.build)(given, entries)
             else:
                 frame = cast(ListsBuildFunction, builder.build)(
-                    given, build_dir / builder.lists_folder
+                    given, entries, build_dir / builder.lists_folder
                 )
             write_table(
                 frame,

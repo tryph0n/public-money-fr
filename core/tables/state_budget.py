@@ -17,7 +17,7 @@ from typing import Any
 import pandas as pd
 
 from core.parse.decoding import read_table
-from core.sources.manifest import Source, load_manifest
+from core.sources.manifest import Source
 from core.tables import execution_2010_2012 as exec_g1
 from core.tables import execution_2013_2016 as exec_g2
 from core.tables import execution_2017 as exec_2017
@@ -405,8 +405,8 @@ def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) ->
     return assemble_with_labels(files, manifest)[0]
 
 
-def _build(files: Mapping[str, list[Path]]) -> pd.DataFrame:
-    return assemble(files, load_manifest())
+def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+    return assemble(files, sources)
 
 
 def builders() -> list[Builder]:

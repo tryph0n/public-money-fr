@@ -6,6 +6,7 @@ import pytest
 
 from core.fetch.lockfile import Lockfile
 from core.parse.numbers import ScientificCell
+from core.sources.manifest import load_manifest
 from core.tables.state_budget import builders
 from core.tables.state_budget_totals import (
     Cells,
@@ -247,7 +248,7 @@ def test_no_total_of_the_built_table_fails_against_the_laws():
     lock = Lockfile.load(LOCK)
     (builder,) = builders()
     files = {source_id: _entry_paths(lock, source_id) for source_id in builder.source_ids}
-    results, _ = run_check(builder.build(files), RAW, lock)
+    results, _ = run_check(builder.build(files, load_manifest()), RAW, lock)
     assert len(results) == 40
     assert [r.total for r in results if r.outcome == "failed"] == []
     assert {r.total.year for r in results if r.outcome == "not comparable"} == {2023}

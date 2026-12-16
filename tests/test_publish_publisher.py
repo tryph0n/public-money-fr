@@ -114,7 +114,7 @@ def run_cli(tmp_path: Path, paths: Sequence[Path], *extra: str) -> int:
     for path in paths:
         (folder / path.name).write_bytes(path.read_bytes())
 
-    def unused(files: object) -> pd.DataFrame:
+    def unused(files: object, sources: object) -> pd.DataFrame:
         raise AssertionError("publish does not build")
 
     builder = Builder("macro_fr", "core", (AMECO,), unused)
