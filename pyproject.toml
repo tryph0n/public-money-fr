@@ -33,6 +33,7 @@ docs = [
 
 [project.entry-points."public_money_fr.builders"]
 core = "core.tables.revenue:builders"
+state_budget = "core.tables.state_budget:builders"
 
 [build-system]
 requires = ["hatchling"]
