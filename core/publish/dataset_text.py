@@ -73,18 +73,20 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             GlossaryEntry(
                 "LFI",
                 "loi de finances initiale (initial finance law): the finance law of the year, as "
-                "Parliament voted it. The acronym alone is also the name of a political party.",
+                "Parliament voted it",
             ),
             GlossaryEntry(
                 "LFR",
-                "loi de finances rectificative (amending finance law): a law that changes the "
-                "credits of the year after the LFI.",
+                "loi de finances rectificative (amending finance law): a finance law voted "
+                "during the year that changes the LFI: its credits, its revenue estimates or "
+                "both",
             ),
             GlossaryEntry(
                 "LFG",
                 "loi de finances de fin de gestion (end-of-year management finance law): the "
-                "amending law that closes the year; the revenue files name its column "
-                "LFR/LFG.",
+                "amending finance law voted at the end of the year (since 2023) to adjust its "
+                "credits; the revenue file of 2024 gives the LFR and the LFG together in the "
+                "column LFR/LFG",
             ),
             GlossaryEntry(
                 "PLF",
@@ -93,7 +95,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             GlossaryEntry(
                 "PLR",
                 "projet de loi de règlement (settlement bill): the bill that states the "
-                "budget as it was executed in a year",
+                "budget as it was executed in a year; for the accounts of 2023 and later, the "
+                "bill is named projet de loi relatif aux résultats de la gestion et portant "
+                "approbation des comptes de l'année (PLRG)",
             ),
             GlossaryEntry("T2", "title 2 of the credits: staff costs"),
             GlossaryEntry(

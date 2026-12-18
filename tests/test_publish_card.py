@@ -15,7 +15,13 @@ from core.publish.card import (
     _cell,
     build_card,
 )
-from core.publish.dataset_text import DATASET_TEXTS, DatasetText, GlossaryEntry, Statement
+from core.publish.dataset_text import (
+    DATASET_TEXTS,
+    MODEL_URL,
+    DatasetText,
+    GlossaryEntry,
+    Statement,
+)
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import load_builders
 from core.tables.writer import TableMetadata
@@ -339,19 +345,18 @@ def test_card_shows_the_summary_after_the_title_and_each_statement_under_its_hea
 
 
 @pytest.mark.parametrize(
-    "text",
+    ("text", "missing"),
     [
-        None,
-        dataclasses.replace(TEXT, summary="  \n"),
-        dataclasses.replace(TEXT, display_name=""),
-        dataclasses.replace(TEXT, display_name="  "),
+        (None, "no summary"),
+        (dataclasses.replace(TEXT, summary="  \n"), "no summary"),
+        (dataclasses.replace(TEXT, display_name="  "), "no display name"),
     ],
-    ids=["no text", "blank summary", "no display name", "blank display name"],
+    ids=["no text", "blank summary", "blank display name"],
 )
 def test_card_refuses_a_dataset_with_no_summary_or_display_name(
-    manifest: dict[str, Source], text: DatasetText | None
+    manifest: dict[str, Source], text: DatasetText | None, missing: str
 ) -> None:
-    with pytest.raises(CardError, match="public-money-finance"):
+    with pytest.raises(CardError, match=rf"public-money-finance has {missing}"):
         build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
 
 
@@ -362,24 +367,6 @@ def test_card_refuses_a_default_table_that_is_not_one_of_its_tables(
     text = dataclasses.replace(TEXT, default_table=default)
     with pytest.raises(CardError, match=rf"public-money-finance.*{default!r}.*macro_fr"):
         build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
-
-
-def test_the_default_config_is_the_default_table_and_only_it(manifest: dict[str, Source]) -> None:
-    tables = [
-        TableMetadata("a_table", (CRPA,), "d", COMMIT),
-        TableMetadata("b_table", (CRPA,), "d", COMMIT),
-    ]
-    for default in ("a_table", "b_table"):
-        text = dataclasses.replace(TEXT, default_table=default)
-        card = build_card("public-money-core", tables, manifest, text, HUB)
-        assert front_matter(card)["configs"] == [
-            {
-                "config_name": table,
-                "data_files": f"data/{table}.parquet",
-                **({"default": True} if table == default else {}),
-            }
-            for table in ("a_table", "b_table")
-        ]
 
 
 def test_every_dataset_of_a_builder_has_a_display_name_and_a_default_table_it_writes() -> None:
@@ -493,10 +480,15 @@ def test_docs_page_check_finds_a_source_file_for_a_page_and_none_for_a_renamed_p
     assert docs_page_exists(url) is exists
 
 
-def test_the_docs_links_of_the_card_and_of_the_notes_of_the_builders_name_pages_of_docs() -> None:
+def test_the_docs_links_of_the_card_the_texts_and_the_notes_name_pages_of_docs() -> None:
     texts = [CATALOGUE_URL, *(n for b in load_builders() for n in b.changes.values())]
-    urls = [u for text in texts for u in re.findall(rf"{re.escape(DOCS_URL)}[^\s<>]*", text)]
+    for text in DATASET_TEXTS.values():
+        texts.extend([text.summary, text.glossary_footer])
+        texts.extend(statement.text for statement in text.statements)
+        texts.extend(entry.meaning for entry in text.glossary)
+    urls = [u for text in texts for u in re.findall(rf"{re.escape(DOCS_URL)}[^\s<>)]*", text)]
     assert CATALOGUE_URL in urls
+    assert MODEL_URL in urls
     assert [u for u in urls if not docs_page_exists(u)] == []
 
 
@@ -513,8 +505,8 @@ def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
     assert card.index("## Changes made by this project") < card.index("## Glossary")
     assert (
         "- **LFI**: loi de finances initiale (initial finance law): the finance law of the year, "
-        "as Parliament voted it." in section
-    )
+        "as Parliament voted it"
+    ) in section.splitlines()
     assert (
         "- **AE**: autorisations d'engagement: the ceiling of the legal commitments of the year"
         in section

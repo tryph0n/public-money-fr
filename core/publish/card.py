@@ -120,8 +120,9 @@ def _cell(text: str) -> str:
     """Escape the Markdown of a text, but not the URLs in it.
 
     The Hub makes a link of a bare URL, and an escape character inside the URL or right after it
-    would become part of its address, so a URL stays as written. A markup character glued to the
-    end of a URL stays unescaped too; write a space after the URL.
+    would become part of its address, so a URL (`http://` or `https://` up to the next space,
+    `<` or `>`) stays as written. A character glued to the end of a URL is not handled: it
+    stays in the URL, so write a space after a URL, or end the text with it.
     """
     normal = " ".join(text.split())
     parts: list[str] = []
