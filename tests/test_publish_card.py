@@ -6,8 +6,16 @@ import pytest
 import yaml
 
 from core.publish import publisher
-from core.publish.card import CC_BY_4_URL, CardError, _cell, build_card
-from core.publish.dataset_text import DATASET_TEXTS, DatasetText, Statement
+from core.publish.card import (
+    CATALOGUE_URL,
+    CC_BY_4_URL,
+    DATA_ERROR_URL,
+    DOCS_URL,
+    CardError,
+    _cell,
+    build_card,
+)
+from core.publish.dataset_text import DATASET_TEXTS, DatasetText, GlossaryEntry, Statement
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import load_builders
 from core.tables.writer import TableMetadata
@@ -21,7 +29,8 @@ from tests.test_publish_publisher import (
     write_macro,
 )
 
-TEXT = DatasetText("A summary.")
+ROOT = Path(__file__).parent.parent
+TEXT = DatasetText("A summary.", display_name="Test card", default_table="macro_fr")
 HUB = "https://huggingface.co/datasets/sam-bot/public-money-core"
 
 
@@ -44,6 +53,7 @@ def front_matter(card: str) -> dict[str, object]:
     return data
 
 
+@pytest.mark.usefixtures("test_tables_text")
 def test_card_metadata_has_the_licence_and_one_config_per_table(
     tmp_path: Path, manifest: dict[str, Source]
 ) -> None:
@@ -52,13 +62,18 @@ def test_card_metadata_has_the_licence_and_one_config_per_table(
     assert front_matter(card) == {
         "license": "etalab-2.0",
         "language": ["fr"],
-        "pretty_name": "public-money-core",
+        "pretty_name": "Public Money FR: French State budget tables (core)",
         "configs": [
             {"config_name": "fiscal_commitments", "data_files": "data/fiscal_commitments.parquet"},
-            {"config_name": "macro_fr", "data_files": "data/macro_fr.parquet"},
+            {
+                "config_name": "macro_fr",
+                "data_files": "data/macro_fr.parquet",
+                "default": True,
+            },
         ],
     }
     assert card.count("---\n") == 2
+    assert "\n# Public Money FR: French State budget tables (core)\n" in card
     assert "[public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core)" in card
 
 
@@ -114,9 +129,10 @@ def test_card_for_a_cc_by_input_gives_the_material_and_the_builder_notes(
     source = manifest[AMECO]
     block = card.split("## Inputs under CC BY 4.0\n", 1)[1].split("\n## ", 1)[0]
     assert "- Credit: European Commission, DG Economic and Financial Affairs" in block
-    assert f"- Notice of the licensor: {_cell(source.licence.notice or '')}" in block
-    assert "© European Union, 1995-2026" in block
-    assert 'section "Disclaimer" of https://commission.europa.eu/legal-notice' in block
+    assert (
+        "- Notice of the licensor: © European Union, 1995-2026. Disclaimer: see the section "
+        '"Disclaimer" of https://commission.europa.eu/legal-notice_en.'
+    ) in block.splitlines()
     assert f"- Material: [{source.title}]({source.access['download_url']})" in block
     assert f"- Licence: [CC BY 4.0]({CC_BY_4_URL}), stated at {source.licence.url}" in block
     assert "- Modified by this project: see Changes made by this project, macro_fr" in block
@@ -259,8 +275,8 @@ def test_a_note_of_several_inputs_is_printed_once_with_the_sorted_ids(
         TableMetadata("macro_fr", (CRPA, AMECO), "2026-11-26", COMMIT, {CRPA: note, AMECO: note})
     ]
     card = build_card("public-money-core", tables, manifest, TEXT, HUB)
-    changes = card.split("## Changes made by this project\n", 1)[1]
-    assert changes == f"\n### macro_fr\n\nInputs: {AMECO}, {CRPA}\n\n- One note for both.\n"
+    changes = card.split("## Changes made by this project\n", 1)[1].split("## Contact\n", 1)[0]
+    assert changes == f"\n### macro_fr\n\nInputs: {AMECO}, {CRPA}\n\n- One note for both.\n\n"
 
 
 def test_a_note_is_escaped_so_that_the_hub_shows_the_text_as_given(
@@ -277,11 +293,12 @@ def test_a_note_is_escaped_so_that_the_hub_shows_the_text_as_given(
 def test_card_text_does_not_depend_on_the_order_of_tables_or_notes(
     manifest: dict[str, Source],
 ) -> None:
+    text = dataclasses.replace(TEXT, default_table="b_table")
     one = TableMetadata("a_table", (AMECO, CRPA), "d", COMMIT, {AMECO: "Z note.", CRPA: "A note."})
     two = TableMetadata("b_table", (AMECO,), "d", COMMIT, {AMECO: "B note."})
     reversed_one = dataclasses.replace(one, changes={CRPA: "A note.", AMECO: "Z note."})
-    first = build_card("public-money-core", [one, two], manifest, TEXT, HUB)
-    second = build_card("public-money-core", [two, reversed_one], manifest, TEXT, HUB)
+    first = build_card("public-money-core", [one, two], manifest, text, HUB)
+    second = build_card("public-money-core", [two, reversed_one], manifest, text, HUB)
     assert first == second
 
 
@@ -292,7 +309,8 @@ def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
         TableMetadata("state_budget_lines", (LFI,), "2026-11-26", COMMIT),
         TableMetadata("legislative_texts", (LFI,), "2026-11-26", COMMIT),
     ]
-    card = build_card("public-money-core", tables, manifest, TEXT, HUB)
+    text = dataclasses.replace(TEXT, default_table="state_budget_lines")
+    card = build_card("public-money-core", tables, manifest, text, HUB)
     section = card.split("## Tables\n", 1)[1].split("\n## ", 1)[0]
     rows = {line.split(" | ")[0]: line for line in section.splitlines() if line.startswith("| ")}
     assert rows["| state_budget_lines"].endswith(
@@ -311,27 +329,70 @@ def test_card_shows_the_summary_after_the_title_and_each_statement_under_its_hea
     manifest: dict[str, Source],
 ) -> None:
     plain = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
-    assert plain.split("# public-money-core\n\n", 1)[1].startswith("A summary.\n")
+    assert plain.split("\n# Test card\n\n", 1)[1].startswith("A summary.\n")
     assert "Personal data" not in plain
-    text = DatasetText("A summary.", (Statement("Personal data", "Names of candidates."),))
+    text = dataclasses.replace(
+        TEXT, statements=(Statement("Personal data", "Names of candidates."),)
+    )
     card = build_card("public-money-core", metadata((CRPA,)), manifest, text, HUB)
     assert "\n## Personal data\n\nNames of candidates.\n" in card
 
 
-@pytest.mark.parametrize("text", [None, DatasetText("  \n")])
-def test_card_refuses_a_dataset_with_no_summary(
+@pytest.mark.parametrize(
+    "text",
+    [
+        None,
+        dataclasses.replace(TEXT, summary="  \n"),
+        dataclasses.replace(TEXT, display_name=""),
+        dataclasses.replace(TEXT, display_name="  "),
+    ],
+    ids=["no text", "blank summary", "no display name", "blank display name"],
+)
+def test_card_refuses_a_dataset_with_no_summary_or_display_name(
     manifest: dict[str, Source], text: DatasetText | None
 ) -> None:
     with pytest.raises(CardError, match="public-money-finance"):
         build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
 
 
-def test_every_dataset_of_a_registered_builder_has_a_summary() -> None:
+@pytest.mark.parametrize("default", ["", "other_table"], ids=["none", "not a table of the card"])
+def test_card_refuses_a_default_table_that_is_not_one_of_its_tables(
+    manifest: dict[str, Source], default: str
+) -> None:
+    text = dataclasses.replace(TEXT, default_table=default)
+    with pytest.raises(CardError, match=rf"public-money-finance.*{default!r}.*macro_fr"):
+        build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
+
+
+def test_the_default_config_is_the_default_table_and_only_it(manifest: dict[str, Source]) -> None:
+    tables = [
+        TableMetadata("a_table", (CRPA,), "d", COMMIT),
+        TableMetadata("b_table", (CRPA,), "d", COMMIT),
+    ]
+    for default in ("a_table", "b_table"):
+        text = dataclasses.replace(TEXT, default_table=default)
+        card = build_card("public-money-core", tables, manifest, text, HUB)
+        assert front_matter(card)["configs"] == [
+            {
+                "config_name": table,
+                "data_files": f"data/{table}.parquet",
+                **({"default": True} if table == default else {}),
+            }
+            for table in ("a_table", "b_table")
+        ]
+
+
+def test_every_dataset_of_a_builder_has_a_display_name_and_a_default_table_it_writes() -> None:
     builders = load_builders()
     assert builders
     missing = {b.dataset for b in builders if b.dataset not in DATASET_TEXTS}
-    empty = {name for name, text in DATASET_TEXTS.items() if not text.summary.strip()}
-    assert not missing | empty
+    assert not missing
+    for name, text in DATASET_TEXTS.items():
+        tables = {b.table for b in builders if b.dataset == name}
+        assert text.summary.strip(), name
+        assert text.display_name.strip(), name
+        assert text.display_name != f"public-money-{name}", name
+        assert text.default_table in tables, name
 
 
 def test_core_summary_gives_no_year_range_and_no_count() -> None:
@@ -355,10 +416,15 @@ def test_licence_section_names_the_dataset_licence_and_what_a_reuser_names(
 
 
 def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source]) -> None:
-    text = DatasetText("A summary.", (Statement("Personal data", "Names."),))
+    text = dataclasses.replace(
+        TEXT,
+        statements=(Statement("Personal data", "Names."),),
+        glossary=(GlossaryEntry("AE", "a term"),),
+    )
     card = build_card("public-money-core", metadata((AMECO, CRPA)), manifest, text, HUB)
     headings = [line for line in card.splitlines() if line.startswith("## ")]
     assert headings == [
+        "## Links",
         "## Tables",
         "## Licence",
         "## Personal data",
@@ -366,4 +432,136 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
         "## Inputs under CC BY 4.0",
         "## Inputs with no declared licence",
         "## Changes made by this project",
+        "## Glossary",
+        "## Contact",
     ]
+
+
+def test_card_links_the_repository_the_docs_and_the_catalogue_after_the_summary(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    assert "Source code and documentation" not in card
+    assert "Source code:" not in card
+    after_summary = card.split("\nA summary.\n\n", 1)[1]
+    assert after_summary.startswith(
+        "## Links\n\n"
+        "- Repository: https://github.com/tryph0n/public-money-fr\n"
+        "- Documentation: https://public-money-fr.readthedocs.io/en/latest/\n"
+        "- Data catalogue: https://public-money-fr.readthedocs.io/en/latest/catalogue.html\n\n"
+        "## Tables\n"
+    )
+
+
+def test_card_ends_with_the_contact_section_for_the_data_error_form_and_the_issues(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("public-money-core", metadata((AMECO,)), manifest, TEXT, HUB)
+    contact = card.rsplit("\n## ", 1)[1]
+    assert contact.startswith("Contact\n")
+    assert (
+        "https://github.com/tryph0n/public-money-fr/issues/new?template=data-error.yml\n" in contact
+    )
+    assert contact.endswith("https://github.com/tryph0n/public-money-fr/issues\n")
+
+
+def test_the_form_that_the_contact_links_is_in_the_issue_templates() -> None:
+    link = re.search(r"issues/new\?template=([\w.-]+)", DATA_ERROR_URL)
+    assert link
+    assert (ROOT / ".github" / "ISSUE_TEMPLATE" / link.group(1)).is_file()
+
+
+def docs_page_exists(url: str) -> bool:
+    page = url.removeprefix(DOCS_URL).split("#", 1)[0]
+    stem = page.removesuffix(".html")
+    return page == "" or any((ROOT / "docs" / f"{stem}{ext}").is_file() for ext in (".md", ".rst"))
+
+
+@pytest.mark.parametrize(
+    ("url", "exists"),
+    [
+        (CATALOGUE_URL, True),
+        (DOCS_URL, True),
+        (f"{DOCS_URL}state_budget_model.html#grain", True),
+        (f"{DOCS_URL}renamed_page.html", False),
+    ],
+    ids=["catalogue", "root", "page with anchor", "page with no source"],
+)
+def test_docs_page_check_finds_a_source_file_for_a_page_and_none_for_a_renamed_page(
+    url: str, exists: bool
+) -> None:
+    assert docs_page_exists(url) is exists
+
+
+def test_the_docs_links_of_the_card_and_of_the_notes_of_the_builders_name_pages_of_docs() -> None:
+    texts = [CATALOGUE_URL, *(n for b in load_builders() for n in b.changes.values())]
+    urls = [u for text in texts for u in re.findall(rf"{re.escape(DOCS_URL)}[^\s<>]*", text)]
+    assert CATALOGUE_URL in urls
+    assert [u for u in urls if not docs_page_exists(u)] == []
+
+
+def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("public-money-core", core_tables(), manifest, DATASET_TEXTS["core"], HUB)
+    section = card.split("\n## Glossary\n", 1)[1].split("\n## Contact\n", 1)[0]
+    terms = [line.split("**")[1] for line in section.splitlines() if line.startswith("- **")]
+    assert terms == [
+        *("AE", "CP", "LFI", "LFR", "LFG", "PLF", "PLR", "T2"),
+        *("title group", "BG", "BA", "CAS", "CCF"),
+    ]
+    assert card.index("## Changes made by this project") < card.index("## Glossary")
+    assert (
+        "- **LFI**: loi de finances initiale (initial finance law): the finance law of the year, "
+        "as Parliament voted it." in section
+    )
+    assert (
+        "- **AE**: autorisations d'engagement: the ceiling of the legal commitments of the year"
+        in section
+    )
+    assert section.rstrip().endswith(
+        "The page [State budget model]"
+        "(https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html) "
+        "defines the columns and their values in full."
+    )
+
+
+def test_card_has_no_glossary_heading_when_the_text_has_no_entry(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    assert "Glossary" not in card
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Page: https://example.org/a_b/c-d?x=1&y=2 and <programme> with **bold**",
+            r"Page: https://example.org/a_b/c-d?x=1&y=2 and \<programme\> with \*\*bold\*\*",
+        ),
+        (
+            "Ends with https://example.org/legal-notice_en.",
+            "Ends with https://example.org/legal-notice_en.",
+        ),
+        (
+            "two https://a.org/x_y and https://b.org/p_q_",
+            "two https://a.org/x_y and https://b.org/p_q_",
+        ),
+        ("no url a_b", r"no url a\_b"),
+    ],
+    ids=["url and markup", "url then full stop", "two urls", "no url"],
+)
+def test_a_url_in_a_text_stays_bare_and_the_rest_is_escaped(text: str, expected: str) -> None:
+    assert _cell(text) == expected
+
+
+def test_the_note_of_nomenclature_gives_the_url_of_the_model_page_and_the_card_keeps_it_bare(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("public-money-core", core_tables(), manifest, DATASET_TEXTS["core"], HUB)
+    url = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+    changes = card.split("## Changes made by this project\n", 1)[1]
+    assert any(
+        line.startswith("- ") and line.endswith(f"page: {url}") for line in changes.splitlines()
+    )

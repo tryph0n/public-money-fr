@@ -12,11 +12,13 @@ from huggingface_hub import CommitOperationAdd
 from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.publish import publisher
-from core.publish.dataset_text import DATASET_TEXTS, DatasetText
+from core.publish.dataset_text import DATASET_TEXTS
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import write_table
 from tests.test_tables import good_frames
+
+pytestmark = pytest.mark.usefixtures("test_tables_text")
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 OTHER_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
@@ -163,7 +165,11 @@ def test_changed_card_text_changes_the_hash(
     )
     dated = publisher.prepare("core", [path], {**manifest, AMECO: later}).content_hash
     assert dated != base
-    monkeypatch.setitem(DATASET_TEXTS, "core", DatasetText("Another summary."))
+    monkeypatch.setitem(
+        DATASET_TEXTS,
+        "core",
+        dataclasses.replace(DATASET_TEXTS["core"], summary="Another summary."),
+    )
     retold = publisher.prepare("core", [path], manifest)
     assert retold.content_hash != base
     assert b"\nAnother summary.\n" in retold.files["README.md"]

@@ -21,7 +21,11 @@ from core.tables.schemas import KEYS
 from core.tables.writer import TableMetadata
 
 REPOSITORY_URL = "https://github.com/tryph0n/public-money-fr"
-DOCS_URL = "https://public-money-fr.readthedocs.io/"
+DOCS_URL = "https://public-money-fr.readthedocs.io/en/latest/"
+CATALOGUE_URL = "https://public-money-fr.readthedocs.io/en/latest/catalogue.html"
+ISSUES_URL = "https://github.com/tryph0n/public-money-fr/issues"
+DATA_ERROR_FORM = "data-error.yml"
+DATA_ERROR_URL = f"{ISSUES_URL}/new?template={DATA_ERROR_FORM}"
 DICTIONARY_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html"
 LICENCE_URL = "https://github.com/etalab/licence-ouverte/blob/master/LO.md"
 CARD_LICENCE = "etalab-2.0"
@@ -30,19 +34,24 @@ CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
 NO_LICENCE = "No licence declared"
 
 _MARKUP = re.compile(r"([\\|\[\]<>*_#`&~])")
+_URL = re.compile(r"https?://[^\s<>]+")
 
 
 class CardError(ValueError):
     """The tables or the manifest lack what the card must state."""
 
 
-def card_header(pretty_name: str, tables: Sequence[str] = ()) -> str:
+def card_header(
+    pretty_name: str, tables: Sequence[str] = (), default_table: str | None = None
+) -> str:
     """Return the YAML metadata block of a dataset card.
 
     Args:
-        pretty_name: Name of the dataset, for example `public-money-core`.
+        pretty_name: Name of the dataset for readers.
         tables: Table names; each gets a viewer configuration that reads
             `data/<table>.parquet`, so tables with different columns are shown apart.
+        default_table: The table that the viewer shows first; its configuration gets
+            `default: true`. It must be one of `tables`.
 
     Returns:
         The YAML between two `---` lines, each line ending with a newline.
@@ -53,9 +62,13 @@ def card_header(pretty_name: str, tables: Sequence[str] = ()) -> str:
         "pretty_name": pretty_name,
     }
     if tables:
-        metadata["configs"] = [
+        configs: list[dict[str, object]] = [
             {"config_name": table, "data_files": f"data/{table}.parquet"} for table in tables
         ]
+        for config in configs:
+            if config["config_name"] == default_table:
+                config["default"] = True
+        metadata["configs"] = configs
     return "---\n" + yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True) + "---\n"
 
 
@@ -104,7 +117,21 @@ def licence_label(source: Source) -> str:
 
 
 def _cell(text: str) -> str:
-    return _MARKUP.sub(r"\\\1", " ".join(text.split()))
+    """Escape the Markdown of a text, but not the URLs in it.
+
+    The Hub makes a link of a bare URL, and an escape character inside the URL or right after it
+    would become part of its address, so a URL stays as written. A markup character glued to the
+    end of a URL stays unescaped too; write a space after the URL.
+    """
+    normal = " ".join(text.split())
+    parts: list[str] = []
+    end = 0
+    for match in _URL.finditer(normal):
+        parts.append(_MARKUP.sub(r"\\\1", normal[end : match.start()]))
+        parts.append(match.group())
+        end = match.end()
+    parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
+    return "".join(parts)
 
 
 def _years(source: Source) -> str:
@@ -233,6 +260,40 @@ def _no_licence_section(dated: Sequence[tuple[Source, LastUpdate]]) -> list[str]
     return lines
 
 
+def _links_section() -> list[str]:
+    return [
+        "## Links",
+        "",
+        f"- Repository: {REPOSITORY_URL}",
+        f"- Documentation: {DOCS_URL}",
+        f"- Data catalogue: {CATALOGUE_URL}",
+        "",
+    ]
+
+
+def _contact_section() -> list[str]:
+    return [
+        "## Contact",
+        "",
+        f'To report an error in the data, open an issue with the "Data error" form: '
+        f"{DATA_ERROR_URL}",
+        "",
+        f"The other issues are on the issues page: {ISSUES_URL}",
+        "",
+    ]
+
+
+def _glossary_section(text: DatasetText) -> list[str]:
+    if not text.glossary:
+        return []
+    lines = ["## Glossary", ""]
+    lines.extend(f"- **{_cell(e.term)}**: {_cell(e.meaning)}" for e in text.glossary)
+    lines.append("")
+    if text.glossary_footer:
+        lines.extend([text.glossary_footer.strip(), ""])
+    return lines
+
+
 def _changes_section(grouped: Mapping[str, list[tuple[str, tuple[str, ...]]]]) -> list[str]:
     if not grouped:
         return []
@@ -254,25 +315,35 @@ def build_card(
     """Build the dataset card.
 
     Args:
-        repo_name: Name of the dataset, for example `public-money-core`.
+        repo_name: Name of the dataset on the Hub, for example `public-money-core`.
         tables: What each published table says about itself.
         manifest: The sources by id.
-        text: The summary and the extra statements of the dataset.
+        text: The display name, summary, default table, glossary and extra statements of the
+            dataset.
         hub_url: Address of the dataset on the Hub, for the link of the Licence section.
 
     Returns:
-        The text of `README.md`: YAML metadata, the summary, the tables, the licence of the
-        tables, the inputs with their licences and the date of their last update, what the
-        licences of the inputs ask for, and the change notes of each table.
+        The text of `README.md`: YAML metadata, the summary, the links, the tables, the licence
+        of the tables, the inputs with their licences and the date of their last update, what
+        the licences of the inputs ask for, the change notes of each table, the glossary and
+        the contact.
 
     Raises:
-        CardError: If the dataset has no summary, a table names a source id that the manifest
-            does not have, an input has no date of last update stated by its producer, or a
-            table that uses an input under CC BY 4.0 gives no change note for it.
+        CardError: If the dataset has no summary or display name, its default table is not one
+            of the tables, a table names a source id that the manifest does not have, an input
+            has no date of last update stated by its producer, or a table that uses an input
+            under CC BY 4.0 gives no change note for it.
     """
     if text is None or not text.summary.strip():
         raise CardError(f"dataset {repo_name} has no summary (core/publish/dataset_text.py)")
+    if not text.display_name.strip():
+        raise CardError(f"dataset {repo_name} has no display name (core/publish/dataset_text.py)")
     ordered = sorted(tables, key=lambda item: item.table)
+    if text.default_table not in {item.table for item in ordered}:
+        raise CardError(
+            f"dataset {repo_name} has default table {text.default_table!r}, which is not one of "
+            f"its tables: {', '.join(item.table for item in ordered)}"
+        )
     ids = sorted({source_id for item in ordered for source_id in item.source_ids})
     unknown = [source_id for source_id in ids if source_id not in manifest]
     if unknown:
@@ -291,13 +362,14 @@ def build_card(
         for source in sources
     }
     lines = [
-        card_header(repo_name, [item.table for item in ordered]),
-        f"# {repo_name}",
+        card_header(
+            text.display_name.strip(), [item.table for item in ordered], text.default_table
+        ),
+        f"# {text.display_name.strip()}",
         "",
         text.summary.strip(),
         "",
-        f"Source code: {REPOSITORY_URL}. Documentation: {DOCS_URL}",
-        "",
+        *_links_section(),
         *_tables_section(ordered),
         *_licence_section(repo_name, hub_url),
     ]
@@ -325,4 +397,6 @@ def build_card(
     lines.extend(_cc_by_section(sources, changed))
     lines.extend(_no_licence_section(dated))
     lines.extend(_changes_section(group_changes(ordered)))
+    lines.extend(_glossary_section(text))
+    lines.extend(_contact_section())
     return "\n".join(lines).rstrip("\n") + "\n"

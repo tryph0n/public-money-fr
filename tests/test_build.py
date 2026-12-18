@@ -92,7 +92,15 @@ def build_all(workspace: list[str], tmp_path: Path, builders: list[Builder]) -> 
 
 @pytest.fixture
 def finance_text(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(DATASET_TEXTS, "finance", DatasetText("A summary of the finance tables."))
+    monkeypatch.setitem(
+        DATASET_TEXTS,
+        "finance",
+        DatasetText(
+            "A summary of the finance tables.",
+            display_name="Finance tables",
+            default_table="mart_example",
+        ),
+    )
 
 
 def test_fetch_build_validate_publish_dry_run_in_a_row_from_empty_folders(
@@ -356,6 +364,8 @@ def test_publish_sends_all_tables_of_a_dataset_in_one_commit_and_skips_a_dataset
 ) -> None:
     builders = [mart_builder("mart_a"), mart_builder("mart_b")]
     build_all(workspace, tmp_path, builders)
+    finance = dataclasses.replace(DATASET_TEXTS["finance"], default_table="mart_a")
+    monkeypatch.setitem(DATASET_TEXTS, "finance", finance)
     api = FakeApi(tmp_path, {})
     monkeypatch.setenv("HF_TOKEN", "test")
     monkeypatch.setattr(publisher, "HfApi", lambda: api)

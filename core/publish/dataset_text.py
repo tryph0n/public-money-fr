@@ -1,9 +1,10 @@
-"""The text of each dataset on its card: a summary and extra statements.
+"""The text of each dataset on its card: name, summary, default table, glossary and statements.
 
 The Hub search indexes the text of a card, and the card template asks first for a quick summary
 of the dataset, so each dataset has one text here. A dataset gets its text with its first
 tables: `finance`, `security` and `election` have none until then, and a test over the
-registered builders fails when the dataset of a builder has no text.
+registered builders fails when the dataset of a builder has no text, no display name, or a
+default table that its builders do not write.
 """
 
 from dataclasses import dataclass
@@ -18,6 +19,14 @@ class Statement:
 
 
 @dataclass(frozen=True)
+class GlossaryEntry:
+    """A term of the glossary of a dataset card and its meaning."""
+
+    term: str
+    meaning: str
+
+
+@dataclass(frozen=True)
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
@@ -27,7 +36,22 @@ class DatasetText:
     summary: str
     #: Each statement is printed under its own heading, after the section Licence.
     statements: tuple[Statement, ...] = ()
+    #: Name for readers, in English, that is not the slug. It must not suggest an official
+    #: publication, because the Licence Ouverte 2.0 forbids a credit that gives the reuse an
+    #: official character. The card prints it as `pretty_name` and as its title.
+    display_name: str = ""
+    #: The table that the Hub viewer shows first, marked default in the YAML of the card; one
+    #: of the tables of the dataset.
+    default_table: str = ""
+    #: Terms that the notes and the inputs of the card use, printed under `## Glossary`; none
+    #: gives no heading.
+    glossary: tuple[GlossaryEntry, ...] = ()
+    #: A line that ends the glossary, for example a link to the page that defines the terms in
+    #: full. Markdown, printed as given.
+    glossary_footer: str = ""
 
+
+MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
@@ -38,6 +62,58 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "Amounts are in euros. The producers are the Direction du budget and the "
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr."
-        )
+        ),
+        display_name="Public Money FR: French State budget tables (core)",
+        default_table="state_budget_lines",
+        glossary=(
+            GlossaryEntry(
+                "AE", "autorisations d'engagement: the ceiling of the legal commitments of the year"
+            ),
+            GlossaryEntry("CP", "crédits de paiement: the ceiling of the payments of the year"),
+            GlossaryEntry(
+                "LFI",
+                "loi de finances initiale (initial finance law): the finance law of the year, as "
+                "Parliament voted it. The acronym alone is also the name of a political party.",
+            ),
+            GlossaryEntry(
+                "LFR",
+                "loi de finances rectificative (amending finance law): a law that changes the "
+                "credits of the year after the LFI.",
+            ),
+            GlossaryEntry(
+                "LFG",
+                "loi de finances de fin de gestion (end-of-year management finance law): the "
+                "amending law that closes the year; the revenue files name its column "
+                "LFR/LFG.",
+            ),
+            GlossaryEntry(
+                "PLF",
+                "projet de loi de finances (finance bill): the bill as the government tabled it",
+            ),
+            GlossaryEntry(
+                "PLR",
+                "projet de loi de règlement (settlement bill): the bill that states the "
+                "budget as it was executed in a year",
+            ),
+            GlossaryEntry("T2", "title 2 of the credits: staff costs"),
+            GlossaryEntry(
+                "title group",
+                "column title_group: T2, title 2 (staff costs); other, titles 1 and 3 to 7; "
+                "unsplit, the file gives no title for the amount",
+            ),
+            GlossaryEntry("BG", "budget général (general budget)"),
+            GlossaryEntry("BA", "budgets annexes (annex budgets, programmes 6xx)"),
+            GlossaryEntry(
+                "CAS",
+                "comptes d'affectation spéciale (special allocation accounts, programmes 7xx)",
+            ),
+            GlossaryEntry(
+                "CCF", "comptes de concours financiers (financial loan accounts, programmes 8xx)"
+            ),
+        ),
+        glossary_footer=(
+            f"The page [State budget model]({MODEL_URL}) defines the columns and their values "
+            "in full."
+        ),
     ),
 }

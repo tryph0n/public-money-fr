@@ -6,6 +6,7 @@ import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.publish import publisher
+from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import Source, load_manifest
 from tests.test_publish_publisher import (
@@ -17,6 +18,8 @@ from tests.test_publish_publisher import (
     write_commitments,
     write_macro,
 )
+
+pytestmark = pytest.mark.usefixtures("test_tables_text")
 
 OTHER = "f" * 64
 TODAY = datetime.date(2026, 12, 1).isoformat()
@@ -72,6 +75,8 @@ def test_changed_manual_file_stops_the_publish(
     changed = dataclasses.replace(source, access={**source.access, "sha256": OTHER})
     path = write_commitments(tmp_path / "b.parquet")
     api = FakeApi(tmp_path, {})
+    core = dataclasses.replace(DATASET_TEXTS["core"], default_table="fiscal_commitments")
+    monkeypatch.setitem(DATASET_TEXTS, "core", core)
     monkeypatch.setenv("HF_TOKEN", "test-value")
     monkeypatch.setattr(publisher, "HfApi", lambda: api)
     with pytest.raises(StaleDateError, match=rf"{CRPA}.*\.pdf.*{source.last_update.url[:30]}"):  # type: ignore[union-attr]

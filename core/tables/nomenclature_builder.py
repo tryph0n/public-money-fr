@@ -36,9 +36,10 @@ NOTE = (
     "label and the mission code of each year and programme. Project choices: the sources of one "
     "year are merged into one row for each year and programme, so that one row describes a "
     "programme whatever the file that names it; a label or a code that a file lacks is filled "
-    "only by the rules of the page State budget model of the documentation; the lists of the "
-    "values filled are written by the build and are not published; the mission family comes "
-    "from three files that the project reviewed, because no source gives it."
+    "only by the rules of the page State budget model of the documentation (its address ends "
+    "this note); the lists of the values filled are written by the build and are not "
+    "published; the mission family comes from three files that the project reviewed, because "
+    "no source gives it. Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 )
 NOTE_CODES = (
     "Project choice: the table takes from this source (Direction du budget, dataset {dataset}) "
