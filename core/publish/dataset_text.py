@@ -21,9 +21,9 @@ class Statement:
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
-    #: Two to four sentences: what the tables hold, the unit, the producers. No year range and
-    #: no count, because a build that adds a year would make them false; the Inputs table of
-    #: the card gives the years.
+    #: Two to four sentences that say what the tables hold, the unit and the producers. No year
+    #: range and no count, because a build that adds a year would make them false; the Inputs
+    #: table of the card gives the years.
     summary: str
     #: Each statement is printed under its own heading, after the section Licence.
     statements: tuple[Statement, ...] = ()

@@ -52,11 +52,37 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
 - If the dataset holds a table file (`data/*.parquet`) that the publish does not hold, it stops
   before any upload with exit code 2 and names the file, so a publish gives every table of the
   dataset; other files, for example one added by hand, stay and do not block.
-- The card lists the tables, the inputs, producers, licences, build date, and for each input the
-  date of its last update that the producer states (manifest field `last_update`); it refuses an
-  input without that date.
-  - For a CC BY 4.0 input it links the material and prints the change notes that the table
-    builder declares in `Builder.changes` (by source id), and refuses the input without them.
+- The card has, in this order: the YAML metadata, the title with the summary of the dataset,
+  `## Tables`, `## Licence`, the extra statements of the dataset (each under its own heading, if
+  it has any), `## Inputs`, `## Inputs under CC BY 4.0` (only if an input is under it),
+  `## Inputs with no declared licence` (only if an input has none) and
+  `## Changes made by this project`.
+  - The summary and the extra statements of a dataset are in `core/publish/dataset_text.py`
+    (`DATASET_TEXTS`); a summary is two to four sentences with no year range and no count. A
+    dataset with no summary makes the publish stop with exit code 2, and a test over the
+    registered builders fails when the dataset of a builder has none, so the pull request that
+    adds the first table of a dataset adds its text. An extra statement is a heading and a
+    text, for example about personal data.
+  - Tables: file, build date and, for a table in `KEYS` (`core/tables/schemas.py`), what one row
+    is (one row for each combination of its key columns); a table that is not in `KEYS` has no
+    sentence on its rows. The section links the data dictionary page.
+  - Licence: the tables are under the Licence Ouverte 2.0 (Etalab); a reuser names the dataset
+    and the build date of the table; the column "Licence of the input" gives the licence of
+    each input, not of the tables; the card is not an official publication of the producers.
+  - Inputs: title with its link, producer, years, licence with its link, and the date of last
+    update that the producer states (manifest field `last_update`) with its link; it refuses an
+    input without that date.
+  - For a CC BY 4.0 input, one block: credit, the notice of the licensor (manifest field
+    `licence.notice`, printed as given, when the entry has it), the material, the licence and
+    the tables that modify it. The notice is the text read on `licence.read_on`; read the page
+    of the licensor again when you change it.
+  - For inputs with no declared licence, each distinct basis of reuse (spaces and line breaks
+    joined) once, then one line for each input with its id, the date of its last update and
+    where it is stated.
+  - Changes: one heading for each table that declares notes (`Builder.changes`, by source id),
+    then each distinct note of the table once, on a line of its own, with the ids of the inputs
+    that it applies to. A note is printed escaped, so that the Hub shows the text as the code
+    gives it. A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
     rows goes to a summary of the quality report or to a test. A count measured once on the
@@ -64,8 +90,6 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
     files before any publish. `build` refuses a note for a source id that is not in the
     `source_ids` of the builder, and an empty note, with an error that names the table and the
     source id.
-  - For an input with no declared licence it gives the basis of reuse from the manifest, the
-    source page and the date of its last update.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
   content did not change. A file changed by hand but still present is not detected.
