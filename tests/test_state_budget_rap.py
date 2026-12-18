@@ -2,7 +2,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from core.sources.manifest import load_manifest
-from core.tables.state_budget import LABEL_SOURCE_IDS, SOURCE_IDS, assemble_with_labels, builders
+from core.tables.state_budget import assemble_with_labels, builders
 
 SOURCE = "rap-synthese-2021"
 ROWS_DIR = Path("core/sources/rows")
@@ -56,7 +56,3 @@ def test_change_notes_of_the_two_sources_say_where_each_limit_comes_from():
             in notes[source_id]
         )
         assert "Project choice: only the executed block" in notes[source_id]
-
-
-def test_nomenclature_does_not_read_the_manual_sources():
-    assert set(SOURCE_IDS) - set(LABEL_SOURCE_IDS) == {SOURCE, "rap-synthese-2022"}

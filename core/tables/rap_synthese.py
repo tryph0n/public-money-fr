@@ -10,8 +10,7 @@ header row, not by a name.
 
 The files come from a site that does not serve them to scripts, so a manual source holds them:
 the rows of this parser are extracted on the machine of the owner and committed
-(`core.tables.manual`). `read_sheet` is shared with the readers of the other sheets of the same
-workbooks.
+(`core.tables.manual`).
 """
 
 import logging
@@ -70,7 +69,7 @@ CHANGES = {
 }
 
 
-def read_sheet(path: Path, sheet: str) -> pd.DataFrame:
+def _read_sheet(path: Path, sheet: str) -> pd.DataFrame:
     """Read a sheet of a workbook as the cells that the engine gives, with no header.
 
     The raw file has no `.xls` extension in the cache, so the engine is named.
@@ -170,7 +169,6 @@ def read_lines(sheet: pd.DataFrame, year: int, source_id: str) -> list[Line]:
 
     Raises:
         BudgetRowError: As `executed_block`, or if a row has a kind that is not known.
-        AmountError: If a text amount is not exact.
     """
     start = executed_block(sheet, year)
     lines = []
@@ -359,6 +357,6 @@ def parser(source_id: str) -> RowParser:
 
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
-        return parse_sheet(read_sheet(path, SHEET), YEARS[source_id], source_id)[0]
+        return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[0]
 
     return parse

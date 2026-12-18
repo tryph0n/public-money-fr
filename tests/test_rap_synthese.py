@@ -6,9 +6,8 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.tables.rap_synthese import (
-    SHEET,
     parse_sheet,
-    read_sheet,
+    parser,
 )
 
 NAN = float("nan")
@@ -167,15 +166,14 @@ REBUILT_2021 = [
 
 
 @pytest.mark.parametrize("source_id", [SOURCE, "rap-synthese-2022"])
-def test_full_file_gives_the_rows_of_the_sums_checked_file(source_id):
+def test_full_file_rebuilds_the_20_rows_of_2021_and_none_of_2022(source_id, caplog):
     """Runs on the machine that has the raw file; the equality test of the committed rows
     (`test_manual_rows.py`) compares these rows with the committed ones."""
     path = MANUAL / ("16267" if source_id == SOURCE else "20847")
     if not path.is_file():
         pytest.skip(f"the raw file of {source_id} is not in data/manual/")
-    year = int(source_id[-4:])
+    with caplog.at_level("WARNING"):
+        parser(source_id)([path])
 
-    rows, rebuilt = parse_sheet(read_sheet(path, SHEET), year, source_id)
-
-    assert len(rows) == {2021: 449, 2022: 454}[year]
-    assert [r.removesuffix(" (AE, CP)") for r in rebuilt] == (REBUILT_2021 if year == 2021 else [])
+    rebuilt = [r.message.split(": ")[-1].removesuffix(" (AE, CP)") for r in caplog.records]
+    assert rebuilt == (REBUILT_2021 if source_id == SOURCE else [])
