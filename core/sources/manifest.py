@@ -55,6 +55,7 @@ _FIELDS = (
 )
 _LICENCE_REQUIRED = ("name", "url", "read_on")
 _LICENCE_BASIS = ("basis", "decision")
+_LICENCE_OPTIONAL = ("basis", "decision", "notice")
 _LAST_UPDATE = ("date", "url", "where", "read_on", "files")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
@@ -101,6 +102,11 @@ class Licence:
     #: Who allowed the reuse and when (for example "Project owner, 26 November 2026"), for a
     #: source with no declared licence.
     decision: str | None = None
+    #: Optional. The copyright and disclaimer notice as the licensor states it, for a licence
+    #: that asks the reuser to keep it (CC BY 4.0, section 3(a)(1)). The dataset card prints it
+    #: word for word, and the catalogue page of the source shows it. Give the text read on
+    #: `read_on` and set `read_on` to the day of the read; an empty value is refused.
+    notice: str | None = None
 
 
 @dataclass(frozen=True)
@@ -207,10 +213,11 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
 
 def _licence(value: Any, path: Path) -> Licence:
     data = _mapping(value, "licence", path)
-    _check_keys(data, _LICENCE_REQUIRED, _LICENCE_BASIS, "licence", path)
+    _check_keys(data, _LICENCE_REQUIRED, _LICENCE_OPTIONAL, "licence", path)
     name = _text(data["name"], "licence.name", path)
     basis = data.get("basis")
     decision = data.get("decision")
+    notice = data.get("notice")
     if is_not_declared(name):
         for key in _LICENCE_BASIS:
             if key not in data:
@@ -224,6 +231,7 @@ def _licence(value: Any, path: Path) -> Licence:
         read_on=_date(data["read_on"], "licence.read_on", path),
         basis=None if basis is None else _text(basis, "licence.basis", path),
         decision=None if decision is None else _text(decision, "licence.decision", path),
+        notice=None if notice is None else _text(notice, "licence.notice", path),
     )
 
 

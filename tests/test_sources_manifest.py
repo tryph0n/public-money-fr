@@ -319,3 +319,16 @@ def test_producer_site_check_refuses_a_wrong_site() -> None:
     access = {"kind": "data_gouv", "dataset_id": "x"}
     assert _producer_site_matches("Budget, through data.economie.gouv.fr", access) is False
     assert _producer_site_matches("Budget, on data.gouv.fr only", access) is True
+
+
+def test_licence_notice_loads_and_may_be_absent(tmp_path: Path) -> None:
+    assert load_source(write(tmp_path)).licence.notice is None
+    licence = {**VALID["licence"], "notice": "© Someone, 2026"}  # type: ignore[dict-item]
+    assert load_source(write(tmp_path, licence=licence)).licence.notice == "© Someone, 2026"
+
+
+@pytest.mark.parametrize("notice", ["", "   "])
+def test_empty_licence_notice_fails_with_file_and_field(tmp_path: Path, notice: str) -> None:
+    licence = {**VALID["licence"], "notice": notice}  # type: ignore[dict-item]
+    with pytest.raises(ManifestError, match=r"^demo\.yaml: licence\.notice: must be a non-empty"):
+        load_source(write(tmp_path, licence=licence))
