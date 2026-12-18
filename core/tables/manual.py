@@ -19,6 +19,7 @@ import json
 import logging
 import math
 from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,20 @@ DEFAULT_ROWS_DIR = Path(__file__).parents[1] / "sources" / "rows"
 
 # A parser of a manual source gets its raw files and returns the rows of one table.
 RowParser = Callable[[list[Path]], pd.DataFrame]
+
+
+@dataclass(frozen=True)
+class ManualFrame:
+    """One committed file of a manual source: a frame that a parser gives from the raw file."""
+
+    source_id: str
+    #: The name of the file and of the `table` field of its header: the table of the rows, or
+    #: the name of another frame of the source.
+    name: str
+    parse: RowParser
+    #: Schema and key of a project table or of a frame; both None for a shared table.
+    schema: pandera_pd.DataFrameSchema | None = None
+    key: tuple[str, ...] | None = None
 
 
 class ManualRowsError(ValueError):
@@ -107,13 +122,14 @@ def _read_lines(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     return parsed[0], parsed[1:]
 
 
-def check_header(path: Path, source: Source, table: str) -> None:
+def check_header(path: Path, source: Source, table: str, extract: str | None = None) -> None:
     """Refuse a committed file that is missing, for another source or table, or stale.
 
     Args:
         path: The committed file.
         source: The manual source, with the SHA-256 that the manifest pins.
-        table: The table that the file is for.
+        table: The table or the frame that the file is for.
+        extract: The table to name in `run extract`, if it is not `table`.
 
     Raises:
         ManualRowsError: If the file is missing or names another source or table, or records
@@ -122,7 +138,7 @@ def check_header(path: Path, source: Source, table: str) -> None:
     if not path.is_file():
         raise ManualRowsError(
             f"source {source.id}: no committed rows for table {table!r} at {path}; "
-            f"run extract {table}"
+            f"run extract {extract or table}"
         )
     header, _ = _read_lines(path)
     if header.get("source_id") != source.id or header.get("table") != table:

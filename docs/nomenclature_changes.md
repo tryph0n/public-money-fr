@@ -86,24 +86,24 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 
 ### 2021
 
-- Appear (10): 359, 361, 362, 363, 364, 365, 366, 424, 425, 878
-- Disappear (11): 186, 191, 356, 358, 360, 764, 765, 785, 786, 827, 877
+- Appear (13): 359, 361, 362, 363, 364, 365, 366, 367, 371, 424, 425, 828, 878
+- Disappear (6): 186, 191, 764, 765, 785, 786
 - Change mission label (8): "Action et transformation publiques" to "Transformation et fonction publiques": 348, 349, 351, 352; "Gestion des finances publiques et des ressources humaines" to "Gestion des finances publiques": 156, 218, 302; "Gestion des finances publiques et des ressources humaines" to "Transformation et fonction publiques": 148
 - Change mission family (1): "Public finance management" to "Public transformation and civil service": 148
 - Change budget part (0): none
 
 ### 2022
 
-- Appear (4): 367, 368, 369, 829
-- Disappear (4): 167, 351, 357, 834
+- Appear (5): 368, 369, 378, 379, 829
+- Disappear (4): 167, 351, 827, 828
 - Change mission label (5): "Investissements d'avenir" to "Investir pour la France de 2030": 421, 422, 423, 424, 425
 - Change mission family (0): none
 - Change budget part (0): none
 
 ### 2023
 
-- Appear (8): 191, 379, 380, 381, 382, 830, 834, 877
-- Disappear (6): 340, 359, 366, 795, 826, 878
+- Appear (5): 191, 380, 381, 382, 830
+- Disappear (12): 340, 356, 357, 358, 359, 360, 366, 371, 378, 795, 826, 878
 - Change mission label (5): "Avances à divers services de l'État ou organismes gérant des services publics" to "Prêts et avances à divers services de l'État ou organismes gérant des services publics": 821, 823, 824, 825, 829
 - Change mission family (0): none
 - Change budget part (0): none

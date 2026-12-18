@@ -9,11 +9,13 @@ from core.sources.manifest import load_manifest
 from core.tables import nomenclature_builder, writer
 from core.tables.build import check_builders, load_builders, select_builders
 from core.tables.nomenclature_builder import BILLS, MISSION_LISTS, build_from_files
+from core.tables.rap_synthese import YEARS
 from core.tables.state_budget import SOURCE_IDS
 from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
 
 RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
+PAGE = Path("docs/nomenclature_changes.md")
 
 
 def test_the_dataset_core_gives_the_state_budget_lines_and_the_nomenclature() -> None:
@@ -92,12 +94,17 @@ def test_build_then_the_page_with_the_default_folders_gives_the_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
-    if raw_files(source_ids) is None:
+    downloaded = tuple(i for i in source_ids if i not in YEARS)
+    if raw_files(downloaded) is None:
         pytest.skip("raw files not downloaded")
-    raw, lock = RAW.resolve(), LOCK.resolve()
+    raw, lock, committed = RAW.resolve(), LOCK.resolve(), PAGE.resolve()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(writer, "current_commit", lambda: "0" * 40)
     assert main(["build", "nomenclature", "--raw-dir", str(raw), "--lock", str(lock)]) == 0
     assert main(["nomenclature-page", "--output", str(tmp_path / "page.md")]) == 0
     page = (tmp_path / "page.md").read_text(encoding="utf-8")
-    assert "### 2025" in page
+    assert page == committed.read_text(encoding="utf-8"), (
+        "the committed page of programme and mission changes is stale; write it again with "
+        "`uv run python -m core build nomenclature`, then "
+        "`uv run python -m core nomenclature-page`, and commit docs/nomenclature_changes.md"
+    )

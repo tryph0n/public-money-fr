@@ -11,7 +11,10 @@ The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [C
 docs gives the help of each command, generated from the parser. Five commands, run in the order
 of the list below; a sixth, `nomenclature-page`, writes the page
 [Programme and mission changes](nomenclature_changes.md) from the lists of the nomenclature build
-([State budget model](state_budget_model.md), rule 1). On a clean clone, start with `fetch --skip-manual`, as in
+([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
+this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
+`uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
+sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
@@ -172,11 +175,14 @@ A run that does not start opens no issue. How to turn the schedule on again:
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
 project parser of such a file runs on the machine of the owner, and its rows are committed in
-`core/sources/rows/<source id>/<table>.jsonl`: a header line (source id, table, SHA-256 of the
-raw file) and one JSON line for each row. A parser is registered in `Builder.manual_parsers`.
+`core/sources/rows/<source id>/<name>.jsonl`: a header line (source id, name, SHA-256 of the
+raw file) and one JSON line for each row. The name is the table, or `label_frame` for the
+labels of the programmes (the nomenclature reads them). A parser is registered in a
+`ManualFrame` of `Builder.manual_frames`, and `build` gives a builder every file that any
+builder declares for a source that it reads.
 How to write the committed rows: [Extract the rows of a manual source](extract_rows.md).
 
-`build` gives the builder this file in place of the raw file, also on a machine that has the raw
+`build` gives the builder these files in place of the raw file, also on a machine that has the raw
 file, and the builder reads it with `core.tables.manual.read_rows` (types checked against the
 schema of the table). `build` refuses a file whose SHA-256 is not the `sha256` of the manifest,
 and names the source and both checksums. `uv run pytest tests/test_manual_rows.py` compares the

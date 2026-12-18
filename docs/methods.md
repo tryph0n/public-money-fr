@@ -103,6 +103,20 @@ sums of the other parts and credit types equal the settlement laws as adopted by
 Assemblée nationale, within 0.50 euro for each cell; the AE of the budget général (2019 and
 2020) and the AE and CP of the annex budgets of 2020 differ from the law for some programmes,
 and the data keeps the published figures.
+{py:mod}`core.tables.rap_synthese` parses the executed stage of 2021 and 2022 (`rap-synthese-2021`,
+`rap-synthese-2022`), two workbooks that the owner downloads by hand (`.xls`, read with the engine
+`python-calamine`): the sheet `Crédits` gives the four budget parts in AE and in CP, and the block
+of the executed year is found by the second header row, not by a column number. The rows are
+committed (`core/sources/rows/`), with the label frame of the programmes (the programme label and the code and label of its mission, for the nomenclature), so a build needs no raw file. An amount cell holds float noise
+and is rounded to the cent. In the 2021 file, 20 rows (the budget part BA, the missions XC and XJ,
+the programmes 612, 613, 614, 623, 624 and 12 of their actions) give a total that differs from
+title 2 plus the other titles; the other titles are rebuilt as the total less title 2 and each
+rebuilt row is logged. The 2022 file needs no rebuild. The sums of programmes, actions and sub-actions
+equal their parent within 1 euro. The totals of the CAS and the CCF equal the figures of the
+settlement bill; the other totals differ from it in a few programmes (by up to 3.1 million euros
+for one programme), and the data keeps the figures of the workbooks. Neither bill was adopted: the
+Assemblée nationale rejected the 2021 bill in the final reading (3 August 2022), and both chambers
+rejected the 2022 bill in first reading (5 June and 3 July 2023), with no final reading.
 
 {py:mod}`core.tables.execution_2010_2012` parses the execution 2010 to 2012 (generation G1): the
 records datasets of data.economie.gouv.fr give one credit type each (AE or CP), in the wide shape
@@ -331,7 +345,8 @@ the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the d
 the programme, the table has no mission label, or the mission labels differ). The rules are in the
 [State budget model](state_budget_model.md), rules 1 and 6. The builder
 {py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
-of `state_budget_lines` with the same parsers, adds the two bills and the two lists, writes the table
+of `state_budget_lines` with the same parsers (for a manual source, its committed label frame
+file), adds the two bills and the two lists, writes the table
 and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
 build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the

@@ -14,6 +14,7 @@ from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import Builder, BuildError, build_tables, load_builders
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
+    ManualFrame,
     ManualRowsError,
     RowParser,
     compare_rows,
@@ -102,7 +103,7 @@ def mart_builder(source: Source, seen: list[Path]) -> Builder:
 
     return Builder(
         TABLE, "finance", (source.id,), build, schema=mart_schema(), key=KEY,
-        manual_parsers={source.id: toy_parser},
+        manual_frames=(ManualFrame(source.id, TABLE, toy_parser, mart_schema(), KEY),),
     )  # fmt: skip
 
 
@@ -179,23 +180,25 @@ def test_extraction_without_the_raw_file_or_with_a_bad_rows_stops(
     assert not rows_path(tmp_path / "rows", source.id, TABLE).exists()
 
 
-def registered_manual_tables() -> list[tuple[Builder, str]]:
-    return [(b, source_id) for b in load_builders() for source_id in b.manual_parsers]
+def registered_manual_frames() -> list[ManualFrame]:
+    return [frame for b in load_builders() for frame in b.manual_frames]
 
 
-@pytest.mark.parametrize(("builder", "source_id"), registered_manual_tables())
-def test_committed_rows_equal_the_parser_output(builder: Builder, source_id: str) -> None:
+@pytest.mark.parametrize(
+    "frame", registered_manual_frames(), ids=lambda f: f"{f.source_id}-{f.name}"
+)
+def test_committed_files_equal_the_parser_output(frame: ManualFrame) -> None:
     """Runs on the machine that has the raw file in `data/manual/`; skipped elsewhere."""
     differences = compare_rows(
-        builder.manual_parsers[source_id],
-        load_manifest(MANIFEST_DIR)[source_id],
-        builder.table,
+        frame.parse,
+        load_manifest(MANIFEST_DIR)[frame.source_id],
+        frame.name,
         DEFAULT_ROWS_DIR,
-        schema=builder.schema,
-        key=builder.key,
+        schema=frame.schema,
+        key=frame.key,
     )
     if differences is None:
-        pytest.skip(f"the raw file of {source_id} is not in data/manual/")
+        pytest.skip(f"the raw file of {frame.source_id} is not in data/manual/")
     assert differences == []
 
 
@@ -302,7 +305,8 @@ def test_extract_with_a_parser_key_that_is_not_in_the_manifest_exits_2(
 ) -> None:
     builder = Builder(
         TABLE, "finance", ("not-a-source",), lambda files, sources: mart_frame(),
-        schema=mart_schema(), key=KEY, manual_parsers={"not-a-source": toy_parser},
+        schema=mart_schema(), key=KEY,
+        manual_frames=(ManualFrame("not-a-source", TABLE, toy_parser, mart_schema(), KEY),),
     )  # fmt: skip
     assert main(["extract", "--rows-dir", str(tmp_path)], [builder]) == 2
     assert "not-a-source" in caplog.text
@@ -319,3 +323,55 @@ def test_a_decimal_amount_is_committed_with_its_exact_text_and_read_back_equal(
     assert '"amount_eur": 2824855.80,' in text
     read = read_rows(path, "state_revenue_lines")
     assert read["amount_eur"].tolist() == [Decimal("2824855.80"), Decimal("-0.05")]
+
+
+def two_frame_builders(source: Source, seen: list[Path]) -> list[Builder]:
+    """A table that declares two files of the source, and a second table that reads the source."""
+
+    def other_build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+        seen.extend(files[source.id])
+        return mart_frame()
+
+    declaring = mart_builder(source, [])
+    declaring = dataclasses.replace(
+        declaring,
+        manual_frames=(
+            *declaring.manual_frames,
+            ManualFrame(source.id, "second_frame", toy_parser, mart_schema(), KEY),
+        ),
+    )
+    reading = Builder(
+        "mart_other", "finance", (source.id,), other_build, schema=mart_schema(), key=KEY
+    )
+    return [declaring, reading]
+
+
+def test_a_builder_gets_every_committed_file_of_the_source_and_a_missing_one_stops_the_build(
+    source: Source, manual_dir: Path, tmp_path: Path
+) -> None:
+    rows_dir = tmp_path / "rows"
+    first = extract(source, manual_dir, rows_dir)
+    extract_rows(
+        toy_parser, source, "second_frame", rows_dir, manual_dir, schema=mart_schema(), key=KEY
+    )
+    seen: list[Path] = []
+    build_tables(
+        two_frame_builders(source, seen), Lockfile(), tmp_path / "raw", tmp_path / "build",
+        {source.id: source}, rows_dir,
+    )  # fmt: skip
+    assert seen == [first, rows_path(rows_dir, source.id, "second_frame")]
+
+    seen.clear()
+    declaring, reading = two_frame_builders(source, seen)
+    build_tables(
+        [reading], Lockfile(), tmp_path / "raw", tmp_path / "b1",
+        {source.id: source}, rows_dir, [declaring, reading],
+    )  # fmt: skip
+    assert seen == [first, rows_path(rows_dir, source.id, "second_frame")]
+
+    rows_path(rows_dir, source.id, "second_frame").unlink()
+    with pytest.raises(BuildError, match=rf"second_frame.*run extract {TABLE}"):
+        build_tables(
+            two_frame_builders(source, []), Lockfile(), tmp_path / "raw", tmp_path / "b2",
+            {source.id: source}, rows_dir,
+        )  # fmt: skip

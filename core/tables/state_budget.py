@@ -26,6 +26,7 @@ from core.tables import (
     execution_ba,
     execution_g5,
     execution_plr,
+    rap_synthese,
     voted_2018,
     voted_2019,
     voted_2020,
@@ -37,10 +38,14 @@ from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
 from core.tables.build import Builder, BuildError
+from core.tables.manual import ManualFrame, read_rows
+from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 
 logger = logging.getLogger(__name__)
 
 TABLE = "state_budget_lines"
+#: Name of the committed file of the label frame of a manual source.
+LABELS = "label_frame"
 DATASET = "core"
 #: The credits that two sources must not both give.
 OVERLAP_KEY = ["year", "stage", "budget_part", "credit_type"]
@@ -216,6 +221,13 @@ def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     return _parsed(voted_2021_2022.parse_credits(table, source))
 
 
+def _rap_synthese(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
+    """Read the committed files of a manual source: its rows and its label frame."""
+    rows = read_rows(paths[f"{TABLE}.jsonl"], TABLE)
+    labels = read_rows(paths[f"{LABELS}.jsonl"], LABELS, schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
+    return [(rows, labels)]
+
+
 def _only(read: Callable[..., Any], parse: Callable[..., Any]) -> Loader:
     """Make a loader for a source of one records file, read and parsed with the source id."""
 
@@ -251,6 +263,7 @@ LOADERS: dict[str, Loader] = {
     "voted-2020": _voted_2020,
     **dict.fromkeys(_CREDITS_2021_2022, _voted_2021_2022),
     "voted-2023-credits": _voted_2023,
+    **dict.fromkeys(rap_synthese.YEARS, _rap_synthese),
 }
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
 
@@ -352,6 +365,7 @@ CHANGES: dict[str, str] = {
     "voted-2020": voted_2020.CHANGES,
     **dict.fromkeys(_CREDITS_2021_2022, voted_2021_2022.CHANGES),
     "voted-2023-credits": _join(voted_2023.CHANGES, NOTE_VOTED_2023),
+    **rap_synthese.CHANGES,
 }
 
 
@@ -411,4 +425,18 @@ def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd
 
 def builders() -> list[Builder]:
     """Return the builder of `state_budget_lines` (entry point of the package)."""
-    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES)]
+    frames = tuple(
+        frame
+        for source_id in rap_synthese.YEARS
+        for frame in (
+            ManualFrame(source_id, TABLE, rap_synthese.parser(source_id)),
+            ManualFrame(
+                source_id,
+                LABELS,
+                rap_synthese.label_parser(source_id),
+                LABEL_FRAME,
+                LABEL_FRAME_KEY,
+            ),
+        )
+    )
+    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES, manual_frames=frames)]
