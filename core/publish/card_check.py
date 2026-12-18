@@ -11,8 +11,7 @@ or any other HTTP error is not caught, so the publish stops before any write cal
 
 import logging
 
-from huggingface_hub import constants
-from huggingface_hub.utils._http import get_session, hf_raise_for_status
+from huggingface_hub import constants, get_session, hf_raise_for_status
 
 logger = logging.getLogger(__name__)
 
