@@ -106,6 +106,8 @@ def render_page(source: Source) -> str:
         lines.append(f"- Basis of reuse: {_escape(licence.basis)}")
     if licence.decision is not None:
         lines.append(f"- Decision: {_escape(licence.decision)}")
+    if licence.notice is not None:
+        lines.append(f"- Notice: {_escape(licence.notice)}")
     lines.extend(["", "## Last update", ""])
     lines.extend(_last_update_lines(source))
     lines.extend(["", "## Access", ""])

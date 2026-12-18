@@ -10,9 +10,9 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
   dataset holds and the publish does not, a stale date of last update, a card that cannot
-  state a licence). Nothing is uploaded. Also 2 for `nomenclature-page` when a file of its
-  lists folder is missing, or when a gap of mission codes has no note (the message names the
-  year and the programmes).
+  state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
+  `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
+  codes has no note (the message names the year and the programmes).
 """
 
 import argparse
@@ -31,6 +31,7 @@ from core.fetch.fetcher import (
 from core.fetch.http import FetchError
 from core.fetch.lockfile import Lockfile
 from core.publish.card import CardError
+from core.publish.card_check import CardRejectedError
 from core.publish.freshness import StaleDateError
 from core.publish.hf_check import DATASET_NAMES
 from core.publish.publisher import PublishError, run
@@ -302,7 +303,7 @@ def _publish(
         paths = sorted((args.build_dir / dataset).glob("*.parquet"))
         try:
             code = max(code, run(dataset, paths, manifest, lock, dry_run=args.dry_run))
-        except (PublishError, TableError, CardError, StaleDateError) as error:
+        except (PublishError, TableError, CardError, CardRejectedError, StaleDateError) as error:
             logger.error("%s", error)
             code = 2
     return code

@@ -109,3 +109,13 @@ def test_a_source_without_a_date_says_so_on_its_page_and_in_the_table() -> None:
     undated = type(source)(**{**source.__dict__, "last_update": None})
     assert "states no usable date of last update" in render_page(undated)
     assert f"| {NO_DATE} |" in render_table([undated])
+
+
+def test_page_shows_the_licence_notice_only_when_the_entry_has_one() -> None:
+    sources = load_manifest()
+    notice = sources["ameco-net-lending"].licence.notice
+    assert notice is not None
+    assert f"- Notice: {notice.replace('_', chr(92) + '_')}" in render_page(
+        sources["ameco-net-lending"]
+    )
+    assert "- Notice:" not in render_page(sources["lfi-2019-voted"])

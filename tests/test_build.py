@@ -12,6 +12,7 @@ import pytest
 
 from core.cli import main
 from core.publish import publisher
+from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import Builder, BuildError, check_builders, validate_build
 from core.tables.writer import read_metadata, write_table
@@ -89,8 +90,25 @@ def build_all(workspace: list[str], tmp_path: Path, builders: list[Builder]) -> 
     assert main(["build", *workspace, *build_options(tmp_path)], builders) == 0
 
 
+@pytest.fixture
+def finance_text(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(
+        DATASET_TEXTS,
+        "finance",
+        DatasetText(
+            "A summary of the finance tables.",
+            display_name="Finance tables",
+            default_table="mart_example",
+        ),
+    )
+
+
 def test_fetch_build_validate_publish_dry_run_in_a_row_from_empty_folders(
-    workspace: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    workspace: list[str],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    finance_text: None,
+    hub_check_accepts: None,
 ) -> None:
     builders = [mart_builder()]
     build_all(workspace, tmp_path, builders)
@@ -343,9 +361,13 @@ def test_publish_sends_all_tables_of_a_dataset_in_one_commit_and_skips_a_dataset
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
+    finance_text: None,
+    hub_check_accepts: None,
 ) -> None:
     builders = [mart_builder("mart_a"), mart_builder("mart_b")]
     build_all(workspace, tmp_path, builders)
+    finance = dataclasses.replace(DATASET_TEXTS["finance"], default_table="mart_a")
+    monkeypatch.setitem(DATASET_TEXTS, "finance", finance)
     api = FakeApi(tmp_path, {})
     monkeypatch.setenv("HF_TOKEN", "test")
     monkeypatch.setattr(publisher, "HfApi", lambda: api)
@@ -399,6 +421,7 @@ def test_publish_exit_codes_two_for_an_unknown_dataset_and_one_for_a_missing_tok
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
+    finance_text: None,
 ) -> None:
     def refuse() -> object:
         raise AssertionError("a Hub client was built")

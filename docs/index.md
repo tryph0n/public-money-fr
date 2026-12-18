@@ -13,12 +13,9 @@ each input.
 Where to start:
 
 - To reuse the data: the [data catalogue](catalogue.md) gives the producer, licence and date of
-  last update of each source. Datasets, on Hugging Face in the `sam-bot` namespace:
-  [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core),
-  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
-  [public-money-security](https://huggingface.co/datasets/sam-bot/public-money-security) and
-  [public-money-election](https://huggingface.co/datasets/sam-bot/public-money-election).
-  The file list of each dataset shows what it holds.
+  last update of each source. The dataset, on Hugging Face in the `sam-bot` namespace:
+  [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). Its page shows
+  the card and a viewer of the tables.
   The [data dictionary](_generated/data_dictionary.md) gives the columns of each table.
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
