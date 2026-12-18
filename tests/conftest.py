@@ -2,7 +2,27 @@ import dataclasses
 
 import pytest
 
+from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS
+
+
+def refuse_check(repo_id: str, content: str) -> None:
+    raise AssertionError("a request was sent to the Hub card check")
+
+
+def accept_check(repo_id: str, content: str) -> None:
+    return None
+
+
+@pytest.fixture(autouse=True)
+def no_hub_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make a test that reaches the Hub card check without saying so fail, not send a request."""
+    monkeypatch.setattr(publisher, "check_card", refuse_check)
+
+
+@pytest.fixture
+def hub_check_accepts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(publisher, "check_card", accept_check)
 
 
 @pytest.fixture

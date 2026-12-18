@@ -19,7 +19,7 @@ from tests.test_publish_publisher import (
     write_macro,
 )
 
-pytestmark = pytest.mark.usefixtures("test_tables_text")
+pytestmark = pytest.mark.usefixtures("test_tables_text", "hub_check_accepts")
 
 OTHER = "f" * 64
 TODAY = datetime.date(2026, 12, 1).isoformat()

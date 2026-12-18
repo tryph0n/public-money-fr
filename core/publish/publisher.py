@@ -12,6 +12,9 @@ a table that the app reads. Other files that the publish does not hold stay as t
 A dry run makes no network call: it prints the files and the card that a publish would send.
 It does not read the dataset, so it shows neither a refusal nor an unchanged hash.
 
+A real publish first sends the text of the card to the YAML check of the Hub (`card_check`),
+before any write call. A rejection raises `CardRejectedError`; the dry run makes no check.
+
 The token is read by `huggingface_hub` from the `HF_TOKEN` environment variable. This module
 never receives it as an argument and never logs it. A network or Hub error is not caught: it
 ends the command with the library's own error.
@@ -21,7 +24,7 @@ import hashlib
 import io
 import logging
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Protocol
@@ -33,6 +36,7 @@ from huggingface_hub import CommitOperationAdd, HfApi
 from core.fetch.lockfile import Lockfile
 from core.publish import hf_check
 from core.publish.card import build_card
+from core.publish.card_check import check_card
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.freshness import check_last_update
 from core.publish.hf_check import CARD_PATH, DATASET_NAMES
@@ -228,20 +232,24 @@ def plan_commit(
     return CommitPlan(operations, f"data: publish {_count(upload.tables, 'table')}")
 
 
-def publish(api: HubApi, upload: Upload) -> bool:
-    """Upload the files in one commit, unless nothing changed.
+def publish(api: HubApi, upload: Upload, check: Callable[[str, str], None]) -> bool:
+    """Check the card, then upload the files in one commit, unless nothing changed.
 
     Args:
         api: Hub client.
         upload: What to send.
+        check: The YAML check of the card, called with the repository and the exact text of the
+            card before any write call (`card_check.check_card`).
 
     Returns:
         True if a commit was created, False if the content hash had not changed and
         the dataset holds every file.
 
     Raises:
+        CardRejectedError: If the Hub rejects the YAML of the card.
         PublishError: If the dataset holds a table file that the upload does not hold.
     """
+    check(upload.repo_id, upload.files[CARD_PATH].decode())
     api.create_repo(upload.repo_id, repo_type="dataset", exist_ok=True)
     present = api.list_repo_files(upload.repo_id, repo_type="dataset")
     stored = None
@@ -288,6 +296,7 @@ def run(
         TableError: If a file has no table metadata.
         CardError: If the card cannot state what the licences of the inputs ask for.
         StaleDateError: If a pinned file of an input changed after its date was read.
+        CardRejectedError: If the Hub rejects the YAML of the card (real run only).
     """
     upload = prepare(dataset, paths, manifest)
     check_last_update(upload.source_ids, manifest, lock)
@@ -297,5 +306,5 @@ def run(
     if not os.environ.get("HF_TOKEN"):
         logger.error("HF_TOKEN is not set")
         return 1
-    publish(HfApi(), upload)
+    publish(HfApi(), upload, check_card)
     return 0

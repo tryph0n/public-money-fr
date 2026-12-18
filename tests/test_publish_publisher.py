@@ -1,5 +1,6 @@
 import dataclasses
 import datetime
+import inspect
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -12,10 +13,12 @@ from huggingface_hub import CommitOperationAdd
 from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.publish import publisher
+from core.publish.card_check import CardRejectedError, check_card
 from core.publish.dataset_text import DATASET_TEXTS
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import write_table
+from tests.conftest import accept_check, refuse_check
 from tests.test_tables import good_frames
 
 pytestmark = pytest.mark.usefixtures("test_tables_text")
@@ -84,8 +87,10 @@ class FakeApi:
         self.directory = directory
         self.files = files
         self.commits: list[tuple[list[str], str]] = []
+        self.calls: list[str] = []
 
     def create_repo(self, repo_id: str, *, repo_type: str, exist_ok: bool) -> object:
+        self.calls.append("create_repo")
         return None
 
     def list_repo_files(self, repo_id: str, *, repo_type: str) -> list[str]:
@@ -104,6 +109,7 @@ class FakeApi:
         commit_message: str,
         repo_type: str,
     ) -> object:
+        self.calls.append("create_commit")
         self.commits.append(([operation.path_in_repo for operation in operations], commit_message))
         for operation in operations:
             self.files[operation.path_in_repo] = operation.path_or_fileobj
@@ -260,7 +266,7 @@ def test_publish_commits_the_plan_through_the_client(
 ) -> None:
     api = FakeApi(tmp_path, {".gitattributes": b""})
     upload = upload_of(tmp_path, manifest)
-    assert publisher.publish(api, upload)
+    assert publisher.publish(api, upload, accept_check)
     assert api.commits == [(sorted(upload.files), "data: publish 1 table")]
 
 
@@ -269,11 +275,11 @@ def test_publish_twice_commits_once_and_uploads_again_a_deleted_file(
 ) -> None:
     api = FakeApi(tmp_path, {})
     upload = upload_of(tmp_path, manifest)
-    assert publisher.publish(api, upload)
-    assert not publisher.publish(api, upload)
+    assert publisher.publish(api, upload, accept_check)
+    assert not publisher.publish(api, upload, accept_check)
     assert len(api.commits) == 1
     del api.files["data/macro_fr.parquet"]
-    assert publisher.publish(api, upload)
+    assert publisher.publish(api, upload, accept_check)
     assert len(api.commits) == 2
     assert api.files == dict(upload.files)
 
@@ -283,7 +289,7 @@ def test_publish_stops_before_any_commit_when_a_table_would_be_dropped(
 ) -> None:
     api = FakeApi(tmp_path, {"data/old.parquet": b"x"})
     with pytest.raises(publisher.PublishError, match=r"data/old\.parquet"):
-        publisher.publish(api, upload_of(tmp_path, manifest))
+        publisher.publish(api, upload_of(tmp_path, manifest), accept_check)
     assert api.commits == []
 
 
@@ -298,6 +304,7 @@ def test_dry_run_prints_files_and_card_and_makes_no_network_call(
 
     monkeypatch.delenv("HF_TOKEN", raising=False)
     monkeypatch.setattr(publisher, "HfApi", refuse)
+    monkeypatch.setattr(publisher, "check_card", refuse_check)
     path = write_macro(tmp_path / "a.parquet")
     upload = publisher.prepare("core", [path], manifest)
     assert run_cli(tmp_path, [path], "--dry-run") == 0
@@ -358,6 +365,7 @@ def test_a_project_table_is_published_next_to_a_shared_table(
     assert "  data/mart_example.parquet (" in capsys.readouterr().out
 
 
+@pytest.mark.usefixtures("hub_check_accepts")
 def test_a_network_error_is_not_wrapped(
     tmp_path: Path, manifest: dict[str, Source], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -390,3 +398,62 @@ def test_unknown_dataset_and_duplicate_tables_are_refused(
         publisher.prepare("other", [path], manifest)
     with pytest.raises(publisher.PublishError, match="same table"):
         publisher.prepare("core", [path, path], manifest)
+
+
+def test_publish_sends_the_exact_card_to_the_check_before_any_write_call(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    api = FakeApi(tmp_path, {})
+    upload = upload_of(tmp_path, manifest)
+    sent: list[tuple[str, str]] = []
+
+    def record(repo_id: str, content: str) -> None:
+        api.calls.append("check")
+        sent.append((repo_id, content))
+
+    assert publisher.publish(api, upload, record)
+    assert sent == [("sam-bot/public-money-core", upload.files["README.md"].decode())]
+    assert api.calls == ["check", "create_repo", "create_commit"]
+
+
+def test_the_fake_of_the_check_keeps_the_signature_of_the_real_one() -> None:
+    assert inspect.signature(accept_check) == inspect.signature(check_card)
+    assert inspect.signature(refuse_check) == inspect.signature(check_card)
+
+
+def test_a_rejected_card_logs_an_error_exits_2_and_makes_no_write_call(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    api = FakeApi(tmp_path, {})
+
+    def reject(repo_id: str, content: str) -> None:
+        raise CardRejectedError(f"{repo_id}: the Hub rejects the card: bad key")
+
+    monkeypatch.setenv("HF_TOKEN", "test-value")
+    monkeypatch.setattr(publisher, "HfApi", lambda: api)
+    monkeypatch.setattr(publisher, "check_card", reject)
+    path = write_macro(tmp_path / "a.parquet")
+    assert run_cli(tmp_path, [path]) == 2
+    assert [(r.levelname, r.getMessage()) for r in caplog.records if r.levelname == "ERROR"] == [
+        ("ERROR", "sam-bot/public-money-core: the Hub rejects the card: bad key")
+    ]
+    assert api.calls == []
+
+
+def test_a_network_error_of_the_check_is_not_caught_and_no_write_call_is_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = FakeApi(tmp_path, {})
+
+    def unreachable(repo_id: str, content: str) -> None:
+        raise ConnectionError("no route")
+
+    monkeypatch.setenv("HF_TOKEN", "test-value")
+    monkeypatch.setattr(publisher, "HfApi", lambda: api)
+    monkeypatch.setattr(publisher, "check_card", unreachable)
+    path = write_macro(tmp_path / "a.parquet")
+    with pytest.raises(ConnectionError, match="no route"):
+        run_cli(tmp_path, [path])
+    assert api.calls == []

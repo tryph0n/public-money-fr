@@ -108,6 +108,7 @@ def test_fetch_build_validate_publish_dry_run_in_a_row_from_empty_folders(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     finance_text: None,
+    hub_check_accepts: None,
 ) -> None:
     builders = [mart_builder()]
     build_all(workspace, tmp_path, builders)
@@ -361,6 +362,7 @@ def test_publish_sends_all_tables_of_a_dataset_in_one_commit_and_skips_a_dataset
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
     finance_text: None,
+    hub_check_accepts: None,
 ) -> None:
     builders = [mart_builder("mart_a"), mart_builder("mart_b")]
     build_all(workspace, tmp_path, builders)
