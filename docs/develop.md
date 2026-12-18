@@ -172,11 +172,14 @@ A run that does not start opens no issue. How to turn the schedule on again:
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
 project parser of such a file runs on the machine of the owner, and its rows are committed in
-`core/sources/rows/<source id>/<table>.jsonl`: a header line (source id, table, SHA-256 of the
-raw file) and one JSON line for each row. A parser is registered in `Builder.manual_frames`.
+`core/sources/rows/<source id>/<name>.jsonl`: a header line (source id, name, SHA-256 of the
+raw file) and one JSON line for each row. The name is the table, or `label_frame` for the
+labels of the programmes (the nomenclature reads them). A parser is registered in a
+`ManualFrame` of `Builder.manual_frames`, and `build` gives a builder every file that any
+builder declares for a source that it reads.
 How to write the committed rows: [Extract the rows of a manual source](extract_rows.md).
 
-`build` gives the builder this file in place of the raw file, also on a machine that has the raw
+`build` gives the builder these files in place of the raw file, also on a machine that has the raw
 file, and the builder reads it with `core.tables.manual.read_rows` (types checked against the
 schema of the table). `build` refuses a file whose SHA-256 is not the `sha256` of the manifest,
 and names the source and both checksums. `uv run pytest tests/test_manual_rows.py` compares the

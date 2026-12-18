@@ -107,7 +107,7 @@ and the data keeps the published figures.
 `rap-synthese-2022`), two workbooks that the owner downloads by hand (`.xls`, read with the engine
 `python-calamine`): the sheet `Crédits` gives the four budget parts in AE and in CP, and the block
 of the executed year is found by the second header row, not by a column number. The rows are
-committed (`core/sources/rows/`), so a build needs no raw file. An amount cell holds float noise
+committed (`core/sources/rows/`), with the label frame of the programmes (the programme label and the code and label of its mission, for the nomenclature), so a build needs no raw file. An amount cell holds float noise
 and is rounded to the cent. In the 2021 file, 20 rows (the budget part BA, the missions XC and XJ,
 the programmes 612, 613, 614, 623, 624 and 12 of their actions) give a total that differs from
 title 2 plus the other titles; the other titles are rebuilt as the total less title 2 and each
