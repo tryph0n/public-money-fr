@@ -32,13 +32,12 @@ class DatasetText:
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
         summary=(
-            "Tables of the budget of the French State: the budget lines voted by the finance "
-            "acts and executed, the revenue lines, and the nomenclature of missions and "
-            "programmes that names them. Amounts are in euros. The producers are the Direction "
-            "du budget and the Direction générale des finances publiques (Ministères "
-            "économiques et financiers), the Cour des comptes and the European Commission, "
-            "read from data.economie.gouv.fr, data.gouv.fr, budget.gouv.fr and the "
-            "Commission site."
+            "Tables of the budget of the French State: the budget lines at each stage of the "
+            "budget (bill, voted, amending laws, executed and the stages between them), the "
+            "revenue lines, and the nomenclature of missions and programmes that names them. "
+            "Amounts are in euros. The producers are the Direction du budget and the "
+            "Direction générale des finances publiques (Ministères économiques et "
+            "financiers), read from data.economie.gouv.fr and data.gouv.fr."
         )
     ),
 }

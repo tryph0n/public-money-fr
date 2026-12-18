@@ -12,8 +12,7 @@ from collections.abc import Mapping
 
 import pandera.pandas as pa
 
-from core.publish.card import NAMESPACE
-from core.publish.hf_check import DATASET_NAMES, repo_id
+from core.publish.hf_check import DATASET_NAMES, NAMESPACE, repo_id
 from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
 
 _SPECIAL = re.compile(r"([\\`*_{}\[\]<>|#])")

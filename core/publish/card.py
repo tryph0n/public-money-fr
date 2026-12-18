@@ -20,7 +20,6 @@ from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
 from core.tables.writer import TableMetadata
 
-NAMESPACE = "sam-bot"
 REPOSITORY_URL = "https://github.com/tryph0n/public-money-fr"
 DOCS_URL = "https://public-money-fr.readthedocs.io/"
 DICTIONARY_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html"
@@ -178,8 +177,7 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     return lines
 
 
-def _licence_section(repo_name: str) -> list[str]:
-    hub = f"https://huggingface.co/datasets/{NAMESPACE}/{repo_name}"
+def _licence_section(repo_name: str, hub: str) -> list[str]:
     return [
         "## Licence",
         "",
@@ -251,6 +249,7 @@ def build_card(
     tables: Sequence[TableMetadata],
     manifest: Mapping[str, Source],
     text: DatasetText | None,
+    hub_url: str,
 ) -> str:
     """Build the dataset card.
 
@@ -259,6 +258,7 @@ def build_card(
         tables: What each published table says about itself.
         manifest: The sources by id.
         text: The summary and the extra statements of the dataset.
+        hub_url: Address of the dataset on the Hub, for the link of the Licence section.
 
     Returns:
         The text of `README.md`: YAML metadata, the summary, the tables, the licence of the
@@ -299,7 +299,7 @@ def build_card(
         f"Source code: {REPOSITORY_URL}. Documentation: {DOCS_URL}",
         "",
         *_tables_section(ordered),
-        *_licence_section(repo_name),
+        *_licence_section(repo_name, hub_url),
     ]
     for statement in text.statements:
         lines.extend([f"## {statement.heading}", "", statement.text.strip(), ""])

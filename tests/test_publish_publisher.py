@@ -12,6 +12,7 @@ from huggingface_hub import CommitOperationAdd
 from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.publish import publisher
+from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import write_table
@@ -147,7 +148,9 @@ def test_changed_rows_change_the_hash(tmp_path: Path, manifest: dict[str, Source
     assert first.content_hash != changed.content_hash
 
 
-def test_changed_card_text_changes_the_hash(tmp_path: Path, manifest: dict[str, Source]) -> None:
+def test_changed_card_text_changes_the_hash(
+    tmp_path: Path, manifest: dict[str, Source], monkeypatch: pytest.MonkeyPatch
+) -> None:
     path = write_macro(tmp_path / "a.parquet")
     noted = write_macro(tmp_path / "b.parquet", note="Kept one series only.")
     base = publisher.prepare("core", [path], manifest).content_hash
@@ -160,6 +163,10 @@ def test_changed_card_text_changes_the_hash(tmp_path: Path, manifest: dict[str, 
     )
     dated = publisher.prepare("core", [path], {**manifest, AMECO: later}).content_hash
     assert dated != base
+    monkeypatch.setitem(DATASET_TEXTS, "core", DatasetText("Another summary."))
+    retold = publisher.prepare("core", [path], manifest)
+    assert retold.content_hash != base
+    assert b"\nAnother summary.\n" in retold.files["README.md"]
 
 
 def test_row_groups_do_not_change_the_content_hash(

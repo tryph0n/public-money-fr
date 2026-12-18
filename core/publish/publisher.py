@@ -144,9 +144,10 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
     name = repo_id.split("/", 1)[1]
     text = DATASET_TEXTS.get(dataset)
+    hub_url = f"https://huggingface.co/datasets/{repo_id}"
     digest = hashlib.sha256()
     stable = [replace(item, build_date="", commit="") for item in metadata]
-    digest.update(build_card(name, stable, manifest, text).encode())
+    digest.update(build_card(name, stable, manifest, text, hub_url).encode())
     for item, path in sorted(zip(metadata, paths, strict=True), key=lambda pair: pair[0].table):
         digest.update(f"{item.table}:{_data_hash(path)}\n".encode())
     content_hash = digest.hexdigest()
@@ -154,7 +155,7 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         f"{TABLE_DIR}/{item.table}.parquet": path.read_bytes()
         for item, path in zip(metadata, paths, strict=True)
     }
-    files[CARD_PATH] = build_card(name, metadata, manifest, text).encode()
+    files[CARD_PATH] = build_card(name, metadata, manifest, text, hub_url).encode()
     files[HASH_PATH] = (content_hash + "\n").encode()
     source_ids = tuple(sorted({i for item in metadata for i in item.source_ids}))
     return Upload(
