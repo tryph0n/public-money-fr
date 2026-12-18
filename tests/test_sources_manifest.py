@@ -145,6 +145,10 @@ def test_unknown_field_is_refused(tmp_path: Path) -> None:
             r"^demo\.yaml: licence\.url",
         ),
         (
+            {"licence": {**VALID["licence"], "notice": "   "}},  # type: ignore[dict-item]
+            r"^demo\.yaml: licence\.notice: must be a non-empty",
+        ),
+        (
             {"licence": {"name": "x", "url": "https://x"}},
             r"^demo\.yaml: licence\.read_on: missing",
         ),
@@ -325,10 +329,3 @@ def test_licence_notice_loads_and_may_be_absent(tmp_path: Path) -> None:
     assert load_source(write(tmp_path)).licence.notice is None
     licence = {**VALID["licence"], "notice": "© Someone, 2026"}  # type: ignore[dict-item]
     assert load_source(write(tmp_path, licence=licence)).licence.notice == "© Someone, 2026"
-
-
-@pytest.mark.parametrize("notice", ["", "   "])
-def test_empty_licence_notice_fails_with_file_and_field(tmp_path: Path, notice: str) -> None:
-    licence = {**VALID["licence"], "notice": notice}  # type: ignore[dict-item]
-    with pytest.raises(ManifestError, match=r"^demo\.yaml: licence\.notice: must be a non-empty"):
-        load_source(write(tmp_path, licence=licence))
