@@ -375,7 +375,8 @@ def parse_sheet(
         The rows, the label frame and the text of each row whose other titles were rebuilt.
 
     Raises:
-        BudgetRowError: As `read_lines`, `rebuild_other_titles` and `check_sums`.
+        BudgetRowError: As `read_lines`, `rebuild_other_titles`, `check_sums` and `labels_of` (a
+            programme with a row and no mission above it).
     """
     lines = read_lines(sheet, year, source_id)
     rebuilt = rebuild_other_titles(lines)

@@ -345,7 +345,8 @@ the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the d
 the programme, the table has no mission label, or the mission labels differ). The rules are in the
 [State budget model](state_budget_model.md), rules 1 and 6. The builder
 {py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
-of `state_budget_lines` with the same parsers, adds the two bills and the two lists, writes the table
+of `state_budget_lines` with the same parsers (for a manual source, its committed label frame
+file), adds the two bills and the two lists, writes the table
 and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
 build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
