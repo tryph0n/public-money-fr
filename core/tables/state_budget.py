@@ -26,6 +26,7 @@ from core.tables import (
     execution_ba,
     execution_g5,
     execution_plr,
+    rap_synthese,
     voted_2018,
     voted_2019,
     voted_2020,
@@ -37,6 +38,8 @@ from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
 from core.tables.build import Builder, BuildError
+from core.tables.manual import read_rows
+from core.tables.schemas import LABEL_FRAME
 
 logger = logging.getLogger(__name__)
 
@@ -216,6 +219,15 @@ def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     return _parsed(voted_2021_2022.parse_credits(table, source))
 
 
+def _rap_synthese(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
+    """Read the committed rows of a manual source; they carry no labels, so the frame is empty."""
+    rows = read_rows(next(iter(paths.values())), TABLE)
+    labels = pd.DataFrame(
+        {name: pd.Series(dtype=str(column.dtype)) for name, column in LABEL_FRAME.columns.items()}
+    )
+    return [(rows, labels)]
+
+
 def _only(read: Callable[..., Any], parse: Callable[..., Any]) -> Loader:
     """Make a loader for a source of one records file, read and parsed with the source id."""
 
@@ -251,8 +263,12 @@ LOADERS: dict[str, Loader] = {
     "voted-2020": _voted_2020,
     **dict.fromkeys(_CREDITS_2021_2022, _voted_2021_2022),
     "voted-2023-credits": _voted_2023,
+    **dict.fromkeys(rap_synthese.YEARS, _rap_synthese),
 }
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
+#: The sources whose files give labels. A manual source gives rows only, committed for this
+#: table and no other, so the builder of the nomenclature does not read it.
+LABEL_SOURCE_IDS = tuple(i for i in SOURCE_IDS if i not in rap_synthese.YEARS)
 
 NOTE_VOTED_2023 = (
     "Project choice (Direction du budget, dataset credits-ae-et-cp-votes-nomenclature-par-"
@@ -352,6 +368,7 @@ CHANGES: dict[str, str] = {
     "voted-2020": voted_2020.CHANGES,
     **dict.fromkeys(_CREDITS_2021_2022, voted_2021_2022.CHANGES),
     "voted-2023-credits": _join(voted_2023.CHANGES, NOTE_VOTED_2023),
+    **rap_synthese.CHANGES,
 }
 
 
@@ -411,4 +428,5 @@ def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd
 
 def builders() -> list[Builder]:
     """Return the builder of `state_budget_lines` (entry point of the package)."""
-    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES)]
+    parsers = {source_id: rap_synthese.parser(source_id) for source_id in rap_synthese.YEARS}
+    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES, manual_parsers=parsers)]

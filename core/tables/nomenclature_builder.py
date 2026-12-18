@@ -21,7 +21,7 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
-from core.tables.state_budget import DATASET, SOURCE_IDS, assemble_with_labels
+from core.tables.state_budget import DATASET, LABEL_SOURCE_IDS, assemble_with_labels
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,7 @@ def build_from_files(
         BuildError: If the State budget sources break a rule of their assembly.
         NomenclatureError: If the labels or the codes break a rule of the nomenclature build.
     """
-    rows, labels = assemble_with_labels({i: files[i] for i in SOURCE_IDS}, manifest)
+    rows, labels = assemble_with_labels({i: files[i] for i in LABEL_SOURCE_IDS}, manifest)
 
     def read(reader: Callable[[Path, str, int], pd.DataFrame], source_id: str) -> pd.DataFrame:
         path = next(path for path in files[source_id] if path.name == RECORDS)
@@ -104,8 +104,8 @@ def _build(
 
 def builders() -> list[Builder]:
     """Return the builder of `nomenclature` (entry point of the package)."""
-    source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
-    changes = dict.fromkeys(SOURCE_IDS, NOTE) | {
+    source_ids = (*LABEL_SOURCE_IDS, *BILLS, *MISSION_LISTS)
+    changes = dict.fromkeys(LABEL_SOURCE_IDS, NOTE) | {
         source_id: NOTE_CODES.format(dataset=dataset, kind=kind)
         for source_id, (dataset, kind) in DATASETS.items()
     }
