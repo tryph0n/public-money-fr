@@ -113,9 +113,10 @@ the programmes 612, 613, 614, 623, 624 and 12 of their actions) give a total tha
 title 2 plus the other titles; the other titles are rebuilt as the total less title 2 and each
 rebuilt row is logged. The 2022 file needs no rebuild. The sums of programmes, actions and sub-actions
 equal their parent within 1 euro. The totals of the CAS and the CCF equal the figures of the
-settlement bill; the other totals differ from it in a few programmes (by up to 2.8 million euros
-for one programme), and the data keeps the figures of the workbooks. Neither bill was adopted:
-the Assemblée nationale rejected them in the last reading.
+settlement bill; the other totals differ from it in a few programmes (by up to 3.1 million euros
+for one programme), and the data keeps the figures of the workbooks. Neither bill was adopted: the
+Assemblée nationale rejected the 2021 bill in the final reading (3 August 2022), and both chambers
+rejected the 2022 bill in first reading (5 June and 3 July 2023), with no final reading.
 
 {py:mod}`core.tables.execution_2010_2012` parses the execution 2010 to 2012 (generation G1): the
 records datasets of data.economie.gouv.fr give one credit type each (AE or CP), in the wide shape
