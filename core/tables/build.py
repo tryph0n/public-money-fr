@@ -25,8 +25,8 @@ from core.publish.hf_check import DATASET_NAMES
 from core.sources.manifest import Source
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
+    ManualFrame,
     ManualRowsError,
-    RowParser,
     check_header,
     rows_path,
 )
@@ -72,8 +72,10 @@ class Builder:
     #: Schema and key of a project table; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
     key: tuple[str, ...] | None = None
-    #: Parser of each manual source that the table reads, by source id; `extract` runs it.
-    manual_parsers: Mapping[str, RowParser] = field(default_factory=dict)
+    #: The committed files of the manual sources that this builder declares; `extract` runs
+    #: each parser. A builder gets every file declared for a source that it reads, also those
+    #: of another builder: one source gives the rows of a table and the labels of another.
+    manual_frames: tuple[ManualFrame, ...] = ()
     #: What the code of the builder changes in the data of each source, by source id; empty
     #: if it changes nothing. The card of a CC BY 4.0 source prints the note. A note is static
     #: text of the code and does not depend on the rows of a build, because the documentation
@@ -175,7 +177,8 @@ def build_tables(
 
     All sources are checked before the first builder runs: each source of a builder needs an
     entry in the manifest, which the builder gets with its files. For a source of kind `manual`, the
-    builder gets the committed rows file of its table in place of the raw file, whether or
+    builder gets the committed files of the source (those that the builders declare in
+    `manual_frames`) in place of the raw file, whether or
     not the raw file is on the machine, so that a local build and a runner build agree; it
     reads the file with `core.tables.manual.read_rows`. A table is written to a
     temporary file and moved into place, so a failed run leaves no partial file.
@@ -198,6 +201,10 @@ def build_tables(
             another file than the one the manifest pins (the message names the source and
             both checksums), or a builder fails (the message names the table).
     """
+    declared: dict[str, list[tuple[ManualFrame, str]]] = {}
+    for builder in builders:
+        for manual in builder.manual_frames:
+            declared.setdefault(manual.source_id, []).append((manual, builder.table))
     inputs: dict[tuple[str, str], dict[str, list[Path]]] = {}
     for builder in builders:
         files: dict[str, list[Path]] = {}
@@ -208,12 +215,19 @@ def build_tables(
                     f"table {builder.table!r}: source {source_id} has no entry in the manifest"
                 )
             if source.access["kind"] == "manual":
-                committed = rows_path(rows_dir, source_id, builder.table)
-                try:
-                    check_header(committed, source, builder.table)
-                except ManualRowsError as error:
-                    raise BuildError(f"table {builder.table!r}: {error}") from error
-                files[source_id] = [committed]
+                if source_id not in declared:
+                    raise BuildError(
+                        f"table {builder.table!r}: manual source {source_id} has no committed "
+                        "file declared by a builder"
+                    )
+                files[source_id] = []
+                for declared_frame, extract in declared[source_id]:
+                    committed = rows_path(rows_dir, source_id, declared_frame.name)
+                    try:
+                        check_header(committed, source, declared_frame.name, extract)
+                    except ManualRowsError as error:
+                        raise BuildError(f"table {builder.table!r}: {error}") from error
+                    files[source_id].append(committed)
                 continue
             found = _raw_files(source_id, lock, raw_dir)
             if found is None:

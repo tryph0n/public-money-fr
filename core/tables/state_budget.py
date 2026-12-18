@@ -38,7 +38,7 @@ from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
 from core.tables.build import Builder, BuildError
-from core.tables.manual import read_rows
+from core.tables.manual import ManualFrame, read_rows
 from core.tables.schemas import LABEL_FRAME
 
 logger = logging.getLogger(__name__)
@@ -428,5 +428,8 @@ def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd
 
 def builders() -> list[Builder]:
     """Return the builder of `state_budget_lines` (entry point of the package)."""
-    parsers = {source_id: rap_synthese.parser(source_id) for source_id in rap_synthese.YEARS}
-    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES, manual_parsers=parsers)]
+    frames = tuple(
+        ManualFrame(source_id, TABLE, rap_synthese.parser(source_id))
+        for source_id in rap_synthese.YEARS
+    )
+    return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES, manual_frames=frames)]

@@ -346,7 +346,7 @@ def parse_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> tuple[pd.Data
 
 
 def parser(source_id: str) -> RowParser:
-    """Return the parser of one source, for `Builder.manual_parsers`.
+    """Return the parser of one source, for a `ManualFrame`.
 
     Args:
         source_id: `rap-synthese-2021` or `rap-synthese-2022`.

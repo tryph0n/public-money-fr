@@ -210,7 +210,7 @@ def _extract(
 ) -> int:
     """Run the `extract` command."""
     chosen = [
-        b for b in builders if b.manual_parsers and (not args.targets or b.table in args.targets)
+        b for b in builders if b.manual_frames and (not args.targets or b.table in args.targets)
     ]
     unknown = set(args.targets) - {b.table for b in chosen}
     if unknown:
@@ -218,9 +218,10 @@ def _extract(
         return 2
     for builder in chosen:
         missing = [
-            source_id
-            for source_id in builder.manual_parsers
-            if source_id not in manifest or manifest[source_id].access["kind"] != "manual"
+            frame.source_id
+            for frame in builder.manual_frames
+            if frame.source_id not in manifest
+            or manifest[frame.source_id].access["kind"] != "manual"
         ]
         if missing:
             logger.error(
@@ -231,15 +232,15 @@ def _extract(
             return 2
     try:
         for builder in chosen:
-            for source_id, parse in builder.manual_parsers.items():
+            for frame in builder.manual_frames:
                 path = extract_rows(
-                    parse,
-                    manifest[source_id],
-                    builder.table,
+                    frame.parse,
+                    manifest[frame.source_id],
+                    frame.name,
                     args.rows_dir,
                     args.manual_dir,
-                    schema=builder.schema,
-                    key=builder.key,
+                    schema=frame.schema,
+                    key=frame.key,
                 )
                 print(f"extracted {path}")
     except (ManualRowsError, TableError) as error:
