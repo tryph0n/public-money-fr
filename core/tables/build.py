@@ -172,6 +172,7 @@ def build_tables(
     build_dir: Path,
     manifest: Mapping[str, Source],
     rows_dir: Path = DEFAULT_ROWS_DIR,
+    registered: Sequence[Builder] | None = None,
 ) -> list[Path]:
     """Run the builders and write their tables.
 
@@ -190,6 +191,8 @@ def build_tables(
         build_dir: The build folder; one sub-folder for each dataset.
         manifest: The sources by id.
         rows_dir: The folder of the committed rows of manual sources.
+        registered: All the builders, when `builders` is a choice among them: a chosen builder
+            reads the files that another one declares. Default: `builders`.
 
     Returns:
         The files written.
@@ -202,7 +205,7 @@ def build_tables(
             both checksums), or a builder fails (the message names the table).
     """
     declared: dict[str, list[tuple[ManualFrame, str]]] = {}
-    for builder in builders:
+    for builder in registered or builders:
         for manual in builder.manual_frames:
             declared.setdefault(manual.source_id, []).append((manual, builder.table))
     inputs: dict[tuple[str, str], dict[str, list[Path]]] = {}

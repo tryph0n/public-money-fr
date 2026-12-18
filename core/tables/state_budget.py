@@ -39,11 +39,13 @@ from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
 from core.tables.build import Builder, BuildError
 from core.tables.manual import ManualFrame, read_rows
-from core.tables.schemas import LABEL_FRAME
+from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 
 logger = logging.getLogger(__name__)
 
 TABLE = "state_budget_lines"
+#: Name of the committed file of the label frame of a manual source.
+LABELS = "label_frame"
 DATASET = "core"
 #: The credits that two sources must not both give.
 OVERLAP_KEY = ["year", "stage", "budget_part", "credit_type"]
@@ -220,11 +222,9 @@ def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
 
 
 def _rap_synthese(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    """Read the committed rows of a manual source; they carry no labels, so the frame is empty."""
-    rows = read_rows(next(iter(paths.values())), TABLE)
-    labels = pd.DataFrame(
-        {name: pd.Series(dtype=str(column.dtype)) for name, column in LABEL_FRAME.columns.items()}
-    )
+    """Read the committed files of a manual source: its rows and its label frame."""
+    rows = read_rows(paths[f"{TABLE}.jsonl"], TABLE)
+    labels = read_rows(paths[f"{LABELS}.jsonl"], LABELS, schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
     return [(rows, labels)]
 
 
@@ -266,9 +266,6 @@ LOADERS: dict[str, Loader] = {
     **dict.fromkeys(rap_synthese.YEARS, _rap_synthese),
 }
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
-#: The sources whose files give labels. A manual source gives rows only, committed for this
-#: table and no other, so the builder of the nomenclature does not read it.
-LABEL_SOURCE_IDS = tuple(i for i in SOURCE_IDS if i not in rap_synthese.YEARS)
 
 NOTE_VOTED_2023 = (
     "Project choice (Direction du budget, dataset credits-ae-et-cp-votes-nomenclature-par-"
@@ -429,7 +426,17 @@ def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd
 def builders() -> list[Builder]:
     """Return the builder of `state_budget_lines` (entry point of the package)."""
     frames = tuple(
-        ManualFrame(source_id, TABLE, rap_synthese.parser(source_id))
+        frame
         for source_id in rap_synthese.YEARS
+        for frame in (
+            ManualFrame(source_id, TABLE, rap_synthese.parser(source_id)),
+            ManualFrame(
+                source_id,
+                LABELS,
+                rap_synthese.label_parser(source_id),
+                LABEL_FRAME,
+                LABEL_FRAME_KEY,
+            ),
+        )
     )
     return [Builder(TABLE, DATASET, SOURCE_IDS, _build, changes=CHANGES, manual_frames=frames)]

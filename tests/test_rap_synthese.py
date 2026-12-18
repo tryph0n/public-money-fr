@@ -36,8 +36,14 @@ VOTED = [111, 222, 333, 444, 555, 666]
 def sheet(*items: tuple) -> pd.DataFrame:
     """Header rows, then one row per `(kind, part, code, executed amounts)`."""
     rows = [list(h) for h in HEADER]
+    mission_parts: set[str] = set()
     for kind, part, code, amounts in items:
-        rows.append([f" {kind}", part, code, "label", *OTHER, *VOTED, *amounts])
+        if kind == "Mission":
+            mission_parts.add(part)
+        elif kind == "Programme" and part not in mission_parts:
+            mission_parts.add(part)
+            rows.append([" Mission", part, "ZZ", "Label of Mission ZZ", *OTHER, *VOTED, *[NAN] * 6])
+        rows.append([f" {kind}", part, code, f"Label of {kind} {code}", *OTHER, *VOTED, *amounts])
     return pd.DataFrame(rows, dtype=object)
 
 
@@ -68,8 +74,34 @@ def test_programme_row_gives_the_executed_block_not_the_voted_or_previous_year()
     ].tolist() == [2021, "BG", "105", "executed", "budget", SOURCE]
 
 
+def test_programme_under_a_mission_gives_its_label_and_the_code_and_label_of_the_mission():
+    items = (
+        ("Mission", "BG", "XC", [30, 0, 0, 0, 0, 0]),
+        ("Programme", "BG", 105, [10, 20, 30, 40, 50, 90]),
+        ("Mission", "CAS", "PC", [0, 0, 0, 0, 0, 0]),
+        ("Programme", "CAS", 551, [NAN] * 6),
+        ("Mission", "BG", "XJ", [5, 0, 0, 0, 0, 0]),
+        ("Programme", "BG", 200, [5, NAN, 5, 8, NAN, 8]),
+    )
+    rows, labels, _ = parse_sheet(sheet(*items), 2021, SOURCE)
+
+    assert labels.values.tolist() == [
+        [2021, "BG", "105", "Label of Programme 105", "XC", "Label of Mission XC", SOURCE],
+        [2021, "BG", "200", "Label of Programme 200", "XJ", "Label of Mission XJ", SOURCE],
+    ]
+    assert set(zip(labels["budget_part"], labels["programme_code"], strict=True)) == set(
+        zip(rows["budget_part"], rows["programme_code"], strict=True)
+    )
+
+
+def test_programme_with_a_row_and_no_mission_above_it_is_refused():
+    with pytest.raises(BudgetRowError, match="programme 105 has no mission"):
+        without_mission = sheet(("Programme", "BG", 105, [10, 20, 30, 40, 50, 90])).drop(index=3)
+        parse_sheet(without_mission.reset_index(drop=True), 2021, SOURCE)
+
+
 def test_other_titles_are_rebuilt_as_total_less_title_2_on_programme_613():
-    rows, rebuilt = parse_sheet(sheet(P613), 2021, SOURCE)
+    rows, _, rebuilt = parse_sheet(sheet(P613), 2021, SOURCE)
 
     other = rows[rows["title_group"] == "other"].set_index("credit_type")["amount_eur"]
     assert other.to_dict() == {"AE": Decimal("400144021.00"), "CP": Decimal("392638169.00")}

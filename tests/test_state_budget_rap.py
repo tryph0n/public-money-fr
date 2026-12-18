@@ -1,7 +1,13 @@
+import dataclasses
+import shutil
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
+from core.fetch.lockfile import Lockfile
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError, build_tables, load_builders
 from core.tables.state_budget import assemble_with_labels, builders
 
 SOURCE = "rap-synthese-2021"
@@ -11,11 +17,16 @@ ROWS_DIR = Path("core/sources/rows")
 def test_committed_rows_of_both_files_load_through_the_builder_with_the_published_totals():
     manifest = load_manifest()
     ids = ("rap-synthese-2021", "rap-synthese-2022")
-    files = {i: [ROWS_DIR / i / "state_budget_lines.jsonl"] for i in ids}
+    files = {
+        i: [ROWS_DIR / i / f"{name}.jsonl" for name in ("state_budget_lines", "label_frame")]
+        for i in ids
+    }
 
     rows, labels = assemble_with_labels(files, manifest)
 
-    assert labels.empty
+    assert set(zip(labels["year"], labels["programme_code"], strict=True)) == set(
+        zip(rows["year"], rows["programme_code"], strict=True)
+    )
     assert rows.groupby("year").size().to_dict() == {2021: 449, 2022: 454}
     totals = rows.groupby(["year", "budget_part", "credit_type"])["amount_eur"].sum()
     assert totals.to_dict() == {
@@ -56,3 +67,34 @@ def test_change_notes_of_the_two_sources_say_where_each_limit_comes_from():
             in notes[source_id]
         )
         assert "Project choice: only the executed block" in notes[source_id]
+
+
+def test_every_source_of_the_state_budget_lines_is_a_source_of_the_nomenclature():
+    [state_budget] = builders()
+    [nomenclature] = [b for b in load_builders() if b.table == "nomenclature"]
+
+    assert set(state_budget.source_ids) <= set(nomenclature.source_ids)
+
+
+@pytest.mark.parametrize("builder_name", ["state_budget_lines", "nomenclature"])
+def test_a_missing_label_file_stops_the_build_and_names_the_file_and_extract(
+    tmp_path: Path, builder_name: str
+) -> None:
+    rows_dir = tmp_path / "rows"
+    for source_id in ("rap-synthese-2021", "rap-synthese-2022"):
+        (rows_dir / source_id).mkdir(parents=True)
+        shutil.copy(
+            ROWS_DIR / source_id / "state_budget_lines.jsonl",
+            rows_dir / source_id / "state_budget_lines.jsonl",
+        )
+    registered = load_builders()
+    rap_only = ("rap-synthese-2021", "rap-synthese-2022")
+    chosen = [
+        dataclasses.replace(b, source_ids=rap_only) for b in registered if b.table == builder_name
+    ]
+
+    with pytest.raises(BuildError, match=r"label_frame\.jsonl.*run extract state_budget_lines"):
+        build_tables(
+            chosen, Lockfile(), tmp_path / "raw", tmp_path / "build",
+            load_manifest(), rows_dir, registered,
+        )  # fmt: skip

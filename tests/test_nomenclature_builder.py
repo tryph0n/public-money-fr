@@ -9,7 +9,8 @@ from core.sources.manifest import load_manifest
 from core.tables import nomenclature_builder, writer
 from core.tables.build import check_builders, load_builders, select_builders
 from core.tables.nomenclature_builder import BILLS, MISSION_LISTS, build_from_files
-from core.tables.state_budget import LABEL_SOURCE_IDS
+from core.tables.rap_synthese import YEARS
+from core.tables.state_budget import SOURCE_IDS
 from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
 
 RAW = Path("data/raw")
@@ -46,7 +47,7 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
             "programme_labels": file_labels(),
         },
     )
-    files: dict[str, list[Path]] = dict.fromkeys(LABEL_SOURCE_IDS, [])
+    files: dict[str, list[Path]] = dict.fromkeys(SOURCE_IDS, [])
     records = {
         "plf-2024-bill": [{"programme": 101.0, "mission": "Mission A", "code_mission": "AA"}],
         "plf-2025-bill": [{"programme": 102.0, "mission": "Mission B", "code_mission": "BB"}],
@@ -91,8 +92,9 @@ def raw_files(source_ids: tuple[str, ...]) -> dict[str, list[Path]] | None:
 def test_build_then_the_page_with_the_default_folders_gives_the_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    source_ids = (*LABEL_SOURCE_IDS, *BILLS, *MISSION_LISTS)
-    if raw_files(source_ids) is None:
+    source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
+    downloaded = tuple(i for i in source_ids if i not in YEARS)
+    if raw_files(downloaded) is None:
         pytest.skip("raw files not downloaded")
     raw, lock = RAW.resolve(), LOCK.resolve()
     monkeypatch.chdir(tmp_path)

@@ -1,4 +1,4 @@
-"""Parser of the RAP synthesis workbooks of 2021 and 2022 into `state_budget_lines` rows.
+"""Parser of the RAP synthesis workbooks of 2021 and 2022: budget rows and programme labels.
 
 The Direction du budget publishes, for each year, a workbook that gives the executed credits by
 mission, programme and action in the sheet `Crédits`: three header rows, then one row for each
@@ -26,6 +26,7 @@ import pandas as pd
 from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_of_value, is_empty
 from core.parse.numbers import normalise_code, to_euros
 from core.tables.manual import RowParser
+from core.tables.schemas import LABEL_FRAME
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,9 @@ _COMMON = (
     "voted credits are read from the voted files and the block of the previous year restates "
     "that year in the structure of the next one. Source limit (Direction du budget, "
     "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
-    "hand and the rows are extracted from it and committed; a new version of the file reaches "
-    "the table only when the owner downloads it again. The file gives title 2 and other titles "
-    "only, so no finer split is possible."
+    "hand and the rows and the labels of the programmes are extracted from it and committed; a "
+    "new version of the file reaches the table only when the owner downloads it again. The file "
+    "gives title 2 and other titles only, so no finer split is possible."
 )
 _REBUILT_2021 = (
     "Source error (Direction du budget, file RAP_synthese_2021.xls): on 20 rows of budget part "
@@ -91,6 +92,7 @@ class Line:
     kind: str
     part: str
     code: str
+    label: str
     amounts: list[Decimal | None]
 
     @property
@@ -182,6 +184,7 @@ def read_lines(sheet: pd.DataFrame, year: int, source_id: str) -> list[Line]:
                 kind,
                 budget_part_of_value(row[1]),
                 "" if is_empty(row[2]) else normalise_code(str(row[2])),
+                "" if is_empty(row[3]) else str(row[3]).strip(),
                 [
                     _amount(row[start + i], f"{source_id}: row {position + 1}")
                     for i in range(BLOCK_WIDTH)
@@ -323,8 +326,45 @@ def rows_of(lines: Sequence[Line], year: int, source_id: str) -> pd.DataFrame:
     return frame
 
 
-def parse_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> tuple[pd.DataFrame, list[str]]:
-    """Turn the sheet `Crédits` into the rows of `state_budget_lines`.
+def labels_of(lines: Sequence[Line], rows: pd.DataFrame, year: int, source_id: str) -> pd.DataFrame:
+    """Make the label frame: the programme label and the mission of each programme of the rows.
+
+    The mission of a `Programme` row is the last `Mission` row above it. A programme with no
+    amount, so with no row, gives no label: the nomenclature has one row for each programme of
+    the budget rows.
+
+    Args:
+        lines: The rows of the sheet.
+        rows: The rows of `state_budget_lines` made from them.
+        year: The year of the file.
+        source_id: The manifest id.
+
+    Returns:
+        The label frame, one row for each part and programme of `rows`.
+
+    Raises:
+        BudgetRowError: If a programme of `rows` has no `Mission` row above it.
+    """
+    with_rows = set(zip(rows["budget_part"], rows["programme_code"], strict=True))
+    mission: Line | None = None
+    records = []
+    for line in lines:
+        if line.kind == "Mission":
+            mission = line
+        elif line.kind == "Programme" and (line.part, line.code) in with_rows:
+            if mission is None or mission.part != line.part:
+                raise BudgetRowError(f"{source_id}: programme {line.code} has no mission above it")
+            records.append(
+                (year, line.part, line.code, line.label, mission.code, mission.label, source_id)
+            )
+    frame = pd.DataFrame(records, columns=list(LABEL_FRAME.columns))
+    return frame.astype({"year": "int16", **dict.fromkeys(frame.columns[1:], "string")})
+
+
+def parse_sheet(
+    sheet: pd.DataFrame, year: int, source_id: str
+) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """Turn the sheet `Crédits` into the rows of `state_budget_lines` and the label frame.
 
     Args:
         sheet: The cells of the sheet.
@@ -332,7 +372,7 @@ def parse_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> tuple[pd.Data
         source_id: The manifest id.
 
     Returns:
-        The rows and the text of each row whose other titles were rebuilt.
+        The rows, the label frame and the text of each row whose other titles were rebuilt.
 
     Raises:
         BudgetRowError: As `read_lines`, `rebuild_other_titles` and `check_sums`.
@@ -342,21 +382,39 @@ def parse_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> tuple[pd.Data
     for row in rebuilt:
         logger.warning("%s: other titles rebuilt as total less title 2: %s", source_id, row)
     check_sums(lines, source_id)
-    return rows_of(lines, year, source_id), rebuilt
+    rows = rows_of(lines, year, source_id)
+    return rows, labels_of(lines, rows, year, source_id), rebuilt
 
 
 def parser(source_id: str) -> RowParser:
-    """Return the parser of one source, for a `ManualFrame`.
+    """Return the parser of the rows of one source, for a `ManualFrame`.
 
     Args:
         source_id: `rap-synthese-2021` or `rap-synthese-2022`.
 
     Returns:
-        A function from the raw file of the source to its rows.
+        A function from the raw file of the source to its rows of `state_budget_lines`.
     """
 
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
         return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[0]
+
+    return parse
+
+
+def label_parser(source_id: str) -> RowParser:
+    """Return the parser of the label frame of one source, for a `ManualFrame`.
+
+    Args:
+        source_id: `rap-synthese-2021` or `rap-synthese-2022`.
+
+    Returns:
+        A function from the raw file of the source to its label frame.
+    """
+
+    def parse(files: list[Path]) -> pd.DataFrame:
+        [path] = files
+        return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[1]
 
     return parse

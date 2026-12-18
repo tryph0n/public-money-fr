@@ -361,6 +361,14 @@ def test_a_builder_gets_every_committed_file_of_the_source_and_a_missing_one_sto
     )  # fmt: skip
     assert seen == [first, rows_path(rows_dir, source.id, "second_frame")]
 
+    seen.clear()
+    declaring, reading = two_frame_builders(source, seen)
+    build_tables(
+        [reading], Lockfile(), tmp_path / "raw", tmp_path / "b1",
+        {source.id: source}, rows_dir, [declaring, reading],
+    )  # fmt: skip
+    assert seen == [first, rows_path(rows_dir, source.id, "second_frame")]
+
     rows_path(rows_dir, source.id, "second_frame").unlink()
     with pytest.raises(BuildError, match=rf"second_frame.*run extract {TABLE}"):
         build_tables(

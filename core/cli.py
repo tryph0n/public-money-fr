@@ -195,7 +195,13 @@ def _build(
         return 0
     try:
         written = build_tables(
-            chosen, Lockfile.load(args.lock), args.raw_dir, args.build_dir, manifest, args.rows_dir
+            chosen,
+            Lockfile.load(args.lock),
+            args.raw_dir,
+            args.build_dir,
+            manifest,
+            args.rows_dir,
+            builders,
         )
     except BuildError as error:
         logger.error("%s", error)
