@@ -33,6 +33,7 @@ from huggingface_hub import CommitOperationAdd, HfApi
 from core.fetch.lockfile import Lockfile
 from core.publish import hf_check
 from core.publish.card import build_card
+from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.freshness import check_last_update
 from core.publish.hf_check import CARD_PATH, DATASET_NAMES
 from core.sources.manifest import Source
@@ -128,7 +129,8 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         PublishError: If the dataset is unknown, no file is given, a file does not exist, or
             two files hold the same table.
         TableError: If a file has no table metadata.
-        CardError: If the card cannot state what the licences of the inputs ask for.
+        CardError: If the dataset has no text or the card cannot state what the licences of the
+            inputs ask for.
     """
     repo_id = repo_id_of(dataset)
     if not paths:
@@ -141,9 +143,10 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
     if len(set(names)) != len(names):
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
     name = repo_id.split("/", 1)[1]
+    text = DATASET_TEXTS.get(dataset)
     digest = hashlib.sha256()
     stable = [replace(item, build_date="", commit="") for item in metadata]
-    digest.update(build_card(name, stable, manifest).encode())
+    digest.update(build_card(name, stable, manifest, text).encode())
     for item, path in sorted(zip(metadata, paths, strict=True), key=lambda pair: pair[0].table):
         digest.update(f"{item.table}:{_data_hash(path)}\n".encode())
     content_hash = digest.hexdigest()
@@ -151,7 +154,7 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         f"{TABLE_DIR}/{item.table}.parquet": path.read_bytes()
         for item, path in zip(metadata, paths, strict=True)
     }
-    files[CARD_PATH] = build_card(name, metadata, manifest).encode()
+    files[CARD_PATH] = build_card(name, metadata, manifest, text).encode()
     files[HASH_PATH] = (content_hash + "\n").encode()
     source_ids = tuple(sorted({i for item in metadata for i in item.source_ids}))
     return Upload(

@@ -21,11 +21,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi
 
-from core.publish.card import REPOSITORY_URL, card_header
+from core.publish.card import NAMESPACE, REPOSITORY_URL, card_header
 
 logger = logging.getLogger(__name__)
 
-NAMESPACE = "sam-bot"
 DATASET_NAMES = ("core", "finance", "security", "election")
 CARD_PATH = "README.md"
 TEST_FILE_PATH = "_ci_check/test.parquet"
