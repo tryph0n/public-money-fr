@@ -20,3 +20,10 @@ update was read, and the error names the source, the files and `last_update.url`
 ([Pipeline reference](develop.md#publishing)). After such a stop, read the date again at
 `last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`, `files`),
 and commit it with the new lockfile in one pull request; the next run publishes.
+
+`publish` also stops with exit code 2 when the Hub rejects the YAML metadata of the card. The
+error line starts with `ERROR`, names the dataset and holds the message of the Hub, and nothing
+is uploaded for that dataset. Read the message, fix the card in a pull request (the display
+name, the default table and the other fields are in `core/publish/dataset_text.py`, the keys of
+the YAML in `core/publish/card.py`), and the next run publishes. A network error or an HTTP error
+other than a rejection is not a rejection of the card: this advice does not cover it.
