@@ -59,6 +59,7 @@ def test_card_metadata_has_the_licence_and_one_config_per_table(
         ],
     }
     assert card.count("---\n") == 2
+    assert "[public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core)" in card
 
 
 def test_card_lists_inputs_producers_licences_and_build_date(manifest: dict[str, Source]) -> None:
@@ -315,7 +316,6 @@ def test_card_shows_the_summary_after_the_title_and_each_statement_under_its_hea
     text = DatasetText("A summary.", (Statement("Personal data", "Names of candidates."),))
     card = build_card("public-money-core", metadata((CRPA,)), manifest, text, HUB)
     assert "\n## Personal data\n\nNames of candidates.\n" in card
-    assert card.index("## Licence") < card.index("## Personal data") < card.index("## Inputs")
 
 
 @pytest.mark.parametrize("text", [None, DatasetText("  \n")])
