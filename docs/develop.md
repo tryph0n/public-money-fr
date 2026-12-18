@@ -11,7 +11,10 @@ The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [C
 docs gives the help of each command, generated from the parser. Five commands, run in the order
 of the list below; a sixth, `nomenclature-page`, writes the page
 [Programme and mission changes](nomenclature_changes.md) from the lists of the nomenclature build
-([State budget model](state_budget_model.md), rule 1). On a clean clone, start with `fetch --skip-manual`, as in
+([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
+this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
+`uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
+sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
