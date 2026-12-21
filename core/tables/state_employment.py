@@ -69,6 +69,9 @@ SOURCES: dict[str, StaffSource] = {
     "voted-2018": StaffSource(
         voted_staff_one_column.load_staff, voted_staff_one_column.changes(2018)
     ),
+    "voted-2019-staff": StaffSource(
+        voted_staff_one_column.load_staff, voted_staff_one_column.changes(2019)
+    ),
     "voted-2020": StaffSource(
         voted_staff_one_column.load_staff, voted_staff_one_column.changes(2020)
     ),

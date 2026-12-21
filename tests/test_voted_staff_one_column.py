@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -6,7 +7,7 @@ import pytest
 from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
-from core.tables.voted_staff_one_column import FILES, LAW_CEILING, parse_staff_file
+from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
 
 RAW = Path("data/raw")
 HEADER_2018 = (
@@ -28,6 +29,32 @@ FILE_2021 = f"""{HEADER_2021}
 2021;LFI;BG                  ;12;DC;127;0
 2021;LFI;BA;40;CO;613;10 985,5
 """
+
+
+def source_id(year: int) -> str:
+    return "voted-2019-staff" if year == 2019 else f"voted-{year}"
+
+
+def record_2019(part: str, programme: str, etpt, year=2019) -> dict:
+    return {
+        "annee_lfi": year,
+        "type_de_budget": part,
+        "code_mission": "AA",
+        "mission": "Mission",
+        "code_programme": programme,
+        "programme": "Label",
+        "t2_ae_cp_lfi_2019": 622163978,
+        "ae_hors_t2_lfi_2019": 1,
+        "etpt_lfi_2019": etpt,
+        "code_ministere": "MIN01",
+        "ministere": "Ministère",
+    }
+
+
+def parse_2019(tmp_path: Path, records: list[dict]) -> pd.DataFrame:
+    path = tmp_path / FILES[2019].file_name
+    path.write_text(json.dumps(records), encoding="utf-8")
+    return parse_staff_file(path, FILES[2019], 2019)
 
 
 def parse(tmp_path: Path, year: int, text: str, encoding: str = "cp1252") -> pd.DataFrame:
@@ -67,6 +94,55 @@ def test_etpt_column_gives_voted_by_budget_part_and_credit_columns_give_no_row(
     assert len(rows) == len(expected)
 
 
+def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_fields_give_no_row(
+    tmp_path: Path,
+) -> None:
+    rows = parse_2019(
+        tmp_path,
+        [
+            record_2019("Budget général", "105", 7793),
+            record_2019("Budget général", "151", None),
+            record_2019("Comptes d'affectation spéciale", "731", None),
+            record_2019("Budgets annexes", "613", 10545),
+            record_2019("Budget général", "127", 0),
+        ],
+    )
+    assert found(rows) == {("BG", "105"): 7793.0, ("BA", "613"): 10545.0, ("BG", "127"): 0.0}
+    assert set(rows["stage"]) == {"voted"}
+    assert set(rows["year"]) == {2019}
+
+
+@pytest.mark.parametrize(
+    ("records", "match"),
+    [
+        pytest.param(
+            [record_2019("Comptes d'affectation spéciale", "731", 5)],
+            "budget part .*CAS",
+            id="special account with a value",
+        ),
+        pytest.param(
+            [record_2019("Budget général", "105", 5, year=2018)],
+            "expected 2019",
+            id="another year",
+        ),
+    ],
+)
+def test_records_of_2019_that_break_a_rule_fail(
+    tmp_path: Path, records: list[dict], match: str
+) -> None:
+    with pytest.raises(StaffFileError, match=match):
+        parse_2019(tmp_path, records)
+
+
+def test_change_note_of_2019_names_the_field_the_unit_and_the_missing_stages() -> None:
+    note = changes(2019)
+    assert "the field 'etpt_lfi_2019' gives voted" in note
+    assert "credit fields" in note
+    assert "no bill and no amendments" in note
+    assert "ETPT LFI 2019" in note
+    assert "ceiling" not in note
+
+
 def test_a_special_account_with_an_etpt_value_fails(tmp_path: Path) -> None:
     text = FILE_2018.replace("9;1;2;3;4;;MIN02", "9;1;2;3;4;5;MIN02")
     with pytest.raises(StaffFileError, match="budget part .*CCF"):
@@ -89,20 +165,27 @@ def test_assemble_loads_the_file_of_each_layout_under_its_source_id(tmp_path: Pa
         path = tmp_path / FILES[year].file_name
         path.write_bytes(text.encode("cp1252"))
         files[f"voted-{year}"] = [path]
+    path_2019 = tmp_path / "2019" / FILES[2019].file_name
+    path_2019.parent.mkdir()
+    path_2019.write_text(json.dumps([record_2019("Budget général", "105", 7793)]))
+    files["voted-2019-staff"] = [path_2019]
     table = assemble(files, load_manifest())
     assert {(r.source_id, r.year, r.budget_part, r.programme_code) for r in table.itertuples()} == {
         ("voted-2018", 2018, "BG", "105"),
         ("voted-2018", 2018, "BA", "613"),
+        ("voted-2019-staff", 2019, "BG", "105"),
         ("voted-2021", 2021, "BG", "105"),
         ("voted-2021", 2021, "BG", "127"),
         ("voted-2021", 2021, "BA", "613"),
     }
-    assert {f"voted-{year}" for year in FILES} <= set(SOURCES)
+    assert {source_id(year) for year in FILES} <= set(SOURCES)
 
 
 FULL_FILE_SUMS = {
     (2018, "BG"): (49, 1_948_952),
     (2018, "BA"): (2, 11_381),
+    (2019, "BG"): (49, 1_942_308),
+    (2019, "BA"): (2, 11_208),
     (2020, "BG"): (49, 1_931_959),
     (2020, "BA"): (2, 11_149),
     (2021, "BG"): (48, 1_934_021),
@@ -113,11 +196,11 @@ FULL_FILE_SUMS = {
 
 
 @pytest.mark.skipif(
-    not all((RAW / f"voted-{year}").exists() for year in FILES),
+    not all((RAW / source_id(year)).exists() for year in FILES),
     reason="raw files not downloaded",
 )
 def test_full_files_give_the_rows_and_sums_of_the_finance_law() -> None:
-    files = {f"voted-{year}": [RAW / f"voted-{year}" / FILES[year].file_name] for year in FILES}
+    files = {source_id(year): [RAW / source_id(year) / FILES[year].file_name] for year in FILES}
     table = assemble(files, load_manifest())
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     for key, (count, total) in FULL_FILE_SUMS.items():
