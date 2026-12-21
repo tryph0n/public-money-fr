@@ -103,7 +103,7 @@ def test_the_input_force_pin_change_puts_a_line_in_the_body_that_says_it(tmp_pat
     result = run_report(tmp_path, report_for_two_files(tmp_path), forced=True)
 
     assert result.code == 0
-    assert "forced by a manual run" in result.posted
+    assert "A manual run forced the change of the source" in result.posted
 
 
 @pytest.mark.parametrize("content", [None, "not json"], ids=["missing", "invalid"])

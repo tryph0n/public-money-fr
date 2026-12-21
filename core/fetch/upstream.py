@@ -22,6 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.fetch.force_pin import FORCED_SOURCE, NO_SUCH_SHA256
 from core.tables.blocked import BlockedReportError, load_report
 
 logger = logging.getLogger(__name__)
@@ -43,14 +44,14 @@ class Change:
     page: str | None
 
 
-def read_changes(path: Path) -> tuple[list[Change], list[str]]:
-    """Read a pin report.
+def read_changes(path: Path) -> list[Change]:
+    """Read the changed files of a pin report.
 
     Args:
         path: The report of `python -m core.fetch.pins --report`.
 
     Returns:
-        The changed files and the blocked datasets (sorted).
+        The changed files.
 
     Raises:
         BlockedReportError: If the report cannot be used (see `load_report`) or has no key
@@ -75,20 +76,21 @@ def read_changes(path: Path) -> tuple[list[Change], list[str]]:
         if page is not None and not isinstance(page, str):
             raise BlockedReportError(f"{path}: the 'page' of an entry is not a text or null")
         changes.append(Change(source, file, old_sha256, new_sha256, tuple(datasets), page))
-    return changes, list(data["blocked"])
+    return changes
 
 
-def message(changes: Sequence[Change], blocked: Sequence[str]) -> str:
+def message(changes: Sequence[Change]) -> str:
     """Say how many files changed and which datasets they block, on one line.
 
     Args:
         changes: The changed files.
-        blocked: The blocked datasets.
 
     Returns:
-        A text with no line break, built from a count and dataset names.
+        A text with no line break, built from a count and the sorted datasets that the changed
+        files block.
     """
     noun = "file" if len(changes) == 1 else "files"
+    blocked = sorted({name for change in changes for name in change.datasets})
     names = ", ".join(blocked) if blocked else "none"
     return f"{len(changes)} pinned {noun} changed upstream; blocked datasets: {names}"
 
@@ -163,7 +165,9 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
     if forced:
         lines += [
             "",
-            "This change was forced by a manual run, to test this issue. Nothing changed upstream.",
+            f"A manual run forced the change of the source `{FORCED_SOURCE}`, to test this issue: "
+            f"the old SHA-256 of its files is `{NO_SUCH_SHA256}`, a value that no file has, and "
+            "this source did not change upstream. Any other source in the list really changed.",
         ]
     return "\n".join(lines) + "\n"
 
@@ -186,14 +190,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--forced", action="store_true", help="say that the change was forced")
     args = parser.parse_args(argv)
     try:
-        changes, blocked = read_changes(args.report)
+        changes = read_changes(args.report)
     except BlockedReportError as error:
         logger.error("%s", error)
         return 2
     if not changes:
         return 0
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    (args.out_dir / "message").write_text(message(changes, blocked) + "\n", encoding="utf-8")
+    (args.out_dir / "message").write_text(message(changes) + "\n", encoding="utf-8")
     (args.out_dir / "summary.md").write_text(summary(changes), encoding="utf-8")
     (args.out_dir / "body.md").write_text(
         issue_body(changes, args.run_url, args.forced), encoding="utf-8"

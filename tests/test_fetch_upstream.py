@@ -44,7 +44,7 @@ def test_a_changed_file_gives_a_message_a_summary_row_and_a_body_with_the_values
     assert (out / "message").read_text(encoding="utf-8") == (
         "1 pinned file changed upstream; blocked datasets: finance\n"
     )
-    rows = [line for line in (out / "summary.md").read_text(encoding="utf-8").splitlines()]
+    rows = (out / "summary.md").read_text(encoding="utf-8").splitlines()
     assert f"| `{X}` | `AMECO16.TXT` | finance | {page.url} |" in rows
     body = (out / "body.md").read_text(encoding="utf-8")
     assert f"Source `{X}`, file `AMECO16.TXT`" in body
@@ -86,14 +86,19 @@ def test_a_changed_file_of_a_source_with_no_last_update_gives_the_step_to_fill_i
     assert "fill `last_update` in the manifest" in (out / "summary.md").read_text(encoding="utf-8")
 
 
-def test_a_forced_run_says_in_the_body_that_nothing_changed_upstream(tmp_path: Path) -> None:
+def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_changed(
+    tmp_path: Path,
+) -> None:
     out = tmp_path / "out"
 
     assert run_upstream(report_of(tmp_path, changed_lock(X)), out, "--forced") == 0
 
     body = (out / "body.md").read_text(encoding="utf-8")
-    assert "forced by a manual run" in body
-    assert "Nothing changed upstream." in body
+    assert f"forced the change of the source `{FORCED_SOURCE}`" in body
+    assert f"`{NO_SUCH_SHA256}`" in body
+    assert "this source did not change upstream" in body
+    assert "Any other source in the list really changed." in body
+    assert "Nothing changed upstream." not in body
 
 
 @pytest.mark.parametrize(
