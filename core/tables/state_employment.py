@@ -74,7 +74,7 @@ def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) ->
     parts = []
     for source_id, paths in files.items():
         rows = SOURCES[source_id].load(manifest[source_id], {path.name: path for path in paths})
-        summed = rows.groupby(SUM_KEY, as_index=False).agg(fte=("fte", "sum"))
+        summed = rows.groupby(SUM_KEY, as_index=False, dropna=False).agg(fte=("fte", "sum"))
         logger.info("%s: %d rows", source_id, len(summed))
         parts.append(summed.assign(source_id=source_id))
     table = pd.concat(parts, ignore_index=True)

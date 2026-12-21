@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -7,6 +8,7 @@ from core.parse.pivot import PivotError
 from core.sources.manifest import load_manifest
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
+from core.tables.writer import TableError, write_table
 
 RAW = Path("data/raw")
 HEADER = (
@@ -121,3 +123,21 @@ def test_full_files_give_156_rows_a_year_and_sums_that_equal_the_finance_law() -
         assert {stage: sums[year, part, stage] for stage in stages} == stages
     voted = table[table["stage"] == "voted"].groupby("year")["fte"].sum()
     assert voted.to_dict() == LAW_CEILING
+
+
+def test_a_row_with_no_programme_code_is_not_dropped_and_stops_the_write(tmp_path: Path) -> None:
+    record = {
+        "annee": 2023.0,
+        "budget": "BG",
+        "code_programme": None,
+        "code_categorie_d_emploi": 1200.0,
+        "etpt_plf_2023": 1.0,
+        "etpt_amendements_2023": 0.0,
+        "etpt_lfi_2023": 1.0,
+    }
+    path = tmp_path / "records.json"
+    path.write_text(json.dumps([record]), encoding="utf-8")
+    table = assemble({"voted-2023-staff": [path]}, load_manifest())
+    assert len(table) == 3
+    with pytest.raises(TableError):
+        write_table(table, "state_employment", tmp_path / "out.parquet", ["voted-2023-staff"])
