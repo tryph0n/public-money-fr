@@ -27,8 +27,11 @@ from core.parse.records import read_records
 from core.sources.manifest import Source
 from core.tables.staff_rows import (
     StaffFileError,
+    empty_value_sentence,
     not_loaded_note,
+    one_row_sentence,
     require_fields,
+    source_kind,
     staff_frame,
     staff_row,
 )
@@ -92,10 +95,7 @@ FILES: dict[int, StaffFile] = {
     },
 }
 
-_CHANGES = (
-    "{head}The {container} has one row for each programme, so nothing is summed. An empty {cell} "
-    "gives no row and a 0 gives a row of 0. {unit}{limit}"
-)
+_CHANGES = "{head}{one_row} {empty} {unit}{limit}"
 _UNIT_CEILING = (
     "Unit: the column name says ETPT, and the sum of the file for the general budget and the "
     "annex budgets equals the ceiling of authorised jobs of the finance law of {year}, "
@@ -136,11 +136,11 @@ def changes(year: int) -> str:
     """Give the change note of the source of the voted staff of a year."""
     layout = FILES[year]
     unit = UNIT_PROOFS.get(year) or _UNIT_CEILING.format(year=year, ceiling=LAW_CEILING[year])
-    kind = "field" if layout.is_records else "column"
+    kind = source_kind(layout.is_records)
     return _CHANGES.format(
         head=not_loaded_note(layout.stage, kind, layout.etpt_column, layout.not_loaded),
-        container="records file" if layout.is_records else "file",
-        cell="field" if layout.is_records else "cell",
+        one_row=one_row_sentence("The records file" if layout.is_records else "The file"),
+        empty=empty_value_sentence("field" if layout.is_records else "cell"),
         unit=unit,
         limit=SOURCE_LIMITS.get(year, ""),
     )

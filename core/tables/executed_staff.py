@@ -19,7 +19,10 @@ from core.sources.manifest import Source
 from core.tables.execution_2017 import STAFF_FILE
 from core.tables.staff_rows import (
     StaffFileError,
+    empty_value_sentence,
     not_loaded_note,
+    one_row_sentence,
+    source_kind,
     staff_cell_amount,
     staff_frame,
     staff_row,
@@ -61,32 +64,43 @@ COLUMNS = {
     2019: (WORKBOOK_COLUMNS["etpt"], "the columns law, ministry and mission"),
     2020: (WORKBOOK_COLUMNS["etpt"], "the columns law, ministry and mission"),
 }
-_CHANGES = (
-    "{head}{shape} An empty cell gives no row and a 0 gives a row of 0. Unit: the {kind} name says "
-    "ETPT."
+_CHANGES = "{head}{one_row} {detail} {empty} Unit: the {kind} name says ETPT."
+_SHEET_DETAIL = (
+    "A float cell is read with 15 significant digits, the precision that a spreadsheet shows "
+    "(the workbook of 2020 holds for example 4113.8099999999995 for 4113.81)."
 )
+#: The subject and verb of the sentence on one row for each programme, and what follows it, by year.
 _SHAPES = {
-    2017: "The file has one row for each programme, so nothing is summed. It gives the general "
-    "budget and the annex budgets only, and a programme with no staff has an empty cell.",
-    2018: "The records have one row for each programme, so nothing is summed. A programme with "
-    "no staff, and each programme of a special account or a loan account, has no value.",
-    2019: "The sheet has one row for each programme, so nothing is summed. A float cell is read "
-    "with 15 significant digits, the precision that a spreadsheet shows (the workbook of 2020 "
-    "holds for example 4113.8099999999995 for 4113.81).",
-    2020: "The sheet has one row for each programme, so nothing is summed. A float cell is read "
-    "with 15 significant digits, the precision that a spreadsheet shows (the workbook of 2020 "
-    "holds for example 4113.8099999999995 for 4113.81).",
+    2017: (
+        "The file",
+        "has",
+        "It gives the general budget and the annex budgets only, and a programme with no staff "
+        "has an empty cell.",
+    ),
+    2018: (
+        "The records",
+        "have",
+        "A programme with no staff, and each programme of a special account or a loan account, "
+        "has no value.",
+    ),
+    2019: ("The sheet", "has", _SHEET_DETAIL),
+    2020: ("The sheet", "has", _SHEET_DETAIL),
 }
+_LAYOUTS = {2017: CSV_2017, 2018: RECORDS_2018}
 
 
 def changes(year: int) -> str:
     """Give the change note of the source of the executed staff of a year (2017 to 2020)."""
     column, not_loaded = COLUMNS[year]
-    kind = "field" if year == 2018 else "column"
+    layout = _LAYOUTS.get(year)
+    kind = source_kind(layout is not None and layout.is_records)
+    subject, verb, detail = _SHAPES[year]
     return _CHANGES.format(
         head=not_loaded_note(STAGE, kind, column, not_loaded),
+        one_row=one_row_sentence(subject, verb),
+        detail=detail,
+        empty=empty_value_sentence("cell"),
         kind=kind,
-        shape=_SHAPES[year],
     )
 
 

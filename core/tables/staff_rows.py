@@ -25,6 +25,26 @@ class StaffFileError(ValueError):
     """A staff file or record breaks a rule of the staff parsers."""
 
 
+def source_kind(is_records: bool) -> str:
+    """Give `field` for the records of a portal and `column` for a file with columns."""
+    return "field" if is_records else "column"
+
+
+def one_row_sentence(subject: str, verb: str = "has") -> str:
+    """Give the sentence that says a file has one row for each programme.
+
+    Args:
+        subject: What has the rows, as the note words it (`The file`, `The records file`).
+        verb: `has`, or `have` for a plural subject (`The records`).
+    """
+    return f"{subject} {verb} one row for each programme, so nothing is summed."
+
+
+def empty_value_sentence(cell: str) -> str:
+    """Give the sentence on an empty value and a 0; `cell` is `cell` or `field`."""
+    return f"An empty {cell} gives no row and a 0 gives a row of 0."
+
+
 def not_loaded_note(stage: str, kind: str, column: str, not_loaded: str) -> str:
     """Give the first sentences that the change notes of the staff files share.
 
