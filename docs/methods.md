@@ -383,9 +383,9 @@ three values empty gives no row. The build stops, naming every such record, on a
 bill plus the amendments differs from the voted law or where one or two of the three values are
 empty, because the voted staff follows the rule of the credits of 2023. The portal gives no description of the
 fields; the labels say ETPT.
-{py:mod}`core.tables.voted_staff_records` reads the voted staff records of 2011, 2012 and 2014
-(`voted-2011-staff`, `voted-2012-staff-bg`, `voted-2012-staff-ba`, `voted-2014-staff-bg`,
-`voted-2014-staff-ba`, one record for each programme, action and job category), in two families
+{py:mod}`core.tables.voted_staff_records` reads the voted staff records of 2011 to 2014
+(`voted-2011-staff`, `voted-2012-staff-bg`, `voted-2012-staff-ba`, `voted-2013-staff-bg`,
+`voted-2013-staff-ba`, `voted-2014-staff-bg`, `voted-2014-staff-ba`, one record for each programme, action and job category), in two families
 of field names that `FILES` holds as data: `etpplf`, `etpamt` and `etplf` (2011 and 2012), and
 `etpt_plf`, `etpt_amt` and `etpt_lf` (2014) give `bill`, `amendments` and `voted`. The records
 have no year and no budget field, so the year and the budget part come from the manifest entry
@@ -401,6 +401,24 @@ jobs of the finance law, which is stated in ETPT (1,962,343 for the general budg
 1,922,505 and 11,985 for the general and annex budgets of 2012). The datasets of 2014 say ETPT.
 The source of 2011 has no annex budgets: no staff file of the annex budgets of 2011 is on the open
 portals.
+The records of 2013 (`voted-2013-staff-bg`, `voted-2013-staff-ba`) hold two errors of the portal,
+which {py:mod}`core.tables.voted_staff_corrections` corrects between the read step and the rows
+step of the parser. General budget: the field `etplf` is ten times the voted total (19,030,610
+against 1,903,061), so `bill` is `etpplf`, `amendments` is `etpamt` and `voted` is `etpplf` plus
+`etpamt`, as for 2023. Annex budgets: the portal read the dot between thousands as a decimal point
+(`3.016` for 3,016), so each value with a fractional part is multiplied by 1,000; a whole number of
+thousands (`2.0`) is not changed. After the correction, the sums of the table must equal the totals
+that the Direction du budget gives by ministry, to the unit, else the build stops with an error
+that gives the sum and the total: bill 1,903,453, amendments -392 and voted 1,903,061 for the
+general budget (file `LFI 2013 Dotation BG en ETP par Ministère .csv` of the dataset
+`lfi-2013-dotation-bg-en-etp-par-ministere`), and 11,860, 0 and 11,860 for the annex budgets
+(record `Total général` of the dataset `lfi-2013-dotation-ba-en-etp-par-ministere`). The files by
+ministry are not loaded, because the table is by programme. The datasets of 2013 say ETP; they are
+loaded as ETPT because the voted total, 1,903,061 and 11,860, is the sum of the column `ETPT PLF` of
+the attachments of the dataset `projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d`
+for 2013, and the field `etpt_lf_2013` of the records of 2014 sums to 1,903,051 and 11,860. The
+change note of each source names the error, the producer's file and the correction, and says that
+the correction is a choice of the project.
 {py:mod}`core.tables.executed_staff` reads the executed staff of 2017 to 2020, one value in ETPT
 for each programme, in three shapes: the CSV file of 2017 (`execution-2017`, column
 `EXEC ETPT 2017 RAP 2017`, whose header cell holds line breaks, so the names are compared with
