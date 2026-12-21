@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Report the pinned files that changed upstream: the output `message` of the step, the summary of
-# the job, and the issue "Pinned source changed upstream".
+# Report the changed pins: the output `message` of the step, the summary of the job, and the
+# issue "Pinned source changed upstream".
 # Usage: report-upstream-change.sh <command that runs core.fetch.upstream, up to its arguments>
 # Input (environment): PIN_REPORT (the report of core.fetch.pins --report), RUN_URL,
 # GITHUB_OUTPUT, GITHUB_STEP_SUMMARY, GH_TOKEN, GH_REPO; FORCE_PIN_CHANGE=true says that a
@@ -25,6 +25,6 @@ printf 'message=%s\n' "$(cat "$out/message")" >> "$GITHUB_OUTPUT"
 cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
 ISSUE_TITLE="Pinned source changed upstream" BODY_FILE="$out/body.md" \
   ISSUE_LABEL=upstream-update \
-  ISSUE_LABEL_DESCRIPTION="A pinned source file changed upstream: read its date of last update again" \
+  ISSUE_LABEL_DESCRIPTION="A pin changed upstream: read the date of last update of its source again" \
   ISSUE_LABEL_COLOR=fbca04 \
   bash "$(dirname "$0")/open-or-comment-issue.sh"

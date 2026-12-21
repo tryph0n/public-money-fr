@@ -67,12 +67,16 @@ cases:
   lists each stop. The checks are:
   - A table file that is not Parquet, two files for one table, or a table that the dataset holds
     and the publish does not.
-  - A stale date of last update: a pinned file of an input changed after its date was read, and
-    the error names the source, the files and `last_update.url`
-    ([Pipeline reference](develop.md#publishing)). Read the date again at `last_update.url`,
-    update `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and
-    `series_sha256` when the error names it), and commit it with the new lockfile in one pull
-    request.
+  - A stale date of last update: the lockfile does not match the date (a pinned file of an input
+    changed, is new or gone, or has no series checksum yet), and the error names the source, the
+    files, the cause of each and `last_update.url`
+    ([Pipeline reference](develop.md#publishing)). For a changed, new or gone file, read the date
+    again at `last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`,
+    `files`, and `series_sha256` when the source has one), and commit it with the new lockfile in
+    one pull request. When the error says that the lockfile has no series checksum for a file, no
+    one has shown a change yet: run `fetch` for the source so that the lockfile gets it, and commit
+    the lockfile (if the fetch warns that a listed series is missing from the file, check
+    `access.series` and the file); the next publish then passes or gives one of the other causes.
   - A card that cannot state a licence, or a text of a dataset with no summary or display name,
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in

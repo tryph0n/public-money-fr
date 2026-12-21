@@ -220,8 +220,10 @@ of a registered builder.
   `sha256` for a manual file) in `core/publish/freshness.py`. For a file of a source of kind
   `archive`, `last_update.series_sha256` can hold the series checksum of the file, and the publish
   then compares it with `series_sha256` of the lockfile entry instead: a change of the other rows
-  of the file stops nothing. Nothing is uploaded. The error names the source, the files and
-  `last_update.url`. What to do after such a stop:
+  of the file stops nothing. Nothing is uploaded. The error names the source, the files, the cause
+  for each file and the advice for it (read the date again at `last_update.url` for a changed, new
+  or gone file; run the fetch again when the lockfile has no series checksum for a file that the
+  date records one for). What to do after such a stop:
   [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
 - The series checksum is the SHA-256 of the header and of each line whose first field is one of
   `access.series`, without the line ends (`core/fetch/series.py`; a file that lacks a listed

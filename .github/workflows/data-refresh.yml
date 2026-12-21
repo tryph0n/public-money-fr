@@ -62,7 +62,8 @@ jobs:
           path: data/raw
           key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       # The fetch rewrote the lockfile. The tests read the committed one: a test compares it
-      # with the manifest, and fails on a file that changed upstream although no code is broken.
+      # with the manifest, and fails on a file whose SHA-256 changed upstream although no code is
+      # broken.
       - run: cp "$RUNNER_TEMP/committed.lock.json" sources.lock.json
       - run: uv sync --locked
       - id: tests
