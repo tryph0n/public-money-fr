@@ -7,8 +7,12 @@ import pytest
 from core.fetch.lockfile import Lockfile
 from core.parse.numbers import ScientificCell
 from core.sources.manifest import load_manifest
-from core.tables.build import MissingRawError, builder_files, declared_manual_frames
-from core.tables.state_budget import builders
+from core.tables.build import (
+    MissingRawError,
+    builder_files,
+    declared_manual_frames,
+    load_builders,
+)
 from core.tables.state_budget_totals import (
     Cells,
     Result,
@@ -237,11 +241,12 @@ def test_no_total_of_the_built_table_fails_against_the_laws():
         pytest.skip("raw files not downloaded")
     lock = Lockfile.load(LOCK)
     manifest = load_manifest()
-    (builder,) = builders()
+    registered = load_builders()
+    (builder,) = (b for b in registered if b.table == "state_budget_lines")
     try:
-        files = builder_files(builder, lock, RAW, manifest, declared_manual_frames(builders()))
-    except MissingRawError:
-        pytest.skip("raw files not downloaded")
+        files = builder_files(builder, lock, RAW, manifest, declared_manual_frames(registered))
+    except MissingRawError as error:
+        pytest.skip(f"raw files not downloaded: {error}")
     results, _ = run_check(builder.build(files, manifest), RAW, lock)
     assert len(results) == 40
     assert [r.total for r in results if r.outcome == "failed"] == []

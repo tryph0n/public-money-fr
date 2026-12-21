@@ -97,8 +97,8 @@ def test_build_then_the_page_with_the_default_folders_gives_the_page(
         builder_files(
             builder, Lockfile.load(LOCK), RAW, load_manifest(), declared_manual_frames(registered)
         )
-    except (FileNotFoundError, MissingRawError):
-        pytest.skip("raw files not downloaded")
+    except (FileNotFoundError, MissingRawError) as error:
+        pytest.skip(f"raw files not downloaded: {error}")
     raw, lock, committed = RAW.resolve(), LOCK.resolve(), PAGE.resolve()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(writer, "current_commit", lambda: "0" * 40)

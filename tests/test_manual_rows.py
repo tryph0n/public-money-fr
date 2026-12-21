@@ -149,8 +149,9 @@ def test_build_refuses_a_committed_file_with_another_checksum_and_writes_nothing
 
 
 def test_build_with_no_committed_file_says_to_extract(source: Source, tmp_path: Path) -> None:
-    with pytest.raises(BuildError, match=rf"{source.id}.*run extract {TABLE}"):
+    with pytest.raises(BuildError, match=rf"{source.id}.*run extract {TABLE}") as error:
         run_build(mart_builder(source, []), source, tmp_path / "rows", tmp_path / "build")
+    assert not isinstance(error.value, MissingRawError)
 
 
 def test_equality_check_names_the_row_that_differs_and_skips_without_the_raw_file(
