@@ -1,0 +1,524 @@
+# Notes on the cells of rows_by_stage.csv, shown on the page "Coverage and quality".
+# Each note covers every cell of its stages, budget parts and years. `has_rows` says whether these
+# cells have rows; the documentation build stops when the summary says something else.
+# The origin is `source_gap` (the files of a producer lack something) or `project_choice` (the
+# project decided it). The texts are plain text: Markdown markup shows as written.
+
+budget-2010-vote-only:
+  table: state_budget_lines
+  stages: [bill, amendments]
+  budget_parts: [BG, BA, CAS, CCF]
+  years: {first: 2010, last: 2010}
+  has_rows: false
+  text: >-
+    The voted credits of 2010 come from the 2010 columns of the files of the finance law for 2011.
+    These columns give the vote only, and no dataset of the bill or of the finance law for 2010 is
+    known on data.economie.gouv.fr.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      datasets loi-de-finances-intiale-2011-budget-general,
+      loi-de-finances-initiale-2011-comptes-daffectation-speciale-de-letat,
+      loi-de-finances-initiale2011-comptes-de-concours-financiers and
+      loi-de-finances-initiale-2011-budgets-annexes
+
+budget-ba-bill-2012-2020-not-loaded:
+  table: state_budget_lines
+  stages: [bill]
+  budget_parts: [BA]
+  years: {first: 2012, last: 2020}
+  has_rows: false
+  text: >-
+    The files of the finance laws give the voted credits of the annex budgets only. The Direction du
+    budget publishes the bills in separate datasets, for example
+    plf-2013-budgets-annexes-par-programme and projet-de-loi-de-finances-pour-2017-plf-2017.
+  project_choice:
+    reason: >-
+      the table takes the bill from the files of the finance law only, and the files of the bills
+      are not in the list of sources of the project.
+
+budget-bill-2015-not-loaded:
+  table: state_budget_lines
+  stages: [bill]
+  budget_parts: [BG, CAS, CCF]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    The voted credits of 2015 come from the 2015 columns of the files of the finance law for 2016,
+    which give the vote only. The Direction du budget publishes the bill in a separate dataset,
+    projet-de-loi-de-finances-pour-2015-plf-2015.
+  project_choice:
+    reason: >-
+      the table takes the bill from the files of the finance law only, and the files of the bills
+      are not in the list of sources of the project.
+
+budget-bill-2018-2020-not-loaded:
+  table: state_budget_lines
+  stages: [bill]
+  budget_parts: [BG, CAS, CCF]
+  years: {first: 2018, last: 2020}
+  has_rows: false
+  text: >-
+    The files of the finance laws of these years give one amount in AE and one in CP, the vote. The
+    Direction du budget publishes the bills in separate datasets, for example
+    projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp.
+  project_choice:
+    reason: >-
+      the table takes the bill from the files of the finance law only, and the files of the bills
+      are not in the list of sources of the project.
+
+budget-ba-amendments-2012-2020:
+  table: state_budget_lines
+  stages: [amendments]
+  budget_parts: [BA]
+  years: {first: 2012, last: 2020}
+  has_rows: false
+  text: >-
+    The files of the finance laws give the voted credits of the annex budgets with no column for the
+    amendments. No dataset of the finance law for 2015 is known on data.economie.gouv.fr.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      datasets lfi-2012-dotation-ba-titre-2-et-hors-titre-2-par-programme,
+      lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme and
+      lfi-2014-dotation-t2-ht2-par-programme-des-ba, then the finance law files of 2016 to 2020 of
+      the list of sources of this table
+
+budget-amendments-2015:
+  table: state_budget_lines
+  stages: [amendments]
+  budget_parts: [BG, CAS, CCF]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    The voted credits of 2015 come from the 2015 columns of the files of the finance law for 2016,
+    which give the vote only. No dataset of the finance law for 2015 is known on
+    data.economie.gouv.fr.
+  source_gap:
+    producer: Direction du budget
+    looked_in: files of the dataset loi-de-finances-initiale-pour-2016-lfi-2016
+
+budget-amendments-2018-2020:
+  table: state_budget_lines
+  stages: [amendments]
+  budget_parts: [BG, CAS, CCF]
+  years: {first: 2018, last: 2020}
+  has_rows: false
+  text: >-
+    The files of the finance laws of these years give one amount in AE and one in CP, the vote, with
+    no column for the amendments.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      file LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv, dataset
+      loi-de-finances-initiale-pour-2019-lfi-2019-1 and file LFI2020-crédits.csv
+
+budget-ba-voted-2015-not-loaded:
+  table: state_budget_lines
+  stages: [voted]
+  budget_parts: [BA]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    The annex budget file of the finance law for 2016 (LFI2016-T2_HT2-BA-Programme.csv) has no 2015
+    column, unlike the files of the other budget parts. A file of the bill for 2016 of the same
+    producer, the Direction du budget, has one (PLF2016-BA-Msn-Dest.csv, dataset
+    projet-de-loi-de-finances-pour-2016-plf-2016). For the same reason, the table nomenclature has
+    no annex budget programme in 2015.
+  project_choice:
+    reason: >-
+      the table takes the vote from the files of the finance law only, and the files of the bills
+      are not in the list of sources of the project.
+
+budget-cas-2015-not-loaded:
+  table: state_budget_lines
+  stages: [voted]
+  budget_parts: [CAS]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    The file LFI2016-CAS-Action_Titre.csv (Direction du budget) has the 2015 columns, but the
+    project does not load them.
+  project_choice:
+    reason: >-
+      the 2015 columns lack programme 762, which has 2,167,000,000 euros in AE and in CP in the
+      finance law, so the total of the special accounts would be below the law.
+
+budget-ba-voted-2018-staff-file:
+  table: state_budget_lines
+  stages: [voted]
+  budget_parts: [BA]
+  years: {first: 2018, last: 2018}
+  has_rows: true
+  text: >-
+    These rows come from the staff file only (LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv),
+    which also gives credits, by title 2 and other titles. The credits file, the only other file of
+    the dataset, leaves out the annex budgets; its budget column is named "Type de Budget (Hors
+    Budgets annexes)".
+  source_gap:
+    producer: Direction du budget
+    looked_in: file LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv
+
+budget-ba-voted-2019-staff-dataset:
+  table: state_budget_lines
+  stages: [voted]
+  budget_parts: [BA]
+  years: {first: 2019, last: 2019}
+  has_rows: true
+  text: >-
+    These rows come from the staff dataset only (loi-de-finances-initiale-pour-2019-lfi-2019), which
+    also gives credits, by title 2 and other titles. The credits dataset leaves out the annex
+    budgets.
+  source_gap:
+    producer: Direction du budget
+    looked_in: dataset loi-de-finances-initiale-pour-2019-lfi-2019-1
+
+budget-bill-2024-2025-not-loaded:
+  table: state_budget_lines
+  stages: [bill]
+  budget_parts: [BG, BA, CAS, CCF]
+  years: {first: 2024, last: 2025}
+  has_rows: false
+  text: >-
+    The voted credits of these years come from the execution files of the DGFiP, which have no
+    column for the bill. The Direction du budget publishes the bills (datasets
+    plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature and
+    plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature), and the project
+    reads them for the codes and the labels of the table nomenclature, not for the amounts.
+  project_choice:
+    reason: >-
+      a bill amount is not a voted amount, so the project reads no amount in these two datasets.
+
+budget-amendments-2024-2025:
+  table: state_budget_lines
+  stages: [amendments]
+  budget_parts: [BG, BA, CAS, CCF]
+  years: {first: 2024, last: 2025}
+  has_rows: false
+  text: >-
+    The voted credits of these years come from the execution files, which give the vote with no
+    column for the amendments. The datasets of the bills of the Direction du budget give the bill
+    only.
+  source_gap:
+    producer: DGFiP
+    looked_in: >-
+      the files Annexe1, Annexe2, BACEA and BAPOIA of the datasets plrg-2024 and
+      projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2025
+
+budget-2010-2022-no-change-in-the-year:
+  table: state_budget_lines
+  stages:
+  - amending_laws
+  - carried_over
+  - regulatory_moves
+  - funds_attached
+  - asymmetric_fungibility
+  - opened
+  budget_parts: [BG, BA, CAS, CCF]
+  years: {first: 2010, last: 2022}
+  has_rows: false
+  text: >-
+    The execution files that the table reads for these years give the credits used, with no column
+    for the changes of the credits during the year or for the credits opened. The files of the DGFiP
+    give them from 2023. This does not prove that no other file gives them.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the execution files of 2010 to 2022 of the list of sources of this table
+
+budget-ba-2023-2025-no-carry-over-column:
+  table: state_budget_lines
+  stages: [carried_over, funds_attached]
+  budget_parts: [BA]
+  years: {first: 2023, last: 2025}
+  has_rows: false
+  text: >-
+    The annex budget files have no column for the credits carried over from the year before, and
+    none for the attached funds. The BACEA files give the attached funds on one line for the whole
+    annex budget, with no programme, so they give no row of the table.
+  source_gap:
+    producer: DGFiP
+    looked_in: files BACEA-Dev_AEN, BACEA-Dev_CPN, BAPOIA-Synt_AE and BAPOIA-Synt_CP of each year
+
+budget-ba-executed-2010-2012:
+  table: state_budget_lines
+  stages: [executed]
+  budget_parts: [BA]
+  years: {first: 2010, last: 2012}
+  has_rows: false
+  text: >-
+    The execution datasets of 2010 and 2011 are one for each of the general budget, the special
+    accounts and the loan accounts, with none for the annex budgets. The datasets of 2012 hold no
+    annex budget programme.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      the execution-2010, execution-2011 and execution-2012 datasets of data.economie.gouv.fr
+
+budget-ba-executed-2013-2016:
+  table: state_budget_lines
+  stages: [executed]
+  budget_parts: [BA]
+  years: {first: 2013, last: 2016}
+  has_rows: false
+  text: >-
+    The execution files of these years hold no annex budget programme (codes 600 to 699). Those of
+    2015 and 2016 are one for each of the three other budget parts.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      files of the sources execution-2013, execution-2014, plr-2015-execution and execution-2016
+
+budget-ba-executed-2017-staff-file:
+  table: state_budget_lines
+  stages: [executed]
+  budget_parts: [BA]
+  years: {first: 2017, last: 2017}
+  has_rows: true
+  text: >-
+    These rows come from the staff file only (PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv), which also
+    gives credits, by title 2 and other titles. The other files of the producer hold no annex budget
+    row.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the 12 other files of the source execution-2017 (PLR2017)
+
+budget-ba-executed-2018-staff-dataset:
+  table: state_budget_lines
+  stages: [executed]
+  budget_parts: [BA]
+  years: {first: 2018, last: 2018}
+  has_rows: true
+  text: >-
+    These rows come from the staff dataset only (projet-de-loi-de-reglement-2019-plr-2019), which
+    also gives credits, by title 2 and other titles. The credits dataset by mission leaves out the
+    annex budgets.
+  source_gap:
+    producer: Direction du budget
+    looked_in: dataset projet-de-loi-de-reglement-2019-plr-20190
+
+revenue-general-budget-only:
+  table: state_revenue_lines
+  stages: [voted, amending_laws, collected, collected_gross]
+  budget_parts: [BA, CAS, CCF]
+  years: {first: 2010, last: 2025}
+  has_rows: false
+  text: >-
+    The table holds the revenue of the general budget (BG) only. These cells are not a gap of the
+    source.
+  project_choice:
+    reason: >-
+      the annex budgets and the special accounts have their own revenue files in the same datasets
+      (for 2024: BACEA-Recettes-2024.csv, BAPOIA-Recettes-2024.csv and
+      Annexe2-Etat_Recouvt-2024.csv). These files have no budget-part column, and they are not
+      loaded yet because their shapes are not described yet.
+
+revenue-2010-2022-no-file:
+  table: state_revenue_lines
+  stages: [voted, amending_laws, collected, collected_gross]
+  budget_parts: [BG]
+  years: {first: 2010, last: 2022}
+  has_rows: false
+  text: >-
+    No file with the voted or collected revenue of these years by line was found. The files found
+    are bills, which are not the voted law, or tables of a few totals, for example the dataset
+    lfi-2011-etat-a. The search does not prove that no file exists.
+  source_gap:
+    producer: Direction du budget and DGFiP
+    looked_in: the datasets of data.economie.gouv.fr and data.gouv.fr
+
+revenue-collected-2023-not-net:
+  table: state_revenue_lines
+  stages: [collected]
+  budget_parts: [BG]
+  years: {first: 2023, last: 2023}
+  has_rows: false
+  text: >-
+    The file Annexe1-Etat_Recettes-2023.csv (DGFiP) has one collected column, Total_recouvrement. It
+    is loaded as collected_gross.
+  project_choice:
+    reason: >-
+      the notice of the file does not say that the column is net of the refunds and tax reliefs of
+      the State, and collected holds net amounts only, so that it compares with voted.
+
+revenue-voted-2025-no-column:
+  table: state_revenue_lines
+  stages: [voted, amending_laws]
+  budget_parts: [BG]
+  years: {first: 2025, last: 2025}
+  has_rows: false
+  text: >-
+    The revenue file of 2025 has no column for the finance law or the amending laws (LFI and LFR in
+    the file of 2023), and no other file of the voted revenue of 2025 was found.
+  source_gap:
+    producer: DGFiP
+    looked_in: file Annexe1-Etat_Recettes 2025.csv
+
+revenue-collected-2025-not-net:
+  table: state_revenue_lines
+  stages: [collected]
+  budget_parts: [BG]
+  years: {first: 2025, last: 2025}
+  has_rows: false
+  text: >-
+    The file Annexe1-Etat_Recettes 2025.csv (DGFiP) has one collected column,
+    Total_des_recouvrements. It is loaded as collected_gross.
+  project_choice:
+    reason: >-
+      the notice of the file does not say that the column is net of the refunds and tax reliefs of
+      the State, and collected holds net amounts only, so that it compares with voted.
+
+staff-special-accounts:
+  table: state_employment
+  stages: [bill, amendments, voted, executed]
+  budget_parts: [CAS, CCF]
+  years: {first: 2010, last: 2025}
+  has_rows: false
+  text: >-
+    The files give no staff for the special accounts and the loan accounts. Those of voted 2018,
+    voted 2019 and executed 2018 list their programmes with an empty staff cell; the others hold the
+    general budget and the annex budgets only, as the ceiling of authorised jobs of the finance law
+    does.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the staff files of the list of sources of this table
+
+staff-2010-no-file:
+  table: state_employment
+  stages: [bill, amendments, voted]
+  budget_parts: [BG, BA]
+  years: {first: 2010, last: 2010}
+  has_rows: false
+  text: >-
+    No staff file of the finance law for 2010 is known (search of 27 November 2026). The search does
+    not prove that no file exists.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the datasets of data.economie.gouv.fr and data.gouv.fr
+
+staff-voted-2010-previous-year-column:
+  table: state_employment
+  stages: [voted]
+  budget_parts: [BG]
+  years: {first: 2010, last: 2010}
+  has_rows: false
+  text: >-
+    The dataset loi-de-finances-initiale-2011-emplois-temps-plein (Direction du budget) has a field
+    of the year before, etplf_2010, which is not loaded.
+  project_choice:
+    reason: >-
+      each year of the table is read from its own file, and this field restates the year before.
+
+staff-ba-2011-no-file:
+  table: state_employment
+  stages: [bill, amendments, voted]
+  budget_parts: [BA]
+  years: {first: 2011, last: 2011}
+  has_rows: false
+  text: >-
+    The staff dataset of the finance law for 2011 holds the general budget only. The law gives
+    12,118 ETPT for the annex budgets (article 86).
+  source_gap:
+    producer: Direction du budget
+    looked_in: dataset loi-de-finances-initiale-2011-emplois-temps-plein
+
+staff-2015-no-file:
+  table: state_employment
+  stages: [bill, amendments, voted]
+  budget_parts: [BG, BA]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    No staff file of the finance law for 2015 is known (search of 27 November 2026). The dataset of
+    the bill (projet-de-loi-de-finances-pour-2015-plf-2015) gives the staff by ministry and job
+    category, with no programme. The search does not prove that no file exists.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the datasets of data.economie.gouv.fr and data.gouv.fr
+
+staff-voted-2015-previous-year-column:
+  table: state_employment
+  stages: [voted]
+  budget_parts: [BG, BA]
+  years: {first: 2015, last: 2015}
+  has_rows: false
+  text: >-
+    The files LFI2016-ETP-BG-Programme.csv and LFI2016-ETP-BA-Programme.csv (Direction du budget)
+    have a column of the year before, ETPLF 2015, which is not loaded.
+  project_choice:
+    reason: >-
+      each year of the table is read from its own file, and this column restates the year before.
+
+staff-bill-2018-by-ministry:
+  table: state_employment
+  stages: [bill]
+  budget_parts: [BG, BA]
+  years: {first: 2018, last: 2018}
+  has_rows: false
+  text: >-
+    The staff file of the finance law for 2018 gives one figure, the voted law. The files of the
+    bill give the staff by ministry and job category, with no programme.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      files LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv, PLF2018-BG-Min-ETP.csv and
+      PLF2018-BA-Min-ETP.csv
+
+staff-bill-2019-2022-not-loaded:
+  table: state_employment
+  stages: [bill]
+  budget_parts: [BG, BA]
+  years: {first: 2019, last: 2022}
+  has_rows: false
+  text: >-
+    The staff files of the finance laws of these years give one figure, the voted law. The Direction
+    du budget publishes the staff of the bills in separate datasets, for example the file
+    PLF_2021_emplois.csv.
+  project_choice:
+    reason: >-
+      the table takes the bill from the files of the finance law only, and the files of the bills
+      are not in the list of sources of the project.
+
+staff-amendments-2018-2022:
+  table: state_employment
+  stages: [amendments]
+  budget_parts: [BG, BA]
+  years: {first: 2018, last: 2022}
+  has_rows: false
+  text: >-
+    The staff files of the finance laws of these years give one figure, the voted law, with no
+    column for the amendments.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      files LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv, LFI2020-Emplois.csv,
+      LFI2021-Emplois.csv and LFI2022-Emplois.csv, dataset
+      loi-de-finances-initiale-pour-2019-lfi-2019
+
+staff-2024-2025-no-file:
+  table: state_employment
+  stages: [bill, amendments, voted]
+  budget_parts: [BG, BA]
+  years: {first: 2024, last: 2025}
+  has_rows: false
+  text: >-
+    No staff file of the finance laws for 2024 and 2025 is known (search of 27 November 2026). The
+    datasets of the bills have no staff column. The search does not prove that no file exists.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      the datasets of data.economie.gouv.fr and data.gouv.fr, with the datasets plf-2024, plf25 and
+      plf-2025-performance
+
+staff-executed-2010-2016-no-file:
+  table: state_employment
+  stages: [executed]
+  budget_parts: [BG, BA]
+  years: {first: 2010, last: 2016}
+  has_rows: false
+  text: >-
+    No file of the executed staff of these years is known (search of 27 November 2026). The
+    execution datasets of these years hold credits only. The search does not prove that no file
+    exists.
+  source_gap:
+    producer: Direction du budget
+    looked_in: the datasets of data.economie.gouv.fr and data.gouv.fr
