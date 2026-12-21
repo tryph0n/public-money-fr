@@ -113,13 +113,13 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "ETP",
                 "équivalent temps plein (full-time equivalent): the name that some files of the "
                 "producers give to the jobs of a finance law; the staff table gives them in "
-                "ETPT, and the change note of each input says why",
+                "ETPT, and the change note of each input that uses this name says why",
             ),
             GlossaryEntry(
                 "ceiling of authorised jobs",
                 "plafond des autorisations d'emplois: the number of jobs in ETPT that the "
-                "finance law lets the State use in the year; the voted stage of the staff table "
-                "is this ceiling, programme by programme",
+                "finance law lets the State use in the year; the sum of the voted stage of the "
+                "staff table is this ceiling, and the table splits it by programme",
             ),
             GlossaryEntry("T2", "title 2 of the credits: staff costs"),
             GlossaryEntry(
