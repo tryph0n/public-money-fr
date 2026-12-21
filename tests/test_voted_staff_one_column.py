@@ -112,6 +112,13 @@ def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_field
     assert set(rows["year"]) == {2019}
 
 
+def test_error_of_a_records_source_names_the_source_id_not_the_file(tmp_path: Path) -> None:
+    path = tmp_path / FILES[2019].file_name
+    path.write_text(json.dumps([record_2019("Comptes d'affectation spéciale", "731", 5)]))
+    with pytest.raises(StaffFileError, match="^voted-2019-staff: budget part CAS"):
+        parse_staff_file(path, FILES[2019], 2019, "voted-2019-staff")
+
+
 def test_change_note_of_2019_names_the_field_the_unit_and_the_missing_stages() -> None:
     note = changes(2019)
     assert "the field 'etpt_lfi_2019' gives voted" in note
