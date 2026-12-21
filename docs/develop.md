@@ -14,7 +14,8 @@ of the list below; a sixth, `nomenclature-page`, writes the page
 ([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
-sources are present and pinned (see below), and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
+sources are present and pinned (see the paragraph on the skipped tests below), and skips
+otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
 of the download URL, else the last part of its path); rename or link a file that the browser saved

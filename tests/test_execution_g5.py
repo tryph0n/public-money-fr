@@ -253,7 +253,8 @@ def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> No
             f"{source_id}/Annexe{annex}-Etat_{credit}-{year}.csv"
             for annex in (1, 2)
             for credit in ("AE", "CP")
-        )
+        ),
+        f"{source_id}/Annexe1-Etat_AE_CP-{year}.csv",
     )
     tables = {
         (annex, credit): read_annex(folder / f"Annexe{annex}-Etat_{credit}-{year}.csv", source)
