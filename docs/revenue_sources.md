@@ -21,58 +21,58 @@ they do not prove that no source exists.
 
 | Year | Stage | File (manifest id) | Rows, or the reason why there are none |
 | --- | --- | --- | --- |
-| 2010 | `voted` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2010 | `voted` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2010 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2010 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2010 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2010 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2010 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2011 | `voted` | not registered | The only file found, `lfi-2011-etat-a`, is the summary of the état A: 6 total rows, no tax line, so it gives no revenue line. |
 | 2011 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2011 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2011 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2011 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2011 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2012 | `voted` | none | No file registered. The datasets `plf-2012-recettes-fiscales-nettes`, `plf-2013-recettes-fiscales-nettes` and `plf-2014-recettes-fiscales-nettes` are bills, not voted laws, and hold no records. |
 | 2012 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2012 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2012 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2012 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2012 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2013 | `voted` | none | No file registered. The datasets `plf-2012-recettes-fiscales-nettes`, `plf-2013-recettes-fiscales-nettes` and `plf-2014-recettes-fiscales-nettes` are bills, not voted laws, and hold no records. |
 | 2013 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2013 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2013 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2013 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2013 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2014 | `voted` | none | No file registered. The datasets `plf-2012-recettes-fiscales-nettes`, `plf-2013-recettes-fiscales-nettes` and `plf-2014-recettes-fiscales-nettes` are bills, not voted laws, and hold no records. |
 | 2014 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2014 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2014 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2014 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2014 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2015 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2015 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2015 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2015 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2015 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2015 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2016 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2016 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2016 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2016 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2016 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2016 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2017 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2017 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2017 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2017 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2017 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2017 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2018 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2018 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2018 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2018 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2018 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2018 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2019 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2019 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2019 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2019 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2019 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2019 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2020 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2020 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2020 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2020 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2020 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2020 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2021 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2021 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2021 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2021 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2021 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2021 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2022 | `voted` | none | No file registered. The revenue files of the catalogue for these years are PLF files, so bills, and the table loads no bill. |
 | 2022 | `amending_laws` | none | No file registered; no source of the amending laws of this year was found. |
-| 2022 | `collected` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
-| 2022 | `collected_gross` | none | No file registered; the searches of M1-09e (issue #123) found no revenue file of this year. |
+| 2022 | `collected` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
+| 2022 | `collected_gross` | none | No file registered; the searches of [issue #123](https://github.com/tryph0n/public-money-fr/issues/123) (Revenue datasets) found no revenue file of this year. |
 | 2023 | `voted` | `execution-2023` | Column `LFI` of `Annexe1-Etat_Recettes-2023.csv`. |
 | 2023 | `amending_laws` | `execution-2023` | Column `LFR` of `Annexe1-Etat_Recettes-2023.csv`. |
 | 2023 | `collected` | none | No row: the file has one collected column, `Total_recouvrement`, and its notice does not say that it is net of the refunds and tax reliefs of the State. |
