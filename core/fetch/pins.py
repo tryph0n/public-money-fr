@@ -5,16 +5,28 @@ itself finds nothing, so the check compares it with the lockfile committed to th
 `python -m core.fetch.pins COMMITTED CURRENT` exits 1 and names each source, file and the page
 where its date of last update is read, when a pinned file changed or has no committed entry. A
 source with no `last_update` in the manifest gets the step to fill it instead of a page.
+
+With `--report PATH`, the check also writes a JSON file at PATH each time it has read the
+manifest, both lockfiles and the builders, also when it exits 1. The file holds the key
+`changed` (each file whose SHA-256 differs between the two lockfiles, with the datasets of the
+builders that read its source) and the key `blocked` (the sorted union of those datasets).
+`build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
+skip those datasets. A file with no committed entry is not in the report: it is an error of
+the repository. Invalid builders give exit 2 and no report.
 """
 
 import argparse
+import json
 import logging
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from core.fetch.lockfile import Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
+from core.tables.blocked import datasets_reading
+from core.tables.build import Builder, BuildError, registered_builders
 
 logger = logging.getLogger(__name__)
 
@@ -24,9 +36,21 @@ _FILL_LAST_UPDATE = (
 )
 
 
-def pin_problems(
+@dataclass(frozen=True)
+class PinFinding:
+    """A pinned file that differs between two lockfiles."""
+
+    source_id: str
+    key: str
+    message: str
+    #: SHA-256 of the committed lockfile; None for a file with no committed entry.
+    old_sha256: str | None
+    new_sha256: str
+
+
+def pin_findings(
     committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
-) -> list[str]:
+) -> list[PinFinding]:
     """List the pinned files that differ between two lockfiles.
 
     Args:
@@ -35,9 +59,10 @@ def pin_problems(
         manifest: The sources, for the page of the date of last update.
 
     Returns:
-        One message for each changed file or file with no committed entry; empty if none.
+        One finding for each changed file or file with no committed entry, sorted by source and
+        file; empty if none.
     """
-    problems: list[str] = []
+    findings: list[PinFinding] = []
     for source_id, files in sorted(current.entries.items()):
         source = manifest.get(source_id)
         update = source.last_update if source is not None else None
@@ -52,7 +77,7 @@ def pin_problems(
                         f"read the date of last update at {update.url}, then add the entry in a "
                         "pull request"
                     )
-                problems.append(head + action)
+                findings.append(PinFinding(source_id, key, head + action, None, entry.sha256))
             elif old.sha256 != entry.sha256:
                 head = (
                     f"{source_id}: {key} changed upstream (SHA-256 {old.sha256} became "
@@ -65,36 +90,104 @@ def pin_problems(
                         f"read the date of last update again at {update.url}, then update the "
                         "manifest and the lockfile in a pull request"
                     )
-                problems.append(head + action)
-    return problems
+                findings.append(PinFinding(source_id, key, head + action, old.sha256, entry.sha256))
+    return findings
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def pin_problems(
+    committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
+) -> list[str]:
+    """List the messages of the pinned files that differ between two lockfiles.
+
+    Args:
+        committed: The lockfile on `main`.
+        current: The lockfile after the fetch.
+        manifest: The sources, for the page of the date of last update.
+
+    Returns:
+        One message for each changed file or file with no committed entry; empty if none.
+    """
+    return [finding.message for finding in pin_findings(committed, current, manifest)]
+
+
+def pin_report(
+    findings: Sequence[PinFinding], manifest: Mapping[str, Source], builders: Sequence[Builder]
+) -> dict[str, object]:
+    """Build the report of the changed files and the datasets that they block.
+
+    Args:
+        findings: The result of `pin_findings`.
+        manifest: The sources, for the page of the date of last update.
+        builders: The registered builders.
+
+    Returns:
+        The report, with `changed` holding one entry for each finding that has a committed entry,
+        and `blocked` the sorted union of their datasets.
+    """
+    changed: list[dict[str, object]] = []
+    blocked: set[str] = set()
+    for finding in findings:
+        if finding.old_sha256 is None:
+            continue
+        source = manifest.get(finding.source_id)
+        update = source.last_update if source is not None else None
+        datasets = datasets_reading(builders, finding.source_id)
+        blocked.update(datasets)
+        changed.append(
+            {
+                "datasets": datasets,
+                "file": finding.key,
+                "message": finding.message,
+                "new_sha256": finding.new_sha256,
+                "old_sha256": finding.old_sha256,
+                "page": update.url if update is not None else None,
+                "source": finding.source_id,
+            }
+        )
+    return {"blocked": sorted(blocked), "changed": changed}
+
+
+def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
     """Run the check.
 
     Args:
         argv: The arguments; the process arguments if omitted.
+        builders: The table builders; those that installed packages declare if omitted.
 
     Returns:
-        0 if no pinned file changed, 1 if one did, 2 if the manifest is invalid.
+        0 if no pinned file changed, 1 if one did or has no committed entry, 2 if the manifest or
+        the builders are invalid.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="core.fetch.pins")
     parser.add_argument("committed", type=Path, help="lockfile from the repository")
     parser.add_argument("current", type=Path, help="lockfile after the fetch")
     parser.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
+    parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the changed files and the blocked datasets as JSON at PATH",
+    )
     args = parser.parse_args(argv)
     try:
         manifest = load_manifest(args.manifest_dir)
-    except ManifestError as error:
+        registered = registered_builders(builders)
+    except (ManifestError, BuildError) as error:
         logger.error("%s", error)
         return 2
-    problems = pin_problems(Lockfile.load(args.committed), Lockfile.load(args.current), manifest)
-    for problem in problems:
-        logger.error("%s", problem)
-    if not problems:
+    findings = pin_findings(Lockfile.load(args.committed), Lockfile.load(args.current), manifest)
+    if args.report is not None:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            json.dumps(pin_report(findings, manifest, registered), indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+    for finding in findings:
+        logger.error("%s", finding.message)
+    if not findings:
         print("no pinned file changed")
-    return 1 if problems else 0
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":
