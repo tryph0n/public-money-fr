@@ -111,7 +111,8 @@ CHANGES_2023 = (
     "forecast line, without surrounding spaces, because the file gives 0 as the execution "
     "line in 134 rows that hold the voted amounts of a forecast line, and this rule leaves no "
     "label repeated; the one row whose forecast line and execution line are both 0 keeps the "
-    "label 0. hierarchy_level is null because the file has no level column."
+    "label 0. Source gap (DGFiP, file Annexe1-Etat_Recettes-2023.csv): the file has no level "
+    "column, so hierarchy_level is null."
 )
 CHANGES_2025 = (
     "Source gap (DGFiP, file Annexe1-Etat_Recettes 2025.csv): the producer gives no amount "
@@ -120,10 +121,11 @@ CHANGES_2025 = (
     "Project choice: Total_des_recouvrements gives collected_gross, because collected holds a "
     "net amount only where the notice says that the column is net, and the notice of the file "
     "says it only of the forecasts and of the total of revenue (Total des recettes), a column "
-    "that the file does not hold. The file has no voted or amending column, so the "
-    "table has no voted or amending_laws row for 2025. hierarchy_level is null because the "
-    "file has no level column. The label is the execution line unless it is the text 0, else "
-    "the forecast line, without surrounding spaces."
+    "that the file does not hold. Source gap (DGFiP, file Annexe1-Etat_Recettes 2025.csv): "
+    "the file has no voted or amending column, so the table has no voted or amending_laws "
+    "row for 2025. Source gap (DGFiP, file Annexe1-Etat_Recettes 2025.csv): the file has no "
+    "level column, so hierarchy_level is null. The label is the execution line unless it is "
+    "the text 0, else the forecast line, without surrounding spaces."
 )
 
 

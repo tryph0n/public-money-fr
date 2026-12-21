@@ -106,9 +106,10 @@ def _intro(builders: Sequence[Builder]) -> list[str]:
         "file or sheet the project does not read, or how it corrects a value: that part is a "
         "choice of the project.",
         "- **Change note**: what the code does to the data of a source, which is a choice of the "
-        "project. It also describes the files where that explains the choice, for example a file "
-        'with no title column. A passage that starts with "Source gap", "Source limit" or "Source '
-        'error" is a limit of the source, and names the producer and the file, dataset or site.',
+        "project. It also describes the files where that explains the choice. A passage that "
+        'starts with "Source gap", "Source limit" or "Source error" is a limit of the source, '
+        "for example a file with no title column, and names the producer and the file, dataset "
+        "or site.",
         "",
         "The change notes are the notes of the code that builds the tables, in the version of "
         "this documentation, which follows the branch `main`. They are not the published notes: "
