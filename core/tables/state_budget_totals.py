@@ -34,6 +34,7 @@ from core.parse.budget_rows import (
 from core.parse.decoding import detect_delimiter, normalise_line_ends, read_text
 from core.parse.numbers import ScientificCell, find_scientific_cells
 from core.tables import execution_ba, execution_g5
+from core.tables.build import raw_cache_files
 
 FIGURES = Path(__file__).with_name("state_budget_law_figures.csv")
 #: The source of each year, whose files hold the executed and the voted amounts.
@@ -249,11 +250,15 @@ def check_totals(table: pd.DataFrame, cells: Cells, figures: list[dict[str, str]
 
 
 def read_cells(raw_dir: Path, lock: Lockfile, years: list[int]) -> Cells:
-    """Read the cells of the cached raw files of the sources of the years."""
+    """Read the cells of the cached raw files of the sources of the years.
+
+    Raises:
+        MissingRawError: If the lockfile has no entry for the source of a year, or a raw file is
+            not in the raw cache.
+    """
     found = Cells()
     for year in years:
-        for entry in lock.entries[SOURCE_OF_YEAR[year]].values():
-            path = raw_dir / SOURCE_OF_YEAR[year] / entry.path
+        for path in raw_cache_files(SOURCE_OF_YEAR[year], lock, raw_dir):
             one = cells_by_total(path.name, year, path.read_bytes())
             found.non_empty.update(one.non_empty)
             for total, listed in one.scientific.items():

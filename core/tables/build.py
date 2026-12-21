@@ -156,17 +156,39 @@ def table_path(build_dir: Path, dataset: str, table: str) -> Path:
     return build_dir / dataset / f"{table}.parquet"
 
 
-def _raw_files(source_id: str, lock: Lockfile, raw_dir: Path) -> list[Path] | None:
-    """Return the raw files of a source, or None if the cache lacks the source or a file."""
-    entries = lock.entries.get(source_id)
-    if not entries:
-        return None
-    paths = [raw_dir / source_id / entry.path for entry in entries.values()]
-    return paths if all(path.is_file() for path in paths) else None
-
-
 class MissingRawError(BuildError):
     """A source of a builder has no file, or an incomplete set of files, in the raw cache."""
+
+
+def raw_cache_files(
+    source_id: str, lock: Lockfile, raw_dir: Path, table: str | None = None
+) -> list[Path]:
+    """Return the raw files of a downloaded source, from the entries of the lockfile.
+
+    This is the one place that knows where the raw cache keeps the files of a source.
+
+    Args:
+        source_id: Id of the source.
+        lock: The lockfile that lists the files of the raw cache.
+        raw_dir: The raw cache.
+        table: The table whose builder needs the source, named in the error. Default: none.
+
+    Returns:
+        The path of each file that the lockfile lists for the source.
+
+    Raises:
+        MissingRawError: If the lockfile has no entry for the source, or a file is not in the
+            raw cache; the message names the source and says to run `fetch`.
+    """
+    entries = lock.entries.get(source_id)
+    paths = [raw_dir / source_id / entry.path for entry in entries.values()] if entries else []
+    if not paths or not all(path.is_file() for path in paths):
+        origin = f"table {table!r}: " if table is not None else ""
+        raise MissingRawError(
+            f"{origin}source {source_id} has no file in the raw cache {raw_dir}; "
+            f"run fetch {source_id}"
+        )
+    return paths
 
 
 def declared_manual_frames(builders: Sequence[Builder]) -> dict[str, list[tuple[ManualFrame, str]]]:
@@ -237,13 +259,7 @@ def builder_files(
                     raise BuildError(f"table {builder.table!r}: {error}") from error
                 files[source_id].append(committed)
             continue
-        found = _raw_files(source_id, lock, raw_dir)
-        if found is None:
-            raise MissingRawError(
-                f"table {builder.table!r}: source {source_id} has no file in the raw cache "
-                f"{raw_dir}; run fetch {source_id}"
-            )
-        files[source_id] = found
+        files[source_id] = raw_cache_files(source_id, lock, raw_dir, builder.table)
     return files
 
 
