@@ -6,7 +6,7 @@ that the credits of 2023 follow, so a record where it does not stops the build a
 chooses which figure is `voted`.
 """
 
-from collections.abc import Hashable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +15,7 @@ import pandas as pd
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.staff_rows import StaffFileError, staff_frame, staff_row
+from core.tables.staff_rows import StaffFileError, staff_frame, staff_row, vote_problem
 
 YEAR_FIELD = "annee"
 PART_FIELD = "budget"
@@ -38,26 +38,6 @@ CHANGES = (
     "voted law, which the build checks: a record with one or two values empty, or with a "
     "different sum, stops the build. Unit: the label of the fields says ETPT."
 )
-
-
-def _vote_problem(
-    number: int, record: Mapping[Hashable, Any], fields: Mapping[str, str]
-) -> str | None:
-    """Describe why the vote of a record cannot be taken as bill plus amendments, if so."""
-    bill, amendments, voted = (record[fields[stage]] for stage in STAGE_FIELDS)
-    if bill is None and amendments is None and voted is None:
-        return None
-    where = (
-        f"record {number} (programme {record[PROGRAMME_FIELD]}, category {record[CATEGORY_FIELD]})"
-    )
-    if None in (bill, amendments, voted):
-        return (
-            f"{where}: bill {bill}, amendments {amendments}, voted {voted}: the check "
-            "bill plus amendments equals voted cannot run on an empty value"
-        )
-    if bill + amendments != voted:
-        return f"{where}: bill {bill} plus amendments {amendments} is not voted {voted}"
-    return None
 
 
 def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
@@ -94,7 +74,11 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):
-        if problem := _vote_problem(number, record, fields):
+        where = (
+            f"record {number} (programme {record[PROGRAMME_FIELD]}, "
+            f"category {record[CATEGORY_FIELD]})"
+        )
+        if problem := vote_problem(where, *(record[field] for field in fields.values())):
             problems.append(problem)
             continue
         rows.extend(

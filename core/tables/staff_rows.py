@@ -96,3 +96,28 @@ def staff_cell_amount(value: Any, where: str) -> Decimal | None:
     if isinstance(value, float):
         value = float(f"{value:.{SHOWN_DIGITS}g}")
     return exact_cell_amount(value, where)
+
+
+def vote_problem(where: str, bill: Any, amendments: Any, voted: Any) -> str | None:
+    """Describe why the vote of a record cannot be taken as bill plus amendments, if so.
+
+    Args:
+        where: The place of the record, named in the message.
+        bill: The ETPT of the bill, or `None` when empty.
+        amendments: The ETPT of the amendments, or `None` when empty.
+        voted: The ETPT of the voted law, or `None` when empty.
+
+    Returns:
+        The message, or `None` when the three values are empty (the record gives no row) or
+        the bill plus the amendments equals the voted law.
+    """
+    if bill is None and amendments is None and voted is None:
+        return None
+    if None in (bill, amendments, voted):
+        return (
+            f"{where}: bill {bill}, amendments {amendments}, voted {voted}: the check "
+            "bill plus amendments equals voted cannot run on an empty value"
+        )
+    if bill + amendments != voted:
+        return f"{where}: bill {bill} plus amendments {amendments} is not voted {voted}"
+    return None
