@@ -11,7 +11,7 @@ import datetime
 import json
 import logging
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -208,6 +208,35 @@ def _to_arrow(frame: pd.DataFrame, table: str, schema: pandera_pd.DataFrameSchem
     return arrow
 
 
+def check_changes(
+    table: str, source_ids: Collection[str], changes: Mapping[str, str]
+) -> dict[str, str]:
+    """Refuse a change note that no reader could use.
+
+    Args:
+        table: Name of the table, for the message.
+        source_ids: Manifest ids of the sources of the table.
+        changes: The change notes of the table, by source id.
+
+    Returns:
+        The notes, sorted by source id.
+
+    Raises:
+        TableError: If a note names a source that is not in `source_ids`, or is empty or
+            blank. The message names the table and each source id.
+    """
+    stray = sorted(set(changes) - set(source_ids))
+    if stray:
+        raise TableError(
+            f"table {table!r}: change notes for sources it does not use: {', '.join(stray)}"
+        )
+    notes = dict(sorted(changes.items()))
+    empty = [source_id for source_id, note in notes.items() if not note.strip()]
+    if empty:
+        raise TableError(f"table {table!r}: empty change notes for: {', '.join(empty)}")
+    return notes
+
+
 def write_table(
     frame: pd.DataFrame,
     table: str,
@@ -249,15 +278,7 @@ def write_table(
         RuntimeError: If `commit` is omitted and git cannot give it.
     """
     validate_table(frame, table, schema=schema, key=key)
-    notes = dict(sorted((changes or {}).items()))
-    stray = sorted(set(notes) - set(source_ids))
-    if stray:
-        raise TableError(
-            f"table {table!r}: change notes for sources it does not use: {', '.join(stray)}"
-        )
-    empty = [source_id for source_id, note in notes.items() if not note.strip()]
-    if empty:
-        raise TableError(f"table {table!r}: empty change notes for: {', '.join(empty)}")
+    notes = check_changes(table, source_ids, changes or {})
     metadata = TableMetadata(
         table=table,
         source_ids=tuple(sorted(set(source_ids))),

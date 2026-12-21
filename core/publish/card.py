@@ -14,7 +14,7 @@ from itertools import groupby
 import yaml
 
 from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
-from core.markdown import escape
+from core.markdown import escape, year_range
 from core.publish.dataset_text import DatasetText
 from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
@@ -111,12 +111,6 @@ def licence_label(source: Source) -> str:
         The licence name, or a plain statement when the producer declares none.
     """
     return NO_LICENCE if is_not_declared(source.licence.name) else source.licence.name
-
-
-def _years(source: Source) -> str:
-    if source.first_year == source.last_year:
-        return str(source.first_year)
-    return f"{source.first_year} to {source.last_year}"
 
 
 def _normal(text: str) -> str:
@@ -368,7 +362,7 @@ def build_card(
     for source, last_update in dated:
         lines.append(
             f"| [{escape(source.title)}]({source_page(source)}) ({source.id}) | "
-            f"{escape(source.producer)} | {_years(source)} | "
+            f"{escape(source.producer)} | {year_range(source.first_year, source.last_year)} | "
             f"[{escape(licence_label(source))}]({source.licence.url}) | "
             f"[{last_update.date.isoformat()}]({last_update.url}) |"
         )

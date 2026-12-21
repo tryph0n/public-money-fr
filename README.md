@@ -16,17 +16,19 @@ reuse in a publication.
 
 Built on `main`:
 
-- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, and `nomenclature-page`, which
-  writes the page Programme and mission changes; their help and
-  their exit codes are on the page
+- Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, `nomenclature-page`, which
+  writes the page Programme and mission changes, and `coverage`, which writes the committed row
+  counts of the State budget tables by year (`docs/coverage/`, shown on the page
+  [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html))
+  or checks them; their help and their exit codes are on the page
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
 - Tables: `uv run python -m core build` writes the tables `state_revenue_lines`, `state_budget_lines`,
   `state_employment` (voted staff of 2011 to 2014 and 2016 to 2023, executed staff of 2017 to 2025 only) and `nomenclature` (dataset `core`) in `data/build/core/`, and the lists of the nomenclature build
   in `data/build/nomenclature/`, which `nomenclature-page` reads. Each pull request that adds or removes a table updates this line.
-- Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
-  `publish` on GitHub Actions only while it is enabled. Its
+- Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
+  GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Application: <https://public-money-fr.onrender.com>. Its pages are in French and show no data
@@ -37,9 +39,10 @@ Built on `main`:
   refresh failed" issue, turn the monthly schedule on again, extract the rows of a manual source,
   write a project table, report a data error); explanation pages (the methods of fetch, parse and
   check, the State budget model, the import boundary); and reference pages (the data catalogue,
-  the data dictionary of the tables, the command help, the programme and mission changes of the
-  State budget, the pipeline reference, the revenue sources with the years and stages of the
-  revenue table and why the others are missing, and the API reference of `core`).
+  the data dictionary of the tables, the coverage and quality of the tables with the traps of each
+  source, the command help, the programme and mission changes of the State budget, the pipeline
+  reference, the revenue sources with the years and stages of the revenue table and why the others
+  are missing, and the API reference of `core`).
 
 Not built yet:
 
@@ -88,6 +91,9 @@ Each line names the file that does it and the docs page that gives its rules.
 - The docs build also writes the data dictionary, one section for each table of `SCHEMAS`. Code:
   [`core/tables/dictionary.py`](core/tables/dictionary.py); page:
   [Data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html).
+- The docs build writes the page Coverage and quality, and stops on a note that the committed row
+  counts contradict. Code: [`core/tables/coverage_page.py`](core/tables/coverage_page.py); rules:
+  [Pipeline reference, Notes on the coverage page](https://public-money-fr.readthedocs.io/en/latest/develop.html#notes-on-the-coverage-page).
 
 ## How it works
 
@@ -112,8 +118,8 @@ flowchart LR
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
 pinned files and the tests, saves the downloaded files in the Actions cache, then restores them
-for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`
-and `publish`; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
+for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`,
+`publish` and a check of the coverage summaries; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo

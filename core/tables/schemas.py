@@ -17,6 +17,21 @@ from pandera.engines import pandas_engine
 #: The four budget parts. Every table with a budget part allows these only.
 BUDGET_PARTS = ("BG", "BA", "CAS", "CCF")
 UNITS = ("eur", "pct_gdp", "pct")
+#: The stages that each table with a budget part allows.
+BUDGET_STAGES = (
+    "bill",
+    "amendments",
+    "voted",
+    "amending_laws",
+    "carried_over",
+    "regulatory_moves",
+    "funds_attached",
+    "asymmetric_fungibility",
+    "opened",
+    "executed",
+)
+REVENUE_STAGES = ("voted", "amending_laws", "collected", "collected_gross")
+EMPLOYMENT_STAGES = ("bill", "amendments", "voted", "executed")
 
 
 def _text(
@@ -114,18 +129,7 @@ STATE_BUDGET_LINES = _schema(
         ),
         "stage": _text(
             "Budget stage of the amount.",
-            allowed=(
-                "bill",
-                "amendments",
-                "voted",
-                "amending_laws",
-                "carried_over",
-                "regulatory_moves",
-                "funds_attached",
-                "asymmetric_fungibility",
-                "opened",
-                "executed",
-            ),
+            allowed=BUDGET_STAGES,
         ),
         "credit_type": _text(
             "Credit type: AE (autorisations d'engagement) or CP (credits de paiement).",
@@ -228,7 +232,7 @@ STATE_REVENUE_LINES = _schema(
             "Revenue stage of the amount: voted, amending_laws, collected (same concept as the "
             "voted line, net of refunds and tax reliefs) or collected_gross (collected before "
             "the refunds and tax reliefs of the State are deducted).",
-            allowed=("voted", "amending_laws", "collected", "collected_gross"),
+            allowed=REVENUE_STAGES,
         ),
         "amount_eur": _euros_amount(_EUROS),
         "source_id": _source_id(),
@@ -241,7 +245,7 @@ STATE_EMPLOYMENT = _schema(
         "year": _year(),
         "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
         "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
-        "stage": _text("Stage of the figure.", allowed=("bill", "amendments", "voted", "executed")),
+        "stage": _text("Stage of the figure.", allowed=EMPLOYMENT_STAGES),
         "fte": _amount("ETPT, full-time equivalent worked over the year."),
         "source_id": _source_id(),
     },

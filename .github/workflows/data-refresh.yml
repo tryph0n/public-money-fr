@@ -112,11 +112,16 @@ jobs:
         run: bash .github/scripts/run-logged.sh publish uv run python -m core publish
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      # After `publish`: a stale summary of the coverage page does not stop the publish. The step
+      # writes nothing; a person updates the summary in a pull request.
+      - id: coverage
+        timeout-minutes: 2
+        run: bash .github/scripts/run-logged.sh coverage uv run python -m core coverage --check
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh
         env:
-          STEPS: fetch pins build validate publish
+          STEPS: fetch pins build validate publish coverage
           OUTCOMES: ${{ toJSON(steps) }}
           GH_TOKEN: ${{ github.token }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

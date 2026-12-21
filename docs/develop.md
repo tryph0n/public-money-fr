@@ -8,8 +8,8 @@ gives the checks that CI runs, the docstring style and the rules for pull reques
 ## Fetch the sources
 
 The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [Commands](_generated/cli.md) of the
-docs gives the help of each command, generated from the parser. Five commands, run in the order
-of the list below; a sixth, `nomenclature-page`, writes the page
+docs gives the help of each command, generated from the parser. Six commands, run in the order
+of the list below (`coverage` after a `build`); a seventh, `nomenclature-page`, writes the page
 [Programme and mission changes](nomenclature_changes.md) from the lists of the nomenclature build
 ([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
@@ -47,8 +47,55 @@ builds from the old rows.
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the
   schemas, the builders and the manifest; each problem is one line that names the file.
 - `publish`: see Publishing below.
+- `coverage [--check]` counts the rows of the built tables `state_budget_lines`,
+  `state_revenue_lines` and `state_employment` (read from `--build-dir`) and writes two committed
+  summaries to `docs/coverage/` (`--coverage-dir`), each with one column for each year from 2010
+  to 2025 and the row count in each cell, 0 where there is no row:
+  `rows_by_stage.csv` (one row for each table, stage and budget part) and `rows_by_source.csv`
+  (one row for each table and source id that the registered builder of the table reads, so a
+  source that gives no row shows as a line of 0). The summaries are committed because the
+  documentation build has no built table; run `coverage` after a `build` that changes the row
+  counts and commit them. With `--check`, nothing is written: the command exits 1 and names each
+  row that is on one side only, and each cell (table, stage and budget part or source id, year)
+  where a committed summary differs from the built tables; a committed file that cannot be read
+  back (missing, empty, other columns, a cell that is not a count, a duplicate row) also gives
+  exit 1, with the file named, and the other file is still checked. Exit 2 means that the built
+  tables cannot be counted: a table file is missing or is not Parquet (the file is named), a
+  table has no registered builder, or a row has a year outside `YEARS`, a stage or budget part
+  that the schema does not list, or a source id that its builder does not read. A table is
+  added to the summaries with one line in `COVERAGE_TABLES` (`core/tables/coverage.py`); a year
+  after 2025 is added in `YEARS`, with the source that brings it, because the command stops on
+  such a row.
+  The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
+  on their cells: see "Notes on the coverage page" below.
 
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
+
+## Notes on the coverage page
+
+The docs build writes the page [Coverage and quality](_generated/coverage.md)
+(`core/tables/coverage_page.py`, called from `docs/conf.py`) from four inputs: the committed
+summaries of `coverage`, the notes on their cells, the registered builders with their change notes,
+and the source manifest with its traps.
+
+A note on a cell says why the cell is empty, or where its rows come from when a reader could be
+misled. It is written by hand in `docs/coverage/cell_notes.yaml`, because a count does not say its
+cause and a source id can stand for several files. Each entry has an id and these fields:
+
+- `table`, `stages`, `budget_parts` and `years` (`first`, `last`): the note applies to each cell of
+  this block. A cell can have several notes.
+- `has_rows`: `true` if the cells have rows, `false` if they are 0.
+- `text`: plain text; Markdown markup shows as written.
+- The origin, one of the two: `source_gap` (`producer`, and `looked_in`: the files or datasets where
+  the data was looked for) or `project_choice` (`reason`). Write `reason` as a sentence with its
+  full stop, and `looked_in` without one: the page adds it.
+
+After a change of the summaries, read the notes again. The docs build stops, and names the note and
+the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
+a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
+when no builder is registered, when a change note is empty or names a source that its builder does
+not read, when a source has no entry in the manifest, or when a counted table or source is not one
+of a registered builder.
 
 ## Publishing
 
@@ -113,7 +160,7 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
     holds for a glossary entry and the notice of an input. A `<` or `>` right after a URL is
     written as an entity and a `|` inside a URL as `%7C`. A character glued to the end of a URL
     is not handled: write a space after a URL, or end the note with it (`escape`,
-    `core/markdown.py`, which the catalogue and the data dictionary pages use too).
+    `core/markdown.py`, which the generated pages of the docs use too).
     A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
@@ -163,8 +210,8 @@ of the run id and the run attempt. Only then does it install the development dep
 cannot write into it. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
 (`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
 `refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
-again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
-only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
+again, runs `build`, `validate` and `publish` for all four datasets, then the coverage check, with the
+runtime dependencies only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
 match the lockfile and downloads a file that is missing or differs, so a cache that is missing or
 not restored costs a download and never stops the run. A re-run of only the job `refresh` finds no
 cache for its new attempt, so it downloads the sources again. The key has no fallback key, so a
@@ -174,7 +221,8 @@ kind `manual` with a notice that names it; its rows come from the committed rows
 that read such a file are skipped. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
 remote source was fetched, no pinned file changed, the tests passed, the tables were built and
-validated, and `publish` gave each dataset its tables; a dataset with no registered builder is
+validated, and `publish` gave each dataset its tables, and the committed coverage summaries match the built
+tables; a dataset with no registered builder is
 skipped with a notice. The tests run on each run of the workflow, not on each pull request,
 because CI has no raw cache.
 
@@ -183,8 +231,16 @@ The check compares the lockfile that the fetch wrote with the committed one
 entry, the run publishes nothing and fails with the source and the file. What to do then:
 [After a "Data refresh failed" issue](refresh_failed.md#step-pins).
 
+The last step of `refresh`, `coverage`, runs `python -m core coverage --check` on the tables that
+the run built, after `publish`: when a refresh changes a row count, the committed summaries of
+the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
+publish as it is; the workflow writes no file, and a person commits the
+new summaries in a pull request ([After a "Data refresh failed"
+issue](refresh_failed.md#step-coverage)). The check covers the row counts, not the notes of the page.
+
 A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
-error line. Each step that fetches, tests, builds, validates or publishes has its own time limit
+error line. Each step that fetches, tests, builds, validates, publishes or checks the coverage has its own
+time limit
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
 issue. The issue of a step that passed its limit says so, and gives the last line of its log; if the
