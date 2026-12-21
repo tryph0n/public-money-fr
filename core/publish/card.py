@@ -16,6 +16,7 @@ import yaml
 from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
 from core.markdown import escape, year_range
 from core.publish.dataset_text import DatasetText
+from core.publish.errors import PublishStop
 from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
 from core.tables.writer import TableMetadata
@@ -34,7 +35,7 @@ CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
 NO_LICENCE = "No licence declared"
 
 
-class CardError(ValueError):
+class CardError(PublishStop):
     """The tables or the manifest lack what the card must state."""
 
 

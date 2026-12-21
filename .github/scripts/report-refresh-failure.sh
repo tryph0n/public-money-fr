@@ -96,8 +96,24 @@ case "$route" in
     advice="Nothing was published. A test failed on the real files that this run fetched: the line above names it, and the log of the step lists the others. Fix the code or the test in a pull request; the next run publishes after it merges."
     ;;
   publish)
-    host="huggingface.co"
-    advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
+    # The command logs `ERROR <message>` for the token and for each check of the project that
+    # stops a dataset before its upload (`PublishStop`); an error of the upload or of the
+    # network check of the card ends with a traceback, which has no `ERROR` line. Pick the
+    # advice from the first error line alone.
+    case "$error_line" in
+      "ERROR HF_TOKEN is not set")
+        host="none, the secret HF_TOKEN is not set"
+        advice="The step has no Hugging Face token, so no dataset was uploaded. Check the secret HF_TOKEN of the GitHub environment huggingface, then run the workflow again."
+        ;;
+      "ERROR "*)
+        host="none, a check of the project stopped the publish"
+        advice="A check of the project stopped the publish of a dataset before its upload: the error line names what to fix (a table, the date of last update of a source, a licence, the text of a dataset, or the card metadata that the Hub refused). Fix it in a pull request, then run the workflow again. The run goes on with the next dataset after such a stop, so other datasets may have been uploaded; the log of the step lists each stop."
+        ;;
+      *)
+        host="huggingface.co"
+        advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
+        ;;
+    esac
     ;;
   coverage)
     host="none, a local check failed"

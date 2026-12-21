@@ -11,7 +11,6 @@ import pytest
 from huggingface_hub import CommitOperationAdd
 
 from core.cli import main
-from core.fetch.lockfile import Lockfile
 from core.publish import publisher
 from core.publish.card_check import CardRejectedError, check_card
 from core.publish.dataset_text import DATASET_TEXTS
@@ -19,54 +18,14 @@ from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import write_table
 from tests.conftest import accept_check, refuse_check
+from tests.publish_support import AMECO, COMMIT, DAY, LOCK, NOTE, write_macro
 from tests.test_tables import good_frames
 
 pytestmark = pytest.mark.usefixtures("test_tables_text")
 
-COMMIT = "0123456789abcdef0123456789abcdef01234567"
 OTHER_COMMIT = "fedcba9876543210fedcba9876543210fedcba98"
-AMECO = "ameco-net-lending"
 CRPA = "stability-programme-france-2016"
 LFI = "lfi-2019-voted"
-NOTE = "Kept the series FRA.1.0.99.0.UBLGE and wrote one row per year."
-DAY = datetime.date(2026, 11, 1)
-LOCK = Lockfile.load(Path(__file__).parent.parent / "sources.lock.json")
-
-
-def macro_frame(value: float) -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "year": pd.array([2020, 2021], dtype="int16"),
-            "month": pd.array([None, None], dtype="Int8"),
-            "indicator": ["net_lending", "net_lending"],
-            "sector": pd.array([None, None], dtype="string"),
-            "value": [value, 2.0],
-            "unit": ["eur", "eur"],
-            "is_forecast": [False, False],
-            "source_id": [AMECO, AMECO],
-        }
-    )
-
-
-def write_macro(
-    path: Path,
-    *,
-    value: float = 1.0,
-    build_date: datetime.date = DAY,
-    commit: str = COMMIT,
-    sources: tuple[str, ...] = (AMECO,),
-    note: str = NOTE,
-) -> Path:
-    write_table(
-        macro_frame(value),
-        "macro_fr",
-        path,
-        list(sources),
-        changes={AMECO: note} if AMECO in sources else None,
-        build_date=build_date,
-        commit=commit,
-    )
-    return path
 
 
 def write_commitments(path: Path) -> Path:

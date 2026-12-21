@@ -1,24 +1,10 @@
-from unittest.mock import create_autospec
-
 import httpx2
 import pytest
 from huggingface_hub.errors import HfHubHTTPError
 
 from core.publish import card_check
 from core.publish.card_check import CardRejectedError, check_card
-
-URL = "https://huggingface.co/api/validate-yaml"
-
-
-def session_answering(
-    monkeypatch: pytest.MonkeyPatch, status: int, text: str = ""
-) -> httpx2.Client:
-    session = create_autospec(httpx2.Client, instance=True)
-    session.post.return_value = httpx2.Response(
-        status, text=text, request=httpx2.Request("POST", URL)
-    )
-    monkeypatch.setattr(card_check, "get_session", lambda: session)
-    return session
+from tests.publish_support import URL, session_answering
 
 
 def test_the_check_posts_the_exact_text_with_a_timeout_and_no_token(
