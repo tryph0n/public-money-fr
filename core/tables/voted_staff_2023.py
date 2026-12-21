@@ -34,10 +34,11 @@ CHANGES = (
     "Project choices: the field etpt_plf_2023 gives bill, etpt_amendements_2023 gives amendments "
     "and etpt_lfi_2023 gives voted. The records give one row for each programme and job "
     "category, so the categories of a programme are summed for each stage; the codes and "
-    "labels of the ministry, the mission and the category are not loaded, because the table "
-    "is by programme. An empty value gives no row. In every record the bill plus the "
-    "amendments equals the voted law, which the build checks. Unit: the label of the fields "
-    "says ETPT."
+    "labels of the ministry, the mission and the category, the programme label and the field "
+    "extraction_du are not loaded, because the table is by programme. A record with the three "
+    "values empty gives no row. In every other record the bill plus the amendments equals the "
+    "voted law, which the build checks: a record with one or two values empty, or with a "
+    "different sum, stops the build. Unit: the label of the fields says ETPT."
 )
 
 
@@ -45,15 +46,24 @@ class StaffRecordError(ValueError):
     """A record of the voted staff of 2023 breaks a rule of the parser."""
 
 
-def _check_vote(number: int, record: Mapping[Hashable, Any], fields: Mapping[str, str]) -> None:
+def _vote_problem(
+    number: int, record: Mapping[Hashable, Any], fields: Mapping[str, str]
+) -> str | None:
+    """Describe why the vote of a record cannot be taken as bill plus amendments, if so."""
     bill, amendments, voted = (record[fields[stage]] for stage in STAGE_FIELDS)
-    if None in (bill, amendments, voted) or bill + amendments == voted:
-        return
-    raise StaffRecordError(
-        f"record {number} (programme {record[PROGRAMME_FIELD]}, category "
-        f"{record[CATEGORY_FIELD]}): bill {bill} plus amendments {amendments} is not voted "
-        f"{voted}"
+    if bill is None and amendments is None and voted is None:
+        return None
+    where = (
+        f"record {number} (programme {record[PROGRAMME_FIELD]}, category {record[CATEGORY_FIELD]})"
     )
+    if None in (bill, amendments, voted):
+        return (
+            f"{where}: bill {bill}, amendments {amendments}, voted {voted}: the check "
+            "bill plus amendments equals voted cannot run on an empty value"
+        )
+    if bill + amendments != voted:
+        return f"{where}: bill {bill} plus amendments {amendments} is not voted {voted}"
+    return None
 
 
 def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
@@ -69,7 +79,8 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
 
     Raises:
         StaffRecordError: If a record has another year, a field is missing, or the bill plus
-            the amendments differs from the voted law; the message names the record.
+            the amendments differs from the voted law, or a record has one or two of the three
+            values empty; the message names every such record.
         BudgetRowError: If a record has an unknown budget part, or a part that is not `BG` or
             `BA`.
         RecordsError: If a number has an exponent or is not exact.
@@ -87,10 +98,13 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     if missing:
         raise StaffRecordError(f"{source.id}: no field {missing} in the records")
     rows: list[dict[str, Any]] = []
+    problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):
         if normalise_code(str(record[YEAR_FIELD])) != str(year):
             raise StaffRecordError(f"record {number}: year {record[YEAR_FIELD]}, expected {year}")
-        _check_vote(number, record, fields)
+        if problem := _vote_problem(number, record, fields):
+            problems.append(problem)
+            continue
         part = budget_part_of_value(record[PART_FIELD])
         if part not in PARTS:
             raise StaffRecordError(f"record {number}: budget part {part}, expected BG or BA")
@@ -105,6 +119,8 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
             for stage, field in fields.items()
             if record[field] is not None
         )
+    if problems:
+        raise StaffRecordError("; ".join(problems))
     return pd.DataFrame(rows, columns=["year", "budget_part", "programme_code", "stage", "fte"])
 
 

@@ -377,9 +377,11 @@ its cells).
 {py:mod}`core.tables.voted_staff_2023` reads the voted staff records of 2023 (`voted-2023-staff`,
 one record for each programme and job category): `etpt_plf_2023` gives `bill`,
 `etpt_amendements_2023` gives `amendments` and `etpt_lfi_2023` gives `voted`. The job categories
-of a programme are summed for each stage, and the codes and labels are not loaded. The build
-stops on a record where the bill plus the amendments differs from the voted law, because the
-voted staff follows the rule of the credits of 2023. The portal gives no description of the
+of a programme are summed for each stage, and the codes and labels of the ministry, the mission
+and the job category, the programme label and `extraction_du` are not loaded. A record with the
+three values empty gives no row. The build stops, naming every such record, on a record where the
+bill plus the amendments differs from the voted law or where one or two of the three values are
+empty, because the voted staff follows the rule of the credits of 2023. The portal gives no description of the
 fields; the labels say ETPT. The other years are not loaded yet.
 
 ## Check
