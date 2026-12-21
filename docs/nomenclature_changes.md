@@ -137,15 +137,15 @@ Taken from the reviewed file `core/tables/programme_labels.csv` (the label of th
 
 | Year | Programmes | Source |
 | --- | --- | --- |
-| 2012 | 611, 612, 613, 614, 623, 624 | Loi de finances pour 2012, état C, texte adopté n° 808 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/13/ta/ta0808.asp |
-| 2013 | 612, 613, 614, 623, 624 | Loi de finances pour 2013, état C, texte adopté n° 73 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0073.asp |
-| 2014 | 612, 613, 614, 623, 624 | Loi de finances pour 2014, état C, texte adopté n° 267 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0267.asp |
-| 2015 | 532, 542 | Loi de finances pour 2015, état B, texte adopté n° 459 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0459.asp |
-| 2016 | 336, 337, 338, 532, 542, 551, 552 | Loi de finances pour 2016, état B, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp |
-| 2016 | 612, 613, 614, 623, 624 | Loi de finances pour 2016, état C, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp |
-| 2016 | 732, 786, 796, 811, 812, 813, 832, 854, 863 | Loi de finances pour 2016, état D, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp |
-| 2017 | 337, 338, 532, 542, 551, 552 | Loi de finances pour 2017, état B, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp |
-| 2017 | 795, 796, 811, 812, 813, 825, 832, 854, 863 | Loi de finances pour 2017, état D, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp |
+| 2012 | 611, 612, 613, 614, 623, 624 | Loi de finances pour 2012, état C, texte adopté n° 808 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/13/ta/ta0808.asp; Journal officiel du 29 décembre 2011 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2011/12/28/BCRX1125684L/jo/texte |
+| 2013 | 612, 613, 614, 623, 624 | Loi de finances pour 2013, état C, texte adopté n° 73 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0073.asp; Journal officiel du 30 décembre 2012 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2012/12/29/EFIX1234869L/jo/texte |
+| 2014 | 612, 613, 614, 623, 624 | Loi de finances pour 2014, état C, texte adopté n° 267 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0267.asp; Journal officiel du 30 décembre 2013 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2013/12/29/EFIX1323580L/jo/texte |
+| 2015 | 532, 542 | Loi de finances pour 2015, état B, texte adopté n° 459 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0459.asp; Journal officiel du 30 décembre 2014 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2014/12/29/FCPX1422605L/jo/texte |
+| 2016 | 336, 337, 338, 532, 542, 551, 552 | Loi de finances pour 2016, état B, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
+| 2016 | 612, 613, 614, 623, 624 | Loi de finances pour 2016, état C, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
+| 2016 | 732, 786, 796, 811, 812, 813, 832, 854, 863 | Loi de finances pour 2016, état D, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
+| 2017 | 337, 338, 532, 542, 551, 552 | Loi de finances pour 2017, état B, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp; Journal officiel du 30 décembre 2016 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2016/12/29/ECFX1623958L/jo/texte |
+| 2017 | 795, 796, 811, 812, 813, 825, 832, 854, 863 | Loi de finances pour 2017, état D, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp; Journal officiel du 30 décembre 2016 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2016/12/29/ECFX1623958L/jo/texte |
 
 Kept in full where a file cuts a label (the longer label wins):
 

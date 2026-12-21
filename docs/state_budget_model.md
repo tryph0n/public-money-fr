@@ -426,7 +426,11 @@ of 2010 to 2017 give no programme label, except the voted annex budget file of 2
 2011), so the file holds only pairs of 2012 to 2017: the pairs that no file of the year labels, and
 for 2015 no file of 2016 either. The label is the one of the finance law of that year (état B for
 the budget général, état C for the annex budgets, état D for the special accounts), and `source`
-names the adopted text and links to it, because a label of another year can differ. The états print
+names the adopted text and links to it, because a label of another year can differ. It then
+gives the date of the Journal officiel and the Légifrance link of the law of the year (its ELI
+link, which holds the date and the NOR), in the form `<text adopted, with its Assemblée nationale
+link>; Journal officiel du <date> (Légifrance): <ELI link>`, because the law is the text published
+in the Journal officiel and the Licence Ouverte 2.0 asks for the date. The états print
 the mission, then the label and the amounts of each programme, but no code, so each row is linked to
 its code by the voted AE and CP of the line, or else by the action label of the voted file, or else
 as the one line of the mission that no other code matches (programme 613, whose voted amounts are

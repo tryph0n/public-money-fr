@@ -323,9 +323,10 @@ def extract_rows(
     """
     files = raw_files(source, manual_dir)
     if files is None:
+        names = ", ".join(adapters.file_keys(source))
         raise ManualRowsError(
-            f"source {source.id}: the raw file is not in {manual_dir}; put it there "
-            f"(download page: {source.access['page_url']})"
+            f"source {source.id}: the raw file is not in {manual_dir}; put {names} there, "
+            f"under that exact name (download page: {source.access['page_url']})"
         )
     frame = _parse(parse, table, files, schema, key)
     path = rows_path(rows_dir, source.id, table)
