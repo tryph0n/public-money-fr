@@ -85,24 +85,34 @@ CHANGES = {
 _STAFF_COMMON = (
     "Project choices: the column '{column}' of the sheet Emplois gives executed, for the rows of "
     "kind Programme only, because the rows of kind Budget and Mission are totals and the rows "
-    "of kind Catégorie d'emploi sum to their programme; the columns (1) to (4), which restate "
-    "the previous year or give the voted law plus the amending laws, and the columns after (5) "
-    "are not loaded, because the table has no stage for them. An empty cell gives no row. Unit: "
-    "the sheet says 'Emplois rémunérés par le programme' and no cell says ETPT; the project "
-    "reads it as ETPT because column (2) of the file of 2021, the executed staff of 2020, "
-    "equals programme by programme the ETPT EXEC of PLR2020-emplois.xls (only programme 192, "
-    "which that file does not list, has no match). Source limit (Direction du budget, "
-    "budget.gouv.fr): the site does "
-    "not serve {file} to scripts, so the owner downloaded it by hand and the rows are "
-    "extracted from it and committed; a new version of the file reaches the table only when "
-    "the owner downloads it again."
+    "of kind Catégorie d'emploi sum to their programme. The columns (1) and (4), the transfers "
+    "in management, (2), the executed staff of the previous year, and (3), the voted law plus "
+    "the amending laws, and the columns after (5) are not loaded, because the table has no "
+    "stage for them. An empty cell gives no row. Source limit (Direction du budget, file "
+    "{file}): the sheet says 'Emplois rémunérés par le programme' and does not state its unit; "
+    "it is loaded as ETPT because {unit_proof} Source limit (Direction du budget, "
+    "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
+    "hand and the rows are extracted from it and committed; a new version of the file reaches "
+    "the table only when the owner downloads it again."
+)
+_UNIT_PROOF_2021 = (
+    "column (2), the executed staff of 2020, equals the ETPT EXEC of PLR2020-emplois.xls for "
+    "each of the 50 programmes that both files give with a value; PLR2020-emplois.xls also "
+    "lists programmes 112 (0 ETPT) and 192 (899.49 ETPT), which the sheet does not list."
+)
+_UNIT_PROOF_2022 = (
+    "column (2), the executed staff of 2021, equals column (5) of RAP_synthese_2021.xls, itself "
+    "loaded as ETPT, for 49 of the 50 programmes that both files give with a value (programme "
+    "214: 26,063.9 against 26,064.9)."
 )
 EMPLOYMENT_CHANGES = {
     "rap-synthese-2021": _STAFF_COMMON.format(
-        column=EXECUTED_STAFF_COLUMN, file="RAP_synthese_2021.xls"
+        column=EXECUTED_STAFF_COLUMN, file="RAP_synthese_2021.xls", unit_proof=_UNIT_PROOF_2021
     ),
     "rap-synthese-2022": _STAFF_COMMON.format(
-        column=EXECUTED_STAFF_COLUMN, file="RAP2022_synthese_chiffres.xls"
+        column=EXECUTED_STAFF_COLUMN,
+        file="RAP2022_synthese_chiffres.xls",
+        unit_proof=_UNIT_PROOF_2022,
     ),
 }
 
@@ -471,15 +481,18 @@ def parse_employment_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> pd
         of `state_employment`.
 
     Raises:
-        StaffFileError: If the column `Réalisation (5)` is missing or not twice in the second
-            header row, does not hold the year of the file in the third one, or a `Programme`
-            row has no code.
+        StaffFileError: If the column `Réalisation (5)` is not in the second header row exactly
+            once, does not hold the year of the file in the third one, or a `Programme` row
+            has no code.
         BudgetRowError: If a row has a kind that is not known, a budget part that is not
             known, or a value with an exponent.
     """
     names = [" ".join(str(value).split()) for value in sheet.iloc[1]]
-    if names.count(EXECUTED_STAFF_COLUMN) != 1:
-        raise StaffFileError(f"{source_id}: the column {EXECUTED_STAFF_COLUMN!r} is not found")
+    found = names.count(EXECUTED_STAFF_COLUMN)
+    if found != 1:
+        raise StaffFileError(
+            f"{source_id}: the column {EXECUTED_STAFF_COLUMN!r} is not found once, found {found}"
+        )
     column = names.index(EXECUTED_STAFF_COLUMN)
     if str(sheet.iat[2, column]).strip() != str(year):
         raise StaffFileError(
@@ -504,8 +517,9 @@ def parse_employment_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> pd
         )
     frame = staff_frame(rows)
     frame["fte"] = frame["fte"].astype("float64")
-    frame = frame.astype({"year": "int16", "budget_part": "string", "programme_code": "string"})
-    frame = frame.astype({"stage": "string"})
+    frame = frame.astype(
+        {"year": "int16", "budget_part": "string", "programme_code": "string", "stage": "string"}
+    )
     frame["source_id"] = pd.Series(source_id, index=frame.index, dtype="string")
     return frame
 

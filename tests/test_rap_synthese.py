@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from core.parse.budget_rows import BudgetRowError
+from core.sources.manifest import load_manifest
 from core.tables.manual import DEFAULT_ROWS_DIR, read_rows, render_rows, rows_path
 from core.tables.rap_synthese import (
     YEARS,
@@ -13,6 +14,7 @@ from core.tables.rap_synthese import (
     parser,
 )
 from core.tables.staff_rows import StaffFileError
+from core.tables.state_employment import assemble
 
 NAN = float("nan")
 SOURCE = "rap-synthese-2021"
@@ -252,10 +254,10 @@ def test_programme_row_gives_realisation_5_and_total_and_category_rows_give_no_r
     ]
 
 
-def test_programme_code_stored_as_a_number_is_text_and_empty_cell_gives_no_row():
-    rows = employment_of(("Programme", "BG", 613.0, 1, NAN), ("Programme", "BG", 352, 1, 5))
+def test_empty_executed_cell_gives_no_row():
+    rows = employment_of(("Programme", "BG", 352, 1, NAN), ("Programme", "BG", 105, 1, 5))
 
-    assert rows["programme_code"].tolist() == ["352"]
+    assert rows["programme_code"].tolist() == ["105"]
 
 
 def test_float_cell_reads_as_the_value_it_shows_and_survives_the_committed_file(tmp_path):
@@ -269,10 +271,11 @@ def test_float_cell_reads_as_the_value_it_shows_and_survives_the_committed_file(
 @pytest.mark.parametrize(
     ("row", "column", "value", "message"),
     [
-        (1, 6, "Réalisation (4)", "is not found"),
+        (1, 6, "Réalisation (4)", "is not found once, found 0"),
+        (1, 5, "Réalisation (5)", "is not found once, found 2"),
         (2, 6, 2020, "expected 2021"),
     ],
-    ids=["no-column-5", "year-row-of-another-year"],
+    ids=["no-column-5", "column-5-twice", "year-row-of-another-year"],
 )
 def test_employment_header_that_does_not_name_the_executed_column_of_the_year_is_refused(
     row, column, value, message
@@ -288,15 +291,28 @@ def test_employment_row_of_an_unknown_kind_is_refused():
         employment_of(("Action", "BG", 105, 1, 2))
 
 
-def test_committed_staff_rows_give_the_published_sums_of_each_year_and_budget_part():
-    sums = {}
-    for source_id, year in YEARS.items():
-        path = rows_path(DEFAULT_ROWS_DIR, source_id, "state_employment")
-        rows = read_rows(path, "state_employment")
-        assert rows["year"].unique().tolist() == [year]
-        sums[year] = (
-            len(rows),
-            *(round(rows[rows["budget_part"] == p]["fte"].sum(), 2) for p in ("BG", "BA")),
-        )
+def test_programme_row_with_no_code_is_refused():
+    with pytest.raises(StaffFileError, match="a Programme row has no code"):
+        employment_of(("Programme", "BG", NAN, 1, 2))
 
-    assert sums == {2021: (50, 1914025.5, 10889.46), 2022: (51, 1903925.55, 10770.09)}
+
+def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_workbooks():
+    files = {
+        source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, "state_employment")]
+        for source_id in YEARS
+    }
+
+    table = assemble(files, load_manifest())
+
+    sums = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"]).round(2)
+    assert sums.to_dict("index") == {
+        (2021, "BA"): {"size": 2, "sum": 10889.46},
+        (2021, "BG"): {"size": 48, "sum": 1914025.5},
+        (2022, "BA"): {"size": 2, "sum": 10770.09},
+        (2022, "BG"): {"size": 49, "sum": 1903925.55},
+    }
+    assert set(table["stage"]) == {"executed"}
+    assert table.groupby("year")["source_id"].unique().map(list).to_dict() == {
+        2021: ["rap-synthese-2021"],
+        2022: ["rap-synthese-2022"],
+    }
