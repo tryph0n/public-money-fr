@@ -25,8 +25,8 @@ upstream: the lockfile of the repository is incomplete, or the manifest has no `
 the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
 pull request; the next run publishes.
 
-A pinned file that changed upstream does not fail this step: it is a changed pin, with its own
-issue below.
+A changed pin does not fail this step: it has its own issue below. A change of only the other
+rows of a file with a series checksum is not a changed pin and opens no issue.
 
 ## A changed pin: the issue "Pinned source changed upstream"
 

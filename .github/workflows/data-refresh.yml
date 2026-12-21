@@ -85,7 +85,7 @@ jobs:
     # Above the sum of the step limits (29), so that a hanging step fails as a step and opens the
     # issue; a job cancelled at its own limit opens none.
     timeout-minutes: 35
-    # Written by the step `upstream` when a pinned file changed; the job `upstream-change` reads it.
+    # Written by the step `upstream` when a pin changed; the job `upstream-change` reads it.
     outputs:
       message: ${{ steps.upstream.outputs.message }}
     env:
@@ -160,7 +160,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-  # Red on purpose when a pinned file changed: the person who gets the notices of failed runs sees
+  # Red on purpose when a pin changed: the person who gets the notices of failed runs sees
   # it, while the job `refresh` stays green when nothing in it broke and "Data refresh failed"
   # stays for a broken step. `!cancelled()` runs it also after a failed `refresh` that wrote the
   # output; an empty output (no change, or no step `upstream`) skips it.

@@ -3,7 +3,7 @@
 A fetch rewrites the lockfile with the checksum of what a host served. Comparing that file with
 itself finds nothing, so the check compares it with the lockfile committed to the repository.
 `python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
-date of last update is read, when a pinned file changed or has no committed entry. A source with
+date of last update is read, when a pin changed or has no committed entry. A source with
 no `last_update` in the manifest gets the step to fill it instead of a page. A file whose
 SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`) did not is
 no change: the check logs an `INFO` line and the file is not in the report; an entry with no
