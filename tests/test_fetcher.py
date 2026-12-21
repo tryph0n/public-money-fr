@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import pytest
 
+from core.cli import main
 from core.fetch.adapters import DATA_GOUV, file_keys, manual_name
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
@@ -237,12 +238,83 @@ def test_manual_file_is_copied_and_checked(server: FakeServer, tmp_path: Path) -
     assert not server.hits
 
 
-def test_manual_file_with_another_checksum_is_refused(server: FakeServer, tmp_path: Path) -> None:
-    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
-    source = sources["stability-programme-france-2016"]
-    access = {**source.access, "sha256": "0" * 64}
-    with pytest.raises(FetchError, match="manifest pins"):
-        fetcher(server, tmp_path).fetch(dataclasses.replace(source, access=access))
+PINNED = b"%PDF hand placed"
+
+
+def pinned_manual_source(manual_dir: Path) -> tuple[Source, Path, Path]:
+    """Return the manual source pinned to PINNED, its manual path and its raw copy path."""
+    source = load_manifest(MANIFEST_DIR)[MANUAL_ID]
+    source = dataclasses.replace(source, access={**source.access, "sha256": sha256_of(PINNED)})
+    name = manual_name(source)
+    return source, manual_dir / name, manual_dir.parent / "raw" / source.id / name
+
+
+@pytest.mark.parametrize("bad", [b"", b"other bytes"], ids=["empty", "other-sha256"])
+def test_refused_manual_file_leaves_no_copy_and_a_fixed_file_is_taken_next_run(
+    server: FakeServer, tmp_path: Path, bad: bytes
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(bad)
+    with pytest.raises(FetchError, match="zero-byte|manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(manual) in str(error.value)
+    assert list(copy.parent.glob("*")) == []
+    manual.write_bytes(PINNED)
+    fetcher(server, tmp_path).fetch(source)
+    assert copy.read_bytes() == PINNED
+
+
+def test_pinned_manual_file_replaces_a_copy_that_fails_the_check(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(PINNED)
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    fetcher(server, tmp_path).fetch(source)
+    assert copy.read_bytes() == PINNED
+
+
+def test_copy_that_passes_the_check_is_used_without_searching_the_manual_folder(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.symlink_to(tmp_path / "missing.pdf")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(PINNED)
+    result = fetcher(server, tmp_path).fetch(source)[0]
+    assert result.path == copy
+    assert copy.read_bytes() == PINNED
+
+
+def test_copy_that_fails_the_check_with_no_manual_file_is_named_with_the_step(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, _, copy = pinned_manual_source(tmp_path / "manual")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    with pytest.raises(FetchError, match="manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(copy) in str(error.value)
+    assert f"put the file that the manifest pins in {tmp_path / 'manual'}" in str(error.value)
+    assert copy.read_bytes() == b"file of an earlier sha256"
+
+
+def test_manual_file_that_fails_the_check_is_named_and_the_failing_copy_stays(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(b"other bytes")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    with pytest.raises(FetchError, match="manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(manual) in str(error.value)
+    assert copy.read_bytes() == b"file of an earlier sha256"
 
 
 def test_manual_file_missing_says_where_to_put_it(server: FakeServer, tmp_path: Path) -> None:
@@ -259,6 +331,26 @@ def test_manual_file_missing_says_where_to_put_it(server: FakeServer, tmp_path: 
         assert expected in message
 
 
+def test_manual_link_at_the_expected_name_is_followed_and_a_broken_one_is_named(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
+    name = manual_name(source)
+    target = tmp_path / "download.pdf"
+    target.write_bytes(b"%PDF hand placed")
+    access = {**source.access, "sha256": sha256_of(b"%PDF hand placed")}
+    source = dataclasses.replace(source, access=access)
+    (tmp_path / "manual").mkdir()
+    (tmp_path / "manual" / name).symlink_to(target)
+    assert fetcher(server, tmp_path).fetch(source)[0].path.read_bytes() == b"%PDF hand placed"
+    target.unlink()
+    (tmp_path / "raw" / source.id / name).unlink()
+    with pytest.raises(FetchError, match="cannot be read") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(tmp_path / "manual" / name) in str(error.value)
+    assert f"under the name {name}" in str(error.value)
+
+
 def test_skip_manual_names_the_source_and_keeps_the_lockfile(
     server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -268,3 +360,19 @@ def test_skip_manual_names_the_source_and_keeps_the_lockfile(
     assert MANUAL_ID in caplog.text
     assert MANUAL_ID not in skipping.lock.entries
     assert not (tmp_path / "raw" / MANUAL_ID).exists()
+
+
+def test_fetch_command_exits_1_with_one_error_for_a_broken_manual_link(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    source = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
+    link = tmp_path / "manual" / manual_name(source)
+    link.parent.mkdir()
+    link.symlink_to(tmp_path / "gone.pdf")
+    argv = ["fetch", source.id, "--raw-dir", str(tmp_path / "raw")]
+    argv += ["--manual-dir", str(link.parent), "--lock", str(tmp_path / "lock.json")]
+    assert main(argv) == 1
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == [
+        f"{source.id}: {link} cannot be read (No such file or directory); "
+        f"put the file there under the name {link.name}, or fix the link"
+    ]
