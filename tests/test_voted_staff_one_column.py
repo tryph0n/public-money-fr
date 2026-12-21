@@ -1,0 +1,118 @@
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from core.sources.manifest import load_manifest
+from core.tables.state_employment import SOURCES, assemble
+from core.tables.voted_staff_one_column import FILES, LAW_CEILING, StaffFileError, parse_staff_file
+
+RAW = Path("data/raw")
+HEADER_2018 = (
+    "Année LFI;Type de Budget;Code Mission;Mission;Code Programme;Programme;"
+    "T2 AE=CP  LFI 2018; AE HORS T2 LFI 2018; CP HORS T2 LFI 2018;"
+    "AE (T2 + HORS T2)  LFI2018;CP (T2 + HORS T2)  LFI 2018;ETPT LFI 2018;"
+    "Code Ministère;Ministère"
+)
+FILE_2018 = f"""{HEADER_2018}
+2018;Budget général;AA;Action extérieure;105;Europe;622 163 978;1;2;3;4;7 793;MIN01;Affaires
+2018;Budget général;AA;Action extérieure;151;Consulaire;5;1;2;3;4;;MIN01;Affaires
+2018;Comptes de concours financiers;CF;Prêts;851;Prêts;9;1;2;3;4;;MIN02;Économie
+2018;Budgets annexes;BA;Contrôle aérien;613;Soutien;7;1;2;3;4;10 000;MIN03;Transports
+"""
+HEADER_2021 = "Exercice;loi;typeBudget;ministere;mission;programme;ETPT LFI 2021"
+FILE_2021 = f"""{HEADER_2021}
+2021;LFI;BG                  ;01;AA;105;8 068
+2021;LFI;BG                  ;12;CA;126;
+2021;LFI;BA;40;CO;613;10 985,5
+"""
+
+
+def parse(tmp_path: Path, year: int, text: str, encoding: str = "cp1252") -> pd.DataFrame:
+    path = tmp_path / FILES[year].file_name
+    path.write_bytes(text.encode(encoding))
+    return parse_staff_file(path, FILES[year], year)
+
+
+def found(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
+    return {(r.budget_part, r.programme_code): float(r.fte) for r in rows.itertuples()}
+
+
+@pytest.mark.parametrize(
+    ("year", "text", "expected"),
+    [
+        pytest.param(
+            2018,
+            FILE_2018,
+            {("BG", "105"): 7793.0, ("BA", "613"): 10000.0},
+            id="2018 shape: label of the budget, special account and empty cells give no row",
+        ),
+        pytest.param(
+            2021,
+            FILE_2021,
+            {("BG", "105"): 8068.0, ("BA", "613"): 10985.5},
+            id="2020 shape: padded BG, decimal comma, empty cell gives no row",
+        ),
+    ],
+)
+def test_etpt_column_gives_voted_by_budget_part_and_credit_columns_give_no_row(
+    tmp_path: Path, year: int, text: str, expected: dict
+) -> None:
+    rows = parse(tmp_path, year, text)
+    assert found(rows) == expected
+    assert set(rows["stage"]) == {"voted"}
+    assert set(rows["year"]) == {year}
+    assert len(rows) == len(expected)
+
+
+def test_a_special_account_with_an_etpt_value_fails(tmp_path: Path) -> None:
+    text = FILE_2018.replace("9;1;2;3;4;;MIN02", "9;1;2;3;4;5;MIN02")
+    with pytest.raises(StaffFileError, match="Comptes de concours financiers"):
+        parse(tmp_path, 2018, text)
+
+
+def test_a_row_of_another_year_fails(tmp_path: Path) -> None:
+    with pytest.raises(StaffFileError, match="expected 2021"):
+        parse(tmp_path, 2021, FILE_2021.replace("2021;LFI;BA", "2020;LFI;BA"))
+
+
+def test_missing_etpt_column_fails(tmp_path: Path) -> None:
+    with pytest.raises(StaffFileError, match="ETPT LFI 2021"):
+        parse(tmp_path, 2021, FILE_2021.replace("ETPT LFI 2021", "ETP LFI 2021"))
+
+
+def test_each_source_of_the_layouts_is_listed_and_loads_its_file(tmp_path: Path) -> None:
+    path = tmp_path / FILES[2021].file_name
+    path.write_bytes(FILE_2021.encode("ascii"))
+    table = assemble({"voted-2021": [path]}, load_manifest())
+    assert set(table["source_id"]) == {"voted-2021"}
+    assert set(FILES) == {2018, 2020, 2021, 2022}
+    assert {f"voted-{year}" for year in FILES} <= set(SOURCES)
+
+
+FULL_FILE_SUMS = {
+    (2018, "BG"): (49, 1_948_952),
+    (2018, "BA"): (2, 11_381),
+    (2020, "BG"): (49, 1_931_959),
+    (2020, "BA"): (2, 11_149),
+    (2021, "BG"): (48, 1_934_021),
+    (2021, "BA"): (2, 11_108),
+    (2022, "BG"): (49, 1_930_484.82),
+    (2022, "BA"): (2, 10_985),
+}
+
+
+@pytest.mark.skipif(
+    not all((RAW / f"voted-{year}").exists() for year in FILES),
+    reason="raw files not downloaded",
+)
+def test_full_files_give_the_rows_and_sums_of_the_finance_law() -> None:
+    files = {f"voted-{year}": [RAW / f"voted-{year}" / FILES[year].file_name] for year in FILES}
+    table = assemble(files, load_manifest())
+    grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
+    for key, (count, total) in FULL_FILE_SUMS.items():
+        assert grouped.loc[key, "size"] == count
+        assert grouped.loc[key, "sum"] == pytest.approx(total)
+    by_year = table.groupby("year")["fte"].sum()
+    for year, ceiling in LAW_CEILING.items():
+        assert abs(by_year[year] - ceiling) <= 0.5 * (grouped.loc[year, "size"].sum())
