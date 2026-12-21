@@ -11,7 +11,14 @@ from core.cli import main
 from core.fetch.adapters import manual_name
 from core.fetch.lockfile import Lockfile, sha256_of
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from core.tables.build import Builder, BuildError, build_tables, load_builders
+from core.tables.build import (
+    Builder,
+    BuildError,
+    MissingRawError,
+    build_tables,
+    builder_files,
+    load_builders,
+)
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
     ManualFrame,
@@ -143,8 +150,9 @@ def test_build_refuses_a_committed_file_with_another_checksum_and_writes_nothing
 
 
 def test_build_with_no_committed_file_says_to_extract(source: Source, tmp_path: Path) -> None:
-    with pytest.raises(BuildError, match=rf"{source.id}.*run extract {TABLE}"):
+    with pytest.raises(BuildError, match=rf"{source.id}.*run extract {TABLE}") as error:
         run_build(mart_builder(source, []), source, tmp_path / "rows", tmp_path / "build")
+    assert not isinstance(error.value, MissingRawError)
 
 
 def test_equality_check_names_the_row_that_differs_and_skips_without_the_raw_file(
@@ -394,3 +402,12 @@ def test_a_builder_gets_every_committed_file_of_the_source_and_a_missing_one_sto
             two_frame_builders(source, []), Lockfile(), tmp_path / "raw", tmp_path / "b2",
             {source.id: source}, rows_dir,
         )  # fmt: skip
+
+
+def test_a_downloaded_source_with_no_raw_file_raises_the_error_that_a_test_skips_on(
+    tmp_path: Path,
+) -> None:
+    manifest = load_manifest()
+    builder = Builder("t", "finance", ("execution-2023",), lambda files, sources: pd.DataFrame())
+    with pytest.raises(MissingRawError, match="source execution-2023 has no file in the raw cache"):
+        builder_files(builder, Lockfile(), tmp_path, manifest, {})

@@ -165,6 +165,88 @@ def _raw_files(source_id: str, lock: Lockfile, raw_dir: Path) -> list[Path] | No
     return paths if all(path.is_file() for path in paths) else None
 
 
+class MissingRawError(BuildError):
+    """A source of a builder has no file, or an incomplete set of files, in the raw cache."""
+
+
+def declared_manual_frames(builders: Sequence[Builder]) -> dict[str, list[tuple[ManualFrame, str]]]:
+    """Return the committed files that the builders declare, by manual source id.
+
+    Args:
+        builders: All the builders: one builder reads the files that another declares.
+
+    Returns:
+        For each manual source, its declared frames with the table of the builder that extracts it.
+    """
+    declared: dict[str, list[tuple[ManualFrame, str]]] = {}
+    for builder in builders:
+        for manual in builder.manual_frames:
+            declared.setdefault(manual.source_id, []).append((manual, builder.table))
+    return declared
+
+
+def builder_files(
+    builder: Builder,
+    lock: Lockfile,
+    raw_dir: Path,
+    manifest: Mapping[str, Source],
+    declared: Mapping[str, Sequence[tuple[ManualFrame, str]]],
+    rows_dir: Path = DEFAULT_ROWS_DIR,
+) -> dict[str, list[Path]]:
+    """Return the input files that `build_tables` gives to a builder, by source id.
+
+    A downloaded source gives its raw files; a manual source gives its committed files in place of
+    the raw file. A test that runs a builder on the real files calls this function, so it gets the
+    files as `build` does.
+
+    Args:
+        builder: The builder.
+        lock: The lockfile that lists the files of the raw cache.
+        raw_dir: The raw cache.
+        manifest: The sources by id.
+        declared: The result of `declared_manual_frames` for all the builders.
+        rows_dir: The folder of the committed rows of manual sources.
+
+    Returns:
+        The files of each source of the builder.
+
+    Raises:
+        MissingRawError: If a downloaded source has no file in the raw cache.
+        BuildError: If a source has no entry in the manifest, a manual source has no declared
+            file, or its committed rows are missing or come from another file than the pinned one.
+    """
+    files: dict[str, list[Path]] = {}
+    for source_id in builder.source_ids:
+        source = manifest.get(source_id)
+        if source is None:
+            raise BuildError(
+                f"table {builder.table!r}: source {source_id} has no entry in the manifest"
+            )
+        if source.access["kind"] == "manual":
+            if source_id not in declared:
+                raise BuildError(
+                    f"table {builder.table!r}: manual source {source_id} has no committed "
+                    "file declared by a builder"
+                )
+            files[source_id] = []
+            for declared_frame, extract in declared[source_id]:
+                committed = rows_path(rows_dir, source_id, declared_frame.name)
+                try:
+                    check_header(committed, source, declared_frame.name, extract)
+                except ManualRowsError as error:
+                    raise BuildError(f"table {builder.table!r}: {error}") from error
+                files[source_id].append(committed)
+            continue
+        found = _raw_files(source_id, lock, raw_dir)
+        if found is None:
+            raise MissingRawError(
+                f"table {builder.table!r}: source {source_id} has no file in the raw cache "
+                f"{raw_dir}; run fetch {source_id}"
+            )
+        files[source_id] = found
+    return files
+
+
 def build_tables(
     builders: Sequence[Builder],
     lock: Lockfile,
@@ -204,42 +286,13 @@ def build_tables(
             another file than the one the manifest pins (the message names the source and
             both checksums), or a builder fails (the message names the table).
     """
-    declared: dict[str, list[tuple[ManualFrame, str]]] = {}
-    for builder in registered or builders:
-        for manual in builder.manual_frames:
-            declared.setdefault(manual.source_id, []).append((manual, builder.table))
-    inputs: dict[tuple[str, str], dict[str, list[Path]]] = {}
-    for builder in builders:
-        files: dict[str, list[Path]] = {}
-        for source_id in builder.source_ids:
-            source = manifest.get(source_id)
-            if source is None:
-                raise BuildError(
-                    f"table {builder.table!r}: source {source_id} has no entry in the manifest"
-                )
-            if source.access["kind"] == "manual":
-                if source_id not in declared:
-                    raise BuildError(
-                        f"table {builder.table!r}: manual source {source_id} has no committed "
-                        "file declared by a builder"
-                    )
-                files[source_id] = []
-                for declared_frame, extract in declared[source_id]:
-                    committed = rows_path(rows_dir, source_id, declared_frame.name)
-                    try:
-                        check_header(committed, source, declared_frame.name, extract)
-                    except ManualRowsError as error:
-                        raise BuildError(f"table {builder.table!r}: {error}") from error
-                    files[source_id].append(committed)
-                continue
-            found = _raw_files(source_id, lock, raw_dir)
-            if found is None:
-                raise BuildError(
-                    f"table {builder.table!r}: source {source_id} has no file in the raw cache "
-                    f"{raw_dir}; run fetch {source_id}"
-                )
-            files[source_id] = found
-        inputs[(builder.dataset, builder.table)] = files
+    declared = declared_manual_frames(registered or builders)
+    inputs = {
+        (builder.dataset, builder.table): builder_files(
+            builder, lock, raw_dir, manifest, declared, rows_dir
+        )
+        for builder in builders
+    }
     written: list[Path] = []
     for builder in builders:
         path = table_path(build_dir, builder.dataset, builder.table)
