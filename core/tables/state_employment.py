@@ -19,16 +19,19 @@ import pandas as pd
 from core.sources.manifest import Source
 from core.tables import (
     executed_staff,
+    rap_synthese,
     voted_staff_2016_2017,
     voted_staff_2023,
     voted_staff_one_column,
 )
 from core.tables.build import Builder
+from core.tables.manual import ManualFrame, read_rows
 
 logger = logging.getLogger(__name__)
 
 TABLE = "state_employment"
 DATASET = "core"
+COMMITTED_FILE = f"{TABLE}.jsonl"
 SUM_KEY = ["year", "budget_part", "programme_code", "stage"]
 
 
@@ -41,6 +44,19 @@ class StaffSource:
     load: Callable[[Source, Mapping[str, Path]], pd.DataFrame]
     #: The change note of the source (`Builder.changes`).
     changes: str
+
+
+def load_committed(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
+    """Read the committed rows of a manual source (the refresh runner has no raw file).
+
+    Args:
+        source: The manifest entry.
+        paths: The committed files that builders declare for the source, by file name.
+
+    Returns:
+        The rows of the file `state_employment.jsonl`, with the columns of the table.
+    """
+    return read_rows(paths[COMMITTED_FILE], TABLE)
 
 
 SOURCES: dict[str, StaffSource] = {
@@ -67,6 +83,10 @@ SOURCES: dict[str, StaffSource] = {
     "execution-2018-staff": StaffSource(executed_staff.load_staff, executed_staff.changes(2018)),
     "execution-2019": StaffSource(executed_staff.load_staff, executed_staff.changes(2019)),
     "execution-2020": StaffSource(executed_staff.load_staff, executed_staff.changes(2020)),
+    **{
+        source_id: StaffSource(load_committed, rap_synthese.EMPLOYMENT_CHANGES[source_id])
+        for source_id in rap_synthese.YEARS
+    },
 }
 
 
@@ -99,5 +119,9 @@ def builders() -> list[Builder]:
             tuple(SOURCES),
             assemble,
             changes={source_id: source.changes for source_id, source in SOURCES.items()},
+            manual_frames=tuple(
+                ManualFrame(source_id, TABLE, rap_synthese.employment_parser(source_id))
+                for source_id in rap_synthese.YEARS
+            ),
         )
     ]

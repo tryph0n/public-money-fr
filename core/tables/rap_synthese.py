@@ -1,4 +1,4 @@
-"""Parser of the RAP synthesis workbooks of 2021 and 2022: budget rows and programme labels.
+"""Parser of the RAP synthesis workbooks of 2021 and 2022: budget rows, programme labels, staff.
 
 The Direction du budget publishes, for each year, a workbook that gives the executed credits by
 mission, programme and action in the sheet `Crédits`: three header rows, then one row for each
@@ -11,6 +11,12 @@ header row, not by a name.
 The files come from a site that does not serve them to scripts, so a manual source holds them:
 the rows of this parser are extracted on the machine of the owner and committed
 (`core.tables.manual`).
+
+The sheet `Emplois` gives the executed staff by programme: three header rows (titles, the names
+of the columns, the year of each column), then rows of the kinds `Budget`, `Mission`, `Programme`
+and `Catégorie d'emploi`. Only the rows of kind `Programme` give a row, from the column
+`Réalisation (5)` (the executed staff of the year of the file); the other kinds are totals or
+parts of a programme. The column `Réalisation (2)` restates the previous year.
 """
 
 import logging
@@ -27,11 +33,17 @@ from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_of_value, 
 from core.parse.numbers import normalise_code, to_euros
 from core.tables.manual import RowParser
 from core.tables.schemas import LABEL_FRAME
+from core.tables.staff_rows import StaffFileError, staff_cell_amount, staff_frame, staff_row
 
 logger = logging.getLogger(__name__)
 
 STAGE = "executed"
 SHEET = "Crédits"
+EMPLOYMENT_SHEET = "Emplois"
+#: The column of the executed staff of the year, found by its full name because
+#: `Réalisation (2)` has the same name without the number.
+EXECUTED_STAFF_COLUMN = "Réalisation (5)"
+_STAFF_KINDS = {"Budget", "Mission", "Programme", "Catégorie d'emploi"}
 #: The year of the file of each source of the manifest.
 YEARS = {"rap-synthese-2021": 2021, "rap-synthese-2022": 2022}
 FIRST_DATA_ROW = 3
@@ -67,6 +79,31 @@ _REBUILT_2021 = (
 CHANGES = {
     "rap-synthese-2021": f"{_REBUILT_2021} {_COMMON.format(file='RAP_synthese_2021.xls')}",
     "rap-synthese-2022": _COMMON.format(file="RAP2022_synthese_chiffres.xls"),
+}
+
+
+_STAFF_COMMON = (
+    "Project choices: the column '{column}' of the sheet Emplois gives executed, for the rows of "
+    "kind Programme only, because the rows of kind Budget and Mission are totals and the rows "
+    "of kind Catégorie d'emploi sum to their programme; the columns (1) to (4), which restate "
+    "the previous year or give the voted law plus the amending laws, and the columns after (5) "
+    "are not loaded, because the table has no stage for them. An empty cell gives no row. Unit: "
+    "the sheet says 'Emplois rémunérés par le programme' and no cell says ETPT; the project "
+    "reads it as ETPT because column (2) of the file of 2021, the executed staff of 2020, "
+    "equals programme by programme the ETPT EXEC of PLR2020-emplois.xls (only programme 192, "
+    "which that file does not list, has no match). Source limit (Direction du budget, "
+    "budget.gouv.fr): the site does "
+    "not serve {file} to scripts, so the owner downloaded it by hand and the rows are "
+    "extracted from it and committed; a new version of the file reaches the table only when "
+    "the owner downloads it again."
+)
+EMPLOYMENT_CHANGES = {
+    "rap-synthese-2021": _STAFF_COMMON.format(
+        column=EXECUTED_STAFF_COLUMN, file="RAP_synthese_2021.xls"
+    ),
+    "rap-synthese-2022": _STAFF_COMMON.format(
+        column=EXECUTED_STAFF_COLUMN, file="RAP2022_synthese_chiffres.xls"
+    ),
 }
 
 
@@ -417,5 +454,75 @@ def label_parser(source_id: str) -> RowParser:
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
         return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[1]
+
+    return parse
+
+
+def parse_employment_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> pd.DataFrame:
+    """Turn the sheet `Emplois` into the rows of `state_employment`.
+
+    Args:
+        sheet: The cells of the sheet, with no header (`header=None`, `dtype=object`).
+        year: The year of the file.
+        source_id: The manifest id, named in the errors and written to `source_id`.
+
+    Returns:
+        One row for each `Programme` row with a value in `Réalisation (5)`, with the columns
+        of `state_employment`.
+
+    Raises:
+        StaffFileError: If the column `Réalisation (5)` is missing or not twice in the second
+            header row, does not hold the year of the file in the third one, or a `Programme`
+            row has no code.
+        BudgetRowError: If a row has a kind that is not known, a budget part that is not
+            known, or a value with an exponent.
+    """
+    names = [" ".join(str(value).split()) for value in sheet.iloc[1]]
+    if names.count(EXECUTED_STAFF_COLUMN) != 1:
+        raise StaffFileError(f"{source_id}: the column {EXECUTED_STAFF_COLUMN!r} is not found")
+    column = names.index(EXECUTED_STAFF_COLUMN)
+    if str(sheet.iat[2, column]).strip() != str(year):
+        raise StaffFileError(
+            f"{source_id}: the column {EXECUTED_STAFF_COLUMN!r} is for {sheet.iat[2, column]!r}, "
+            f"expected {year}"
+        )
+    rows = []
+    for position in range(FIRST_DATA_ROW, len(sheet)):
+        row = sheet.iloc[position]
+        kind = "" if is_empty(row[0]) else str(row[0]).strip()
+        where = f"{source_id}: row {position + 1}"
+        if kind not in _STAFF_KINDS:
+            raise BudgetRowError(f"{where}: unknown kind {kind!r}")
+        if kind != "Programme":
+            continue
+        if is_empty(row[2]):
+            raise StaffFileError(f"{where}: a Programme row has no code")
+        rows.append(
+            staff_row(
+                where, year, STAGE, year, row[1], row[2], staff_cell_amount(row[column], where)
+            )
+        )
+    frame = staff_frame(rows)
+    frame["fte"] = frame["fte"].astype("float64")
+    frame = frame.astype({"year": "int16", "budget_part": "string", "programme_code": "string"})
+    frame = frame.astype({"stage": "string"})
+    frame["source_id"] = pd.Series(source_id, index=frame.index, dtype="string")
+    return frame
+
+
+def employment_parser(source_id: str) -> RowParser:
+    """Return the parser of the staff rows of one source, for a `ManualFrame`.
+
+    Args:
+        source_id: `rap-synthese-2021` or `rap-synthese-2022`.
+
+    Returns:
+        A function from the raw file of the source to its rows of `state_employment`.
+    """
+
+    def parse(files: list[Path]) -> pd.DataFrame:
+        [path] = files
+        sheet = _read_sheet(path, EMPLOYMENT_SHEET)
+        return parse_employment_sheet(sheet, YEARS[source_id], source_id)
 
     return parse
