@@ -432,7 +432,7 @@ def test_fetch_command_exits_1_with_one_error_line_for_a_copy_that_cannot_be_rea
     assert line.startswith(f"{source.id}: {copy} cannot be read (Permission denied); put the file")
 
 
-def hosts_manifest(tmp_path: Path, source_ids: list[str]) -> Path:
+def hosts_manifest(tmp_path: Path, source_ids: list[str]) -> None:
     """Write a manifest of records sources `source_ids`, each on its own portal `<id>.test`."""
     template = (MANIFEST_DIR / "execution-2010-bg-cp.yaml").read_text()
     folder = tmp_path / "manifest"
@@ -442,7 +442,6 @@ def hosts_manifest(tmp_path: Path, source_ids: list[str]) -> Path:
         text = text.replace("portal: data.economie.gouv.fr", f"portal: {source_id}.test")
         text = text.replace("execution-2010-du-budget-general-en-cp", f"dataset-{source_id}")
         (folder / f"{source_id}.yaml").write_text(text)
-    return folder
 
 
 def run_fetch(
@@ -450,7 +449,12 @@ def run_fetch(
 ) -> int:
     """Run `fetch` on `hosts_manifest`; `a-down` is on host 127.0.0.1, the others on localhost."""
     local = server.url.replace("127.0.0.1", "localhost")
-    base_urls = {"a-down.test": server.url, "b-up.test": local, "c-refused.test": local}
+    base_urls = {
+        "a-down.test": server.url,
+        "b-up.test": local,
+        "c-refused.test": local,
+        "d-after.test": local,
+    }
     client = HttpClient(max_attempts=2, backoff=0, sleep=lambda _: None)
     monkeypatch.setattr(
         "core.cli.Fetcher", lambda **kw: Fetcher(**kw, client=client, base_urls=base_urls)
@@ -492,7 +496,9 @@ def test_fetch_goes_on_past_a_host_that_does_not_answer_and_exits_3(
     assert lock["a-down"] == json.loads(committed)["sources"]["a-down"]
     assert lock["b-up"]["records"]["sha256"] == sha256_of(b'[{"a":2}]')
     errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
-    assert errors == [f"127.0.0.1: source a-down is unavailable, no answer for {url}"]
+    assert errors == [
+        f"127.0.0.1: gave up after 2 tries (HTTP 503): {url} (source a-down is unavailable)"
+    ]
 
 
 def test_fetch_with_the_host_up_again_stores_the_source_and_exits_0(
@@ -513,11 +519,15 @@ def test_fetch_with_the_host_up_again_stores_the_source_and_exits_0(
 def test_a_refusal_after_an_unavailable_source_exits_1_and_writes_no_list(
     server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    hosts_manifest(tmp_path, ["a-down", "b-up", "c-refused"])
+    hosts_manifest(tmp_path, ["a-down", "b-up", "c-refused", "d-after"])
     listing = tmp_path / "unavailable.json"
+    listing.write_text('{"unavailable": []}')
     serve_records(server, "a-down", body(b"oops", "text/plain", 503))
     serve_records(server, "b-up", body(b"[]", "application/json"))
     serve_records(server, "c-refused", body(b"denied", "text/plain", 403))
+    serve_records(server, "d-after", body(b"[]", "application/json"))
     assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 1
     assert (tmp_path / "raw" / "b-up" / "records.json").is_file()
     assert not listing.exists()
+    assert not (tmp_path / "raw" / "d-after").exists()
+    assert server.hits["/api/explore/v2.1/catalog/datasets/dataset-d-after/exports/json"] == 0

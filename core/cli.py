@@ -3,7 +3,8 @@
 Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`. Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
-- 1: a source could not be fetched, a builder failed, an extraction was refused (raw file
+- 1: a source could not be fetched for another reason than a host that does not answer (see
+  3), a builder failed, an extraction was refused (raw file
   missing or changed, rows that break the schema), or `publish` needs `HF_TOKEN` and finds
   it unset (a real run only; the dry run needs no token).
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
@@ -371,6 +372,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         force=args.force,
         skip_manual=args.skip_manual,
     )
+    if args.unavailable is not None:
+        args.unavailable.unlink(missing_ok=True)
     try:
         files = fetcher.fetch_all(sources)
     except FetchError as error:

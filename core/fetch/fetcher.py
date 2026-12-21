@@ -125,12 +125,7 @@ class Fetcher:
             try:
                 results.extend(self.fetch(source))
             except HostUnavailableError as error:
-                logger.error(
-                    "%s: source %s is unavailable, no answer for %s",
-                    error.host,
-                    source.id,
-                    error.url,
-                )
+                logger.error("%s (source %s is unavailable)", error, source.id)
                 self.unavailable.append(UnavailableSource(error.host, source.id, error.url))
         return results
 
