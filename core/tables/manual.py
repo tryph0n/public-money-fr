@@ -60,9 +60,14 @@ class ManualRowsError(ValueError):
     """The committed rows of a manual source are missing, stale or do not fit the table."""
 
 
+def rows_file_name(table: str) -> str:
+    """Return the name of the committed file of a table or a frame."""
+    return f"{table}.jsonl"
+
+
 def rows_path(rows_dir: Path, source_id: str, table: str) -> Path:
     """Return the committed file of a source and a table."""
-    return rows_dir / source_id / f"{table}.jsonl"
+    return rows_dir / source_id / rows_file_name(table)
 
 
 def _cell(value: object) -> object:

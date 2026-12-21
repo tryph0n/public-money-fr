@@ -25,13 +25,12 @@ from core.tables import (
     voted_staff_one_column,
 )
 from core.tables.build import Builder
-from core.tables.manual import ManualFrame, read_rows
+from core.tables.manual import ManualFrame, read_rows, rows_file_name
 
 logger = logging.getLogger(__name__)
 
 TABLE = "state_employment"
 DATASET = "core"
-COMMITTED_FILE = f"{TABLE}.jsonl"
 SUM_KEY = ["year", "budget_part", "programme_code", "stage"]
 
 
@@ -56,7 +55,7 @@ def load_committed(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     Returns:
         The rows of the file `state_employment.jsonl`, with the columns of the table.
     """
-    return read_rows(paths[COMMITTED_FILE], TABLE)
+    return read_rows(paths[rows_file_name(TABLE)], TABLE)
 
 
 SOURCES: dict[str, StaffSource] = {
