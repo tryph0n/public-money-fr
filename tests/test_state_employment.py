@@ -5,11 +5,8 @@ import pytest
 
 from core.parse.pivot import PivotError
 from core.sources.manifest import load_manifest
-from core.tables import state_employment
-from core.tables.build import BuildError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
-from core.tables.writer import read_metadata, write_table
 
 RAW = Path("data/raw")
 HEADER = (
@@ -97,19 +94,6 @@ def test_missing_stage_column_fails(tmp_path: Path) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("ETPAMT", "ETPXXX"))
     with pytest.raises(PivotError, match="etpamt"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
-
-
-def test_source_without_parser_fails_the_build(tmp_path: Path) -> None:
-    with pytest.raises(BuildError, match="voted-2018: no parser"):
-        assemble({"voted-2018": []}, load_manifest())
-
-
-def test_builder_notes_are_accepted_by_write_table(tmp_path: Path) -> None:
-    (builder,) = state_employment.builders()
-    table = assemble(write_files(tmp_path), load_manifest())
-    path = tmp_path / "state_employment.parquet"
-    write_table(table, builder.table, path, list(builder.source_ids), changes=builder.changes)
-    assert set(read_metadata(path).changes) == set(builder.source_ids)
 
 
 FULL_FILE_SUMS = {

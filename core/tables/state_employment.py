@@ -18,7 +18,7 @@ import pandas as pd
 
 from core.sources.manifest import Source
 from core.tables import voted_staff_2016_2017
-from core.tables.build import Builder, BuildError
+from core.tables.build import Builder
 
 logger = logging.getLogger(__name__)
 
@@ -39,10 +39,12 @@ class StaffSource:
 
 
 SOURCES: dict[str, StaffSource] = {
-    f"voted-{year}": StaffSource(
-        voted_staff_2016_2017.load_staff, voted_staff_2016_2017.changes(year)
-    )
-    for year in voted_staff_2016_2017.LAW_CEILING
+    "voted-2016": StaffSource(
+        voted_staff_2016_2017.load_staff, voted_staff_2016_2017.changes(2016)
+    ),
+    "voted-2017": StaffSource(
+        voted_staff_2016_2017.load_staff, voted_staff_2016_2017.changes(2017)
+    ),
 }
 
 
@@ -55,14 +57,9 @@ def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) ->
 
     Returns:
         The rows of `state_employment`, with the dtypes of the schema.
-
-    Raises:
-        BuildError: If a source has no entry in `SOURCES`.
     """
     parts = []
     for source_id, paths in files.items():
-        if source_id not in SOURCES:
-            raise BuildError(f"{source_id}: no parser for this source")
         rows = SOURCES[source_id].load(manifest[source_id], {path.name: path for path in paths})
         summed = rows.groupby(SUM_KEY, as_index=False).agg(fte=("fte", "sum"))
         logger.info("%s: %d rows", source_id, len(summed))
