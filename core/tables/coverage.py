@@ -316,11 +316,23 @@ def read_summaries(coverage_dir: Path) -> dict[str, pd.DataFrame]:
     return {name: read_summary(coverage_dir, name) for name in _SUMMARY_KEYS}
 
 
-def _rows(matrix: pd.DataFrame, keys: list[str]) -> dict[tuple[str, ...], dict[int, int]]:
-    """Return the counts of each row, by its key columns and year."""
+def counts_by_key(summary: pd.DataFrame) -> dict[tuple[str, ...], dict[int, int]]:
+    """Return the counts of a summary by its key columns, then by year.
+
+    Args:
+        summary: One of the two summaries, computed or read back.
+
+    Returns:
+        The counts, in the order of the rows. The key is the table, stage and budget part, or the
+        table and source id.
+    """
+    years = {str(year): year for year in YEARS}
+    keys = [column for column in summary.columns if column not in years]
     return {
-        tuple(str(row[key]) for key in keys): {year: int(row[str(year)]) for year in YEARS}
-        for _, row in matrix.iterrows()
+        tuple(str(row[key]) for key in keys): {
+            year: int(row[column]) for column, year in years.items()
+        }
+        for _, row in summary.iterrows()
     }
 
 
@@ -361,8 +373,7 @@ def check_summaries(
         except CoverageError as error:
             problems.append(str(error))
             continue
-        keys = _SUMMARY_KEYS[name]
-        old, new = _rows(committed, keys), _rows(built, keys)
+        old, new = counts_by_key(committed), counts_by_key(built)
         for key in sorted(old.keys() | new.keys()):
             label = ", ".join(key)
             if key not in new:

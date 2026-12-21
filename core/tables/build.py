@@ -90,6 +90,29 @@ class Builder:
     lists_folder: str | None = None
 
 
+def manifest_entry(builder: Builder, source_id: str, manifest: Mapping[str, Source]) -> Source:
+    """Return the manifest entry of a source that a builder reads.
+
+    Args:
+        builder: The builder.
+        source_id: One of its source ids.
+        manifest: The sources by id.
+
+    Returns:
+        The entry.
+
+    Raises:
+        BuildError: If the manifest has no such entry; the message names the table and the
+            source.
+    """
+    source = manifest.get(source_id)
+    if source is None:
+        raise BuildError(
+            f"table {builder.table!r}: source {source_id} has no entry in the manifest"
+        )
+    return source
+
+
 def load_builders() -> list[Builder]:
     """Load the builders that installed packages declare.
 
@@ -239,11 +262,7 @@ def builder_files(
     """
     files: dict[str, list[Path]] = {}
     for source_id in builder.source_ids:
-        source = manifest.get(source_id)
-        if source is None:
-            raise BuildError(
-                f"table {builder.table!r}: source {source_id} has no entry in the manifest"
-            )
+        source = manifest_entry(builder, source_id, manifest)
         if source.access["kind"] == "manual":
             if source_id not in declared:
                 raise BuildError(
