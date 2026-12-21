@@ -368,12 +368,20 @@ the two files of a year equals the ceiling of authorised jobs of the finance law
 {py:mod}`core.tables.voted_staff_one_column` reads the voted staff files with one row for each
 programme and one column of ETPT (`voted-2018`: `ETPT LFI 2018` of the file that also holds the
 credits; `voted-2020`, `voted-2021` and `voted-2022`: `LFI<year>-Emplois.csv`, column
-`ETPT LFI <year>`). The column gives `voted`; the credit columns, the codes of the ministry and
-of the mission are not loaded, and an empty cell gives no row (in 2018 the special accounts and
-the loan accounts have none). The column name says ETPT, and the sum of each year equals the
-ceiling of authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,129 in
-2021 and 1,941,470 in 2022, which is the sum of the 2022 file, 1,941,469.82, to the rounding of
-its cells).
+`ETPT LFI <year>`) and, with the same columns as fields, the records of 2019 (`voted-2019-staff`,
+178 records, one for each programme: `etpt_lfi_2019`, `type_de_budget`, `code_programme` and
+`annee_lfi` give `voted`, the budget part, the programme and the year). The column or the field
+gives `voted`; the credit columns and fields (the credits of 2019 are read from `lfi-2019-voted`
+and from the same records, see above), the codes of the ministry and of the mission are not
+loaded, and an empty cell or field gives no row (in 2018 the special accounts and the loan
+accounts have none, and in 2019 the special accounts, the loan accounts and 127 of the 178 records
+have none, so the table has 51 rows for 2019). The source of 2019 gives no `bill` and no
+`amendments`. The column name says ETPT, and the sum of each year equals the ceiling of
+authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,129 in 2021 and
+1,941,470 in 2022, which is the sum of the 2022 file, 1,941,469.82, to the rounding of its
+cells); for 2019 the label of the field says `ETPT LFI 2019` and the description of the dataset
+says that it gives the ceilings of jobs in ETPT of the State budget after the vote of the
+Parliament; the table sums to 1,942,308 for the general budget and 11,208 for the annex budgets.
 {py:mod}`core.tables.voted_staff_2023` reads the voted staff records of 2023 (`voted-2023-staff`,
 one record for each programme and job category): `etpt_plf_2023` gives `bill`,
 `etpt_amendements_2023` gives `amendments` and `etpt_lfi_2023` gives `voted`. The job categories
