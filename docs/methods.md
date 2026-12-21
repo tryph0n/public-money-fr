@@ -383,6 +383,23 @@ three values empty gives no row. The build stops, naming every such record, on a
 bill plus the amendments differs from the voted law or where one or two of the three values are
 empty, because the voted staff follows the rule of the credits of 2023. The portal gives no description of the
 fields; the labels say ETPT.
+{py:mod}`core.tables.voted_staff_records` reads the voted staff records of 2011, 2012 and 2014
+(`voted-2011-staff`, `voted-2012-staff-bg`, `voted-2012-staff-ba`, `voted-2014-staff-bg`,
+`voted-2014-staff-ba`, one record for each programme, action and job category), in two families
+of field names that `FILES` holds as data: `etpplf`, `etpamt` and `etplf` (2011 and 2012), and
+`etpt_plf`, `etpt_amt` and `etpt_lf` (2014) give `bill`, `amendments` and `voted`. The records
+have no year and no budget field, so the year and the budget part come from the manifest entry
+and the layout. The field of the previous year (`etplf_2010`, `etplf_2011`, `etpt_lf_2013`) is
+not loaded, the records with no programme (the total records of 2014, with a mission that starts
+with `Total`) give no row, and the other records are summed by programme for each stage; a record
+with no programme and no total mission stops the build. The build stops, naming the source and
+the programme, on a record where the bill plus the amendments differs from the voted law or where
+a value is empty, because such a record shows an error of the portal. The datasets of 2011 and
+2012 say ETP; they are loaded as ETPT because the sum of `etplf` equals the ceiling of authorised
+jobs of the finance law, which is stated in ETPT (1,962,343 for the general budget of 2011,
+1,922,505 and 11,985 for the general and annex budgets of 2012). The datasets of 2014 say ETPT.
+The source of 2011 has no annex budgets: no staff file of the annex budgets of 2011 is on the open
+portals.
 {py:mod}`core.tables.executed_staff` reads the executed staff of 2017 to 2020, one value in ETPT
 for each programme, in three shapes: the CSV file of 2017 (`execution-2017`, column
 `EXEC ETPT 2017 RAP 2017`, whose header cell holds line breaks, so the names are compared with
