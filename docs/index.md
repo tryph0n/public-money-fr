@@ -16,7 +16,9 @@ Where to start:
   last update of each source. The dataset, on Hugging Face in the `sam-bot` namespace:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). Its page shows
   the card and a viewer of the tables.
-  The [data dictionary](_generated/data_dictionary.md) gives the columns of each table.
+  The [data dictionary](_generated/data_dictionary.md) gives the columns of each table. The page
+  [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
+  State budget tables hold, why the other cells are empty, and the traps of each source.
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md).
@@ -68,6 +70,7 @@ import_boundary
 
 catalogue
 _generated/data_dictionary
+_generated/coverage
 _generated/cli
 nomenclature_changes
 develop

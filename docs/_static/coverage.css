@@ -1,0 +1,9 @@
+/* On the page "Coverage and quality", fit one column for each year in the text column of a desktop
+   screen. On a narrower screen, the table scrolls sideways. */
+#coverage-and-quality table.docutils {
+  font-size: 0.7rem;
+}
+
+#coverage-and-quality table.docutils :is(th, td) p {
+  margin: 0.1rem 0;
+}

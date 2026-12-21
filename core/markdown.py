@@ -1,8 +1,8 @@
-"""Escape a text for the Markdown that the project prints.
+"""Write the parts that the Markdown pages of the project share.
 
-One function serves the dataset card, the data catalogue pages and the data dictionary page,
-so a fix of the rules reaches all three. The module imports nothing from the project, so
-`core.tables` and `core.publish` can both use it.
+The dataset card and the generated pages of the documentation (data catalogue, data dictionary,
+coverage and quality) use them, so a fix of the rules reaches each one. The module imports
+nothing from the project, so `core.tables` and `core.publish` can both use it.
 """
 
 import re
@@ -48,3 +48,16 @@ def escape(text: str) -> str:
             end += 1
     parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
     return "".join(parts)
+
+
+def year_range(first_year: int, last_year: int) -> str:
+    """Return a range of years as text: `2012`, or `2012 to 2014`.
+
+    Args:
+        first_year: The first year.
+        last_year: The last year, included.
+
+    Returns:
+        The one year, or the first and the last.
+    """
+    return str(first_year) if first_year == last_year else f"{first_year} to {last_year}"

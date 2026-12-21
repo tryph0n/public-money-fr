@@ -58,6 +58,10 @@ case "$route" in
     host="huggingface.co"
     advice="Some datasets may be uploaded and others not. Check the datasets on Hugging Face, then run the workflow again."
     ;;
+  stopped-coverage)
+    host="none, the coverage check passed its time limit"
+    advice="The datasets were published: this step runs after publish. The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
+    ;;
   stopped-*)
     host="none, a local step passed its time limit"
     advice="The cause is not known: read the log of the step. Nothing was published."
@@ -94,6 +98,19 @@ case "$route" in
   publish)
     host="huggingface.co"
     advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
+    ;;
+  coverage)
+    host="none, a local check failed"
+    # A missing built table stops the check before it compares anything; any other line is a
+    # difference between a summary and the built tables, or a missing summary file.
+    case "$error_line" in
+      *"missing; build table"*)
+        advice="The datasets were published: this step runs after publish. The check could not compare the summaries, because a built table is missing: read the log of the step."
+        ;;
+      *)
+        advice="The datasets were published: this step runs after publish. The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
+        ;;
+    esac
     ;;
   forced)
     host="test.invalid"

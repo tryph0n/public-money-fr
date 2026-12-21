@@ -148,7 +148,7 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
     name = repo_id.split("/", 1)[1]
     text = DATASET_TEXTS.get(dataset)
-    hub_url = f"https://huggingface.co/datasets/{repo_id}"
+    hub_url = hf_check.dataset_url(repo_id)
     digest = hashlib.sha256()
     stable = [replace(item, build_date="", commit="") for item in metadata]
     digest.update(build_card(name, stable, manifest, text, hub_url).encode())

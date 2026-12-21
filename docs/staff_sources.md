@@ -4,7 +4,8 @@ The table `state_employment` holds the staff of the State in full-time equivalen
 by programme, year and stage. This page says, for each year from 2010 to 2025 and each stage,
 which file gives the rows or why the table has none. The reasons are not in the data, so the
 page is written by hand. The rules of the load are in the [State budget model](state_budget_model.md)
-and in the [methods](methods.md); the sources are in the [data catalogue](catalogue.md).
+and in the [methods](methods.md); the sources are in the [data catalogue](catalogue.md); the row
+counts are on the page [Coverage and quality](_generated/coverage.md).
 
 The stages are `bill` (the column of the bill), `amendments` (the amendments to the bill),
 `voted` (the finance law) and `executed` (the staff of the settlement, from the settlement files
@@ -88,7 +89,8 @@ source exists. A bill is the stage `bill`, never `voted`.
 ## Files and columns that the table does not load
 
 - A column of the previous year is not loaded, because each year is read from its own file and
-  these columns restate the year before: `etplf_2010` (records of 2011), `etplf_2011` (2012),
+  these columns restate the year before, with values that can differ (2016, general budget:
+  1,908,105 in the file of 2017, 1,908,233 in the file of 2016): `etplf_2010` (records of 2011), `etplf_2011` (2012),
   `etplf_2012` (2013), `etpt_lf_2013` (2014), `ETPLF 2015` (files of 2016), `ETPLF 2016` (files of
   2017) and `Réalisation (2)` (RAP sheets). For voted 2010 and 2015 they are leads, not sources.
 - The RAP column `LFI + LFR (3)`, the voted law plus the amending laws, is not loaded: it is

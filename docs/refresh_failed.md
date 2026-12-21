@@ -1,7 +1,7 @@
 # After a "Data refresh failed" issue
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
-to do for the steps `pins` and `publish`; for the other steps, follow the advice in the issue.
+to do for the steps `pins`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
 download normally fails in the step `fetch` of the job of the tests. The step `setup` stands for
@@ -40,3 +40,18 @@ is uploaded for that dataset. Read the message, fix the card in a pull request (
 name, the default table and the other fields are in `core/publish/dataset_text.py`, the keys of
 the YAML in `core/publish/card.py`), and the next run publishes. A network error or an HTTP error
 other than a rejection is not a rejection of the card: this advice does not cover it.
+
+## Step: coverage
+
+`coverage` runs `python -m core coverage --check` after `publish`, so the tables are published
+and only the coverage page is stale: its row counts (`docs/coverage/*.csv`) differ from the
+tables that the run built. Each line of the error names the file and the row or cell, with the
+committed and the built count ([Pipeline reference](develop.md#monthly-refresh)). To go on:
+build the tables on your machine (`uv run python -m core build`), run
+`uv run python -m core coverage` to write the new summaries, and commit them in a pull request.
+The run that follows fails the same way until that pull request merges; running the workflow
+again before then changes nothing. A missing summary file (exit code 1) has the same
+remedy. An error that names a missing built table or a table with no builder (exit code 2) is not a
+stale summary: the check could not compare, so build the tables as above and read the log of the
+step. When the step passes its time limit (2 minutes), the summaries were not checked: read the log of
+the step, then run the check again on built tables.
