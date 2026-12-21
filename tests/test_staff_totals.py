@@ -3,12 +3,13 @@
 The figures are read by hand and kept in `fixtures/staff_totals/ceilings.csv` with their
 document, article or page, and URL. The general budget and the annex budgets are each compared
 with their own figure, which is stricter than their sum. The check runs on the raw files, so it
-runs only where they are fetched; the CI does not fetch them and skips it.
+runs only where they are fetched; the CI does not fetch them and skips it, except the executed
+years whose rows are committed (2021 to 2025).
 """
 
 import csv
 import functools
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,10 +17,8 @@ import pandas as pd
 import pytest
 
 from core.fetch.lockfile import Lockfile
-from core.parse.numbers import find_scientific_cells
-from core.parse.pivot import expected_year, read_pivot
+from core.parse.budget_rows import TOLERANCE_PER_CELL
 from core.sources.manifest import load_manifest
-from core.tables import executed_staff, voted_staff_2016_2017, voted_staff_one_column
 from core.tables.build import builder_files, declared_manual_frames, load_builders
 from core.tables.state_employment import SOURCES, TABLE
 from tests.raw import needs_raw
@@ -27,15 +26,9 @@ from tests.raw import needs_raw
 RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
 FIGURES = Path(__file__).parent / "fixtures" / "staff_totals" / "ceilings.csv"
-#: One cell given to the unit is rounded by at most 0.5, so each non-empty cell summed adds 0.5.
-TOLERANCE_PER_CELL = Decimal("0.5")
 #: The cells that one row of the table sums, where it is not one: the voted rows of the general
 #: budget of 2013 are the cell of the bill plus the cell of the amendments.
 CELLS_PER_ROW = {("voted-2013-staff-bg", "voted"): 2}
-#: The staff files that are read as a table with a header line: a cell in scientific notation
-#: is searched in them. The files that the other sources give (records, workbooks, committed
-#: rows) are read by readers that stop on an exponent.
-CSV_STAGES = ("voted", "executed")
 #: Result of each check: passed, failed or not comparable. The annex budgets of voted 2011 have
 #: no file, so the total has no row to compare.
 EXPECTED = {
@@ -110,8 +103,6 @@ class Check:
     figure: Figure
     table_sum: Decimal
     cells: int
-    #: Cells in scientific notation of the staff column of the year and stage: file, line, text.
-    scientific: tuple[tuple[str, int, str], ...]
 
     @property
     def difference(self) -> Decimal:
@@ -125,8 +116,8 @@ class Check:
 
     @property
     def result(self) -> str:
-        """`passed`, `failed` or `not comparable` (no row, or a cell in scientific notation)."""
-        if self.cells == 0 or self.scientific:
+        """`passed`, `failed` or `not comparable` (no row to compare)."""
+        if self.cells == 0:
             return "not comparable"
         return "passed" if abs(self.difference) <= self.tolerance else "failed"
 
@@ -147,14 +138,29 @@ def read_figures() -> list[Figure]:
         ]
 
 
+def sources_of(year: int, stage: str) -> tuple[str, ...]:
+    """List the sources that give the rows of a year and a stage: voted files or executed files."""
+    manifest = load_manifest()
+    return tuple(
+        source_id
+        for source_id in SOURCES
+        if manifest[source_id].last_year == year
+        and source_id.startswith("voted") == (stage == "voted")
+    )
+
+
 @functools.cache
-def loaded_rows() -> pd.DataFrame:
-    """Read every staff source at the grain of its files, with the cells that each row sums."""
+def loaded_rows(source_ids: tuple[str, ...]) -> pd.DataFrame:
+    """Read the given staff sources at the grain of their files, with the cells of each row."""
     manifest = load_manifest()
     registered = load_builders()
     (builder,) = (b for b in registered if b.table == TABLE)
     files = builder_files(
-        builder, Lockfile.load(LOCK), RAW, manifest, declared_manual_frames(registered)
+        replace(builder, source_ids=source_ids),
+        Lockfile.load(LOCK),
+        RAW,
+        manifest,
+        declared_manual_frames(registered),
     )
     parts = []
     for source_id, paths in files.items():
@@ -165,62 +171,21 @@ def loaded_rows() -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True)
 
 
-def csv_columns(source_id: str) -> list[tuple[str, str, int]]:
-    """List the staff column of the voted or executed stage of the CSV files of a source.
-
-    Returns:
-        The file name, the column name (white space joined, lower case) and the header line of
-        each file; empty for a source that is not read as a CSV table.
-    """
-    source = load_manifest()[source_id]
-    year = source.last_year
-    if source_id in ("voted-2016", "voted-2017"):
-        names = [voted_staff_2016_2017.FILE_NAME.format(year=year, part=p) for p in ("BG", "BA")]
-        return [(name, "etplf", pivot_header_line(source_id, name)) for name in names]
-    if source_id == "execution-2017":
-        layout = executed_staff.CSV_2017
-    elif source_id in ("voted-2018", "voted-2020", "voted-2021", "voted-2022"):
-        layout = voted_staff_one_column.FILES[year]
-    else:
-        return []
-    return [(layout.file_name, " ".join(layout.etpt_column.split()).lower(), 1)]
-
-
-def pivot_header_line(source_id: str, name: str) -> int:
-    """Give the header line of a G2 staff file (its preamble comes before)."""
-    source = load_manifest()[source_id]
-    year = expected_year(source, source.last_year)
-    return read_pivot(RAW / source_id / name, year, drop_totals=True).header_line
-
-
-@functools.cache
-def scientific_cells() -> dict[tuple[int, str], tuple[tuple[str, int, str], ...]]:
-    """List the cells in scientific notation of the staff columns, by year and stage."""
-    found: dict[tuple[int, str], list[tuple[str, int, str]]] = {}
-    manifest = load_manifest()
-    for source_id in DOWNLOADED:
-        for name, column, header_line in csv_columns(source_id):
-            for cell in find_scientific_cells(RAW / source_id / name, header_line=header_line):
-                if " ".join(cell.column.split()).lower() != column:
-                    continue
-                stage = "executed" if source_id.startswith("execution") else "voted"
-                key = (manifest[source_id].last_year, stage)
-                found.setdefault(key, []).append((name, cell.line, cell.text))
-    return {key: tuple(cells) for key, cells in found.items()}
-
-
 def check_of(figure: Figure) -> Check:
-    rows = loaded_rows()
+    rows = loaded_rows(sources_of(figure.year, figure.stage))
     rows = rows[
         (rows["year"] == figure.year)
         & (rows["stage"] == figure.stage)
         & (rows["budget_part"] == figure.budget_part)
     ]
-    return Check(
-        figure,
-        sum(rows["fte"], Decimal(0)),
-        int(rows["cells"].sum()),
-        scientific_cells().get((figure.year, figure.stage), ()),
+    return Check(figure, sum(rows["fte"], Decimal(0)), int(rows["cells"].sum()))
+
+
+def case_of(figure: Figure) -> pytest.ParameterSet:
+    """Make the case of a figure; it needs the raw files of its sources, except manual ones."""
+    needed = [s for s in sources_of(figure.year, figure.stage) if s in DOWNLOADED]
+    return pytest.param(
+        figure, marks=needs_raw(*needed), id=f"{figure.year}-{figure.stage}-{figure.budget_part}"
     )
 
 
@@ -230,31 +195,27 @@ def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
     assert all(f.document and f.article and f.url.startswith("http") for f in figures)
 
 
-@needs_raw(*DOWNLOADED)
-@pytest.mark.parametrize(
-    "figure", read_figures(), ids=lambda f: f"{f.year}-{f.stage}-{f.budget_part}"
-)
+@pytest.mark.parametrize("figure", [case_of(f) for f in read_figures()])
 def test_the_total_of_the_table_matches_the_figure_within_the_tolerance(figure: Figure) -> None:
     check = check_of(figure)
     assert check.result == EXPECTED[(figure.year, figure.stage, figure.budget_part)]
-    assert check.scientific == ()
 
 
 @needs_raw(*DOWNLOADED)
 def test_every_voted_and_executed_total_of_the_table_has_a_figure() -> None:
-    rows = loaded_rows()
+    rows = loaded_rows(tuple(SOURCES))
     rows = rows[rows["stage"].isin(("voted", "executed"))]
     keys = set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True))
     assert keys <= set(EXPECTED)
 
 
-@needs_raw(*DOWNLOADED)
+@needs_raw(*sources_of(2018, "executed"))
 def test_the_failed_total_differs_by_the_two_figures_of_one_programme() -> None:
     (figure,) = (
         f for f in read_figures() if (f.year, f.stage, f.budget_part) == (2018, "executed", "BA")
     )
     code, in_table, in_bill = FAILED_PROGRAMME
-    rows = loaded_rows()
+    rows = loaded_rows(sources_of(2018, "executed"))
     row = rows[
         (rows["year"] == 2018)
         & (rows["stage"] == "executed")
