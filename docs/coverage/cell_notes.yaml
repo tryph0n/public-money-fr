@@ -34,8 +34,8 @@ budget-ba-bill-2012-2020-not-loaded:
     plf-2013-budgets-annexes-par-programme and projet-de-loi-de-finances-pour-2017-plf-2017.
   project_choice:
     reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the bills
-      are not in the list of sources of the project.
+      the table takes the bill from the files of the finance law only, and the files of the
+      bills of these years are not in the list of sources of the project.
 
 budget-bill-2015-not-loaded:
   table: state_budget_lines
@@ -49,8 +49,8 @@ budget-bill-2015-not-loaded:
     projet-de-loi-de-finances-pour-2015-plf-2015.
   project_choice:
     reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the bills
-      are not in the list of sources of the project.
+      the table takes the bill from the files of the finance law only, and the files of the
+      bill of this year are not in the list of sources of the project.
 
 budget-bill-2018-2020-not-loaded:
   table: state_budget_lines
@@ -64,8 +64,8 @@ budget-bill-2018-2020-not-loaded:
     projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp.
   project_choice:
     reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the bills
-      are not in the list of sources of the project.
+      the table takes the bill from the files of the finance law only, and the files of the
+      bills of these years are not in the list of sources of the project.
 
 budget-ba-amendments-2012-2020:
   table: state_budget_lines
@@ -75,7 +75,8 @@ budget-ba-amendments-2012-2020:
   has_rows: false
   text: >-
     The files of the finance laws give the voted credits of the annex budgets with no column for the
-    amendments. No dataset of the finance law for 2015 is known on data.economie.gouv.fr.
+    amendments. For 2015, no dataset of the finance law is known on data.economie.gouv.fr, and the
+    files of 2016 give no 2015 column for the annex budgets.
   source_gap:
     producer: Direction du budget
     looked_in: >-
@@ -127,8 +128,8 @@ budget-ba-voted-2015-not-loaded:
     no annex budget programme in 2015.
   project_choice:
     reason: >-
-      the table takes the vote from the files of the finance law only, and the files of the bills
-      are not in the list of sources of the project.
+      the table takes the vote from the files of the finance law only, and the files of the
+      bill for 2016 are not in the list of sources of the project.
 
 budget-cas-2015-not-loaded:
   table: state_budget_lines
@@ -183,11 +184,11 @@ budget-bill-2024-2025-not-loaded:
     The voted credits of these years come from the execution files of the DGFiP, which have no
     column for the bill. The Direction du budget publishes the bills (datasets
     plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature and
-    plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature), and the project
-    reads them for the codes and the labels of the table nomenclature, not for the amounts.
+    plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature).
   project_choice:
     reason: >-
-      a bill amount is not a voted amount, so the project reads no amount in these two datasets.
+      the table takes the bill from the files of the finance law only, and the project reads the
+      two datasets of the bills for the codes and the labels of the table nomenclature only.
 
 budget-amendments-2024-2025:
   table: state_budget_lines
@@ -290,11 +291,14 @@ budget-ba-executed-2018-staff-dataset:
   has_rows: true
   text: >-
     These rows come from the staff dataset only (projet-de-loi-de-reglement-2019-plr-2019), which
-    also gives credits, by title 2 and other titles. The credits dataset by mission leaves out the
-    annex budgets.
+    also gives credits, by title 2 and other titles. The two credits datasets, by mission
+    (projet-de-loi-de-reglement-2019-plr-20190) and by ministry
+    (projet-de-loi-de-reglement-2019-plr-20191), leave out the annex budgets.
   source_gap:
     producer: Direction du budget
-    looked_in: dataset projet-de-loi-de-reglement-2019-plr-20190
+    looked_in: >-
+      datasets projet-de-loi-de-reglement-2019-plr-20190 and
+      projet-de-loi-de-reglement-2019-plr-20191
 
 revenue-general-budget-only:
   table: state_revenue_lines
@@ -309,8 +313,9 @@ revenue-general-budget-only:
     reason: >-
       the annex budgets and the special accounts have their own revenue files in the same datasets
       (for 2024: BACEA-Recettes-2024.csv, BAPOIA-Recettes-2024.csv and
-      Annexe2-Etat_Recouvt-2024.csv). These files have no budget-part column, and they are not
-      loaded yet because their shapes are not described yet.
+      Annexe2-Etat_Recouvt-2024.csv). The annex budget files have no budget-part column, and the
+      file of the special accounts gives the kind of account in its column Categorie. They are not
+      loaded yet, because their shapes are not described yet.
 
 revenue-2010-2022-no-file:
   table: state_revenue_lines
@@ -406,7 +411,11 @@ staff-voted-2010-previous-year-column:
     of the year before, etplf_2010, which is not loaded.
   project_choice:
     reason: >-
-      each year of the table is read from its own file, and this field restates the year before.
+      this field restates the vote of the year before, and such a column can differ from the file
+      of that year: for 2016, the general budget has 1,908,105 ETPT in the file of 2017 and
+      1,908,233 in the file of 2016. So the staff table reads each year from its own file only. The
+      table state_budget_lines makes the other choice for voted 2010 and 2015, because no other
+      file of the finance laws gives them.
 
 staff-ba-2011-no-file:
   table: state_employment
@@ -446,7 +455,11 @@ staff-voted-2015-previous-year-column:
     have a column of the year before, ETPLF 2015, which is not loaded.
   project_choice:
     reason: >-
-      each year of the table is read from its own file, and this column restates the year before.
+      this column restates the vote of the year before, and such a column can differ from the file
+      of that year: for 2016, the general budget has 1,908,105 ETPT in the file of 2017 and
+      1,908,233 in the file of 2016. So the staff table reads each year from its own file only. The
+      table state_budget_lines makes the other choice for voted 2010 and 2015, because no other
+      file of the finance laws gives them.
 
 staff-bill-2018-by-ministry:
   table: state_employment
@@ -475,8 +488,8 @@ staff-bill-2019-2022-not-loaded:
     PLF_2021_emplois.csv.
   project_choice:
     reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the bills
-      are not in the list of sources of the project.
+      the table takes the bill from the files of the finance law only, and the files of the
+      bills of these years are not in the list of sources of the project.
 
 staff-amendments-2018-2022:
   table: state_employment

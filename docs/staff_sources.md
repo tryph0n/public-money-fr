@@ -89,7 +89,8 @@ source exists. A bill is the stage `bill`, never `voted`.
 ## Files and columns that the table does not load
 
 - A column of the previous year is not loaded, because each year is read from its own file and
-  these columns restate the year before: `etplf_2010` (records of 2011), `etplf_2011` (2012),
+  these columns restate the year before, with values that can differ (2016, general budget:
+  1,908,105 in the file of 2017, 1,908,233 in the file of 2016): `etplf_2010` (records of 2011), `etplf_2011` (2012),
   `etplf_2012` (2013), `etpt_lf_2013` (2014), `ETPLF 2015` (files of 2016), `ETPLF 2016` (files of
   2017) and `Réalisation (2)` (RAP sheets). For voted 2010 and 2015 they are leads, not sources.
 - The RAP column `LFI + LFR (3)`, the voted law plus the amending laws, is not loaded: it is

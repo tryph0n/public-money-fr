@@ -90,7 +90,8 @@ they do not prove that no source exists.
 
 The table holds the revenue of the general budget (`budget_part` `BG`) only. The revenue of the
 annex budgets and of the special accounts is not loaded, because the project has not studied its
-shapes and the files have no budget-part column:
+shapes: the annex budget files have no budget-part column, and the file of the special accounts
+gives the kind of account in its column `Categorie`. The files are:
 
 - the annex budget files `BACEA-Recettes-2024.csv` and `BAPOIA-Recettes-2024.csv`, and
   `Annexe2-Etat_Recouvt-2024.csv` (special accounts), attachments of the dataset `plrg-2024`
