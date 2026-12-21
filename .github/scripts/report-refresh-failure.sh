@@ -10,7 +10,7 @@ title="Data refresh failed"
 log="${LOG_DIR:-}/$FAILED_STEP.log"
 error_line="no error line in the log"
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
-  error_line="$(grep -a -m1 -E '^(ERROR|Error)' "$log" || tail -n 1 "$log")"
+  error_line="$(grep -a -m1 -E '^(ERROR|Error|FAILED)' "$log" || tail -n 1 "$log")"
 fi
 # The issue is public: remove the token value, and anything that looks like a Hugging Face token.
 if [ -n "${HF_TOKEN:-}" ]; then
@@ -50,6 +50,10 @@ case "$FAILED_STEP" in
         ;;
     esac
     advice="Nothing was published. $step_text Other files may fail too; the log of the step lists each one. The next run publishes after the pull request merges."
+    ;;
+  tests)
+    host="none, a test failed"
+    advice="Nothing was published. A test failed on the real files that this run fetched: the line above names it, and the log of the step lists the others. Fix the code or the test in a pull request; the next run publishes after it merges."
     ;;
   publish)
     host="huggingface.co"

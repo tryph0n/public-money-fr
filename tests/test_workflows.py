@@ -1,4 +1,5 @@
 import dataclasses
+import json
 import os
 import re
 import subprocess
@@ -51,8 +52,29 @@ def test_only_the_two_publishing_workflows_name_the_token_and_use_its_environmen
     }
     assert named == publishing
     for name in publishing:
-        for job in load(name)["jobs"].values():
-            assert job["environment"] == "huggingface"
+        for job_name, job in load(name)["jobs"].items():
+            if "HF_TOKEN" in yaml.safe_dump(job):
+                assert job.get("environment") == "huggingface", job_name
+
+
+def test_the_test_job_holds_no_secret_and_no_environment_and_the_publish_waits_for_it() -> None:
+    jobs = load("data-refresh.yml")["jobs"]
+    test_job = jobs["test"]
+    assert "environment" not in test_job
+    assert "secrets." not in yaml.safe_dump(test_job)
+    assert "HF_TOKEN" not in yaml.safe_dump(test_job)
+    assert jobs["refresh"]["needs"] == "test"
+    runs = [step["run"] for step in test_job["steps"] if "run" in step]
+    assert any("uv run pytest" in run for run in runs)
+
+
+def test_the_test_job_checks_the_pins_before_the_tests_and_reports_its_own_failure() -> None:
+    steps = load("data-refresh.yml")["jobs"]["test"]["steps"]
+    ids = [step.get("id") for step in steps]
+    assert ids.index("fetch") < ids.index("pins") < ids.index("tests")
+    report = steps[-1]
+    assert report["if"] == "${{ failure() }}"
+    assert "report-failed-step.sh" in report["run"]
 
 
 def test_both_workflows_that_write_to_hugging_face_share_one_group() -> None:
@@ -70,11 +92,19 @@ def test_refresh_installs_runtime_dependencies_only_and_writes_no_contents() -> 
     assert workflow["permissions"] == {"contents": "read", "issues": "write"}
 
 
+def test_each_reporting_job_lists_the_ids_of_its_steps_in_order() -> None:
+    for name, job in load("data-refresh.yml")["jobs"].items():
+        ids = [step["id"] for step in job["steps"] if "id" in step]
+        report = job["steps"][-1]
+        assert report["env"]["STEPS"].split() == ids, name
+
+
 def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> None:
     assert load("data-refresh.yml")["defaults"]["run"]["shell"] == "bash"
 
 
 SCRIPT = WORKFLOWS.parent / "scripts" / "report-refresh-failure.sh"
+WRAPPER = WORKFLOWS.parent / "scripts" / "report-failed-step.sh"
 FAKE_GH = """#!/usr/bin/env bash
 echo "$*" >> "$CALLS"
 if [ "$2" = list ]; then
@@ -96,6 +126,7 @@ def run_script(
     open_issue: str = "",
     use_log_dir: bool = True,
     locale: str | None = None,
+    outcomes: dict[str, str] | None = None,
 ) -> tuple[str, str]:
     """Run the report script with a fake `gh`; return the posted text and the `gh` calls."""
     fake = tmp_path / "bin" / "gh"
@@ -119,9 +150,14 @@ def run_script(
     }
     if locale is not None:
         env["LANG"] = locale
+    script = SCRIPT
+    if outcomes is not None:
+        script = WRAPPER
+        env["STEPS"] = "forced fetch pins tests"
+        env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
-    subprocess.run(["bash", str(SCRIPT)], env=env, check=True, capture_output=True)
+    subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True)
     return posted.read_text(encoding="utf-8"), calls.read_text(encoding="utf-8")
 
 
@@ -233,3 +269,28 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     advice = post(tmp_path, "ERROR manifest: bad entry", step="pins")
     assert GENERIC_ADVICE in advice
     assert "step that it gives" not in advice
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "step"),
+    [
+        ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
+        ({"fetch": "success", "pins": "success", "tests": "failure"}, "tests"),
+        ({"fetch": "success"}, "setup"),
+    ],
+    ids=["a step of the middle", "the tests", "no step failed: setup"],
+)
+def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
+    tmp_path: Path, outcomes: dict[str, str], step: str
+) -> None:
+    text, calls = run_script(tmp_path, b"ERROR x", step=step, outcomes=outcomes)
+    assert f"Step: {step}" in text
+    assert "issue create" in calls
+
+
+def test_a_failed_test_run_gives_its_failed_test_and_its_own_advice(tmp_path: Path) -> None:
+    log = b"=== summary ===\nFAILED tests/test_a.py::test_b - assert 1 == 2\n=== 1 failed ==="
+    text, _ = run_script(tmp_path, log, step="tests")
+    assert "Error: FAILED tests/test_a.py::test_b - assert 1 == 2" in text
+    assert "Nothing was published." in text
+    assert "Read the log of the step." not in text
