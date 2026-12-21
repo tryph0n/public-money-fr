@@ -7,7 +7,9 @@ Exit codes:
 - 1: a source could not be fetched, a builder failed, an extraction was refused (raw file
   missing or changed, rows that break the schema), or `publish` needs `HF_TOKEN` and finds
   it unset (a real run only; the dry run needs no token), or `coverage --check` finds a
-  committed summary that differs from the built tables (the message names each cell).
+  committed summary that differs from the built tables or cannot be read back (a missing or
+  empty file, other columns, a cell that is not a count, a duplicate row); each line names the
+  file and the row or cell.
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
@@ -15,8 +17,10 @@ Exit codes:
   state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
   `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
   codes has no note (the message names the year and the programmes). Also 2 for `coverage` when
-  a table file is missing or unreadable (the message names the file), or the built tables hold a
-  row that the summaries cannot count.
+  a table file is missing or unreadable (the message names the file), a table has no registered
+  builder, or the built tables hold a row that the summaries cannot count (a year outside
+  `YEARS`, a stage or budget part that the schema does not list, a source id that the builder
+  does not read).
 """
 
 import argparse
@@ -56,6 +60,7 @@ from core.tables.coverage import (
     CoverageError,
     check_summaries,
     load_frames,
+    source_ids_of,
     write_summaries,
 )
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
@@ -174,8 +179,8 @@ def build_parser() -> argparse.ArgumentParser:
     coverage.add_argument(
         "--check",
         action="store_true",
-        help="write nothing; exit 1 and name each cell that differs when a committed summary "
-        "differs from the built tables",
+        help="write nothing; exit 1 and name each key or cell that differs when a committed "
+        "summary differs from the built tables or cannot be read back",
     )
     _add_path_options(coverage, "--build-dir", "--coverage-dir")
     return parser
@@ -301,18 +306,19 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
     return 0
 
 
-def _coverage(args: argparse.Namespace) -> int:
+def _coverage(args: argparse.Namespace, builders: Sequence[Builder]) -> int:
     """Run the `coverage` command."""
     try:
         frames = load_frames(args.build_dir, COVERAGE_TABLES)
+        source_ids = source_ids_of(builders, COVERAGE_TABLES)
         if args.check:
-            problems = check_summaries(frames, COVERAGE_TABLES, args.coverage_dir)
+            problems = check_summaries(frames, COVERAGE_TABLES, source_ids, args.coverage_dir)
             for problem in problems:
                 logger.error("%s", problem)
             if not problems:
                 print("the committed coverage summaries match the built tables")
             return 1 if problems else 0
-        for path in write_summaries(frames, COVERAGE_TABLES, args.coverage_dir):
+        for path in write_summaries(frames, COVERAGE_TABLES, source_ids, args.coverage_dir):
             print(f"wrote {path}")
     except CoverageError as error:
         logger.error("%s", error)
@@ -362,6 +368,17 @@ def _publish(
     return code
 
 
+def _register(builders: Sequence[Builder] | None) -> list[Builder] | None:
+    """Return the registered builders after their check, or None after the error is logged."""
+    try:
+        registered = load_builders() if builders is None else list(builders)
+        check_builders(registered)
+    except BuildError as error:
+        logger.error("%s", error)
+        return None
+    return registered
+
+
 def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
     """Run the command line.
 
@@ -377,18 +394,16 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     if args.command == "nomenclature-page":
         return _nomenclature_page(args)
     if args.command == "coverage":
-        return _coverage(args)
+        registered = _register(builders)
+        return 2 if registered is None else _coverage(args, registered)
     try:
         manifest = load_manifest(args.manifest_dir)
     except ManifestError as error:
         logger.error("%s", error)
         return 2
     if args.command != "fetch":
-        try:
-            registered = load_builders() if builders is None else list(builders)
-            check_builders(registered)
-        except BuildError as error:
-            logger.error("%s", error)
+        registered = _register(builders)
+        if registered is None:
             return 2
         if args.command == "build":
             return _build(args, registered, manifest)

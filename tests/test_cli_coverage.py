@@ -1,10 +1,20 @@
+from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from core.cli import main
+from core.sources.manifest import Source
+from core.tables.build import Builder
 from core.tables.coverage import COVERAGE_TABLES, CoverageError, load_frames
+
+
+def stub_builders() -> list[Builder]:
+    def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+        raise AssertionError("never run")
+
+    return [Builder(item.table, item.dataset, ("a",), build) for item in COVERAGE_TABLES]
 
 
 def frame(*rows: tuple[int, str, str, str]) -> pd.DataFrame:
@@ -25,7 +35,7 @@ def test_a_missing_table_file_stops_the_command_with_its_name_and_writes_nothing
     out = tmp_path / "out"
 
     for argv in (["coverage"], ["coverage", "--check"]):
-        code = main([*argv, "--build-dir", str(build), "--coverage-dir", str(out)])
+        code = main([*argv, "--build-dir", str(build), "--coverage-dir", str(out)], stub_builders())
 
         assert code == 2
     assert str(build / "core" / "state_revenue_lines.parquet") in caplog.text
@@ -38,9 +48,41 @@ def test_the_command_writes_then_checks_then_reports_a_stale_summary(tmp_path: P
     build = build_folder(tmp_path / "build", tuple(item.table for item in COVERAGE_TABLES))
     args = ["--build-dir", str(build), "--coverage-dir", str(tmp_path / "out")]
 
-    assert main(["coverage", *args]) == 0
-    assert main(["coverage", "--check", *args]) == 0
+    assert main(["coverage", *args], stub_builders()) == 0
+    assert main(["coverage", "--check", *args], stub_builders()) == 0
     frame((2020, "BG", "voted", "a"), (2020, "BG", "voted", "a")).to_parquet(
         build / "core" / "state_employment.parquet"
     )
-    assert main(["coverage", "--check", *args]) == 1
+    assert main(["coverage", "--check", *args], stub_builders()) == 1
+
+
+def test_a_table_file_that_is_not_parquet_stops_the_command_with_its_name(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    build = build_folder(tmp_path / "build", tuple(item.table for item in COVERAGE_TABLES))
+    broken = build / "core" / "state_employment.parquet"
+    broken.write_text("not parquet", encoding="utf-8")
+
+    code = main(
+        ["coverage", "--build-dir", str(build), "--coverage-dir", str(tmp_path / "out")],
+        stub_builders(),
+    )
+
+    assert code == 2
+    assert str(broken) in caplog.text
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_table_with_no_registered_builder_stops_the_command(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    build = build_folder(tmp_path / "build", tuple(item.table for item in COVERAGE_TABLES))
+
+    code = main(
+        ["coverage", "--build-dir", str(build), "--coverage-dir", str(tmp_path / "out")],
+        stub_builders()[:2],
+    )
+
+    assert code == 2
+    assert "no registered builder for table 'state_employment'" in caplog.text
+    assert not (tmp_path / "out").exists()
