@@ -79,10 +79,9 @@ EXPECTED = {
 #: line "Soutien aux prestations de l'aviation civile" (programme 613) is 10,423 in that bill and
 #: 10,431 in the bill of 2019 for the same year; the table has the second figure.
 FAILED_PROGRAMME = ("613", Decimal("10431"), Decimal("10423"))
+MANIFEST = load_manifest()
 #: Every source that the build downloads (a manual source gives committed rows).
-DOWNLOADED = [
-    source_id for source_id in SOURCES if load_manifest()[source_id].access["kind"] != "manual"
-]
+DOWNLOADED = [source_id for source_id in SOURCES if MANIFEST[source_id].access["kind"] != "manual"]
 
 
 @dataclass(frozen=True)
@@ -140,11 +139,10 @@ def read_figures() -> list[Figure]:
 
 def sources_of(year: int, stage: str) -> tuple[str, ...]:
     """List the sources that give the rows of a year and a stage: voted files or executed files."""
-    manifest = load_manifest()
     return tuple(
         source_id
         for source_id in SOURCES
-        if manifest[source_id].last_year == year
+        if MANIFEST[source_id].last_year == year
         and source_id.startswith("voted") == (stage == "voted")
     )
 
@@ -152,19 +150,18 @@ def sources_of(year: int, stage: str) -> tuple[str, ...]:
 @functools.cache
 def loaded_rows(source_ids: tuple[str, ...]) -> pd.DataFrame:
     """Read the given staff sources at the grain of their files, with the cells of each row."""
-    manifest = load_manifest()
     registered = load_builders()
     (builder,) = (b for b in registered if b.table == TABLE)
     files = builder_files(
         replace(builder, source_ids=source_ids),
         Lockfile.load(LOCK),
         RAW,
-        manifest,
+        MANIFEST,
         declared_manual_frames(registered),
     )
     parts = []
     for source_id, paths in files.items():
-        rows = SOURCES[source_id].load(manifest[source_id], {path.name: path for path in paths})
+        rows = SOURCES[source_id].load(MANIFEST[source_id], {path.name: path for path in paths})
         cells = [CELLS_PER_ROW.get((source_id, stage), 1) for stage in rows["stage"]]
         exact = rows["fte"].map(lambda value: Decimal(str(value)))
         parts.append(rows.assign(fte=exact, source_id=source_id, cells=cells))
