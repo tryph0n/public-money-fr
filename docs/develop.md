@@ -8,8 +8,8 @@ gives the checks that CI runs, the docstring style and the rules for pull reques
 ## Fetch the sources
 
 The command line is `uv run python -m core COMMAND` (`core/cli.py`); the page [Commands](_generated/cli.md) of the
-docs gives the help of each command, generated from the parser. Five commands, run in the order
-of the list below; `nomenclature-page` and `coverage` come after them. `nomenclature-page` writes the page
+docs gives the help of each command, generated from the parser. Six commands, run in the order
+of the list below (`coverage` after a `build`); a seventh, `nomenclature-page`, writes the page
 [Programme and mission changes](nomenclature_changes.md) from the lists of the nomenclature build
 ([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
@@ -46,18 +46,26 @@ builds from the old rows.
   and exits 0.
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the
   schemas, the builders and the manifest; each problem is one line that names the file.
+- `publish`: see Publishing below.
 - `coverage [--check]` counts the rows of the built tables `state_budget_lines`,
   `state_revenue_lines` and `state_employment` (read from `--build-dir`) and writes two committed
   summaries to `docs/coverage/` (`--coverage-dir`), each with one column for each year from 2010
   to 2025 and the row count in each cell, 0 where there is no row:
   `rows_by_stage.csv` (one row for each table, stage and budget part) and `rows_by_source.csv`
-  (one row for each table and manifest id). The summaries are committed because the
+  (one row for each table and source id that the registered builder of the table reads, so a
+  source that gives no row shows as a line of 0). The summaries are committed because the
   documentation build has no built table; run `coverage` after a `build` that changes the row
   counts and commit them. With `--check`, nothing is written: the command exits 1 and names each
-  cell (table, stage and budget part or manifest id, year) where a committed summary differs from
-  the built tables. Both modes exit 2 and name the file when a table file is missing. A table is
-  added to the summaries with one line in `COVERAGE_TABLES` (`core/tables/coverage.py`).
-- `publish`: see Publishing below.
+  row that is on one side only, and each cell (table, stage and budget part or source id, year)
+  where a committed summary differs from the built tables; a committed file that cannot be read
+  back (missing, empty, other columns, a cell that is not a count, a duplicate row) also gives
+  exit 1, with the file named, and the other file is still checked. Exit 2 means that the built
+  tables cannot be counted: a table file is missing or is not Parquet (the file is named), a
+  table has no registered builder, or a row has a year outside `YEARS`, a stage or budget part
+  that the schema does not list, or a source id that its builder does not read. A table is
+  added to the summaries with one line in `COVERAGE_TABLES` (`core/tables/coverage.py`); a year
+  after 2025 is added in `YEARS`, with the source that brings it, because the command stops on
+  such a row.
 
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
 
