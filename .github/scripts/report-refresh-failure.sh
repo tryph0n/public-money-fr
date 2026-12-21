@@ -9,8 +9,14 @@ export LC_ALL=C.UTF-8
 title="Data refresh failed"
 log="${LOG_DIR:-}/$FAILED_STEP.log"
 error_line="no error line in the log"
+pattern='^(ERROR|Error)'
+# pytest prints the log lines that a failed test captured, some of them ERROR lines, before the
+# summary that names the test.
+if [ "$FAILED_STEP" = tests ]; then
+  pattern='^(FAILED|ERROR) tests/'
+fi
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
-  error_line="$(grep -a -m1 -E '^(ERROR|Error|FAILED)' "$log" || tail -n 1 "$log")"
+  error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
 fi
 # The issue is public: remove the token value, and anything that looks like a Hugging Face token.
 if [ -n "${HF_TOKEN:-}" ]; then

@@ -289,7 +289,10 @@ def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
 
 
 def test_a_failed_test_run_gives_its_failed_test_and_its_own_advice(tmp_path: Path) -> None:
-    log = b"=== summary ===\nFAILED tests/test_a.py::test_b - assert 1 == 2\n=== 1 failed ==="
+    log = (
+        b"ERROR    core.cli:cli.py:207 table 'nomenclature': bad\n=== summary ===\n"
+        b"FAILED tests/test_a.py::test_b - assert 1 == 2\n=== 1 failed ==="
+    )
     text, _ = run_script(tmp_path, log, step="tests")
     assert "Error: FAILED tests/test_a.py::test_b - assert 1 == 2" in text
     assert "Nothing was published." in text
