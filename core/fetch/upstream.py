@@ -1,4 +1,4 @@
-"""Say in words that pinned files changed upstream, from the report of the pin check.
+"""Say in words that pins changed, from the report of the pin check.
 
 `python -m core.fetch.upstream REPORT OUT_DIR --run-url URL` reads the report that
 `python -m core.fetch.pins --report` wrote. When the report lists no changed file, it writes
@@ -32,7 +32,10 @@ _NO_BUILDER = "none: no registered builder reads this source"
 
 @dataclass(frozen=True)
 class Change:
-    """A pinned file whose SHA-256 changed upstream, as the pin report lists it."""
+    """A changed pin as the pin report lists it: a file whose SHA-256 changed upstream.
+
+    For a file with a series checksum, its selected series changed too.
+    """
 
     source: str
     file: str

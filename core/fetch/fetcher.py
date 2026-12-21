@@ -153,12 +153,12 @@ class Fetcher:
             return []
         keys = adapters.file_keys(source)
         locked = self.lock.entries.get(source.id, {})
-        cached: dict[str, bytes] = {}
+        cached: dict[str, LockedFile] = {}
         if not self.force:
             for key in keys:
                 data = self._cached_bytes(source, key, locked)
                 if data is not None:
-                    cached[key] = data
+                    cached[key] = self._with_series(source, locked[key], data)
         missing = [key for key in keys if key not in cached]
         fresh: dict[str, tuple[str, bytes]] = {}
         manual = source.access["kind"] == "manual"
@@ -179,9 +179,8 @@ class Fetcher:
                 entry, path = self._register_manual(source, key, locked.get(key))
                 downloaded = False
             else:
-                entry = locked[key]
+                entry = cached[key]
                 path = self.raw_dir / source.id / entry.path
-                entry = self._with_series(source, entry, cached[key])
                 downloaded = False
             entries[key] = entry
             results.append(FetchedFile(source.id, key, path, entry.size, entry.sha256, downloaded))

@@ -48,7 +48,7 @@ _FILL_LAST_UPDATE = (
 
 @dataclass(frozen=True)
 class PinFinding:
-    """A pinned file that differs between two lockfiles."""
+    """A changed pin, or a file with no committed entry."""
 
     source_id: str
     key: str
@@ -66,7 +66,7 @@ def _same_series(old: LockedFile, new: LockedFile) -> bool:
 def pin_findings(
     committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
 ) -> list[PinFinding]:
-    """List the pinned files that differ between two lockfiles.
+    """List the changed pins and the files with no committed entry.
 
     Args:
         committed: The lockfile on `main`.
