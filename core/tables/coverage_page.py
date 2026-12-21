@@ -88,15 +88,27 @@ def _intro(builders: Sequence[Builder]) -> list[str]:
         "",
         "How to read the page:",
         "",
-        "- **Count**: a number of rows, not an amount. 0 means that the table has no row there: "
-        "the amount is unknown, not zero. The counts are those of the last committed summaries.",
+        "- **Stage** and **Part**: the step of the budget and the budget part. BG is the general "
+        "budget, BA the annex budgets, CAS the special allocation accounts and CCF the financial "
+        "loan accounts. The stages are defined on the page [State budget model]"
+        "(../state_budget_model.md) for `state_budget_lines`, on [Revenue sources]"
+        "(../revenue_sources.md) for `state_revenue_lines` and on [Staff sources]"
+        "(../staff_sources.md) for `state_employment`.",
+        "- **AE**, **CP** and **ETPT**: AE are the commitment credits (autorisations "
+        "d'engagement) and CP the payment credits (crédits de paiement); ETPT are the "
+        "full-time equivalents worked.",
+        "- **Count**: a number of rows, not an amount. 0 means that the table has no row there, "
+        "not that the amount is zero. The counts are those of the last committed summaries.",
         "- **Note**: a small number beside a count opens a note under the same table. A note names "
         "its origin: a gap of the source, with the producer and the files or datasets where the "
         "data was looked for, or a choice of the project, with its reason.",
-        "- **Trap**: a limit or an oddity of the files of the producer.",
+        "- **Trap**: a limit or an oddity of the files of the producer. A trap can also say which "
+        "file or sheet the project does not read, or how it corrects a value: that part is a "
+        "choice of the project.",
         "- **Change note**: what the code does to the data of a source, which is a choice of the "
-        'project. A sentence that starts with "Source gap", "Source limit" or "Source error" is '
-        "about the files instead, and names the producer and the file.",
+        "project. It also describes the files where that explains the choice, for example a file "
+        'with no title column. A passage that starts with "Source gap", "Source limit" or "Source '
+        'error" is a limit of the source, and names the producer and the file, dataset or site.',
         "",
         "The change notes are the notes of the code that builds the tables, in the version of "
         "this documentation, which follows the branch `main`. They are not the published notes: "
@@ -168,6 +180,7 @@ def _stage_section(
 def _count_section(builder: Builder, counts: Counts) -> list[str]:
     """Give the counts by source of a table."""
     rows = []
+    counted = set()
     for (table, source_id), years in counts.items():
         if table != builder.table:
             continue
@@ -176,8 +189,15 @@ def _count_section(builder: Builder, counts: Counts) -> list[str]:
                 f"{SOURCES_FILE}: table {table!r}: source {source_id} is not a source of its "
                 "builder; run the coverage command to write the summary again"
             )
+        counted.add(source_id)
         rows.append(
             [f"[{source_id}](#{_source_target(table, source_id)})", *map(str, years.values())]
+        )
+    uncounted = sorted(set(builder.source_ids) - counted)
+    if uncounted:
+        raise CoverageError(
+            f"{SOURCES_FILE}: table {builder.table!r}: source {uncounted[0]} has no row in the "
+            "summary; run the coverage command to write the summary again"
         )
     return [
         "### Rows by source",
@@ -244,7 +264,8 @@ def render_coverage_page(
 
     Raises:
         CoverageError: If no builder is registered, a table of the summaries has no builder, a
-            source of the summary is not one of its builder, a note does not fit the summary, a
+            source of the summary is not one of its builder or a source of a counted builder has
+            no row in the summary, a note does not fit the summary, a
             change note names a source that the builder does not read or is empty, or a source has
             no entry in the manifest. The message names the note, or the table and the source.
     """

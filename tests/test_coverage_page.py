@@ -156,6 +156,14 @@ def test_markup_in_a_note_a_trap_or_a_change_note_shows_as_text() -> None:
             "table 'lines': source b is not a source of its builder",
             id="counted-source-that-the-builder-does-not-read",
         ),
+        pytest.param(
+            {
+                "builders": [builder("lines", "a", "b", "c"), builder("staff", "a")],
+                "manifest": {"a": source("a"), "b": source("b"), "c": source("c")},
+            },
+            "table 'lines': source c has no row in the summary",
+            id="builder-source-that-the-summary-lacks",
+        ),
     ],
 )
 def test_an_entry_that_the_page_cannot_show_right_is_an_error_that_names_it(

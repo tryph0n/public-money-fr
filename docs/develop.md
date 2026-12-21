@@ -87,7 +87,8 @@ cause and a source id can stand for several files. Each entry has an id and thes
 - `has_rows`: `true` if the cells have rows, `false` if they are 0.
 - `text`: plain text; Markdown markup shows as written.
 - The origin, one of the two: `source_gap` (`producer`, and `looked_in`: the files or datasets where
-  the data was looked for) or `project_choice` (`reason`).
+  the data was looked for) or `project_choice` (`reason`). Write `reason` as a sentence with its
+  full stop, and `looked_in` without one: the page adds it.
 
 After a change of the summaries, read the notes again. The docs build stops, and names the note and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
