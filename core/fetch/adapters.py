@@ -13,6 +13,7 @@ from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from core.fetch.http import EmptyBodyError, FetchError, HttpClient, host_of
+from core.fetch.lockfile import sha256_of
 from core.sources.manifest import Source
 
 #: Name of the data.gouv.fr API in `base_urls`; the manifest gives no portal for this kind.
@@ -77,6 +78,26 @@ def find_manual_file(manual_dir: Path, name: str, source_id: str) -> ManualFile 
             f"{source_id}: {found[0]} cannot be read ({error.strerror}); "
             f"put the file there under the name {name}, or fix the link"
         ) from error
+
+
+def check_manual_file(source: Source, path: Path, data: bytes) -> None:
+    """Check that the bytes of a file placed by hand are the file that the manifest pins.
+
+    Args:
+        source: The manual source.
+        path: Where the file is, named in the error.
+        data: The bytes of the file.
+
+    Raises:
+        ManualFileError: If the file is empty, or its SHA-256 is not the one of the manifest.
+    """
+    if not data:
+        raise ManualFileError(f"{source.id}: {path} is a zero-byte file")
+    digest = sha256_of(data)
+    if digest != source.access["sha256"]:
+        raise ManualFileError(
+            f"{source.id}: {path} has SHA-256 {digest}, the manifest pins {source.access['sha256']}"
+        )
 
 
 def file_keys(source: Source) -> tuple[str, ...]:

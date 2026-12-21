@@ -411,3 +411,21 @@ def test_a_downloaded_source_with_no_raw_file_raises_the_error_that_a_test_skips
     builder = Builder("t", "finance", ("execution-2023",), lambda files, sources: pd.DataFrame())
     with pytest.raises(MissingRawError, match="source execution-2023 has no file in the raw cache"):
         builder_files(builder, Lockfile(), tmp_path, manifest, {})
+
+
+def test_a_manual_source_with_no_declared_committed_file_is_refused_with_table_and_source(
+    source: Source, tmp_path: Path
+) -> None:
+    builder = Builder("t", "finance", (source.id,), lambda files, sources: pd.DataFrame())
+    with pytest.raises(BuildError, match=rf"table 't': manual source {source.id} has no committed"):
+        builder_files(builder, Lockfile(), tmp_path, {source.id: source}, {})
+
+
+def test_extraction_of_an_empty_file_placed_by_hand_says_zero_byte_and_names_the_path(
+    source: Source, manual_dir: Path, tmp_path: Path
+) -> None:
+    placed = manual_dir / manual_name(source)
+    placed.write_bytes(b"")
+    with pytest.raises(ManualRowsError, match="is a zero-byte file") as error:
+        extract(source, manual_dir, tmp_path / "rows")
+    assert str(error.value) == f"source {source.id}: {placed} is a zero-byte file"
