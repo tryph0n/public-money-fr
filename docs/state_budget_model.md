@@ -299,7 +299,9 @@ not be compared with executed title 2.
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
 | G3 voted 2018 | `AE LFI 2018`, `CP LFI 2018`; `T2 AE=CP LFI 2018`, `AE HORS T2 LFI 2018`, `CP HORS T2 LFI 2018` (staff file) | `voted` |
 | G3 voted 2019 | `ae_lfi_2019`, `cp_lfi_2019`; `t2_ae_cp_lfi_2019`, `ae_hors_t2_lfi_2019`, `cp_hors_t2_lfi_2019` (annex budgets, from the staff records) | `voted` |
+| G3 voted 2018 staff | `ETPT LFI 2018` (staff file, which also holds the credits) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit columns are not loaded, an empty cell gives no row) |
 | G3 voted 2019 staff | `etpt_lfi_2019` (label `ETPT LFI 2019`; records of one programme, `annee_lfi`, `type_de_budget` and `code_programme` give the year, the part and the programme) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit fields are not loaded, an empty value gives no row) |
+| G3 voted 2020 to 2022 staff | `ETPT LFI 2020`, `ETPT LFI 2021`, `ETPT LFI 2022` (files `LFI<year>-Emplois.csv`) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; an empty cell gives no row) |
 | G3 voted 2020 | `AE LFI 2020`, `CP LFI 2020` | `voted` |
 | G3 execution 2019 and 2020 | `AE EXEC`, `CP EXEC` (sheet `Credits`) | `executed` |
 | G4 2021 and 2022 | `AE T2 PLF`, `CP T2 PLF`, `AE HT2 PLF`, `CP HT2 PLF` | `bill` (`core.tables.voted_2021_2022`) |

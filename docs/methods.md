@@ -374,9 +374,9 @@ credits; `voted-2020`, `voted-2021` and `voted-2022`: `LFI<year>-Emplois.csv`, c
 gives `voted`; the credit columns and fields (the credits of 2019 are read from `lfi-2019-voted`
 and from the same records, see above), the codes of the ministry and of the mission are not
 loaded, and an empty cell or field gives no row (in 2018 the special accounts and the loan
-accounts have none, and in 2019 the special accounts, the loan accounts and 127 of the 178 records
-have none, so the table has 51 rows for 2019). The source of 2019 gives no `bill` and no
-`amendments`. The column name says ETPT, and the sum of each year equals the ceiling of
+accounts have none, and in 2019, 127 of the 178 records have none, among them all the records of the
+special accounts and the loan accounts, so the table has 51 rows for 2019). The source of 2019 gives no `bill` and no
+`amendments`. The column name says ETPT, and the sum of each file equals the ceiling of
 authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,129 in 2021 and
 1,941,470 in 2022, which is the sum of the 2022 file, 1,941,469.82, to the rounding of its
 cells); for 2019 the label of the field says `ETPT LFI 2019` and the description of the dataset
