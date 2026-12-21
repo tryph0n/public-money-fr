@@ -28,7 +28,8 @@ of the builders that read its source: a count typed into a note was measured on 
 
 ## Step: publish
 
-The issue picks its advice from the first error line of the log, as for the step `pins`. Three cases:
+The issue picks its advice from the first error line of the log, as for the step `pins`. Three
+cases:
 
 - A line `ERROR HF_TOKEN is not set`: the step has no token, so no dataset was uploaded. Check
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
@@ -54,6 +55,11 @@ The issue picks its advice from the first error line of the log, as for the step
   error or another HTTP error of the check of the card. The issue then says that the error is
   the error of the Hugging Face library; check the token and the datasets, then run the workflow
   again.
+
+The issue shows the first error line only, and the command goes on after a stop. When a check
+stops one dataset and a later dataset then fails for another reason (the missing token, or an
+error with a traceback), the advice names the first stop alone. Read the whole log of the step
+before you act.
 
 A new check of the project that stops a dataset belongs to the first two cases only if its
 exception subclasses `PublishStop` (`core/publish/errors.py`); a test of the script lists the
