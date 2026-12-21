@@ -488,3 +488,30 @@ def test_reviewed_files_hold_one_row_for_each_key() -> None:
     for name in ("programme_families", "programme_labels"):
         assert not files[name].duplicated(["year", "programme_code"]).any()
         assert files[name]["source"].str.contains("https://", regex=False).all()
+
+
+LEGIFRANCE_LAWS = {
+    2012: ("29 décembre 2011", "2011/12/28/BCRX1125684L"),
+    2013: ("30 décembre 2012", "2012/12/29/EFIX1234869L"),
+    2014: ("30 décembre 2013", "2013/12/29/EFIX1323580L"),
+    2015: ("30 décembre 2014", "2014/12/29/FCPX1422605L"),
+    2016: ("30 décembre 2015", "2015/12/29/FCPX1519907L"),
+    2017: ("30 décembre 2016", "2016/12/29/ECFX1623958L"),
+}
+
+
+def test_programme_labels_cite_the_journal_officiel_law_of_their_year() -> None:
+    labels = read_reviewed_files()["programme_labels"]
+    assert set(labels["year"]) == set(LEGIFRANCE_LAWS)
+    for year, source in zip(labels["year"], labels["source"], strict=True):
+        date, eli = LEGIFRANCE_LAWS[year]
+        suffix = (
+            f"; Journal officiel du {date} (Légifrance): "
+            f"https://www.legifrance.gouv.fr/eli/loi/{eli}/jo/texte"
+        )
+        assert source.endswith(suffix), (year, source)
+        citation = source.removesuffix(suffix)
+        assert citation.split(": ")[-1].startswith("https://www.assemblee-nationale.fr/"), (
+            year,
+            source,
+        )

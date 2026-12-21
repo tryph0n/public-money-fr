@@ -143,7 +143,9 @@ uv run python -m core publish --dry-run
 ```
 
 Plain `fetch` exits 1 until each source of kind `manual` (a source whose file a person downloads by
-hand: its access kind in the manifest is `manual`) has its file in `data/manual/`.
+hand: its access kind in the manifest is `manual`) has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
+of the download URL, else the last part of its path); rename or link a file that the browser saved
+under another name.
 
 Run the application locally: `uv run streamlit run app/Home.py`, then open
 <http://localhost:8501>. This command does not exit: it serves the application until it is stopped.

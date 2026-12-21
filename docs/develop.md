@@ -16,7 +16,9 @@ this page written again (`build nomenclature`, then `nomenclature-page`, then co
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
 sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
-has its file in `data/manual/`.
+has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
+of the download URL, else the last part of its path); rename or link a file that the browser saved
+under another name.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
 a change of that file, on a machine that has the file, and before `build`: `build` reads the
 committed rows, not the raw file. If `extract` does not run, `build` stops when the table has no
@@ -103,10 +105,13 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
   - Changes: one heading for each table that declares notes (`Builder.changes`, by source id),
     then each distinct note of the table once, on a line of its own, with the ids of the inputs
     that it applies to. A note is printed escaped, so that the Hub shows the text as the code
-    gives it, except its URLs (`http://` or `https://` up to the next space, `<` or `>`), which
-    stay as written so that the Hub makes links of them; the same holds for a glossary entry and
-    the notice of an input. A character glued to the end of a URL is not handled: write a space
-    after a URL, or end the note with it (`_cell`, `core/publish/card.py`). A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
+    gives it, except its URLs (`http://` or `https://` in any case, or `www.`, up to the next
+    space, `<` or `>`), which stay as written so that the Hub makes links of them; the same
+    holds for a glossary entry and the notice of an input. A `<` or `>` right after a URL is
+    written as an entity and a `|` inside a URL as `%7C`. A character glued to the end of a URL
+    is not handled: write a space after a URL, or end the note with it (`escape`,
+    `core/markdown.py`, which the catalogue and the data dictionary pages use too).
+    A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
     rows goes to a summary of the quality report or to a test. A count measured once on the
