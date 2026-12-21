@@ -353,6 +353,18 @@ year, the programmes that appear, disappear or change mission label, family or b
 source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
 build (`Nomenclature.to_folder`).
 
+{py:mod}`core.tables.state_employment` builds `state_employment`, the State staff in ETPT by year,
+budget part, programme and stage. A source of staff files is one entry of its dictionary `SOURCES`,
+with a parser that returns the rows at the grain of its files and the change note of the source;
+the build step sums the rows by programme and stage and leaves the check of the key to
+`write_table`, so two sources for the same year, budget part, programme and stage fail the build.
+{py:mod}`core.tables.voted_staff_2016_2017` reads the voted staff files by programme of 2016 and
+2017 (`voted-2016` and `voted-2017`, four files): `ETPPLF` gives `bill`, `ETPAMT` gives
+`amendments` and `ETPLF` gives `voted`; the column of the year before and the total rows are not
+loaded. The files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of
+the two files of a year equals the ceiling of authorised jobs of the finance law of that year
+(1,919,744 in 2016, 1,944,325 in 2017), which is stated in ETPT. The other years are not loaded yet.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
