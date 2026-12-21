@@ -4,12 +4,12 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
-- 1: a source could not be fetched for another reason than a host that does not answer (see
-  3), a builder failed, an extraction was refused (raw file missing or changed, rows that
-  break the schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only; the dry run needs no token), or `coverage --check` finds a
-  committed summary that differs from the built tables or cannot be read back (a missing or
-  empty file, other columns, a cell that is not a count, a duplicate row); each line names the
-  file and the row or cell.
+- 1: a source could not be fetched for another reason than a host that does not answer (see 3),
+  a builder failed, an extraction was refused (raw file missing or changed, rows that break the
+  schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only; the dry run needs
+  no token), or `coverage --check` finds a committed summary that differs from the built tables
+  or cannot be read back (a missing or empty file, other columns, a cell that is not a count, a
+  duplicate row); each line names the file and the row or cell.
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
