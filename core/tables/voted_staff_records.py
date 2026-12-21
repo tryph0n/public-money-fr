@@ -4,7 +4,7 @@ The records give one row for each programme, action and job category.
 
 The datasets of the Direction du budget on data.economie.gouv.fr hold the ETPT of the bill, of
 the amendments and of the voted law in three fields, in two families of names (`etp*` in 2011
-and 2012, `etpt_*` in 2014). The records have no year field and no budget field, so the year
+to 2013, `etpt_*` in 2014). The records have no year field and no budget field, so the year
 comes from the manifest entry (`source.last_year`) and the budget part from the layout of the
 source (`FILES`), which a new year of the same shape extends. The vote of each record must
 equal the bill plus the amendments, so a record where it does not stops the build: it shows an
@@ -73,7 +73,8 @@ class RecordsFile:
     part: str
     #: Where the unit is proved, for the change note.
     unit: str
-    #: A limit of the source that is not a choice of the project, for the change note.
+    #: A limit or an error of the source, with the correction that the project chose if any,
+    #: for the change note.
     limit: str = ""
     #: The change note of the stages, when the fields do not give them as they are.
     stages: str = ""
@@ -106,6 +107,8 @@ _D2013_BG = "lfi-2013-dotation-bg-en-etp-par-programme"
 _D2013_BA = "lfi-2013-dotation-ba-en-etp-par-programme"
 _D2013_BG_MINISTRY = "lfi-2013-dotation-bg-en-etp-par-ministere"
 _D2013_BA_MINISTRY = "lfi-2013-dotation-ba-en-etp-par-ministere"
+_BG_2013 = corrections.GENERAL_BUDGET_2013
+_BA_2013 = corrections.ANNEX_BUDGETS_2013
 _PLF_2012 = "projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d"
 
 
@@ -124,6 +127,11 @@ _NO_ANNEX_2011 = (
     "table has no annex budget row for 2011."
 )
 
+
+def _totals_text(totals: corrections.StageTotals) -> str:
+    return f"bill {totals.bill:,}, amendments {totals.amendments:,}, voted {totals.voted:,}"
+
+
 _BG_2013_STAGES = (
     "the field {bill} gives bill, {amendments} gives amendments, and voted is computed as "
     "{bill} plus {amendments}; the field {voted} is not loaded."
@@ -131,22 +139,22 @@ _BG_2013_STAGES = (
 _BG_2013_ERROR = (
     f" Source error (Direction du budget, dataset {_D2013_BG}): the field etplf of the records "
     "is ten times the voted total; it sums to 19,030,610 on the programme records, against "
-    f"1,903,061 in the file 'LFI 2013 Dotation BG en ETP par Ministère .csv' of the Direction du "
-    f"budget by ministry (dataset {_D2013_BG_MINISTRY}), which gives the right totals. Project "
+    f"{_BG_2013.voted:,} in the file 'LFI 2013 Dotation BG en ETP par Ministère .csv' of the "
+    f"Direction du budget by ministry (dataset {_D2013_BG_MINISTRY}), which gives the right "
+    "totals. Project "
     "choice: the voted amount is the bill plus the amendments, as for 2023; this correction is a "
     "choice of the project, not a correction by the producer. The build stops if a sum of the "
-    "table differs from the totals of that file (bill 1,903,453, amendments -392, voted "
-    "1,903,061)."
+    f"table differs from the totals of that file ({_totals_text(_BG_2013)})."
 )
 _BA_2013_ERROR = (
     f" Source error (Direction du budget, dataset {_D2013_BA}): the portal read the dot between "
     "thousands as a decimal point, so each value of 1,000 or more has a fractional part (3.016 "
     "for 3,016), and the field etplf sums to 1,589.281 on the programme records. The records "
     f"by ministry of the Direction du budget (dataset {_D2013_BA_MINISTRY}) give the right "
-    "total, 11,860. Project choice: each value with a fractional part is multiplied by 1,000; "
-    "this correction is a choice of the project, not a correction by the producer. The build "
-    "stops if a sum of the table differs from the totals of those records (bill 11,860, "
-    "amendments 0, voted 11,860)."
+    f"total, {_BA_2013.voted:,}. Project choice: each value with a fractional part is multiplied "
+    "by 1,000; this correction is a choice of the project, not a correction by the producer. "
+    "The build stops if a sum of the table differs from the totals of those records "
+    f"({_totals_text(_BA_2013)})."
 )
 
 FILES: dict[str, RecordsFile] = {
@@ -177,7 +185,7 @@ FILES: dict[str, RecordsFile] = {
         _D2013_BG,
         ETP,
         "BG",
-        _unit_2013(_D2013_BG, "general budget", 1_903_061, 1_903_051),
+        _unit_2013(_D2013_BG, "general budget", _BG_2013.voted, 1_903_051),
         _BG_2013_ERROR,
         _BG_2013_STAGES,
         corrections.voted_from_bill_and_amendments,
@@ -188,7 +196,7 @@ FILES: dict[str, RecordsFile] = {
         _D2013_BA,
         ETP,
         "BA",
-        _unit_2013(_D2013_BA, "annex budgets", 11_860, 11_860),
+        _unit_2013(_D2013_BA, "annex budgets", _BA_2013.voted, 11_860),
         _BA_2013_ERROR,
         correction=corrections.thousands_read_as_decimals,
         totals=corrections.ANNEX_BUDGETS_2013,
@@ -197,10 +205,10 @@ FILES: dict[str, RecordsFile] = {
     "voted-2014-staff-ba": RecordsFile(2014, _D2014_BA, ETPT, "BA", _ETPT_UNIT),
 }
 
-_STAGES = (
-    "the field {bill} gives bill, {amendments} gives amendments and {voted} gives voted. In "
-    "every record the bill plus the amendments equals the voted law, which the build checks: a "
-    "record that differs stops the build."
+_STAGES = "the field {bill} gives bill, {amendments} gives amendments and {voted} gives voted."
+_VOTE_CHECK = (
+    " In every record the bill plus the amendments equals the voted law, which the build "
+    "checks: a record that differs stops the build."
 )
 _CHANGES = (
     "Project choices: {stages} The field {previous}, the previous year, is not loaded, because "
@@ -208,7 +216,7 @@ _CHANGES = (
     "action and job category, so they are summed by programme for each stage, and the mission, "
     "the action and the job category are not loaded, because the table is by programme. The "
     "records with no programme are totals and are not loaded, because a sum would count them "
-    "twice. {unit}{limit}"
+    "twice.{check} {unit}{limit}"
 )
 
 
@@ -222,6 +230,7 @@ def changes(source_id: str) -> str:
     fields = layout.family.stage_fields()
     return _CHANGES.format(
         stages=(layout.stages or _STAGES).format(**fields),
+        check="" if layout.stages else _VOTE_CHECK,
         previous=layout.family.previous.format(previous=layout.year - 1),
         unit=layout.unit,
         limit=layout.limit,

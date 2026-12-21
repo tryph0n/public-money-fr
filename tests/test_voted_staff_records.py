@@ -9,7 +9,7 @@ from core.fetch.adapters import RECORDS_FILE
 from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
-from core.tables.voted_staff_records import parse_staff_records
+from core.tables.voted_staff_records import FILES, parse_staff_records
 from tests.raw import needs_raw
 
 RAW = Path("data/raw")
@@ -175,6 +175,18 @@ def test_annex_budgets_2013_values_with_a_fractional_part_are_thousands_and_whol
 
 
 @pytest.mark.parametrize(
+    ("bill", "amendments"),
+    [pytest.param(None, 0, id="empty bill"), pytest.param(10, None, id="empty amendments")],
+)
+def test_general_budget_2013_record_with_an_empty_bill_or_amendments_stops(
+    tmp_path: Path, bill: int | None, amendments: int | None
+) -> None:
+    records = [record(ETP_2013_FIELDS, "215", bill, amendments, 100)]
+    with pytest.raises(StaffFileError, match="programme 215.*empty value"):
+        parse_staff_records(write(tmp_path, records), MANIFEST["voted-2013-staff-bg"])
+
+
+@pytest.mark.parametrize(
     ("source_id", "records", "message"),
     [
         pytest.param(
@@ -200,6 +212,12 @@ def test_2013_sums_that_differ_from_the_producers_totals_stop_with_both_numbers(
 ) -> None:
     with pytest.raises(StaffFileError, match=message):
         parse_staff_records(write(tmp_path, records), MANIFEST[source_id])
+
+
+def test_each_layout_names_the_dataset_of_its_manifest_entry() -> None:
+    assert {key: layout.dataset for key, layout in FILES.items()} == {
+        key: MANIFEST[key].access["dataset_id"] for key in FILES
+    }
 
 
 FULL_FILE = {

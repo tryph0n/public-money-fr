@@ -50,8 +50,9 @@ def voted_from_bill_and_amendments(table: pd.DataFrame, fields: Mapping[str, str
         fields: The field of each stage (`bill`, `amendments`, `voted`).
 
     Returns:
-        A copy of the table. A record with an empty bill or amendments keeps its voted value,
-        which the rows step then refuses as an empty value among the three.
+        A copy of the table. A record with one or two of the three values empty keeps its voted
+        value, which the rows step then refuses as an empty value; a record with the three
+        values empty gives no row.
     """
     bill, amendments = table[fields["bill"]], table[fields["amendments"]]
     both = bill.notna() & amendments.notna()
