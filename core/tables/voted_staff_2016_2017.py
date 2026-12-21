@@ -17,6 +17,7 @@ import pandas as pd
 from core.parse.numbers import normalise_code, parse_amount
 from core.parse.pivot import PivotError, expected_year, read_pivot
 from core.sources.manifest import Source
+from core.tables.staff_rows import StaffFileError, vote_problem
 
 PARTS = ("BG", "BA")
 FILE_NAME = "LFI{year}-ETP-{part}-Programme.csv"
@@ -33,8 +34,9 @@ _CHANGES = (
     "column of the year before ({previous}) is not loaded, because each year comes from its "
     "own file. The total rows of the files (labelled Total) are not loaded, because a sum "
     "would count them twice. The rows of each action and job category are summed by "
-    "programme, because the table is by programme. A 0 gives a row of 0 and an empty cell "
-    "gives no row. Source limit (Direction du budget, files {files}): the files do not state "
+    "programme, because the table is by programme. A 0 gives a row of 0 and a row with the "
+    "three cells empty gives no row. The build stops on a row whose bill plus amendments is "
+    "not the vote, or with one or two of the three cells empty. Source limit (Direction du budget, files {files}): the files do not state "
     "the unit of their ETP columns. They are loaded as ETPT, because the sum of ETPLF of the "
     "two files, {ceiling:,}, equals the ceiling of authorised jobs of the finance law of "
     "{year}, which is stated in ETPT."
@@ -69,6 +71,8 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
             a row that is neither a programme nor a total row), the preamble part is not
             `part`, or a column of `STAGE_COLUMNS` is missing.
         AmountError: If a cell is not an exact amount.
+        StaffFileError: If the bill plus the amendments differs from the vote in a row, or one
+            or two of the three values are empty; the message names every such row.
     """
     pivot = read_pivot(path, expected_year(source, source.last_year), drop_totals=True)
     if pivot.budget_part != part:
@@ -76,7 +80,22 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
     missing = [name for name in STAGE_COLUMNS if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"{path.name}: no column {missing} in the header")
-    long = pivot.rows.melt(
+    amounts = pivot.rows[list(STAGE_COLUMNS)].map(
+        lambda cell: None if pd.isna(cell) else parse_amount(cell)
+    )
+    problems = [
+        problem
+        for position, programme in enumerate(pivot.rows["programme"], start=1)
+        if (
+            problem := vote_problem(
+                f"{path.name}: row {position} (programme {programme})",
+                *amounts.iloc[position - 1],
+            )
+        )
+    ]
+    if problems:
+        raise StaffFileError("; ".join(problems))
+    long = pd.concat([pivot.rows[["programme"]], amounts], axis=1).melt(
         id_vars=["programme"],
         value_vars=list(STAGE_COLUMNS),
         var_name="stage",
@@ -89,7 +108,7 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
             "budget_part": part,
             "programme_code": long["programme"].map(normalise_code),
             "stage": long["stage"].map(STAGE_COLUMNS),
-            "fte": long["fte"].map(parse_amount),
+            "fte": long["fte"],
         }
     ).reset_index(drop=True)
 

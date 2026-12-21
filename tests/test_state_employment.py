@@ -6,6 +6,7 @@ import pytest
 
 from core.parse.pivot import PivotError
 from core.sources.manifest import load_manifest
+from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
 from core.tables.writer import TableError, write_table
@@ -23,7 +24,7 @@ Action extérieure;105;1;1101;Titulaires;732;732;0;732
 Action extérieure;105;1;1103;CDD;1 123;1 123;-2;1 121
 Action extérieure;105;2;1101;Titulaires;9;;;
 Total Action extérieure;;;;;1 864;1 855;-2;1 853
-Travail;111;1;1101;Titulaires;5;5;;5
+Travail;111;1;1101;Titulaires;5;5;0;5
 """
 BA_2016 = f"""Gestion;2016;;;;;;;
 Type Budget;Budgets annexes;;;;;;;
@@ -60,6 +61,7 @@ def test_columns_map_to_stages_and_totals_previous_year_and_empty_cells_give_no_
         ("105", "amendments", -2),
         ("105", "voted", 1121),
         ("111", "bill", 5),
+        ("111", "amendments", 0),
         ("111", "voted", 5),
     }
     assert set(rows["year"]) == {2016}
@@ -77,6 +79,7 @@ def test_assemble_sums_actions_and_job_categories_by_programme_and_stage(tmp_pat
         ("BG", "105", "amendments"): -2.0,
         ("BG", "105", "voted"): 1853.0,
         ("BG", "111", "bill"): 5.0,
+        ("BG", "111", "amendments"): 0.0,
         ("BG", "111", "voted"): 5.0,
         ("BA", "613", "bill"): 2845.0,
         ("BA", "613", "amendments"): 0.0,
@@ -95,6 +98,22 @@ def test_budget_part_of_the_preamble_must_be_the_one_of_the_file(tmp_path: Path)
 def test_missing_stage_column_fails(tmp_path: Path) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("ETPAMT", "ETPXXX"))
     with pytest.raises(PivotError, match="etpamt"):
+        parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        ("Travail;111;1;1101;Titulaires;5;5;1;5", "bill 5 plus amendments 1 is not voted 5"),
+        ("Travail;111;1;1101;Titulaires;5;5;;5", "cannot run on an empty value"),
+    ],
+    ids=["bill plus amendments is not the vote", "an empty amendments cell"],
+)
+def test_a_row_where_bill_plus_amendments_is_not_the_vote_stops_the_parser(
+    tmp_path: Path, row: str, message: str
+) -> None:
+    files = write_files(tmp_path, bg=BG_2016.replace("Travail;111;1;1101;Titulaires;5;5;0;5", row))
+    with pytest.raises(StaffFileError, match=f"LFI2016-ETP-BG-Programme.csv: row 4 .*{message}"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
