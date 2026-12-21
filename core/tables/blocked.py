@@ -8,13 +8,14 @@ hold a table whose builder reads a changed source. `build`, `validate`, `publish
 import json
 from collections.abc import Collection, Sequence
 from pathlib import Path
+from typing import Any
 
 from core.publish.hf_check import DATASET_NAMES
 from core.tables.build import Builder
 
 
 class BlockedReportError(ValueError):
-    """The report of `--blocked` cannot be used; the message names the file."""
+    """A pin report cannot be used; the message names the file."""
 
 
 def datasets_reading(builders: Sequence[Builder], source_id: str) -> list[str]:
@@ -30,14 +31,14 @@ def datasets_reading(builders: Sequence[Builder], source_id: str) -> list[str]:
     return sorted({builder.dataset for builder in builders if source_id in builder.source_ids})
 
 
-def read_blocked(path: Path) -> frozenset[str]:
-    """Read the key `blocked` of a pin report, and nothing else.
+def load_report(path: Path) -> dict[str, Any]:
+    """Read a pin report and check its key `blocked`.
 
     Args:
         path: The report.
 
     Returns:
-        The blocked dataset names.
+        The whole report, so that a caller can read its other keys.
 
     Raises:
         BlockedReportError: If the file is missing or unreadable, is not JSON, has no key
@@ -61,7 +62,22 @@ def read_blocked(path: Path) -> frozenset[str]:
             f"{path}: unknown dataset in 'blocked': {', '.join(unknown)}; "
             f"known: {', '.join(DATASET_NAMES)}"
         )
-    return frozenset(blocked)
+    return data
+
+
+def read_blocked(path: Path) -> frozenset[str]:
+    """Read the key `blocked` of a pin report, and nothing else.
+
+    Args:
+        path: The report.
+
+    Returns:
+        The blocked dataset names.
+
+    Raises:
+        BlockedReportError: See `load_report`.
+    """
+    return frozenset(load_report(path)["blocked"])
 
 
 def without_blocked(datasets: Sequence[str], blocked: Collection[str]) -> list[str]:
