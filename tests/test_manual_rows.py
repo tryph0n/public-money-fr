@@ -169,8 +169,9 @@ def test_extraction_without_the_raw_file_or_with_a_bad_rows_stops(
     with pytest.raises(ManualRowsError, match="has SHA-256"):
         extract(source, manual_dir, tmp_path / "rows")
     (manual_dir / manual_name(source)).unlink()
-    with pytest.raises(ManualRowsError, match="not in"):
+    with pytest.raises(ManualRowsError, match="not in") as missing:
         extract(source, manual_dir, tmp_path / "rows")
+    assert f"put {manual_name(source)} there" in str(missing.value)
     (manual_dir / manual_name(source)).write_bytes(RAW_TEXT)
     broken: RowParser = lambda files: toy_parser(files).assign(amount=[1.0, 1.0], code=["1", "1"])  # noqa: E731
     with pytest.raises(TableError):
