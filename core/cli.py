@@ -44,11 +44,9 @@ from core.fetch.fetcher import (
 )
 from core.fetch.http import FetchError
 from core.fetch.lockfile import Lockfile
-from core.publish.card import CardError
-from core.publish.card_check import CardRejectedError
-from core.publish.freshness import StaleDateError
+from core.publish.errors import PublishStop
 from core.publish.hf_check import DATASET_NAMES
-from core.publish.publisher import PublishError, run
+from core.publish.publisher import run
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import BlockedReportError, read_blocked, without_blocked
 from core.tables.build import (
@@ -420,7 +418,7 @@ def _publish(
         paths = sorted((args.build_dir / dataset).glob("*.parquet"))
         try:
             code = max(code, run(dataset, paths, manifest, lock, dry_run=args.dry_run))
-        except (PublishError, TableError, CardError, CardRejectedError, StaleDateError) as error:
+        except PublishStop as error:
             logger.error("%s", error)
             code = 2
     return code
