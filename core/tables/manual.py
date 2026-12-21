@@ -265,14 +265,22 @@ def raw_files(source: Source, manual_dir: Path) -> list[Path] | None:
         The files, or None if one is not in the folder.
 
     Raises:
-        ManualRowsError: If a file has a SHA-256 other than the one of the manifest.
+        ManualRowsError: If a file cannot be read (for example a broken link), or has a
+            SHA-256 other than the one of the manifest.
     """
     paths: list[Path] = []
     for name in adapters.file_keys(source):
         found = sorted(manual_dir.rglob(name)) if manual_dir.is_dir() else []
         if not found:
             return None
-        digest = sha256_of(found[0].read_bytes())
+        try:
+            content = found[0].read_bytes()
+        except OSError as error:
+            raise ManualRowsError(
+                f"source {source.id}: {found[0]} cannot be read ({error.strerror}); "
+                f"put the file there under the name {name}, or fix the link"
+            ) from error
+        digest = sha256_of(content)
         if digest != source.access["sha256"]:
             raise ManualRowsError(
                 f"source {source.id}: {found[0]} has SHA-256 {digest}, "
