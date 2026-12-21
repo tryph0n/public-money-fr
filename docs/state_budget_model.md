@@ -22,8 +22,9 @@ gives another date.
 
 ## Layout of the G2 files
 
-The 24 G2 files that the parsers read (checked on 26 November 2026, all 8,109 data rows) are of
-three kinds. {py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
+The 28 G2 files that the parsers read (the 24 budget files checked on 26 November 2026, all
+8,109 data rows, and the 4 staff files of 2016 and 2017) are of four kinds.
+{py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
 `Mission`, compares preamble labels and column names without case and without the spaces
 around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a line.
 
@@ -32,6 +33,7 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
 | Execution by mission and title, 2013 to 2016 | `GESTION;<year>`, `Type budget;<part>` (`All` in 2013 and 2014), an empty line, then `AE;;;;;TITRE;...` or `CP;;;;;TITRE;...` | line 5: `Mission;Programme;Libellé programme;Action;Libellé action;T1;...;T7;Total général` |
 | Voted by action and title, 2016 and 2017 | `Gestion;<year>`, `Type Budget;<part>`, `;;;;;Données;...` | line 4: `Mission;Programme;Action;Libellé action;Titre;AELF 2015;AEPLF;AEAMT;AELF;CPLF 2015;CPPLF;CPAMT;CPLF` (`AELF 2016` and `CPLF 2016` in 2017) |
 | Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
+| Voted staff by programme, action and job category, 2016 and 2017 | `Gestion;<year>` (`GESTION` in 2017), `Type Budget;<part>` (`TYPE BUDGET` in 2017), `;;;;;Données;...` | line 4: `Mission;Programme;Action;Code catégorie d'emploi;Catégorie Emploi;ETPLF 2015;ETPPLF;ETPAMT; ETPLF` (`Code Catégorie d'Emploi;Catégorie d'Emploi;ETPLF 2016` in 2017) |
 
 - Year: the preamble year must be the expected year, because dataset ids and titles give wrong
   years. `expected_year` gives it: the year of the manifest entry, or the year that the parser
@@ -42,7 +44,10 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   `CP`); the voted files give it in the column names.
 - A data row whose programme code is not three digits fails, because a total row must never
   become a programme. The 24 files hold none; other G2 files do (`Total 12` in
-  `LFI2017-ETP-BA-Ministere.csv`).
+  `LFI2017-ETP-BA-Ministere.csv`). The staff files of 2016 and 2017 have a total row for each
+  mission, with an empty programme and a mission cell that starts with `Total`: their parser,
+  {py:mod}`core.tables.voted_staff_2016_2017`, calls `read_pivot` with `drop_totals=True`, which
+  drops these rows. Any other row with no three-digit code still fails.
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
   notation fails with the file, the line and the column: the 24 files hold none, so a new one
   means that the file changed and its amount has lost digits.

@@ -3,8 +3,9 @@
 Every G2 file starts with a preamble, then a header whose first cell is `Mission`. The layout
 of each kind of file is in the page "State budget model" of the docs. The reader gives the
 year, the budget part, the credit type, the header line and the rows of one file, and the
-shared steps that the parsers of the five kinds need: the year to expect, the title group and
-the mapping of rows to `state_budget_lines` rows and to the label frame.
+shared steps that the parsers need: the year to expect, the title group, the mapping of rows
+to `state_budget_lines` rows and to the label frame (the five kinds of the budget files), and the
+option to drop total rows (the staff parser of 2016 and 2017).
 """
 
 import re
