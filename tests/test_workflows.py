@@ -24,6 +24,7 @@ from core.publish.errors import PublishStop
 from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
+from tests.gh_support import install_fake_gh
 from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
@@ -312,17 +313,6 @@ def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> 
 
 SCRIPT = WORKFLOWS.parent / "scripts" / "report-refresh-failure.sh"
 WRAPPER = WORKFLOWS.parent / "scripts" / "report-failed-step.sh"
-FAKE_GH = """#!/usr/bin/env bash
-echo "$*" >> "$CALLS"
-if [ "$2" = list ]; then
-  printf '%s' "${OPEN_ISSUE:-}"
-  exit 0
-fi
-while [ $# -gt 0 ]; do
-  if [ "$1" = --body-file ]; then cp "$2" "$POSTED"; fi
-  shift
-done
-"""
 
 
 def run_script(
@@ -337,24 +327,17 @@ def run_script(
     exit_code: str | None = "1",
 ) -> tuple[str, str]:
     """Run the report script with a fake `gh`; return the posted text and the `gh` calls."""
-    fake = tmp_path / "bin" / "gh"
-    fake.parent.mkdir()
-    fake.write_text(FAKE_GH, encoding="utf-8")
-    fake.chmod(0o755)
     logs = tmp_path / "logs"
     logs.mkdir()
     if log is not None:
         (logs / f"{step}.log").write_bytes(log + b"\n")
         if exit_code is not None:
             (logs / f"{step}.exit").write_text(f"{exit_code}\n", encoding="utf-8")
-    posted = tmp_path / "posted.txt"
-    calls = tmp_path / "calls.txt"
+    gh = install_fake_gh(tmp_path)
     env = {
-        "PATH": f"{fake.parent}:{os.environ['PATH']}",
+        **gh,
         "FAILED_STEP": step,
         "RUN_URL": "https://example.test/run/1",
-        "POSTED": str(posted),
-        "CALLS": str(calls),
         "HF_TOKEN": token,
         "OPEN_ISSUE": open_issue,
     }
@@ -363,12 +346,15 @@ def run_script(
     script = SCRIPT
     if outcomes is not None:
         script = WRAPPER
-        env["STEPS"] = "forced fetch pins tests build validate publish coverage"
+        env["STEPS"] = "forced fetch pins tests build validate publish coverage upstream"
         env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
     subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True)
-    return posted.read_text(encoding="utf-8"), calls.read_text(encoding="utf-8")
+    return (
+        Path(env["POSTED"]).read_text(encoding="utf-8"),
+        Path(env["CALLS"]).read_text(encoding="utf-8"),
+    )
 
 
 def post(tmp_path: Path, error_line: str, step: str = "fetch", token: str = "") -> str:
@@ -393,6 +379,7 @@ def test_token_value_is_not_posted(tmp_path: Path) -> None:
 def test_issue_opens_when_the_log_folder_is_not_set(tmp_path: Path) -> None:
     text, calls = run_script(tmp_path, None, step="setup", use_log_dir=False)
     assert "issue create" in calls
+    assert "label" not in calls
     assert "Step: setup" in text
 
 
@@ -447,12 +434,10 @@ def lock_of(sha: str | None) -> Lockfile:
 @pytest.mark.parametrize(
     ("committed", "with_last_update", "must_say", "must_not_say"),
     [
-        ("a" * 64, True, "changed upstream", "Fill it"),
         (None, True, "nothing changed upstream", "Fill it"),
         (None, False, "Fill it", "nothing changed upstream"),
-        ("a" * 64, False, "Fill it", "Read the date of last update again"),
     ],
-    ids=["changed", "no entry", "no entry and no last_update", "changed and no last_update"],
+    ids=["no entry", "no entry and no last_update"],
 )
 def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
     tmp_path: Path,
@@ -486,9 +471,15 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     [
         ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
         ({"publish": "success", "coverage": "failure"}, "coverage"),
+        ({"coverage": "success", "upstream": "failure"}, "upstream"),
         ({"fetch": "success"}, "setup"),
     ],
-    ids=["a step of the middle", "the coverage check after publish", "no step failed: setup"],
+    ids=[
+        "a step of the middle",
+        "the coverage check after publish",
+        "the report of a changed pin",
+        "no step failed: setup",
+    ],
 )
 def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
     tmp_path: Path, outcomes: dict[str, str], step: str
@@ -521,8 +512,17 @@ STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
         ("tests", "0", "read the log of the step", "A test failed"),
         ("publish", None, "Some datasets may be uploaded", "Nothing was published"),
         ("coverage", None, "The datasets were published", "Nothing was published"),
+        ("upstream", None, "may be missing", "Nothing was published"),
     ],
-    ids=["fetch", "pins", "tests", "command ended with 0 after the limit", "publish", "coverage"],
+    ids=[
+        "fetch",
+        "pins",
+        "tests",
+        "command ended with 0 after the limit",
+        "publish",
+        "coverage",
+        "upstream",
+    ],
 )
 def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
     tmp_path: Path, step: str, exit_code: str | None, must_say: str, must_not_say: str
@@ -561,6 +561,20 @@ def test_the_issue_of_a_fetch_that_passed_its_limit_names_the_host_of_its_retry_
         exit_code=None,
     )
     assert "Host: www.ccomptes.fr\n" in text
+
+
+def test_a_failed_report_of_a_changed_pin_says_that_the_datasets_were_published(
+    tmp_path: Path,
+) -> None:
+    text, _ = run_script(
+        tmp_path, b"ERROR gh: HTTP 500", "upstream", outcomes={"upstream": "failure"}
+    )
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert "Error: ERROR gh: HTTP 500" in text
+    assert "The datasets were published" in advice
+    assert 'the issue "Pinned source changed upstream" may be missing' in advice
+    assert "Nothing was published" not in advice
+    assert GENERIC_ADVICE not in advice
 
 
 def test_a_step_that_failed_by_itself_is_not_reported_as_stopped(tmp_path: Path) -> None:

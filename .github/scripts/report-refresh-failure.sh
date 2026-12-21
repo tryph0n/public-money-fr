@@ -62,6 +62,10 @@ case "$route" in
     host="none, the coverage check passed its time limit"
     advice="The datasets were published: this step runs after publish. The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
     ;;
+  stopped-upstream | upstream)
+    host="none, the report of a changed pin did not end"
+    advice="The datasets were published: this step runs after publish. It reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
+    ;;
   stopped-*)
     host="none, a local step passed its time limit"
     advice="The cause is not known: read the log of the step. Nothing was published."
@@ -81,9 +85,6 @@ case "$route" in
         ;;
       *"has no entry in the committed lockfile"*)
         step_text="The file named in the error line has no entry in the committed lockfile; nothing changed upstream. Add the entry in a pull request."
-        ;;
-      *"changed upstream"*)
-        step_text="The pinned file named in the error line changed upstream. Read the date of last update again at the page named in the error line, then update the manifest and the lockfile in a pull request."
         ;;
       *)
         step_text="Read the error line and the log of the step."
@@ -147,13 +148,4 @@ body_file="$(mktemp)"
 trap 'rm -f "$body_file"' EXIT
 printf '%s\n%s\n%s\n\nRun: %s\n\n%s\n%s\n' "$fence" "$details" "$fence" "$RUN_URL" "$advice" "$cut_note" > "$body_file"
 
-open="$(gh issue list --state open --author app/github-actions \
-  --search "\"$title\" in:title" --json number,title \
-  --jq "[.[] | select(.title == \"$title\")] | first | .number // empty")"
-
-if [ -n "$open" ]; then
-  gh issue comment "$open" --body-file "$body_file"
-  echo "Commented on issue #$open"
-else
-  gh issue create --title "$title" --body-file "$body_file"
-fi
+ISSUE_TITLE="$title" BODY_FILE="$body_file" bash "$(dirname "$0")/open-or-comment-issue.sh"
