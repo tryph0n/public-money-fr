@@ -48,16 +48,19 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   mission, with an empty programme and a mission cell that starts with `Total`: their parser,
   {py:mod}`core.tables.voted_staff_2016_2017`, calls `read_pivot` with `drop_totals=True`, which
   drops these rows. Any other row with no three-digit code still fails.
+- A column name that comes twice in the header fails with the file and the names, because
+  `pandas` would rename the second one and no later check would see it.
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
-  notation fails with the file, the line and the column: the 24 files hold none, so a new one
-  means that the file changed and its amount has lost digits.
+  notation fails with the file, the line and the column: the 28 files that `read_pivot` reads
+  hold none, so a new one means that the file changed and its amount has lost digits.
 - The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
   give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
   file whose `Total général` is not the sum of its titles, `title_cells_to_long`, which reshapes
   the title columns `T1` to `T7` of an execution file to one `title` column and one `amount`
   column, `rows_off_vote`, which lists the lines of a voted file whose bill plus amendments is
-  not the vote, `previous_year_columns`, which finds the columns `AELF 2015` and `CPLF 2015` and
-  checks that they name the year before (the voted 2015 parser maps them), and `pivot_rows`, which gives the rows of
+  not the vote, `previous_year_columns` and `year_before_column`, which find the columns
+  `AELF 2015`, `CPLF 2015` (or `ETPLF 2015`) and check that they name the year before (the voted
+  2015 parser and the staff parser call them), and `pivot_rows`, which gives the rows of
   `state_budget_lines` and the label frame.
   The label frame has the programme label where the file gives one (`Libellé programme` of the
   execution files; the voted files give none), the mission label from `Mission`, and no mission
