@@ -27,6 +27,9 @@ autodoc_member_order = "bysource"
 nitpicky = True
 # A Markdown link can then open a section of a page, for example develop.md#publishing.
 myst_heading_anchors = 2
+# Smart quotes would turn the apostrophe of a column or file name (Ligne_d'execution) into a curly
+# one, and a reader who copies the name would not find the column.
+smartquotes = False
 
 # nitpicky fails the build on a type it cannot link. When a library type appears in a core
 # signature, add one line for that library here (name: (docs URL, None)).
