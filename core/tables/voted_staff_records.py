@@ -5,9 +5,10 @@ The records give one row for each programme, action and job category.
 The datasets of the Direction du budget on data.economie.gouv.fr hold the ETPT of the bill, of
 the amendments and of the voted law in three fields, in two families of names (`etp*` in 2011
 and 2012, `etpt_*` in 2014). The records have no year field and no budget field, so the year
-and the budget part come from the layout of the source (`FILES`), which a new year of the same
-shape extends. The vote of each record must equal the bill plus the amendments, so a record
-where it does not stops the build: it shows an error of the portal, as in the records of 2013.
+comes from the manifest entry (`source.last_year`) and the budget part from the layout of the
+source (`FILES`), which a new year of the same shape extends. The vote of each record must
+equal the bill plus the amendments, so a record where it does not stops the build: it shows an
+error of the portal, as in the records of 2013.
 """
 
 from collections.abc import Mapping
@@ -20,7 +21,13 @@ import pandas as pd
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.staff_rows import StaffFileError, staff_frame, staff_row, vote_problem
+from core.tables.staff_rows import (
+    StaffFileError,
+    require_fields,
+    staff_frame,
+    staff_row,
+    vote_problem,
+)
 
 PROGRAMME_FIELD = "programme"
 MISSION_FIELD = "mission"
@@ -28,7 +35,6 @@ ACTION_FIELD = "action"
 CATEGORY_FIELD = "categorie_d_emploi"
 #: A record with no programme is a total when its mission starts with this word.
 TOTAL_PREFIX = "Total"
-STAGES = ("bill", "amendments", "voted")
 
 
 @dataclass(frozen=True)
@@ -55,7 +61,10 @@ ETPT = FieldFamily("etpt_plf", "etpt_amt", "etpt_lf", "etpt_lf_{previous}")
 class RecordsFile:
     """The layout of one records dataset, and what its change note says about its unit."""
 
+    #: The year of the source; `parse_staff_records` refuses a manifest entry of another year.
     year: int
+    #: The id of the dataset on data.economie.gouv.fr, named in the limits of the note.
+    dataset: str
     family: FieldFamily
     #: `BG` or `BA`, read in the title or the description of the dataset.
     part: str
@@ -65,9 +74,9 @@ class RecordsFile:
     limit: str = ""
 
 
-def _ceiling_unit(source_id: str, year: int, part: str, ceiling: int, article: str) -> str:
+def _ceiling_unit(dataset: str, year: int, part: str, ceiling: int, article: str) -> str:
     return (
-        f"Source limit (Direction du budget, source {source_id}): the title of the dataset says "
+        f"Source limit (Direction du budget, dataset {dataset}): the title of the dataset says "
         f"ETP, not ETPT. It is loaded as ETPT because the sum of {ETP.voted} equals the "
         f"ceiling of authorised jobs of the {part} in the finance law of {year}, {ceiling:,} "
         f"ETPT, which the law states in ETPT (article {article}, the text adopted by the "
@@ -78,31 +87,43 @@ def _ceiling_unit(source_id: str, year: int, part: str, ceiling: int, article: s
 _ETPT_UNIT = "Unit: the title of the dataset and the names of the fields say ETPT."
 _LAW_2011 = "86 of the text adopted by the Senate on 15 December 2010"
 _LAW_2012 = "69 of the text adopted by the Assemblée nationale on 21 December 2011"
+#: The ids of the datasets, as the manifest gives them (the last two are cut by the portal).
+_D2011 = "loi-de-finances-initiale-2011-emplois-temps-plein"
+_D2012_BG = "lfi-2012-dotation-bg-en-etp-par-programme"
+_D2012_BA = "lfi-2012-dotation-ba-en-etp-par-programme"
+_D2014_BG = "lfi-2014-dotation-en-etpt-par-programme-du-budget-general-de-la-loi-de-finances-"
+_D2014_BA = "lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-de-la-loi-de-finance"
+_NO_ANNEX_2011 = (
+    f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
+    "budget only, and no staff file of the annex budgets of 2011 is on the open portals, so the "
+    "table has no annex budget row for 2011."
+)
 
 FILES: dict[str, RecordsFile] = {
     "voted-2011-staff": RecordsFile(
         2011,
+        _D2011,
         ETP,
         "BG",
-        _ceiling_unit("voted-2011-staff", 2011, "general budget", 1_962_343, _LAW_2011),
-        " Source limit (Direction du budget, source voted-2011-staff): the dataset gives the "
-        "general budget only, and no staff file of the annex budgets of 2011 is on the open "
-        "portals, so the table has no annex budget row for 2011.",
+        _ceiling_unit(_D2011, 2011, "general budget", 1_962_343, _LAW_2011),
+        _NO_ANNEX_2011,
     ),
     "voted-2012-staff-bg": RecordsFile(
         2012,
+        _D2012_BG,
         ETP,
         "BG",
-        _ceiling_unit("voted-2012-staff-bg", 2012, "general budget", 1_922_505, _LAW_2012),
+        _ceiling_unit(_D2012_BG, 2012, "general budget", 1_922_505, _LAW_2012),
     ),
     "voted-2012-staff-ba": RecordsFile(
         2012,
+        _D2012_BA,
         ETP,
         "BA",
-        _ceiling_unit("voted-2012-staff-ba", 2012, "annex budgets", 11_985, _LAW_2012),
+        _ceiling_unit(_D2012_BA, 2012, "annex budgets", 11_985, _LAW_2012),
     ),
-    "voted-2014-staff-bg": RecordsFile(2014, ETPT, "BG", _ETPT_UNIT),
-    "voted-2014-staff-ba": RecordsFile(2014, ETPT, "BA", _ETPT_UNIT),
+    "voted-2014-staff-bg": RecordsFile(2014, _D2014_BG, ETPT, "BG", _ETPT_UNIT),
+    "voted-2014-staff-ba": RecordsFile(2014, _D2014_BA, ETPT, "BA", _ETPT_UNIT),
 }
 
 _CHANGES = (
@@ -150,11 +171,16 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
 
     Raises:
         StaffFileError: If a field is missing, a record with no programme is not a total, or
-            the bill plus the amendments differs from the voted law or a value is empty; the
-            message names the source and every such record with its programme.
+            the bill plus the amendments differs from the voted law or one or two of the three
+            values are empty, or the manifest year is not that of the layout; the message
+            names the source and every such record with its programme.
         RecordsError: If a number has an exponent or is not exact.
     """
     layout = FILES[source.id]
+    if source.last_year != layout.year:
+        raise StaffFileError(
+            f"{source.id}: year {source.last_year}, the layout is of {layout.year}"
+        )
     fields = layout.family.stage_fields()
     table = read_records(
         path,
@@ -162,10 +188,7 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
         amount_fields=list(fields.values()),
         code_fields=(PROGRAMME_FIELD, ACTION_FIELD, CATEGORY_FIELD),
     )
-    needed = [PROGRAMME_FIELD, MISSION_FIELD, *fields.values()]
-    missing = [name for name in needed if name not in table.columns]
-    if missing:
-        raise StaffFileError(f"{source.id}: no field {missing} in the records")
+    require_fields(table, source.id, [PROGRAMME_FIELD, MISSION_FIELD, *fields.values()])
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):

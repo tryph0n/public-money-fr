@@ -121,3 +121,14 @@ def vote_problem(where: str, bill: Any, amendments: Any, voted: Any) -> str | No
     if bill + amendments != voted:
         return f"{where}: bill {bill} plus amendments {amendments} is not voted {voted}"
     return None
+
+
+def require_fields(table: pd.DataFrame, source_id: str, names: Iterable[str]) -> None:
+    """Stop when a parser needs a field that the records do not have.
+
+    Raises:
+        StaffFileError: If a name is not a column of the table; the message names the source.
+    """
+    missing = [name for name in names if name not in table.columns]
+    if missing:
+        raise StaffFileError(f"{source_id}: no field {missing} in the records")

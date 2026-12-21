@@ -15,7 +15,13 @@ import pandas as pd
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.staff_rows import StaffFileError, staff_frame, staff_row, vote_problem
+from core.tables.staff_rows import (
+    StaffFileError,
+    require_fields,
+    staff_frame,
+    staff_row,
+    vote_problem,
+)
 
 YEAR_FIELD = "annee"
 PART_FIELD = "budget"
@@ -68,9 +74,7 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
         code_fields=(PROGRAMME_FIELD, CATEGORY_FIELD),
     )
     needed = [YEAR_FIELD, PART_FIELD, PROGRAMME_FIELD, CATEGORY_FIELD, *fields.values()]
-    missing = [name for name in needed if name not in table.columns]
-    if missing:
-        raise StaffFileError(f"{source.id}: no field {missing} in the records")
+    require_fields(table, source.id, needed)
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):

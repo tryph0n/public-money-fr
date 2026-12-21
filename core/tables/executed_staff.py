@@ -18,7 +18,13 @@ from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
 from core.tables.execution_2017 import STAFF_FILE
-from core.tables.staff_rows import StaffFileError, staff_cell_amount, staff_frame, staff_row
+from core.tables.staff_rows import (
+    StaffFileError,
+    require_fields,
+    staff_cell_amount,
+    staff_frame,
+    staff_row,
+)
 from core.tables.voted_staff_one_column import StaffFile, parse_staff_file
 
 STAGE = "executed"
@@ -145,9 +151,7 @@ def parse_records(path: Path, source: Source) -> pd.DataFrame:
         amount_fields=[fields["etpt"]],
         code_fields=[fields["programme"]],
     )
-    missing = [name for name in fields.values() if name not in table.columns]
-    if missing:
-        raise StaffFileError(f"{source.id}: no field {missing} in the records")
+    require_fields(table, source.id, fields.values())
     return staff_frame(
         staff_row(
             source.id,

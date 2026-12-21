@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_records import parse_staff_records
+from tests.raw import needs_raw
 
 RAW = Path("data/raw")
 MANIFEST = load_manifest()
@@ -47,7 +49,7 @@ def found(rows: pd.DataFrame) -> dict[tuple[str, str, str], float]:
         pytest.param("voted-2014-staff-ba", ETPT_FIELDS, "BA", id="etpt family"),
     ],
 )
-def test_each_field_gives_its_stage_and_the_previous_year_and_total_records_give_no_row(
+def test_each_field_gives_its_stage_a_zero_gives_a_row_and_previous_year_and_totals_give_none(
     tmp_path: Path, source_id: str, fields: tuple[str, ...], part: str
 ) -> None:
     path = write(
@@ -105,6 +107,31 @@ def test_a_record_with_no_programme_and_no_total_mission_stops(tmp_path: Path) -
         parse_staff_records(path, MANIFEST["voted-2014-staff-bg"])
 
 
+def test_a_record_with_the_three_values_empty_gives_no_row_and_one_or_two_empty_stop(
+    tmp_path: Path,
+) -> None:
+    source = MANIFEST["voted-2011-staff"]
+    empty = record(ETP_FIELDS, "143", None, None, None)
+    assert found(parse_staff_records(write(tmp_path, [empty]), source)) == {}
+    one_null = record(ETP_FIELDS, "215", 10, None, 10)
+    absent = record(ETP_FIELDS, "151", 10, 0, 10)
+    del absent["etpamt"]
+    for bad, programme in ((one_null, "215"), (absent, "151")):
+        with pytest.raises(StaffFileError, match=f"programme {programme}.*empty value"):
+            parse_staff_records(write(tmp_path, [empty, bad]), source)
+
+
+def test_a_records_file_without_a_stage_field_or_of_another_year_is_refused(
+    tmp_path: Path,
+) -> None:
+    records = [record(ETP_FIELDS, "143", 10, 0, 10)]
+    with pytest.raises(StaffFileError, match="no field"):
+        parse_staff_records(write(tmp_path, records), MANIFEST["voted-2014-staff-bg"])
+    other_year = dataclasses.replace(MANIFEST["voted-2011-staff"], last_year=2014)
+    with pytest.raises(StaffFileError, match="the layout is of 2011"):
+        parse_staff_records(write(tmp_path, records), other_year)
+
+
 FULL_FILE = {
     # source id: (programmes, bill, amendments, voted) as published on 27 November 2026
     "voted-2011-staff": (52, 1_962_905, -562, 1_962_343),
@@ -115,12 +142,12 @@ FULL_FILE = {
 }
 
 
-@pytest.mark.parametrize("source_id", FULL_FILE)
+@pytest.mark.parametrize(
+    "source_id", [pytest.param(key, marks=needs_raw(key)) for key in FULL_FILE]
+)
 def test_full_file_gives_a_row_a_programme_and_stage_and_the_published_sums(
     source_id: str,
 ) -> None:
-    if not (RAW / source_id / RECORDS_FILE).exists():
-        pytest.skip("raw files not downloaded")
     programmes, *sums = FULL_FILE[source_id]
     table = assemble({source_id: [RAW / source_id / RECORDS_FILE]}, MANIFEST)
     assert len(table) == 3 * programmes
