@@ -10,7 +10,8 @@ The stages are `bill` (the column of the bill), `amendments` (the amendments to 
 `voted` (the finance law) and `executed` (the staff of the settlement, from the settlement files
 and the annual performance reports). A year of the table is loaded for the general budget (`BG`)
 and for the annex budgets (`BA`); the programmes of the special accounts and the loan accounts
-are not loaded. The unit of each file is proved in the change note of its source, in the dataset card.
+are not loaded. The unit of each file is proved in the change note of its source, in the dataset
+card.
 
 "None" means that no file is registered. The search for the files of the years with none was done
 on 27 November 2026 on `data.economie.gouv.fr` and `data.gouv.fr`
@@ -21,7 +22,7 @@ source exists. A bill is the stage `bill`, never `voted`.
 | --- | --- | --- | --- |
 | 2010 | `bill` | none | No row: no staff file of the year (see `voted`). |
 | 2010 | `amendments` | none | No row: no staff file of the year (see `voted`). |
-| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a column `ETPLF 2010`, the previous year, which is not loaded. |
+| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a field `etplf_2010`, the previous year, which is not loaded. |
 | 2010 | `executed` | none | No staff file known (search of 27 November 2026, issue #148). |
 | 2011 | `bill` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the bill of the same file as `voted`. |
 | 2011 | `amendments` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the amendments of the same file as `voted`. |
@@ -86,10 +87,10 @@ source exists. A bill is the stage `bill`, never `voted`.
 
 ## Files and columns that the table does not load
 
-- A column of the previous year (`ETPLF 2010` in the file of voted 2011, `ETPLF 2015` in the files
-  of voted 2016, `Réalisation (2)` in the RAP sheets) is not loaded, because each year is read
-  from its own file and these columns restate the year before. They are leads, not sources, for
-  voted 2010 and 2015.
+- A column of the previous year is not loaded, because each year is read from its own file and
+  these columns restate the year before: `etplf_2010` (records of 2011), `etplf_2011` (2012),
+  `etplf_2012` (2013), `etpt_lf_2013` (2014), `ETPLF 2015` (files of 2016), `ETPLF 2016` (files of
+  2017) and `Réalisation (2)` (RAP sheets). For voted 2010 and 2015 they are leads, not sources.
 - The RAP column `LFI + LFR (3)`, the voted law plus the amending laws, is not loaded: it is
   not a stage of the table.
 - The annex budgets of voted 2011 (12,118 ETPT in article 86 of the law) have no file, so the
@@ -133,12 +134,19 @@ by budget part is compared with the figure of that document:
 - `voted`: the ceiling of authorised jobs of the finance law, in ETPT, for each of the general
   budget and the annex budgets, for 2011 to 2014 and 2016 to 2023. The figures are those of the
   texts adopted by the assemblies, not of the promulgated texts, which the legal site refused to
-  serve to a script. The `bill` and `amendments` stages have no published total, so they are not
-  compared.
-- `executed`: the staff figure of the settlement bill (the
-  `Exposé général des motifs`, with the ETPT of the general budget and of the annex budgets) for 2017 to 2025. The settlement bills of 2021 to 2025 were not
-  adopted (the bill of 2025 was not promulgated on the pages read), so for these years the
-  figure is the one of the bill, and the files are the annexes of that bill.
+  serve to a script.
+- `executed`: the staff figure of the settlement bill (the `Exposé général des motifs`, with the
+  ETPT of the general budget and of the annex budgets) for 2017 to 2025. The figures of 2017 by
+  budget part come from the bill of 2018 (n° 1947); the bill of 2017 (n° 980) gives only the
+  State total. The settlement bills of 2021 to 2024 were rejected. The bill of 2025 was rejected
+  by the Assemblée nationale on 9 June 2026 and adopted by the Sénat on 22 June 2026; no
+  promulgation was found on 21 December 2026. For these years the figure is the one of the bill,
+  and the files are the annexes of that bill.
+
+The finance bill has its own ceiling article, but the `bill` and `amendments` stages are not
+compared with it. The parsers stop, for 2011 to 2014, 2016, 2017 and 2023, when the bill plus the
+amendments is not the vote (for the general budget of 2013: when the sums differ from the totals
+of the file by ministry).
 
 The general budget and the annex budgets are each compared with their own figure. The voted
 2011 is the general budget only: no file gives the annex budgets of 2011, so they are not
@@ -146,19 +154,26 @@ compared (the figure of the law, 12,118, is in the file of the figures, with the
 comparable").
 
 The tolerance is 0.50 ETPT for each non-empty cell summed, the rule of the other totals of the
-project: a cell is rounded to the unit of its file, so each cell can be 0.50 away from the value
-of the producer. A row of the table is one non-empty cell in the files with one column (voted
-2018 to 2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of
-its programme in the files by action or job category (voted 2011 to 2014, 2016, 2017 and 2023),
-so the number of cells is the number of rows of the file before the sum. For the general
-budget of voted 2013 a voted row is the bill plus the amendments, two cells, so it counts
-two. A total that holds a cell in scientific notation is not comparable; no staff file loaded
-holds one.
+project. A row of the table is one non-empty cell in the files with one column (voted 2018 to
+2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of its
+programme in the files by action or job category (voted 2011 to 2014, 2016, 2017 and 2023), so
+the number of cells is the number of rows of the file before the sum. For the general budget of
+voted 2013 a voted row is the bill plus the amendments, two cells, so it counts two. The 0.50
+is the rounding of a cell to the unit of its file, which holds for the files with whole numbers.
+The files of voted 2022 and 2023 and of executed 2019 to 2025 give ETPT with decimals, so the
+tolerance is looser than needed there. The parsers refuse a cell in scientific notation, so no
+total holds one.
+
+The check does not see a missing or doubled programme that is smaller than the tolerance: 10
+programmes of the general budget for voted 2013 (up to 1,013 ETPT), 6 to 8 programmes for voted
+2011, 2012, 2014, 2016 and 2017 (up to 422), 3 for voted 2023 (up to 55), and programmes of at
+most 24 ETPT in the other years. The tests of each parser compare the sums of the raw files with
+fixed values.
 
 The figures, with their document, article or page and URL, are in
 `tests/fixtures/staff_totals/ceilings.csv`, and `tests/test_staff_totals.py` runs the check on
-the files after each change of a parser, but only where the raw files are fetched; the CI does
-not fetch them and skips it.
+the files after each change of a parser. It needs the raw files, so the CI, which does not fetch
+them, skips it, except for executed 2021 to 2025, whose rows are committed.
 
 One total fails: the executed annex budgets of 2018 are 11,010 in the table against 11,002 in the
 bill of settlement of 2018, 8 ETPT above. The cause is one programme: programme 613 is 10,431
@@ -166,7 +181,9 @@ in the table (the settlement dataset of 2018) and 10,423 in the bill of 2018, an
 2019, which restates 2018, prints 11,010 for the annex budgets of 2018, so the table agrees
 with the later document. The test expects this result and names the programme.
 
-Two cells are not exact for a reason that the check does not explain, and both pass the
-tolerance: the executed general budget of 2019 is 1.19 below the bill (1,919,313.81 against
-1,919,315), and the sum of the file of voted 2022 is 1,930,484.82 against 1,930,485. The causes
-were not found.
+The files of voted 2022 and 2023 and of executed 2019 to 2025 give ETPT with decimals, while the
+law and the bills give whole numbers by ministry, so these totals differ from the figure by less
+than 1 ETPT. One total differs by more and passes the tolerance: the executed general budget of
+2019 is 1.19 below the bill (1,919,313.81 against 1,919,315). The difference is in one ministry,
+higher education and research (programme 150): 7,039.60 in the file, 7,041 in the bill. Why the
+two differ was not found.

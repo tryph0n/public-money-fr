@@ -444,7 +444,9 @@ special account or a loan account), and a row with a value in another budget par
 general budget or the annex budgets stops the build, a rule of {py:mod}`core.tables.staff_rows`
 that every staff parser shares. A float cell of a workbook is read with 15 significant digits, the
 value that a spreadsheet shows (the file of 2020 holds 4113.8099999999995 for 4113.81). The column
-name says ETPT. The totals of the voted and executed staff are compared with the finance laws and the settlement bills; the page [Staff sources](staff_sources.md) gives the file or the reason of each year and stage, and the result of that check.
+name says ETPT. The totals of the voted and executed staff are compared with the finance laws and
+the settlement bills; the page [Staff sources](staff_sources.md) gives the file or the reason of
+each year and stage, and the result of that check.
 {py:mod}`core.tables.rap_synthese` also reads the executed staff of 2021 to 2025 from the sheet `Emplois`
 of the RAP synthesis workbooks (`rap-synthese-2021` to `rap-synthese-2025`; the workbooks of 2023 to
 2025 are read for this sheet only): the rows of kind `Programme` give `executed` from the column
