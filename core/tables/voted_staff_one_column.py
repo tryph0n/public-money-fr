@@ -20,15 +20,16 @@ from core.sources.manifest import Source
 
 
 class StaffFileError(ValueError):
-    """A voted staff file does not have the layout that its entry of `FILES` describes."""
+    """A staff file does not have the layout that its description says."""
 
 
 @dataclass(frozen=True)
 class StaffFile:
     """The layout of one voted staff file.
 
-    Column names are compared without their surrounding spaces, because the 2018 file has
-    some (` AE HORS T2 LFI 2018`).
+    Column names are compared with each run of whitespace joined into one space and none at
+    the ends, because the 2018 file has a leading space (` AE HORS T2 LFI 2018`) and the header
+    cells of the executed file of 2017 hold line breaks.
     """
 
     file_name: str
@@ -38,6 +39,7 @@ class StaffFile:
     etpt_column: str
     #: The columns that the file holds and that are not loaded, for the change note.
     not_loaded: str
+    stage: str = "voted"
 
 
 PARTS = ("BG", "BA")
@@ -110,8 +112,8 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
         year: The finance-law year that the year column must give.
 
     Returns:
-        The rows with the columns `year`, `budget_part`, `programme_code`, `stage` (`voted`)
-        and `fte` (a `Decimal`). An empty ETPT cell gives no row.
+        The rows with the columns `year`, `budget_part`, `programme_code`, `stage` (that of the
+        layout) and `fte` (a `Decimal`). An empty ETPT cell gives no row.
 
     Raises:
         StaffFileError: If a column of the layout is missing, the year column gives another
@@ -120,7 +122,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
         AmountError: If a cell is not an exact amount (as in `parse_amount`).
     """
     table = read_table(path)
-    table.columns = [name.strip() for name in table.columns]
+    table.columns = [" ".join(name.split()) for name in table.columns]
     wanted = [
         layout.year_column,
         layout.budget_column,
@@ -143,7 +145,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
             "year": year,
             "budget_part": parts,
             "programme_code": table[layout.programme_column].map(normalise_code),
-            "stage": "voted",
+            "stage": layout.stage,
             "fte": table[layout.etpt_column].map(parse_amount),
         }
     ).reset_index(drop=True)
