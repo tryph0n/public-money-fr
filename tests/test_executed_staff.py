@@ -9,8 +9,9 @@ from core.fetch.adapters import RECORDS_FILE
 from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
 from core.tables.executed_staff import CSV_2017, parse_records, parse_sheet
+from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
-from core.tables.voted_staff_one_column import StaffFileError, parse_staff_file
+from core.tables.voted_staff_one_column import parse_staff_file
 
 RAW = Path("data/raw")
 MANIFEST = load_manifest()
