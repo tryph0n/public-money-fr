@@ -1,6 +1,7 @@
 import dataclasses
 import io
 import json
+import os
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -376,3 +377,44 @@ def test_fetch_command_exits_1_with_one_error_for_a_broken_manual_link(
         f"{source.id}: {link} cannot be read (No such file or directory); "
         f"put the file there under the name {link.name}, or fix the link"
     ]
+
+
+def unreadable_copy(copy: Path) -> None:
+    copy.chmod(0)
+    if os.access(copy, os.R_OK):
+        pytest.skip("the user can read a file with no permission")
+
+
+@pytest.mark.parametrize("locked", [False, True], ids=["new-source", "copy-in-the-lockfile"])
+def test_manual_file_replaces_a_copy_that_cannot_be_read(
+    server: FakeServer, tmp_path: Path, locked: bool
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(PINNED)
+    if locked:
+        fetcher(server, tmp_path).fetch(source)
+    else:
+        copy.parent.mkdir(parents=True)
+        copy.write_bytes(PINNED)
+    unreadable_copy(copy)
+    fetcher(server, tmp_path).fetch(source)
+    copy.chmod(0o644)
+    assert copy.read_bytes() == PINNED
+
+
+def test_fetch_command_exits_1_with_one_error_line_for_a_copy_that_cannot_be_read(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    source, _, copy = pinned_manual_source(tmp_path / "manual")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(PINNED)
+    unreadable_copy(copy)
+    argv = ["fetch", source.id, "--raw-dir", str(tmp_path / "raw")]
+    argv += ["--manual-dir", str(tmp_path / "manual"), "--lock", str(tmp_path / "lock.json")]
+    try:
+        assert main(argv) == 1
+    finally:
+        copy.chmod(0o644)
+    [line] = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert line.startswith(f"{source.id}: {copy} cannot be read (Permission denied); put the file")

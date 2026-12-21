@@ -152,7 +152,11 @@ class Fetcher:
         path = self.raw_dir / source.id / entry.path
         if not path.is_file() or path.stat().st_size != entry.size:
             return False
-        if sha256_of(path.read_bytes()) != entry.sha256:
+        try:
+            data = path.read_bytes()
+        except OSError:
+            return False
+        if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
             return False
         return True
@@ -180,16 +184,18 @@ class Fetcher:
         placed = self.raw_dir / source.id / key
         copy_error: FetchError | None = None
         if placed.is_file():
-            data = placed.read_bytes()
             try:
-                self._check_manual(source, placed, data)
+                data = placed.read_bytes()
+                adapters.check_manual_file(source, placed, data)
+            except OSError as error:
+                copy_error = FetchError(f"{source.id}: {placed} cannot be read ({error.strerror})")
             except FetchError as error:
                 copy_error = error
             else:
                 return self._store(source, key, key, data, old)
         found = adapters.find_manual_file(self.manual_dir, key, source.id)
         if found is not None:
-            self._check_manual(source, found.path, found.data)
+            adapters.check_manual_file(source, found.path, found.data)
             return self._store(source, key, key, found.data, old)
         if copy_error is not None:
             raise FetchError(
@@ -201,14 +207,3 @@ class Fetcher:
             f"(any subfolder) or in {placed.parent} "
             f"(download page: {source.access['page_url']})"
         )
-
-    @staticmethod
-    def _check_manual(source: Source, path: Path, data: bytes) -> None:
-        if not data:
-            raise FetchError(f"{source.id}: {path} is a zero-byte file")
-        digest = sha256_of(data)
-        if digest != source.access["sha256"]:
-            raise FetchError(
-                f"{source.id}: {path} has SHA-256 {digest}, "
-                f"the manifest pins {source.access['sha256']}"
-            )
