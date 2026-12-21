@@ -65,7 +65,8 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
 
     Returns:
         The rows at the grain of the file, with the columns `year`, `budget_part`,
-        `programme_code`, `stage` and `fte` (a `Decimal`). An empty cell gives no row.
+        `programme_code`, `stage` and `fte` (a `Decimal`). A row with the three cells empty
+        gives no row.
 
     Raises:
         PivotError: As `read_pivot` (wrong year, unknown part, amount in scientific notation,
@@ -89,7 +90,7 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
         for position, programme in enumerate(pivot.rows["programme"], start=1)
         if (
             problem := vote_problem(
-                f"{path.name}: row {position} (programme {programme})",
+                f"{path.name}: data row {position}, total rows not counted (programme {programme})",
                 *amounts.iloc[position - 1],
             )
         )

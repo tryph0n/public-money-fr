@@ -113,7 +113,8 @@ def test_a_row_where_bill_plus_amendments_is_not_the_vote_stops_the_parser(
     tmp_path: Path, row: str, message: str
 ) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("Travail;111;1;1101;Titulaires;5;5;0;5", row))
-    with pytest.raises(StaffFileError, match=f"LFI2016-ETP-BG-Programme.csv: row 4 .*{message}"):
+    where = r"LFI2016-ETP-BG-Programme\.csv: data row 4, .* \(programme 111\)"
+    with pytest.raises(StaffFileError, match=f"{where}: .*{message}"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
