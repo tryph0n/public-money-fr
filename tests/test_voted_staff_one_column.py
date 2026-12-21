@@ -24,6 +24,7 @@ HEADER_2021 = "Exercice;loi;typeBudget;ministere;mission;programme;ETPT LFI 2021
 FILE_2021 = f"""{HEADER_2021}
 2021;LFI;BG                  ;01;AA;105;8 068
 2021;LFI;BG                  ;12;CA;126;
+2021;LFI;BG                  ;12;DC;127;0
 2021;LFI;BA;40;CO;613;10 985,5
 """
 
@@ -50,8 +51,8 @@ def found(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
         pytest.param(
             2021,
             FILE_2021,
-            {("BG", "105"): 8068.0, ("BA", "613"): 10985.5},
-            id="2020 shape: padded BG, decimal comma, empty cell gives no row",
+            {("BG", "105"): 8068.0, ("BG", "127"): 0.0, ("BA", "613"): 10985.5},
+            id="2020 shape: padded BG, decimal comma, 0 gives a row, empty cell gives no row",
         ),
     ],
 )
@@ -67,7 +68,7 @@ def test_etpt_column_gives_voted_by_budget_part_and_credit_columns_give_no_row(
 
 def test_a_special_account_with_an_etpt_value_fails(tmp_path: Path) -> None:
     text = FILE_2018.replace("9;1;2;3;4;;MIN02", "9;1;2;3;4;5;MIN02")
-    with pytest.raises(StaffFileError, match="Comptes de concours financiers"):
+    with pytest.raises(StaffFileError, match="budget part .*CCF"):
         parse(tmp_path, 2018, text)
 
 
@@ -81,12 +82,20 @@ def test_missing_etpt_column_fails(tmp_path: Path) -> None:
         parse(tmp_path, 2021, FILE_2021.replace("ETPT LFI 2021", "ETP LFI 2021"))
 
 
-def test_each_source_of_the_layouts_is_listed_and_loads_its_file(tmp_path: Path) -> None:
-    path = tmp_path / FILES[2021].file_name
-    path.write_bytes(FILE_2021.encode("ascii"))
-    table = assemble({"voted-2021": [path]}, load_manifest())
-    assert set(table["source_id"]) == {"voted-2021"}
-    assert set(FILES) == {2018, 2020, 2021, 2022}
+def test_assemble_loads_the_file_of_each_layout_under_its_source_id(tmp_path: Path) -> None:
+    files = {}
+    for year, text in ((2018, FILE_2018), (2021, FILE_2021)):
+        path = tmp_path / FILES[year].file_name
+        path.write_bytes(text.encode("cp1252"))
+        files[f"voted-{year}"] = [path]
+    table = assemble(files, load_manifest())
+    assert {(r.source_id, r.year, r.budget_part, r.programme_code) for r in table.itertuples()} == {
+        ("voted-2018", 2018, "BG", "105"),
+        ("voted-2018", 2018, "BA", "613"),
+        ("voted-2021", 2021, "BG", "105"),
+        ("voted-2021", 2021, "BG", "127"),
+        ("voted-2021", 2021, "BA", "613"),
+    }
     assert {f"voted-{year}" for year in FILES} <= set(SOURCES)
 
 
