@@ -13,6 +13,8 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
   state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
   `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
   codes has no note (the message names the year and the programmes).
+- 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
+  source (listed in the file of `--unavailable`). Any other fetch error exits 1.
 """
 
 import argparse
@@ -27,6 +29,7 @@ from core.fetch.fetcher import (
     DEFAULT_MANUAL_DIR,
     DEFAULT_RAW_DIR,
     Fetcher,
+    write_unavailable,
 )
 from core.fetch.http import FetchError
 from core.fetch.lockfile import Lockfile
@@ -116,6 +119,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--skip-manual",
         action="store_true",
         help="skip sources of kind manual with a notice (for a machine with no copy of the file)",
+    )
+    fetch.add_argument(
+        "--unavailable",
+        type=Path,
+        metavar="PATH",
+        help="write the sources whose host did not answer as JSON at PATH (exit 0 or 3)",
     )
     _add_path_options(fetch, "--raw-dir", "--manual-dir", "--lock", "--manifest-dir")
     publish = commands.add_parser(
@@ -369,7 +378,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         return 1
     stored = sum(item.downloaded for item in files)
     print(f"{len(files)} files, {stored} stored, {len(files) - stored} from the cache")
-    return 0
+    if args.unavailable is not None:
+        write_unavailable(args.unavailable, fetcher.unavailable)
+    return 3 if fetcher.unavailable else 0
 
 
 if __name__ == "__main__":

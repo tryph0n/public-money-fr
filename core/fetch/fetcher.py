@@ -5,13 +5,14 @@ match, is never fetched again. The offline mode uses the cache only. A file that
 not serve (kind `manual`) is placed by hand and checked against the checksum of the manifest.
 """
 
+import json
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from core.fetch import adapters
-from core.fetch.http import FetchError, HttpClient, OfflineError
+from core.fetch.http import FetchError, HostUnavailableError, HttpClient, OfflineError
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
 from core.sources.manifest import Source
 
@@ -33,6 +34,30 @@ class FetchedFile:
     sha256: str
     #: True if this run stored the file; false if the cache already had it.
     downloaded: bool
+
+
+@dataclass(frozen=True)
+class UnavailableSource:
+    """A source that `fetch_all` could not download because a host did not answer."""
+
+    host: str
+    source: str
+    url: str
+
+
+def write_unavailable(path: Path, items: Iterable[UnavailableSource]) -> None:
+    """Write the list of unavailable sources as JSON, sorted by source.
+
+    Args:
+        path: The file to write; its folder is created.
+        items: The unavailable sources, possibly none.
+    """
+    rows = [
+        {"host": item.host, "source": item.source, "url": item.url}
+        for item in sorted(items, key=lambda item: item.source)
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"unavailable": rows}, sort_keys=True, indent=2) + "\n")
 
 
 class Fetcher:
@@ -75,23 +100,38 @@ class Fetcher:
         self._base_urls = base_urls if base_urls is not None else adapters.DEFAULT_BASE_URLS
         self._today = today if today is not None else today_iso
         self.lock = Lockfile.load(lock_path)
+        #: The sources that `fetch_all` skipped because a host did not answer.
+        self.unavailable: list[UnavailableSource] = []
 
     def fetch_all(self, sources: Iterable[Source]) -> list[FetchedFile]:
         """Fetch several sources and save the lockfile after each one.
+
+        A source whose host did not answer (`HostUnavailableError`) is logged as an error,
+        added to `unavailable` and skipped: none of its files is stored and its lockfile
+        entries stay as they are. The fetch goes on with the other sources.
 
         Args:
             sources: The sources.
 
         Returns:
-            The files of all sources.
+            The files of the sources that were fetched.
 
         Raises:
-            FetchError: At the first source that fails; the lockfile keeps the sources
-                that were done.
+            FetchError: At the first source that fails for another reason; the lockfile keeps
+                the sources that were done.
         """
         results: list[FetchedFile] = []
         for source in sources:
-            results.extend(self.fetch(source))
+            try:
+                results.extend(self.fetch(source))
+            except HostUnavailableError as error:
+                logger.error(
+                    "%s: source %s is unavailable, no answer for %s",
+                    error.host,
+                    source.id,
+                    error.url,
+                )
+                self.unavailable.append(UnavailableSource(error.host, source.id, error.url))
         return results
 
     def fetch(self, source: Source) -> list[FetchedFile]:
@@ -105,6 +145,7 @@ class Fetcher:
 
         Raises:
             OfflineError: In offline mode, if a file is not in the cache.
+            HostUnavailableError: If a host does not answer; nothing of the source is stored.
             RefusalError: If a host refuses; the message names the host.
             FetchError: On any other failure, or if a manual file does not match its checksum.
         """
