@@ -29,7 +29,6 @@ import pandera.pandas as pandera_pd
 
 from core.fetch import adapters
 from core.fetch.fetcher import DEFAULT_MANUAL_DIR
-from core.fetch.lockfile import sha256_of
 from core.sources.manifest import Source
 from core.tables.schemas import SCHEMAS
 from core.tables.writer import TableError, validate_table
@@ -281,12 +280,10 @@ def raw_files(source: Source, manual_dir: Path) -> list[Path] | None:
             raise ManualRowsError(f"source {error}") from error
         if found is None:
             return None
-        digest = sha256_of(found.data)
-        if digest != source.access["sha256"]:
-            raise ManualRowsError(
-                f"source {source.id}: {found.path} has SHA-256 {digest}, "
-                f"the manifest pins {source.access['sha256']}"
-            )
+        try:
+            adapters.check_manual_file(source, found.path, found.data)
+        except adapters.ManualFileError as error:
+            raise ManualRowsError(f"source {error}") from error
         paths.append(found.path)
     return paths
 
