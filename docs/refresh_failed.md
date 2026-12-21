@@ -50,5 +50,8 @@ committed and the built count ([Pipeline reference](develop.md#monthly-refresh))
 build the tables on your machine (`uv run python -m core build`), run
 `uv run python -m core coverage` to write the new summaries, and commit them in a pull request.
 The run that follows fails the same way until that pull request merges; running the workflow
-again before then changes nothing. An error that names a missing table file, or a table with no
-builder, is not a stale summary: read the log of the step.
+again before then changes nothing. A missing summary file (exit code 1) has the same
+remedy. An error that names a missing built table or a table with no builder (exit code 2) is not a
+stale summary: the check could not compare, so build the tables as above and read the log of the
+step. When the step passes its time limit (2 minutes), the summaries were not checked: read the log of
+the step, then run the check again on built tables.
