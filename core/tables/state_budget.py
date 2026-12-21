@@ -38,7 +38,7 @@ from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
 from core.tables.build import Builder, BuildError
-from core.tables.manual import ManualFrame, read_rows
+from core.tables.manual import ManualFrame, read_rows, rows_file_name
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 
 logger = logging.getLogger(__name__)
@@ -223,8 +223,10 @@ def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
 
 def _rap_synthese(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     """Read the committed files of a manual source: its rows and its label frame."""
-    rows = read_rows(paths[f"{TABLE}.jsonl"], TABLE)
-    labels = read_rows(paths[f"{LABELS}.jsonl"], LABELS, schema=LABEL_FRAME, key=LABEL_FRAME_KEY)
+    rows = read_rows(paths[rows_file_name(TABLE)], TABLE)
+    labels = read_rows(
+        paths[rows_file_name(LABELS)], LABELS, schema=LABEL_FRAME, key=LABEL_FRAME_KEY
+    )
     return [(rows, labels)]
 
 

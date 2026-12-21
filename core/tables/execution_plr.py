@@ -10,7 +10,6 @@ value.
 
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 
@@ -18,11 +17,12 @@ from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_value,
+    exact_cell_amount,
     is_empty,
     label_credit_rows,
     map_credit_rows,
 )
-from core.parse.numbers import normalise_code, parse_amount
+from core.parse.numbers import normalise_code
 
 STAGE = "executed"
 SHEET = "Credits"
@@ -37,18 +37,6 @@ CHANGES = (
     "gives unsplit. Labels come from the nomenclature workbook of the year. Amounts are as "
     "published."
 )
-
-
-def _amount(value: Any, where: str) -> Decimal | None:
-    """Read an amount cell exactly: an integer, the shortest text of a float, or a text."""
-    if is_empty(value):
-        return None
-    if isinstance(value, str):
-        return parse_amount(value)
-    text = repr(value)
-    if "e" in text.lower():
-        raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
-    return Decimal(text)
 
 
 def read_credits(path: Path, source_id: str) -> tuple[pd.DataFrame, list[tuple[Decimal, Decimal]]]:
@@ -81,7 +69,7 @@ def clean_credits(
     for column in AMOUNTS:
         data[column] = pd.Series(
             [
-                _amount(value, f"{source_id}: record {position}, column {column!r}")
+                exact_cell_amount(value, f"{source_id}: record {position}, column {column!r}")
                 for position, value in data[column].items()
             ],
             index=data.index,
@@ -90,7 +78,7 @@ def clean_credits(
     totals = []
     for _, row in footers.iterrows():
         if not any(isinstance(row[c], str) for c in AMOUNTS):
-            ae, cp = (_amount(row[c], source_id) for c in AMOUNTS)
+            ae, cp = (exact_cell_amount(row[c], source_id) for c in AMOUNTS)
             if ae is not None and cp is not None:
                 totals.append((ae, cp))
     return data.reset_index(drop=True), totals

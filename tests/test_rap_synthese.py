@@ -5,10 +5,17 @@ import pandas as pd
 import pytest
 
 from core.parse.budget_rows import BudgetRowError
+from core.sources.manifest import load_manifest
+from core.tables.manual import DEFAULT_ROWS_DIR, read_rows, render_rows, rows_path
 from core.tables.rap_synthese import (
+    SOURCES,
+    STAFF_YEARS,
+    parse_employment_sheet,
     parse_sheet,
     parser,
 )
+from core.tables.staff_rows import StaffFileError
+from core.tables.state_employment import assemble
 
 NAN = float("nan")
 SOURCE = "rap-synthese-2021"
@@ -209,3 +216,135 @@ def test_full_file_rebuilds_the_20_rows_of_2021_and_none_of_2022(source_id, capl
 
     rebuilt = [r.message.split(": ")[-1].removesuffix(" (AE, CP)") for r in caplog.records]
     assert rebuilt == (REBUILT_2021 if source_id == SOURCE else [])
+
+
+EMPLOYMENT_HEADER = [
+    ["Nature de la", "Budget", "Code", "Libellé", "Emplois rémunérés par le programme"] + [NAN] * 2,
+    ["Nature de la", "Budget", "Code", "Libellé", "Réalisation (2)", "LFI + LFR\n(3)"]
+    + ["Réalisation (5)"],
+    ["ligne", NAN, NAN, "Libellé", 2020, 2021, 2021],
+]
+
+
+def employment_sheet(*items: tuple) -> pd.DataFrame:
+    """Header rows, then one row per `(kind, part, code, realisation (2), realisation (5))`."""
+    rows = [list(h) for h in EMPLOYMENT_HEADER]
+    rows += [
+        [kind, part, code, "Label", previous, 999, executed]
+        for kind, part, code, previous, executed in items
+    ]
+    return pd.DataFrame(rows, dtype=object)
+
+
+def employment_of(*items: tuple) -> pd.DataFrame:
+    return parse_employment_sheet(employment_sheet(*items), 2021, SOURCE)
+
+
+def test_programme_row_gives_realisation_5_and_total_and_category_rows_give_no_row():
+    rows = employment_of(
+        ("Budget", "BG", NAN, 70, 80),
+        ("Mission", "BG", "XC", 7, 8),
+        ("Programme", "BG", 105, 10, 20.5),
+        ("Catégorie d'emploi", "BG", "105-1200", 3, 4),
+        ("Programme", "BA", 613, 30, 40),
+    )
+
+    assert rows.values.tolist() == [
+        [2021, "BG", "105", "executed", 20.5, SOURCE],
+        [2021, "BA", "613", "executed", 40.0, SOURCE],
+    ]
+
+
+def test_empty_executed_cell_gives_no_row():
+    rows = employment_of(("Programme", "BG", 352, 1, NAN), ("Programme", "BG", 105, 1, 5))
+
+    assert rows["programme_code"].tolist() == ["105"]
+
+
+def test_float_cell_reads_as_the_value_it_shows_and_survives_the_committed_file(tmp_path):
+    rows = employment_of(("Programme", "BG", 105, 1, 483.46000000000004))
+
+    path = tmp_path / "state_employment.jsonl"
+    path.write_text(render_rows(rows, SOURCE, "state_employment", "x"), encoding="utf-8")
+    assert read_rows(path, "state_employment")["fte"].tolist() == [483.46]
+
+
+@pytest.mark.parametrize(
+    ("row", "column", "value", "message"),
+    [
+        (1, 6, "Réalisation (4)", "is not found once, found 0"),
+        (1, 5, "Réalisation (5)", "is not found once, found 2"),
+        (2, 6, 2020, "expected 2021"),
+    ],
+    ids=["no-column-5", "column-5-twice", "year-row-of-another-year"],
+)
+def test_employment_header_that_does_not_name_the_executed_column_of_the_year_is_refused(
+    row, column, value, message
+):
+    sheet = employment_sheet(("Programme", "BG", 105, 1, 2))
+    sheet.iat[row, column] = value
+    with pytest.raises(StaffFileError, match=message):
+        parse_employment_sheet(sheet, 2021, SOURCE)
+
+
+def test_employment_row_of_an_unknown_kind_is_refused():
+    with pytest.raises(BudgetRowError, match="unknown kind 'Action'"):
+        employment_of(("Action", "BG", 105, 1, 2))
+
+
+def test_programme_row_with_no_code_is_refused():
+    with pytest.raises(StaffFileError, match="a Programme row has no code"):
+        employment_of(("Programme", "BG", NAN, 1, 2))
+
+
+def test_text_cells_with_a_nul_after_each_character_read_as_text():
+    sheet = employment_sheet(
+        ("Programme", "BG", 105, 10, 20.5),
+        ("Programme", "BA", 613, 30, 40),
+    )
+    sheet.iloc[2, 4:] = "2025"
+    spoiled = sheet.map(lambda v: "".join(f"{c}\x00" for c in v) if isinstance(v, str) else v)
+
+    rows = parse_employment_sheet(spoiled, 2025, "rap-synthese-2025")
+
+    assert rows.values.tolist() == [
+        [2025, "BG", "105", "executed", 20.5, "rap-synthese-2025"],
+        [2025, "BA", "613", "executed", 40.0, "rap-synthese-2025"],
+    ]
+
+
+def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_workbooks():
+    files = {
+        source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, "state_employment")]
+        for source_id in STAFF_YEARS
+    }
+
+    table = assemble(files, load_manifest())
+
+    sums = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"]).round(2)
+    assert sums.to_dict("index") == {
+        (2021, "BA"): {"size": 2, "sum": 10889.46},
+        (2021, "BG"): {"size": 48, "sum": 1914025.5},
+        (2022, "BA"): {"size": 2, "sum": 10770.09},
+        (2022, "BG"): {"size": 49, "sum": 1903925.55},
+        (2023, "BA"): {"size": 2, "sum": 10693.72},
+        (2023, "BG"): {"size": 47, "sum": 1913776.25},
+        (2024, "BA"): {"size": 2, "sum": 10707.33},
+        (2024, "BG"): {"size": 49, "sum": 1954922.36},
+        (2025, "BA"): {"size": 2, "sum": 10761.5},
+        (2025, "BG"): {"size": 44, "sum": 1974567.6},
+    }
+    assert set(table["stage"]) == {"executed"}
+    assert table.groupby("year")["source_id"].unique().map(list).to_dict() == {
+        year: [f"rap-synthese-{year}"] for year in range(2021, 2026)
+    }
+    kept = {(year, code) for year, code in zip(table["year"], table["programme_code"], strict=True)}
+    assert (2023, "147") not in kept
+    assert not kept & {(2025, code) for code in ("147", "149", "151", "181", "185", "209")}
+
+
+@pytest.mark.parametrize("source_id", SOURCES)
+def test_year_of_each_source_is_the_first_and_last_year_of_its_manifest_entry(source_id):
+    entry = load_manifest()[source_id]
+
+    assert (entry.first_year, entry.last_year) == (SOURCES[source_id].year,) * 2, source_id

@@ -58,11 +58,14 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         summary=(
             "Tables of the budget of the French State: the budget lines at each stage of the "
             "budget (bill, voted, amending laws, executed and the stages between them), the "
-            "revenue lines, and the nomenclature of missions and programmes that names them. "
-            "Amounts are in euros. The producers are the Direction du budget and the "
+            "revenue lines, the nomenclature of missions and programmes that names them, and "
+            "the State staff of each programme (table state_employment). The values of the "
+            "budget lines and of the revenue lines are amounts in euros; the values of the "
+            "staff table are jobs in full-time equivalent worked (ETPT), not euros. The "
+            "producers are the Direction du budget and the "
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
-            "budget.gouv.fr (two workbooks downloaded by hand)."
+            "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand)."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",
@@ -99,6 +102,24 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "budget as it was executed in a year; for the accounts of 2023 and later, the "
                 "bill is named projet de loi relatif aux résultats de la gestion et portant "
                 "approbation des comptes de l'année (PLRG)",
+            ),
+            GlossaryEntry(
+                "ETPT",
+                "équivalent temps plein travaillé (full-time equivalent worked): the unit of the "
+                "values of the staff table, a job counted by its share of full-time work and of "
+                "the year worked; it is not an amount in euros",
+            ),
+            GlossaryEntry(
+                "ETP",
+                "équivalent temps plein (full-time equivalent): the name that some files of the "
+                "producers give to the jobs of a finance law; the staff table gives them in "
+                "ETPT, and the change note of each input that uses this name says why",
+            ),
+            GlossaryEntry(
+                "ceiling of authorised jobs",
+                "plafond des autorisations d'emplois: the number of jobs in ETPT that the "
+                "finance law lets the State use in the year; the sum of the voted stage of the "
+                "staff table is this ceiling, and the table splits it by programme",
             ),
             GlossaryEntry("T2", "title 2 of the credits: staff costs"),
             GlossaryEntry(

@@ -17,6 +17,7 @@ from core.tables.execution_g5 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.raw import needs_raw
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
 RAW = Path("data/raw")
@@ -242,8 +243,9 @@ SOURCES = {2023: "execution-2023", 2024: "plrg-2024-execution", 2025: "execution
 OPENED_LARGEST = {(2023, 1): "0.5"}
 
 
-@pytest.mark.skipif(not (RAW / "execution-2023").exists(), reason="raw files not downloaded")
-@pytest.mark.parametrize("year", [2023, 2024, 2025])
+@pytest.mark.parametrize(
+    "year", [pytest.param(year, marks=needs_raw(SOURCES[year])) for year in (2023, 2024, 2025)]
+)
 def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> None:
     source_id = SOURCES[year]
     source = load_manifest()[source_id]

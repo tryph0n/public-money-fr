@@ -59,7 +59,8 @@ nationale).
 {py:mod}`core.tables.voted_2020` parses the credits file of the voted budget of 2020
 (`voted-2020`), which gives the four budget parts in AE and in CP, and its nomenclature file, which
 gives the programme and mission labels (joined on the budget part and the code, because a code is
-unique only within a part). Its staff file is not loaded. The sums equal the finance law as adopted
+unique only within a part). Its staff file is read by {py:mod}`core.tables.voted_staff_one_column` for
+`state_employment`, not here. The sums equal the finance law as adopted
 by the Assemblée nationale (états B, C and D), within 0.50 euro for each non-empty amount cell: the
 budget général differs by 1 euro in AE and in CP, and the data keeps the published figures.
 {py:mod}`core.tables.voted_2021_2022` parses the credits file of the voted budget of 2021 and 2022
@@ -353,6 +354,121 @@ build folder, `data/build/nomenclature` by default. The page [Programme and miss
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
 source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
 build (`Nomenclature.to_folder`).
+
+{py:mod}`core.tables.state_employment` builds `state_employment`, the State staff in ETPT by year,
+budget part, programme and stage. A source of staff files is one entry of its dictionary `SOURCES`,
+with a parser that returns the rows at the grain of its files and the change note of the source;
+the build step sums the rows by programme and stage and leaves the check of the key to
+`write_table`, so two sources for the same year, budget part, programme and stage fail the build.
+{py:mod}`core.tables.voted_staff_2016_2017` reads the voted staff files by programme of 2016 and
+2017 (`voted-2016` and `voted-2017`, four files): `ETPPLF` gives `bill`, `ETPAMT` gives
+`amendments` and `ETPLF` gives `voted`; the column of the year before and the total rows are not
+loaded. The parser stops, naming the row, when the bill plus the amendments is not the vote (the
+rule `vote_problem` of {py:mod}`core.tables.staff_rows`, as for the records of 2011 to 2014 and 2023)
+or when one or two of the three cells are empty; a row with the three cells empty gives no row. The
+files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of
+the two files of a year equals the ceiling of authorised jobs of the finance law of that year
+(1,919,744 in 2016, 1,944,325 in 2017), which is stated in ETPT.
+{py:mod}`core.tables.voted_staff_one_column` reads the voted staff files with one row for each
+programme and one column of ETPT (`voted-2018`: `ETPT LFI 2018` of the file that also holds the
+credits; `voted-2020`, `voted-2021` and `voted-2022`: `LFI<year>-Emplois.csv`, column
+`ETPT LFI <year>`) and, with the same columns as fields, the records of 2019 (`voted-2019-staff`,
+178 records, one for each programme: `etpt_lfi_2019`, `type_de_budget`, `code_programme` and
+`annee_lfi` give `voted`, the budget part, the programme and the year). The column or the field
+gives `voted`; the credit columns and fields (the credits of 2019 are read from `lfi-2019-voted`
+and from the same records, see above), the codes of the ministry and of the mission are not
+loaded, and an empty cell or field gives no row (in 2018 the special accounts and the loan
+accounts have none, and in 2019, 127 of the 178 records have none, among them all the records of the
+special accounts and the loan accounts, so the table has 51 rows for 2019). The source of 2019 gives no `bill` and no
+`amendments`. The column name says ETPT, and the sum of each file equals the ceiling of
+authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,129 in 2021 and
+1,941,470 in 2022, which is the sum of the 2022 file, 1,941,469.82, to the rounding of its
+cells); for 2019 the label of the field says `ETPT LFI 2019` and the description of the dataset
+says that it gives the ceilings of jobs in ETPT of the State budget after the vote of the
+Parliament; the table sums to 1,942,308 for the general budget and 11,208 for the annex budgets.
+{py:mod}`core.tables.voted_staff_2023` reads the voted staff records of 2023 (`voted-2023-staff`,
+one record for each programme and job category): `etpt_plf_2023` gives `bill`,
+`etpt_amendements_2023` gives `amendments` and `etpt_lfi_2023` gives `voted`. The job categories
+of a programme are summed for each stage, and the codes and labels of the ministry, the mission
+and the job category, the programme label and `extraction_du` are not loaded. A record with the
+three values empty gives no row. The build stops, naming every such record, on a record where the
+bill plus the amendments differs from the voted law or where one or two of the three values are
+empty, because the voted staff follows the rule of the credits of 2023. The portal gives no description of the
+fields; the labels say ETPT.
+{py:mod}`core.tables.voted_staff_records` reads the voted staff records of 2011 to 2014
+(`voted-2011-staff`, `voted-2012-staff-bg`, `voted-2012-staff-ba`, `voted-2013-staff-bg`,
+`voted-2013-staff-ba`, `voted-2014-staff-bg`, `voted-2014-staff-ba`, one record for each programme, action and job category), in two families
+of field names that `FILES` holds as data: `etpplf`, `etpamt` and `etplf` (2011 to 2013), and
+`etpt_plf`, `etpt_amt` and `etpt_lf` (2014) give `bill`, `amendments` and `voted`. The records
+have no year and no budget field, so the year and the budget part come from the manifest entry
+and the layout. The field of the previous year (`etplf_2010`, `etplf_2011`, `etplf_2012`, `etpt_lf_2013`) is
+not loaded, the records with no programme (the total records of 2013 and 2014, with a mission that starts
+with `Total`) give no row, and the other records are summed by programme for each stage; a record
+with no programme and no total mission stops the build. The build stops, naming the source and
+the programme, on a record where the bill plus the amendments differs from the voted law or where
+one or two of the three values are empty, because such a record shows an error of the portal; a
+record with the three values empty gives no row. The datasets of 2011 and
+2012 say ETP; they are loaded as ETPT because the sum of `etplf` equals the ceiling of authorised
+jobs of the finance law, which is stated in ETPT (1,962,343 for the general budget of 2011,
+1,922,505 and 11,985 for the general and annex budgets of 2012). The datasets of 2014 say ETPT.
+The source of 2011 has no annex budgets: no staff file of the annex budgets of 2011 is on the open
+portals.
+The records of 2013 (`voted-2013-staff-bg`, `voted-2013-staff-ba`) hold two errors of the portal,
+which {py:mod}`core.tables.voted_staff_corrections` corrects between the read step and the rows
+step of the parser. General budget: the field `etplf` is ten times the voted total (19,030,610
+against 1,903,061), so `bill` is `etpplf`, `amendments` is `etpamt` and `voted` is `etpplf` plus
+`etpamt`, as for 2023. Annex budgets: the portal read the dot between thousands as a decimal point
+(`3.016` for 3,016), so each value with a fractional part is multiplied by 1,000; a whole number of
+thousands (`2.0`) is not changed. After the correction, the sums of the table must equal the totals
+that the Direction du budget gives by ministry, to the unit, else the build stops with an error
+that gives the sum and the total: bill 1,903,453, amendments -392 and voted 1,903,061 for the
+general budget (file `LFI 2013 Dotation BG en ETP par Ministère .csv` of the dataset
+`lfi-2013-dotation-bg-en-etp-par-ministere`), and 11,860, 0 and 11,860 for the annex budgets
+(record `Total général` of the dataset `lfi-2013-dotation-ba-en-etp-par-ministere`). The files by
+ministry are not loaded, because the table is by programme. The datasets of 2013 say ETP; they are
+loaded as ETPT because the voted total, 1,903,061 and 11,860, is the sum of the column `ETPT PLF` of
+the attachments of the dataset `projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d`
+for 2013, and the field `etpt_lf_2013` of the records of 2014 sums to 1,903,051 and 11,860. The
+change note of each source names the error, the producer's file and the correction, and says that
+the correction is a choice of the project.
+{py:mod}`core.tables.executed_staff` reads the executed staff of 2017 to 2020, one value in ETPT
+for each programme, in three shapes: the CSV file of 2017 (`execution-2017`, column
+`EXEC ETPT 2017 RAP 2017`, whose header cell holds line breaks, so the names are compared with
+each run of whitespace joined into one space), the records of 2018 (`execution-2018-staff`, field
+`exec_etpt_2018_rap_2018`; the data is of 2018 although the portal id says 2019) and the
+workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls` (`execution-2019`, `execution-2020`,
+column `ETPT EXEC`, read with the `calamine` engine). The value gives `executed`; the credit
+columns, the codes of the ministry and the mission and the labels are not loaded. An empty cell
+gives no row (in 2017 a programme with no staff; in the records of 2018 also each programme of a
+special account or a loan account), and a row with a value in another budget part than the
+general budget or the annex budgets stops the build, a rule of {py:mod}`core.tables.staff_rows`
+that every staff parser shares. A float cell of a workbook is read with 15 significant digits, the
+value that a spreadsheet shows (the file of 2020 holds 4113.8099999999995 for 4113.81). The column
+name says ETPT. The totals of the voted and executed staff are compared with the finance laws and
+the settlement bills; the page [Staff sources](staff_sources.md) gives the file or the reason of
+each year and stage, and the result of that check.
+{py:mod}`core.tables.rap_synthese` also reads the executed staff of 2021 to 2025 from the sheet `Emplois`
+of the RAP synthesis workbooks (`rap-synthese-2021` to `rap-synthese-2025`; the workbooks of 2023 to
+2025 are read for this sheet only): the rows of kind `Programme` give `executed` from the column
+`Réalisation (5)`, found by its full name because `Réalisation (2)`, the previous year, has the same
+name without the number. The rows of kind `Budget` and `Mission` are totals and the rows of kind
+`Catégorie d'emploi` sum to their programme, so they give no row. The empty cell of programme 352 in
+the file of 2021, of programme 147 in 2023 and of programmes 147, 149, 151, 181, 185 and 209 in 2025
+gives none: the cells are empty in the files of the Direction du budget; the columns
+`Ecart à LFI + LFR après transferts de gestion (5- (3+4)` and
+`Impact des schémas d'emploi (5-4)-(2-1)-(6+7+8)` of these rows, where they hold a value, give 0 for
+column (5), but the project never reads an empty cell as a zero. The text cells of the sheet
+Emplois of the workbook of 2025 read with a NUL character after each character, which the parser
+removes. The files do not
+state their unit (a source limit of the Direction du budget): they are loaded as ETPT because column
+(2) of the file of 2021, the executed staff of 2020, equals the `ETPT EXEC` of `PLR2020-emplois.xls`
+for each of the 50 programmes that both files give with a value (the settlement file also lists
+programmes 112, with 0 ETPT, and 192, with 899.49 ETPT, which the sheet does not), and column (2) of
+the file of 2022 equals column (5) of the file of 2021 for 49 of the 50 programmes that both give
+(programme 214: 26,063.9 against 26,064.9); column (2) of each of the files of 2023, 2024 and 2025
+equals column (5) of the file before for 49, 49 and 48 programmes (the other cases: programme 214 in
+2023, programmes 206 and 215 in 2025). The rows are committed
+(`core/sources/rows/<source>/state_employment.jsonl`), so a build needs no raw file.
 
 ## Check
 

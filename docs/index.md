@@ -72,6 +72,7 @@ _generated/cli
 nomenclature_changes
 develop
 revenue_sources
+staff_sources
 api/index
 ```
 

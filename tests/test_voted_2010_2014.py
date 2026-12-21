@@ -16,6 +16,7 @@ from core.tables.voted_2010_2014 import (
     records_off_vote,
 )
 from core.tables.writer import validate_table
+from tests.raw import needs_raw
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2010_2014"
 RAW = Path("data/raw")
@@ -216,9 +217,6 @@ MEASURED = {
     ("voted-2014-ba", 2014, "voted"): (2535601727, 2523148697),
 }
 VOTED_T2 = {2011: 117122817766, 2012: 118067046722, 2013: 120161744988, 2014: 120391810119}
-needs_raw = pytest.mark.skipif(
-    not (RAW / "voted-2014-bg").exists(), reason="raw files not downloaded"
-)
 
 
 def parse_full(source_id: str):
@@ -230,8 +228,10 @@ def parse_full(source_id: str):
     return parse_voted(table, source_id=source_id, year=year, part=part)
 
 
-@needs_raw
-@pytest.mark.parametrize("source_id", sorted({key[0] for key in MEASURED}))
+@pytest.mark.parametrize(
+    "source_id",
+    [pytest.param(name, marks=needs_raw(name)) for name in sorted({key[0] for key in MEASURED})],
+)
 def test_full_records_match_the_measured_totals_and_bill_plus_amendments_is_the_vote(
     source_id: str,
 ) -> None:
@@ -246,7 +246,7 @@ def test_full_records_match_the_measured_totals_and_bill_plus_amendments_is_the_
                 assert loaded_total(rows, "T2") == Decimal(VOTED_T2[year])
 
 
-@needs_raw
+@needs_raw("voted-2012-bg", "voted-2013-bg")
 def test_the_category_rule_gives_the_title_groups_of_the_2012_dataset_by_title() -> None:
     column = {"T2": Decimal(0), "other": Decimal(0)}
     for record in read_voted(RAW / "voted-2013-bg" / "records.json", "voted-2013-bg").itertuples():
@@ -257,8 +257,13 @@ def test_the_category_rule_gives_the_title_groups_of_the_2012_dataset_by_title()
     assert Decimal(loaded_total(voted_2012, "other")) == column["other"]
 
 
-@needs_raw
-@pytest.mark.parametrize("year", [2012, 2014])
+@pytest.mark.parametrize(
+    "year",
+    [
+        pytest.param(year, marks=needs_raw(f"voted-{year}-bg", f"voted-{year - 1}-bg"))
+        for year in (2012, 2014)
+    ],
+)
 def test_the_columns_of_the_year_before_add_up_to_the_vote_of_the_year_before(year: int) -> None:
     source_id = f"voted-{year}-bg"
     table = read_voted(RAW / source_id / "records.json", source_id)
