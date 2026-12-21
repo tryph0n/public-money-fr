@@ -53,7 +53,7 @@ def test_csv_2017_with_line_breaks_in_the_header_gives_executed_by_budget_part(
 ) -> None:
     path = tmp_path / CSV_2017.file_name
     path.write_bytes(FILE_2017.encode("cp1252"))
-    rows = parse_staff_file(path, CSV_2017, 2017)
+    rows = parse_staff_file(path, CSV_2017, 2017, "execution-2017")
     assert found(rows) == {("BG", "105"): 7803.0, ("BG", "127"): 0.0, ("BA", "613"): 10000.0}
     assert set(rows["stage"]) == {"executed"}
 
@@ -69,7 +69,7 @@ def test_records_2018_give_executed_and_an_empty_value_or_special_account_gives_
     ]
     path = tmp_path / RECORDS_FILE
     path.write_text(json.dumps(records), encoding="utf-8")
-    rows = parse_staff_file(path, RECORDS_2018, 2018)
+    rows = parse_staff_file(path, RECORDS_2018, 2018, "execution-2018-staff")
     assert found(rows) == {("BG", "105"): 7791.0, ("BA", "613"): 10000.0}
     assert set(rows["stage"]) == {"executed"}
     assert set(rows["year"]) == {2018}
@@ -159,6 +159,13 @@ def test_assemble_loads_the_csv_of_2017_under_its_source_id(tmp_path: Path) -> N
         ("execution-2017", 2017, "executed", "127"),
         ("execution-2017", 2017, "executed", "613"),
     }
+
+
+def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2018(tmp_path: Path) -> None:
+    path = tmp_path / RECORDS_FILE
+    path.write_text(json.dumps([record(731.0, "Comptes d'affectation spéciale", 5)]))
+    with pytest.raises(StaffFileError, match="^execution-2018-staff: budget part CAS"):
+        assemble({"execution-2018-staff": [path]}, MANIFEST)
 
 
 FULL_SOURCES = ("execution-2017", "execution-2018-staff", "execution-2019", "execution-2020")

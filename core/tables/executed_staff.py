@@ -2,8 +2,8 @@
 
 The settlement law (PLR) data of these years gives the executed staff in three shapes: a CSV
 file of 2017 (`PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv`, which also holds the credits), the
-records export of 2018 (the credits fields are not read) and the workbooks `PLR2019-emplois.xls`
-and `PLR2020-emplois.xls`. The CSV file and the records reuse
+records export of 2018 (its credit fields are read by the credit tables, not here) and the
+workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls`. The CSV file and the records reuse
 `voted_staff_one_column.parse_staff_file` with their stage set to `executed`. Every shape
 returns the rows with the columns `year`, `budget_part`, `programme_code`, `stage`
 (`executed`), and `fte` (a `Decimal`); an empty cell gives no row.
@@ -127,7 +127,7 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
 
 
 def _load_csv(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
-    return parse_staff_file(paths[CSV_2017.file_name], CSV_2017, source.last_year)
+    return parse_staff_file(paths[CSV_2017.file_name], CSV_2017, source.last_year, source.id)
 
 
 def _load_workbook(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:

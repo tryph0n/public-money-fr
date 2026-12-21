@@ -8,7 +8,8 @@ fields as the columns of the 2018 file, so they use the same row rules: the layo
 `records.json` as its file. `FILES` holds the names of the columns of each year as data, so a
 year with the same shape adds one entry. The credit columns of the 2018 file and the credit
 fields of the records of 2019 are read by the parsers of the credits, not here. The layout names
-the stage, so the executed file of 2017 (`core.tables.executed_staff`) uses the same parser.
+the stage, so the executed file of 2017 and the executed records of 2018
+(`core.tables.executed_staff`) use the same parser.
 """
 
 from collections.abc import Mapping
@@ -24,7 +25,13 @@ from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.staff_rows import StaffFileError, not_loaded_note, staff_frame, staff_row
+from core.tables.staff_rows import (
+    StaffFileError,
+    not_loaded_note,
+    require_fields,
+    staff_frame,
+    staff_row,
+)
 
 
 @dataclass(frozen=True)
@@ -146,16 +153,14 @@ def _etpt(cell: Any) -> Decimal | None:
     return None if pd.isna(cell) else cell
 
 
-def parse_staff_file(
-    path: Path, layout: StaffFile, year: int, source_id: str | None = None
-) -> pd.DataFrame:
+def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -> pd.DataFrame:
     """Parse one staff file, or the records of a source, with one column or field of ETPT.
 
     Args:
         path: The file, or the `records.json` of a layout that names it.
         layout: Its layout.
         year: The finance-law year that the year column must give.
-        source_id: The manifest id, named in the errors in place of the file name.
+        source_id: The manifest id, named in the errors.
 
     Returns:
         The rows with the columns `year`, `budget_part`, `programme_code`, `stage` (that of the
@@ -168,7 +173,13 @@ def parse_staff_file(
         AmountError: If a cell is not an exact amount (as in `parse_amount`).
         RecordsError: If a field of the records has an exponent or is not an exact amount.
     """
-    where = source_id or path.name
+    where = source_id
+    wanted = [
+        layout.year_column,
+        layout.budget_column,
+        layout.programme_column,
+        layout.etpt_column,
+    ]
     if layout.is_records:
         table = read_records(
             path,
@@ -176,18 +187,13 @@ def parse_staff_file(
             amount_fields=[layout.etpt_column],
             code_fields=[layout.programme_column],
         )
+        require_fields(table, where, wanted)
     else:
         table = read_table(path)
-    table.columns = [" ".join(name.split()) for name in table.columns]
-    wanted = [
-        layout.year_column,
-        layout.budget_column,
-        layout.programme_column,
-        layout.etpt_column,
-    ]
-    missing = [name for name in wanted if name not in table.columns]
-    if missing:
-        raise StaffFileError(f"{where}: no column {missing} in the header")
+        table.columns = [" ".join(name.split()) for name in table.columns]
+        missing = [name for name in wanted if name not in table.columns]
+        if missing:
+            raise StaffFileError(f"{where}: no column {missing} in the header")
     return staff_frame(
         staff_row(
             where,

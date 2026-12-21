@@ -54,13 +54,13 @@ def record_2019(part: str, programme: str, etpt, year: int = 2019) -> dict:
 def parse_2019(tmp_path: Path, records: list[dict]) -> pd.DataFrame:
     path = tmp_path / FILES[2019].file_name
     path.write_text(json.dumps(records), encoding="utf-8")
-    return parse_staff_file(path, FILES[2019], 2019)
+    return parse_staff_file(path, FILES[2019], 2019, "voted-2019-staff")
 
 
 def parse(tmp_path: Path, year: int, text: str, encoding: str = "cp1252") -> pd.DataFrame:
     path = tmp_path / FILES[year].file_name
     path.write_bytes(text.encode(encoding))
-    return parse_staff_file(path, FILES[year], year)
+    return parse_staff_file(path, FILES[year], year, source_id(year))
 
 
 def found(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
@@ -112,17 +112,26 @@ def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_field
     assert set(rows["year"]) == {2019}
 
 
-def test_error_of_a_records_source_names_the_source_id_not_the_file(tmp_path: Path) -> None:
+def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2019(tmp_path: Path) -> None:
     path = tmp_path / FILES[2019].file_name
     path.write_text(json.dumps([record_2019("Comptes d'affectation spéciale", "731", 5)]))
     with pytest.raises(StaffFileError, match="^voted-2019-staff: budget part CAS"):
+        assemble({"voted-2019-staff": [path]}, load_manifest())
+
+
+def test_records_without_the_etpt_field_fail_naming_the_source_and_the_field(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / FILES[2019].file_name
+    path.write_text(json.dumps([{"annee_lfi": "2019", "type_de_budget": "Budget général"}]))
+    with pytest.raises(StaffFileError, match=r"^voted-2019-staff: no field .*code_programme"):
         parse_staff_file(path, FILES[2019], 2019, "voted-2019-staff")
 
 
 def test_change_note_of_2019_names_the_field_the_unit_and_the_missing_stages() -> None:
     note = changes(2019)
     assert "the field 'etpt_lfi_2019' gives voted" in note
-    assert "credit fields" in note
+    assert "these records those of the annex budgets" in note
     assert "no bill and no amendments" in note
     assert "ETPT LFI 2019" in note
     assert "ceiling" not in note
