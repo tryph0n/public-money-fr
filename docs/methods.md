@@ -402,9 +402,12 @@ the RAP synthesis workbooks (`rap-synthese-2021`, `rap-synthese-2022`): the rows
 `executed` from the column `Réalisation (5)`, found by its full name because `Réalisation (2)`, the
 previous year, has the same name without the number. The rows of kind `Budget` and `Mission` are totals and
 the rows of kind `Catégorie d'emploi` sum to their programme, so they give no row; the empty cell of
-programme 352 in the file of 2021 gives none. The files give no unit: they are loaded as ETPT because
-column (2) of the file of 2021 equals, programme by programme, the `ETPT EXEC` of `PLR2020-emplois.xls`
-(programme 192 of the settlement file is not in the sheet). The rows are committed
+programme 352 in the file of 2021 gives none. The files do not state their unit (a source limit of the
+Direction du budget): they are loaded as ETPT because column (2) of the file of 2021, the executed staff
+of 2020, equals the `ETPT EXEC` of `PLR2020-emplois.xls` for each of the 50 programmes that both files
+give with a value (the settlement file also lists programmes 112, with 0 ETPT, and 192, with 899.49 ETPT,
+which the sheet does not), and column (2) of the file of 2022 equals column (5) of the file of 2021 for 49
+of the 50 programmes that both give (programme 214: 26,063.9 against 26,064.9). The rows are committed
 (`core/sources/rows/<source>/state_employment.jsonl`), so a build needs no raw file; the other years
 are not loaded yet.
 
