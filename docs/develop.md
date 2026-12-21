@@ -161,12 +161,12 @@ The job `test` has no secret: it fetches with `--skip-manual`, checks the pinned
 saves `data/raw` in the Actions cache, under a key made of the run id and the run attempt. The job
 `refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
 again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
-only. Each source is downloaded once per run: `fetch` keeps a restored file whose bytes match the
-lockfile and downloads a file that is missing or differs, so a cache that is missing or not
-restored costs a download and never stops the run. A re-run of the failed jobs only finds no
-cache for its attempt, so it downloads the sources again. The key has no fallback key, so a run
-never reads the files of an earlier run. With such files, the pin check could miss an upstream
-change. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
+only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
+match the lockfile and downloads a file that is missing or differs, so a cache that is missing or
+not restored costs a download and never stops the run. A re-run of only the job `refresh` finds no
+cache for its new attempt, so it downloads the sources again. The key has no fallback key, so a
+run never reads the files of an earlier run: such files would hide an upstream change from the pin
+check. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
 kind `manual` with a notice that names it; its rows come from the committed rows, and the tests
 that read such a file are skipped. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
