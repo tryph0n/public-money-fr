@@ -270,23 +270,19 @@ def raw_files(source: Source, manual_dir: Path) -> list[Path] | None:
     """
     paths: list[Path] = []
     for name in adapters.file_keys(source):
-        found = sorted(manual_dir.rglob(name)) if manual_dir.is_dir() else []
-        if not found:
-            return None
         try:
-            content = found[0].read_bytes()
-        except OSError as error:
-            raise ManualRowsError(
-                f"source {source.id}: {found[0]} cannot be read ({error.strerror}); "
-                f"put the file there under the name {name}, or fix the link"
-            ) from error
-        digest = sha256_of(content)
+            found = adapters.find_manual_file(manual_dir, name, source.id)
+        except adapters.ManualFileError as error:
+            raise ManualRowsError(f"source {error}") from error
+        if found is None:
+            return None
+        digest = sha256_of(found.data)
         if digest != source.access["sha256"]:
             raise ManualRowsError(
-                f"source {source.id}: {found[0]} has SHA-256 {digest}, "
+                f"source {source.id}: {found.path} has SHA-256 {digest}, "
                 f"the manifest pins {source.access['sha256']}"
             )
-        paths.append(found[0])
+        paths.append(found.path)
     return paths
 
 

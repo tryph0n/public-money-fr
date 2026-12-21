@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import pytest
 
+from core.cli import main
 from core.fetch.adapters import DATA_GOUV, file_keys, manual_name
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
@@ -259,6 +260,26 @@ def test_manual_file_missing_says_where_to_put_it(server: FakeServer, tmp_path: 
         assert expected in message
 
 
+def test_manual_link_at_the_expected_name_is_followed_and_a_broken_one_is_named(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
+    name = manual_name(source)
+    target = tmp_path / "download.pdf"
+    target.write_bytes(b"%PDF hand placed")
+    access = {**source.access, "sha256": sha256_of(b"%PDF hand placed")}
+    source = dataclasses.replace(source, access=access)
+    (tmp_path / "manual").mkdir()
+    (tmp_path / "manual" / name).symlink_to(target)
+    assert fetcher(server, tmp_path).fetch(source)[0].path.read_bytes() == b"%PDF hand placed"
+    target.unlink()
+    (tmp_path / "raw" / source.id / name).unlink()
+    with pytest.raises(FetchError, match="cannot be read") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(tmp_path / "manual" / name) in str(error.value)
+    assert f"under the name {name}" in str(error.value)
+
+
 def test_skip_manual_names_the_source_and_keeps_the_lockfile(
     server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -268,3 +289,19 @@ def test_skip_manual_names_the_source_and_keeps_the_lockfile(
     assert MANUAL_ID in caplog.text
     assert MANUAL_ID not in skipping.lock.entries
     assert not (tmp_path / "raw" / MANUAL_ID).exists()
+
+
+def test_fetch_command_exits_1_with_one_error_for_a_broken_manual_link(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    source = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
+    link = tmp_path / "manual" / manual_name(source)
+    link.parent.mkdir()
+    link.symlink_to(tmp_path / "gone.pdf")
+    argv = ["fetch", source.id, "--raw-dir", str(tmp_path / "raw")]
+    argv += ["--manual-dir", str(link.parent), "--lock", str(tmp_path / "lock.json")]
+    assert main(argv) == 1
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == [
+        f"{source.id}: {link} cannot be read (No such file or directory); "
+        f"put the file there under the name {link.name}, or fix the link"
+    ]

@@ -7,7 +7,8 @@ file URLs come from the manifest; this module knows only the shape of each porta
 import io
 import json
 import zipfile
-from pathlib import PurePosixPath
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
@@ -38,6 +39,44 @@ def manual_name(source: Source) -> str:
     parts = urlsplit(source.access["download_url"])
     names = parse_qs(parts.query).get("filename")
     return names[0] if names else unquote(PurePosixPath(parts.path).name)
+
+
+class ManualFileError(FetchError):
+    """The path found under the expected name in the manual folder cannot be read."""
+
+
+@dataclass(frozen=True)
+class ManualFile:
+    """A file found in the manual folder, with its bytes."""
+
+    path: Path
+    data: bytes
+
+
+def find_manual_file(manual_dir: Path, name: str, source_id: str) -> ManualFile | None:
+    """Search the manual folder and its subfolders for a file name and read the first path.
+
+    Args:
+        manual_dir: The folder where the owner puts the files placed by hand.
+        name: The expected file name (see `manual_name`).
+        source_id: Id of the source, named in the error.
+
+    Returns:
+        The first path in sorted order with its bytes, or None if no path has that name.
+
+    Raises:
+        ManualFileError: If the path found cannot be read, for example a broken link.
+    """
+    found = sorted(manual_dir.rglob(name)) if manual_dir.is_dir() else []
+    if not found:
+        return None
+    try:
+        return ManualFile(found[0], found[0].read_bytes())
+    except OSError as error:
+        raise ManualFileError(
+            f"{source_id}: {found[0]} cannot be read ({error.strerror}); "
+            f"put the file there under the name {name}, or fix the link"
+        ) from error
 
 
 def file_keys(source: Source) -> tuple[str, ...]:

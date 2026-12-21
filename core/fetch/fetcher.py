@@ -6,7 +6,6 @@ not serve (kind `manual`) is placed by hand and checked against the checksum of 
 """
 
 import logging
-import shutil
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -181,15 +180,15 @@ class Fetcher:
         expected = source.access["sha256"]
         placed = self.raw_dir / source.id / key
         if not placed.is_file():
-            found = sorted(self.manual_dir.rglob(key)) if self.manual_dir.is_dir() else []
-            if not found:
+            found = adapters.find_manual_file(self.manual_dir, key, source.id)
+            if found is None:
                 raise FetchError(
                     f"{source.id}: file placed by hand is missing: put {key} in {self.manual_dir} "
                     f"(any subfolder) or in {placed.parent} "
                     f"(download page: {source.access['page_url']})"
                 )
             placed.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(found[0], placed)
+            placed.write_bytes(found.data)
         data = placed.read_bytes()
         if not data:
             raise FetchError(f"{source.id}: {placed} is a zero-byte file")
