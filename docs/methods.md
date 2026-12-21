@@ -451,8 +451,9 @@ the file of 2021, of programme 147 in 2023 and of programmes 147, 149, 151, 181,
 gives none: the cells are empty in the files of the Direction du budget; the columns
 `Ecart à LFI + LFR après transferts de gestion (5- (3+4)` and
 `Impact des schémas d'emploi (5-4)-(2-1)-(6+7+8)` of these rows, where they hold a value, give 0 for
-column (5), but the project never reads an empty cell as a zero. The text cells of the workbook of
-2025 read with a NUL character after each character, which the parser removes. The files do not
+column (5), but the project never reads an empty cell as a zero. The text cells of the sheet
+Emplois of the workbook of 2025 read with a NUL character after each character, which the parser
+removes. The files do not
 state their unit (a source limit of the Direction du budget): they are loaded as ETPT because column
 (2) of the file of 2021, the executed staff of 2020, equals the `ETPT EXEC` of `PLR2020-emplois.xls`
 for each of the 50 programmes that both files give with a value (the settlement file also lists

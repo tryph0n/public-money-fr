@@ -17,8 +17,8 @@ of the columns, the year of each column), then rows of the kinds `Budget`, `Miss
 and `Catégorie d'emploi`. Only the rows of kind `Programme` give a row, from the column
 `Réalisation (5)` (the executed staff of the year of the file); the other kinds are totals or
 parts of a programme. The column `Réalisation (2)` restates the previous year. The workbooks of
-2023 to 2025 are read for this sheet only. The text cells of the workbook of 2025 read with a NUL
-character after each character, so the NUL characters are removed before any rule applies.
+2023 to 2025 are read for this sheet only. The text cells of the sheet Emplois of 2025 read with a
+NUL character after each character, so the NUL characters are removed before any rule applies.
 """
 
 import logging
