@@ -24,7 +24,7 @@ from collections.abc import Iterable, Mapping
 from core.fetch.adapters import file_keys
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.publish.errors import PublishStop
-from core.sources.manifest import Source
+from core.sources.manifest import LastUpdate, Source
 
 logger = logging.getLogger(__name__)
 
@@ -59,21 +59,58 @@ def _change(
     now: Mapping[str, str],
     series: Mapping[str, str],
     entries: Mapping[str, LockedFile],
-) -> str | None:
+) -> tuple[str, bool] | None:
     """Describe the change of a pinned file, by its series checksum when the date records one.
 
     Returns:
-        The detail for the message, or None if the file did not change.
+        None if the file did not change; else the cause for the message and whether the person
+        must run the fetch again, because the lockfile has no series checksum for the file.
     """
     if key not in series:
-        return f"changed: {key}" if pinned[key] != now[key] else None
-    if series[key] == entries[key].series_sha256:
+        return (f"changed: {key}", False) if pinned[key] != now[key] else None
+    value = entries[key].series_sha256
+    if value == series[key]:
         return None
-    if pinned[key] == now[key]:
+    if value is None:
+        if pinned[key] == now[key]:
+            return f"no series checksum: {key}, the lockfile has none for it", True
         return (
-            f"changed: {key}, the file is the same but its selected series are not (access.series)"
+            f"changed: {key}, the lockfile has no series checksum, so nobody can tell if its "
+            "selected series changed",
+            True,
         )
-    return f"changed: {key}"
+    if pinned[key] == now[key]:
+        return f"changed: {key}, the file is the same and access.series changed", False
+    return f"changed: {key}, the file and its selected series", False
+
+
+def _message(source_id: str, update: LastUpdate, details: list[str], fetch: int, read: bool) -> str:
+    """Write the message for one source: what does not match, then what to do.
+
+    Args:
+        source_id: The source.
+        update: Its `last_update`.
+        details: The cause for each file.
+        fetch: How many causes only ask for a new fetch (the lockfile has no series checksum).
+        read: Whether another cause asks to read the date again.
+    """
+    text = (
+        f"{source_id}: the lockfile does not match the date of last update read on "
+        f"{update.read_on.isoformat()} ({'; '.join(details)})."
+    )
+    if fetch:
+        text += (
+            f" Run `uv run python -m core fetch {source_id}` so that the lockfile gets the series "
+            "checksum of the file, and commit it; if the fetch warns that a listed series is "
+            "missing from the file, check access.series and the file."
+        )
+    if read:
+        fields = "date, where, read_on, files" + (", series_sha256" if update.series_sha256 else "")
+        text += (
+            f" Read the date again at {update.url}, update last_update in the manifest ({fields}) "
+            "and commit it with the new lockfile in one pull request."
+        )
+    return text + " Nothing was uploaded."
 
 
 def check_last_update(
@@ -103,21 +140,18 @@ def check_last_update(
         pinned = source.last_update.files
         series = source.last_update.series_sha256
         entries = lock.entries.get(source_id, {})
-        details = [
-            detail
+        causes = [
+            cause
             for key in sorted(now)
-            if key in pinned and (detail := _change(key, pinned, now, series, entries)) is not None
+            if key in pinned and (cause := _change(key, pinned, now, series, entries)) is not None
         ]
+        details = [text for text, _ in causes]
         details += [f"new: {key}" for key in sorted(now) if key not in pinned]
         details += [f"gone: {key}" for key in sorted(pinned) if key not in now]
         if details:
-            fields = "date, where, read_on, files" + (", series_sha256" if series else "")
+            fetch = sum(needs_fetch for _, needs_fetch in causes)
             problems.append(
-                f"{source_id}: the pinned files changed after the date of last update was read "
-                f"on {source.last_update.read_on.isoformat()} ({'; '.join(details)}). Read the "
-                f"date again at {source.last_update.url}, update last_update in the manifest "
-                f"({fields}) and commit it with the new lockfile in one pull request. Nothing "
-                "was uploaded."
+                _message(source_id, source.last_update, details, fetch, read=len(details) > fetch)
             )
     if problems:
         raise StaleDateError("\n".join(problems))

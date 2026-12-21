@@ -128,27 +128,70 @@ def test_a_changed_file_with_the_same_series_checksum_passes(manifest: dict[str,
     check_last_update([AMECO], manifest, relocked(LOCK, AMECO, sha256=OTHER))
 
 
-def test_a_changed_series_checksum_stops_and_names_series_sha256(
+CAUSES = (
+    "the file and its selected series",
+    "the file is the same and access.series changed",
+    "the lockfile has none for it",
+    "nobody can tell if its selected series changed",
+    "new: EXTRA.TXT",
+)
+FETCH_ADVICE = "Run `uv run python -m core fetch"
+READ_ADVICE = "Read the date again at"
+
+
+def with_extra_file(lock: Lockfile, source_id: str) -> Lockfile:
+    entries = {key: dict(files) for key, files in lock.entries.items()}
+    entries[source_id]["EXTRA.TXT"] = LockedFile("EXTRA.TXT", 1, OTHER, TODAY)
+    return Lockfile(entries)
+
+
+@pytest.mark.parametrize(
+    ("changes", "causes", "fetch", "read"),
+    [
+        pytest.param({"sha256": OTHER, "series_sha256": OTHER}, {0}, False, True, id="both"),
+        pytest.param({"series_sha256": OTHER}, {1}, False, True, id="series-only"),
+        pytest.param({"series_sha256": None}, {2}, True, False, id="no-value-same-file"),
+        pytest.param(
+            {"sha256": OTHER, "series_sha256": None}, {3}, True, False, id="no-value-new-file"
+        ),
+    ],
+)
+def test_the_message_gives_the_cause_and_the_advice_of_a_series_change(
+    manifest: dict[str, Source],
+    changes: dict[str, str | None],
+    causes: set[int],
+    fetch: bool,
+    read: bool,
+) -> None:
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, **changes))
+    text = str(raised.value)
+    assert {i for i, cause in enumerate(CAUSES) if cause in text} == causes
+    assert (FETCH_ADVICE in text, READ_ADVICE in text) == (fetch, read)
+
+
+def test_a_new_file_and_a_lockfile_with_no_series_checksum_give_both_advices(
     manifest: dict[str, Source],
 ) -> None:
-    with pytest.raises(
-        StaleDateError, match=r"changed: AMECO16\.TXT.*access\.series.*series_sha256"
-    ):
-        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, series_sha256=OTHER))
+    lock = with_extra_file(relocked(LOCK, AMECO, series_sha256=None), AMECO)
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update([AMECO], manifest, lock)
+    text = str(raised.value)
+    assert CAUSES[2] in text
+    assert CAUSES[4] in text
+    assert FETCH_ADVICE in text
+    assert READ_ADVICE in text
 
 
-def test_a_lockfile_entry_with_no_series_checksum_stops_when_the_date_records_one(
-    manifest: dict[str, Source],
-) -> None:
-    with pytest.raises(StaleDateError, match=r"changed: AMECO16\.TXT"):
-        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, series_sha256=None))
-
-
-def test_a_source_with_no_series_checksum_in_its_date_names_no_such_field(
+def test_a_source_with_no_series_checksum_in_its_date_gives_the_read_advice_only(
     manifest: dict[str, Source],
 ) -> None:
     with pytest.raises(StaleDateError) as raised:
         check_last_update(
             ["lfi-2019-voted"], manifest, relocked(LOCK, "lfi-2019-voted", sha256=OTHER)
         )
-    assert "series_sha256" not in str(raised.value)
+    text = str(raised.value)
+    assert "changed: " in text
+    assert READ_ADVICE in text
+    assert FETCH_ADVICE not in text
+    assert "series" not in text
