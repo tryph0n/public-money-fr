@@ -9,14 +9,12 @@ from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import Source, load_manifest
+from tests.publish_support import AMECO, LOCK, relocked, write_macro
 from tests.test_publish_publisher import (
-    AMECO,
     CRPA,
-    LOCK,
     FakeApi,
     run_cli,
     write_commitments,
-    write_macro,
 )
 
 pytestmark = pytest.mark.usefixtures("test_tables_text", "hub_check_accepts")
@@ -28,14 +26,6 @@ TODAY = datetime.date(2026, 12, 1).isoformat()
 @pytest.fixture
 def manifest() -> dict[str, Source]:
     return load_manifest()
-
-
-def relocked(lock: Lockfile, source_id: str, **changes: str) -> Lockfile:
-    """Copy a lockfile and change the entry of the single file of a source."""
-    entries = {key: dict(files) for key, files in lock.entries.items()}
-    (key,) = entries[source_id]
-    entries[source_id][key] = dataclasses.replace(entries[source_id][key], **changes)
-    return Lockfile(entries)
 
 
 def run_with_fake_client(

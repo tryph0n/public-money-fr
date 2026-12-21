@@ -24,9 +24,7 @@ from core.publish.errors import PublishStop
 from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
-from tests.test_publish_card_check import session_answering
-from tests.test_publish_freshness import relocked
-from tests.test_publish_publisher import AMECO, LOCK, write_macro
+from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
@@ -647,7 +645,7 @@ def stop_no_table(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
 def stop_not_parquet(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     path = tmp_path / "a.parquet"
     path.write_text("not parquet", encoding="utf-8")
-    with pytest.raises(PublishError) as error:
+    with pytest.raises(PublishError, match="is not a readable Parquet file") as error:
         publisher.prepare("core", [path], load_manifest())
     return str(error.value)
 
@@ -730,12 +728,11 @@ def test_the_advice_of_a_publish_failure_with_a_traceback_is_the_text_for_the_li
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     session_answering(monkeypatch, 503, "down")
-    with pytest.raises(HfHubHTTPError):
-        try:
-            check_card("sam-bot/public-money-core", "x")
-        except HfHubHTTPError:
-            log = "INFO sam-bot/public-money-core: checking\n" + traceback.format_exc()
-            raise
+    with pytest.raises(HfHubHTTPError) as error:
+        check_card("sam-bot/public-money-core", "x")
+    log = "INFO sam-bot/public-money-core: checking\n" + "".join(
+        traceback.format_exception(error.value)
+    )
     advice = publish_advice(tmp_path, log.rstrip("\n"))
     assert "The error is the error of the Hugging Face library." in advice
     assert "Check the token and the datasets" in advice
