@@ -46,7 +46,7 @@ EMPLOYMENT_SHEET = "Emplois"
 #: `Réalisation (2)` has the same name without the number.
 EXECUTED_STAFF_COLUMN = "Réalisation (5)"
 _STAFF_KINDS = {"Budget", "Mission", "Programme", "Catégorie d'emploi"}
-#: The year of the file of each source of the manifest.
+#: The year of the file of each source whose sheets `Crédits` and `Emplois` are read.
 YEARS = {"rap-synthese-2021": 2021, "rap-synthese-2022": 2022}
 #: The year of the file of each source whose sheet `Emplois` is read: the sources of `YEARS`, whose
 #: sheet `Crédits` is read too, and the sources of 2023 to 2025, which give staff only.
@@ -98,9 +98,9 @@ _STAFF_COMMON = (
     "of kind Catégorie d'emploi sum to their programme. The columns (1) and (4), the transfers "
     "in management, (2), the executed staff of the previous year, and (3), the voted law plus "
     "the amending laws, and the columns after (5) are not loaded, because the table has no "
-    "stage for them. An empty cell gives no row.{empty} Source limit (Direction du budget, file "
+    "stage for them. An empty cell gives no row. Source limit (Direction du budget, file "
     "{file}): the sheet says 'Emplois rémunérés par le programme' and does not state its unit; "
-    "it is loaded as ETPT because {unit_proof} Source limit (Direction du budget, "
+    "it is loaded as ETPT because {unit_proof}{empty} Source limit (Direction du budget, "
     "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
     "hand and the rows are extracted from it and committed; a new version of the file reaches "
     "the table only when the owner downloads it again."
@@ -140,18 +140,22 @@ _FILES = {
 }
 
 
-def _empty_note(programmes: str) -> str:
+def _empty_note(file: str, programmes: str) -> str:
     return (
-        f" In this file, the cell of column (5) is empty for {programmes}: the cell is empty in "
-        "the file of the producer, the columns (9) and (13) of the same row give 0, and no row is "
-        "loaded, because the project never reads an empty cell as a zero."
+        f" Source limit (Direction du budget, file {file}): the cell of column (5) is empty for "
+        f"{programmes}; the columns 'Ecart à LFI + LFR après transferts de gestion (5- (3+4)' "
+        "and 'Impact des schémas d'emploi (5-4)-(2-1)-(6+7+8)' of the same row, where they hold "
+        "a value, give 0 for column (5). Project choice: no row is loaded, because the project "
+        "never reads an empty cell as a zero."
     )
 
 
 _EMPTY_NOTES = {
-    "rap-synthese-2023": _empty_note("programme 147"),
+    "rap-synthese-2023": _empty_note(_FILES["rap-synthese-2023"], "programme 147"),
     "rap-synthese-2024": "",
-    "rap-synthese-2025": _empty_note("the programmes 147, 149, 151, 181, 185 and 209"),
+    "rap-synthese-2025": _empty_note(
+        _FILES["rap-synthese-2025"], "the programmes 147, 149, 151, 181, 185 and 209"
+    ),
 }
 EMPLOYMENT_CHANGES = {
     "rap-synthese-2021": _STAFF_COMMON.format(

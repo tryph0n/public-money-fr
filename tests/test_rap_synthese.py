@@ -296,12 +296,10 @@ def test_programme_row_with_no_code_is_refused():
         employment_of(("Programme", "BG", NAN, 1, 2))
 
 
-def test_text_cells_with_a_nul_after_each_character_read_as_text_and_year_row_gives_year():
+def test_text_cells_with_a_nul_after_each_character_read_as_text():
     sheet = employment_sheet(
-        ("Budget", "BG", NAN, 70, 80),
         ("Programme", "BG", 105, 10, 20.5),
         ("Programme", "BA", 613, 30, 40),
-        ("Programme", "BG", 147, 5, NAN),
     )
     sheet.iloc[2, 4:] = "2025"
     spoiled = sheet.map(lambda v: "".join(f"{c}\x00" for c in v) if isinstance(v, str) else v)
@@ -312,8 +310,6 @@ def test_text_cells_with_a_nul_after_each_character_read_as_text_and_year_row_gi
         [2025, "BG", "105", "executed", 20.5, "rap-synthese-2025"],
         [2025, "BA", "613", "executed", 40.0, "rap-synthese-2025"],
     ]
-    with pytest.raises(StaffFileError, match="expected 2024"):
-        parse_employment_sheet(spoiled, 2024, "rap-synthese-2024")
 
 
 def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_workbooks():

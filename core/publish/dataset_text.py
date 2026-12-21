@@ -65,7 +65,7 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "producers are the Direction du budget and the "
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
-            "budget.gouv.fr (two workbooks downloaded by hand)."
+            "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand)."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",

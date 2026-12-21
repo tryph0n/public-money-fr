@@ -441,17 +441,26 @@ general budget or the annex budgets stops the build, a rule of {py:mod}`core.tab
 that every staff parser shares. A float cell of a workbook is read with 15 significant digits, the
 value that a spreadsheet shows (the file of 2020 holds 4113.8099999999995 for 4113.81). The column
 name says ETPT. The totals are not compared with the settlement bills here.
-{py:mod}`core.tables.rap_synthese` also reads the executed staff of 2021 to 2025 from the sheet `Emplois` of
-the RAP synthesis workbooks (`rap-synthese-2021` to `rap-synthese-2025`; the workbooks of 2023 to 2025 are read for this sheet only): the rows of kind `Programme` give
-`executed` from the column `Réalisation (5)`, found by its full name because `Réalisation (2)`, the
-previous year, has the same name without the number. The rows of kind `Budget` and `Mission` are totals and
-the rows of kind `Catégorie d'emploi` sum to their programme, so they give no row; the empty cell of
-programme 352 in the file of 2021, programme 147 in 2023 and programmes 147, 149, 151, 181, 185 and 209 in 2025 give none (the columns (9) and (13) of these rows give 0, but the project never reads an empty cell as a zero). The text cells of the workbook of 2025 read with a NUL character after each character, which the parser removes. The files do not state their unit (a source limit of the
-Direction du budget): they are loaded as ETPT because column (2) of the file of 2021, the executed staff
-of 2020, equals the `ETPT EXEC` of `PLR2020-emplois.xls` for each of the 50 programmes that both files
-give with a value (the settlement file also lists programmes 112, with 0 ETPT, and 192, with 899.49 ETPT,
-which the sheet does not), and column (2) of the file of 2022 equals column (5) of the file of 2021 for 49
-of the 50 programmes that both give (programme 214: 26,063.9 against 26,064.9); column (2) of each of the files of 2023, 2024 and 2025 equals column (5) of the file before for 49, 49 and 48 programmes (the other cases: programme 214 in 2023, programmes 206 and 215 in 2025). The rows are committed
+{py:mod}`core.tables.rap_synthese` also reads the executed staff of 2021 to 2025 from the sheet `Emplois`
+of the RAP synthesis workbooks (`rap-synthese-2021` to `rap-synthese-2025`; the workbooks of 2023 to
+2025 are read for this sheet only): the rows of kind `Programme` give `executed` from the column
+`Réalisation (5)`, found by its full name because `Réalisation (2)`, the previous year, has the same
+name without the number. The rows of kind `Budget` and `Mission` are totals and the rows of kind
+`Catégorie d'emploi` sum to their programme, so they give no row. The empty cell of programme 352 in
+the file of 2021, of programme 147 in 2023 and of programmes 147, 149, 151, 181, 185 and 209 in 2025
+gives none: the cells are empty in the files of the Direction du budget; the columns
+`Ecart à LFI + LFR après transferts de gestion (5- (3+4)` and
+`Impact des schémas d'emploi (5-4)-(2-1)-(6+7+8)` of these rows, where they hold a value, give 0 for
+column (5), but the project never reads an empty cell as a zero. The text cells of the workbook of
+2025 read with a NUL character after each character, which the parser removes. The files do not
+state their unit (a source limit of the Direction du budget): they are loaded as ETPT because column
+(2) of the file of 2021, the executed staff of 2020, equals the `ETPT EXEC` of `PLR2020-emplois.xls`
+for each of the 50 programmes that both files give with a value (the settlement file also lists
+programmes 112, with 0 ETPT, and 192, with 899.49 ETPT, which the sheet does not), and column (2) of
+the file of 2022 equals column (5) of the file of 2021 for 49 of the 50 programmes that both give
+(programme 214: 26,063.9 against 26,064.9); column (2) of each of the files of 2023, 2024 and 2025
+equals column (5) of the file before for 49, 49 and 48 programmes (the other cases: programme 214 in
+2023, programmes 206 and 215 in 2025). The rows are committed
 (`core/sources/rows/<source>/state_employment.jsonl`), so a build needs no raw file.
 
 ## Check
