@@ -4,7 +4,10 @@ A fetch rewrites the lockfile with the checksum of what a host served. Comparing
 itself finds nothing, so the check compares it with the lockfile committed to the repository.
 `python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
 date of last update is read, when a pinned file changed or has no committed entry. A source with
-no `last_update` in the manifest gets the step to fill it instead of a page. A changed pin is
+no `last_update` in the manifest gets the step to fill it instead of a page. A file whose
+SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`) did not is
+no change: the check logs an `INFO` line and the file is not in the report; an entry with no
+series checksum on one side is compared by the SHA-256 of the file. A changed pin is
 logged as a `WARNING` line and does not fail the check: a person only has to read a date again,
 and the datasets that read the source are blocked (see `--report`). A file with no committed
 entry is logged as an `ERROR` line and exits 1, because nothing changed upstream and the lockfile
@@ -29,7 +32,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.fetch.lockfile import Lockfile
+from core.fetch.lockfile import LockedFile, Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import datasets_reading
 from core.tables.build import Builder, BuildError, registered_builders
@@ -52,6 +55,11 @@ class PinFinding:
     #: SHA-256 of the committed lockfile; None for a file with no committed entry.
     old_sha256: str | None
     new_sha256: str
+
+
+def _same_series(old: LockedFile, new: LockedFile) -> bool:
+    """Tell whether two entries hold the same series checksum; False if one has none."""
+    return old.series_sha256 is not None and old.series_sha256 == new.series_sha256
 
 
 def pin_findings(
@@ -85,6 +93,15 @@ def pin_findings(
                     )
                 findings.append(PinFinding(source_id, key, head + action, None, entry.sha256))
             elif old.sha256 != entry.sha256:
+                if _same_series(old, entry):
+                    logger.info(
+                        "%s: %s changed upstream but its selected series did not "
+                        "(series checksum %s); nothing is blocked",
+                        source_id,
+                        key,
+                        entry.series_sha256,
+                    )
+                    continue
                 head = (
                     f"{source_id}: {key} changed upstream (SHA-256 {old.sha256} became "
                     f"{entry.sha256}); "

@@ -177,3 +177,14 @@ def test_forcing_a_lockfile_without_the_source_exits_2(tmp_path: Path, content: 
         path.write_text(content, encoding="utf-8")
 
     assert force_main([str(path)]) == 2
+
+
+def test_forcing_a_source_that_has_a_series_checksum_still_makes_its_pin_changed(
+    tmp_path: Path,
+) -> None:
+    forced = force_change(LOCK, "ameco-net-lending")
+
+    code, report = run_pins(tmp_path, LOCK, committed=forced)
+
+    assert code == 0
+    assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == ["finance"]

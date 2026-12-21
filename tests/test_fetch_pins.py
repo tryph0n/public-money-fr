@@ -8,8 +8,9 @@ import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import main, pin_findings
+from core.publish.freshness import check_last_update
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from tests.blocked_support import LOCK, X, Y, changed_lock, mart_builder, run_pins
+from tests.blocked_support import LOCK, X, Y, changed_lock, mart_builder, relocked_file, run_pins
 
 SOURCE_ID = "ameco-net-lending"
 
@@ -188,3 +189,59 @@ def test_a_missing_lockfile_exits_2_names_it_and_leaves_no_old_report(
     assert code == 2
     assert str(tmp_path / missing) in caplog.text
     assert not report.exists()
+
+
+def test_a_changed_file_with_the_same_series_checksum_blocks_nothing_and_logs_one_info_line(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert LOCK.entries[X]["AMECO16.TXT"].series_sha256 is not None
+    current = relocked_file(LOCK, X, sha256="f" * 64)
+
+    code, lines = levels_of_pin_lines(tmp_path, caplog, current)
+
+    assert code == 0
+    assert [level for level, _ in lines] == ["INFO"]
+    assert X in lines[0][1] and "AMECO16.TXT" in lines[0][1]
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert report == {"blocked": [], "changed": []}
+
+
+def test_a_changed_series_checksum_is_in_the_report(tmp_path: Path) -> None:
+    current = relocked_file(LOCK, X, sha256="f" * 64, series_sha256="e" * 64)
+
+    code, report = run_pins(tmp_path, current)
+
+    assert code == 0
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["blocked"] == ["finance"]
+    assert [change["file"] for change in data["changed"]] == ["AMECO16.TXT"]
+
+
+@pytest.mark.parametrize("side", ["committed", "current"])
+def test_an_entry_with_no_series_checksum_on_one_side_compares_the_checksums_of_the_file(
+    tmp_path: Path, side: str
+) -> None:
+    changed = relocked_file(LOCK, X, sha256="f" * 64)
+    bare = relocked_file(LOCK, X, series_sha256=None)
+    if side == "committed":
+        committed, current = bare, changed
+    else:
+        committed, current = LOCK, relocked_file(changed, X, series_sha256=None)
+
+    code, report = run_pins(tmp_path, current, committed=committed)
+
+    assert code == 0
+    assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == ["finance"]
+
+
+def test_a_file_whose_other_rows_changed_blocks_nothing_and_the_publish_check_passes(
+    tmp_path: Path,
+) -> None:
+    current = relocked_file(LOCK, X, sha256="f" * 64)
+    manifest = load_manifest(MANIFEST_DIR)
+
+    code, report = run_pins(tmp_path, current)
+
+    assert code == 0
+    assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == []
+    check_last_update([X], manifest, current)

@@ -1,10 +1,10 @@
 """Force a changed pin in a copy of the committed lockfile, to test the report of a change.
 
 `python -m core.fetch.force_pin COMMITTED` sets the SHA-256 of each file of `FORCED_SOURCE` in
-the file COMMITTED to a value that no file has. The pin check then compares it with the lockfile
-that the fetch wrote and reports a changed pin, whatever the source did upstream. The manual
-input `force_pin_change` of `data-refresh.yml` runs it on the copy of the lockfile in the job
-`refresh`.
+the file COMMITTED to a value that no file has, and removes its series checksum. The pin check
+then compares it with the lockfile that the fetch wrote and reports a changed pin, whatever
+the source did upstream. The manual input `force_pin_change` of `data-refresh.yml` runs it on
+the copy of the lockfile in the job `refresh`.
 """
 
 import argparse
@@ -39,7 +39,7 @@ def force_change(lock: Lockfile, source_id: str = FORCED_SOURCE) -> Lockfile:
     """
     entries = {key: dict(files) for key, files in lock.entries.items()}
     entries[source_id] = {
-        key: dataclasses.replace(item, sha256=NO_SUCH_SHA256)
+        key: dataclasses.replace(item, sha256=NO_SUCH_SHA256, series_sha256=None)
         for key, item in entries[source_id].items()
     }
     return Lockfile(entries)
