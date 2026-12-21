@@ -17,11 +17,13 @@ from core.tables.execution_2018 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.raw import needs_raw
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2018"
 RAW = Path("data/raw")
 MSN = "execution-2018-msn"
 STAFF = "execution-2018-staff"
+MIN = "execution-2018-min"
 
 
 def check_frames(rows: pd.DataFrame, labels: pd.DataFrame) -> None:
@@ -98,7 +100,7 @@ def test_total_fields_of_the_staff_dataset_are_checked_record_by_record() -> Non
     assert staff_rows_off_total(table) == ["623 CP"]
 
 
-@pytest.mark.skipif(not (RAW / STAFF / "records.json").exists(), reason="raw files not downloaded")
+@needs_raw(f"{MSN}/records.json", f"{STAFF}/records.json", f"{MIN}/records.json")
 def test_full_records_match_the_checks_and_the_measured_totals() -> None:
     parsed = parse_mission(read_mission(RAW / MSN / "records.json", MSN), MSN)
     loaded = {key: rows for key, (rows, _) in parsed.items()}

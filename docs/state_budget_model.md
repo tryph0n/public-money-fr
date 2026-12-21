@@ -18,12 +18,13 @@ gives another date.
 | G3 | execution 2017 to 2020, voted 2018 to 2020 | long files, records and workbooks by programme, action, sub-action and category |
 | G4 | voted 2021 to 2023 | bill, amendments and vote, with title 2 and other-title columns |
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
-| RAP synthesis | execution 2021 and 2022 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls`), downloaded by hand |
+| RAP synthesis | execution 2021 and 2022 (credits and staff), executed staff 2023 to 2025 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls` and the workbooks of 2023 to 2025), downloaded by hand |
 
 ## Layout of the G2 files
 
-The 24 G2 files that the parsers read (checked on 26 November 2026, all 8,109 data rows) are of
-three kinds. {py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
+The 28 G2 files that the parsers read (the 24 budget files checked on 26 November 2026, all
+8,109 data rows, and the 4 staff files of 2016 and 2017) are of four kinds.
+{py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
 `Mission`, compares preamble labels and column names without case and without the spaces
 around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a line.
 
@@ -32,6 +33,7 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
 | Execution by mission and title, 2013 to 2016 | `GESTION;<year>`, `Type budget;<part>` (`All` in 2013 and 2014), an empty line, then `AE;;;;;TITRE;...` or `CP;;;;;TITRE;...` | line 5: `Mission;Programme;Libellé programme;Action;Libellé action;T1;...;T7;Total général` |
 | Voted by action and title, 2016 and 2017 | `Gestion;<year>`, `Type Budget;<part>`, `;;;;;Données;...` | line 4: `Mission;Programme;Action;Libellé action;Titre;AELF 2015;AEPLF;AEAMT;AELF;CPLF 2015;CPPLF;CPAMT;CPLF` (`AELF 2016` and `CPLF 2016` in 2017) |
 | Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
+| Voted staff by programme, action and job category, 2016 and 2017 | `Gestion;<year>` (`GESTION` in 2017), `Type Budget;<part>` (`TYPE BUDGET` in 2017), `;;;;;Données;...` | line 4: `Mission;Programme;Action;Code catégorie d'emploi;Catégorie Emploi;ETPLF 2015;ETPPLF;ETPAMT; ETPLF` (`Code Catégorie d'Emploi;Catégorie d'Emploi;ETPLF 2016` in 2017) |
 
 - Year: the preamble year must be the expected year, because dataset ids and titles give wrong
   years. `expected_year` gives it: the year of the manifest entry, or the year that the parser
@@ -42,7 +44,10 @@ around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a l
   `CP`); the voted files give it in the column names.
 - A data row whose programme code is not three digits fails, because a total row must never
   become a programme. The 24 files hold none; other G2 files do (`Total 12` in
-  `LFI2017-ETP-BA-Ministere.csv`).
+  `LFI2017-ETP-BA-Ministere.csv`). The staff files of 2016 and 2017 have a total row for each
+  mission, with an empty programme and a mission cell that starts with `Total`: their parser,
+  {py:mod}`core.tables.voted_staff_2016_2017`, calls `read_pivot` with `drop_totals=True`, which
+  drops these rows. Any other row with no three-digit code still fails.
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
   notation fails with the file, the line and the column: the 24 files hold none, so a new one
   means that the file changed and its amount has lost digits.
@@ -287,9 +292,17 @@ not be compared with executed title 2.
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
+| G1 voted 2011, 2012 and 2014 staff | `etpplf`, `etpamt`, `etplf` (2011 and 2012; `etplf_2010` and `etplf_2011` restate the previous year) and `etpt_plf`, `etpt_amt`, `etpt_lf` (2014; `etpt_lf_2013` restates the previous year), records of one programme, action and job category | `bill`, `amendments`, `voted` (`core.tables.voted_staff_records`; for `state_employment`; the vote equals the bill plus the amendments in every record, else the parser stops) |
+| G1 voted 2013 staff | `etpplf`, `etpamt`, `etplf` (`etplf_2012` restates the previous year), records of one programme, action and job category, with two errors of the portal | `bill`, `amendments`, `voted` (`core.tables.voted_staff_records` and `core.tables.voted_staff_corrections`; general budget: `voted` is `etpplf` plus `etpamt`, because `etplf` is ten times the voted total; annex budgets: a value with a fractional part is multiplied by 1,000; the sums must equal the totals of the producer's files by ministry) |
+| G2 voted 2016 and 2017 staff (files `LFI<year>-ETP-BG-Programme.csv` and `LFI<year>-ETP-BA-Programme.csv`) | `ETPPLF`, `ETPAMT`, `ETPLF`, one row for each programme, action and job category (`ETPLF 2015` in 2016 and `ETPLF 2016` in 2017 restate the previous year; the `Total` rows are not loaded) | `bill`, `amendments`, `voted` (`core.tables.voted_staff_2016_2017`; for `state_employment`; a row with the three cells empty gives no row, and a row where bill plus amendments is not the vote, or with one or two of them empty, stops the parser) |
+| G3 execution 2017 to 2020 staff | `EXEC ETPT 2017 RAP 2017` (file of 2017), `exec_etpt_2018_rap_2018` (records of 2018), `ETPT EXEC` (workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls`) | `executed` (`core.tables.executed_staff`; for `state_employment`) |
+| RAP synthesis 2021 to 2025 staff | `Réalisation (5)` of the sheet `Emplois`, rows of kind `Programme` (`Réalisation (2)` restates the previous year) | `executed` (`core.tables.rap_synthese`; for `state_employment`) |
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
 | G3 voted 2018 | `AE LFI 2018`, `CP LFI 2018`; `T2 AE=CP LFI 2018`, `AE HORS T2 LFI 2018`, `CP HORS T2 LFI 2018` (staff file) | `voted` |
 | G3 voted 2019 | `ae_lfi_2019`, `cp_lfi_2019`; `t2_ae_cp_lfi_2019`, `ae_hors_t2_lfi_2019`, `cp_hors_t2_lfi_2019` (annex budgets, from the staff records) | `voted` |
+| G3 voted 2018 staff | `ETPT LFI 2018` (staff file, which also holds the credits) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit columns are not loaded, an empty cell gives no row) |
+| G3 voted 2019 staff | `etpt_lfi_2019` (label `ETPT LFI 2019`; records of one programme, `annee_lfi`, `type_de_budget` and `code_programme` give the year, the part and the programme) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit fields are not loaded, an empty value gives no row) |
+| G3 voted 2020 to 2022 staff | `ETPT LFI 2020`, `ETPT LFI 2021`, `ETPT LFI 2022` (files `LFI<year>-Emplois.csv`) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; an empty cell gives no row) |
 | G3 voted 2020 | `AE LFI 2020`, `CP LFI 2020` | `voted` |
 | G3 execution 2019 and 2020 | `AE EXEC`, `CP EXEC` (sheet `Credits`) | `executed` |
 | G4 2021 and 2022 | `AE T2 PLF`, `CP T2 PLF`, `AE HT2 PLF`, `CP HT2 PLF` | `bill` (`core.tables.voted_2021_2022`) |
@@ -299,6 +312,7 @@ not be compared with executed title 2.
 | G4 2023 | `ae_t2_plf_2023`, `cp_t2_plf_2023`, `ae_hors_t2_plf_2023`, `cp_hors_t2_plf_2023` | `bill` (`core.tables.voted_2023`) |
 | G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` (`core.tables.voted_2023`) |
 | G4 2023 | bill plus amendments of each record | `voted` (computed, see below; `core.tables.voted_2023`) |
+| G4 2023 staff | `etpt_plf_2023`, `etpt_amendements_2023`, `etpt_lfi_2023` (records, labels `ETPT PLF 2023`, `ETPT Amendements  2023`, `ETPT LFI  2023`) | `bill`, `amendments`, `voted` (`core.tables.voted_staff_2023`; the vote equals the bill plus the amendments in every record with a value, a record with one or two values empty or with another sum stops the parser) |
 | RAP synthesis 2021 and 2022 | the title 2 and other-title columns of the executed block of the year (the AE and CP totals are a check) | `executed`; the voted and previous-year blocks are not read |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 (`core.tables.execution_g5`) |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` (`core.tables.execution_g5`) |
@@ -398,7 +412,7 @@ budgets of 2010 and 2011 need it (rule 3).
 
 No source of `state_revenue_lines` or `state_employment` gives an amount with no budget part:
 the revenue files are read as `BG`, and each staff file gives `BG` or `BA` in a column, a
-preamble or the dataset title.
+preamble, the dataset title or, for the voted staff of 2011, the dataset description.
 
 ## 6. Mission families
 

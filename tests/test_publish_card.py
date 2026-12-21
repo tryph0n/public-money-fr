@@ -1,6 +1,7 @@
 import dataclasses
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 import yaml
@@ -13,6 +14,7 @@ from core.publish.card import (
     DOCS_URL,
     CardError,
     build_card,
+    source_page,
 )
 from core.publish.dataset_text import (
     DATASET_TEXTS,
@@ -386,6 +388,45 @@ def test_core_summary_gives_no_year_range_and_no_count() -> None:
     assert not re.search(r"\d", summary)
 
 
+def test_core_summary_names_the_staff_table_and_gives_its_unit_apart_from_the_euros() -> None:
+    summary = DATASET_TEXTS["core"].summary
+    assert "state_employment" in summary
+    assert "(ETPT), not euros" in summary
+    sentences = [s for s in re.split(r"(?<=\.) ", summary) if "euros" in s]
+    assert sentences
+    assert all("staff" in s or "ETPT" in s or "budget lines" in s for s in sentences)
+    assert not re.search(r"\bAll (the )?(values|amounts)\b", summary)
+
+
+def test_core_glossary_defines_etpt_and_the_ceiling_of_authorised_jobs() -> None:
+    meanings = {e.term: e.meaning for e in DATASET_TEXTS["core"].glossary}
+    assert "full-time equivalent worked" in meanings["ETPT"]
+    assert "plafond des autorisations d'emplois" in meanings["ceiling of authorised jobs"]
+
+
+def test_core_summary_names_each_producer_and_site_of_the_inputs_of_core(
+    manifest: dict[str, Source],
+) -> None:
+    summary = DATASET_TEXTS["core"].summary
+    organisations = {
+        "DGFiP": "Direction générale des finances publiques",
+        "Direction du budget": "Direction du budget",
+        "Ministères économiques et financiers": "Ministères économiques et financiers",
+    }
+    sources = {s for b in load_builders() if b.dataset == "core" for s in b.source_ids}
+    assert {b.table for b in load_builders() if b.dataset == "core"} >= {"state_employment"}
+    for source_id in sources:
+        source = manifest[source_id]
+        host = urlparse(source_page(source)).netloc.removeprefix("www.")
+        assert host in summary, source_id
+        organisation = next(
+            (name for start, name in organisations.items() if source.producer.startswith(start)),
+            None,
+        )
+        assert organisation, (source_id, source.producer)
+        assert organisation in summary, source_id
+
+
 def test_licence_section_names_the_dataset_licence_and_what_a_reuser_names(
     manifest: dict[str, Source],
 ) -> None:
@@ -498,7 +539,19 @@ def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
     section = card.split("\n## Glossary\n", 1)[1].split("\n## Contact\n", 1)[0]
     terms = [line.split("**")[1] for line in section.splitlines() if line.startswith("- **")]
     assert terms == [
-        *("AE", "CP", "LFI", "LFR", "LFG", "PLF", "PLR", "T2"),
+        *(
+            "AE",
+            "CP",
+            "LFI",
+            "LFR",
+            "LFG",
+            "PLF",
+            "PLR",
+            "ETPT",
+            "ETP",
+            "ceiling of authorised jobs",
+        ),
+        "T2",
         *("title group", "BG", "BA", "CAS", "CCF"),
     ]
     assert card.index("## Changes made by this project") < card.index("## Glossary")
