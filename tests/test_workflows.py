@@ -38,6 +38,14 @@ def all_workflows() -> dict[str, dict[str, Any]]:
     return {path.name: load(path.name) for path in sorted(WORKFLOWS.glob("*.y*ml"))}
 
 
+REFRESH_JOBS = load("data-refresh.yml")["jobs"]
+#: The jobs whose steps have ids: each reports a failed step. `upstream-change` has one step.
+REPORTING_JOBS = [
+    name for name, job in REFRESH_JOBS.items() if any("id" in s for s in job["steps"])
+]
+PIN_REPORT_PATH = '"$RUNNER_TEMP/pins.json"'
+
+
 def test_each_action_is_pinned_by_a_full_commit_sha() -> None:
     uses = [
         step["uses"]
@@ -138,10 +146,83 @@ def test_the_coverage_check_runs_after_publish() -> None:
     ids = [step.get("id") for step in steps]
     assert ids.index("publish") < ids.index("coverage")
     run = steps[ids.index("coverage")]["run"]
-    assert run.endswith("python -m core coverage --check")
+    assert run.endswith(f"python -m core coverage --check --blocked {PIN_REPORT_PATH}")
 
 
-@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+def refresh_steps() -> dict[str, dict[str, Any]]:
+    return {
+        step["id"]: step
+        for step in load("data-refresh.yml")["jobs"]["refresh"]["steps"]
+        if "id" in step
+    }
+
+
+def test_the_pin_check_writes_the_report_and_each_step_that_skips_blocked_datasets_reads_it() -> (
+    None
+):
+    steps = refresh_steps()
+    assert steps["pins"]["run"].endswith(f"--report {PIN_REPORT_PATH}")
+    for name in ("build", "validate", "publish", "coverage"):
+        assert f"--blocked {PIN_REPORT_PATH}" in steps[name]["run"], name
+
+
+def test_the_step_upstream_runs_after_publish_and_after_a_failed_step_not_after_failed_pins() -> (
+    None
+):
+    steps = load("data-refresh.yml")["jobs"]["refresh"]["steps"]
+    ids = [step.get("id") for step in steps]
+    step = steps[ids.index("upstream")]
+    assert ids.index("publish") < ids.index("coverage") < ids.index("upstream") < len(steps) - 1
+    assert steps[-1]["name"] == "Report the failure"
+    assert "!cancelled()" in step["if"]
+    assert "steps.pins.outcome == 'success'" in step["if"]
+    assert "HF_TOKEN" not in yaml.safe_dump(step)
+    assert "secrets." not in yaml.safe_dump(step)
+    assert {"GH_TOKEN", "GH_REPO", "RUN_URL", "PIN_REPORT", "FORCE_PIN_CHANGE"} <= set(step["env"])
+    assert step["env"]["PIN_REPORT"] == "${{ runner.temp }}/pins.json"
+    assert step["env"]["FORCE_PIN_CHANGE"] == "${{ inputs.force_pin_change }}"
+    assert "upstream" in steps[-1]["env"]["STEPS"].split()
+
+
+def test_the_job_upstream_change_fails_on_purpose_after_a_refresh_that_wrote_the_output() -> None:
+    jobs = load("data-refresh.yml")["jobs"]
+    assert jobs["refresh"]["outputs"] == {"message": "${{ steps.upstream.outputs.message }}"}
+    job = jobs["upstream-change"]
+    assert job["name"] == "Pinned source changed upstream"
+    assert job["needs"] == "refresh"
+    assert "!cancelled()" in job["if"]
+    assert "needs.refresh.outputs.message != ''" in job["if"]
+    assert job["permissions"] == {}
+    for key in ("continue-on-error", "environment", "container", "services", "uses"):
+        assert key not in job, key
+    assert "secrets." not in yaml.safe_dump(job)
+    assert "HF_TOKEN" not in yaml.safe_dump(job)
+    (step,) = job["steps"]
+    assert "uses" not in step
+    assert step["env"] == {"MESSAGE": "${{ needs.refresh.outputs.message }}"}
+    lines = step["run"].splitlines()
+    assert lines == [
+        'echo "::error title=Pinned source changed upstream::$MESSAGE"',
+        "exit 1",
+    ]
+
+
+def test_the_input_force_pin_change_changes_the_committed_copy_before_the_pin_check() -> None:
+    workflow = load("data-refresh.yml")
+    # PyYAML reads the key `on` as True.
+    inputs = workflow[True]["workflow_dispatch"]["inputs"]
+    assert inputs["force_pin_change"]["type"] == "boolean"
+    assert inputs["force_pin_change"]["default"] is False
+    steps = workflow["jobs"]["refresh"]["steps"]
+    copy = next(i for i, s in enumerate(steps) if "cp sources.lock.json" in s.get("run", ""))
+    forcing = next(i for i, s in enumerate(steps) if "core.fetch.force_pin" in s.get("run", ""))
+    pins = next(i for i, s in enumerate(steps) if s.get("id") == "pins")
+    assert copy < forcing < pins
+    assert steps[forcing]["if"] == "${{ inputs.force_pin_change }}"
+    assert steps[forcing]["run"].endswith('force_pin "$RUNNER_TEMP/committed.lock.json"')
+
+
+@pytest.mark.parametrize("job_name", REPORTING_JOBS)
 def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
     job_name: str,
 ) -> None:
@@ -153,7 +234,7 @@ def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
     assert "report-failed-step.sh" in report["run"]
 
 
-@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+@pytest.mark.parametrize("job_name", REPORTING_JOBS)
 def test_each_step_with_an_id_runs_its_command_through_run_logged(job_name: str) -> None:
     job = load("data-refresh.yml")["jobs"][job_name]
     for step in job["steps"]:
@@ -161,7 +242,7 @@ def test_each_step_with_an_id_runs_its_command_through_run_logged(job_name: str)
             assert step["run"].startswith(f"bash .github/scripts/run-logged.sh {step['id']} ")
 
 
-@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+@pytest.mark.parametrize("job_name", REPORTING_JOBS)
 def test_each_reporting_step_has_a_limit_and_the_limits_sum_below_the_job_limit(
     job_name: str,
 ) -> None:

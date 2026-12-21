@@ -9,6 +9,10 @@ on:
         description: "Force a failure to test the failure issue"
         type: boolean
         default: false
+      force_pin_change:
+        description: "Force a changed pin to test the issue Pinned source changed upstream"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +80,9 @@ jobs:
     environment: huggingface
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Written by the step `upstream` when a pinned file changed; the job `upstream-change` reads it.
+    outputs:
+      message: ${{ steps.upstream.outputs.message }}
     env:
       # Without this, `uv run` installs the group `dev` again after `uv sync --no-dev`.
       UV_NO_DEV: "1"
@@ -91,6 +98,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           echo "LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
           cp sources.lock.json "$RUNNER_TEMP/committed.lock.json"
+      # Manual test of the issue of a changed pin: nothing changed upstream, the copy of the
+      # committed lockfile gets a SHA-256 that no file has, so that the pin check reports it.
+      - if: ${{ inputs.force_pin_change }}
+        run: uv run python -m core.fetch.force_pin "$RUNNER_TEMP/committed.lock.json"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
@@ -100,30 +111,64 @@ jobs:
         run: bash .github/scripts/run-logged.sh fetch uv run python -m core fetch --skip-manual
       - id: pins
         timeout-minutes: 2
-        run: bash .github/scripts/run-logged.sh pins uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json
+        run: bash .github/scripts/run-logged.sh pins uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json --report "$RUNNER_TEMP/pins.json"
       - id: build
         timeout-minutes: 5
-        run: bash .github/scripts/run-logged.sh build uv run python -m core build
+        run: bash .github/scripts/run-logged.sh build uv run python -m core build --blocked "$RUNNER_TEMP/pins.json"
       - id: validate
         timeout-minutes: 2
-        run: bash .github/scripts/run-logged.sh validate uv run python -m core validate
+        run: bash .github/scripts/run-logged.sh validate uv run python -m core validate --blocked "$RUNNER_TEMP/pins.json"
       - id: publish
         timeout-minutes: 6
-        run: bash .github/scripts/run-logged.sh publish uv run python -m core publish
+        run: bash .github/scripts/run-logged.sh publish uv run python -m core publish --blocked "$RUNNER_TEMP/pins.json"
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
       # After `publish`: a stale summary of the coverage page does not stop the publish. The step
       # writes nothing; a person updates the summary in a pull request.
       - id: coverage
         timeout-minutes: 2
-        run: bash .github/scripts/run-logged.sh coverage uv run python -m core coverage --check
+        run: bash .github/scripts/run-logged.sh coverage uv run python -m core coverage --check --blocked "$RUNNER_TEMP/pins.json"
+      # After the last step that reads the report, and also when `build`, `validate` or `publish`
+      # failed (a step with no status function would be skipped then): the change upstream is
+      # true in any case. Not after a failed `pins`: the run then fails with "Data refresh failed"
+      # and the next run reports the change again, as the committed lockfile did not change.
+      # It runs before "Report the failure", so a failure of this step opens that issue too.
+      # It publishes nothing and its text holds no log line, so it gets no HF_TOKEN.
+      - id: upstream
+        if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
+        timeout-minutes: 2
+        run: bash .github/scripts/run-logged.sh upstream bash .github/scripts/report-upstream-change.sh uv run python -m core.fetch.upstream
+        env:
+          PIN_REPORT: ${{ runner.temp }}/pins.json
+          FORCE_PIN_CHANGE: ${{ inputs.force_pin_change }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh
         env:
-          STEPS: fetch pins build validate publish coverage
+          STEPS: fetch pins build validate publish coverage upstream
           OUTCOMES: ${{ toJSON(steps) }}
           GH_TOKEN: ${{ github.token }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  # Red on purpose when a pinned file changed: the person who gets the notices of failed runs sees
+  # it, while the job `refresh` stays green when nothing in it broke and "Data refresh failed"
+  # stays for a broken step. `!cancelled()` runs it also after a failed `refresh` that wrote the
+  # output; an empty output (no change, or no step `upstream`) skips it.
+  upstream-change:
+    name: Pinned source changed upstream
+    needs: refresh
+    if: ${{ !cancelled() && needs.refresh.outputs.message != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          MESSAGE: ${{ needs.refresh.outputs.message }}
+        run: |
+          echo "::error title=Pinned source changed upstream::$MESSAGE"
+          exit 1
