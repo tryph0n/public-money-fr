@@ -25,6 +25,22 @@ class StaffFileError(ValueError):
     """A staff file or record breaks a rule of the staff parsers."""
 
 
+def not_loaded_note(stage: str, kind: str, column: str, not_loaded: str) -> str:
+    """Give the first sentences that the change notes of the staff files share.
+
+    Args:
+        stage: The stage that the column or field gives.
+        kind: `column` or `field`.
+        column: The name of the column or field.
+        not_loaded: What the file holds and is not loaded.
+    """
+    return (
+        f"Project choices: the {kind} '{column}' gives {stage}, and {not_loaded} are not loaded, "
+        "because the table is by programme and the nomenclature tables hold the codes and "
+        "labels. "
+    )
+
+
 def staff_row(
     where: str,
     year: int,

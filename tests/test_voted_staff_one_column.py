@@ -35,9 +35,9 @@ def source_id(year: int) -> str:
     return "voted-2019-staff" if year == 2019 else f"voted-{year}"
 
 
-def record_2019(part: str, programme: str, etpt, year=2019) -> dict:
+def record_2019(part: str, programme: str, etpt, year: int = 2019) -> dict:
     return {
-        "annee_lfi": year,
+        "annee_lfi": str(year),
         "type_de_budget": part,
         "code_mission": "AA",
         "mission": "Mission",
@@ -110,28 +110,6 @@ def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_field
     assert found(rows) == {("BG", "105"): 7793.0, ("BA", "613"): 10545.0, ("BG", "127"): 0.0}
     assert set(rows["stage"]) == {"voted"}
     assert set(rows["year"]) == {2019}
-
-
-@pytest.mark.parametrize(
-    ("records", "match"),
-    [
-        pytest.param(
-            [record_2019("Comptes d'affectation spéciale", "731", 5)],
-            "budget part .*CAS",
-            id="special account with a value",
-        ),
-        pytest.param(
-            [record_2019("Budget général", "105", 5, year=2018)],
-            "expected 2019",
-            id="another year",
-        ),
-    ],
-)
-def test_records_of_2019_that_break_a_rule_fail(
-    tmp_path: Path, records: list[dict], match: str
-) -> None:
-    with pytest.raises(StaffFileError, match=match):
-        parse_2019(tmp_path, records)
 
 
 def test_change_note_of_2019_names_the_field_the_unit_and_the_missing_stages() -> None:

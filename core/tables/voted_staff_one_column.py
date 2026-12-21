@@ -24,7 +24,7 @@ from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.staff_rows import StaffFileError, staff_frame, staff_row
+from core.tables.staff_rows import StaffFileError, not_loaded_note, staff_frame, staff_row
 
 
 @dataclass(frozen=True)
@@ -67,8 +67,10 @@ FILES: dict[int, StaffFile] = {
         "type_de_budget",
         "code_programme",
         "etpt_lfi_2019",
-        "the five credit fields (which `lfi-2019-voted` gives), the mission and ministry codes "
-        "and the labels",
+        "the five credit fields (title 2 AE=CP, AE and CP outside title 2, AE and CP in total, "
+        "which the credit tables read: `lfi-2019-voted` gives those of the general budget, the "
+        "special accounts and the loan accounts, and these records those of the annex budgets), "
+        "the mission and ministry codes and the labels",
     ),
     **{
         year: StaffFile(
@@ -84,9 +86,7 @@ FILES: dict[int, StaffFile] = {
 }
 
 _CHANGES = (
-    "Project choices: the {kind} '{column}' gives voted, and {not_loaded} are not loaded, "
-    "because the table is by programme and the nomenclature tables hold the codes and labels. "
-    "The {container} has one row for each programme, so nothing is summed. An empty {cell} "
+    "{head}The {container} has one row for each programme, so nothing is summed. An empty {cell} "
     "gives no row and a 0 gives a row of 0. {unit}{limit}"
 )
 _UNIT_CEILING = (
@@ -94,7 +94,8 @@ _UNIT_CEILING = (
     "annex budgets equals the ceiling of authorised jobs of the finance law of {year}, "
     "{ceiling:,} ETPT, within the rounding of the cells (at most 0.5 ETPT each)."
 )
-#: The proof of the unit of a year that has no ceiling of the law to compare with.
+#: The proof of the unit of a year that its source states, for a year whose sum is not compared
+#: here with the ceiling of the finance law.
 UNIT_PROOFS = {
     2019: (
         "Unit: the label of the field says ETPT LFI 2019, and the description of the dataset "
@@ -119,8 +120,7 @@ SOURCE_LIMITS = {
     ),
     2019: (
         " Source limit (Direction du budget, dataset loi-de-finances-initiale-pour-2019-lfi-2019):"
-        " the dataset gives the voted law only, no bill and no amendments, so the table has no "
-        "such stage for 2019."
+        " the dataset gives the voted law only, no bill and no amendments."
     ),
 }
 
@@ -129,12 +129,11 @@ def changes(year: int) -> str:
     """Give the change note of the source of the voted staff of a year."""
     layout = FILES[year]
     unit = UNIT_PROOFS.get(year) or _UNIT_CEILING.format(year=year, ceiling=LAW_CEILING[year])
+    kind = "field" if layout.is_records else "column"
     return _CHANGES.format(
-        kind="field" if layout.is_records else "column",
+        head=not_loaded_note(layout.stage, kind, layout.etpt_column, layout.not_loaded),
         container="records file" if layout.is_records else "file",
         cell="field" if layout.is_records else "cell",
-        column=layout.etpt_column,
-        not_loaded=layout.not_loaded,
         unit=unit,
         limit=SOURCE_LIMITS.get(year, ""),
     )
@@ -147,13 +146,16 @@ def _etpt(cell: Any) -> Decimal | None:
     return None if pd.isna(cell) else cell
 
 
-def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
+def parse_staff_file(
+    path: Path, layout: StaffFile, year: int, source_id: str | None = None
+) -> pd.DataFrame:
     """Parse one staff file, or the records of a source, with one column or field of ETPT.
 
     Args:
         path: The file, or the `records.json` of a layout that names it.
         layout: Its layout.
         year: The finance-law year that the year column must give.
+        source_id: The manifest id, named in the errors in place of the file name.
 
     Returns:
         The rows with the columns `year`, `budget_part`, `programme_code`, `stage` (that of the
@@ -166,10 +168,11 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
         AmountError: If a cell is not an exact amount (as in `parse_amount`).
         RecordsError: If a field of the records has an exponent or is not an exact amount.
     """
+    where = source_id or path.name
     if layout.is_records:
         table = read_records(
             path,
-            path.name,
+            where,
             amount_fields=[layout.etpt_column],
             code_fields=[layout.programme_column],
         )
@@ -184,10 +187,10 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
     ]
     missing = [name for name in wanted if name not in table.columns]
     if missing:
-        raise StaffFileError(f"{path.name}: no column {missing} in the header")
+        raise StaffFileError(f"{where}: no column {missing} in the header")
     return staff_frame(
         staff_row(
-            path.name,
+            where,
             year,
             layout.stage,
             row[layout.year_column],
@@ -210,4 +213,4 @@ def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
         The rows of `parse_staff_file`.
     """
     layout = FILES[source.last_year]
-    return parse_staff_file(paths[layout.file_name], layout, source.last_year)
+    return parse_staff_file(paths[layout.file_name], layout, source.last_year, source.id)

@@ -8,7 +8,7 @@ import pytest
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
-from core.tables.executed_staff import CSV_2017, parse_records, parse_sheet
+from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
@@ -69,7 +69,7 @@ def test_records_2018_give_executed_and_an_empty_value_or_special_account_gives_
     ]
     path = tmp_path / RECORDS_FILE
     path.write_text(json.dumps(records), encoding="utf-8")
-    rows = parse_records(path, MANIFEST["execution-2018-staff"])
+    rows = parse_staff_file(path, RECORDS_2018, 2018)
     assert found(rows) == {("BG", "105"): 7791.0, ("BA", "613"): 10000.0}
     assert set(rows["stage"]) == {"executed"}
     assert set(rows["year"]) == {2018}

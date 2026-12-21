@@ -3,10 +3,10 @@
 The settlement law (PLR) data of these years gives the executed staff in three shapes: a CSV
 file of 2017 (`PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv`, which also holds the credits), the
 records export of 2018 (the credits fields are not read) and the workbooks `PLR2019-emplois.xls`
-and `PLR2020-emplois.xls`. The CSV file reuses `voted_staff_one_column.parse_staff_file` with
-its stage set to `executed`. Every shape returns the rows with the columns `year`,
-`budget_part`, `programme_code`, `stage` (`executed`), and `fte` (a `Decimal`); an empty cell
-gives no row.
+and `PLR2020-emplois.xls`. The CSV file and the records reuse
+`voted_staff_one_column.parse_staff_file` with their stage set to `executed`. Every shape
+returns the rows with the columns `year`, `budget_part`, `programme_code`, `stage`
+(`executed`), and `fte` (a `Decimal`); an empty cell gives no row.
 """
 
 from collections.abc import Callable, Mapping
@@ -15,12 +15,11 @@ from pathlib import Path
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
-from core.parse.records import read_records
 from core.sources.manifest import Source
 from core.tables.execution_2017 import STAFF_FILE
 from core.tables.staff_rows import (
     StaffFileError,
-    require_fields,
+    not_loaded_note,
     staff_cell_amount,
     staff_frame,
     staff_row,
@@ -38,12 +37,16 @@ CSV_2017 = StaffFile(
     "credit tables read), the mission and ministry codes and the labels",
     stage=STAGE,
 )
-RECORD_FIELDS_2018 = {
-    "year": "annee_rap",
-    "budget": "type_de_budget",
-    "programme": "code_programme",
-    "etpt": "exec_etpt_2018_rap_2018",
-}
+RECORDS_2018 = StaffFile(
+    RECORDS_FILE,
+    "annee_rap",
+    "type_de_budget",
+    "code_programme",
+    "exec_etpt_2018_rap_2018",
+    "the credit fields (T2 AE=CP, AE and CP outside title 2, AE and CP in total), the "
+    "ministry and mission codes and the labels",
+    stage=STAGE,
+)
 WORKBOOK_FILES = {2019: "PLR2019-emplois.xls", 2020: "PLR2020-emplois.xls"}
 WORKBOOK_COLUMNS = {
     "year": "exercice",
@@ -54,18 +57,12 @@ WORKBOOK_COLUMNS = {
 #: The column or field of the executed staff and what the change note says is not loaded.
 COLUMNS = {
     2017: (CSV_2017.etpt_column, CSV_2017.not_loaded),
-    2018: (
-        RECORD_FIELDS_2018["etpt"],
-        "the credit fields (T2 AE=CP, AE and CP outside title 2, AE and CP in total), the "
-        "ministry and mission codes and the labels",
-    ),
+    2018: (RECORDS_2018.etpt_column, RECORDS_2018.not_loaded),
     2019: (WORKBOOK_COLUMNS["etpt"], "the columns law, ministry and mission"),
     2020: (WORKBOOK_COLUMNS["etpt"], "the columns law, ministry and mission"),
 }
 _CHANGES = (
-    "Project choices: the {kind} '{column}' gives executed, and {not_loaded} are not loaded, "
-    "because the table is by programme and the nomenclature tables hold the codes and labels. "
-    "{shape} An empty cell gives no row and a 0 gives a row of 0. Unit: the {kind} name says "
+    "{head}{shape} An empty cell gives no row and a 0 gives a row of 0. Unit: the {kind} name says "
     "ETPT."
 )
 _SHAPES = {
@@ -85,10 +82,10 @@ _SHAPES = {
 def changes(year: int) -> str:
     """Give the change note of the source of the executed staff of a year (2017 to 2020)."""
     column, not_loaded = COLUMNS[year]
+    kind = "field" if year == 2018 else "column"
     return _CHANGES.format(
-        kind="field" if year == 2018 else "column",
-        column=column,
-        not_loaded=not_loaded,
+        head=not_loaded_note(STAGE, kind, column, not_loaded),
+        kind=kind,
         shape=_SHAPES[year],
     )
 
@@ -129,43 +126,6 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
     )
 
 
-def parse_records(path: Path, source: Source) -> pd.DataFrame:
-    """Parse the records export of the executed staff of 2018.
-
-    Args:
-        path: The `records.json` file written by the fetcher.
-        source: The manifest entry.
-
-    Returns:
-        The rows described in the module docstring.
-
-    Raises:
-        StaffFileError: If a field is missing, or as `staff_row`.
-        BudgetRowError: If the budget has an unknown value.
-        RecordsError: If a number has an exponent or is not exact.
-    """
-    fields = RECORD_FIELDS_2018
-    table = read_records(
-        path,
-        source.id,
-        amount_fields=[fields["etpt"]],
-        code_fields=[fields["programme"]],
-    )
-    require_fields(table, source.id, fields.values())
-    return staff_frame(
-        staff_row(
-            source.id,
-            source.last_year,
-            STAGE,
-            record[fields["year"]],
-            record[fields["budget"]],
-            record[fields["programme"]],
-            None if pd.isna(record[fields["etpt"]]) else record[fields["etpt"]],
-        )
-        for record in table.to_dict("records")
-    )
-
-
 def _load_csv(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     return parse_staff_file(paths[CSV_2017.file_name], CSV_2017, source.last_year)
 
@@ -177,7 +137,7 @@ def _load_workbook(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
 
 
 def _load_records(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
-    return parse_records(paths[RECORDS_FILE], source)
+    return parse_staff_file(paths[RECORDS_FILE], RECORDS_2018, source.last_year, source.id)
 
 
 LOADERS: dict[int, Callable[[Source, Mapping[str, Path]], pd.DataFrame]] = {
