@@ -75,6 +75,20 @@ builds from the old rows.
   The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
   on their cells: see "Notes on the coverage page" below.
 
+A changed pin blocks only the datasets that read the changed source. `python -m core.fetch.pins
+COMMITTED CURRENT --report PATH` writes, each time it has read the manifest, both lockfiles and
+the builders (also when it exits 1), a JSON file: `changed` lists each file whose SHA-256
+differs, with its source, the page of the date of last update and the `datasets` of the
+registered builders that read the source (empty when none does), and `blocked` is the sorted
+union of those datasets. A file with no committed entry is not in the report and exits 1.
+Invalid builders exit 2 and write no report. `build`, `validate`, `publish` and `coverage
+--check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
+with one line, also when the command line names it or one of its tables; when every dataset is
+blocked they do nothing and exit 0. `coverage --check` leaves out the tables of a blocked
+dataset, and `coverage --blocked` without `--check` exits 2. A file that is missing, is not
+JSON, has no key `blocked`, has a value that is not a list of strings or names an unknown
+dataset exits 2, naming the file, before any work.
+
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
 
 ## Notes on the coverage page
