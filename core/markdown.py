@@ -1,0 +1,50 @@
+"""Escape a text for the Markdown that the project prints.
+
+One function serves the dataset card, the data catalogue pages and the data dictionary page,
+so a fix of the rules reaches all three. The module imports nothing from the project, so
+`core.tables` and `core.publish` can both use it.
+"""
+
+import re
+
+_MARKUP = re.compile(r"([\\`*_{}\[\]<>|#&~])")
+_URL = re.compile(r"(?i:https?://|(?<![^\s(])www\.)[^\s<>]+")
+_AFTER_URL = {"<": "&lt;", ">": "&gt;"}
+
+
+def escape(text: str) -> str:
+    """Escape the characters that Markdown reads as markup, and join the lines.
+
+    A backslash before an ASCII punctuation character is an escape in CommonMark, so the
+    reader sees the text as given. A bare URL stays as written, because the Hub (and any
+    renderer with the GitHub Flavored Markdown autolink) makes a link of it, and an escape
+    character inside the URL or right after it would become part of its address:
+
+    - A URL is `http://` or `https://` in any case, or `www.` after a space, an opening
+      parenthesis or the start of the text, up to the next space, `<` or `>`.
+    - A `<` or `>` right after a URL is written as `&lt;` or `&gt;`, which ends the link and
+      shows the character.
+    - A `|` inside a URL is written `%7C`: a table cell ends at an unescaped `|`, and the
+      backslash that escapes it would show in a text that is not in a table.
+
+    Limit: a character glued to the end of a URL stays in the URL, so write a space after a
+    URL, or end the text with it.
+
+    Args:
+        text: The text; its lines are joined with one space.
+
+    Returns:
+        The text, escaped, with no line break.
+    """
+    normal = " ".join(text.split())
+    parts: list[str] = []
+    end = 0
+    for match in _URL.finditer(normal):
+        parts.append(_MARKUP.sub(r"\\\1", normal[end : match.start()]))
+        parts.append(match.group().replace("|", "%7C"))
+        end = match.end()
+        if normal[end : end + 1] in _AFTER_URL:
+            parts.append(_AFTER_URL[normal[end]])
+            end += 1
+    parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
+    return "".join(parts)

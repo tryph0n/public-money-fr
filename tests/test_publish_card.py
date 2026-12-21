@@ -12,7 +12,6 @@ from core.publish.card import (
     DATA_ERROR_URL,
     DOCS_URL,
     CardError,
-    _cell,
     build_card,
 )
 from core.publish.dataset_text import (
@@ -266,8 +265,8 @@ def test_each_distinct_note_of_core_is_on_a_line_of_its_own_once_under_its_table
     for table in tables:
         start = lines.index(f"### {table.table}")
         end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("### ")), None)
-        under = lines[start:end]
-        for note in {_cell(note) for note in table.changes.values()}:
+        under = [re.sub(r"\\(.)", r"\1", line) for line in lines[start:end]]
+        for note in {" ".join(note.split()) for note in table.changes.values()}:
             assert under.count(f"- {note}") == 1
     for table in tables:
         assert all(f"- {table.table}:" not in line for line in lines)
@@ -523,29 +522,6 @@ def test_card_has_no_glossary_heading_when_the_text_has_no_entry(
 ) -> None:
     card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
     assert "Glossary" not in card
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        (
-            "Page: https://example.org/a_b/c-d?x=1&y=2 and <programme> with **bold**",
-            r"Page: https://example.org/a_b/c-d?x=1&y=2 and \<programme\> with \*\*bold\*\*",
-        ),
-        (
-            "Ends with https://example.org/legal-notice_en.",
-            "Ends with https://example.org/legal-notice_en.",
-        ),
-        (
-            "two https://a.org/x_y and https://b.org/p_q_",
-            "two https://a.org/x_y and https://b.org/p_q_",
-        ),
-        ("no url a_b", r"no url a\_b"),
-    ],
-    ids=["url and markup", "url then full stop", "two urls", "no url"],
-)
-def test_a_url_in_a_text_stays_bare_and_the_rest_is_escaped(text: str, expected: str) -> None:
-    assert _cell(text) == expected
 
 
 def test_the_note_of_nomenclature_gives_the_url_of_the_model_page_and_the_card_keeps_it_bare(

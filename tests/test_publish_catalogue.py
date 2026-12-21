@@ -115,7 +115,5 @@ def test_page_shows_the_licence_notice_only_when_the_entry_has_one() -> None:
     sources = load_manifest()
     notice = sources["ameco-net-lending"].licence.notice
     assert notice is not None
-    assert f"- Notice: {notice.replace('_', chr(92) + '_')}" in render_page(
-        sources["ameco-net-lending"]
-    )
+    assert f"- Notice: {notice}" in render_page(sources["ameco-net-lending"])
     assert "- Notice:" not in render_page(sources["lfi-2019-voted"])

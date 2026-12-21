@@ -7,24 +7,17 @@ an entry with a missing field, so a bad entry stops the build.
 """
 
 import logging
-import re
 import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
+from core.markdown import escape
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 
 logger = logging.getLogger(__name__)
 
 TABLE_FILE = "table.md"
 NO_DATE = "none stated"
-
-_SPECIAL = re.compile(r"([\\`*_{}\[\]<>|#])")
-
-
-def _escape(text: str) -> str:
-    """Escape the characters that Markdown reads as markup, and join the lines."""
-    return _SPECIAL.sub(r"\\\1", " ".join(text.split()))
 
 
 def _years(source: Source) -> str:
@@ -43,7 +36,7 @@ def _last_update_lines(source: Source) -> list[str]:
     return [
         f"- Date stated by the producer: {last_update.date.isoformat()}",
         f"- Stated at: <{last_update.url}>",
-        f"- Where: {_escape(last_update.where)}",
+        f"- Where: {escape(last_update.where)}",
         f"- Read on: {last_update.read_on.isoformat()}",
     ]
 
@@ -52,10 +45,10 @@ def _access_lines(access: dict[str, object]) -> list[str]:
     lines = []
     for key, value in access.items():
         if isinstance(value, list):
-            lines.append(f"- {_escape(key)}:")
-            lines.extend(f"  - {_escape(str(item))}" for item in value)
+            lines.append(f"- {escape(key)}:")
+            lines.extend(f"  - {escape(str(item))}" for item in value)
         else:
-            lines.append(f"- {_escape(key)}: {_escape(str(value))}")
+            lines.append(f"- {escape(key)}: {escape(str(value))}")
     return lines
 
 
@@ -73,18 +66,18 @@ def render_page(source: Source) -> str:
     """
     licence = source.licence
     lines = [
-        f"# {_escape(source.id)}",
+        f"# {escape(source.id)}",
         "",
-        _escape(source.title),
+        escape(source.title),
         "",
         "## Description",
         "",
-        f"- Producer: {_escape(source.producer)}",
+        f"- Producer: {escape(source.producer)}",
         f"- Years: {_years(source)}",
-        f"- Grain: {_escape(source.grain)}",
-        f"- Format: {_escape(source.format)}",
-        f"- Encoding: {_escape(source.encoding)}",
-        f"- Format generation: {_escape(source.generation)}",
+        f"- Grain: {escape(source.grain)}",
+        f"- Format: {escape(source.format)}",
+        f"- Encoding: {escape(source.encoding)}",
+        f"- Format generation: {escape(source.generation)}",
         f"- Status: {source.status}",
         f"- Verified on: {source.verified_on.isoformat()}",
         "",
@@ -92,22 +85,22 @@ def render_page(source: Source) -> str:
         "",
     ]
     for trap in source.traps:
-        lines.extend(["```{warning}", _escape(trap), "```", ""])
+        lines.extend(["```{warning}", escape(trap), "```", ""])
     lines.extend(
         [
             "## Licence",
             "",
-            f"- Name: {_escape(licence.name)}",
+            f"- Name: {escape(licence.name)}",
             f"- Stated at: <{licence.url}>",
             f"- Read on: {licence.read_on.isoformat()}",
         ]
     )
     if licence.basis is not None:
-        lines.append(f"- Basis of reuse: {_escape(licence.basis)}")
+        lines.append(f"- Basis of reuse: {escape(licence.basis)}")
     if licence.decision is not None:
-        lines.append(f"- Decision: {_escape(licence.decision)}")
+        lines.append(f"- Decision: {escape(licence.decision)}")
     if licence.notice is not None:
-        lines.append(f"- Notice: {_escape(licence.notice)}")
+        lines.append(f"- Notice: {escape(licence.notice)}")
     lines.extend(["", "## Last update", ""])
     lines.extend(_last_update_lines(source))
     lines.extend(["", "## Access", ""])
@@ -132,11 +125,11 @@ def render_table(sources: Iterable[Source], link_prefix: str = "") -> str:
     ]
     for source in sources:
         cells = [
-            f"[{_escape(source.id)}]({link_prefix}{source.id}.md)",
-            _escape(source.producer),
+            f"[{escape(source.id)}]({link_prefix}{source.id}.md)",
+            escape(source.producer),
             _years(source),
-            _escape(source.grain),
-            _escape(source.licence.name),
+            escape(source.grain),
+            escape(source.licence.name),
             source.last_update.date.isoformat() if source.last_update else NO_DATE,
             source.status,
             str(len(source.traps)),
