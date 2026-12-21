@@ -510,4 +510,8 @@ def test_programme_labels_cite_the_journal_officiel_law_of_their_year() -> None:
             f"https://www.legifrance.gouv.fr/eli/loi/{eli}/jo/texte"
         )
         assert source.endswith(suffix), (year, source)
-        assert "https://www.assemblee-nationale.fr/" in source
+        citation = source.removesuffix(suffix)
+        assert citation.split(": ")[-1].startswith("https://www.assemblee-nationale.fr/"), (
+            year,
+            source,
+        )
