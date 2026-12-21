@@ -391,9 +391,12 @@ each run of whitespace joined into one space), the records of 2018 (`execution-2
 workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls` (`execution-2019`, `execution-2020`,
 column `ETPT EXEC`, read with the `calamine` engine). The value gives `executed`; the credit
 columns, the codes of the ministry and the mission and the labels are not loaded. An empty cell
-gives no row (the special accounts and the loan accounts have none), and a row with a value in
-another budget part than the general budget or the annex budgets stops the build. The column name
-says ETPT. The totals are not compared with the settlement bills here. The other years are not
+gives no row (in 2017 a programme with no staff; in the records of 2018 also each programme of a
+special account or a loan account), and a row with a value in another budget part than the
+general budget or the annex budgets stops the build, a rule of {py:mod}`core.tables.staff_rows`
+that every staff parser shares. A float cell of a workbook is read with 15 significant digits, the
+value that a spreadsheet shows (the file of 2020 holds 4113.8099999999995 for 4113.81). The column
+name says ETPT. The totals are not compared with the settlement bills here. The other years are not
 loaded yet.
 
 ## Check
