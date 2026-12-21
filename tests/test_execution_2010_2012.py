@@ -14,6 +14,7 @@ from core.tables.execution_2010_2012 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.raw import needs_raw
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 RAW = Path("data/raw")
@@ -148,11 +149,10 @@ MEASURED = {
 }
 
 
-@pytest.mark.skipif(
-    not all((RAW / source_id).exists() for source_id, _ in MEASURED),
-    reason="raw files not downloaded",
+@pytest.mark.parametrize(
+    ("source_id", "part"),
+    [pytest.param(*key, marks=needs_raw(key[0])) for key in MEASURED],
 )
-@pytest.mark.parametrize(("source_id", "part"), list(MEASURED))
 def test_full_records_match_the_measured_totals_and_total_general(
     source_id: str, part: str
 ) -> None:

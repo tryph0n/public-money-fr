@@ -14,6 +14,7 @@ from core.tables.execution_plr import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.raw import needs_raw
 
 RAW = Path("data/raw")
 NAN = float("nan")
@@ -150,14 +151,10 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
     assert check_footer_totals(table, []) == []
 
 
-@pytest.mark.skipif(
-    not all((RAW / f"execution-{year}").exists() for year in (2019, 2020)),
-    reason="raw files not downloaded",
-)
 @pytest.mark.parametrize(
     ("year", "sums"),
     [
-        (
+        pytest.param(
             2019,
             {
                 ("BG", "AE"): "485690302059.31",
@@ -169,8 +166,9 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
                 ("BA", "AE"): "2313160685",
                 ("BA", "CP"): "2265497740",
             },
+            marks=needs_raw("execution-2019"),
         ),
-        (
+        pytest.param(
             2020,
             {
                 ("BG", "AE"): "547708374995.21",
@@ -182,6 +180,7 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
                 ("BA", "AE"): "2227802466",
                 ("BA", "CP"): "2223846998",
             },
+            marks=needs_raw("execution-2020"),
         ),
     ],
 )
