@@ -61,6 +61,9 @@ jobs:
         with:
           path: data/raw
           key: raw-${{ github.run_id }}-${{ github.run_attempt }}
+      # The fetch rewrote the lockfile. The tests read the committed one: a test compares it
+      # with the manifest, and fails on a file that changed upstream although no code is broken.
+      - run: cp "$RUNNER_TEMP/committed.lock.json" sources.lock.json
       - run: uv sync --locked
       - id: tests
         timeout-minutes: 10
@@ -79,7 +82,9 @@ jobs:
     needs: test
     environment: huggingface
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Above the sum of the step limits (29), so that a hanging step fails as a step and opens the
+    # issue; a job cancelled at its own limit opens none.
+    timeout-minutes: 35
     # Written by the step `upstream` when a pinned file changed; the job `upstream-change` reads it.
     outputs:
       message: ${{ steps.upstream.outputs.message }}

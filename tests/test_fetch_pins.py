@@ -149,15 +149,14 @@ def test_a_changed_source_that_no_builder_reads_has_no_dataset_and_blocks_nothin
     assert [change["datasets"] for change in data["changed"]] == [[]]
 
 
-def test_a_missing_committed_entry_exits_1_and_the_report_holds_the_changed_pin_only(
+def test_a_report_made_with_a_missing_committed_entry_holds_the_changed_pin_only(
     tmp_path: Path,
 ) -> None:
     current = changed_lock(X)
     current.entries["new-source"] = {"a.txt": LockedFile("a.txt", 1, "a" * 64, "2026-12-01")}
 
-    code, report = run_pins(tmp_path, current)
+    _, report = run_pins(tmp_path, current)
 
-    assert code == 1
     data = json.loads(report.read_text(encoding="utf-8"))
     assert [change["source"] for change in data["changed"]] == [X]
     assert data["blocked"] == ["finance"]

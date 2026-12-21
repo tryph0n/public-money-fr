@@ -63,8 +63,12 @@ case "$route" in
     advice="The datasets were published: this step runs after publish. The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
     ;;
   stopped-upstream | upstream)
-    host="none, the report of a changed pin did not end"
-    advice="The datasets were published: this step runs after publish. It reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
+    if [ "$route" = upstream ]; then
+      host="none, the report of a changed pin failed"
+    else
+      host="none, the report of a changed pin passed its time limit"
+    fi
+    advice="The step publish passed: the datasets that no changed pin blocks were published. This step reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
     ;;
   stopped-*)
     host="none, a local step passed its time limit"

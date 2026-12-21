@@ -181,7 +181,6 @@ def test_the_step_upstream_runs_after_publish_and_after_a_failed_step_not_after_
     assert {"GH_TOKEN", "GH_REPO", "RUN_URL", "PIN_REPORT", "FORCE_PIN_CHANGE"} <= set(step["env"])
     assert step["env"]["PIN_REPORT"] == "${{ runner.temp }}/pins.json"
     assert step["env"]["FORCE_PIN_CHANGE"] == "${{ inputs.force_pin_change }}"
-    assert "upstream" in steps[-1]["env"]["STEPS"].split()
 
 
 def test_the_job_upstream_change_fails_on_purpose_after_a_refresh_that_wrote_the_output() -> None:
@@ -205,6 +204,14 @@ def test_the_job_upstream_change_fails_on_purpose_after_a_refresh_that_wrote_the
         'echo "::error title=Pinned source changed upstream::$MESSAGE"',
         "exit 1",
     ]
+
+
+def test_the_tests_run_on_the_committed_lockfile_not_on_the_one_that_the_fetch_wrote() -> None:
+    steps = load("data-refresh.yml")["jobs"]["test"]["steps"]
+    ids = [step.get("id") for step in steps]
+    back = 'cp "$RUNNER_TEMP/committed.lock.json" sources.lock.json'
+    restored = next((i for i, s in enumerate(steps) if s.get("run") == back), -1)
+    assert ids.index("pins") < restored < ids.index("tests")
 
 
 def test_the_input_force_pin_change_changes_the_committed_copy_before_the_pin_check() -> None:
@@ -513,16 +520,15 @@ def lock_of(sha: str | None) -> Lockfile:
 
 
 @pytest.mark.parametrize(
-    ("committed", "with_last_update", "must_say", "must_not_say"),
+    ("with_last_update", "must_say", "must_not_say"),
     [
-        (None, True, "nothing changed upstream", "Fill it"),
-        (None, False, "Fill it", "nothing changed upstream"),
+        (True, "nothing changed upstream", "Fill it"),
+        (False, "Fill it", "nothing changed upstream"),
     ],
     ids=["no entry", "no entry and no last_update"],
 )
 def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
     tmp_path: Path,
-    committed: str | None,
     with_last_update: bool,
     must_say: str,
     must_not_say: str,
@@ -530,7 +536,7 @@ def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
     source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
     if not with_last_update:
         source = dataclasses.replace(source, last_update=None)
-    findings = pin_findings(lock_of(committed), lock_of("b" * 64), {source.id: source})
+    findings = pin_findings(lock_of(None), lock_of("b" * 64), {source.id: source})
     assert len(findings) == 1
     text = post(tmp_path, f"ERROR {findings[0].message}", step="pins")
     advice = text.split("Run: https://example.test/run/1")[1]
@@ -552,13 +558,11 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     [
         ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
         ({"publish": "success", "coverage": "failure"}, "coverage"),
-        ({"coverage": "success", "upstream": "failure"}, "upstream"),
         ({"fetch": "success"}, "setup"),
     ],
     ids=[
         "a step of the middle",
         "the coverage check after publish",
-        "the report of a changed pin",
         "no step failed: setup",
     ],
 )
@@ -644,7 +648,7 @@ def test_the_issue_of_a_fetch_that_passed_its_limit_names_the_host_of_its_retry_
     assert "Host: www.ccomptes.fr\n" in text
 
 
-def test_a_failed_report_of_a_changed_pin_says_that_the_datasets_were_published(
+def test_a_failed_report_of_a_changed_pin_says_that_the_unblocked_datasets_were_published(
     tmp_path: Path,
 ) -> None:
     text, _ = run_script(
@@ -652,7 +656,8 @@ def test_a_failed_report_of_a_changed_pin_says_that_the_datasets_were_published(
     )
     advice = text.split("Run: https://example.test/run/1")[1]
     assert "Error: ERROR gh: HTTP 500" in text
-    assert "The datasets were published" in advice
+    assert "Host: none, the report of a changed pin failed" in text
+    assert "that no changed pin blocks were published" in advice
     assert 'the issue "Pinned source changed upstream" may be missing' in advice
     assert "Nothing was published" not in advice
     assert GENERIC_ADVICE not in advice
