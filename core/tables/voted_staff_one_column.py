@@ -126,7 +126,7 @@ SOURCE_LIMITS = {
         "sums to 1,941,469.82, 0.18 below the ceiling."
     ),
     2019: (
-        " Source limit (Direction du budget, dataset loi-de-finances-initiale-pour-2019-lfi-2019):"
+        " Source gap (Direction du budget, dataset loi-de-finances-initiale-pour-2019-lfi-2019):"
         " the dataset gives the voted law only, no bill and no amendments."
     ),
 }

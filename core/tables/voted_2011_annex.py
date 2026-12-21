@@ -39,7 +39,7 @@ _GESTION = re.compile(r"^gestion;(\d{4})(;|$)", re.IGNORECASE)
 CHANGES = (
     "The attachment gives one row for each annex budget, programme and action; the annex budget "
     "and the programme of the rows below the first row of a group are those of the group. "
-    "Rows are summed to year, programme, title group, stage and credit type. Source limit "
+    "Rows are summed to year, programme, title group, stage and credit type. Source gap "
     '(Direction du budget, attachment "Loi de finances initiale 2011,budgets annexes .csv" of '
     "the dataset loi-de-finances-initiale-2011-budgets-annexes): the file has no title column, "
     "so every row gives unsplit and the annex budgets of 2010 and 2011 have no title 2 split. "

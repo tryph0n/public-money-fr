@@ -137,7 +137,7 @@ _PREVIOUS_2011_ANNEX = (
     "finance law for 2011), and state_budget_lines reads the credits of 2011 from their own file"
 )
 _NO_ANNEX_2011 = (
-    f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
+    f" Source gap (Direction du budget, dataset {_D2011}): the dataset gives the general "
     "budget only, and no staff file of the annex budgets of 2011 is on the open portals, so the "
     "table has no annex budget row for 2011."
 )

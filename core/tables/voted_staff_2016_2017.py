@@ -40,7 +40,7 @@ _PREVIOUS_LOADED = (
     "programme of the finance law for 2015 is known and state_budget_lines makes the same "
     "choice; it has no bill and no amendments, and an empty cell gives no row. It uses the "
     "programme codes of 2016. The column sums 11,609 ETPT for the annex budgets, as in article "
-    "54 of the finance law for 2015. Source gap (Direction du budget, file "
+    "54 of the finance law for 2015. Source limit (Direction du budget, file "
     "LFI2016-ETP-BG-Programme.csv): the column sums 1,889,227 ETPT for the budget général, "
     "against 1,889,490 in article 54 of the finance law for 2015 (-263, in the ministries of "
     "Écologie and Intérieur; the cause is not known). "
