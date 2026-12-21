@@ -15,8 +15,9 @@ of the repository is incomplete.
 
 With `--report PATH`, the check also writes a JSON file at PATH each time it has read the
 manifest, both lockfiles and the builders, also when it exits 1. The file holds the key
-`changed` (each file whose SHA-256 differs between the two lockfiles, with the datasets of the
-builders that read its source) and the key `blocked` (the sorted union of those datasets).
+`changed` (each changed pin: a file whose SHA-256 differs between the two lockfiles, except a file
+whose series checksum is the same in both; with the datasets of the builders that read its
+source) and the key `blocked` (the sorted union of those datasets).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
 skip those datasets. A file with no committed entry is not in the report: it is an error of
 the repository. Each run removes an old file at PATH first, so a report that exists was written by
@@ -162,7 +163,7 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         builders: The table builders; those that installed packages declare if omitted.
 
     Returns:
-        0 if no pinned file changed or only changed ones did (one `WARNING` line for each), 1 if
+        0 if no pin changed or only changed ones did (one `WARNING` line for each), 1 if
         a file has no committed entry (an `ERROR` line; the changed files are still logged), 2
         if a lockfile is missing or the manifest or the builders are invalid. Exit 2 writes no
         report.
@@ -204,7 +205,7 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         else:
             logger.warning("%s", finding.message)
     if not findings:
-        print("no pinned file changed")
+        print("no changed pin")
     return 1 if any(finding.old_sha256 is None for finding in findings) else 0
 
 

@@ -1,6 +1,5 @@
 """Builders, lockfiles and a run of the pin check for the tests of the blocked datasets."""
 
-import dataclasses
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -42,14 +41,6 @@ def changed_lock(source_id: str) -> Lockfile:
     entries = {key: dict(files) for key, files in LOCK.entries.items()}
     key, old = next(iter(entries[source_id].items()))
     entries[source_id][key] = LockedFile(old.path, old.size, "f" * 64, old.retrieved_on)
-    return Lockfile(entries)
-
-
-def relocked_file(lock: Lockfile, source_id: str, **changes: str | None) -> Lockfile:
-    """Copy a lockfile and change fields of the first file of a source."""
-    entries = {key: dict(files) for key, files in lock.entries.items()}
-    key, old = next(iter(entries[source_id].items()))
-    entries[source_id][key] = dataclasses.replace(old, **changes)
     return Lockfile(entries)
 
 
