@@ -148,6 +148,23 @@ def check_builders(builders: Sequence[Builder]) -> None:
         seen.add(identity)
 
 
+def registered_builders(builders: Sequence[Builder] | None = None) -> list[Builder]:
+    """Return the builders to use, after `check_builders`.
+
+    Args:
+        builders: The builders; those that installed packages declare if omitted.
+
+    Returns:
+        The checked builders.
+
+    Raises:
+        BuildError: See `check_builders`.
+    """
+    registered = load_builders() if builders is None else list(builders)
+    check_builders(registered)
+    return registered
+
+
 def select_builders(builders: Sequence[Builder], names: Sequence[str]) -> list[Builder]:
     """Pick the builders of the named tables or datasets.
 

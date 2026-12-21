@@ -15,7 +15,7 @@ another year stops the command).
 
 import csv
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -346,6 +346,7 @@ def check_summaries(
     tables: Sequence[CoverageTable],
     source_ids: Mapping[str, Sequence[str]],
     output_dir: Path,
+    ignored: Collection[str] = (),
 ) -> list[str]:
     """Compare the committed summaries with the built tables.
 
@@ -354,6 +355,8 @@ def check_summaries(
         tables: The tables to count.
         source_ids: The source ids that the builder of each table reads, by table name.
         output_dir: The folder of the committed summaries.
+        ignored: Tables left out of the check, because the run did not build them (a changed
+            pin blocked their dataset): their rows of the committed files are not compared.
 
     Returns:
         The problems, each on one line that names the file; empty if the summaries match. A file
@@ -373,7 +376,8 @@ def check_summaries(
         except CoverageError as error:
             problems.append(str(error))
             continue
-        old, new = counts_by_key(committed), counts_by_key(built)
+        old = {k: v for k, v in counts_by_key(committed).items() if k[0] not in ignored}
+        new = counts_by_key(built)
         for key in sorted(old.keys() | new.keys()):
             label = ", ".join(key)
             if key not in new:

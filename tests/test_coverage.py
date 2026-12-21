@@ -250,3 +250,19 @@ def test_the_committed_summaries_have_the_rows_that_the_schema_constants_give() 
     assert list(stages.columns[3:]) == [str(year) for year in range(2010, 2026)]
     assert set(sources["table"]) == {item.table for item in COVERAGE_TABLES}
     assert b"\r" not in (DEFAULT_COVERAGE_DIR / STAGES_FILE).read_bytes()
+
+
+def test_a_table_left_out_of_the_check_is_not_compared_with_its_committed_rows(
+    tmp_path: Path,
+) -> None:
+    write_summaries(small_frames(), TABLES, SOURCE_IDS, tmp_path)
+    kept = (TABLES[0],)
+    frames = {"lines": small_frames()["lines"]}
+
+    left_in = check_summaries(frames, kept, SOURCE_IDS, tmp_path)
+    left_out = check_summaries(frames, kept, SOURCE_IDS, tmp_path, ignored=["staff"])
+
+    assert any(
+        "staff" in problem and "only in the committed file" in problem for problem in left_in
+    )
+    assert left_out == []
