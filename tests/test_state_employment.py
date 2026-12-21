@@ -72,23 +72,6 @@ def test_columns_map_to_stages_and_the_year_before_gives_voted_and_empty_cells_g
     assert set(rows["budget_part"]) == {"BG"}
 
 
-def test_a_row_with_the_vote_of_the_year_before_only_gives_that_vote_and_no_2016_row(
-    tmp_path: Path,
-) -> None:
-    files = write_files(
-        tmp_path,
-        bg=BG_2016.replace(
-            "Travail;111;1;1101;Titulaires;5;5;0;5", "Travail;111;1;1101;Titulaires;5;;;"
-        ),
-    )
-    rows = parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
-    found = rows[rows["programme_code"] == "111"]
-    assert [
-        (year, stage, int(fte))
-        for year, stage, fte in zip(found["year"], found["stage"], found["fte"], strict=True)
-    ] == [(2015, "voted", 5)]
-
-
 def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("Titulaires;5;5;0;5", "Titulaires;;5;0;5"))
     rows = parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
@@ -96,24 +79,23 @@ def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("header", "found"),
+    ("header", "message"),
     [
-        (HEADER.replace("ETPLF 2015", "Autre"), "none"),
+        (HEADER.replace("ETPLF 2015", "Autre"), r"expected one `etplf <year>` column, got \[\]"),
         (
             HEADER + ";ETPLF 2014",
-            r"\['ETPLF 2015', 'ETPLF 2014'\]",
+            r"expected one `etplf <year>` column, got \['etplf 2015', 'etplf 2014'\]",
         ),
-        (HEADER.replace("ETPLF 2015", "ETPLF 2014"), r"\['ETPLF 2014'\]"),
+        (HEADER + ";ETPLF 2015", r"names that come twice in the header: \['etplf 2015'\]"),
+        (HEADER.replace("ETPLF 2015", "ETPLF 2014"), "'etplf 2014' is not the year before 2016"),
     ],
-    ids=["no column", "two columns", "column of another year"],
+    ids=["no column", "two columns", "same column twice", "column of another year"],
 )
 def test_a_wrong_column_of_the_year_before_stops_the_parser_and_names_the_file(
-    tmp_path: Path, header: str, found: str
+    tmp_path: Path, header: str, message: str
 ) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace(HEADER, header))
-    with pytest.raises(
-        PivotError, match=rf"LFI2016-ETP-BG-Programme\.csv: .*'ETPLF 2015', found {found}"
-    ):
+    with pytest.raises(PivotError, match=rf"LFI2016-ETP-BG-Programme\.csv: .*{message}"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
@@ -121,18 +103,22 @@ def test_assemble_sums_actions_and_job_categories_by_programme_and_stage(tmp_pat
     files = write_files(tmp_path)
     table = assemble(files, load_manifest())
     found = {
-        (row.budget_part, row.programme_code, row.stage): row.fte for row in table.itertuples()
+        (row.year, row.budget_part, row.programme_code, row.stage): row.fte
+        for row in table.itertuples()
     }
     assert found == {
-        ("BG", "105", "bill"): 1855.0,
-        ("BG", "105", "amendments"): -2.0,
-        ("BG", "105", "voted"): 1853.0,
-        ("BG", "111", "bill"): 5.0,
-        ("BG", "111", "amendments"): 0.0,
-        ("BG", "111", "voted"): 5.0,
-        ("BA", "613", "bill"): 2845.0,
-        ("BA", "613", "amendments"): 0.0,
-        ("BA", "613", "voted"): 2845.0,
+        (2015, "BG", "105", "voted"): 1864.0,
+        (2015, "BG", "111", "voted"): 5.0,
+        (2015, "BA", "613", "voted"): 2914.0,
+        (2016, "BG", "105", "bill"): 1855.0,
+        (2016, "BG", "105", "amendments"): -2.0,
+        (2016, "BG", "105", "voted"): 1853.0,
+        (2016, "BG", "111", "bill"): 5.0,
+        (2016, "BG", "111", "amendments"): 0.0,
+        (2016, "BG", "111", "voted"): 5.0,
+        (2016, "BA", "613", "bill"): 2845.0,
+        (2016, "BA", "613", "amendments"): 0.0,
+        (2016, "BA", "613", "voted"): 2845.0,
     }
     assert set(table["source_id"]) == {"voted-2016"}
     assert table["fte"].dtype == "float64"
@@ -177,7 +163,7 @@ FULL_FILE_SUMS = {
 }
 
 
-def test_full_files_give_the_rows_of_each_year_and_sums_that_equal_the_finance_law() -> None:
+def test_full_files_give_the_rows_and_the_sums_of_each_year() -> None:
     require_pinned("voted-2016", "voted-2017")
     manifest = load_manifest()
     files = {

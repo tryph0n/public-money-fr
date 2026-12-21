@@ -45,7 +45,7 @@ _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.i
 _PROGRAMME_CODE = re.compile(r"\d{3}")
 _YEAR_COLUMN = "year"
 _TITLE_COLUMN = re.compile(r"t\d+")
-_VOTED_OF_YEAR = re.compile(r"(aelf|cplf) (\d{4})")
+_YEAR_COLUMN_LABEL = re.compile(r"(.+) (\d{4})")
 TOTAL_COLUMN = "total général"
 
 
@@ -57,6 +57,8 @@ class PivotError(ValueError):
 class PivotFile:
     """One G2 file as read."""
 
+    #: The name of the file, for the messages of the parsers.
+    name: str
     #: The year of the preamble line `Gestion`.
     year: int
     #: `BG`, `CAS`, `CCF` or `BA`; None where the line `Type budget` says `All`.
@@ -121,8 +123,13 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
     Raises:
         PivotError: If the preamble year is not `year` (the message names both), the budget
             part label is unknown, an amount cell is in scientific notation (the message
-            names the file, the line and the column), or a data row has a programme code
+            names the file, the line and the column), a column name comes twice in the header
+            (the message names the file and the names), or a data row has a programme code
             that is not three digits (a total row, unless `drop_totals`).
+
+    The raw header cells are compared, not the names that the reader gives: `pandas` renames
+    the second of two equal names (`ETPLF 2015` becomes `ETPLF 2015.1`), so a repeated column
+    would no longer match the pattern of its family and no later check would see it.
     """
     name = path.name
     preamble = read_preamble(path)
@@ -138,6 +145,10 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
             f"{name}: line {cell.line}, column {cell.column!r}: amount in scientific notation "
             f"({cell.text}), the file changed and the amount lost digits"
         )
+    cells = [cell.strip().casefold() for cell in lines[header_line - 1].split(";")]
+    repeated = sorted({cell for cell in cells if cell and cells.count(cell) > 1})
+    if repeated:
+        raise PivotError(f"{name}: column names that come twice in the header: {repeated}")
     above = lines[header_line - 2].split(";")[0].strip().upper() if header_line > 1 else ""
     rows = read_table(path, header_line=header_line, na_values=("",))
     rows = rows.rename(columns=lambda column: column.strip().casefold())
@@ -155,6 +166,7 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
                 "three-digit code (a total row?)"
             )
     return PivotFile(
+        name=name,
         year=preamble.year,
         budget_part=_PART_OF_LABEL[label],
         credit_type=above if above in CREDIT_TYPES else None,
@@ -297,6 +309,34 @@ def rows_off_total(pivot: PivotFile) -> list[int]:
     return off
 
 
+def year_before_column(pivot: PivotFile, field: str, year: int) -> str:
+    """Find the column `<field> <year - 1>` of a G2 file (`AELF 2015`, `ETPLF 2015`).
+
+    Args:
+        pivot: A file as read by `read_pivot`.
+        field: The name of the field, in lower case (`aelf`, `cplf`, `etplf`).
+        year: The finance-law year of the file.
+
+    Returns:
+        The name of the column, in lower case.
+
+    Raises:
+        PivotError: If the file has no column `<field> <year>` or has more than one (the message
+            names the file and the columns found), or its year is not `year - 1`, because a
+            wrong file must not load under another year.
+    """
+    found = [
+        name
+        for name in pivot.rows.columns
+        if (match := _YEAR_COLUMN_LABEL.fullmatch(name)) and match.group(1) == field
+    ]
+    if len(found) != 1:
+        raise PivotError(f"{pivot.name}: expected one `{field} <year>` column, got {found}")
+    if found[0] != f"{field} {year - 1}":
+        raise PivotError(f"{pivot.name}: column {found[0]!r} is not the year before {year}")
+    return found[0]
+
+
 def previous_year_columns(pivot: PivotFile, year: int) -> dict[str, tuple[str, str]]:
     """Find the vote columns of the year before in a voted file (`AELF 2015`, `CPLF 2015`).
 
@@ -308,25 +348,12 @@ def previous_year_columns(pivot: PivotFile, year: int) -> dict[str, tuple[str, s
         The AE and CP column, each with `("voted", credit type)`, for `pivot_rows`.
 
     Raises:
-        PivotError: If a column is missing or twice, or its year is not `year - 1`, because a
-            wrong file must not load under another year.
+        PivotError: As `year_before_column` for `aelf` and `cplf`.
     """
-    found: dict[str, list[tuple[str, str]]] = {"aelf": [], "cplf": []}
-    for name in pivot.rows.columns:
-        match = _VOTED_OF_YEAR.fullmatch(name)
-        if match:
-            found[match.group(1)].append((name, match.group(2)))
-    out = {}
-    for kind, credit in (("aelf", "AE"), ("cplf", "CP")):
-        if len(found[kind]) != 1:
-            raise PivotError(
-                f"expected one `{kind} <year>` column, got {[name for name, _ in found[kind]]}"
-            )
-        name, label = found[kind][0]
-        if label != str(year - 1):
-            raise PivotError(f"column {name!r} is not the year before {year}")
-        out[name] = ("voted", credit)
-    return out
+    return {
+        year_before_column(pivot, field, year): ("voted", credit)
+        for field, credit in (("aelf", "AE"), ("cplf", "CP"))
+    }
 
 
 def rows_off_vote(pivot: PivotFile) -> list[int]:

@@ -132,6 +132,11 @@ _PREVIOUS_2010 = (
     "field leaves out the trainee posts that were removed in September 2010 and still count "
     "for eight months, but no source found states it"
 )
+_PREVIOUS_2011_ANNEX = (
+    "because the field restates the year before and differs from the law (12,097 ETPT, against "
+    "12,118 in article 86 of the finance law for 2011), and state_budget_lines reads the credits "
+    "of 2011 from their own file"
+)
 _NO_ANNEX_2011 = (
     f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
     "budget only, and no staff file of the annex budgets of 2011 is on the open portals, so the "
@@ -191,6 +196,7 @@ FILES: dict[str, RecordsFile] = {
         ETP,
         "BA",
         _ceiling_unit(_D2012_BA, 2012, "annex budgets", 11_985, _LAW_2012),
+        previous_reason=_PREVIOUS_2011_ANNEX,
     ),
     "voted-2013-staff-bg": RecordsFile(
         2013,
