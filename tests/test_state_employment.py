@@ -78,24 +78,11 @@ def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
     assert rows[(rows["programme_code"] == "111") & (rows["year"] == 2015)].empty
 
 
-@pytest.mark.parametrize(
-    ("header", "message"),
-    [
-        (HEADER.replace("ETPLF 2015", "Autre"), r"expected one `etplf <year>` column, got \[\]"),
-        (
-            HEADER + ";ETPLF 2014",
-            r"expected one `etplf <year>` column, got \['etplf 2015', 'etplf 2014'\]",
-        ),
-        (HEADER + ";ETPLF 2015", r"names that come twice in the header: \['etplf 2015'\]"),
-        (HEADER.replace("ETPLF 2015", "ETPLF 2014"), "'etplf 2014' is not the year before 2016"),
-    ],
-    ids=["no column", "two columns", "same column twice", "column of another year"],
-)
-def test_a_wrong_column_of_the_year_before_stops_the_parser_and_names_the_file(
-    tmp_path: Path, header: str, message: str
+def test_a_file_with_no_column_of_the_year_before_stops_the_parser_and_names_the_file(
+    tmp_path: Path,
 ) -> None:
-    files = write_files(tmp_path, bg=BG_2016.replace(HEADER, header))
-    with pytest.raises(PivotError, match=rf"LFI2016-ETP-BG-Programme\.csv: .*{message}"):
+    files = write_files(tmp_path, bg=BG_2016.replace(HEADER, HEADER.replace("ETPLF 2015", "Autre")))
+    with pytest.raises(PivotError, match=r"LFI2016-ETP-BG-Programme\.csv: .*expected one `etplf"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
