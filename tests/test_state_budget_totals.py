@@ -14,11 +14,13 @@ from core.tables.build import (
     load_builders,
 )
 from core.tables.state_budget_totals import (
+    SOURCE_OF_YEAR,
     Cells,
     Result,
     Total,
     cells_by_total,
     check_totals,
+    read_cells,
     read_figures,
     rounding_margin,
     run_check,
@@ -251,3 +253,16 @@ def test_no_total_of_the_built_table_fails_against_the_laws():
     assert len(results) == 40
     assert [r.total for r in results if r.outcome == "failed"] == []
     assert {r.total.year for r in results if r.outcome == "not comparable"} == {2023}
+
+
+@pytest.mark.parametrize("cache", ["no-entry", "file-not-in-cache"])
+def test_read_cells_raises_missing_raw_error_naming_the_source_to_fetch(
+    tmp_path: Path, cache: str
+) -> None:
+    lock = Lockfile.load(LOCK)
+    year = min(SOURCE_OF_YEAR)
+    source_id = SOURCE_OF_YEAR[year]
+    if cache == "no-entry":
+        lock.entries.pop(source_id)
+    with pytest.raises(MissingRawError, match=rf"source {source_id} .*run fetch {source_id}"):
+        read_cells(tmp_path, lock, [year])
