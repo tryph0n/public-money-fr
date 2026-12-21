@@ -1,4 +1,5 @@
 import dataclasses
+import json
 import os
 import re
 import subprocess
@@ -33,7 +34,7 @@ def test_each_action_is_pinned_by_a_full_commit_sha() -> None:
     ]
     assert uses
     for ref in uses:
-        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+(/[\w.-]+)?@[0-9a-f]{40}", ref), ref
 
 
 def test_no_job_name_occurs_in_two_workflows_and_ci_keeps_check() -> None:
@@ -51,8 +52,20 @@ def test_only_the_two_publishing_workflows_name_the_token_and_use_its_environmen
     }
     assert named == publishing
     for name in publishing:
-        for job in load(name)["jobs"].values():
-            assert job["environment"] == "huggingface"
+        for job_name, job in load(name)["jobs"].items():
+            if "HF_TOKEN" in yaml.safe_dump(job):
+                assert job.get("environment") == "huggingface", job_name
+
+
+def test_the_test_job_holds_no_secret_and_no_environment_and_the_publish_waits_for_it() -> None:
+    jobs = load("data-refresh.yml")["jobs"]
+    test_job = jobs["test"]
+    assert "environment" not in test_job
+    assert "secrets." not in yaml.safe_dump(test_job)
+    assert "HF_TOKEN" not in yaml.safe_dump(test_job)
+    assert jobs["refresh"]["needs"] == "test"
+    runs = [step["run"] for step in test_job["steps"] if "run" in step]
+    assert any("uv run pytest" in run for run in runs)
 
 
 def test_both_workflows_that_write_to_hugging_face_share_one_group() -> None:
@@ -67,7 +80,55 @@ def test_refresh_installs_runtime_dependencies_only_and_writes_no_contents() -> 
     syncs = [run for run in runs if "uv sync" in run]
     assert syncs
     assert all("--no-dev" in run and "--locked" in run for run in syncs)
+    assert workflow["jobs"]["refresh"]["env"]["UV_NO_DEV"] == "1"
     assert workflow["permissions"] == {"contents": "read", "issues": "write"}
+
+
+@pytest.mark.parametrize(("job_name", "last_step"), [("test", "tests"), ("refresh", "build")])
+def test_each_reporting_job_copies_the_lockfile_then_fetches_then_checks_the_pins_in_order(
+    job_name: str, last_step: str
+) -> None:
+    steps = load("data-refresh.yml")["jobs"][job_name]["steps"]
+    copy = next(i for i, s in enumerate(steps) if "cp sources.lock.json" in s.get("run", ""))
+    ids = [step.get("id") for step in steps]
+    assert copy < ids.index("fetch") < ids.index("pins") < ids.index(last_step)
+
+
+def test_the_raw_files_go_from_the_test_job_to_the_refresh_job_by_one_cache_entry_of_the_run() -> (
+    None
+):
+    jobs = load("data-refresh.yml")["jobs"]
+
+    def cache_step(job: str, action: str) -> tuple[int, dict[str, Any]]:
+        steps = jobs[job]["steps"]
+        found = [(i, st) for i, st in enumerate(steps) if st.get("uses", "").startswith(action)]
+        assert len(found) == 1
+        return found[0]
+
+    save_at, save = cache_step("test", "actions/cache/save@")
+    restore_at, restore = cache_step("refresh", "actions/cache/restore@")
+    test_ids = [step.get("id") for step in jobs["test"]["steps"]]
+    refresh_ids = [step.get("id") for step in jobs["refresh"]["steps"]]
+    assert test_ids.index("pins") < save_at < test_ids.index("tests")
+    assert refresh_ids.index("fetch") > restore_at
+    assert save["with"] == restore["with"]
+    assert save["with"]["path"] == "data/raw"
+    assert "github.run_id" in save["with"]["key"]
+    assert "github.run_attempt" in save["with"]["key"]
+    assert "restore-keys" not in restore["with"]
+    assert "fail-on-cache-miss" not in restore["with"]
+
+
+@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
+    job_name: str,
+) -> None:
+    job = load("data-refresh.yml")["jobs"][job_name]
+    ids = [step["id"] for step in job["steps"] if "id" in step]
+    report = job["steps"][-1]
+    assert report["env"]["STEPS"].split() == ids
+    assert report["if"] == "${{ failure() }}"
+    assert "report-failed-step.sh" in report["run"]
 
 
 def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> None:
@@ -75,6 +136,7 @@ def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> 
 
 
 SCRIPT = WORKFLOWS.parent / "scripts" / "report-refresh-failure.sh"
+WRAPPER = WORKFLOWS.parent / "scripts" / "report-failed-step.sh"
 FAKE_GH = """#!/usr/bin/env bash
 echo "$*" >> "$CALLS"
 if [ "$2" = list ]; then
@@ -96,6 +158,7 @@ def run_script(
     open_issue: str = "",
     use_log_dir: bool = True,
     locale: str | None = None,
+    outcomes: dict[str, str] | None = None,
 ) -> tuple[str, str]:
     """Run the report script with a fake `gh`; return the posted text and the `gh` calls."""
     fake = tmp_path / "bin" / "gh"
@@ -119,9 +182,14 @@ def run_script(
     }
     if locale is not None:
         env["LANG"] = locale
+    script = SCRIPT
+    if outcomes is not None:
+        script = WRAPPER
+        env["STEPS"] = "forced fetch pins tests"
+        env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
-    subprocess.run(["bash", str(SCRIPT)], env=env, check=True, capture_output=True)
+    subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True)
     return posted.read_text(encoding="utf-8"), calls.read_text(encoding="utf-8")
 
 
@@ -233,3 +301,30 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     advice = post(tmp_path, "ERROR manifest: bad entry", step="pins")
     assert GENERIC_ADVICE in advice
     assert "step that it gives" not in advice
+
+
+@pytest.mark.parametrize(
+    ("outcomes", "step"),
+    [
+        ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
+        ({"fetch": "success"}, "setup"),
+    ],
+    ids=["a step of the middle", "no step failed: setup"],
+)
+def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
+    tmp_path: Path, outcomes: dict[str, str], step: str
+) -> None:
+    text, calls = run_script(tmp_path, b"ERROR x", step=step, outcomes=outcomes)
+    assert f"Step: {step}" in text
+    assert "issue create" in calls
+
+
+def test_a_failed_test_run_gives_its_failed_test_and_its_own_advice(tmp_path: Path) -> None:
+    log = (
+        b"ERROR    core.cli:cli.py:207 table 'nomenclature': bad\n=== summary ===\n"
+        b"FAILED tests/test_a.py::test_b - assert 1 == 2\n=== 1 failed ==="
+    )
+    text, _ = run_script(tmp_path, log, step="tests")
+    assert "Error: FAILED tests/test_a.py::test_b - assert 1 == 2" in text
+    assert "Nothing was published." in text
+    assert "Read the log of the step." not in text

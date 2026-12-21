@@ -2,6 +2,11 @@
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
 to do for the steps `pins` and `publish`; for the other steps, follow the advice in the issue.
+The step `tests` runs before the job that publishes, so a failed test means that nothing was
+published. The job that publishes restores the files that the job of the tests downloaded, so a
+download normally fails in the step `fetch` of the job of the tests. The step `setup` stands for
+a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
+or a step that saves or restores the cache. Open the run and read the log of the step that failed.
 
 ## Step: pins
 
