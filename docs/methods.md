@@ -382,7 +382,19 @@ and the job category, the programme label and `extraction_du` are not loaded. A 
 three values empty gives no row. The build stops, naming every such record, on a record where the
 bill plus the amendments differs from the voted law or where one or two of the three values are
 empty, because the voted staff follows the rule of the credits of 2023. The portal gives no description of the
-fields; the labels say ETPT. The other years are not loaded yet.
+fields; the labels say ETPT.
+{py:mod}`core.tables.executed_staff` reads the executed staff of 2017 to 2020, one value in ETPT
+for each programme, in three shapes: the CSV file of 2017 (`execution-2017`, column
+`EXEC ETPT 2017 RAP 2017`, whose header cell holds line breaks, so the names are compared with
+each run of whitespace joined into one space), the records of 2018 (`execution-2018-staff`, field
+`exec_etpt_2018_rap_2018`; the data is of 2018 although the portal id says 2019) and the
+workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls` (`execution-2019`, `execution-2020`,
+column `ETPT EXEC`, read with the `calamine` engine). The value gives `executed`; the credit
+columns, the codes of the ministry and the mission and the labels are not loaded. An empty cell
+gives no row (the special accounts and the loan accounts have none), and a row with a value in
+another budget part than the general budget or the annex budgets stops the build. The column name
+says ETPT. The totals are not compared with the settlement bills here. The other years are not
+loaded yet.
 
 ## Check
 
