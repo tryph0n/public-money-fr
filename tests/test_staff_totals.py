@@ -21,7 +21,7 @@ from core.parse.budget_rows import TOLERANCE_PER_CELL
 from core.sources.manifest import load_manifest
 from core.tables.build import builder_files, declared_manual_frames, load_builders
 from core.tables.state_employment import SOURCES, TABLE
-from tests.raw import needs_raw
+from tests.raw import downloaded, require_pinned
 
 RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
@@ -81,7 +81,7 @@ EXPECTED = {
 FAILED_PROGRAMME = ("613", Decimal("10431"), Decimal("10423"))
 MANIFEST = load_manifest()
 #: Every source that the build downloads (a manual source gives committed rows).
-DOWNLOADED = [source_id for source_id in SOURCES if MANIFEST[source_id].access["kind"] != "manual"]
+DOWNLOADED = downloaded(SOURCES)
 
 
 @dataclass(frozen=True)
@@ -179,11 +179,8 @@ def check_of(figure: Figure) -> Check:
 
 
 def case_of(figure: Figure) -> pytest.ParameterSet:
-    """Make the case of a figure; it needs the raw files of its sources, except manual ones."""
-    needed = [s for s in sources_of(figure.year, figure.stage) if s in DOWNLOADED]
-    return pytest.param(
-        figure, marks=needs_raw(*needed), id=f"{figure.year}-{figure.stage}-{figure.budget_part}"
-    )
+    """Make the case of a figure."""
+    return pytest.param(figure, id=f"{figure.year}-{figure.stage}-{figure.budget_part}")
 
 
 def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
@@ -194,20 +191,21 @@ def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
 
 @pytest.mark.parametrize("figure", [case_of(f) for f in read_figures()])
 def test_the_total_of_the_table_matches_the_figure_within_the_tolerance(figure: Figure) -> None:
+    require_pinned(*downloaded(sources_of(figure.year, figure.stage)))
     check = check_of(figure)
     assert check.result == EXPECTED[(figure.year, figure.stage, figure.budget_part)]
 
 
-@needs_raw(*DOWNLOADED)
 def test_every_voted_and_executed_total_of_the_table_has_a_figure() -> None:
+    require_pinned(*DOWNLOADED)
     rows = loaded_rows(tuple(SOURCES))
     rows = rows[rows["stage"].isin(("voted", "executed"))]
     keys = set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True))
     assert keys <= set(EXPECTED)
 
 
-@needs_raw(*sources_of(2018, "executed"))
 def test_the_failed_total_differs_by_the_two_figures_of_one_programme() -> None:
+    require_pinned(*downloaded(sources_of(2018, "executed")))
     (figure,) = (
         f for f in read_figures() if (f.year, f.stage, f.budget_part) == (2018, "executed", "BA")
     )

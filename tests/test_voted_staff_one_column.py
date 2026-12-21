@@ -8,6 +8,7 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
 from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 HEADER_2018 = (
@@ -189,11 +190,8 @@ FULL_FILE_SUMS = {
 }
 
 
-@pytest.mark.skipif(
-    not all((RAW / source_id(year)).exists() for year in FILES),
-    reason="raw files not downloaded",
-)
 def test_full_files_give_the_rows_and_sums_of_the_finance_law() -> None:
+    require_pinned(*(f"{source_id(year)}/{FILES[year].file_name}" for year in FILES))
     files = {source_id(year): [RAW / source_id(year) / FILES[year].file_name] for year in FILES}
     table = assemble(files, load_manifest())
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])

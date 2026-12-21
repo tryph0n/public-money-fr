@@ -17,7 +17,7 @@ from core.tables.execution_ba import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 LEGISLATIVE = "Ouverture_d'AE_liee_aux_mesures_legislatives_(LFR/LFG)"
@@ -201,11 +201,10 @@ SKIPPED = {"BACEA-Dev_AEN": 1, "BACEA-Dev_CPN": 4, "BAPOIA-Synt_AE": 2, "BAPOIA-
 SOURCES = {2023: "execution-2023", 2024: "plrg-2024-execution", 2025: "execution-2025"}
 
 
-@pytest.mark.parametrize(
-    "year", [pytest.param(year, marks=needs_raw(SOURCES[year])) for year in (2023, 2024, 2025)]
-)
+@pytest.mark.parametrize("year", [2023, 2024, 2025])
 def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> None:
     source_id = SOURCES[year]
+    require_pinned(*(f"{source_id}/{name}-{year}.csv" for name in CREDIT_OF_FILE))
     source = load_manifest()[source_id]
     totals = {
         (credit, stage): Decimal(0)

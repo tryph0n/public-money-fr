@@ -16,6 +16,7 @@ from core.tables.voted_2019 import (
     read_staff,
 )
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURE = Path(__file__).parent / "fixtures" / "records" / "lfi-2019-voted.json"
 RAW = Path("data/raw/lfi-2019-voted/records.json")
@@ -68,8 +69,8 @@ def test_an_annex_budget_record_is_refused() -> None:
         parse_credits(table)
 
 
-@pytest.mark.skipif(not RAW.exists(), reason="raw files not downloaded")
 def test_full_records_match_the_law() -> None:
+    require_pinned("lfi-2019-voted/records.json")
     table = read_credits(RAW)
     parsed = parse_credits(table)
     cells = {
@@ -149,8 +150,8 @@ def test_annex_records_off_total_names_the_programme_and_the_credit_type() -> No
     assert annex_records_off_total(table) == ["623 CP"]
 
 
-@pytest.mark.skipif(not STAFF_RAW.exists(), reason="raw files not downloaded")
 def test_full_staff_records_match_the_law_and_the_total_fields() -> None:
+    require_pinned("voted-2019-staff/records.json")
     table = read_staff(STAFF_RAW)
     annex = parse_staff_annex(table)[0]
     assert annex_records_off_total(table) == []

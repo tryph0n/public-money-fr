@@ -14,7 +14,7 @@ from core.tables.execution_2010_2012 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 RAW = Path("data/raw")
@@ -149,13 +149,11 @@ MEASURED = {
 }
 
 
-@pytest.mark.parametrize(
-    ("source_id", "part"),
-    [pytest.param(*key, marks=needs_raw(key[0])) for key in MEASURED],
-)
+@pytest.mark.parametrize(("source_id", "part"), list(MEASURED))
 def test_full_records_match_the_measured_totals_and_total_general(
     source_id: str, part: str
 ) -> None:
+    require_pinned(f"{source_id}/records.json")
     manifest = load_manifest()
     year = entry_year(manifest[source_id])
     credit = source_id.rsplit("-", 1)[1].upper()

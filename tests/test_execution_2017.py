@@ -15,6 +15,7 @@ from core.tables.execution_2017 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2017"
 RAW = Path("data/raw/execution-2017")
@@ -89,8 +90,8 @@ def test_total_columns_of_the_staff_file_are_checked_row_by_row() -> None:
     assert staff_rows_off_total(table) == ["613 AE"]
 
 
-@pytest.mark.skipif(not (RAW / STAFF_FILE).exists(), reason="raw files not downloaded")
 def test_full_files_match_the_checks_and_the_measured_totals() -> None:
+    require_pinned("execution-2017")
     loaded = {}
     for part in ("BG", "CAS", "CCF"):
         for credit in ("AE", "CP"):

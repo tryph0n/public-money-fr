@@ -12,6 +12,7 @@ from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2015_2017 import parse_voted_file, parse_voted_year_before
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BG_2016 = FIXTURES / "g2_pivot" / "LFI2016-BG-Action_Titre.csv"
@@ -107,15 +108,12 @@ LAW = {
 }
 
 
-@pytest.mark.skipif(
-    not all((RAW / name).exists() for name in ("voted-2016", "voted-2017")),
-    reason="raw files not downloaded",
-)
 @pytest.mark.parametrize(("year", "part"), list(LAW))
 def test_full_file_matches_the_finance_law_and_bill_plus_amendments_is_the_vote(
     year: int, part: str
 ) -> None:
     path = RAW / f"voted-{year}" / f"LFI{year}-{part}-Action_Titre.csv"
+    require_pinned(f"voted-{year}/{path.name}")
     pivot = read_pivot(path, year)
     assert pivot.budget_part == part
     assert find_scientific_cells(path, header_line=pivot.header_line) == []
@@ -199,10 +197,10 @@ CDC_FILE = RAW / "rbde-2015-check" / "RBDE-2015-Ressource-budgetaire-CP.csv"
 CDC_EQUAL = {"BG": (116, 123), "CCF": (17, 22)}
 
 
-@pytest.mark.skipif(not (RAW / "voted-2016").exists(), reason="raw files not downloaded")
 @pytest.mark.parametrize("part", list(YEAR_BEFORE_LAW))
 def test_full_file_year_before_matches_the_2015_finance_law(part: str) -> None:
     path = RAW / "voted-2016" / f"LFI2016-{part}-Action_Titre.csv"
+    require_pinned(f"voted-2016/{path.name}")
     pivot = read_pivot(path, 2016)
     assert find_scientific_cells(path, header_line=pivot.header_line) == []
     rows, _ = parse_voted_year_before(path, load_manifest()["voted-2016"])
@@ -213,11 +211,11 @@ def test_full_file_year_before_matches_the_2015_finance_law(part: str) -> None:
         assert loaded_total(rows[rows["credit_type"] == credit]) == Decimal(figure)
 
 
-@pytest.mark.skipif(
-    not (CDC_FILE.exists() and (RAW / "voted-2016").exists()), reason="raw files not downloaded"
-)
 @pytest.mark.parametrize("part", list(CDC_EQUAL))
 def test_full_file_year_before_equals_the_cour_des_comptes_cp_of_each_programme(part: str) -> None:
+    require_pinned(
+        f"voted-2016/LFI2016-{part}-Action_Titre.csv", f"rbde-2015-check/{CDC_FILE.name}"
+    )
     cdc = read_table(CDC_FILE, header_line=1, na_values=("",))
     opened: dict[str, Decimal] = defaultdict(Decimal)
     for code, cell in zip(cdc["Programme"], cdc["Crédits CP ouverts par LFI"], strict=True):

@@ -10,6 +10,7 @@ from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_annex_2016_2017 import parse_voted_annex_file, rows_off_annex_total
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FILES = {
@@ -125,15 +126,12 @@ def test_a_file_of_another_year_than_its_entry_fails() -> None:
         parsed(FILES[2016], 2017)
 
 
-@pytest.mark.skipif(
-    not all((RAW / name).exists() for name in ("voted-2016", "voted-2017")),
-    reason="raw files not downloaded",
-)
 @pytest.mark.parametrize("year", [2016, 2017])
 def test_full_file_is_the_fixture_and_matches_the_finance_law_but_programme_613_of_2016(
     year: int,
 ) -> None:
     path = RAW / f"voted-{year}" / FILES[year].name
+    require_pinned(f"voted-{year}/{path.name}")
     assert path.read_bytes() == FILES[year].read_bytes()
     rows, _ = parsed(path, year)
     for credit, law in LAW_TOTALS[year].items():

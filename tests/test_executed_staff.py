@@ -12,6 +12,7 @@ from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 MANIFEST = load_manifest()
@@ -181,10 +182,8 @@ FULL_FILE_SUMS = {
 }
 
 
-@pytest.mark.skipif(
-    not all((RAW / source).exists() for source in FULL_SOURCES), reason="raw files not downloaded"
-)
 def test_full_files_give_the_rows_and_sums_of_the_raw_files() -> None:
+    require_pinned(*FULL_SOURCES)
     files = {source: sorted((RAW / source).iterdir()) for source in FULL_SOURCES}
     table = assemble(files, MANIFEST)
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])

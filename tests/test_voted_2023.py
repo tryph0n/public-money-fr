@@ -17,6 +17,7 @@ from core.tables.voted_2023 import (
     read_credits,
 )
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 SOURCE = load_manifest()["voted-2023-credits"]
 RAW = Path("data/raw/voted-2023-credits/records.json")
@@ -168,8 +169,8 @@ def test_the_reader_gives_the_programme_as_text_and_the_amounts_exact(tmp_path: 
     assert table["ae_t2_plf_2023"].iloc[0] == Decimal("127055014673.0")
 
 
-@pytest.mark.skipif(not RAW.exists(), reason="raw files not downloaded")
 def test_full_records_give_the_published_totals_and_counts() -> None:
+    require_pinned("voted-2023-credits/records.json")
     table = read_credits(RAW, SOURCE)
     assert table["type_mission"].value_counts().to_dict() == PARTS_COUNT
     result = parse_credits(table, SOURCE)
@@ -260,8 +261,8 @@ def test_check_against_annex_fails_on_an_empty_lfi_cell(tmp_path: Path) -> None:
         check_voted_against_annex(voted_rows(p105=Decimal(1)), annex)
 
 
-@pytest.mark.skipif(not (RAW.exists() and ANNEX_RAW.exists()), reason="raw files not downloaded")
 def test_full_files_give_the_published_check_of_voted_2023() -> None:
+    require_pinned("voted-2023-credits/records.json", "execution-2023")
     result = parse_credits(read_credits(RAW, SOURCE), SOURCE)
     for (name, parts, credit), (programmes, equal, cell) in ANNEX_CHECK.items():
         rows = pd.concat([result[(part, credit)][0] for part in parts])

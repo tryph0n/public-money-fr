@@ -4,19 +4,16 @@ from pathlib import Path
 import pytest
 
 from core.cli import main
-from core.fetch.lockfile import Lockfile
 from core.sources.manifest import load_manifest
 from core.tables import nomenclature_builder, writer
 from core.tables.build import (
-    MissingRawError,
-    builder_files,
     check_builders,
-    declared_manual_frames,
     load_builders,
     select_builders,
 )
 from core.tables.nomenclature_builder import build_from_files
 from core.tables.state_budget import SOURCE_IDS
+from tests.raw import downloaded, require_pinned
 from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
 
 RAW = Path("data/raw")
@@ -93,12 +90,7 @@ def test_build_then_the_page_with_the_default_folders_gives_the_page(
 ) -> None:
     registered = load_builders()
     (builder,) = (b for b in registered if b.table == "nomenclature")
-    try:
-        builder_files(
-            builder, Lockfile.load(LOCK), RAW, load_manifest(), declared_manual_frames(registered)
-        )
-    except (FileNotFoundError, MissingRawError) as error:
-        pytest.skip(f"raw files not downloaded: {error}")
+    require_pinned(*downloaded(builder.source_ids))
     raw, lock, committed = RAW.resolve(), LOCK.resolve(), PAGE.resolve()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(writer, "current_commit", lambda: "0" * 40)
