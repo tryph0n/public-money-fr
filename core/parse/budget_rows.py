@@ -184,6 +184,30 @@ def _amount(value: Any) -> Decimal | None:
     raise BudgetRowError(f"Amount that is not exact ({type(value).__name__}): {value!r}")
 
 
+def exact_cell_amount(value: Any, where: str) -> Decimal | None:
+    """Read an amount cell of a workbook exactly.
+
+    Args:
+        value: An integer, a float, a text or an empty cell, as the engine returns it.
+        where: The place of the cell, named in the error.
+
+    Returns:
+        The amount from an integer, the shortest text of a float or `parse_amount` of a text;
+        `None` for an empty cell.
+
+    Raises:
+        BudgetRowError: If a number has an exponent.
+    """
+    if is_empty(value):
+        return None
+    if isinstance(value, str):
+        return parse_amount(value)
+    text = repr(value)
+    if "e" in text.lower():
+        raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
+    return Decimal(text)
+
+
 def _merge_label(old: str | None, new: str | None, key: tuple[Any, ...], column: str) -> str | None:
     """Keep one label for a key: the longer one if the shorter is its start (rule 1)."""
     if old is None or new is None:
