@@ -3,8 +3,15 @@ from collections.abc import Iterator
 
 import pytest
 
-from core.fetch.http import EmptyBodyError, FetchError, HttpClient, RefusalError, unpack
-from tests.fake_server import FakeServer, body, reset, running_server
+from core.fetch.http import (
+    EmptyBodyError,
+    FetchError,
+    HostUnavailableError,
+    HttpClient,
+    RefusalError,
+    unpack,
+)
+from tests.fake_server import Behaviour, FakeServer, body, reset, running_server
 
 
 @pytest.fixture
@@ -97,3 +104,43 @@ def test_gzip_of_nothing_is_rejected() -> None:
 def test_broken_gzip_is_rejected() -> None:
     with pytest.raises(FetchError, match="invalid gzip"):
         unpack(b"\x1f\x8bnot a stream", "http://example.org/f")
+
+
+@pytest.mark.parametrize("failure", [body(b"oops", "text/plain", 503), reset], ids=["5xx", "reset"])
+def test_a_host_that_gave_up_gets_no_other_request_in_the_run(
+    server: FakeServer, failure: Behaviour
+) -> None:
+    server.serve("/a.csv", failure)
+    server.serve("/b.csv", body(b"b"))
+    other = server.url.replace("127.0.0.1", "localhost")
+    http = client(3)
+    with pytest.raises(HostUnavailableError, match="gave up after 3 tries") as first:
+        http.get(server.url + "/a.csv")
+    assert (first.value.host, first.value.url) == ("127.0.0.1", server.url + "/a.csv")
+    assert server.hits["/a.csv"] == 3
+    with pytest.raises(HostUnavailableError, match="not tried again") as second:
+        http.get(server.url + "/b.csv")
+    assert (second.value.host, second.value.url) == ("127.0.0.1", server.url + "/b.csv")
+    assert server.hits["/b.csv"] == 0
+    assert http.get(other + "/b.csv") == b"b"
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        body(b"missing", "text/plain", 404),
+        body(b"denied", "text/plain", 403),
+        body(b"<html></html>", "text/html"),
+    ],
+    ids=["404", "403", "web-page"],
+)
+def test_an_answer_that_is_not_a_give_up_leaves_the_host_available(
+    server: FakeServer, answer: Behaviour
+) -> None:
+    server.serve("/a.csv", answer)
+    server.serve("/b.csv", body(b"b"))
+    http = client()
+    with pytest.raises(FetchError) as error:
+        http.get(server.url + "/a.csv")
+    assert not isinstance(error.value, HostUnavailableError)
+    assert http.get(server.url + "/b.csv") == b"b"

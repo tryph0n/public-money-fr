@@ -1,8 +1,11 @@
 """HTTP client for the source portals.
 
-A reset connection or a server error is retried with a growing delay. A refusal is never
-retried and never worked around: HTTP 401, 403 or 429, or a web page where a data file was
-asked for (a robot wall), stops the run with an error that names the host.
+A reset connection or a server error is retried with a growing delay. When every try fails,
+the host is unavailable: the client raises `HostUnavailableError` and sends no other request to
+that host for the rest of its life (one command run), so a host that does not answer costs one
+series of tries. A refusal is never retried and never worked around: HTTP 401, 403 or 429, or a
+web page where a data file was asked for (a robot wall), stops the run with an error that names
+the host.
 """
 
 import gzip
@@ -28,6 +31,21 @@ _HTML_STARTS = (b"<!doctype html", b"<html")
 
 class FetchError(Exception):
     """A file could not be fetched or registered."""
+
+
+class HostUnavailableError(FetchError):
+    """A host did not answer: every try failed, or it gave up earlier in this run.
+
+    Attributes:
+        host: The host name.
+        url: The URL that failed, or that was not tried.
+    """
+
+    def __init__(self, message: str, host: str, url: str) -> None:
+        """Keep the host and the URL next to the message."""
+        super().__init__(message)
+        self.host = host
+        self.url = url
 
 
 class RefusalError(FetchError):
@@ -113,6 +131,7 @@ class HttpClient:
         self.max_delay = max_delay
         self.timeout = timeout
         self._sleep = sleep if sleep is not None else time.sleep
+        self._unavailable_hosts: set[str] = set()
 
     def get(self, url: str, *, allow_html: bool = False) -> bytes:
         """Return the body of a URL, decompressed if it is a gzip stream.
@@ -129,9 +148,15 @@ class HttpClient:
             RefusalError: On HTTP 401, 403 or 429, or on a web page that was not allowed. It
                 is raised at the first try and names the host.
             EmptyBodyError: If the body has zero bytes.
-            FetchError: On any other HTTP error, or when every try failed.
+            HostUnavailableError: When every try failed (timeout, connection error or HTTP
+                5xx), or at once, with no request, when the host gave up earlier.
+            FetchError: On any other HTTP error.
         """
         host = host_of(url)
+        if host in self._unavailable_hosts:
+            raise HostUnavailableError(
+                f"{host}: gave up earlier in this run, not tried again: {url}", host, url
+            )
         last_error = ""
         for attempt in range(1, self.max_attempts + 1):
             try:
@@ -163,7 +188,10 @@ class HttpClient:
                     delay,
                 )
                 self._sleep(delay)
-        raise FetchError(f"{host}: gave up after {self.max_attempts} tries ({last_error}): {url}")
+        self._unavailable_hosts.add(host)
+        raise HostUnavailableError(
+            f"{host}: gave up after {self.max_attempts} tries ({last_error}): {url}", host, url
+        )
 
     def _once(self, url: str) -> tuple[bytes, str]:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
