@@ -1,0 +1,128 @@
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from core.fetch.adapters import RECORDS_FILE
+from core.sources.manifest import load_manifest
+from core.tables.staff_rows import StaffFileError
+from core.tables.state_employment import assemble
+from core.tables.voted_staff_records import parse_staff_records
+
+RAW = Path("data/raw")
+MANIFEST = load_manifest()
+
+ETP_FIELDS = ("etpplf", "etpamt", "etplf", "etplf_2010")
+ETPT_FIELDS = ("etpt_plf", "etpt_amt", "etpt_lf", "etpt_lf_2013")
+
+
+def record(fields: tuple[str, ...], programme, bill, amendments, voted, previous=999, **more):
+    names = dict(zip(fields, (bill, amendments, voted, previous), strict=True))
+    return {
+        "mission": "Mission",
+        "programme": programme,
+        "action": "1",
+        "categorie_d_emploi": "1009",
+        "emploi": "Label",
+        **names,
+        **more,
+    }
+
+
+def write(tmp_path: Path, records: list[dict]) -> Path:
+    path = tmp_path / RECORDS_FILE
+    path.write_text(json.dumps(records), encoding="utf-8")
+    return path
+
+
+def found(rows: pd.DataFrame) -> dict[tuple[str, str, str], float]:
+    return {(r.budget_part, r.programme_code, r.stage): float(r.fte) for r in rows.itertuples()}
+
+
+@pytest.mark.parametrize(
+    ("source_id", "fields", "part"),
+    [
+        pytest.param("voted-2011-staff", ETP_FIELDS, "BG", id="etp family"),
+        pytest.param("voted-2014-staff-ba", ETPT_FIELDS, "BA", id="etpt family"),
+    ],
+)
+def test_each_field_gives_its_stage_and_the_previous_year_and_total_records_give_no_row(
+    tmp_path: Path, source_id: str, fields: tuple[str, ...], part: str
+) -> None:
+    path = write(
+        tmp_path,
+        [
+            record(fields, "143", 10, 2, 12),
+            record(fields, "151", 0, 0, 0),
+            record(fields, None, 500, 5, 505, mission="Total Mission"),
+        ],
+    )
+    assert found(parse_staff_records(path, MANIFEST[source_id])) == {
+        (part, "143", "bill"): 10.0,
+        (part, "143", "amendments"): 2.0,
+        (part, "143", "voted"): 12.0,
+        (part, "151", "bill"): 0.0,
+        (part, "151", "amendments"): 0.0,
+        (part, "151", "voted"): 0.0,
+    }
+
+
+def test_two_records_of_one_programme_give_one_row_a_stage_with_their_sum(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        [
+            record(ETP_FIELDS, "143", 10, 1, 11),
+            record(ETP_FIELDS, "143", 20, -2, 18, categorie_d_emploi="1010"),
+        ],
+    )
+    table = assemble({"voted-2012-staff-bg": [path]}, MANIFEST)
+    assert {(r.stage, r.fte, r.source_id) for r in table.itertuples()} == {
+        ("bill", 30.0, "voted-2012-staff-bg"),
+        ("amendments", -1.0, "voted-2012-staff-bg"),
+        ("voted", 29.0, "voted-2012-staff-bg"),
+    }
+
+
+def test_a_record_whose_vote_is_not_bill_plus_amendments_stops_naming_source_and_programme(
+    tmp_path: Path,
+) -> None:
+    path = write(
+        tmp_path,
+        [record(ETP_FIELDS, "143", 10, 1, 11), record(ETP_FIELDS, "215", 10, 1, 110)],
+    )
+    with pytest.raises(StaffFileError) as error:
+        parse_staff_records(path, MANIFEST["voted-2011-staff"])
+    message = str(error.value)
+    assert "voted-2011-staff" in message
+    assert "programme 215" in message
+    assert "programme 143" not in message
+
+
+def test_a_record_with_no_programme_and_no_total_mission_stops(tmp_path: Path) -> None:
+    path = write(tmp_path, [record(ETPT_FIELDS, None, 1, 0, 1)])
+    with pytest.raises(StaffFileError, match="no programme and not a total"):
+        parse_staff_records(path, MANIFEST["voted-2014-staff-bg"])
+
+
+FULL_FILE = {
+    # source id: (programmes, bill, amendments, voted) as published on 27 November 2026
+    "voted-2011-staff": (52, 1_962_905, -562, 1_962_343),
+    "voted-2012-staff-bg": (52, 1_923_336, -831, 1_922_505),
+    "voted-2012-staff-ba": (3, 11_985, 0, 11_985),
+    "voted-2014-staff-bg": (56, 1_894_253, 417, 1_894_670),
+    "voted-2014-staff-ba": (3, 11_754, 0, 11_754),
+}
+
+
+@pytest.mark.parametrize("source_id", FULL_FILE)
+def test_full_file_gives_a_row_a_programme_and_stage_and_the_published_sums(
+    source_id: str,
+) -> None:
+    if not (RAW / source_id / RECORDS_FILE).exists():
+        pytest.skip("raw files not downloaded")
+    programmes, *sums = FULL_FILE[source_id]
+    table = assemble({source_id: [RAW / source_id / RECORDS_FILE]}, MANIFEST)
+    assert len(table) == 3 * programmes
+    by_stage = table.groupby("stage")["fte"].sum()
+    assert [by_stage[stage] for stage in ("bill", "amendments", "voted")] == sums

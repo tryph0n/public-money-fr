@@ -23,6 +23,7 @@ from core.tables import (
     voted_staff_2016_2017,
     voted_staff_2023,
     voted_staff_one_column,
+    voted_staff_records,
 )
 from core.tables.build import Builder
 from core.tables.manual import ManualFrame, read_rows, rows_file_name
@@ -78,6 +79,13 @@ SOURCES: dict[str, StaffSource] = {
         voted_staff_one_column.load_staff, voted_staff_one_column.changes(2022)
     ),
     "voted-2023-staff": StaffSource(voted_staff_2023.load_staff, voted_staff_2023.CHANGES),
+    **{
+        source_id: StaffSource(
+            voted_staff_records.load_staff,
+            voted_staff_records.changes(source_id),
+        )
+        for source_id in voted_staff_records.FILES
+    },
     "execution-2017": StaffSource(executed_staff.load_staff, executed_staff.changes(2017)),
     "execution-2018-staff": StaffSource(executed_staff.load_staff, executed_staff.changes(2018)),
     "execution-2019": StaffSource(executed_staff.load_staff, executed_staff.changes(2019)),
