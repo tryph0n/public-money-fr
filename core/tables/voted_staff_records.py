@@ -82,6 +82,8 @@ class RecordsFile:
     correction: corrections.Correction | None = None
     #: The totals of the producer's file that the sums of the rows must equal.
     totals: corrections.StageTotals | None = None
+    #: Why the field of the previous year is not loaded, for the change note.
+    previous_reason: str = "because each year is read from its own dataset"
 
 
 def _ceiling_unit(dataset: str, year: int, part: str, ceiling: int, article: str) -> str:
@@ -121,6 +123,15 @@ def _unit_2013(dataset: str, part: str, voted: int, later_year: int) -> str:
     )
 
 
+_PREVIOUS_2010 = (
+    "because 2010 has no dataset of its own and the field leaves out staff that the law counts: "
+    "it sums to 1,995,676 ETPT, against 2,007,291 in article 39 of the finance law for 2010 "
+    "(-11,615, with a tolerance of 568). Programmes 185 and 209 are 0 on every record, but the "
+    "budget report of the Senate gives them 1,236 and 2,667 ETPT. Programmes 139, 140 and 230 "
+    "are 1,252, 6,171 and 274 ETPT below the bill for 2010; the probable cause is that the "
+    "field leaves out the trainee posts that were removed in September 2010 and still count "
+    "for eight months, but no source found states it"
+)
 _NO_ANNEX_2011 = (
     f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
     "budget only, and no staff file of the annex budgets of 2011 is on the open portals, so the "
@@ -165,6 +176,7 @@ FILES: dict[str, RecordsFile] = {
         "BG",
         _ceiling_unit(_D2011, 2011, "general budget", 1_962_343, _LAW_2011),
         _NO_ANNEX_2011,
+        previous_reason=_PREVIOUS_2010,
     ),
     "voted-2012-staff-bg": RecordsFile(
         2012,
@@ -211,8 +223,8 @@ _VOTE_CHECK = (
     "checks: a record that differs stops the build."
 )
 _CHANGES = (
-    "Project choices: {stages} The field {previous}, the previous year, is not loaded, because "
-    "each year is read from its own dataset. The records give one row for each programme, "
+    "Project choices: {stages} The field {previous}, the previous year, is not loaded, "
+    "{previous_reason}. The records give one row for each programme, "
     "action and job category, so they are summed by programme for each stage, and the mission, "
     "the action and the job category are not loaded, because the table is by programme. The "
     "records with no programme are totals and are not loaded, because a sum would count them "
@@ -232,6 +244,7 @@ def changes(source_id: str) -> str:
         stages=(layout.stages or _STAGES).format(**fields),
         check="" if layout.stages else _VOTE_CHECK,
         previous=layout.family.previous.format(previous=layout.year - 1),
+        previous_reason=layout.previous_reason,
         unit=layout.unit,
         limit=layout.limit,
     )

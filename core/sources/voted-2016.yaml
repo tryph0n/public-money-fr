@@ -37,6 +37,7 @@ encoding: Windows-1252
 generation: G2
 traps:
   - The columns AELF 2015 and CPLF 2015 give the vote of 2015 restated in the 2016 nomenclature, not the vote of 2015 as published in 2015.
+  - The staff files LFI2016-ETP-BG-Programme.csv and LFI2016-ETP-BA-Programme.csv have a column ETPLF 2015, the vote of 2015 by programme in the codes of 2016. The project loads it as the voted staff of 2015, because no staff file by programme of the finance law for 2015 is known. Its sums, 1,889,227 ETPT for the budget général and 11,609 for the annex budgets, are -263 and 0 against article 54 of the law for 2015 (1,889,490 and 11,609); the -263 is in the ministries of Écologie (-260) and Intérieur (-3), and its cause is not known.
   - Each file starts with the preamble lines Gestion;2016, Type Budget and a Données line before the header on line 4; the year and the budget part are only there.
   - Amounts are written with spaces as thousands separators; the staff header ETPLF has a leading space.
   - The portal date 2018-12-13 is the date of the portal, not of the producer.

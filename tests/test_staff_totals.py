@@ -40,6 +40,8 @@ EXPECTED = {
     (2013, "voted", "BA"): "passed",
     (2014, "voted", "BG"): "passed",
     (2014, "voted", "BA"): "passed",
+    (2015, "voted", "BG"): "passed",
+    (2015, "voted", "BA"): "passed",
     (2016, "voted", "BG"): "passed",
     (2016, "voted", "BA"): "passed",
     (2017, "voted", "BG"): "passed",
@@ -138,11 +140,14 @@ def read_figures() -> list[Figure]:
 
 
 def sources_of(year: int, stage: str) -> tuple[str, ...]:
-    """List the sources that give the rows of a year and a stage: voted files or executed files."""
+    """List the sources that give the rows of a year and a stage: voted files or executed files.
+
+    A source gives a year inside its years (the entry `voted-2016` covers 2015 and 2016).
+    """
     return tuple(
         source_id
         for source_id in SOURCES
-        if MANIFEST[source_id].last_year == year
+        if MANIFEST[source_id].first_year <= year <= MANIFEST[source_id].last_year
         and source_id.startswith("voted") == (stage == "voted")
     )
 

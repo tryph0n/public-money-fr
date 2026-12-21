@@ -411,11 +411,14 @@ staff-voted-2010-previous-year-column:
     of the year before, etplf_2010, which is not loaded.
   project_choice:
     reason: >-
-      this field restates the vote of the year before, and such a column can differ from the file
-      of that year: for 2016, the general budget has 1,908,105 ETPT in the file of 2017 and
-      1,908,233 in the file of 2016. So the staff table reads each year from its own file only. The
-      table state_budget_lines makes the other choice for voted 2010 and 2015, because no other
-      file of the finance laws gives them.
+      this field leaves out staff that the law counts. It sums to 1,995,676 ETPT, against
+      2,007,291 in article 39 of the finance law for 2010 (-11,615; tolerance 568). Programmes 185
+      and 209 are 0 on every record, but the budget report of the Senate gives them 1,236 and
+      2,667 ETPT. Programmes 139, 140 and 230 are 1,252, 6,171 and 274 ETPT below the bill for
+      2010; the probable cause is that the field leaves out the trainee posts removed in September
+      2010, which the law still counts for eight months (7,646 ETPT, against 7,647 for their
+      ministry), but no source found states it. With this field, the staff of programme 140 would
+      seem to rise by 6,173 ETPT in 2011.
 
 staff-ba-2011-no-file:
   table: state_employment
@@ -432,14 +435,15 @@ staff-ba-2011-no-file:
 
 staff-2015-no-file:
   table: state_employment
-  stages: [bill, amendments, voted]
+  stages: [bill, amendments]
   budget_parts: [BG, BA]
   years: {first: 2015, last: 2015}
   has_rows: false
   text: >-
     No staff file of the finance law for 2015 is known (search of 27 November 2026). The dataset of
     the bill (projet-de-loi-de-finances-pour-2015-plf-2015) gives the staff by ministry and job
-    category, with no programme. The search does not prove that no file exists.
+    category, with no programme. The search does not prove that no file exists. The voted staff of
+    2015 comes from the files of the finance law for 2016, which give the vote only.
   source_gap:
     producer: Direction du budget
     looked_in: the datasets of data.economie.gouv.fr and data.gouv.fr
@@ -449,17 +453,20 @@ staff-voted-2015-previous-year-column:
   stages: [voted]
   budget_parts: [BG, BA]
   years: {first: 2015, last: 2015}
-  has_rows: false
+  has_rows: true
   text: >-
-    The files LFI2016-ETP-BG-Programme.csv and LFI2016-ETP-BA-Programme.csv (Direction du budget)
-    have a column of the year before, ETPLF 2015, which is not loaded.
+    These rows come from the column of the year before, ETPLF 2015, of the files
+    LFI2016-ETP-BG-Programme.csv and LFI2016-ETP-BA-Programme.csv (Direction du budget). The column
+    uses the programme codes of 2016. It sums to 1,889,227 ETPT for the budget général, against
+    1,889,490 in article 54 of the finance law for 2015 (-263, in the ministries of Écologie and
+    Intérieur; the cause is not known), and to 11,609 for the annex budgets, as in the law.
   project_choice:
     reason: >-
-      this column restates the vote of the year before, and such a column can differ from the file
-      of that year: for 2016, the general budget has 1,908,105 ETPT in the file of 2017 and
-      1,908,233 in the file of 2016. So the staff table reads each year from its own file only. The
-      table state_budget_lines makes the other choice for voted 2010 and 2015, because no other
-      file of the finance laws gives them.
+      no staff file by programme of the finance law for 2015 is known, and the table
+      state_budget_lines already takes the voted credits of 2015 from the columns of the year
+      before of the files of 2016. Every other year of the staff table is read from its own file,
+      because a column of the year before can differ from it: for 2016, the general budget has
+      1,908,105 ETPT in the file of 2017 and 1,908,233 in the file of 2016.
 
 staff-bill-2018-by-ministry:
   table: state_employment
