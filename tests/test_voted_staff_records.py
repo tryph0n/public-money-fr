@@ -17,6 +17,7 @@ MANIFEST = load_manifest()
 
 ETP_FIELDS = ("etpplf", "etpamt", "etplf", "etplf_2010")
 ETPT_FIELDS = ("etpt_plf", "etpt_amt", "etpt_lf", "etpt_lf_2013")
+ETP_2013_FIELDS = ("etpplf", "etpamt", "etplf", "etplf_2012")
 
 
 def record(fields: tuple[str, ...], programme, bill, amendments, voted, previous=999, **more):
@@ -132,11 +133,82 @@ def test_a_records_file_without_a_stage_field_or_of_another_year_is_refused(
         parse_staff_records(write(tmp_path, records), other_year)
 
 
+def test_general_budget_2013_voted_is_bill_plus_amendments_not_the_field_etplf_and_totals_give_none(
+    tmp_path: Path,
+) -> None:
+    ten_times = [
+        record(ETP_2013_FIELDS, "143", 1_900_000, -300, 19_000_000),
+        record(ETP_2013_FIELDS, "151", 3_453, -92, 34_610),
+        record(ETP_2013_FIELDS, None, 1_903_453, -392, 19_030_610, mission="Total Mission"),
+    ]
+    rows = parse_staff_records(write(tmp_path, ten_times), MANIFEST["voted-2013-staff-bg"])
+    assert found(rows) == {
+        ("BG", "143", "bill"): 1_900_000.0,
+        ("BG", "143", "amendments"): -300.0,
+        ("BG", "143", "voted"): 1_899_700.0,
+        ("BG", "151", "bill"): 3_453.0,
+        ("BG", "151", "amendments"): -92.0,
+        ("BG", "151", "voted"): 3_361.0,
+    }
+
+
+def test_annex_budgets_2013_values_with_a_fractional_part_are_thousands_and_whole_values_stay(
+    tmp_path: Path,
+) -> None:
+    annex = [
+        record(ETP_2013_FIELDS, "613", 3.016, 0, 3.016),
+        record(ETP_2013_FIELDS, "623", 8.84, 0, 8.84),
+        record(ETP_2013_FIELDS, "624", 4.0, 0, 4.0),
+    ]
+    rows = parse_staff_records(write(tmp_path, annex), MANIFEST["voted-2013-staff-ba"])
+    assert {(r.programme_code, r.stage): float(r.fte) for r in rows.itertuples()} == {
+        ("613", "bill"): 3016.0,
+        ("613", "amendments"): 0.0,
+        ("613", "voted"): 3016.0,
+        ("623", "bill"): 8840.0,
+        ("623", "amendments"): 0.0,
+        ("623", "voted"): 8840.0,
+        ("624", "bill"): 4.0,
+        ("624", "amendments"): 0.0,
+        ("624", "voted"): 4.0,
+    }
+
+
+@pytest.mark.parametrize(
+    ("source_id", "records", "message"),
+    [
+        pytest.param(
+            "voted-2013-staff-bg",
+            [record(ETP_2013_FIELDS, "143", 1_903_453, -391, 0)],
+            r"amendments: sum -391, producer's total -392; voted: sum 1903062, "
+            r"producer's total 1903061",
+            id="general budget, two stages differ",
+        ),
+        pytest.param(
+            "voted-2013-staff-ba",
+            [
+                record(ETP_2013_FIELDS, "613", 2.0, 0, 2.0),
+                record(ETP_2013_FIELDS, "624", 9.859, 0, 9.859),
+            ],
+            r"bill: sum 9861, producer's total 11860; .*voted: sum 9861, producer's total 11860",
+            id="annex budgets, a whole value of thousands missed",
+        ),
+    ],
+)
+def test_2013_sums_that_differ_from_the_producers_totals_stop_with_both_numbers(
+    tmp_path: Path, source_id: str, records: list[dict], message: str
+) -> None:
+    with pytest.raises(StaffFileError, match=message):
+        parse_staff_records(write(tmp_path, records), MANIFEST[source_id])
+
+
 FULL_FILE = {
     # source id: (programmes, bill, amendments, voted) as published on 27 November 2026
     "voted-2011-staff": (52, 1_962_905, -562, 1_962_343),
     "voted-2012-staff-bg": (52, 1_923_336, -831, 1_922_505),
     "voted-2012-staff-ba": (3, 11_985, 0, 11_985),
+    "voted-2013-staff-bg": (54, 1_903_453, -392, 1_903_061),
+    "voted-2013-staff-ba": (3, 11_860, 0, 11_860),
     "voted-2014-staff-bg": (56, 1_894_253, 417, 1_894_670),
     "voted-2014-staff-ba": (3, 11_754, 0, 11_754),
 }

@@ -1,4 +1,4 @@
-"""Parser of the voted staff records of 2011, 2012 and 2014.
+"""Parser of the voted staff records of 2011, 2012, 2013 and 2014.
 
 The records give one row for each programme, action and job category.
 
@@ -8,7 +8,9 @@ and 2012, `etpt_*` in 2014). The records have no year field and no budget field,
 comes from the manifest entry (`source.last_year`) and the budget part from the layout of the
 source (`FILES`), which a new year of the same shape extends. The vote of each record must
 equal the bill plus the amendments, so a record where it does not stops the build: it shows an
-error of the portal, as in the records of 2013.
+error of the portal. The records of 2013 hold two such errors: `FILES` gives their layout a
+correction (`core.tables.voted_staff_corrections`) that runs between the read step and the rows
+step, and the totals of the producer's files that the corrected sums must equal.
 """
 
 from collections.abc import Mapping
@@ -21,6 +23,7 @@ import pandas as pd
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables import voted_staff_corrections as corrections
 from core.tables.staff_rows import (
     StaffFileError,
     require_fields,
@@ -72,6 +75,12 @@ class RecordsFile:
     unit: str
     #: A limit of the source that is not a choice of the project, for the change note.
     limit: str = ""
+    #: The change note of the stages, when the fields do not give them as they are.
+    stages: str = ""
+    #: Corrects the records between the read step and the rows step.
+    correction: corrections.Correction | None = None
+    #: The totals of the producer's file that the sums of the rows must equal.
+    totals: corrections.StageTotals | None = None
 
 
 def _ceiling_unit(dataset: str, year: int, part: str, ceiling: int, article: str) -> str:
@@ -93,10 +102,51 @@ _D2012_BG = "lfi-2012-dotation-bg-en-etp-par-programme"
 _D2012_BA = "lfi-2012-dotation-ba-en-etp-par-programme"
 _D2014_BG = "lfi-2014-dotation-en-etpt-par-programme-du-budget-general-de-la-loi-de-finances-"
 _D2014_BA = "lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-de-la-loi-de-finance"
+_D2013_BG = "lfi-2013-dotation-bg-en-etp-par-programme"
+_D2013_BA = "lfi-2013-dotation-ba-en-etp-par-programme"
+_D2013_BG_MINISTRY = "lfi-2013-dotation-bg-en-etp-par-ministere"
+_D2013_BA_MINISTRY = "lfi-2013-dotation-ba-en-etp-par-ministere"
+_PLF_2012 = "projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d"
+
+
+def _unit_2013(dataset: str, part: str, voted: int, later_year: int) -> str:
+    return (
+        f"Source limit (Direction du budget, dataset {dataset}): the title of the dataset says "
+        f"ETP, not ETPT. It is loaded as ETPT because the voted total of the {part}, {voted:,}, "
+        f"is the sum of the column ETPT PLF of the attachment of the dataset {_PLF_2012} for "
+        f"2013, and the field etpt_lf_2013 of the records of 2014 sums to {later_year:,}."
+    )
+
+
 _NO_ANNEX_2011 = (
     f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
     "budget only, and no staff file of the annex budgets of 2011 is on the open portals, so the "
     "table has no annex budget row for 2011."
+)
+
+_BG_2013_STAGES = (
+    "the field {bill} gives bill, {amendments} gives amendments, and voted is computed as "
+    "{bill} plus {amendments}; the field {voted} is not loaded."
+)
+_BG_2013_ERROR = (
+    f" Source error (Direction du budget, dataset {_D2013_BG}): the field etplf of the records "
+    "is ten times the voted total; it sums to 19,030,610 on the programme records, against "
+    f"1,903,061 in the file 'LFI 2013 Dotation BG en ETP par Ministère .csv' of the Direction du "
+    f"budget by ministry (dataset {_D2013_BG_MINISTRY}), which gives the right totals. Project "
+    "choice: the voted amount is the bill plus the amendments, as for 2023; this correction is a "
+    "choice of the project, not a correction by the producer. The build stops if a sum of the "
+    "table differs from the totals of that file (bill 1,903,453, amendments -392, voted "
+    "1,903,061)."
+)
+_BA_2013_ERROR = (
+    f" Source error (Direction du budget, dataset {_D2013_BA}): the portal read the dot between "
+    "thousands as a decimal point, so each value of 1,000 or more has a fractional part (3.016 "
+    "for 3,016), and the field etplf sums to 1,589.281 on the programme records. The records "
+    f"by ministry of the Direction du budget (dataset {_D2013_BA_MINISTRY}) give the right "
+    "total, 11,860. Project choice: each value with a fractional part is multiplied by 1,000; "
+    "this correction is a choice of the project, not a correction by the producer. The build "
+    "stops if a sum of the table differs from the totals of those records (bill 11,860, "
+    "amendments 0, voted 11,860)."
 )
 
 FILES: dict[str, RecordsFile] = {
@@ -122,19 +172,43 @@ FILES: dict[str, RecordsFile] = {
         "BA",
         _ceiling_unit(_D2012_BA, 2012, "annex budgets", 11_985, _LAW_2012),
     ),
+    "voted-2013-staff-bg": RecordsFile(
+        2013,
+        _D2013_BG,
+        ETP,
+        "BG",
+        _unit_2013(_D2013_BG, "general budget", 1_903_061, 1_903_051),
+        _BG_2013_ERROR,
+        _BG_2013_STAGES,
+        corrections.voted_from_bill_and_amendments,
+        corrections.GENERAL_BUDGET_2013,
+    ),
+    "voted-2013-staff-ba": RecordsFile(
+        2013,
+        _D2013_BA,
+        ETP,
+        "BA",
+        _unit_2013(_D2013_BA, "annex budgets", 11_860, 11_860),
+        _BA_2013_ERROR,
+        correction=corrections.thousands_read_as_decimals,
+        totals=corrections.ANNEX_BUDGETS_2013,
+    ),
     "voted-2014-staff-bg": RecordsFile(2014, _D2014_BG, ETPT, "BG", _ETPT_UNIT),
     "voted-2014-staff-ba": RecordsFile(2014, _D2014_BA, ETPT, "BA", _ETPT_UNIT),
 }
 
+_STAGES = (
+    "the field {bill} gives bill, {amendments} gives amendments and {voted} gives voted. In "
+    "every record the bill plus the amendments equals the voted law, which the build checks: a "
+    "record that differs stops the build."
+)
 _CHANGES = (
-    "Project choices: the field {bill} gives bill, {amendments} gives amendments and {voted} "
-    "gives voted. The field {previous}, the previous year, is not loaded, because each year is "
-    "read from its own dataset. The records give one row for each programme, action and job "
-    "category, so they are summed by programme for each stage, and the mission, the action and "
-    "the job category are not loaded, because the table is by programme. The records with no "
-    "programme are totals and are not loaded, because a sum would count them twice. In every "
-    "record the bill plus the amendments equals the voted law, which the build checks: a record "
-    "that differs stops the build. {unit}{limit}"
+    "Project choices: {stages} The field {previous}, the previous year, is not loaded, because "
+    "each year is read from its own dataset. The records give one row for each programme, "
+    "action and job category, so they are summed by programme for each stage, and the mission, "
+    "the action and the job category are not loaded, because the table is by programme. The "
+    "records with no programme are totals and are not loaded, because a sum would count them "
+    "twice. {unit}{limit}"
 )
 
 
@@ -145,11 +219,12 @@ def changes(source_id: str) -> str:
         source_id: The manifest id, a key of `FILES`.
     """
     layout = FILES[source_id]
+    fields = layout.family.stage_fields()
     return _CHANGES.format(
+        stages=(layout.stages or _STAGES).format(**fields),
         previous=layout.family.previous.format(previous=layout.year - 1),
         unit=layout.unit,
         limit=layout.limit,
-        **layout.family.stage_fields(),
     )
 
 
@@ -158,22 +233,19 @@ def _value(cell: Any) -> Any:
     return None if pd.isna(cell) else cell
 
 
-def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
-    """Parse the records export of the voted staff of 2011, 2012 or 2014.
+def read_staff_records(path: Path, source: Source) -> pd.DataFrame:
+    """Read the records of a source of `FILES` as a table and apply the correction of its layout.
 
     Args:
         path: The `records.json` file written by the fetcher.
-        source: The manifest entry, a key of `FILES`; its year gives the year of the rows.
+        source: The manifest entry, a key of `FILES`.
 
     Returns:
-        The rows with the columns `year`, `budget_part`, `programme_code`, `stage` and `fte`
-        (a `Decimal`), one for each record and stage with a value.
+        One row for each record, with the fields as published, corrected if the layout has a
+        correction.
 
     Raises:
-        StaffFileError: If a field is missing, a record with no programme is not a total, or
-            the bill plus the amendments differs from the voted law or one or two of the three
-            values are empty, or the manifest year is not that of the layout; the message
-            names the source and every such record with its programme.
+        StaffFileError: If a field is missing or the manifest year is not that of the layout.
         RecordsError: If a number has an exponent or is not exact.
     """
     layout = FILES[source.id]
@@ -189,6 +261,27 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
         code_fields=(PROGRAMME_FIELD, ACTION_FIELD, CATEGORY_FIELD),
     )
     require_fields(table, source.id, [PROGRAMME_FIELD, MISSION_FIELD, *fields.values()])
+    return layout.correction(table, fields) if layout.correction else table
+
+
+def staff_rows(table: pd.DataFrame, source: Source) -> pd.DataFrame:
+    """Give the rows of the records of `read_staff_records`, one for each record and stage.
+
+    Args:
+        table: The records, corrected.
+        source: The manifest entry, a key of `FILES`; its year gives the year of the rows.
+
+    Returns:
+        The rows with the columns `year`, `budget_part`, `programme_code`, `stage` and `fte`
+        (a `Decimal`), one for each record and stage with a value.
+
+    Raises:
+        StaffFileError: If a record with no programme is not a total, or the bill plus the
+            amendments differs from the voted law or one or two of the three values are empty;
+            the message names the source and every such record with its programme.
+    """
+    layout = FILES[source.id]
+    fields = layout.family.stage_fields()
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):
@@ -209,6 +302,27 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     if problems:
         raise StaffFileError("; ".join(problems))
     return staff_frame(rows)
+
+
+def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
+    """Parse the records export of the voted staff of a source of `FILES`.
+
+    Args:
+        path: The `records.json` file written by the fetcher.
+        source: The manifest entry, a key of `FILES`; its year gives the year of the rows.
+
+    Returns:
+        The rows of `staff_rows` of the corrected records.
+
+    Raises:
+        StaffFileError: As `read_staff_records` and `staff_rows`, and if the layout has totals
+            and a sum of the rows differs from one of them; the message gives both numbers.
+        RecordsError: If a number has an exponent or is not exact.
+    """
+    rows = staff_rows(read_staff_records(path, source), source)
+    if totals := FILES[source.id].totals:
+        corrections.check_totals(rows, source.id, totals)
+    return rows
 
 
 def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
