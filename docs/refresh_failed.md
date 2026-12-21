@@ -28,18 +28,36 @@ of the builders that read its source: a count typed into a note was measured on 
 
 ## Step: publish
 
-`publish` stops with exit code 2 when a pinned file of an input changed after its date of last
-update was read, and the error names the source, the files and `last_update.url`
-([Pipeline reference](develop.md#publishing)). After such a stop, read the date again at
-`last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`, `files`),
-and commit it with the new lockfile in one pull request; the next run publishes.
+The issue picks its advice from the first error line of the log, as for the step `pins`. Three cases:
 
-`publish` also stops with exit code 2 when the Hub rejects the YAML metadata of the card. The
-error line starts with `ERROR`, names the dataset and holds the message of the Hub, and nothing
-is uploaded for that dataset. Read the message, fix the card in a pull request (the display
-name, the default table and the other fields are in `core/publish/dataset_text.py`, the keys of
-the YAML in `core/publish/card.py`), and the next run publishes. A network error or an HTTP error
-other than a rejection is not a rejection of the card: this advice does not cover it.
+- A line `ERROR HF_TOKEN is not set`: the step has no token, so no dataset was uploaded. Check
+  the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
+- Any other line that starts with `ERROR`: a check of the project stopped the publish of a
+  dataset before its upload, with exit code 2. The token played no part. The error names what to
+  fix, and the fix goes in a pull request; the next run publishes. The command goes on with the
+  next dataset after such a stop, so other datasets may have been uploaded: the log of the step
+  lists each stop. The checks are:
+  - A table file that is not Parquet, two files for one table, or a table that the dataset holds
+    and the publish does not.
+  - A stale date of last update: a pinned file of an input changed after its date was read, and
+    the error names the source, the files and `last_update.url`
+    ([Pipeline reference](develop.md#publishing)). Read the date again at `last_update.url`,
+    update `last_update` in the manifest (`date`, `where`, `read_on`, `files`), and commit it
+    with the new lockfile in one pull request.
+  - A card that cannot state a licence, or a text of a dataset with no summary or display name,
+    or whose default table is not among the tables of the card. The message names the dataset;
+    the texts are in `core/publish/dataset_text.py`, the keys of the YAML in
+    `core/publish/card.py`.
+  - A card whose YAML metadata the Hub refuses in its check before the upload (HTTP 400). The
+    message names the dataset and holds the message of the Hub. Fix the card as above.
+- A log with no such line, which ends with a traceback: an error of the upload, or a network
+  error or another HTTP error of the check of the card. The issue then says that the error is
+  the error of the Hugging Face library; check the token and the datasets, then run the workflow
+  again.
+
+A new check of the project that stops a dataset belongs to the first two cases only if its
+exception subclasses `PublishStop` (`core/publish/errors.py`); a test of the script lists the
+subclasses and fails for one with no case.
 
 ## Step: coverage
 

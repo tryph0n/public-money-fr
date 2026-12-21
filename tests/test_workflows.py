@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import traceback
 import urllib.error
 from collections.abc import Callable
 from pathlib import Path
@@ -10,11 +11,22 @@ from typing import Any
 
 import pytest
 import yaml
+from huggingface_hub.errors import HfHubHTTPError
 
 from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_problems
+from core.publish import publisher
+from core.publish.card import CardError
+from core.publish.card_check import CardRejectedError, check_card
+from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.errors import PublishStop
+from core.publish.freshness import StaleDateError
+from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
+from tests.test_publish_card_check import session_answering
+from tests.test_publish_freshness import relocked
+from tests.test_publish_publisher import AMECO, LOCK, write_macro
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
@@ -609,3 +621,121 @@ def test_the_advice_of_the_coverage_check_says_the_tables_were_published(
     assert must_not_say not in advice
     assert "Nothing was published." not in advice
     assert GENERIC_ADVICE not in advice
+
+
+def publish_advice(tmp_path: Path, error_line: str) -> str:
+    """Return the advice that the issue gives for a log whose first error line is the given one."""
+    report = tmp_path / "report"
+    report.mkdir()
+    text = post(report, error_line, step="publish")
+    return text.split("Run: https://example.test/run/1")[1]
+
+
+def all_subclasses(cls: type) -> set[type]:
+    found = set(cls.__subclasses__())
+    for sub in list(found):
+        found |= all_subclasses(sub)
+    return found
+
+
+def stop_no_table(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    with pytest.raises(PublishError) as error:
+        publisher.prepare("core", [], load_manifest())
+    return str(error.value)
+
+
+def stop_not_parquet(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    path = tmp_path / "a.parquet"
+    path.write_text("not parquet", encoding="utf-8")
+    with pytest.raises(PublishError) as error:
+        publisher.prepare("core", [path], load_manifest())
+    return str(error.value)
+
+
+def stop_two_files(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    path = write_macro(tmp_path / "a.parquet")
+    with pytest.raises(PublishError) as error:
+        publisher.prepare("core", [path, path], load_manifest())
+    return str(error.value)
+
+
+def stop_no_summary(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    mp.setitem(DATASET_TEXTS, "core", dataclasses.replace(DATASET_TEXTS["core"], summary=""))
+    path = write_macro(tmp_path / "a.parquet")
+    with pytest.raises(CardError) as error:
+        publisher.prepare("core", [path], load_manifest())
+    return str(error.value)
+
+
+def stop_stale_date(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    path = write_macro(tmp_path / "a.parquet")
+    lock = relocked(LOCK, AMECO, sha256="f" * 64)
+    with pytest.raises(StaleDateError) as error:
+        publisher.run("core", [path], load_manifest(), lock, dry_run=True)
+    return str(error.value)
+
+
+def stop_card_rejected(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    session_answering(mp, 400, '{"errors":[{"message":"bad key"}]}')
+    with pytest.raises(CardRejectedError) as error:
+        check_card("sam-bot/public-money-core", "x")
+    return str(error.value)
+
+
+STOPS: dict[type, list[Callable[..., str]]] = {
+    PublishError: [stop_no_table, stop_not_parquet, stop_two_files],
+    CardError: [stop_no_summary],
+    StaleDateError: [stop_stale_date],
+    CardRejectedError: [stop_card_rejected],
+}
+ALL_STOPS = [(cls, scenario) for cls, scenarios in STOPS.items() for scenario in scenarios]
+
+
+def test_each_check_that_stops_a_publish_has_a_case_in_the_advice_test() -> None:
+    assert set(STOPS) == all_subclasses(PublishStop)
+
+
+@pytest.mark.usefixtures("test_tables_text", "hub_check_accepts")
+@pytest.mark.parametrize(
+    "scenario", [scenario for _, scenario in ALL_STOPS], ids=[s.__name__ for _, s in ALL_STOPS]
+)
+def test_the_advice_of_a_publish_failure_fits_each_check_that_stops_a_dataset(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    scenario: Callable[..., str],
+) -> None:
+    message = scenario(tmp_path, monkeypatch)
+    advice = publish_advice(tmp_path, f"ERROR {message}")
+    assert "fix it in a pull request" in advice.lower()
+    assert "token" not in advice.lower()
+    assert "Nothing was published" not in advice
+    assert "may have been uploaded" in advice
+
+
+@pytest.mark.usefixtures("test_tables_text")
+def test_the_advice_of_a_missing_token_names_the_secret_and_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.delenv("HF_TOKEN", raising=False)
+    path = write_macro(tmp_path / "a.parquet")
+    assert publisher.run("core", [path], load_manifest(), LOCK, dry_run=False) == 1
+    (line,) = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    advice = publish_advice(tmp_path, f"ERROR {line}")
+    assert "secret HF_TOKEN of the GitHub environment huggingface" in advice
+    assert "pull request" not in advice
+
+
+@pytest.mark.usefixtures("hub_check_accepts")
+def test_the_advice_of_a_publish_failure_with_a_traceback_is_the_text_for_the_library(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session_answering(monkeypatch, 503, "down")
+    with pytest.raises(HfHubHTTPError):
+        try:
+            check_card("sam-bot/public-money-core", "x")
+        except HfHubHTTPError:
+            log = "INFO sam-bot/public-money-core: checking\n" + traceback.format_exc()
+            raise
+    advice = publish_advice(tmp_path, log.rstrip("\n"))
+    assert "The error is the error of the Hugging Face library." in advice
+    assert "Check the token and the datasets" in advice
