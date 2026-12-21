@@ -41,8 +41,9 @@ Built on `main`:
   pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
   reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
-  of the State budget, the pipeline reference, the revenue sources with the years and stages of the
-  revenue table and why the others are missing, and the API reference of `core`).
+  of the State budget, the pipeline reference, the revenue sources and the staff sources with the
+  years and stages of the revenue and staff tables and why the others are missing, and the API
+  reference of `core`).
 
 Not built yet:
 
