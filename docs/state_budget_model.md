@@ -407,7 +407,7 @@ budgets of 2010 and 2011 need it (rule 3).
 
 No source of `state_revenue_lines` or `state_employment` gives an amount with no budget part:
 the revenue files are read as `BG`, and each staff file gives `BG` or `BA` in a column, a
-preamble or the dataset title.
+preamble, the dataset title or, for the voted staff of 2011, the dataset description.
 
 ## 6. Mission families
 

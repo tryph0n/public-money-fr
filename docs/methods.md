@@ -394,7 +394,8 @@ not loaded, the records with no programme (the total records of 2014, with a mis
 with `Total`) give no row, and the other records are summed by programme for each stage; a record
 with no programme and no total mission stops the build. The build stops, naming the source and
 the programme, on a record where the bill plus the amendments differs from the voted law or where
-a value is empty, because such a record shows an error of the portal. The datasets of 2011 and
+one or two of the three values are empty, because such a record shows an error of the portal; a
+record with the three values empty gives no row. The datasets of 2011 and
 2012 say ETP; they are loaded as ETPT because the sum of `etplf` equals the ceiling of authorised
 jobs of the finance law, which is stated in ETPT (1,962,343 for the general budget of 2011,
 1,922,505 and 11,985 for the general and annex budgets of 2012). The datasets of 2014 say ETPT.
