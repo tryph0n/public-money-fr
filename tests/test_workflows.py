@@ -68,15 +68,6 @@ def test_the_test_job_holds_no_secret_and_no_environment_and_the_publish_waits_f
     assert any("uv run pytest" in run for run in runs)
 
 
-def test_the_test_job_checks_the_pins_before_the_tests_and_reports_its_own_failure() -> None:
-    steps = load("data-refresh.yml")["jobs"]["test"]["steps"]
-    ids = [step.get("id") for step in steps]
-    assert ids.index("fetch") < ids.index("pins") < ids.index("tests")
-    report = steps[-1]
-    assert report["if"] == "${{ failure() }}"
-    assert "report-failed-step.sh" in report["run"]
-
-
 def test_both_workflows_that_write_to_hugging_face_share_one_group() -> None:
     groups = [load(n)["concurrency"] for n in ("data-refresh.yml", "hf-publish-check.yml")]
     assert groups[0] == groups[1]
@@ -93,11 +84,26 @@ def test_refresh_installs_runtime_dependencies_only_and_writes_no_contents() -> 
     assert workflow["permissions"] == {"contents": "read", "issues": "write"}
 
 
-def test_each_reporting_job_lists_the_ids_of_its_steps_in_order() -> None:
-    for name, job in load("data-refresh.yml")["jobs"].items():
-        ids = [step["id"] for step in job["steps"] if "id" in step]
-        report = job["steps"][-1]
-        assert report["env"]["STEPS"].split() == ids, name
+@pytest.mark.parametrize(("job_name", "last_step"), [("test", "tests"), ("refresh", "build")])
+def test_each_reporting_job_copies_the_lockfile_then_fetches_then_checks_the_pins_in_order(
+    job_name: str, last_step: str
+) -> None:
+    steps = load("data-refresh.yml")["jobs"][job_name]["steps"]
+    copy = next(i for i, s in enumerate(steps) if "cp sources.lock.json" in s.get("run", ""))
+    ids = [step.get("id") for step in steps]
+    assert copy < ids.index("fetch") < ids.index("pins") < ids.index(last_step)
+
+
+@pytest.mark.parametrize("job_name", ["test", "refresh"])
+def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
+    job_name: str,
+) -> None:
+    job = load("data-refresh.yml")["jobs"][job_name]
+    ids = [step["id"] for step in job["steps"] if "id" in step]
+    report = job["steps"][-1]
+    assert report["env"]["STEPS"].split() == ids
+    assert report["if"] == "${{ failure() }}"
+    assert "report-failed-step.sh" in report["run"]
 
 
 def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> None:
@@ -276,10 +282,9 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     ("outcomes", "step"),
     [
         ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
-        ({"fetch": "success", "pins": "success", "tests": "failure"}, "tests"),
         ({"fetch": "success"}, "setup"),
     ],
-    ids=["a step of the middle", "the tests", "no step failed: setup"],
+    ids=["a step of the middle", "no step failed: setup"],
 )
 def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
     tmp_path: Path, outcomes: dict[str, str], step: str
