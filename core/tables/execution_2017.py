@@ -29,10 +29,10 @@ NO_VALUE = "#N/A"
 
 CHANGES = (
     "The files by mission give one row for each year, part, programme, title group and credit "
-    "type: the actions, sub-actions and categories of a programme are summed, a negative "
+    "type: the actions, sub-actions and categories of a programme are summed and a negative "
     "amount is kept. Source error (Direction du budget, files PLR2017-Exec-Msn_AE-BG.csv and "
-    "PLR2017-Exec-Msn_CP-BG.csv): 7 rows of the budget général (programmes 501 to 541, "
-    "category 10) hold the spreadsheet error #N/A in Code Titre, in place of a title code. "
+    "PLR2017-Exec-Msn_CP-BG.csv): 7 rows of the budget général in each file (programmes 501 "
+    "to 541, category 10) hold the spreadsheet error #N/A in Code Titre, in place of a title code. "
     "Project choice: they are title 1, so other, because the first digit of their category, "
     "10, gives the title. The annex budgets come from the staff file: EXEC T2 (AE=CP) gives "
     "T2 in AE and in CP, and the columns Hors T2 give other. An empty title 2 cell gives no "

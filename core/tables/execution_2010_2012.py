@@ -37,7 +37,11 @@ CHANGES = (
     "and title. Rows are summed to year, part, programme, title group and credit type: title 2 "
     "gives T2 and the other titles give other. An empty title cell gives no row and a negative "
     "amount is kept. The part comes from the programme code. The column total_general is not "
-    "loaded; each wide record is checked against it and a difference fails. Amounts are as "
+    "loaded; each wide record that has it is checked against it and a difference fails (the "
+    "payment dataset of 2012 has no such column). Source gap (Direction du budget, the datasets "
+    "of this source): those of 2011 and 2012, except the AE dataset of the CAS of 2011 and the "
+    "CP dataset of the CCF of 2011, give the mission as a label, with no code; the others give "
+    "a ministry in place of the mission, so their mission label is empty. Amounts are as "
     "published."
 )
 

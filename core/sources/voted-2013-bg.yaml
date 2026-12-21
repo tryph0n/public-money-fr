@@ -30,6 +30,6 @@ traps:
 - 'The credits are by category (categorie: code of two digits, and libelle_categorie), not by title and not with libelle_action; the title is the first digit of the category (category 0, 11 records, is title 1, see the model page of the State budget).'
 - 'Programmes: codes 101 to 552, 125 distinct; the general budget only.'
 - The previous-year column cplf_2012 sums to 376,131,517,343, and cplf of voted-2012-bg to 376,151,517,343 (20,000,000 apart); aelf_2012 equals aelf of 2012.
-- 'The portal has no general budget dataset of 2013 by title: the data.gouv.fr dataset 5369989fa3a729239d204feb (LFI 2013 Dotation BG en AE / CP par Mission / Programme / Action et Titre) lists no resource on 30 November 2026, and the check against the title view that issue #131 (Voted 2010 to 2014) plans has no file to read; only this view by category is registered.'
+- 'The portal has no general budget dataset of 2013 by title: the data.gouv.fr dataset 5369989fa3a729239d204feb (LFI 2013 Dotation BG en AE / CP par Mission / Programme / Action et Titre) lists no resource on 30 November 2026, and the check against the title view that issue #131 (Voted 2010 to 2014) planned had no file to read; only this view by category is registered.'
 status: verified
 verified_on: 2026-11-30

@@ -52,7 +52,7 @@ traps:
   - The licence is named 'Licence Ouverte / Open Licence' on data.gouv.fr; the manifest links the dataset page, which shows it.
   - One resource title ends with a space (PLR 2017 - Exécution par Ministère en AE, CP et ETPT par titre 2 / hors titre 2 pour le BG et les BAs ); the manifest keeps it.
   - 'There is no preamble: the header is on line 1. Header cells hold a quoted line break (EXEC AE 2017 then RAP 2017), so a file has bare LF inside CRLF lines.'
-  - 'The mission files of the budget général hold 7 rows (programmes 501 to 541, category 10) with the value #N/A in the columns Code Titre and Titre.'
+  - 'The mission files of the budget général each hold 7 rows (programmes 501 to 541, category 10) with the value #N/A in the columns Code Titre and Titre.'
   - The staff file (by ministry, with T2 and hors T2 and ETPT) is the only 2017 file that holds the annex budgets.
   - Amounts are written with spaces as thousands separators.
 status: verified
