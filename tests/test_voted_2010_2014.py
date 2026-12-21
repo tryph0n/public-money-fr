@@ -217,7 +217,8 @@ MEASURED = {
 }
 VOTED_T2 = {2011: 117122817766, 2012: 118067046722, 2013: 120161744988, 2014: 120391810119}
 needs_raw = pytest.mark.skipif(
-    not (RAW / "voted-2014-bg").exists(), reason="raw files not downloaded"
+    not all((RAW / source_id).exists() for source_id in {key[0] for key in MEASURED}),
+    reason="raw files not downloaded",
 )
 
 

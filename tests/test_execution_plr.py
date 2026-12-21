@@ -150,7 +150,10 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
     assert check_footer_totals(table, []) == []
 
 
-@pytest.mark.skipif(not (RAW / "execution-2020").exists(), reason="raw files not downloaded")
+@pytest.mark.skipif(
+    not all((RAW / f"execution-{year}").exists() for year in (2019, 2020)),
+    reason="raw files not downloaded",
+)
 @pytest.mark.parametrize(
     ("year", "sums"),
     [
