@@ -8,6 +8,7 @@ from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
 from core.tables.manual import DEFAULT_ROWS_DIR, read_rows, render_rows, rows_path
 from core.tables.rap_synthese import (
+    SOURCES,
     STAFF_YEARS,
     parse_employment_sheet,
     parse_sheet,
@@ -340,3 +341,10 @@ def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_work
     kept = {(year, code) for year, code in zip(table["year"], table["programme_code"], strict=True)}
     assert (2023, "147") not in kept
     assert not kept & {(2025, code) for code in ("147", "149", "151", "181", "185", "209")}
+
+
+@pytest.mark.parametrize("source_id", SOURCES)
+def test_year_of_each_source_is_the_first_and_last_year_of_its_manifest_entry(source_id):
+    entry = load_manifest()[source_id]
+
+    assert (entry.first_year, entry.last_year) == (SOURCES[source_id].year,) * 2, source_id
