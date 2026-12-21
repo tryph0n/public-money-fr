@@ -187,7 +187,7 @@ A failed step of either job opens the issue "Data refresh failed", which names t
 error line. Each step that fetches, tests, builds, validates or publishes has its own time limit
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
-issue. The issue of a stopped step says so, and gives the last line of its log. While that
+issue. The issue of a step that passed its limit says so, and gives the last line of its log. While that
 issue is open, a later failure adds a comment to it. A manual run with
 the input `force_failure` forces a failure to test this. The workflow and `hf-publish-check.yml`
 share the concurrency group `hf-publish`, so two runs never write to the datasets together.

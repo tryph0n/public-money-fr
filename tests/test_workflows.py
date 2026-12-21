@@ -22,7 +22,7 @@ def load(name: str) -> dict[str, Any]:
 
 
 def all_workflows() -> dict[str, dict[str, Any]]:
-    return {path.name: load(path.name) for path in sorted(WORKFLOWS.glob("*.yml"))}
+    return {path.name: load(path.name) for path in sorted(WORKFLOWS.glob("*.y*ml"))}
 
 
 def test_each_action_is_pinned_by_a_full_commit_sha() -> None:
@@ -48,7 +48,7 @@ def test_only_the_two_publishing_workflows_name_the_token_and_use_its_environmen
     publishing = {"data-refresh.yml", "hf-publish-check.yml"}
     named = {
         path.name
-        for path in WORKFLOWS.glob("*.yml")
+        for path in WORKFLOWS.glob("*.y*ml")
         if "HF_TOKEN" in path.read_text(encoding="utf-8")
     }
     assert named == publishing
@@ -133,6 +133,14 @@ def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
 
 
 @pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+def test_each_step_with_an_id_runs_its_command_through_run_logged(job_name: str) -> None:
+    job = load("data-refresh.yml")["jobs"][job_name]
+    for step in job["steps"]:
+        if "id" in step:
+            assert step["run"].startswith(f"bash .github/scripts/run-logged.sh {step['id']} ")
+
+
+@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
 def test_each_reporting_step_has_a_limit_and_the_limits_sum_below_the_job_limit(
     job_name: str,
 ) -> None:
@@ -150,12 +158,14 @@ DEV_FLAGS = {"--dev", "--only-dev", "--all-groups", "--group=dev"}
 def installs_dev(run: str, env: dict[str, Any]) -> bool:
     """Say whether a `run` script installs, or can install, the group `dev` of the project.
 
-    Fails closed: a `uv` command that is neither `sync` nor `run` counts as an install, and
-    `uv run` counts unless it cannot sync (`--no-sync`) or leaves out the group (`--no-dev`).
+    A `uv` command that is neither `sync` nor `run` counts as an install, and `uv run` counts
+    unless it cannot sync (`--no-sync`) or leaves out the group (`--no-dev`). This is a text
+    check of the `run` scripts, not a proof: it does not see a script file that runs `uv sync`,
+    `uv run --with pytest`, `pipx run ruff`, or a `--no-dev` placed after the command.
     """
     if re.search(r"\bpip3?\s+install\b", run):
         return True
-    for command in re.findall(r"(?:^|[\s;&|(])uvx?\s[^|&;\n]*", run):
+    for command in re.findall(r"(?<![\w.-])uvx?\s[^|&;\n]*", run):
         words = command.split()
         no_dev = "--no-dev" in words or str(env.get("UV_NO_DEV")) in NO_DEV_VALUES
         pairs = list(zip(words, words[1:], strict=False))
@@ -198,6 +208,7 @@ UV = "astral-sh/setup-uv@" + "a" * 40
     [
         ("uv sync --locked", {}, True),
         ("uv sync --locked --no-dev", {}, False),
+        ("bash -c 'uv sync --locked'", {}, True),
         ("uv run python -m core fetch", {}, True),
         ("uv run python -m core fetch", {"UV_NO_DEV": "1"}, False),
         ("bash run-logged.sh fetch uv run --no-sync python -m core fetch", {}, False),
@@ -236,7 +247,7 @@ def jobs_where(keep: Callable[[dict[str, Any]], bool]) -> list[Any]:
         pytest.param(job, id=f"{name}:{job_name}")
         for name, workflow in all_workflows().items()
         for job_name, job in workflow["jobs"].items()
-        if keep(job)
+        if keep({**job, "env": {**workflow.get("env", {}), **job.get("env", {})}})
     ]
 
 
@@ -301,7 +312,7 @@ def run_script(
     use_log_dir: bool = True,
     locale: str | None = None,
     outcomes: dict[str, str] | None = None,
-    ended: bool = True,
+    exit_code: str | None = "1",
 ) -> tuple[str, str]:
     """Run the report script with a fake `gh`; return the posted text and the `gh` calls."""
     fake = tmp_path / "bin" / "gh"
@@ -312,8 +323,8 @@ def run_script(
     logs.mkdir()
     if log is not None:
         (logs / f"{step}.log").write_bytes(log + b"\n")
-        if ended:
-            (logs / f"{step}.exit").write_text("1\n", encoding="utf-8")
+        if exit_code is not None:
+            (logs / f"{step}.exit").write_text(f"{exit_code}\n", encoding="utf-8")
     posted = tmp_path / "posted.txt"
     calls = tmp_path / "calls.txt"
     env = {
@@ -475,31 +486,56 @@ def test_a_failed_test_run_gives_its_failed_test_and_its_own_advice(tmp_path: Pa
     assert "Read the log of the step." not in text
 
 
+STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
+
+
 @pytest.mark.parametrize(
-    ("step", "must_say", "must_not_say"),
+    ("step", "exit_code", "must_say", "must_not_say"),
     [
-        ("fetch", "Check that the hosts answer", "Check that the host answers"),
-        ("pins", "read the log of the step", "changed upstream"),
-        ("tests", "read the log of the step", "A test failed"),
-        ("publish", "Some datasets may be uploaded", "Nothing was published"),
+        ("fetch", None, "find the host that was slow", "Check that the host answers"),
+        ("pins", None, "read the log of the step", "changed upstream"),
+        ("tests", None, "read the log of the step", "A test failed"),
+        ("tests", "0", "read the log of the step", "A test failed"),
+        ("publish", None, "Some datasets may be uploaded", "Nothing was published"),
     ],
+    ids=["fetch", "pins", "tests", "command ended with 0 after the limit", "publish"],
 )
-def test_a_step_that_the_runner_stopped_says_so_and_blames_no_test_pin_or_file(
-    tmp_path: Path, step: str, must_say: str, must_not_say: str
+def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
+    tmp_path: Path, step: str, exit_code: str | None, must_say: str, must_not_say: str
 ) -> None:
     text, calls = run_script(
         tmp_path,
-        b"downloading https://slow.example/a.csv",
+        STOPPED_LINE.encode(),
         step=step,
         outcomes={step: "failure"},
-        ended=False,
+        exit_code=exit_code,
     )
     assert "issue create" in calls
     assert f"Step: {step}" in text
-    assert "the step passed its time limit and was stopped" in text
-    assert "last line of its log: downloading https://slow.example/a.csv" in text
+    assert "the step passed its time limit; last line of its log: " + STOPPED_LINE in text
     assert must_say in text
     assert must_not_say not in text
+
+
+@pytest.mark.parametrize(
+    ("last_line", "host"),
+    [
+        (
+            "WARNING www.ccomptes.fr: URLError: <urlopen error timed out> (try 7 of 8), "
+            "retrying in 30.0 s",
+            "www.ccomptes.fr",
+        ),
+        (STOPPED_LINE, "unknown, the last line of the log does not name it"),
+    ],
+    ids=["a retry line names the host", "another line names none"],
+)
+def test_the_issue_of_a_fetch_that_passed_its_limit_names_the_host_of_its_retry_line(
+    tmp_path: Path, last_line: str, host: str
+) -> None:
+    text, _ = run_script(
+        tmp_path, last_line.encode(), step="fetch", outcomes={"fetch": "failure"}, exit_code=None
+    )
+    assert f"Host: {host}\n" in text
 
 
 def test_a_step_that_failed_by_itself_is_not_reported_as_stopped(tmp_path: Path) -> None:
