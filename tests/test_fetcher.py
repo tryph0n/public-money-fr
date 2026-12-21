@@ -277,6 +277,19 @@ def test_pinned_manual_file_replaces_a_copy_that_fails_the_check(
     assert copy.read_bytes() == PINNED
 
 
+def test_copy_that_passes_the_check_is_used_without_searching_the_manual_folder(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.symlink_to(tmp_path / "missing.pdf")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(PINNED)
+    result = fetcher(server, tmp_path).fetch(source)[0]
+    assert result.path == copy
+    assert copy.read_bytes() == PINNED
+
+
 def test_copy_that_fails_the_check_with_no_manual_file_is_named_with_the_step(
     server: FakeServer, tmp_path: Path
 ) -> None:
