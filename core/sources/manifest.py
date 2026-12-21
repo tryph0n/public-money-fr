@@ -18,7 +18,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
+from core.yaml_file import (
+    YamlFileError,
+    check_keys,
+    check_mapping,
+    check_text,
+    check_text_list,
+    check_years,
+    read_mapping,
+)
 
 MANIFEST_DIR = Path(__file__).parent
 
@@ -62,19 +70,6 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 class ManifestError(ValueError):
     """A manifest file breaks a rule; the message names the file and the field."""
-
-
-class _UniqueKeyLoader(yaml.SafeLoader):
-    """YAML loader that refuses a key written twice in the same mapping."""
-
-    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
-        seen: set[Any] = set()
-        for key_node, _ in node.value:
-            key = self.construct_object(key_node, deep=True)
-            if key in seen:
-                raise yaml.YAMLError(f"line {key_node.start_mark.line + 1}: duplicate key {key!r}")
-            seen.add(key)
-        return super().construct_mapping(node, deep)
 
 
 def is_not_declared(name: str) -> bool:
@@ -146,12 +141,6 @@ class Source:
     verified_on: datetime.date
 
 
-def _text(value: Any, where: str, path: Path) -> str:
-    if not isinstance(value, str) or not value.strip():
-        raise ManifestError(f"{path.name}: {where}: must be a non-empty text")
-    return value
-
-
 def _date(value: Any, where: str, path: Path) -> datetime.date:
     if not isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
         raise ManifestError(f"{path.name}: {where}: must be a date written YYYY-MM-DD")
@@ -160,43 +149,15 @@ def _date(value: Any, where: str, path: Path) -> datetime.date:
     return value
 
 
-def _mapping(value: Any, where: str, path: Path) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise ManifestError(f"{path.name}: {where}: must be a mapping")
-    return value
-
-
-def _check_keys(
-    data: dict[str, Any],
-    required: tuple[str, ...],
-    optional: tuple[str, ...],
-    where: str,
-    path: Path,
-) -> None:
-    prefix = f"{where}." if where else ""
-    for key in required:
-        if key not in data:
-            raise ManifestError(f"{path.name}: {prefix}{key}: missing")
-    for key in data:
-        if key not in required and key not in optional:
-            raise ManifestError(f"{path.name}: {prefix}{key}: unknown field")
-
-
-def _text_list(value: Any, where: str, path: Path) -> tuple[str, ...]:
-    if not isinstance(value, list) or not value:
-        raise ManifestError(f"{path.name}: {where}: must be a non-empty list of texts")
-    return tuple(_text(item, f"{where}[{i}]", path) for i, item in enumerate(value))
-
-
 def _access(value: Any, path: Path) -> dict[str, Any]:
-    access = _mapping(value, "access", path)
+    access = check_mapping(value, "access", path)
     kind = access.get("kind")
     if kind not in ACCESS_KINDS:
         raise ManifestError(
             f"{path.name}: access.kind: must be one of {', '.join(ACCESS_KINDS)}, got {kind!r}"
         )
     required = ACCESS_KINDS[kind]
-    _check_keys(
+    check_keys(
         {key: item for key, item in access.items() if key != "kind"},
         required,
         (),
@@ -205,16 +166,16 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
     )
     for key in required:
         if key in ("files", "series"):
-            _text_list(access[key], f"access.{key}", path)
+            check_text_list(access[key], f"access.{key}", path)
         else:
-            _text(access[key], f"access.{key}", path)
+            check_text(access[key], f"access.{key}", path)
     return access
 
 
 def _licence(value: Any, path: Path) -> Licence:
-    data = _mapping(value, "licence", path)
-    _check_keys(data, _LICENCE_REQUIRED, _LICENCE_OPTIONAL, "licence", path)
-    name = _text(data["name"], "licence.name", path)
+    data = check_mapping(value, "licence", path)
+    check_keys(data, _LICENCE_REQUIRED, _LICENCE_OPTIONAL, "licence", path)
+    name = check_text(data["name"], "licence.name", path)
     basis = data.get("basis")
     decision = data.get("decision")
     notice = data.get("notice")
@@ -227,24 +188,24 @@ def _licence(value: Any, path: Path) -> Licence:
                 )
     return Licence(
         name=name,
-        url=_text(data["url"], "licence.url", path),
+        url=check_text(data["url"], "licence.url", path),
         read_on=_date(data["read_on"], "licence.read_on", path),
-        basis=None if basis is None else _text(basis, "licence.basis", path),
-        decision=None if decision is None else _text(decision, "licence.decision", path),
-        notice=None if notice is None else _text(notice, "licence.notice", path),
+        basis=None if basis is None else check_text(basis, "licence.basis", path),
+        decision=None if decision is None else check_text(decision, "licence.decision", path),
+        notice=None if notice is None else check_text(notice, "licence.notice", path),
     )
 
 
 def _last_update(value: Any, path: Path) -> LastUpdate | None:
     if value is None:
         return None
-    data = _mapping(value, "last_update", path)
-    _check_keys(data, _LAST_UPDATE, (), "last_update", path)
+    data = check_mapping(value, "last_update", path)
+    check_keys(data, _LAST_UPDATE, (), "last_update", path)
     date = _date(data["date"], "last_update.date", path)
     read_on = _date(data["read_on"], "last_update.read_on", path)
     if date > read_on:
         raise ManifestError(f"{path.name}: last_update.date: must not be after its read_on date")
-    files = _mapping(data["files"], "last_update.files", path)
+    files = check_mapping(data["files"], "last_update.files", path)
     if not files:
         raise ManifestError(f"{path.name}: last_update.files: must not be empty")
     for key, digest in files.items():
@@ -254,22 +215,40 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
             )
     return LastUpdate(
         date=date,
-        url=_text(data["url"], "last_update.url", path),
-        where=_text(data["where"], "last_update.where", path),
+        url=check_text(data["url"], "last_update.url", path),
+        where=check_text(data["where"], "last_update.where", path),
         read_on=read_on,
         files=dict(files),
     )
 
 
-def _years(value: Any, path: Path) -> tuple[int, int]:
-    data = _mapping(value, "years", path)
-    _check_keys(data, ("first", "last"), (), "years", path)
-    for key in ("first", "last"):
-        if not isinstance(data[key], int) or isinstance(data[key], bool):
-            raise ManifestError(f"{path.name}: years.{key}: must be a whole year")
-    if data["first"] > data["last"]:
-        raise ManifestError(f"{path.name}: years.last: must not be before years.first")
-    return data["first"], data["last"]
+def _source(path: Path) -> Source:
+    data = read_mapping(path)
+    check_keys(data, _FIELDS, (), "", path)
+    source_id = check_text(data["id"], "id", path)
+    if source_id != path.stem:
+        raise ManifestError(f"{path.name}: id: {source_id!r} must equal the file name")
+    status = check_text(data["status"], "status", path)
+    if status not in STATUSES:
+        raise ManifestError(f"{path.name}: status: must be one of {', '.join(STATUSES)}")
+    first_year, last_year = check_years(data["years"], "years", path)
+    return Source(
+        id=source_id,
+        title=check_text(data["title"], "title", path),
+        producer=check_text(data["producer"], "producer", path),
+        access=_access(data["access"], path),
+        licence=_licence(data["licence"], path),
+        last_update=_last_update(data["last_update"], path),
+        grain=check_text(data["grain"], "grain", path),
+        first_year=first_year,
+        last_year=last_year,
+        format=check_text(data["format"], "format", path),
+        encoding=check_text(data["encoding"], "encoding", path),
+        generation=check_text(data["generation"], "generation", path),
+        traps=check_text_list(data["traps"], "traps", path),
+        status=status,
+        verified_on=_date(data["verified_on"], "verified_on", path),
+    )
 
 
 def load_source(path: Path) -> Source:
@@ -286,35 +265,9 @@ def load_source(path: Path) -> Source:
             with the file name and names the field.
     """
     try:
-        data = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)
-    except yaml.YAMLError as error:
-        raise ManifestError(f"{path.name}: not valid YAML: {error}") from error
-    data = _mapping(data, "file", path)
-    _check_keys(data, _FIELDS, (), "", path)
-    source_id = _text(data["id"], "id", path)
-    if source_id != path.stem:
-        raise ManifestError(f"{path.name}: id: {source_id!r} must equal the file name")
-    status = _text(data["status"], "status", path)
-    if status not in STATUSES:
-        raise ManifestError(f"{path.name}: status: must be one of {', '.join(STATUSES)}")
-    first_year, last_year = _years(data["years"], path)
-    return Source(
-        id=source_id,
-        title=_text(data["title"], "title", path),
-        producer=_text(data["producer"], "producer", path),
-        access=_access(data["access"], path),
-        licence=_licence(data["licence"], path),
-        last_update=_last_update(data["last_update"], path),
-        grain=_text(data["grain"], "grain", path),
-        first_year=first_year,
-        last_year=last_year,
-        format=_text(data["format"], "format", path),
-        encoding=_text(data["encoding"], "encoding", path),
-        generation=_text(data["generation"], "generation", path),
-        traps=_text_list(data["traps"], "traps", path),
-        status=status,
-        verified_on=_date(data["verified_on"], "verified_on", path),
-    )
+        return _source(path)
+    except YamlFileError as error:
+        raise ManifestError(str(error)) from error
 
 
 def load_manifest(directory: Path = MANIFEST_DIR) -> dict[str, Source]:
