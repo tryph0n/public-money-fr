@@ -27,8 +27,8 @@ Built on `main`:
 - Tables: `uv run python -m core build` writes the tables `state_revenue_lines`, `state_budget_lines`,
   `state_employment` (voted staff of 2011 to 2014 and 2016 to 2023, executed staff of 2017 to 2025 only) and `nomenclature` (dataset `core`) in `data/build/core/`, and the lists of the nomenclature build
   in `data/build/nomenclature/`, which `nomenclature-page` reads. Each pull request that adds or removes a table updates this line.
-- Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate` and
-  `publish` on GitHub Actions only while it is enabled. Its
+- Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
+  GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Application: <https://public-money-fr.onrender.com>. Its pages are in French and show no data
@@ -118,8 +118,8 @@ flowchart LR
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
 pinned files and the tests, saves the downloaded files in the Actions cache, then restores them
-for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`
-and `publish`; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
+for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`,
+`publish` and a check of the coverage summaries; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
