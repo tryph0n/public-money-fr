@@ -6,6 +6,8 @@ from sphinx.errors import ExtensionError
 from core.cli import commands_page
 from core.publish.catalogue import TABLE_FILE, write_catalogue
 from core.sources.manifest import ManifestError
+from core.tables.coverage import CoverageError
+from core.tables.coverage_page import coverage_page
 from core.tables.dictionary import dictionary_page
 
 project = "public-money-fr"
@@ -47,9 +49,12 @@ templates_path = ["_templates"]
 exclude_patterns = ["_build", f"_generated/catalogue/{TABLE_FILE}"]
 
 html_theme = "furo"
+html_static_path = ["_static"]
+html_css_files = ["coverage.css"]
 
 CATALOGUE_DIR = Path(__file__).parent / "_generated" / "catalogue"
 CLI_PAGE = Path(__file__).parent / "_generated" / "cli.md"
+COVERAGE_PAGE = Path(__file__).parent / "_generated" / "coverage.md"
 DICTIONARY_PAGE = Path(__file__).parent / "_generated" / "data_dictionary.md"
 
 
@@ -73,7 +78,18 @@ def write_dictionary_page(app: Sphinx) -> None:
     DICTIONARY_PAGE.write_text(dictionary_page(), encoding="utf-8")
 
 
+def write_coverage_page(app: Sphinx) -> None:
+    """Write the page Coverage and quality from the committed counts, the notes and the builders."""
+    try:
+        text = coverage_page()
+    except (CoverageError, ManifestError) as error:
+        raise ExtensionError(f"coverage page: {error}") from error
+    COVERAGE_PAGE.parent.mkdir(parents=True, exist_ok=True)
+    COVERAGE_PAGE.write_text(text, encoding="utf-8")
+
+
 def setup(app: Sphinx) -> None:
     app.connect("builder-inited", write_catalogue_pages)
     app.connect("builder-inited", write_cli_page)
     app.connect("builder-inited", write_dictionary_page)
+    app.connect("builder-inited", write_coverage_page)
