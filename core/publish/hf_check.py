@@ -58,6 +58,11 @@ def repo_id(dataset: str) -> str:
     return f"{NAMESPACE}/public-money-{dataset}"
 
 
+def dataset_url(repo_id: str) -> str:
+    """Returns the address of the page of a dataset on the Hub, which shows its card."""
+    return f"https://huggingface.co/datasets/{repo_id}"
+
+
 def repo_ids() -> list[str]:
     """Returns the repository identifiers of the four datasets."""
     return [repo_id(name) for name in DATASET_NAMES]

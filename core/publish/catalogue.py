@@ -11,19 +11,13 @@ import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
-from core.markdown import escape
+from core.markdown import escape, year_range
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 
 logger = logging.getLogger(__name__)
 
 TABLE_FILE = "table.md"
 NO_DATE = "none stated"
-
-
-def _years(source: Source) -> str:
-    if source.first_year == source.last_year:
-        return str(source.first_year)
-    return f"{source.first_year} to {source.last_year}"
 
 
 def _last_update_lines(source: Source) -> list[str]:
@@ -73,7 +67,7 @@ def render_page(source: Source) -> str:
         "## Description",
         "",
         f"- Producer: {escape(source.producer)}",
-        f"- Years: {_years(source)}",
+        f"- Years: {year_range(source.first_year, source.last_year)}",
         f"- Grain: {escape(source.grain)}",
         f"- Format: {escape(source.format)}",
         f"- Encoding: {escape(source.encoding)}",
@@ -127,7 +121,7 @@ def render_table(sources: Iterable[Source], link_prefix: str = "") -> str:
         cells = [
             f"[{escape(source.id)}]({link_prefix}{source.id}.md)",
             escape(source.producer),
-            _years(source),
+            year_range(source.first_year, source.last_year),
             escape(source.grain),
             escape(source.licence.name),
             source.last_update.date.isoformat() if source.last_update else NO_DATE,
