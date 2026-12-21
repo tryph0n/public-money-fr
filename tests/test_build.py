@@ -11,6 +11,7 @@ import pandera.pandas as pa
 import pytest
 
 from core.cli import main
+from core.fetch.series import series_checksum
 from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
@@ -22,7 +23,8 @@ from tests.test_publish_publisher import FakeApi
 
 SOURCE_ID = "ameco-net-lending"
 MEMBER = "AMECO16.TXT"
-MEMBER_BYTES = b"FRA;1;2\n"
+SERIES = load_manifest(MANIFEST_DIR)[SOURCE_ID].access["series"]
+MEMBER_BYTES = ("Country;2024;2025\r\n" + "".join(f"{code};1;2\r\n" for code in SERIES)).encode()
 
 
 @pytest.fixture
@@ -68,6 +70,9 @@ def workspace(server: FakeServer, tmp_path: Path) -> list[str]:
     assert old in text
     assert pinned in text
     text = text.replace(old, f"{server.url}/ameco.zip")
+    series_sha256, missing = series_checksum(MEMBER_BYTES, SERIES)
+    assert series_sha256 is not None and not missing
+    text = text.replace(last_update.series_sha256[MEMBER], series_sha256)
     text = text.replace(pinned, hashlib.sha256(MEMBER_BYTES).hexdigest())
     (manifest_dir / f"{SOURCE_ID}.yaml").write_text(text, encoding="utf-8")
     return ["--manifest-dir", str(manifest_dir)]

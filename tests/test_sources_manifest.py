@@ -67,6 +67,60 @@ def test_last_update_loads_and_may_be_empty(tmp_path: Path) -> None:
     assert load_source(write(tmp_path, last_update=None)).last_update is None
 
 
+ARCHIVE = {
+    "kind": "archive",
+    "download_url": "https://x/a.zip",
+    "member": "A.TXT",
+    "series": ["S1"],
+}
+
+
+def with_series(value: object, **access: object) -> dict[str, object]:
+    return {
+        "access": access or ARCHIVE,
+        "last_update": {
+            **VALID["last_update"],
+            "files": {"A.TXT": "ab" * 32},
+            "series_sha256": value,
+        },  # type: ignore[dict-item]
+    }
+
+
+def test_last_update_series_sha256_loads_for_an_archive_source_and_is_optional(
+    tmp_path: Path,
+) -> None:
+    source = load_source(write(tmp_path, **with_series({"A.TXT": "cd" * 32})))
+    assert source.last_update is not None
+    assert source.last_update.series_sha256 == {"A.TXT": "cd" * 32}
+    assert load_source(write(tmp_path)).last_update.series_sha256 == {}  # type: ignore[union-attr]
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        (
+            with_series({"A.TXT": "cd" * 32}, kind="records", portal="p", dataset_id="d"),
+            r"^demo\.yaml: last_update\.series_sha256: allowed only for a source of kind archive",
+        ),
+        (
+            with_series({"B.TXT": "cd" * 32}),
+            r"^demo\.yaml: last_update\.series_sha256\.B\.TXT: must be a key of last_update\.files",
+        ),
+        (
+            with_series({"A.TXT": "CD" * 32}),
+            r"^demo\.yaml: last_update\.series_sha256\.A\.TXT: must be a SHA-256 in lowercase",
+        ),
+        (with_series(["A.TXT"]), r"^demo\.yaml: last_update\.series_sha256: must be a mapping"),
+    ],
+    ids=["not an archive", "key not in files", "not lowercase hexadecimal", "not a mapping"],
+)
+def test_last_update_series_sha256_breaks_a_rule(
+    tmp_path: Path, changes: dict[str, object], message: str
+) -> None:
+    with pytest.raises(ManifestError, match=message):
+        load_source(write(tmp_path, **changes))
+
+
 def test_last_update_is_a_required_key(tmp_path: Path) -> None:
     data = {key: value for key, value in VALID.items() if key != "last_update"}
     path = tmp_path / "demo.yaml"

@@ -767,7 +767,7 @@ def stop_no_summary(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
 
 def stop_stale_date(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     path = write_macro(tmp_path / "a.parquet")
-    lock = relocked(LOCK, AMECO, sha256="f" * 64)
+    lock = relocked(LOCK, AMECO, sha256="f" * 64, series_sha256="e" * 64)
     with pytest.raises(StaleDateError) as error:
         publisher.run("core", [path], load_manifest(), lock, dry_run=True)
     return str(error.value)

@@ -41,7 +41,7 @@ def test_changed_remote_file_stops_the_publish_and_the_dry_run(
     tmp_path: Path, manifest: dict[str, Source], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = write_macro(tmp_path / "a.parquet")
-    lock = relocked(LOCK, AMECO, sha256=OTHER)
+    lock = relocked(LOCK, AMECO, sha256=OTHER, series_sha256=OTHER)
     url = manifest[AMECO].last_update.url  # type: ignore[union-attr]
     for dry_run in (True, False):
         with pytest.raises(StaleDateError) as raised:
@@ -114,9 +114,39 @@ def test_cli_stops_with_code_2_and_needs_the_lockfile(
 ) -> None:
     path = write_macro(tmp_path / "a.parquet")
     stale = tmp_path / "stale.lock.json"
-    stale.write_text(relocked(LOCK, AMECO, sha256=OTHER).dumps(), encoding="utf-8")
+    stale.write_text(
+        relocked(LOCK, AMECO, sha256=OTHER, series_sha256=OTHER).dumps(), encoding="utf-8"
+    )
     assert run_cli(tmp_path, [path], "--dry-run", "--lock", str(stale)) == 2
     assert "Read the date again at" in caplog.text
     missing = tmp_path / "none.json"
     assert run_cli(tmp_path, [path], "--dry-run", "--lock", str(missing)) == 2
     assert "no lockfile" in caplog.text
+
+
+def test_a_changed_file_with_the_same_series_checksum_passes(manifest: dict[str, Source]) -> None:
+    check_last_update([AMECO], manifest, relocked(LOCK, AMECO, sha256=OTHER))
+
+
+def test_a_changed_series_checksum_stops_and_names_series_sha256(
+    manifest: dict[str, Source],
+) -> None:
+    with pytest.raises(StaleDateError, match=r"changed: AMECO16\.TXT.*series_sha256"):
+        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, series_sha256=OTHER))
+
+
+def test_a_lockfile_entry_with_no_series_checksum_stops_when_the_date_records_one(
+    manifest: dict[str, Source],
+) -> None:
+    with pytest.raises(StaleDateError, match=r"changed: AMECO16\.TXT"):
+        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, series_sha256=None))
+
+
+def test_a_source_with_no_series_checksum_in_its_date_names_no_such_field(
+    manifest: dict[str, Source],
+) -> None:
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update(
+            ["lfi-2019-voted"], manifest, relocked(LOCK, "lfi-2019-voted", sha256=OTHER)
+        )
+    assert "series_sha256" not in str(raised.value)

@@ -57,7 +57,7 @@ def write_macro(
     return path
 
 
-def relocked(lock: Lockfile, source_id: str, **changes: str) -> Lockfile:
+def relocked(lock: Lockfile, source_id: str, **changes: str | None) -> Lockfile:
     """Copy a lockfile and change the entry of the single file of a source."""
     entries = {key: dict(files) for key, files in lock.entries.items()}
     (key,) = entries[source_id]
