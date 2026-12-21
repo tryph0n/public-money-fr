@@ -318,7 +318,8 @@ files and in BAPOIA CP; BAPOIA AE has one consumed column and no column of resto
 each case it equals the law. Run it with `uv run python -m core.tables.state_budget_totals --table
 <parquet> --raw-dir <raw> --lock <lock>`; the exit code is 1 if a total failed. The test
 `test_no_total_of_the_built_table_fails_against_the_laws` runs it on the built table where the raw
-files are fetched, and is skipped elsewhere.
+files of the downloaded sources are fetched (it takes the files of the manual sources from the
+committed rows, as `build` does, so `fetch --skip-manual` is enough), and is skipped elsewhere.
 
 {py:mod}`core.tables.revenue` builds `state_revenue_lines` from the Annexe1 revenue files of the
 general budget (`BG`): 2023 (`execution-2023`) gives `voted`, `amending_laws` and
