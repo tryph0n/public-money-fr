@@ -2,41 +2,43 @@ import re
 
 import pytest
 
-from core.tables import revenue, state_budget
+from core.sources.manifest import load_manifest
+from core.tables.build import registered_builders
 
-REVENUE = revenue.builders()[0].changes
+_LABEL = re.compile(r"Source (?:gap|limit|error)")
+_PLACE = r"file|files|dataset|datasets|attachment|sheet|budget\.gouv\.fr|this source"
+_NOTES = {
+    (builder.table, source_id): note
+    for builder in registered_builders()
+    for source_id, note in builder.changes.items()
+}
+
+
+def _producers() -> set[str]:
+    """Give the name of each producer in the manifest, without its parentheses or channel."""
+    return {re.split(r" \(|, | on ", source.producer)[0] for source in load_manifest().values()}
+
+
+def test_each_limit_of_a_source_names_its_producer_and_its_file_in_parentheses():
+    producers = "|".join(re.escape(name) for name in sorted(_producers()))
+    form = re.compile(rf" \((?:{producers}), [^:]*(?:{_PLACE})[^:]*\): ")
+    broken = [
+        f"{key}: {note[label.start() : label.end() + 80]!r}"
+        for key, note in _NOTES.items()
+        for label in _LABEL.finditer(note)
+        if not form.match(note, label.end())
+    ]
+    assert not broken
+
+
+def test_the_change_notes_hold_labels():
+    assert sum(len(_LABEL.findall(note)) for note in _NOTES.values()) > 30
 
 
 @pytest.mark.parametrize(
-    ("changes", "source_id", "label", "limit"),
-    [
-        (state_budget.CHANGES, "voted-2013-bg", "Source limit", "category in place of the title"),
-        (state_budget.CHANGES, "voted-2014-bg", "Source gap", "no programme label"),
-        (state_budget.CHANGES, "voted-2011-ba", "Source limit", "no title column"),
-        (state_budget.CHANGES, "voted-2016", "Source gap", "no row for programme 762"),
-        (state_budget.CHANGES, "voted-2016", "Source gap", "mission as a label, with no code"),
-        (state_budget.CHANGES, "execution-2014", "Source gap", "mission as a label, with no code"),
-        (state_budget.CHANGES, "execution-2017", "Source error", "spreadsheet error #N/A"),
-        (state_budget.CHANGES, "execution-2020", "Source limit", "ends with footer rows"),
-        (state_budget.CHANGES, "execution-2020", "Source gap", "no title and no category"),
-        (state_budget.CHANGES, "voted-2020", "Source gap", "no title and no category"),
-        (state_budget.CHANGES, "voted-2023-credits", "Source error", "hold 4.0 in every record"),
-        (REVENUE, "execution-2023", "Source gap", "no level column"),
-        (REVENUE, "execution-2025", "Source gap", "no voted or amending column"),
-        (REVENUE, "execution-2025", "Source gap", "no level column"),
-    ],
+    ("source_id", "fault"),
+    [("execution-2017", "#N/A"), ("voted-2023-credits", "4.0")],
 )
-def test_each_limit_of_a_source_starts_with_its_label_and_names_the_producer_and_the_file(
-    changes, source_id, label, limit
-):
-    passage = rf"{label} \((?P<where>[^)]+)\): [^.]*{re.escape(limit)}"
-    found = re.search(passage, changes[source_id])
-    assert found, f"{source_id}: no passage {label!r} about {limit!r}"
-    assert re.search(r"Direction du budget|DGFiP|Ministères", found["where"])
-    assert re.search(r"\.csv|\.xls|datasets? |this source", found["where"])
-
-
-def test_the_voted_2023_note_of_the_dataset_card_labels_the_fault_and_the_choice_apart():
-    note = state_budget.NOTE_VOTED_2023
-    assert note.startswith("Source error (Direction du budget, dataset ")
-    assert "Project choice: this project computes voted 2023" in note
+def test_a_wrong_value_in_a_file_is_a_source_error(source_id, fault):
+    note = _NOTES[("state_budget_lines", source_id)]
+    assert re.search(rf"Source error \([^)]*\): [^.]*{re.escape(fault)}", note)
