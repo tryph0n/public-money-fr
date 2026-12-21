@@ -30,29 +30,37 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # No package cache: the cache of setup-uv is shared with CI, which runs the development
+      # tools, and this job saves the raw files that the job `refresh` restores.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          enable-cache: true
-      - run: uv sync --locked
+          enable-cache: false
+      # No development tool is installed before the raw files are saved: a saved cache cannot
+      # change, so a tool that runs later cannot write into it. `--no-sync` keeps `uv run` from
+      # installing the group `dev` again.
+      - run: uv sync --locked --no-dev
       - run: |
           mkdir -p "$RUNNER_TEMP/logs"
           echo "LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
           cp sources.lock.json "$RUNNER_TEMP/committed.lock.json"
       - id: forced
         if: ${{ inputs.force_failure }}
-        run: |
-          echo "ERROR forced failure on https://test.invalid" 2>&1 | tee "$LOG_DIR/forced.log"
-          exit 1
+        timeout-minutes: 1
+        run: bash .github/scripts/run-logged.sh forced bash -c 'echo "ERROR forced failure on https://test.invalid"; exit 1'
       - id: fetch
-        run: uv run python -m core fetch --skip-manual 2>&1 | tee "$LOG_DIR/fetch.log"
+        timeout-minutes: 12
+        run: bash .github/scripts/run-logged.sh fetch uv run --no-sync python -m core fetch --skip-manual
       - id: pins
-        run: uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json 2>&1 | tee "$LOG_DIR/pins.log"
+        timeout-minutes: 2
+        run: bash .github/scripts/run-logged.sh pins uv run --no-sync python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/raw
           key: raw-${{ github.run_id }}-${{ github.run_attempt }}
+      - run: uv sync --locked
       - id: tests
-        run: uv run pytest -rsfE 2>&1 | tee "$LOG_DIR/tests.log"
+        timeout-minutes: 10
+        run: bash .github/scripts/run-logged.sh tests uv run --no-sync pytest -rsfE
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh
@@ -77,7 +85,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          enable-cache: true
+          enable-cache: false
       - run: uv sync --locked --no-dev
       - run: |
           mkdir -p "$RUNNER_TEMP/logs"
@@ -88,15 +96,20 @@ jobs:
           path: data/raw
           key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       - id: fetch
-        run: uv run python -m core fetch --skip-manual 2>&1 | tee "$LOG_DIR/fetch.log"
+        timeout-minutes: 10
+        run: bash .github/scripts/run-logged.sh fetch uv run python -m core fetch --skip-manual
       - id: pins
-        run: uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json 2>&1 | tee "$LOG_DIR/pins.log"
+        timeout-minutes: 2
+        run: bash .github/scripts/run-logged.sh pins uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json
       - id: build
-        run: uv run python -m core build 2>&1 | tee "$LOG_DIR/build.log"
+        timeout-minutes: 5
+        run: bash .github/scripts/run-logged.sh build uv run python -m core build
       - id: validate
-        run: uv run python -m core validate 2>&1 | tee "$LOG_DIR/validate.log"
+        timeout-minutes: 2
+        run: bash .github/scripts/run-logged.sh validate uv run python -m core validate
       - id: publish
-        run: uv run python -m core publish 2>&1 | tee "$LOG_DIR/publish.log"
+        timeout-minutes: 6
+        run: bash .github/scripts/run-logged.sh publish uv run python -m core publish
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
       - name: Report the failure

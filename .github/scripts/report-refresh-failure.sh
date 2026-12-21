@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Open an issue for a failed data refresh, or comment on the one that is still open.
 # Input (environment): FAILED_STEP, LOG_DIR, RUN_URL, GH_TOKEN, GH_REPO; HF_TOKEN
-# is optional and only used to keep its value out of the issue.
+# is optional and only used to keep its value out of the issue. STEP_STOPPED=1 says that the
+# step passed its time limit: the log then holds no error of the step.
 set -euo pipefail
 # Count characters, not bytes, when the error line is cut, whatever the locale of the caller.
 export LC_ALL=C.UTF-8
@@ -18,6 +19,17 @@ fi
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
   error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
 fi
+route="$FAILED_STEP"
+if [ "${STEP_STOPPED:-}" = 1 ]; then
+  # The log holds output of the step, not an error of it: its last line only shows where the
+  # step stood when its time limit passed.
+  route="stopped-$FAILED_STEP"
+  last_line=""
+  if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
+    last_line="$(tail -n 1 "$log" || true)"
+  fi
+  error_line="the step passed its time limit; last line of its log: ${last_line:-none}"
+fi
 # The issue is public: remove the token value, and anything that looks like a Hugging Face token.
 if [ -n "${HF_TOKEN:-}" ]; then
   error_line="${error_line//"$HF_TOKEN"/***}"
@@ -31,7 +43,25 @@ if [ "${#error_line}" -gt 2000 ]; then
   cut_note="The error line was cut to 2000 characters; read the log of the step for the rest."
 fi
 
-case "$FAILED_STEP" in
+case "$route" in
+  stopped-fetch)
+    # The fetch logs each retry as `WARNING <host>: <error> (try 3 of 8), retrying in 4.0 s`.
+    host="$(printf '%s' "$last_line" | sed -nE 's/^WARNING ([^ :]+): .*\(try [0-9]+ of [0-9]+\).*$/\1/p')"
+    if [ -n "$host" ]; then
+      advice="The last line of the log is a retry of this host. Check that the host answers; if it does, read the log of the step. Then run the workflow again. Nothing was published."
+    else
+      host="unknown, the last line of the log does not name it"
+      advice="Read the log of the step to find the host that was slow, check that it answers, then run the workflow again. Nothing was published."
+    fi
+    ;;
+  stopped-publish)
+    host="huggingface.co"
+    advice="Some datasets may be uploaded and others not. Check the datasets on Hugging Face, then run the workflow again."
+    ;;
+  stopped-*)
+    host="none, a local step passed its time limit"
+    advice="The cause is not known: read the log of the step. Nothing was published."
+    ;;
   fetch)
     host="$(printf '%s' "$error_line" | grep -m1 -oE 'https?://[^/ ]+' | sed -E 's#https?://##' || true)"
     host="${host:-unknown, see the error line}"
