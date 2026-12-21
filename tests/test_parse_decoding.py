@@ -15,7 +15,7 @@ from core.parse.decoding import (
 from core.parse.numbers import parse_amount
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
-RAW = Path(__file__).parent.parent / "data" / "raw"
+RAW = Path(__file__).parent.parent / "data" / "raw" / "execution-2023"
 
 # One row per producer file: file, encoding, delimiter, line of
 # the header, a column, and the text that the first data row holds in it.

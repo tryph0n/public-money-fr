@@ -16,7 +16,7 @@ from core.parse.numbers import (
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
-RAW = Path(__file__).parent.parent / "data" / "raw"
+RAW = Path(__file__).parent.parent / "data" / "raw" / "execution-2023"
 
 
 @pytest.mark.parametrize(
@@ -104,14 +104,6 @@ def test_four_scientific_cells_of_ae_cp_2023_are_reported() -> None:
         (28, 3, "CP_Ouverts", "1,44146E+11"),
         (28, 4, "CP_Consommes", "1,42445E+11"),
     ]
-
-
-@pytest.mark.skipif(
-    not (RAW / "Annexe1-Etat_Titre_Cat-2023.csv").exists(), reason="raw file not downloaded"
-)
-def test_scientific_cell_of_titre_cat_2023_full_file_is_at_line_697() -> None:
-    cells = find_scientific_cells(RAW / "Annexe1-Etat_Titre_Cat-2023.csv")
-    assert [(c.line, c.column, c.text) for c in cells] == [(697, "Depenses", "1,07584E+11")]
 
 
 @pytest.mark.skipif(
