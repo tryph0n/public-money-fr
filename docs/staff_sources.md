@@ -23,7 +23,7 @@ source exists. A bill is the stage `bill`, never `voted`.
 | --- | --- | --- | --- |
 | 2010 | `bill` | none | No row: no staff file of the year (see `voted`). |
 | 2010 | `amendments` | none | No row: no staff file of the year (see `voted`). |
-| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a field `etplf_2010`, the previous year, which is not loaded. |
+| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a field `etplf_2010`, the previous year, which is not loaded because it leaves out staff that the law counts: it sums to 1,995,676 ETPT, against 2,007,291 in article 39 of the finance law for 2010 (-11,615; tolerance 568). Programmes 185 and 209 are 0 on every record, but the budget report of the Senate gives them 1,236 and 2,667 ETPT. Programmes 139, 140 and 230 are 1,252, 6,171 and 274 ETPT below the bill for 2010; the probable cause is that the field leaves out the trainee posts removed in September 2010, which the law still counts for eight months (7,646 ETPT, against 7,647 for their ministry), but no source found states it. |
 | 2010 | `executed` | none | No staff file known (search of 27 November 2026, issue #148). |
 | 2011 | `bill` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the bill of the same file as `voted`. |
 | 2011 | `amendments` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the amendments of the same file as `voted`. |
@@ -41,9 +41,9 @@ source exists. A bill is the stage `bill`, never `voted`.
 | 2014 | `amendments` | `voted-2014-staff-bg`, `voted-2014-staff-ba` | 59 rows (56 BG, 3 BA). Column of the amendments of the same file as `voted`. |
 | 2014 | `voted` | `voted-2014-staff-bg`, `voted-2014-staff-ba` | 59 rows (56 BG, 3 BA). Datasets `lfi-2014-dotation-en-etpt-par-programme-du-budget-general-...` and `lfi-2014-dotation-en-etpt-par-programme-des-budgets-annexes-...`, field `etpt_lf`. |
 | 2014 | `executed` | none | No staff file known (search of 27 November 2026, issue #148). |
-| 2015 | `bill` | none | No row: no staff file of the year (see `voted`). |
-| 2015 | `amendments` | none | No row: no staff file of the year (see `voted`). |
-| 2015 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The `LFI2016-ETP-BG-Programme.csv` file has a column `ETPLF 2015`, the previous year, which is not loaded. |
+| 2015 | `bill` | none | No row: the vote of the year comes from the files of 2016, which give the vote only (see `voted`). |
+| 2015 | `amendments` | none | No row: the vote of the year comes from the files of 2016, which give the vote only (see `voted`). |
+| 2015 | `voted` | `voted-2016` | 52 rows (50 BG, 2 BA). Files `LFI2016-ETP-BG-Programme.csv` and `LFI2016-ETP-BA-Programme.csv`, column `ETPLF 2015`, the previous year, by action and job category, summed by programme. No staff file of the finance law for 2015 is known (search of 27 November 2026, issue #148), and `state_budget_lines` makes the same choice for 2015. The column uses the programme codes of 2016. |
 | 2015 | `executed` | none | No staff file known (search of 27 November 2026, issue #148). |
 | 2016 | `bill` | `voted-2016` | 52 rows (50 BG, 2 BA). Column of the bill of the same file as `voted`. |
 | 2016 | `amendments` | `voted-2016` | 52 rows (50 BG, 2 BA). Column of the amendments of the same file as `voted`. |
@@ -89,10 +89,14 @@ source exists. A bill is the stage `bill`, never `voted`.
 ## Files and columns that the table does not load
 
 - A column of the previous year is not loaded, because each year is read from its own file and
-  these columns restate the year before, with values that can differ (2016, general budget:
-  1,908,105 in the file of 2017, 1,908,233 in the file of 2016): `etplf_2010` (records of 2011), `etplf_2011` (2012),
-  `etplf_2012` (2013), `etpt_lf_2013` (2014), `ETPLF 2015` (files of 2016), `ETPLF 2016` (files of
-  2017) and `Réalisation (2)` (RAP sheets). For voted 2010 and 2015 they are leads, not sources.
+  these columns restate the year before, with values that can differ (general budget: 2011,
+  1,962,343 in its own file and 1,961,269 in the file of 2012; 2012, 1,922,505 and 1,899,207
+  after the correction of a factor of 10; 2013, 1,903,061 and 1,903,051; 2016, 1,908,233 and
+  1,908,105): `etplf_2011` (records of 2012), `etplf_2012` (2013), `etpt_lf_2013` (2014),
+  `ETPLF 2016` (files of 2017) and `Réalisation (2)` (RAP sheets). There are two exceptions.
+  The column `ETPLF 2015` of the files of 2016 gives voted 2015, because the year has no file
+  of its own. The field `etplf_2010` of the records of 2011 is not loaded for 2010, because it
+  leaves out staff that the law counts (see the row of 2010 above).
 - The RAP column `LFI + LFR (3)`, the voted law plus the amending laws, is not loaded: it is
   not a stage of the table.
 - The annex budgets of voted 2011 (12,118 ETPT in article 86 of the law) have no file, so the
@@ -134,7 +138,7 @@ For each year and stage that the table loads and that a document states, the sum
 by budget part is compared with the figure of that document:
 
 - `voted`: the ceiling of authorised jobs of the finance law, in ETPT, for each of the general
-  budget and the annex budgets, for 2011 to 2014 and 2016 to 2023. The figures are those of the
+  budget and the annex budgets, for 2011 to 2023. The figures are those of the
   texts adopted by the assemblies, not of the promulgated texts, which the legal site refused to
   serve to a script.
 - `executed`: the staff figure of the settlement bill (the `Exposé général des motifs`, with the
@@ -155,10 +159,16 @@ The general budget and the annex budgets are each compared with their own figure
 compared (the figure of the law, 12,118, is in the file of the figures, with the result "not
 comparable").
 
+The voted 2015 has no file of its own, so the check is the only control of its column `ETPLF 2015`,
+against article 54 of the finance law for 2015: the general budget sums to 1,889,227 ETPT against
+1,889,490 (-263, in the ministries of Écologie, -260, and Intérieur, -3; the cause is not known),
+and the annex budgets to 11,609, as in the law. Both are within the tolerance below (1,022 and 9
+cells). No original by programme exists to compare the rows with, so only the totals are checked.
+
 The tolerance is 0.50 ETPT for each non-empty cell summed, the rule of the other totals of the
 project. A row of the table is one non-empty cell in the files with one column (voted 2018 to
 2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of its
-programme in the files by action or job category (voted 2011 to 2014, 2016, 2017 and 2023), so
+programme in the files by action or job category (voted 2011 to 2014, 2015 to 2017 and 2023), so
 the number of cells is the number of rows of the file before the sum. For the general budget of
 voted 2013 a voted row is the bill plus the amendments, two cells, so it counts two. The 0.50
 is the rounding of a cell to the unit of its file, which holds for the files with whole numbers.

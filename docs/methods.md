@@ -362,8 +362,13 @@ the build step sums the rows by programme and stage and leaves the check of the 
 `write_table`, so two sources for the same year, budget part, programme and stage fail the build.
 {py:mod}`core.tables.voted_staff_2016_2017` reads the voted staff files by programme of 2016 and
 2017 (`voted-2016` and `voted-2017`, four files): `ETPPLF` gives `bill`, `ETPAMT` gives
-`amendments` and `ETPLF` gives `voted`; the column of the year before and the total rows are not
-loaded. The parser stops, naming the row, when the bill plus the amendments is not the vote (the
+`amendments` and `ETPLF` gives `voted`; the total rows are not loaded, and the column of the
+year before is loaded only for 2015 (`ETPLF 2015` of the files of 2016 gives `voted` of 2015, with
+no `bill` and no `amendments`, because no staff file by programme of the finance law for 2015 is
+known; the check of the totals compares its sums with article 54 of that law). The column
+`ETPLF 2016` of the files of 2017 is not loaded, because 2016 is read from its own file. The
+parser stops with a `PivotError` when a file of 2016 has no column `ETPLF 2015`, has two, or has
+one of another year. The parser stops, naming the row, when the bill plus the amendments is not the vote (the
 rule `vote_problem` of {py:mod}`core.tables.staff_rows`, as for the records of 2011 to 2014 and 2023)
 or when one or two of the three cells are empty; a row with the three cells empty gives no row. The
 files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of

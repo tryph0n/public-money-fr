@@ -295,7 +295,7 @@ not be compared with executed title 2.
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
 | G1 voted 2011, 2012 and 2014 staff | `etpplf`, `etpamt`, `etplf` (2011 and 2012; `etplf_2010` and `etplf_2011` restate the previous year) and `etpt_plf`, `etpt_amt`, `etpt_lf` (2014; `etpt_lf_2013` restates the previous year), records of one programme, action and job category | `bill`, `amendments`, `voted` (`core.tables.voted_staff_records`; for `state_employment`; the vote equals the bill plus the amendments in every record, else the parser stops) |
 | G1 voted 2013 staff | `etpplf`, `etpamt`, `etplf` (`etplf_2012` restates the previous year), records of one programme, action and job category, with two errors of the portal | `bill`, `amendments`, `voted` (`core.tables.voted_staff_records` and `core.tables.voted_staff_corrections`; general budget: `voted` is `etpplf` plus `etpamt`, because `etplf` is ten times the voted total; annex budgets: a value with a fractional part is multiplied by 1,000; the sums must equal the totals of the producer's files by ministry) |
-| G2 voted 2016 and 2017 staff (files `LFI<year>-ETP-BG-Programme.csv` and `LFI<year>-ETP-BA-Programme.csv`) | `ETPPLF`, `ETPAMT`, `ETPLF`, one row for each programme, action and job category (`ETPLF 2015` in 2016 and `ETPLF 2016` in 2017 restate the previous year; the `Total` rows are not loaded) | `bill`, `amendments`, `voted` (`core.tables.voted_staff_2016_2017`; for `state_employment`; a row with the three cells empty gives no row, and a row where bill plus amendments is not the vote, or with one or two of them empty, stops the parser) |
+| G2 voted 2016 and 2017 staff (files `LFI<year>-ETP-BG-Programme.csv` and `LFI<year>-ETP-BA-Programme.csv`) | `ETPPLF`, `ETPAMT`, `ETPLF`, one row for each programme, action and job category (`ETPLF 2015` in 2016 restates the previous year and gives voted 2015 of `state_employment`, because no staff file by programme of the finance law for 2015 is known; `ETPLF 2016` in 2017 is not loaded; the `Total` rows are not loaded) | `bill`, `amendments`, `voted` (`core.tables.voted_staff_2016_2017`; for `state_employment`; a row with the three cells empty gives no row, and a row where bill plus amendments is not the vote, or with one or two of them empty, stops the parser) |
 | G3 execution 2017 to 2020 staff | `EXEC ETPT 2017 RAP 2017` (file of 2017), `exec_etpt_2018_rap_2018` (records of 2018), `ETPT EXEC` (workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls`) | `executed` (`core.tables.executed_staff`; for `state_employment`) |
 | RAP synthesis 2021 to 2025 staff | `Réalisation (5)` of the sheet `Emplois`, rows of kind `Programme` (`Réalisation (2)` restates the previous year) | `executed` (`core.tables.rap_synthese`; for `state_employment`) |
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
@@ -400,6 +400,15 @@ is 20,000,000 euros lower. There are three exceptions.
   whose `LFI` cell is in scientific notation (`1,27055E+11`, `1,24824E+11`) and so not
   comparable. The initial credits of the 2023 annex budget files equal the computed amount of
   the annex budgets exactly.
+
+The staff table `state_employment` makes the same choice for 2015 only: `voted` of 2015 comes
+from the column `ETPLF 2015` of the 2016 staff files (`core.tables.voted_staff_2016_2017`),
+because it has no other source. It has no `bill` and no `amendments`, and the column uses the
+programme codes of 2016. Every other year of the staff table is read from its own file, because
+a previous-year column can differ from it (general budget: 2016 has 1,908,233 ETPT in its own
+file and 1,908,105 in the column of the file of 2017). `voted` of 2010 is not loaded: the only
+known column, `etplf_2010` of the dataset of 2011, leaves out staff that the law counts (1,995,676
+ETPT against 2,007,291 in article 39 of the finance law for 2010).
 
 ## 5. `totals_only` and the budget part `unsplit`
 
