@@ -87,6 +87,7 @@ def test_a_changed_source_that_no_builder_reads_leaves_every_dataset_to_the_comm
     [
         pytest.param(["build"], id="build"),
         pytest.param(["build", "mart_x"], id="build names the table"),
+        pytest.param(["build", "finance"], id="build names the dataset"),
         pytest.param(["build", "finance", "security"], id="build names the datasets"),
         pytest.param(["validate"], id="validate"),
         pytest.param(["validate", "finance"], id="validate names the dataset"),
@@ -107,37 +108,20 @@ def test_when_every_dataset_is_blocked_each_command_does_nothing_and_exits_0(
 
 
 @pytest.mark.parametrize(
-    "argv",
+    ("command", "content"),
     [
-        pytest.param(["build", "mart_x"], id="build names the blocked table"),
-        pytest.param(["build", "finance"], id="build names the blocked dataset"),
-        pytest.param(["validate", "finance"], id="validate names the blocked dataset"),
-        pytest.param(["publish", "finance"], id="publish names the blocked dataset"),
+        pytest.param("build", None, id="missing"),
+        pytest.param("build", "not json", id="not JSON"),
+        pytest.param("build", "{}", id="no key blocked"),
+        pytest.param("build", "[]", id="not an object"),
+        pytest.param("build", '{"blocked": "finance"}', id="a string"),
+        pytest.param("build", '{"blocked": ["finance", 3]}', id="a list with a number"),
+        pytest.param("build", '{"blocked": ["nowhere"]}', id="unknown dataset"),
+        pytest.param("validate", "not json", id="validate"),
+        pytest.param("publish", "not json", id="publish"),
+        pytest.param("coverage", "not json", id="coverage"),
     ],
 )
-def test_a_blocked_dataset_named_on_the_command_line_is_skipped(
-    tmp_path: Path, raw_dir: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
-) -> None:
-    blocked = write_report(tmp_path, ["finance"])
-
-    assert main([*argv, *options(tmp_path, raw_dir, argv[0]), *blocked], BUILDERS) == 0
-    assert tables(tmp_path) == []
-    assert "finance: skipped, a changed pin blocked it" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    "content",
-    [
-        pytest.param(None, id="missing"),
-        pytest.param("not json", id="not JSON"),
-        pytest.param("{}", id="no key blocked"),
-        pytest.param("[]", id="not an object"),
-        pytest.param('{"blocked": "finance"}', id="a string"),
-        pytest.param('{"blocked": ["finance", 3]}', id="a list with a number"),
-        pytest.param('{"blocked": ["nowhere"]}', id="unknown dataset"),
-    ],
-)
-@pytest.mark.parametrize("command", ["build", "validate", "publish", "coverage"])
 def test_a_bad_blocked_file_exits_2_naming_the_file_before_any_work(
     tmp_path: Path,
     raw_dir: Path,

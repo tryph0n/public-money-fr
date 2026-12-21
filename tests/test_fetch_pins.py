@@ -111,8 +111,29 @@ def test_a_missing_committed_entry_exits_1_and_the_report_holds_the_changed_pin_
     assert data["blocked"] == ["finance"]
 
 
-def test_invalid_builders_exit_2_and_write_no_report(tmp_path: Path) -> None:
+def test_invalid_builders_exit_2_and_leave_no_old_report(tmp_path: Path) -> None:
+    (tmp_path / "report.json").write_text('{"blocked": []}', encoding="utf-8")
+
     code, report = run_pins(tmp_path, changed_lock(X), builders=[mart_builder("t", "nowhere", X)])
 
     assert code == 2
+    assert not report.exists()
+
+
+@pytest.mark.parametrize("missing", ["old.json", "new.json"])
+def test_a_missing_lockfile_exits_2_names_it_and_leaves_no_old_report(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, missing: str
+) -> None:
+    report = tmp_path / "report.json"
+    report.write_text('{"blocked": []}', encoding="utf-8")
+    for name in ("old.json", "new.json"):
+        (tmp_path / name).write_text(LOCK.dumps(), encoding="utf-8")
+    (tmp_path / missing).unlink()
+
+    code = main(
+        [str(tmp_path / "old.json"), str(tmp_path / "new.json"), "--report", str(report)], []
+    )
+
+    assert code == 2
+    assert str(tmp_path / missing) in caplog.text
     assert not report.exists()

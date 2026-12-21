@@ -12,7 +12,9 @@ manifest, both lockfiles and the builders, also when it exits 1. The file holds 
 builders that read its source) and the key `blocked` (the sorted union of those datasets).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
 skip those datasets. A file with no committed entry is not in the report: it is an error of
-the repository. Invalid builders give exit 2 and no report.
+the repository. Each run removes an old file at PATH first, so a report that exists was written by
+this run. A lockfile that is missing, an invalid manifest and invalid builders give exit 2 and no
+report.
 """
 
 import argparse
@@ -155,8 +157,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         builders: The table builders; those that installed packages declare if omitted.
 
     Returns:
-        0 if no pinned file changed, 1 if one did or has no committed entry, 2 if the manifest or
-        the builders are invalid.
+        0 if no pinned file changed, 1 if one did or has no committed entry, 2 if a lockfile is
+        missing or the manifest or the builders are invalid. Exit 2 writes no report.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="core.fetch.pins")
@@ -170,6 +172,12 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         help="write the changed files and the blocked datasets as JSON at PATH",
     )
     args = parser.parse_args(argv)
+    if args.report is not None:
+        args.report.unlink(missing_ok=True)
+    for path in (args.committed, args.current):
+        if not path.is_file():
+            logger.error("no lockfile at %s", path)
+            return 2
     try:
         manifest = load_manifest(args.manifest_dir)
         registered = registered_builders(builders)

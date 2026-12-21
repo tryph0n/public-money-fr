@@ -131,14 +131,14 @@ def _add_path_options(parser: argparse.ArgumentParser, *flags: str) -> None:
         parser.add_argument(flag, type=Path, default=default, help=f"{text} (default: {where})")
 
 
-def _add_blocked_option(parser: argparse.ArgumentParser) -> None:
-    """Add `--blocked` to a command."""
+def _add_blocked_option(parser: argparse.ArgumentParser, note: str = "") -> None:
+    """Add `--blocked` to a command; `note` ends its help text."""
     parser.add_argument(
         "--blocked",
         type=Path,
         metavar="REPORT",
         help="pin report of `python -m core.fetch.pins --report`: skip each dataset that its key "
-        "`blocked` lists, with one line; exit 2 before any work if the file cannot be used",
+        f"`blocked` lists, with one line; exit 2 before any work if the file cannot be used{note}",
     )
 
 
@@ -209,7 +209,7 @@ def build_parser() -> argparse.ArgumentParser:
         "summary differs from the built tables or cannot be read back",
     )
     _add_path_options(coverage, "--build-dir", "--coverage-dir")
-    _add_blocked_option(coverage)
+    _add_blocked_option(coverage, "; goes with --check only")
     return parser
 
 
@@ -344,8 +344,8 @@ def _coverage(
     args: argparse.Namespace, builders: Sequence[Builder], blocked: frozenset[str]
 ) -> int:
     """Run the `coverage` command."""
-    if blocked and not args.check:
-        logger.error("--blocked goes with --check only: a write would drop the blocked tables")
+    if args.blocked is not None and not args.check:
+        logger.error("--blocked goes with --check only: a write must hold every table")
         return 2
     kept = without_blocked(list(dict.fromkeys(item.dataset for item in COVERAGE_TABLES)), blocked)
     tables = tuple(item for item in COVERAGE_TABLES if item.dataset in kept)

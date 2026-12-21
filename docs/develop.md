@@ -81,7 +81,8 @@ the builders (also when it exits 1), a JSON file: `changed` lists each file whos
 differs, with its source, the page of the date of last update and the `datasets` of the
 registered builders that read the source (empty when none does), and `blocked` is the sorted
 union of those datasets. A file with no committed entry is not in the report and exits 1.
-Invalid builders exit 2 and write no report. `build`, `validate`, `publish` and `coverage
+A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest
+and invalid builders exit 2 and write no report. `build`, `validate`, `publish` and `coverage
 --check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
 with one line, also when the command line names it or one of its tables; when every dataset is
 blocked they do nothing and exit 0. `coverage --check` leaves out the tables of a blocked

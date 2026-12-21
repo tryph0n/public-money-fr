@@ -100,3 +100,9 @@ def test_blocked_core_skips_the_check_and_the_write_is_refused_with_blocked(
     assert main(["coverage", *args, "--blocked", str(report)], stub_builders()) == 2
     assert "--check" in caplog.text
     assert not (tmp_path / "out").exists()
+
+    caplog.clear()
+    report.write_text('{"blocked": []}', encoding="utf-8")
+    assert main(["coverage", *args, "--blocked", str(report)], stub_builders()) == 2
+    assert "--check" in caplog.text
+    assert not (tmp_path / "out").exists()
