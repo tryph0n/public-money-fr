@@ -2,6 +2,8 @@
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
 to do for the steps `pins` and `publish`; for the other steps, follow the advice in the issue.
+The step `tests` runs before the job that publishes, so a failed test means that nothing was
+published.
 
 ## Step: pins
 

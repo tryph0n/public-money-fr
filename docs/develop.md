@@ -155,21 +155,26 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month
 and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
 file: read it on its [page in the Actions
-tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It runs `fetch --skip-manual`, a check of the pinned files, `build`,
-`validate` and `publish` for all four datasets, with the runtime dependencies only. The
+tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has two jobs.
+The job `test` has no secret: it fetches with `--skip-manual`, checks the pinned files and runs
+`pytest` on the files that it fetched, with the development dependencies. The job `refresh` runs
+only after `test` passes: it fetches again, checks the pinned files, runs `build`, `validate` and
+`publish` for all four datasets, with the runtime dependencies only. The
 runner has no copy of a file downloaded by hand, so the fetch skips each source of kind `manual`
-with a notice that names it; its rows come from the committed rows. The workflow only reads the
+with a notice that names it; its rows come from the committed rows, and the tests of those rows
+are skipped. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
-remote source was fetched, no pinned file changed, the tables were built and validated, and
-`publish` gave each dataset its tables; a dataset with no registered builder is skipped with a
-notice.
+remote source was fetched, no pinned file changed, the tests passed, the tables were built and
+validated, and `publish` gave each dataset its tables; a dataset with no registered builder is
+skipped with a notice. The tests run on each run of the workflow, not on each pull request,
+because CI has no raw cache.
 
 The check compares the lockfile that the fetch wrote with the committed one
 (`python -m core.fetch.pins`). When a pinned file changed upstream, or a source has no committed
 entry, the run publishes nothing and fails with the source and the file. What to do then:
 [After a "Data refresh failed" issue](refresh_failed.md#step-pins).
 
-A failed step opens the issue "Data refresh failed", which names the step, the host and the
+A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
 error line. While that issue is open, a later failure adds a comment to it. A manual run with
 the input `force_failure` forces a failure to test this. The workflow and `hf-publish-check.yml`
 share the concurrency group `hf-publish`, so two runs never write to the datasets together.
