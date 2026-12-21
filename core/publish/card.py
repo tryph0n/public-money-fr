@@ -8,13 +8,13 @@ input with no declared licence, the basis of its reuse and the date of its last 
 the change notes that the code of each table stores in the table, once for each table.
 """
 
-import re
 from collections.abc import Mapping, Sequence
 from itertools import groupby
 
 import yaml
 
 from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
+from core.markdown import escape
 from core.publish.dataset_text import DatasetText
 from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
@@ -32,9 +32,6 @@ CARD_LICENCE = "etalab-2.0"
 CC_BY_4 = "CC BY 4.0"
 CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
 NO_LICENCE = "No licence declared"
-
-_MARKUP = re.compile(r"([\\|\[\]<>*_#`&~])")
-_URL = re.compile(r"https?://[^\s<>]+")
 
 
 class CardError(ValueError):
@@ -114,25 +111,6 @@ def licence_label(source: Source) -> str:
         The licence name, or a plain statement when the producer declares none.
     """
     return NO_LICENCE if is_not_declared(source.licence.name) else source.licence.name
-
-
-def _cell(text: str) -> str:
-    """Escape the Markdown of a text, but not the URLs in it.
-
-    The Hub makes a link of a bare URL, and an escape character inside the URL or right after it
-    would become part of its address, so a URL (`http://` or `https://` up to the next space,
-    `<` or `>`) stays as written. A character glued to the end of a URL is not handled: it
-    stays in the URL, so write a space after a URL, or end the text with it.
-    """
-    normal = " ".join(text.split())
-    parts: list[str] = []
-    end = 0
-    for match in _URL.finditer(normal):
-        parts.append(_MARKUP.sub(r"\\\1", normal[end : match.start()]))
-        parts.append(match.group())
-        end = match.end()
-    parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
-    return "".join(parts)
 
 
 def _years(source: Source) -> str:
@@ -227,12 +205,12 @@ def _cc_by_section(sources: Sequence[Source], changed: Mapping[str, list[str]]) 
         return []
     lines = ["## Inputs under CC BY 4.0", ""]
     for source in blocks:
-        lines.extend([f"### {source.id}", "", f"- Credit: {_cell(source.producer)}"])
+        lines.extend([f"### {source.id}", "", f"- Credit: {escape(source.producer)}"])
         if source.licence.notice:
-            lines.append(f"- Notice of the licensor: {_cell(source.licence.notice)}")
+            lines.append(f"- Notice of the licensor: {escape(source.licence.notice)}")
         lines.extend(
             [
-                f"- Material: [{_cell(source.title)}]({source_page(source)})",
+                f"- Material: [{escape(source.title)}]({source_page(source)})",
                 f"- Licence: [{CC_BY_4}]({CC_BY_4_URL}), stated at {source.licence.url}",
                 "- Modified by this project: see Changes made by this project, "
                 f"{', '.join(changed[source.id])}",
@@ -251,11 +229,11 @@ def _no_licence_section(dated: Sequence[tuple[Source, LastUpdate]]) -> list[str]
         undeclared, key=lambda pair: (_normal(pair[0].licence.basis or ""), pair[0].id)
     )
     for basis, group in groupby(ordered, key=lambda pair: _normal(pair[0].licence.basis or "")):
-        lines.extend([f"{NO_LICENCE} by the producer. Basis of the reuse: {_cell(basis)}", ""])
+        lines.extend([f"{NO_LICENCE} by the producer. Basis of the reuse: {escape(basis)}", ""])
         for source, last_update in group:
             lines.append(
                 f"- {source.id}: date of its last update {last_update.date.isoformat()}, "
-                f"stated at {last_update.url} ({_cell(last_update.where)})"
+                f"stated at {last_update.url} ({escape(last_update.where)})"
             )
         lines.append("")
     return lines
@@ -288,7 +266,7 @@ def _glossary_section(text: DatasetText) -> list[str]:
     if not text.glossary:
         return []
     lines = ["## Glossary", ""]
-    lines.extend(f"- **{_cell(e.term)}**: {_cell(e.meaning)}" for e in text.glossary)
+    lines.extend(f"- **{escape(e.term)}**: {escape(e.meaning)}" for e in text.glossary)
     lines.append("")
     if text.glossary_footer:
         lines.extend([text.glossary_footer.strip(), ""])
@@ -302,7 +280,7 @@ def _changes_section(grouped: Mapping[str, list[tuple[str, tuple[str, ...]]]]) -
     for table, notes in grouped.items():
         lines.extend([f"### {table}", ""])
         for text, ids in notes:
-            lines.extend([f"Inputs: {', '.join(ids)}", "", f"- {_cell(text)}", ""])
+            lines.extend([f"Inputs: {', '.join(ids)}", "", f"- {escape(text)}", ""])
     return lines
 
 
@@ -389,9 +367,9 @@ def build_card(
     )
     for source, last_update in dated:
         lines.append(
-            f"| [{_cell(source.title)}]({source_page(source)}) ({source.id}) | "
-            f"{_cell(source.producer)} | {_years(source)} | "
-            f"[{_cell(licence_label(source))}]({source.licence.url}) | "
+            f"| [{escape(source.title)}]({source_page(source)}) ({source.id}) | "
+            f"{escape(source.producer)} | {_years(source)} | "
+            f"[{escape(licence_label(source))}]({source.licence.url}) | "
             f"[{last_update.date.isoformat()}]({last_update.url}) |"
         )
     lines.append("")

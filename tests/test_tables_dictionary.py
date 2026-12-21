@@ -49,3 +49,11 @@ def test_page_of_the_shared_tables_has_every_table_column_and_key() -> None:
         assert all(f"| ` {column} ` |" in page for column in schema.columns)
         assert all(f"` {check.name} `" in page for check in schema.checks)
     assert all(f"` {column} `" in page for column in KEYS["state_budget_lines"])
+
+
+def test_a_description_is_escaped_and_on_one_line() -> None:
+    schema = pa.DataFrameSchema(
+        {"amount": pa.Column("float64", description="Sum of *a_b*\n| c")}, name="small"
+    )
+    page = render_dictionary({"small": schema}, {"small": ("amount",)})
+    assert r"Sum of \*a\_b\* \| c" in page

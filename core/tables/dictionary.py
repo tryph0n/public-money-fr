@@ -12,16 +12,11 @@ from collections.abc import Mapping
 
 import pandera.pandas as pa
 
+from core.markdown import escape
 from core.publish.hf_check import DATASET_NAMES, NAMESPACE, repo_id
 from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
 
-_SPECIAL = re.compile(r"([\\`*_{}\[\]<>|#])")
 _TYPE_NAMES = {"string[pyarrow]": "string"}
-
-
-def _escape(text: str) -> str:
-    """Escape the characters that Markdown reads as markup, and join the lines."""
-    return _SPECIAL.sub(r"\\\1", " ".join(text.split()))
 
 
 def _code(value: object) -> str:
@@ -62,7 +57,7 @@ def _column_row(name: str, column: pa.Column) -> str:
         _code(name),
         _code(_type_name(column)),
         "may be empty" if column.nullable else "never empty",
-        _escape(column.description or ""),
+        escape(column.description or ""),
         "; ".join(_check_lines(column)).replace("|", "\\|") or "none",
     ]
     return f"| {' | '.join(cells)} |"
