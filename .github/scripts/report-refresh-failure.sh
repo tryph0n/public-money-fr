@@ -95,6 +95,10 @@ case "$route" in
     host="huggingface.co"
     advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
     ;;
+  coverage)
+    host="none, a local check failed"
+    advice="The datasets were published: this step runs after publish. The row counts of the coverage page differ from the built tables (the line above is the first difference, the log lists them all). Build the tables, run the coverage command without --check, and open a pull request with the new summaries in docs/coverage. A line that names a missing file or table is another fault: read the log of the step. The next run fails the same way until that pull request merges."
+    ;;
   forced)
     host="test.invalid"
     advice="This failure was forced by a manual run to test this issue path."

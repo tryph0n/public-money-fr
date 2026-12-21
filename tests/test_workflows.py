@@ -122,6 +122,14 @@ def test_the_raw_files_go_from_the_test_job_to_the_refresh_job_by_one_cache_entr
     assert "fail-on-cache-miss" not in restore["with"]
 
 
+def test_the_coverage_check_runs_after_publish_and_does_not_write() -> None:
+    steps = load("data-refresh.yml")["jobs"]["refresh"]["steps"]
+    ids = [step.get("id") for step in steps]
+    assert ids.index("publish") < ids.index("coverage")
+    run = steps[ids.index("coverage")]["run"]
+    assert run.endswith("python -m core coverage --check")
+
+
 @pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
 def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
     job_name: str,
@@ -345,7 +353,7 @@ def run_script(
     script = SCRIPT
     if outcomes is not None:
         script = WRAPPER
-        env["STEPS"] = "forced fetch pins tests build validate publish"
+        env["STEPS"] = "forced fetch pins tests build validate publish coverage"
         env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
@@ -467,9 +475,10 @@ def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_pat
     ("outcomes", "step"),
     [
         ({"fetch": "success", "pins": "failure", "tests": "skipped"}, "pins"),
+        ({"publish": "success", "coverage": "failure"}, "coverage"),
         ({"fetch": "success"}, "setup"),
     ],
-    ids=["a step of the middle", "no step failed: setup"],
+    ids=["a step of the middle", "the coverage check after publish", "no step failed: setup"],
 )
 def test_the_failed_step_is_the_first_step_whose_outcome_is_failure(
     tmp_path: Path, outcomes: dict[str, str], step: str
@@ -565,3 +574,16 @@ def test_run_logged_copies_the_output_and_records_the_exit_code(tmp_path: Path, 
     assert done.stdout == "out-line\n"
     assert (tmp_path / "fetch.log").read_text(encoding="utf-8") == "out-line\n"
     assert (tmp_path / "fetch.exit").read_text(encoding="utf-8") == f"{code}\n"
+
+
+def test_the_advice_of_a_stale_coverage_summary_says_the_tables_were_published(
+    tmp_path: Path,
+) -> None:
+    line = "ERROR docs/coverage/rows_by_stage.csv: cell revenue, 2023: committed 3, built 4"
+    text = post(tmp_path, line, step="coverage")
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert f"Error: {line}" in text
+    assert "The datasets were published" in advice
+    assert "pull request with the new summaries" in advice
+    assert "Nothing was published." not in advice
+    assert GENERIC_ADVICE not in advice
