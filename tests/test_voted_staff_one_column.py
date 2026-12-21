@@ -4,8 +4,9 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import load_manifest
+from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
-from core.tables.voted_staff_one_column import FILES, LAW_CEILING, StaffFileError, parse_staff_file
+from core.tables.voted_staff_one_column import FILES, LAW_CEILING, parse_staff_file
 
 RAW = Path("data/raw")
 HEADER_2018 = (

@@ -13,10 +13,9 @@ from typing import Any
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
-from core.parse.budget_rows import budget_part_of_value
-from core.parse.numbers import normalise_code
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables.staff_rows import StaffFileError, staff_frame, staff_row
 
 YEAR_FIELD = "annee"
 PART_FIELD = "budget"
@@ -28,7 +27,6 @@ STAGE_FIELDS = {
     "amendments": "etpt_amendements_{year}",
     "voted": "etpt_lfi_{year}",
 }
-PARTS = ("BG", "BA")
 
 CHANGES = (
     "Project choices: the field etpt_plf_2023 gives bill, etpt_amendements_2023 gives amendments "
@@ -40,10 +38,6 @@ CHANGES = (
     "voted law, which the build checks: a record with one or two values empty, or with a "
     "different sum, stops the build. Unit: the label of the fields says ETPT."
 )
-
-
-class StaffRecordError(ValueError):
-    """A record of the voted staff of 2023 breaks a rule of the parser."""
 
 
 def _vote_problem(
@@ -78,7 +72,7 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
         (a `Decimal`), one for each record and stage with a value.
 
     Raises:
-        StaffRecordError: If a record has another year, a field is missing, or the bill plus
+        StaffFileError: If a record has another year, a field is missing, or the bill plus
             the amendments differs from the voted law, or a record has one or two of the three
             values empty; the message names every such record.
         BudgetRowError: If a record has an unknown budget part, or a part that is not `BG` or
@@ -96,32 +90,28 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     needed = [YEAR_FIELD, PART_FIELD, PROGRAMME_FIELD, CATEGORY_FIELD, *fields.values()]
     missing = [name for name in needed if name not in table.columns]
     if missing:
-        raise StaffRecordError(f"{source.id}: no field {missing} in the records")
-    rows: list[dict[str, Any]] = []
+        raise StaffFileError(f"{source.id}: no field {missing} in the records")
+    rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
     for number, record in enumerate(table.to_dict("records"), start=1):
-        if normalise_code(str(record[YEAR_FIELD])) != str(year):
-            raise StaffRecordError(f"record {number}: year {record[YEAR_FIELD]}, expected {year}")
         if problem := _vote_problem(number, record, fields):
             problems.append(problem)
             continue
-        part = budget_part_of_value(record[PART_FIELD])
-        if part not in PARTS:
-            raise StaffRecordError(f"record {number}: budget part {part}, expected BG or BA")
         rows.extend(
-            {
-                "year": year,
-                "budget_part": part,
-                "programme_code": record[PROGRAMME_FIELD],
-                "stage": stage,
-                "fte": record[field],
-            }
+            staff_row(
+                f"record {number}",
+                year,
+                stage,
+                record[YEAR_FIELD],
+                record[PART_FIELD],
+                record[PROGRAMME_FIELD],
+                record[field],
+            )
             for stage, field in fields.items()
-            if record[field] is not None
         )
     if problems:
-        raise StaffRecordError("; ".join(problems))
-    return pd.DataFrame(rows, columns=["year", "budget_part", "programme_code", "stage", "fte"])
+        raise StaffFileError("; ".join(problems))
+    return staff_frame(rows)
 
 
 def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:

@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -106,9 +107,11 @@ def test_workbook_gives_executed_with_the_exact_value_of_each_cell(
     assert set(result["stage"]) == {"executed"}
 
 
-def test_workbook_value_is_read_from_the_shortest_text_of_the_float() -> None:
-    result = parse_sheet(sheet((2019, "PLR", "BG", "01", "AA", "105", 8113.79)), "PLR.xls", 2019)
-    assert str(result["fte"].iloc[0]) == "8113.79"
+def test_workbook_float_noise_is_read_as_the_value_that_the_cell_shows() -> None:
+    cells = ((165, 4113.8099999999995), (166, 33612.729999999996), (216, 11377.999999999998))
+    rows = sheet(*((2020, "PLR", "BG", "01", "AA", code, value) for code, value in cells))
+    result = parse_sheet(rows, "PLR.xls", 2020)
+    assert list(result["fte"]) == [Decimal("4113.81"), Decimal("33612.73"), Decimal("11378")]
 
 
 @pytest.mark.parametrize(

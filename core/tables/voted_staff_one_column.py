@@ -1,10 +1,11 @@
-"""Parser of the voted staff files with one row for each programme and one column of ETPT.
+"""Parser of the staff files with one row for each programme and one column of ETPT.
 
 The files of 2018 (`LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv`, which also holds the
 credits of title 2 and of the other titles) and of 2020 to 2022 (`LFI<year>-Emplois.csv`) give
 the ETPT of the voted law in one column. `FILES` holds the names of the columns of each year
 as data, so a year with the same shape adds one entry. The credit columns of the 2018 file are
-read by the parsers of the credits, not here.
+read by the parsers of the credits, not here. The layout names the stage, so the executed
+file of 2017 (`core.tables.executed_staff`) uses the same parser.
 """
 
 from collections.abc import Mapping
@@ -13,19 +14,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import budget_part_of_value
 from core.parse.decoding import read_table
-from core.parse.numbers import normalise_code, parse_amount
+from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
-
-
-class StaffFileError(ValueError):
-    """A staff file does not have the layout that its description says."""
+from core.tables.staff_rows import StaffFileError, staff_frame, staff_row
 
 
 @dataclass(frozen=True)
 class StaffFile:
-    """The layout of one voted staff file.
+    """The layout of one staff file.
 
     Column names are compared with each run of whitespace joined into one space and none at
     the ends, because the 2018 file has a leading space (` AE HORS T2 LFI 2018`) and the header
@@ -42,7 +39,6 @@ class StaffFile:
     stage: str = "voted"
 
 
-PARTS = ("BG", "BA")
 FILES: dict[int, StaffFile] = {
     2018: StaffFile(
         "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
@@ -104,7 +100,7 @@ def changes(year: int) -> str:
 
 
 def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
-    """Parse one voted staff file with one column of ETPT.
+    """Parse one staff file with one column of ETPT.
 
     Args:
         path: The file.
@@ -132,23 +128,18 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int) -> pd.DataFrame:
     missing = [name for name in wanted if name not in table.columns]
     if missing:
         raise StaffFileError(f"{path.name}: no column {missing} in the header")
-    table = table[table[layout.etpt_column].map(parse_amount).notna()]
-    years = set(table[layout.year_column].str.strip())
-    if years != {str(year)}:
-        raise StaffFileError(f"{path.name}: year column gives {sorted(years)}, expected {year}")
-    parts = table[layout.budget_column].map(budget_part_of_value)
-    unknown = sorted(set(parts) - set(PARTS))
-    if unknown:
-        raise StaffFileError(f"{path.name}: budget part {unknown} with an ETPT value")
-    return pd.DataFrame(
-        {
-            "year": year,
-            "budget_part": parts,
-            "programme_code": table[layout.programme_column].map(normalise_code),
-            "stage": layout.stage,
-            "fte": table[layout.etpt_column].map(parse_amount),
-        }
-    ).reset_index(drop=True)
+    return staff_frame(
+        staff_row(
+            path.name,
+            year,
+            layout.stage,
+            row[layout.year_column],
+            row[layout.budget_column],
+            row[layout.programme_column],
+            parse_amount(row[layout.etpt_column]),
+        )
+        for _, row in table.iterrows()
+    )
 
 
 def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:

@@ -6,8 +6,9 @@ import pytest
 
 from core.fetch.adapters import RECORDS_FILE
 from core.sources.manifest import load_manifest
+from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
-from core.tables.voted_staff_2023 import StaffRecordError, parse_staff_records
+from core.tables.voted_staff_2023 import parse_staff_records
 
 RAW = Path("data/raw")
 SOURCE = load_manifest()["voted-2023-staff"]
@@ -78,7 +79,7 @@ def test_every_record_that_fails_the_vote_check_is_named_in_one_error(tmp_path: 
             record(115.0, 1500.0, None, None, None),
         ],
     )
-    with pytest.raises(StaffRecordError) as error:
+    with pytest.raises(StaffFileError) as error:
         parse_staff_records(path, SOURCE)
     message = str(error.value)
     assert "record 2 (programme 113, category 1300" in message
@@ -96,7 +97,7 @@ def test_every_record_that_fails_the_vote_check_is_named_in_one_error(tmp_path: 
 )
 def test_a_record_of_another_year_or_part_fails(tmp_path: Path, bad: dict, message: str) -> None:
     path = write(tmp_path, [record(105.0, 1200.0, 1, 0, 1, **bad)])
-    with pytest.raises(StaffRecordError, match=message):
+    with pytest.raises(StaffFileError, match=message):
         parse_staff_records(path, SOURCE)
 
 

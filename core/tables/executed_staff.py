@@ -9,23 +9,21 @@ its stage set to `executed`. Every shape returns the rows with the columns `year
 gives no row.
 """
 
-from collections.abc import Callable, Iterable, Mapping
-from decimal import Decimal
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
-from core.parse.budget_rows import budget_part_of_value, exact_cell_amount
-from core.parse.numbers import normalise_code
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.voted_staff_one_column import PARTS, StaffFile, StaffFileError, parse_staff_file
+from core.tables.execution_2017 import STAFF_FILE
+from core.tables.staff_rows import StaffFileError, staff_cell_amount, staff_frame, staff_row
+from core.tables.voted_staff_one_column import StaffFile, parse_staff_file
 
 STAGE = "executed"
 CSV_2017 = StaffFile(
-    "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
+    STAFF_FILE,
     "Année RAP",
     "Type de Budget",
     "Code Programme",
@@ -65,12 +63,16 @@ _CHANGES = (
     "ETPT."
 )
 _SHAPES = {
-    2017: "The file has one row for each programme, so nothing is summed. A row of a special "
-    "account has no ETPT value, so it gives no row.",
-    2018: "The records give one row for each programme, so nothing is summed. A record of a "
-    "special account has no ETPT value, so it gives no row.",
-    2019: "The sheet has one row for each programme, so nothing is summed.",
-    2020: "The sheet has one row for each programme, so nothing is summed.",
+    2017: "The file has one row for each programme, so nothing is summed. It gives the general "
+    "budget and the annex budgets only, and a programme with no staff has an empty cell.",
+    2018: "The records have one row for each programme, so nothing is summed. A programme with "
+    "no staff, and each programme of a special account or a loan account, has no value.",
+    2019: "The sheet has one row for each programme, so nothing is summed. A float cell is read "
+    "with 15 significant digits, the precision that a spreadsheet shows (the workbook of 2020 "
+    "holds for example 4113.8099999999995 for 4113.81).",
+    2020: "The sheet has one row for each programme, so nothing is summed. A float cell is read "
+    "with 15 significant digits, the precision that a spreadsheet shows (the workbook of 2020 "
+    "holds for example 4113.8099999999995 for 4113.81).",
 }
 
 
@@ -83,33 +85,6 @@ def changes(year: int) -> str:
         not_loaded=not_loaded,
         shape=_SHAPES[year],
     )
-
-
-def _staff_rows(
-    name: str,
-    year: int,
-    cells: Iterable[tuple[Any, Any, Any, Decimal | None]],
-) -> pd.DataFrame:
-    """Build the rows of the cells `(year, budget, programme, ETPT)` that have an ETPT value.
-
-    Raises:
-        StaffFileError: If a row with a value gives another year or is not of the general or
-            an annex budget.
-        BudgetRowError: If the budget of such a row has an unknown value.
-    """
-    rows = []
-    for cell_year, budget, programme, etpt in cells:
-        if etpt is None:
-            continue
-        if normalise_code(str(cell_year)) != str(year):
-            raise StaffFileError(f"{name}: year {cell_year}, expected {year}")
-        part = budget_part_of_value(budget)
-        if part not in PARTS:
-            raise StaffFileError(f"{name}: budget part {part} with an ETPT value")
-        rows.append((year, part, normalise_code(str(programme)), STAGE, etpt))
-    return pd.DataFrame(
-        rows, columns=["year", "budget_part", "programme_code", "stage", "fte"]
-    ).astype({"fte": object})
 
 
 def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
@@ -125,7 +100,7 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
         The rows described in the module docstring.
 
     Raises:
-        StaffFileError: If a column is missing, or as `_staff_rows`.
+        StaffFileError: If a column is missing, or as `staff_row`.
         BudgetRowError: If the budget has an unknown value, or a number has an exponent.
         AmountError: If a text cell is not an exact amount.
     """
@@ -134,18 +109,17 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
     missing = [column for column in columns.values() if column not in sheet.columns]
     if missing:
         raise StaffFileError(f"{name}: no column {missing} in the header")
-    return _staff_rows(
-        name,
-        year,
-        (
-            (
-                row[columns["year"]],
-                row[columns["budget"]],
-                row[columns["programme"]],
-                exact_cell_amount(row[columns["etpt"]], f"{name}: row {position}"),
-            )
-            for position, (_, row) in enumerate(sheet.iterrows(), start=2)
-        ),
+    return staff_frame(
+        staff_row(
+            name,
+            year,
+            STAGE,
+            row[columns["year"]],
+            row[columns["budget"]],
+            row[columns["programme"]],
+            staff_cell_amount(row[columns["etpt"]], f"{name}: row {position}"),
+        )
+        for position, (_, row) in enumerate(sheet.iterrows(), start=2)
     )
 
 
@@ -160,7 +134,7 @@ def parse_records(path: Path, source: Source) -> pd.DataFrame:
         The rows described in the module docstring.
 
     Raises:
-        StaffFileError: If a field is missing, or as `_staff_rows`.
+        StaffFileError: If a field is missing, or as `staff_row`.
         BudgetRowError: If the budget has an unknown value.
         RecordsError: If a number has an exponent or is not exact.
     """
@@ -174,16 +148,17 @@ def parse_records(path: Path, source: Source) -> pd.DataFrame:
     missing = [name for name in fields.values() if name not in table.columns]
     if missing:
         raise StaffFileError(f"{source.id}: no field {missing} in the records")
-    return _staff_rows(
-        source.id,
-        source.last_year,
-        zip(
-            table[fields["year"]],
-            table[fields["budget"]],
-            table[fields["programme"]],
-            table[fields["etpt"]].map(lambda value: None if pd.isna(value) else value),
-            strict=True,
-        ),
+    return staff_frame(
+        staff_row(
+            source.id,
+            source.last_year,
+            STAGE,
+            record[fields["year"]],
+            record[fields["budget"]],
+            record[fields["programme"]],
+            None if pd.isna(record[fields["etpt"]]) else record[fields["etpt"]],
+        )
+        for record in table.to_dict("records")
     )
 
 
