@@ -153,7 +153,13 @@ class Fetcher:
             return []
         keys = adapters.file_keys(source)
         locked = self.lock.entries.get(source.id, {})
-        missing = [key for key in keys if self.force or not self._is_cached(source, key, locked)]
+        cached: dict[str, bytes] = {}
+        if not self.force:
+            for key in keys:
+                data = self._cached_bytes(source, key, locked)
+                if data is not None:
+                    cached[key] = data
+        missing = [key for key in keys if key not in cached]
         fresh: dict[str, tuple[str, bytes]] = {}
         manual = source.access["kind"] == "manual"
         if missing and self.offline and not manual:
@@ -175,8 +181,7 @@ class Fetcher:
             else:
                 entry = locked[key]
                 path = self.raw_dir / source.id / entry.path
-                if source.access["kind"] == "archive":
-                    entry = self._with_series(source, entry, path.read_bytes())
+                entry = self._with_series(source, entry, cached[key])
                 downloaded = False
             entries[key] = entry
             results.append(FetchedFile(source.id, key, path, entry.size, entry.sha256, downloaded))
@@ -184,24 +189,27 @@ class Fetcher:
         self.lock.save(self.lock_path)
         return results
 
-    def _is_cached(self, source: Source, key: str, locked: dict[str, LockedFile]) -> bool:
+    def _cached_bytes(
+        self, source: Source, key: str, locked: dict[str, LockedFile]
+    ) -> bytes | None:
+        """Return the bytes of a cached file that match the lockfile, or None."""
         entry = locked.get(key)
         if entry is None:
-            return False
+            return None
         if source.access["kind"] == "manual" and entry.sha256 != source.access["sha256"]:
-            return False
+            return None
         path = self.raw_dir / source.id / entry.path
         if not path.is_file() or path.stat().st_size != entry.size:
-            return False
+            return None
         try:
             data = path.read_bytes()
         except OSError as error:
             logger.warning("%s: %s cannot be read (%s)", source.id, entry.path, error.strerror)
-            return False
+            return None
         if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
-            return False
-        return True
+            return None
+        return data
 
     def _with_series(self, source: Source, entry: LockedFile, data: bytes) -> LockedFile:
         """Give an entry of a source of kind `archive` the checksum of its selected series."""

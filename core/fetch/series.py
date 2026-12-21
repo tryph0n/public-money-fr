@@ -37,7 +37,8 @@ def series_checksum(data: bytes, series: Sequence[str]) -> tuple[str | None, lis
     wanted = {code.encode("utf-8") for code in series}
     found: set[bytes] = set()
     selected: list[bytes] = []
-    for number, line in enumerate(data.splitlines()):
+    for number, raw_line in enumerate(data.split(b"\n")):
+        line = raw_line.removesuffix(b"\r")
         code = line.split(SEPARATOR, 1)[0]
         if number == 0:
             selected.append(line)
