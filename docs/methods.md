@@ -396,8 +396,17 @@ special account or a loan account), and a row with a value in another budget par
 general budget or the annex budgets stops the build, a rule of {py:mod}`core.tables.staff_rows`
 that every staff parser shares. A float cell of a workbook is read with 15 significant digits, the
 value that a spreadsheet shows (the file of 2020 holds 4113.8099999999995 for 4113.81). The column
-name says ETPT. The totals are not compared with the settlement bills here. The other years are not
-loaded yet.
+name says ETPT. The totals are not compared with the settlement bills here.
+{py:mod}`core.tables.rap_synthese` also reads the executed staff of 2021 and 2022 from the sheet `Emplois` of
+the RAP synthesis workbooks (`rap-synthese-2021`, `rap-synthese-2022`): the rows of kind `Programme` give
+`executed` from the column `Réalisation (5)`, found by its full name because `Réalisation (2)`, the
+previous year, has the same name without the number. The rows of kind `Budget` and `Mission` are totals and
+the rows of kind `Catégorie d'emploi` sum to their programme, so they give no row; the empty cell of
+programme 352 in the file of 2021 gives none. The files give no unit: they are loaded as ETPT because
+column (2) of the file of 2021 equals, programme by programme, the `ETPT EXEC` of `PLR2020-emplois.xls`
+(programme 192 of the settlement file is not in the sheet). The rows are committed
+(`core/sources/rows/<source>/state_employment.jsonl`), so a build needs no raw file; the other years
+are not loaded yet.
 
 ## Check
 

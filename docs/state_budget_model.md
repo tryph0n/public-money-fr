@@ -293,6 +293,7 @@ not be compared with executed title 2.
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
 | G3 execution 2017 to 2020 staff | `EXEC ETPT 2017 RAP 2017` (file of 2017), `exec_etpt_2018_rap_2018` (records of 2018), `ETPT EXEC` (workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls`) | `executed` (`core.tables.executed_staff`; for `state_employment`) |
+| RAP synthesis 2021 and 2022 staff | `Réalisation (5)` of the sheet `Emplois`, rows of kind `Programme` (`Réalisation (2)` restates the previous year) | `executed` (`core.tables.rap_synthese`; for `state_employment`) |
 | G3 execution 2018 | `exec_ae_2018_rap_2018`, `exec_cp_2018_rap_2018`; `exec_t2_ae_cp_2018_rap_2018`, `exec_ae_hors_t2_2018_rap_2018`, `exec_cp_hors_t2_2018_rap_2018` (annex budgets) | `executed` |
 | G3 voted 2018 | `AE LFI 2018`, `CP LFI 2018`; `T2 AE=CP LFI 2018`, `AE HORS T2 LFI 2018`, `CP HORS T2 LFI 2018` (staff file) | `voted` |
 | G3 voted 2019 | `ae_lfi_2019`, `cp_lfi_2019`; `t2_ae_cp_lfi_2019`, `ae_hors_t2_lfi_2019`, `cp_hors_t2_lfi_2019` (annex budgets, from the staff records) | `voted` |
