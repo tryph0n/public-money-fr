@@ -18,8 +18,9 @@ Built on `main`:
 
 - Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, `nomenclature-page`, which
   writes the page Programme and mission changes, and `coverage`, which writes the committed row
-  counts of the State budget tables by year (`docs/coverage/`) or checks them; their help and
-  their exit codes are on the page
+  counts of the State budget tables by year (`docs/coverage/`, shown on the page
+  [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html))
+  or checks them; their help and their exit codes are on the page
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
@@ -38,9 +39,10 @@ Built on `main`:
   refresh failed" issue, turn the monthly schedule on again, extract the rows of a manual source,
   write a project table, report a data error); explanation pages (the methods of fetch, parse and
   check, the State budget model, the import boundary); and reference pages (the data catalogue,
-  the data dictionary of the tables, the command help, the programme and mission changes of the
-  State budget, the pipeline reference, the revenue sources with the years and stages of the
-  revenue table and why the others are missing, and the API reference of `core`).
+  the data dictionary of the tables, the coverage and quality of the tables with the traps of each
+  source, the command help, the programme and mission changes of the State budget, the pipeline
+  reference, the revenue sources with the years and stages of the revenue table and why the others
+  are missing, and the API reference of `core`).
 
 Not built yet:
 
@@ -89,6 +91,9 @@ Each line names the file that does it and the docs page that gives its rules.
 - The docs build also writes the data dictionary, one section for each table of `SCHEMAS`. Code:
   [`core/tables/dictionary.py`](core/tables/dictionary.py); page:
   [Data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html).
+- The docs build writes the page Coverage and quality, and stops on a note that the committed row
+  counts contradict. Code: [`core/tables/coverage_page.py`](core/tables/coverage_page.py); rules:
+  [Pipeline reference, Notes on the coverage page](https://public-money-fr.readthedocs.io/en/latest/develop.html#notes-on-the-coverage-page).
 
 ## How it works
 

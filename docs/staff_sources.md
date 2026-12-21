@@ -4,7 +4,8 @@ The table `state_employment` holds the staff of the State in full-time equivalen
 by programme, year and stage. This page says, for each year from 2010 to 2025 and each stage,
 which file gives the rows or why the table has none. The reasons are not in the data, so the
 page is written by hand. The rules of the load are in the [State budget model](state_budget_model.md)
-and in the [methods](methods.md); the sources are in the [data catalogue](catalogue.md).
+and in the [methods](methods.md); the sources are in the [data catalogue](catalogue.md); the row
+counts are on the page [Coverage and quality](_generated/coverage.md).
 
 The stages are `bill` (the column of the bill), `amendments` (the amendments to the bill),
 `voted` (the finance law) and `executed` (the staff of the settlement, from the settlement files

@@ -66,8 +66,35 @@ builds from the old rows.
   added to the summaries with one line in `COVERAGE_TABLES` (`core/tables/coverage.py`); a year
   after 2025 is added in `YEARS`, with the source that brings it, because the command stops on
   such a row.
+  The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
+  on their cells: see "Notes on the coverage page" below.
 
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
+
+## Notes on the coverage page
+
+The docs build writes the page [Coverage and quality](_generated/coverage.md)
+(`core/tables/coverage_page.py`, called from `docs/conf.py`) from four inputs: the committed
+summaries of `coverage`, the notes on their cells, the registered builders with their change notes,
+and the source manifest with its traps.
+
+A note on a cell says why the cell is empty, or where its rows come from when a reader could be
+misled. It is written by hand in `docs/coverage/cell_notes.yaml`, because a count does not say its
+cause and a source id can stand for several files. Each entry has an id and these fields:
+
+- `table`, `stages`, `budget_parts` and `years` (`first`, `last`): the note applies to each cell of
+  this block. A cell can have several notes.
+- `has_rows`: `true` if the cells have rows, `false` if they are 0.
+- `text`: plain text; Markdown markup shows as written.
+- The origin, one of the two: `source_gap` (`producer`, and `looked_in`: the files or datasets where
+  the data was looked for) or `project_choice` (`reason`).
+
+After a change of the summaries, read the notes again. The docs build stops, and names the note and
+the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
+a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
+when no builder is registered, when a change note is empty or names a source that its builder does
+not read, when a source has no entry in the manifest, or when a counted table or source is not one
+of a registered builder.
 
 ## Publishing
 
@@ -132,7 +159,7 @@ The exit codes of each command are listed on the page [Commands](_generated/cli.
     holds for a glossary entry and the notice of an input. A `<` or `>` right after a URL is
     written as an entity and a `|` inside a URL as `%7C`. A character glued to the end of a URL
     is not handled: write a space after a URL, or end the note with it (`escape`,
-    `core/markdown.py`, which the catalogue and the data dictionary pages use too).
+    `core/markdown.py`, which the generated pages of the docs use too).
     A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the

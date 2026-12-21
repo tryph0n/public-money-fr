@@ -4,7 +4,8 @@ The table `state_revenue_lines` holds the revenue of the State by line, year and
 page says, for each year from 2010 to 2025 and each stage, which file gives the rows or why the
 table has none. The reasons are not in the data, so the page is written by hand. The rules of the
 load are in the [State budget model](state_budget_model.md) and in the
-[methods](methods.md); the sources are in the [data catalogue](catalogue.md).
+[methods](methods.md); the sources are in the [data catalogue](catalogue.md); the row counts are on
+the page [Coverage and quality](_generated/coverage.md).
 
 The stages are `voted` (the finance law), `amending_laws` (the amending finance laws),
 `collected` (the amount collected, with the concept of the voted line: net of the refunds and

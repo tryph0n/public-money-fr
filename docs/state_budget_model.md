@@ -107,8 +107,9 @@ Stages:
 | `opened` | all the credits open for the year: `voted` plus the five stages above | 2023 to 2025 |
 | `executed` | credits used in the year: AE consumed, CP spent; the net amount where a file gives a gross and a net amount | 2010 to 2025 |
 
-The coverage of each year, table and stage is shown by a later report ([#32](https://github.com/tryph0n/public-money-fr/issues/32)): some years lack a
-budget part or a stage, for example voted 2018 and 2019 have no `bill` or `amendments` stage.
+Some years lack a budget part or a stage, for example 2018 and 2019 have no `bill` or `amendments`
+stage. The page [Coverage and quality](_generated/coverage.md) gives the row count of each year,
+stage and budget part, and says why a cell is empty.
 
 ## 1. Label frame
 
