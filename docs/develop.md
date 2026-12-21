@@ -202,9 +202,12 @@ The workflow `.github/workflows/data-refresh.yml` is set to run on the first day
 and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
 file: read it on its [page in the Actions
 tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has two jobs.
-The job `test` has no secret: it fetches with `--skip-manual`, checks the pinned files and runs
-`pytest` on the files that it fetched, with the development dependencies. After the pin check, it
-saves `data/raw` in the Actions cache, under a key made of the run id and the run attempt. The job
+The job `test` has no secret: it installs the runtime dependencies only, fetches with
+`--skip-manual`, checks the pinned files and saves `data/raw` in the Actions cache, under a key made
+of the run id and the run attempt. Only then does it install the development dependencies and run
+`pytest` on the files that it fetched: a cache cannot change after its save, so a development tool
+cannot write into it. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
+(`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
 `refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
 again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
 only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
@@ -227,7 +230,12 @@ entry, the run publishes nothing and fails with the source and the file. What to
 [After a "Data refresh failed" issue](refresh_failed.md#step-pins).
 
 A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
-error line. While that issue is open, a later failure adds a comment to it. A manual run with
+error line. Each step that fetches, tests, builds, validates or publishes has its own time limit
+(`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
+that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
+issue. The issue of a step that passed its limit says so, and gives the last line of its log; if the
+command fails in the seconds after the limit, the issue gives its error line instead. While that
+issue is open, a later failure adds a comment to it. A manual run with
 the input `force_failure` forces a failure to test this. The workflow and `hf-publish-check.yml`
 share the concurrency group `hf-publish`, so two runs never write to the datasets together.
 

@@ -8,6 +8,14 @@ download normally fails in the step `fetch` of the job of the tests. The step `s
 a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
 or a step that saves or restores the cache. Open the run and read the log of the step that failed.
 
+A step that passed its time limit shows "the step passed its time limit" in the line `Error:`,
+followed by the last line of its log. The command of the step may go on for some seconds after the
+limit, and may even end with success; the issue still says that the limit was passed. If the
+command fails in those seconds, the issue reports a failure of the step with its error line, not
+the limit. The issue does not know the cause: read the log. For `fetch`, a host that did not
+answer is the usual cause, and the line `Host:` gives the host of the last line of the log when that line is a retry
+of the fetch. For `publish`, some datasets may be uploaded and others not.
+
 ## Step: pins
 
 The check of the pinned files fails when a pinned file changed upstream, or a source has no
