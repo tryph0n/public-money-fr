@@ -188,8 +188,9 @@ of a registered builder.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
     rows goes to a summary of the quality report or to a test. A count measured once on the
-    pinned file and typed into a note is allowed: a changed file fails the check of the pinned
-    files before any publish. `build` refuses a note for a source id that is not in the
+    pinned file and typed into a note is allowed: a changed file blocks the publish of the
+    datasets that read its source until a pull request pins it, and that pull request reads the
+    note again. `build` refuses a note for a source id that is not in the
     `source_ids` of the builder, and an empty note, with an error that names the table and the
     source id.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
@@ -225,12 +226,12 @@ of a registered builder.
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month
 and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
 file: read it on its [page in the Actions
-tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has two jobs.
+tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has three jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pinned file changed).
 The job `test` has no secret: it installs the runtime dependencies only, fetches with
 `--skip-manual`, checks the pinned files and saves `data/raw` in the Actions cache, under a key made
 of the run id and the run attempt. Only then does it install the development dependencies and run
 `pytest` on the files that it fetched: a cache cannot change after its save, so a development tool
-cannot write into it. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
+cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
 (`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
 `refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
 again, runs `build`, `validate` and `publish` for all four datasets, then the coverage check, with the
@@ -284,14 +285,14 @@ job `test` fails, `refresh` does not run, so the change is reported at the next 
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
 
-The last step of `refresh`, `coverage`, runs `python -m core coverage --check` on the tables that
+The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that
 the run built, after `publish`: when a refresh changes a row count, the committed summaries of
 the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
 publish as it is; the workflow writes no file, and a person commits the
 new summaries in a pull request ([After a "Data refresh failed"
 issue](refresh_failed.md#step-coverage)). The check covers the row counts, not the notes of the page.
 
-A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
+A failed step of the job `test` or `refresh` opens the issue "Data refresh failed", which names the step, the host and the
 error line. Each step that fetches, tests, builds, validates, publishes, checks the coverage or reports a
 changed pin has its own time limit
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
@@ -302,8 +303,9 @@ issue is open, a later failure adds a comment to it. A manual run with
 the input `force_failure` forces a failure to test this. A manual run with the input
 `force_pin_change` sets the SHA-256 of the source `plrg-2024-execution` to a value that no file
 has in the copy of the committed lockfile, so that the run shows a changed pin (the dataset `core`
-is blocked) and opens or comments on "Pinned source changed upstream", whose body says that the
-change was forced and that nothing changed upstream. The workflow and `hf-publish-check.yml`
+is blocked) and opens or comments on "Pinned source changed upstream", whose body names the
+forced source and says that this source did not change upstream, while any other source in the
+list really changed. The workflow and `hf-publish-check.yml`
 share the concurrency group `hf-publish`, so two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in

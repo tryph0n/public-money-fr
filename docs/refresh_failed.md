@@ -6,7 +6,8 @@ The step `tests` runs before the job that publishes, so a failed test means that
 published. The job that publishes restores the files that the job of the tests downloaded, so a
 download normally fails in the step `fetch` of the job of the tests. The step `setup` stands for
 a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
-or a step that saves or restores the cache. Open the run and read the log of the step that failed.
+the step that forces a changed pin (manual test only), the step that puts the committed lockfile
+back before the tests, or a step that saves or restores the cache. Open the run and read the log of the step that failed.
 
 A step that passed its time limit shows "the step passed its time limit" in the line `Error:`,
 followed by the last line of its log. The command of the step may go on for some seconds after the
@@ -24,7 +25,7 @@ upstream: the lockfile of the repository is incomplete, or the manifest has no `
 the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
 pull request; the next run publishes.
 
-A pinned file that changed upstream no longer fails this step: it is a changed pin, with its own
+A pinned file that changed upstream does not fail this step: it is a changed pin, with its own
 issue below.
 
 ## A changed pin: the issue "Pinned source changed upstream"
@@ -36,7 +37,7 @@ failed"), and the issue "Data refresh failed" is not opened for the change. The 
 "Pinned source changed upstream" with the label `upstream-update`, or added a comment to the open
 one. For each changed file it names the source, the file, the old and the new SHA-256, the datasets
 that the run did not publish ("none" when no registered builder reads the source) and the page
-where the date of last update is read. The other datasets were built and published as usual.
+where the date of last update is read. The other datasets were built and published as usual, unless a step of the run failed.
 
 To go on: read the date of last update again at the page, check the new file, then update
 `last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
@@ -45,10 +46,12 @@ issue after the merge: only a person knows that the date was read. When you pin 
 again, also read the change notes (`Builder.changes`) of the builders that read its source: a
 count typed into a note was measured on the old file.
 
-If the run has no such issue, the step `upstream` failed: "Data refresh failed" names it. The next
+If the run has no such issue, the step `upstream` failed. "Data refresh failed" names the first
+failed step of the job, so it names `upstream` only when no earlier step failed. The next
 run reports the change again, because the committed lockfile did not change. A manual run with the
-input `force_pin_change` forces this report to test it: the body of the issue then says that
-nothing changed upstream, and there is nothing to read again.
+input `force_pin_change` forces this report to test it: the body of the issue then names the
+forced source (`plrg-2024-execution`), which did not change upstream and needs no new reading;
+any other source in the list really changed.
 
 ## Step: publish
 
