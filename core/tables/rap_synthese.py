@@ -46,16 +46,6 @@ EMPLOYMENT_SHEET = "Emplois"
 #: `Réalisation (2)` has the same name without the number.
 EXECUTED_STAFF_COLUMN = "Réalisation (5)"
 _STAFF_KINDS = {"Budget", "Mission", "Programme", "Catégorie d'emploi"}
-#: The year of the file of each source whose sheets `Crédits` and `Emplois` are read.
-YEARS = {"rap-synthese-2021": 2021, "rap-synthese-2022": 2022}
-#: The year of the file of each source whose sheet `Emplois` is read: the sources of `YEARS`, whose
-#: sheet `Crédits` is read too, and the sources of 2023 to 2025, which give staff only.
-STAFF_YEARS = {
-    **YEARS,
-    "rap-synthese-2023": 2023,
-    "rap-synthese-2024": 2024,
-    "rap-synthese-2025": 2025,
-}
 FIRST_DATA_ROW = 3
 BLOCK_WIDTH = 6
 #: A sum or a total that differs by more than this is a break of the file, in euros.
@@ -86,58 +76,19 @@ _REBUILT_2021 = (
     "2021 gives the same totals and the same other titles); programme 613 holds, in AE, "
     "400,144,021.00 euros of other titles in the table, not the 30,312,402,100.00 of the cell."
 )
-CHANGES = {
-    "rap-synthese-2021": f"{_REBUILT_2021} {_COMMON.format(file='RAP_synthese_2021.xls')}",
-    "rap-synthese-2022": _COMMON.format(file="RAP2022_synthese_chiffres.xls"),
-}
-
-
 _STAFF_COMMON = (
     "Project choices: the column '{column}' of the sheet Emplois gives executed, for the rows of "
     "kind Programme only, because the rows of kind Budget and Mission are totals and the rows "
     "of kind Catégorie d'emploi sum to their programme. The columns (1) and (4), the transfers "
     "in management, (2), the executed staff of the previous year, and (3), the voted law plus "
     "the amending laws, and the columns after (5) are not loaded, because the table has no "
-    "stage for them. An empty cell gives no row. Source limit (Direction du budget, file "
+    "stage for them. Source limit (Direction du budget, file "
     "{file}): the sheet says 'Emplois rémunérés par le programme' and does not state its unit; "
     "it is loaded as ETPT because {unit_proof}{empty} Source limit (Direction du budget, "
     "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
     "hand and the rows are extracted from it and committed; a new version of the file reaches "
     "the table only when the owner downloads it again."
 )
-_UNIT_PROOF_2021 = (
-    "column (2), the executed staff of 2020, equals the ETPT EXEC of PLR2020-emplois.xls for "
-    "each of the 50 programmes that both files give with a value; PLR2020-emplois.xls also "
-    "lists programmes 112 (0 ETPT) and 192 (899.49 ETPT), which the sheet does not list."
-)
-_UNIT_PROOF_2022 = (
-    "column (2), the executed staff of 2021, equals column (5) of RAP_synthese_2021.xls, itself "
-    "loaded as ETPT, for 49 of the 50 programmes that both files give with a value (programme "
-    "214: 26,063.9 against 26,064.9)."
-)
-_UNIT_PROOFS = {
-    "rap-synthese-2023": (
-        "column (2), the executed staff of 2022, equals column (5) of "
-        "RAP2022_synthese_chiffres.xls, itself loaded as ETPT, for 49 of the 50 programmes that "
-        "both files give with a value "
-        "(programme 214: 26,589 against 26,590); the annex budgets sum to 10,770.09 in both."
-    ),
-    "rap-synthese-2024": (
-        "column (2), the executed staff of 2023, equals column (5) of the file of 2023, itself "
-        "loaded as ETPT, for each of the 49 programmes that both files give with a value; the "
-        "general budget sums to 1,913,776.25 and the annex budgets to 10,693.72 in both."
-    ),
-    "rap-synthese-2025": (
-        "column (2), the executed staff of 2024, equals column (5) of the file of 2024, itself "
-        "loaded as ETPT, for 48 of the 50 programmes that both files give with a value "
-        "(programme 206: 5,139 against 5,141; programme 215: 6,413.15 against 6,468)."
-    ),
-}
-_FILES = {
-    "rap-synthese-2023": "Copie de RAP_synthese chiffree_2023.xls",
-    "rap-synthese-2024": "Synthese chiffree des rapports annuels de performance (RAP) 2024.xls",
-    "rap-synthese-2025": "RAP_synthese_2025.xls",
-}
 
 
 def _empty_note(file: str, programmes: str) -> str:
@@ -150,36 +101,105 @@ def _empty_note(file: str, programmes: str) -> str:
     )
 
 
-_EMPTY_NOTES = {
-    "rap-synthese-2023": _empty_note(_FILES["rap-synthese-2023"], "programme 147"),
-    "rap-synthese-2024": "",
-    "rap-synthese-2025": _empty_note(
-        _FILES["rap-synthese-2025"], "the programmes 147, 149, 151, 181, 185 and 209"
-    ),
-}
-EMPLOYMENT_CHANGES = {
-    "rap-synthese-2021": _STAFF_COMMON.format(
-        column=EXECUTED_STAFF_COLUMN,
-        file="RAP_synthese_2021.xls",
-        unit_proof=_UNIT_PROOF_2021,
-        empty="",
-    ),
-    "rap-synthese-2022": _STAFF_COMMON.format(
-        column=EXECUTED_STAFF_COLUMN,
-        file="RAP2022_synthese_chiffres.xls",
-        unit_proof=_UNIT_PROOF_2022,
-        empty="",
-    ),
-    **{
-        source_id: _STAFF_COMMON.format(
-            column=EXECUTED_STAFF_COLUMN,
-            file=_FILES[source_id],
-            unit_proof=_UNIT_PROOFS[source_id],
-            empty=_EMPTY_NOTES[source_id],
+def _programmes(codes: tuple[str, ...]) -> str:
+    if len(codes) == 1:
+        return f"programme {codes[0]}"
+    return f"the programmes {', '.join(codes[:-1])} and {codes[-1]}"
+
+
+@dataclass(frozen=True)
+class RapSource:
+    """The facts of one RAP synthesis workbook; a new source is one more record in `SOURCES`."""
+
+    year: int
+    file: str
+    #: Why the sheet `Emplois` is loaded as ETPT, for the staff note.
+    unit_proof: str
+    #: The programmes of kind `Programme` whose cell of column (5) is empty.
+    empty_programmes: tuple[str, ...] = ()
+    #: Whether the sheet `Crédits` is read too (2021 and 2022); the later files give staff only.
+    credits: bool = False
+
+    @property
+    def staff_note(self) -> str:
+        """The change note of the staff rows of the source."""
+        empty = ""
+        if self.empty_programmes:
+            empty = _empty_note(self.file, _programmes(self.empty_programmes))
+        return _STAFF_COMMON.format(
+            column=EXECUTED_STAFF_COLUMN, file=self.file, unit_proof=self.unit_proof, empty=empty
         )
-        for source_id in _FILES
-    },
+
+    @property
+    def credits_note(self) -> str:
+        """The change note of the credit rows of the source."""
+        return _COMMON.format(file=self.file)
+
+
+SOURCES = {
+    "rap-synthese-2021": RapSource(
+        2021,
+        "RAP_synthese_2021.xls",
+        (
+            "column (2), the executed staff of 2020, equals the ETPT EXEC of "
+            "PLR2020-emplois.xls for each of the 50 programmes that both files give with a "
+            "value; PLR2020-emplois.xls also lists programmes 112 (0 ETPT) and 192 (899.49 "
+            "ETPT), which the sheet does not list."
+        ),
+        ("352",),
+        credits=True,
+    ),
+    "rap-synthese-2022": RapSource(
+        2022,
+        "RAP2022_synthese_chiffres.xls",
+        (
+            "column (2), the executed staff of 2021, equals column (5) of RAP_synthese_2021.xls, "
+            "itself loaded as ETPT, for 49 of the 50 programmes that both files give with a "
+            "value (programme 214: 26,063.9 against 26,064.9)."
+        ),
+        credits=True,
+    ),
+    "rap-synthese-2023": RapSource(
+        2023,
+        "Copie de RAP_synthese chiffree_2023.xls",
+        (
+            "column (2), the executed staff of 2022, equals column (5) of "
+            "RAP2022_synthese_chiffres.xls, itself loaded as ETPT, for 49 of the 50 programmes "
+            "that both files give with a value "
+            "(programme 214: 26,589 against 26,590); the annex budgets sum to 10,770.09 in both."
+        ),
+        ("147",),
+    ),
+    "rap-synthese-2024": RapSource(
+        2024,
+        "Synthese chiffree des rapports annuels de performance (RAP) 2024.xls",
+        (
+            "column (2), the executed staff of 2023, equals column (5) of the file of 2023, itself "
+            "loaded as ETPT, for each of the 49 programmes that both files give with a value; the "
+            "general budget sums to 1,913,776.25 and the annex budgets to 10,693.72 in both."
+        ),
+    ),
+    "rap-synthese-2025": RapSource(
+        2025,
+        "RAP_synthese_2025.xls",
+        (
+            "column (2), the executed staff of 2024, equals column (5) of the file of 2024, itself "
+            "loaded as ETPT, for 48 of the 50 programmes that both files give with a value "
+            "(programme 206: 5,139 against 5,141; programme 215: 6,413.15 against 6,468)."
+        ),
+        ("147", "149", "151", "181", "185", "209"),
+    ),
 }
+#: The year of the file of each source whose sheets `Crédits` and `Emplois` are read.
+YEARS = {source_id: source.year for source_id, source in SOURCES.items() if source.credits}
+#: The year of the file of each source whose sheet `Emplois` is read: the sources of `YEARS`, whose
+#: sheet `Crédits` is read too, and the sources of 2023 to 2025, which give staff only.
+STAFF_YEARS = {source_id: source.year for source_id, source in SOURCES.items()}
+CHANGES = {
+    source_id: source.credits_note for source_id, source in SOURCES.items() if source.credits
+}
+CHANGES["rap-synthese-2021"] = f"{_REBUILT_2021} {CHANGES['rap-synthese-2021']}"
+EMPLOYMENT_CHANGES = {source_id: source.staff_note for source_id, source in SOURCES.items()}
 
 
 def _read_sheet(path: Path, sheet: str) -> pd.DataFrame:
