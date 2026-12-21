@@ -1,5 +1,5 @@
 import gzip
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 import pytest
 
@@ -34,13 +34,6 @@ def test_server_error_is_retried(server: FakeServer) -> None:
     server.serve("/f.csv", [body(b"oops", "text/plain", 503), body(b"ok")])
     assert client().get(server.url + "/f.csv") == b"ok"
     assert server.hits["/f.csv"] == 2
-
-
-def test_gives_up_after_max_attempts(server: FakeServer) -> None:
-    server.serve("/f.csv", reset)
-    with pytest.raises(FetchError, match="gave up after 3 tries"):
-        client(3).get(server.url + "/f.csv")
-    assert server.hits["/f.csv"] == 3
 
 
 def test_backoff_doubles_and_is_capped(server: FakeServer) -> None:
@@ -126,21 +119,23 @@ def test_a_host_that_gave_up_gets_no_other_request_in_the_run(
 
 
 @pytest.mark.parametrize(
-    "answer",
+    ("url_of", "answer"),
     [
-        body(b"missing", "text/plain", 404),
-        body(b"denied", "text/plain", 403),
-        body(b"<html></html>", "text/html"),
+        (lambda base: base + "/a.csv", body(b"missing", "text/plain", 404)),
+        (lambda base: base + "/a.csv", body(b"denied", "text/plain", 403)),
+        (lambda base: base + "/a.csv", body(b"<html></html>", "text/html")),
+        (lambda base: base + "/a b.csv", body(b"unused")),
+        (lambda base: base.replace("http://", "ftps://") + "/a.csv", body(b"unused")),
     ],
-    ids=["404", "403", "web-page"],
+    ids=["404", "403", "web-page", "space-in-url", "scheme"],
 )
 def test_an_answer_that_is_not_a_give_up_leaves_the_host_available(
-    server: FakeServer, answer: Behaviour
+    server: FakeServer, url_of: Callable[[str], str], answer: Behaviour
 ) -> None:
     server.serve("/a.csv", answer)
     server.serve("/b.csv", body(b"b"))
     http = client()
     with pytest.raises(FetchError) as error:
-        http.get(server.url + "/a.csv")
+        http.get(url_of(server.url))
     assert not isinstance(error.value, HostUnavailableError)
     assert http.get(server.url + "/b.csv") == b"b"

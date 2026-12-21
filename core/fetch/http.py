@@ -11,6 +11,7 @@ the host.
 import gzip
 import http.client
 import logging
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -149,10 +150,16 @@ class HttpClient:
                 is raised at the first try and names the host.
             EmptyBodyError: If the body has zero bytes.
             HostUnavailableError: When every try failed (timeout, connection error or HTTP
-                5xx), or at once, with no request, when the host gave up earlier.
-            FetchError: On any other HTTP error.
+                5xx), or at once, with no request, when the host gave up earlier. A redirect
+                is followed by `urllib`: when a host that is up redirects to a host that is
+                down, the error names the first host.
+            FetchError: On any other HTTP error, on a URL that is not valid or not http(s),
+                or on a certificate that fails the check. None of these is retried, and none
+                makes the host unavailable.
         """
         host = host_of(url)
+        if urlsplit(url).scheme not in ("http", "https"):
+            raise FetchError(f"{host}: not an http or https URL: {url}")
         if host in self._unavailable_hosts:
             raise HostUnavailableError(
                 f"{host}: gave up earlier in this run, not tried again: {url}", host, url
@@ -169,7 +176,15 @@ class HttpClient:
                 if error.code < 500:
                     raise FetchError(f"{host}: HTTP {error.code} for {url}") from error
                 last_error = f"HTTP {error.code}"
-            except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+            except http.client.InvalidURL as error:
+                raise FetchError(f"{host}: not a valid URL: {url} ({error})") from error
+            except urllib.error.URLError as error:
+                if isinstance(error.reason, ssl.SSLCertVerificationError):
+                    raise FetchError(
+                        f"{host}: certificate not accepted ({error.reason}): {url}"
+                    ) from error
+                last_error = f"{type(error).__name__}: {error}"
+            except (http.client.HTTPException, OSError) as error:
                 last_error = f"{type(error).__name__}: {error}"
             else:
                 if not allow_html and _looks_like_web_page(body, content_type):

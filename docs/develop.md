@@ -230,8 +230,8 @@ of the run id and the run attempt. Only then does it install the development dep
 cannot write into it. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
 (`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
 `refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
-again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
-only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
+again, runs `build`, `validate` and `publish` for all four datasets, then the coverage check, with the
+runtime dependencies only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
 match the lockfile and downloads a file that is missing or differs, so a cache that is missing or
 not restored costs a download and never stops the run. A re-run of only the job `refresh` finds no
 cache for its new attempt, so it downloads the sources again. The key has no fallback key, so a
@@ -244,7 +244,8 @@ request pins it yet), or when the file or the `last_update` is missing; `pytest 
 source and the file. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
 remote source was fetched, no pinned file changed, the tests passed, the tables were built and
-validated, and `publish` gave each dataset its tables; a dataset with no registered builder is
+validated, and `publish` gave each dataset its tables, and the committed coverage summaries match the built
+tables; a dataset with no registered builder is
 skipped with a notice. The tests run on each run of the workflow, not on each pull request,
 because CI has no raw cache.
 
@@ -253,8 +254,16 @@ The check compares the lockfile that the fetch wrote with the committed one
 entry, the run publishes nothing and fails with the source and the file. What to do then:
 [After a "Data refresh failed" issue](refresh_failed.md#step-pins).
 
+The last step of `refresh`, `coverage`, runs `python -m core coverage --check` on the tables that
+the run built, after `publish`: when a refresh changes a row count, the committed summaries of
+the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
+publish as it is; the workflow writes no file, and a person commits the
+new summaries in a pull request ([After a "Data refresh failed"
+issue](refresh_failed.md#step-coverage)). The check covers the row counts, not the notes of the page.
+
 A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
-error line. Each step that fetches, tests, builds, validates or publishes has its own time limit
+error line. Each step that fetches, tests, builds, validates, publishes or checks the coverage has its own
+time limit
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
 issue. The issue of a step that passed its limit says so, and gives the last line of its log; if the
