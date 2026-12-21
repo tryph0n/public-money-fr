@@ -67,7 +67,8 @@ Not built yet:
 Each line names the file that does it and the docs page that gives its rules.
 
 - Each fetched file is pinned: `fetch` writes its size and SHA-256 in `sources.lock.json`. The pin
-  check exits 1 when a pinned file changed or has no committed entry. Code:
+  check logs a changed pin as a warning, blocks the datasets that read its source, and exits 1
+  when a file has no committed entry. Code:
   [`core/fetch/pins.py`](core/fetch/pins.py); rules:
   [Methods, Fetch](https://public-money-fr.readthedocs.io/en/latest/methods.html#fetch).
 - Each source has a licence (name, URL, date read) and, when no licence is declared, also a basis

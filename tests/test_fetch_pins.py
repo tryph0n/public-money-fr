@@ -1,13 +1,15 @@
 import dataclasses
 import json
+import logging
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile
-from core.fetch.pins import main, pin_problems
-from core.sources.manifest import MANIFEST_DIR, load_manifest
-from tests.blocked_support import LOCK, X, changed_lock, mart_builder, run_pins
+from core.fetch.pins import main, pin_findings
+from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
+from tests.blocked_support import LOCK, X, Y, changed_lock, mart_builder, run_pins
 
 SOURCE_ID = "ameco-net-lending"
 
@@ -16,16 +18,17 @@ def lock(sha: str, retrieved_on: str = "2026-11-26") -> Lockfile:
     return Lockfile({SOURCE_ID: {"a.txt": LockedFile("a.txt", 1, sha, retrieved_on)}})
 
 
+def messages(committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]) -> list[str]:
+    return [finding.message for finding in pin_findings(committed, current, manifest)]
+
+
 def test_unchanged_lockfile_passes_even_with_another_retrieval_date() -> None:
-    assert (
-        pin_problems(lock("a" * 64), lock("a" * 64, "2026-12-27"), load_manifest(MANIFEST_DIR))
-        == []
-    )
+    assert messages(lock("a" * 64), lock("a" * 64, "2026-12-27"), load_manifest(MANIFEST_DIR)) == []
 
 
 def test_changed_checksum_names_the_source_the_file_and_the_date_page() -> None:
     manifest = load_manifest(MANIFEST_DIR)
-    problems = pin_problems(lock("a" * 64), lock("b" * 64), manifest)
+    problems = messages(lock("a" * 64), lock("b" * 64), manifest)
     assert len(problems) == 1
     assert SOURCE_ID in problems[0]
     assert "a.txt" in problems[0]
@@ -36,7 +39,7 @@ def test_changed_checksum_names_the_source_the_file_and_the_date_page() -> None:
 
 def test_source_without_committed_entry_is_a_problem() -> None:
     manifest = load_manifest(MANIFEST_DIR)
-    problems = pin_problems(Lockfile(), lock("a" * 64), manifest)
+    problems = messages(Lockfile(), lock("a" * 64), manifest)
     assert len(problems) == 1
     assert SOURCE_ID in problems[0]
     assert "no entry" in problems[0]
@@ -52,7 +55,7 @@ def test_source_without_committed_entry_is_a_problem() -> None:
 )
 def test_source_without_last_update_says_to_fill_it(committed: Lockfile, current: Lockfile) -> None:
     source = dataclasses.replace(load_manifest(MANIFEST_DIR)[SOURCE_ID], last_update=None)
-    problems = pin_problems(committed, current, {SOURCE_ID: source})
+    problems = messages(committed, current, {SOURCE_ID: source})
     assert len(problems) == 1
     assert SOURCE_ID in problems[0]
     assert "a.txt" in problems[0]
@@ -61,11 +64,60 @@ def test_source_without_last_update_says_to_fill_it(committed: Lockfile, current
     assert "pull request" in problems[0]
 
 
-def test_main_exit_codes(tmp_path: Path) -> None:
-    (tmp_path / "old.json").write_text(lock("a" * 64).dumps(), encoding="utf-8")
-    (tmp_path / "new.json").write_text(lock("b" * 64).dumps(), encoding="utf-8")
-    assert main([str(tmp_path / "old.json"), str(tmp_path / "old.json")]) == 0
-    assert main([str(tmp_path / "old.json"), str(tmp_path / "new.json")]) == 1
+def levels_of_pin_lines(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, current: Lockfile
+) -> tuple[int, list[tuple[str, str]]]:
+    caplog.set_level(logging.INFO)
+    code, _ = run_pins(tmp_path, current)
+    return code, [(r.levelname, r.getMessage()) for r in caplog.records if r.name.endswith("pins")]
+
+
+def test_changed_pins_only_exit_0_and_log_one_warning_line_for_each(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    current = changed_lock(X)
+    current.entries[Y] = changed_lock(Y).entries[Y]
+
+    code, lines = levels_of_pin_lines(tmp_path, caplog, current)
+
+    assert code == 0
+    assert [level for level, _ in lines] == ["WARNING", "WARNING"]
+    assert X in lines[0][1] and "changed upstream" in lines[0][1]
+    assert Y in lines[1][1] and "changed upstream" in lines[1][1]
+
+
+def test_a_changed_pin_of_a_source_with_no_last_update_exits_0_and_keeps_the_step_to_fill_it(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = load_manifest(MANIFEST_DIR)
+    manifest[X] = dataclasses.replace(manifest[X], last_update=None)
+    monkeypatch.setattr("core.fetch.pins.load_manifest", lambda _: manifest)
+
+    code, lines = levels_of_pin_lines(tmp_path, caplog, changed_lock(X))
+
+    assert code == 0
+    assert [level for level, _ in lines] == ["WARNING"]
+    assert "has no last_update" in lines[0][1]
+
+
+def test_a_missing_committed_entry_exits_1_alone_or_with_changed_pins(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    added = {"new-source": {"a.txt": LockedFile("a.txt", 1, "a" * 64, "2026-12-01")}}
+    alone = Lockfile({**LOCK.entries, **added})
+    (tmp_path / "alone").mkdir()
+    (tmp_path / "both").mkdir()
+    code, lines = levels_of_pin_lines(tmp_path / "alone", caplog, alone)
+    assert code == 1
+    assert [level for level, _ in lines] == ["ERROR"]
+    assert "new-source" in lines[0][1] and "no entry in the committed lockfile" in lines[0][1]
+
+    caplog.clear()
+    both = changed_lock(X)
+    both.entries.update(added)
+    code, lines = levels_of_pin_lines(tmp_path / "both", caplog, both)
+    assert code == 1
+    assert sorted(level for level, _ in lines) == ["ERROR", "WARNING"]
 
 
 def test_the_report_lists_a_changed_file_with_the_datasets_that_read_its_source(
@@ -73,7 +125,7 @@ def test_the_report_lists_a_changed_file_with_the_datasets_that_read_its_source(
 ) -> None:
     code, report = run_pins(tmp_path, changed_lock(X))
 
-    assert code == 1
+    assert code == 0
     data = json.loads(report.read_text(encoding="utf-8"))
     assert data["blocked"] == ["finance"]
     [change] = data["changed"]
@@ -91,7 +143,7 @@ def test_a_changed_source_that_no_builder_reads_has_no_dataset_and_blocks_nothin
 ) -> None:
     code, report = run_pins(tmp_path, changed_lock("execution-2010-bg-cp"))
 
-    assert code == 1
+    assert code == 0
     data = json.loads(report.read_text(encoding="utf-8"))
     assert data["blocked"] == []
     assert [change["datasets"] for change in data["changed"]] == [[]]

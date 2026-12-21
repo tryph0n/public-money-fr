@@ -2,9 +2,13 @@
 
 A fetch rewrites the lockfile with the checksum of what a host served. Comparing that file with
 itself finds nothing, so the check compares it with the lockfile committed to the repository.
-`python -m core.fetch.pins COMMITTED CURRENT` exits 1 and names each source, file and the page
-where its date of last update is read, when a pinned file changed or has no committed entry. A
-source with no `last_update` in the manifest gets the step to fill it instead of a page.
+`python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
+date of last update is read, when a pinned file changed or has no committed entry. A source with
+no `last_update` in the manifest gets the step to fill it instead of a page. A changed pin is
+logged as a `WARNING` line and does not fail the check: a person only has to read a date again,
+and the datasets that read the source are blocked (see `--report`). A file with no committed
+entry is logged as an `ERROR` line and exits 1, because nothing changed upstream and the lockfile
+of the repository is incomplete.
 
 With `--report PATH`, the check also writes a JSON file at PATH each time it has read the
 manifest, both lockfiles and the builders, also when it exits 1. The file holds the key
@@ -96,22 +100,6 @@ def pin_findings(
     return findings
 
 
-def pin_problems(
-    committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
-) -> list[str]:
-    """List the messages of the pinned files that differ between two lockfiles.
-
-    Args:
-        committed: The lockfile on `main`.
-        current: The lockfile after the fetch.
-        manifest: The sources, for the page of the date of last update.
-
-    Returns:
-        One message for each changed file or file with no committed entry; empty if none.
-    """
-    return [finding.message for finding in pin_findings(committed, current, manifest)]
-
-
 def pin_report(
     findings: Sequence[PinFinding], manifest: Mapping[str, Source], builders: Sequence[Builder]
 ) -> dict[str, object]:
@@ -157,8 +145,10 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         builders: The table builders; those that installed packages declare if omitted.
 
     Returns:
-        0 if no pinned file changed, 1 if one did or has no committed entry, 2 if a lockfile is
-        missing or the manifest or the builders are invalid. Exit 2 writes no report.
+        0 if no pinned file changed or only changed ones did (one `WARNING` line for each), 1 if
+        a file has no committed entry (an `ERROR` line; the changed files are still logged), 2
+        if a lockfile is missing or the manifest or the builders are invalid. Exit 2 writes no
+        report.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="core.fetch.pins")
@@ -192,10 +182,13 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
             encoding="utf-8",
         )
     for finding in findings:
-        logger.error("%s", finding.message)
+        if finding.old_sha256 is None:
+            logger.error("%s", finding.message)
+        else:
+            logger.warning("%s", finding.message)
     if not findings:
         print("no pinned file changed")
-    return 1 if findings else 0
+    return 1 if any(finding.old_sha256 is None for finding in findings) else 0
 
 
 if __name__ == "__main__":

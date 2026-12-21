@@ -15,7 +15,7 @@ from huggingface_hub.errors import HfHubHTTPError
 
 from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
-from core.fetch.pins import pin_problems
+from core.fetch.pins import pin_findings
 from core.publish import publisher
 from core.publish.card import CardError
 from core.publish.card_check import CardRejectedError, check_card
@@ -464,9 +464,9 @@ def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
     source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
     if not with_last_update:
         source = dataclasses.replace(source, last_update=None)
-    problems = pin_problems(lock_of(committed), lock_of("b" * 64), {source.id: source})
-    assert len(problems) == 1
-    text = post(tmp_path, f"ERROR {problems[0]}", step="pins")
+    findings = pin_findings(lock_of(committed), lock_of("b" * 64), {source.id: source})
+    assert len(findings) == 1
+    text = post(tmp_path, f"ERROR {findings[0].message}", step="pins")
     advice = text.split("Run: https://example.test/run/1")[1]
     assert must_say in advice
     assert must_not_say not in advice
