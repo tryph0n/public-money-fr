@@ -3,7 +3,12 @@
 The section [Committed rows of manual sources](develop.md#committed-rows-of-manual-sources) of
 the Pipeline reference says what these rows are, their format and how `build` reads them.
 
-Put the raw file in `data/manual/`, then run `uv run python -m core extract [table ...]`
+Put the raw file in `data/manual/` (a subfolder is searched too) under its expected name: the
+`filename` parameter of the `download_url` of the source manifest, else the last part of the URL
+path (`16267` for `https://www.budget.gouv.fr/documentation/file-download/16267`). A browser can
+save the file under another name (`RAP_synthese_2021.xls`): rename it, or link it, under the
+expected name; the notes of the manifest of each manual source name it, and the errors of `extract`
+and of `fetch` name it too. Then run `uv run python -m core extract [table ...]`
 (`--manual-dir`, `--rows-dir`); two runs on the same file give the same bytes. The run writes each file that a builder
 declares for the source: the rows of the table, and the label frame (`label_frame.jsonl`) that
 the nomenclature reads. Extract again

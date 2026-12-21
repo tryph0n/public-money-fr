@@ -16,7 +16,9 @@ this page written again (`build nomenclature`, then `nomenclature-page`, then co
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
 sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
-has its file in `data/manual/`.
+has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
+of the download URL, else the last part of its path); rename or link a file that the browser saved
+under another name.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
 a change of that file, on a machine that has the file, and before `build`: `build` reads the
 committed rows, not the raw file. If `extract` does not run, `build` stops when the table has no
