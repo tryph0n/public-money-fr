@@ -26,6 +26,7 @@ from core.tables.manual import (
     RowParser,
     compare_rows,
     extract_rows,
+    raw_files,
     read_rows,
     render_rows,
     rows_path,
@@ -187,6 +188,23 @@ def test_extraction_without_the_raw_file_or_with_a_bad_rows_stops(
             broken, source, TABLE, tmp_path / "rows", manual_dir, schema=mart_schema(), key=KEY
         )
     assert not rows_path(tmp_path / "rows", source.id, TABLE).exists()
+
+
+def test_a_link_at_the_expected_name_is_read_when_valid_and_named_in_the_error_when_broken(
+    source: Source, manual_dir: Path, tmp_path: Path
+) -> None:
+    name = manual_name(source)
+    target = tmp_path / "download.csv"
+    target.write_bytes(RAW_TEXT)
+    (manual_dir / name).unlink()
+    (manual_dir / name).symlink_to(target)
+    assert raw_files(source, manual_dir) == [manual_dir / name]
+    extract(source, manual_dir, tmp_path / "rows")
+    target.unlink()
+    with pytest.raises(ManualRowsError, match="cannot be read") as broken:
+        extract(source, manual_dir, tmp_path / "rows")
+    assert str(manual_dir / name) in str(broken.value)
+    assert f"under the name {name}" in str(broken.value)
 
 
 def registered_manual_frames() -> list[ManualFrame]:

@@ -33,7 +33,10 @@ builds from the old rows.
   again. Resets and server errors are retried with backoff. A refusal (HTTP 401, 403 or 429, or a
   web page where data was asked for) stops the run with an error that names the host, with no
   retry. A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
-  `data/raw/<source id>/`); it is copied and checked against the SHA-256 of the manifest.
+  `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
+  manifest) before it is copied, so a file that fails the check leaves no copy. A file of
+  `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/` that fails it;
+  a copy that passes is used with no search of `data/manual/`.
 - `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
   manual sources" below.
 - `build [table or dataset ...]` runs the registered table builders on the raw cache and writes
