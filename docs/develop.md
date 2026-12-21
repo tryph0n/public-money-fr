@@ -217,9 +217,18 @@ of a registered builder.
   default) and stops with exit code 2 when a pinned file of an input changed after its date of
   last update was read: the manifest field `last_update.files` holds the SHA-256 of each file
   that the date was read for, and the publish compares it with the lockfile (with the manifest
-  `sha256` for a manual file) in `core/publish/freshness.py`. Nothing is uploaded. The error
-  names the source, the files and `last_update.url`. What to do after such a stop:
+  `sha256` for a manual file) in `core/publish/freshness.py`. For a file of a source of kind
+  `archive`, `last_update.series_sha256` can hold the series checksum of the file, and the publish
+  then compares it with `series_sha256` of the lockfile entry instead: a change of the other rows
+  of the file stops nothing. Nothing is uploaded. The error names the source, the files and
+  `last_update.url`. What to do after such a stop:
   [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
+- The series checksum is the SHA-256 of the header and of each line whose first field is one of
+  `access.series`, without the line ends (`core/fetch/series.py`; a file that lacks a listed
+  series gets none, and its whole file is compared). The fetch writes it for each file of a source
+  of kind `archive`. A builder of such a source reads only the header and the lines of
+  `access.series`: a change of the other lines blocks nothing, so a builder that read them could
+  publish data whose date nobody read again.
 
 ## Monthly refresh
 

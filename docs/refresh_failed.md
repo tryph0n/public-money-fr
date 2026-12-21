@@ -70,8 +70,9 @@ cases:
   - A stale date of last update: a pinned file of an input changed after its date was read, and
     the error names the source, the files and `last_update.url`
     ([Pipeline reference](develop.md#publishing)). Read the date again at `last_update.url`,
-    update `last_update` in the manifest (`date`, `where`, `read_on`, `files`), and commit it
-    with the new lockfile in one pull request.
+    update `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and
+    `series_sha256` when the error names it), and commit it with the new lockfile in one pull
+    request.
   - A card that cannot state a licence, or a text of a dataset with no summary or display name,
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in
