@@ -8,7 +8,7 @@ from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
 from core.tables.manual import DEFAULT_ROWS_DIR, read_rows, render_rows, rows_path
 from core.tables.rap_synthese import (
-    YEARS,
+    STAFF_YEARS,
     parse_employment_sheet,
     parse_sheet,
     parser,
@@ -296,10 +296,30 @@ def test_programme_row_with_no_code_is_refused():
         employment_of(("Programme", "BG", NAN, 1, 2))
 
 
+def test_text_cells_with_a_nul_after_each_character_read_as_text_and_year_row_gives_year():
+    sheet = employment_sheet(
+        ("Budget", "BG", NAN, 70, 80),
+        ("Programme", "BG", 105, 10, 20.5),
+        ("Programme", "BA", 613, 30, 40),
+        ("Programme", "BG", 147, 5, NAN),
+    )
+    sheet.iloc[2, 4:] = "2025"
+    spoiled = sheet.map(lambda v: "".join(f"{c}\x00" for c in v) if isinstance(v, str) else v)
+
+    rows = parse_employment_sheet(spoiled, 2025, "rap-synthese-2025")
+
+    assert rows.values.tolist() == [
+        [2025, "BG", "105", "executed", 20.5, "rap-synthese-2025"],
+        [2025, "BA", "613", "executed", 40.0, "rap-synthese-2025"],
+    ]
+    with pytest.raises(StaffFileError, match="expected 2024"):
+        parse_employment_sheet(spoiled, 2024, "rap-synthese-2024")
+
+
 def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_workbooks():
     files = {
         source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, "state_employment")]
-        for source_id in YEARS
+        for source_id in STAFF_YEARS
     }
 
     table = assemble(files, load_manifest())
@@ -310,9 +330,17 @@ def test_committed_staff_rows_load_through_the_builder_with_the_sums_of_the_work
         (2021, "BG"): {"size": 48, "sum": 1914025.5},
         (2022, "BA"): {"size": 2, "sum": 10770.09},
         (2022, "BG"): {"size": 49, "sum": 1903925.55},
+        (2023, "BA"): {"size": 2, "sum": 10693.72},
+        (2023, "BG"): {"size": 47, "sum": 1913776.25},
+        (2024, "BA"): {"size": 2, "sum": 10707.33},
+        (2024, "BG"): {"size": 49, "sum": 1954922.36},
+        (2025, "BA"): {"size": 2, "sum": 10761.5},
+        (2025, "BG"): {"size": 44, "sum": 1974567.6},
     }
     assert set(table["stage"]) == {"executed"}
     assert table.groupby("year")["source_id"].unique().map(list).to_dict() == {
-        2021: ["rap-synthese-2021"],
-        2022: ["rap-synthese-2022"],
+        year: [f"rap-synthese-{year}"] for year in range(2021, 2026)
     }
+    kept = {(year, code) for year, code in zip(table["year"], table["programme_code"], strict=True)}
+    assert (2023, "147") not in kept
+    assert not kept & {(2025, code) for code in ("147", "149", "151", "181", "185", "209")}

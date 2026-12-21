@@ -95,7 +95,7 @@ SOURCES: dict[str, StaffSource] = {
     "execution-2020": StaffSource(executed_staff.load_staff, executed_staff.changes(2020)),
     **{
         source_id: StaffSource(load_committed, rap_synthese.EMPLOYMENT_CHANGES[source_id])
-        for source_id in rap_synthese.YEARS
+        for source_id in rap_synthese.STAFF_YEARS
     },
 }
 
@@ -131,7 +131,7 @@ def builders() -> list[Builder]:
             changes={source_id: source.changes for source_id, source in SOURCES.items()},
             manual_frames=tuple(
                 ManualFrame(source_id, TABLE, rap_synthese.employment_parser(source_id))
-                for source_id in rap_synthese.YEARS
+                for source_id in rap_synthese.STAFF_YEARS
             ),
         )
     ]
