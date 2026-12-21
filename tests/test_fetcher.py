@@ -531,3 +531,59 @@ def test_a_refusal_after_an_unavailable_source_exits_1_and_writes_no_list(
     assert not listing.exists()
     assert not (tmp_path / "raw" / "d-after").exists()
     assert server.hits["/api/explore/v2.1/catalog/datasets/dataset-d-after/exports/json"] == 0
+
+
+ARCHIVE_TEXT = b"Country;2024\nFRA.1;1\nDEU.1;2\nFRA.2;3\n"
+
+
+def archive_source(server: FakeServer, series: list[str]) -> Source:
+    server.serve("/ameco.zip", body(make_zip("A.TXT", ARCHIVE_TEXT), "application/zip"))
+    source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
+    access = {**source.access, "member": "A.TXT", "series": series}
+    access["download_url"] = f"{server.url}/ameco.zip"
+    return dataclasses.replace(source, access=access)
+
+
+def locked_series(tmp_path: Path) -> str | None:
+    lock = json.loads((tmp_path / "sources.lock.json").read_text(encoding="utf-8"))
+    return lock["sources"]["ameco-net-lending"]["A.TXT"].get("series_sha256")
+
+
+def test_an_archive_file_gets_its_series_checksum_also_from_the_cache_and_after_a_new_series_list(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = archive_source(server, ["FRA.1"])
+    fetcher(server, tmp_path).fetch(source)
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\n")
+
+    lock = tmp_path / "sources.lock.json"
+    text = lock.read_text(encoding="utf-8")
+    lock.write_text(
+        "\n".join(line for line in text.splitlines() if "series_sha256" not in line) + "\n",
+        encoding="utf-8",
+    )
+    assert locked_series(tmp_path) is None
+    fetcher(server, tmp_path).fetch(source)
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\n")
+
+    more = dataclasses.replace(source, access={**source.access, "series": ["FRA.1", "FRA.2"]})
+    fetched = fetcher(server, tmp_path).fetch(more)
+    assert not fetched[0].downloaded
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\nFRA.2;3\n")
+
+
+def test_an_archive_file_that_lacks_a_listed_series_gets_no_checksum_and_a_warning(
+    server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fetcher(server, tmp_path).fetch(archive_source(server, ["FRA.1", "FRA.9"]))
+
+    assert locked_series(tmp_path) is None
+    assert "ameco-net-lending" in caplog.text
+    assert "FRA.9" in caplog.text
+
+
+def test_a_file_of_another_kind_gets_no_series_checksum(server: FakeServer, tmp_path: Path) -> None:
+    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
+    fetcher(server, tmp_path).fetch(sources["lfi-2019-voted"])
+    entry = json.loads((tmp_path / "sources.lock.json").read_text())["sources"]["lfi-2019-voted"]
+    assert "series_sha256" not in entry["records"]

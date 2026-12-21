@@ -5,6 +5,7 @@ match, is never fetched again. The offline mode uses the cache only. A file that
 not serve (kind `manual`) is placed by hand and checked against the checksum of the manifest.
 """
 
+import dataclasses
 import json
 import logging
 from collections.abc import Callable, Iterable
@@ -14,6 +15,7 @@ from pathlib import Path
 from core.fetch import adapters
 from core.fetch.http import FetchError, HostUnavailableError, HttpClient, OfflineError
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
+from core.fetch.series import series_checksum
 from core.sources.manifest import Source
 
 logger = logging.getLogger(__name__)
@@ -165,6 +167,7 @@ class Fetcher:
             if key in fresh:
                 name, data = fresh[key]
                 entry, path = self._store(source, key, name, data, locked.get(key))
+                entry = self._with_series(source, entry, data)
                 downloaded = True
             elif manual and key in missing:
                 entry, path = self._register_manual(source, key, locked.get(key))
@@ -172,6 +175,8 @@ class Fetcher:
             else:
                 entry = locked[key]
                 path = self.raw_dir / source.id / entry.path
+                if source.access["kind"] == "archive":
+                    entry = self._with_series(source, entry, path.read_bytes())
                 downloaded = False
             entries[key] = entry
             results.append(FetchedFile(source.id, key, path, entry.size, entry.sha256, downloaded))
@@ -197,6 +202,21 @@ class Fetcher:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
             return False
         return True
+
+    def _with_series(self, source: Source, entry: LockedFile, data: bytes) -> LockedFile:
+        """Give an entry of a source of kind `archive` the checksum of its selected series."""
+        if source.access["kind"] != "archive":
+            return entry
+        checksum, missing = series_checksum(data, source.access["series"])
+        if missing:
+            logger.warning(
+                "%s: %s has no line for the series %s; no series checksum is written, so the "
+                "checks compare the whole file",
+                source.id,
+                entry.path,
+                ", ".join(missing),
+            )
+        return dataclasses.replace(entry, series_sha256=checksum)
 
     def _store(
         self, source: Source, key: str, name: str, data: bytes, old: LockedFile | None
