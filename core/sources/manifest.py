@@ -119,7 +119,7 @@ class LastUpdate:
     where: str
     read_on: datetime.date
     #: SHA-256 of each file of the source (by file key) that the date was read for. A publish
-    #: stops when a pinned file differs from this record.
+    #: stops when a pinned file differs from this record (but see `series_sha256`).
     files: dict[str, str]
     #: Optional, for a source of kind `archive`: the series checksum (`core.fetch.series`) of the
     #: files that the date was read for, by file key. For a file that has a value here, the

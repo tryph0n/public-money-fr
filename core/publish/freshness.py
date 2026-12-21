@@ -53,17 +53,27 @@ def current_checksums(source: Source, lock: Lockfile) -> dict[str, str] | None:
     return {key: entry.sha256 for key, entry in entries.items()}
 
 
-def _changed(
+def _change(
     key: str,
     pinned: Mapping[str, str],
     now: Mapping[str, str],
     series: Mapping[str, str],
     entries: Mapping[str, LockedFile],
-) -> bool:
-    """Tell whether a pinned file changed, by its series checksum when the date records one."""
+) -> str | None:
+    """Describe the change of a pinned file, by its series checksum when the date records one.
+
+    Returns:
+        The detail for the message, or None if the file did not change.
+    """
     if key not in series:
-        return pinned[key] != now[key]
-    return series[key] != entries[key].series_sha256
+        return f"changed: {key}" if pinned[key] != now[key] else None
+    if series[key] == entries[key].series_sha256:
+        return None
+    if pinned[key] == now[key]:
+        return (
+            f"changed: {key}, the file is the same but its selected series are not (access.series)"
+        )
+    return f"changed: {key}"
 
 
 def check_last_update(
@@ -77,8 +87,9 @@ def check_last_update(
         lock: The lockfile.
 
     Raises:
-        StaleDateError: If a file differs from `last_update.files`, is new, or is gone. The
-            message names the source, the files and `last_update.url`.
+        StaleDateError: If a file differs from `last_update.files` (from `last_update.series_sha256`
+            for a file that has a value there), is new, or is gone. The message names the source,
+            the files and `last_update.url`.
     """
     problems = []
     for source_id in source_ids:
@@ -93,9 +104,9 @@ def check_last_update(
         series = source.last_update.series_sha256
         entries = lock.entries.get(source_id, {})
         details = [
-            f"changed: {key}"
+            detail
             for key in sorted(now)
-            if key in pinned and _changed(key, pinned, now, series, entries)
+            if key in pinned and (detail := _change(key, pinned, now, series, entries)) is not None
         ]
         details += [f"new: {key}" for key in sorted(now) if key not in pinned]
         details += [f"gone: {key}" for key in sorted(pinned) if key not in now]

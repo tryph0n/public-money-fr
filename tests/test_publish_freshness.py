@@ -131,7 +131,9 @@ def test_a_changed_file_with_the_same_series_checksum_passes(manifest: dict[str,
 def test_a_changed_series_checksum_stops_and_names_series_sha256(
     manifest: dict[str, Source],
 ) -> None:
-    with pytest.raises(StaleDateError, match=r"changed: AMECO16\.TXT.*series_sha256"):
+    with pytest.raises(
+        StaleDateError, match=r"changed: AMECO16\.TXT.*access\.series.*series_sha256"
+    ):
         check_last_update([AMECO], manifest, relocked(LOCK, AMECO, series_sha256=OTHER))
 
 
