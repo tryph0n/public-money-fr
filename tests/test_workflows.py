@@ -89,6 +89,7 @@ def test_refresh_installs_runtime_dependencies_only_and_writes_no_contents() -> 
     syncs = [run for run in runs if "uv sync" in run]
     assert syncs
     assert all("--no-dev" in run and "--locked" in run for run in syncs)
+    assert workflow["jobs"]["refresh"]["env"]["UV_NO_DEV"] == "1"
     assert workflow["permissions"] == {"contents": "read", "issues": "write"}
 
 
