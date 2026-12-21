@@ -35,6 +35,7 @@ docs = [
 [project.entry-points."public_money_fr.builders"]
 core = "core.tables.revenue:builders"
 state_budget = "core.tables.state_budget:builders"
+state_employment = "core.tables.state_employment:builders"
 nomenclature = "core.tables.nomenclature_builder:builders"
 
 [build-system]

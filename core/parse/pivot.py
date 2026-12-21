@@ -105,12 +105,14 @@ def _header_line(lines: list[str], name: str) -> int:
     raise PivotError(f"{name}: no header line (first cell `Mission`) in the first lines")
 
 
-def read_pivot(path: Path, year: int) -> PivotFile:
+def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile:
     """Read a G2 file.
 
     Args:
         path: The file, in Windows-1252 and separated by `;`.
         year: The year that the file must have (see `expected_year`).
+        drop_totals: Drop the total rows, which have no programme and a mission cell that
+            starts with `Total` (the staff files have them). Default: a total row fails.
 
     Returns:
         The file as a `PivotFile`.
@@ -119,7 +121,7 @@ def read_pivot(path: Path, year: int) -> PivotFile:
         PivotError: If the preamble year is not `year` (the message names both), the budget
             part label is unknown, an amount cell is in scientific notation (the message
             names the file, the line and the column), or a data row has a programme code
-            that is not three digits (a total row, for example).
+            that is not three digits (a total row, unless `drop_totals`).
     """
     name = path.name
     preamble = read_preamble(path)
@@ -139,8 +141,14 @@ def read_pivot(path: Path, year: int) -> PivotFile:
     rows = read_table(path, header_line=header_line, na_values=("",))
     rows = rows.rename(columns=lambda column: column.strip().casefold())
     rows = rows.loc[:, ~rows.columns.str.startswith("unnamed:")]
+    is_total = (
+        rows["programme"].fillna("").str.strip().eq("")
+        & rows["mission"].fillna("").str.strip().str.casefold().str.startswith("total")
+        if drop_totals
+        else pd.Series(False, index=rows.index)
+    )
     for position, code in enumerate(rows["programme"].fillna("")):
-        if not _PROGRAMME_CODE.fullmatch(code.strip()):
+        if not is_total.iloc[position] and not _PROGRAMME_CODE.fullmatch(code.strip()):
             raise PivotError(
                 f"{name}: line {header_line + 1 + position}: programme {code!r} is not a "
                 "three-digit code (a total row?)"
@@ -150,7 +158,7 @@ def read_pivot(path: Path, year: int) -> PivotFile:
         budget_part=_PART_OF_LABEL[label],
         credit_type=above if above in CREDIT_TYPES else None,
         header_line=header_line,
-        rows=rows,
+        rows=rows[~is_total].reset_index(drop=True),
     )
 
 

@@ -1,0 +1,84 @@
+"""Builder of `state_employment`: the State staff in ETPT by programme, year and stage.
+
+Each source of staff files has a parser that returns its rows at the grain of its files, with
+the columns `year`, `budget_part`, `programme_code`, `stage` and `fte` (a `Decimal`), and a change
+note. `SOURCES` lists them by source id. To add the files of other years, a part adds its
+parser module and one entry to `SOURCES`; the build step below does not change. It sums the
+rows by programme and stage (the table is by programme), sets the `source_id` and leaves the
+check of the key to `write_table`, so two sources for the same year, budget part, programme and
+stage fail the build.
+"""
+
+import logging
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+import pandas as pd
+
+from core.sources.manifest import Source
+from core.tables import voted_staff_2016_2017
+from core.tables.build import Builder, BuildError
+
+logger = logging.getLogger(__name__)
+
+TABLE = "state_employment"
+DATASET = "core"
+SUM_KEY = ["year", "budget_part", "programme_code", "stage"]
+
+
+@dataclass(frozen=True)
+class StaffSource:
+    """How to read one source of staff files, and what the code changes in its data."""
+
+    #: Gets the manifest entry and the local files by file name; returns the rows at the grain
+    #: of the files.
+    load: Callable[[Source, Mapping[str, Path]], pd.DataFrame]
+    #: The change note of the source (`Builder.changes`).
+    changes: str
+
+
+SOURCES: dict[str, StaffSource] = {
+    f"voted-{year}": StaffSource(
+        voted_staff_2016_2017.load_staff, voted_staff_2016_2017.changes(year)
+    )
+    for year in voted_staff_2016_2017.LAW_CEILING
+}
+
+
+def assemble(files: Mapping[str, list[Path]], manifest: Mapping[str, Source]) -> pd.DataFrame:
+    """Read each source, sum its rows by programme and stage, and join them.
+
+    Args:
+        files: The local files of each source, by source id.
+        manifest: The sources by id.
+
+    Returns:
+        The rows of `state_employment`, with the dtypes of the schema.
+
+    Raises:
+        BuildError: If a source has no entry in `SOURCES`.
+    """
+    parts = []
+    for source_id, paths in files.items():
+        if source_id not in SOURCES:
+            raise BuildError(f"{source_id}: no parser for this source")
+        rows = SOURCES[source_id].load(manifest[source_id], {path.name: path for path in paths})
+        summed = rows.groupby(SUM_KEY, as_index=False).agg(fte=("fte", "sum"))
+        logger.info("%s: %d rows", source_id, len(summed))
+        parts.append(summed.assign(source_id=source_id))
+    table = pd.concat(parts, ignore_index=True)
+    return table.astype({"year": "int16", "fte": "float64"})
+
+
+def builders() -> list[Builder]:
+    """Return the builder of `state_employment` (entry point of the package)."""
+    return [
+        Builder(
+            TABLE,
+            DATASET,
+            tuple(SOURCES),
+            assemble,
+            changes={source_id: source.changes for source_id, source in SOURCES.items()},
+        )
+    ]
