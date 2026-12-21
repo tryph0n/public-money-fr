@@ -367,11 +367,12 @@ year before is loaded only for 2015 (`ETPLF 2015` of the files of 2016 gives `vo
 no `bill` and no `amendments`, because no staff file by programme of the finance law for 2015 is
 known; the check of the totals compares its sums with article 54 of that law). The column
 `ETPLF 2016` of the files of 2017 is not loaded, because 2016 is read from its own file. The
-parser stops with a `PivotError` when a file of 2016 has no column `ETPLF 2015`, has two, or has
-one of another year. The parser stops, naming the row, when the bill plus the amendments is not the vote (the
-rule `vote_problem` of {py:mod}`core.tables.staff_rows`, as for the records of 2011 to 2014 and 2023)
-or when one or two of the three cells are empty; a row with the three cells empty gives no row. The
-files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of
+parser stops with a `PivotError` when a file of 2016 has no column `ETPLF 2015`, has two, has
+one of another year, or repeats a column name. The parser stops, naming the row, when the bill
+plus the amendments is not the vote (the rule `vote_problem` of
+{py:mod}`core.tables.staff_rows`, as for the records of 2011 to 2014 and 2023) or when one or two
+of the three cells are empty; a row with the three cells empty gives no row of the year of the
+file. The files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of
 the two files of a year equals the ceiling of authorised jobs of the finance law of that year
 (1,919,744 in 2016, 1,944,325 in 2017), which is stated in ETPT.
 {py:mod}`core.tables.voted_staff_one_column` reads the voted staff files with one row for each

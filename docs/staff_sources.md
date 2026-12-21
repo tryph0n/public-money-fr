@@ -23,7 +23,7 @@ source exists. A bill is the stage `bill`, never `voted`.
 | --- | --- | --- | --- |
 | 2010 | `bill` | none | No row: no staff file of the year (see `voted`). |
 | 2010 | `amendments` | none | No row: no staff file of the year (see `voted`). |
-| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a field `etplf_2010`, the previous year, which is not loaded because it leaves out staff that the law counts: it sums to 1,995,676 ETPT, against 2,007,291 in article 39 of the finance law for 2010 (-11,615; tolerance 568). Programmes 185 and 209 are 0 on every record, but the budget report of the Senate gives them 1,236 and 2,667 ETPT. Programmes 139, 140 and 230 are 1,252, 6,171 and 274 ETPT below the bill for 2010; the probable cause is that the field leaves out the trainee posts removed in September 2010, which the law still counts for eight months (7,646 ETPT, against 7,647 for their ministry), but no source found states it. |
+| 2010 | `voted` | none | No row. No staff file known (search of 27 November 2026, issue #148). The 2011 file has a field `etplf_2010`, the previous year, which is not loaded because it leaves out staff that the law counts: it sums to 1,995,676 ETPT, against 2,007,291 in article 39 of the finance law for 2010 (-11,615; tolerance 568). Programmes 185 and 209 are 0 on every record, but the budget report of the Senate gives them 1,236 and 2,667 ETPT. Programmes 139, 140 and 230 are 1,252, 6,171 and 274 ETPT below the bill for 2010; the probable cause is that the field leaves out the trainee posts removed in September 2010, which the law still counts for eight months (7,646 ETPT; their ministry is 7,647 ETPT below the law), but no source found states it. |
 | 2010 | `executed` | none | No staff file known (search of 27 November 2026, issue #148). |
 | 2011 | `bill` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the bill of the same file as `voted`. |
 | 2011 | `amendments` | `voted-2011-staff` | 52 rows (52 BG, 0 BA). Column of the amendments of the same file as `voted`. |
@@ -93,10 +93,13 @@ source exists. A bill is the stage `bill`, never `voted`.
   1,962,343 in its own file and 1,961,269 in the file of 2012; 2012, 1,922,505 and 1,899,207
   after the correction of a factor of 10; 2013, 1,903,061 and 1,903,051; 2016, 1,908,233 and
   1,908,105): `etplf_2011` (records of 2012), `etplf_2012` (2013), `etpt_lf_2013` (2014),
-  `ETPLF 2016` (files of 2017) and `Réalisation (2)` (RAP sheets). There are two exceptions.
+  `ETPLF 2016` (files of 2017) and `Réalisation (2)` (RAP sheets). There are three exceptions.
   The column `ETPLF 2015` of the files of 2016 gives voted 2015, because the year has no file
   of its own. The field `etplf_2010` of the records of 2011 is not loaded for 2010, because it
-  leaves out staff that the law counts (see the row of 2010 above).
+  leaves out staff that the law counts (see the row of 2010 above). The field `etplf_2011` of
+  the annex budget records of 2012 (12,097 ETPT, against 12,118 in article 86 of the finance law
+  for 2011) is not loaded, although the annex budgets of 2011 have no file of their own, because
+  `state_budget_lines` reads the credits of 2011 from their own file.
 - The RAP column `LFI + LFR (3)`, the voted law plus the amending laws, is not loaded: it is
   not a stage of the table.
 - The annex budgets of voted 2011 (12,118 ETPT in article 86 of the law) have no file, so the
@@ -168,7 +171,7 @@ cells). No original by programme exists to compare the rows with, so only the to
 The tolerance is 0.50 ETPT for each non-empty cell summed, the rule of the other totals of the
 project. A row of the table is one non-empty cell in the files with one column (voted 2018 to
 2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of its
-programme in the files by action or job category (voted 2011 to 2014, 2015 to 2017 and 2023), so
+programme in the files by action or job category (voted 2011 to 2017 and 2023), so
 the number of cells is the number of rows of the file before the sum. For the general budget of
 voted 2013 a voted row is the bill plus the amendments, two cells, so it counts two. The 0.50
 is the rounding of a cell to the unit of its file, which holds for the files with whole numbers.
@@ -177,8 +180,8 @@ tolerance is looser than needed there. The parsers refuse a cell in scientific n
 total holds one.
 
 The check does not see a missing or doubled programme that is smaller than the tolerance: 10
-programmes of the general budget for voted 2013 (up to 1,013 ETPT), 6 to 8 programmes for voted
-2011, 2012, 2014, 2016 and 2017 (up to 422), 3 for voted 2023 (up to 55), and programmes of at
+programmes of the general budget for voted 2013 (up to 1,013 ETPT), 6 to 9 programmes for voted
+2011, 2012 and 2014 to 2017 (up to 508), 3 for voted 2023 (up to 55), and programmes of at
 most 24 ETPT in the other years. The tests of each parser compare the sums of the raw files with
 fixed values.
 
