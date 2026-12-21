@@ -150,7 +150,8 @@ def written(tmp_path: Path) -> Path:
 
 def edit(path: Path, change: Callable[[list[str]], list[str]]) -> None:
     lines = path.read_text(encoding="utf-8").split("\n")
-    path.write_text("\n".join(change(lines)), encoding="utf-8")
+    # surrogateescape writes the character U+DCFF as the byte 0xFF, which UTF-8 never holds
+    path.write_text("\n".join(change(lines)), encoding="utf-8", errors="surrogateescape")
 
 
 @pytest.mark.parametrize(
@@ -177,6 +178,7 @@ def edit(path: Path, change: Callable[[list[str]], list[str]]) -> None:
             "line 3: duplicate row lines, a",
             id="duplicate-key",
         ),
+        pytest.param(lambda lines: [*lines, "\udcff"], "cannot be read", id="not-utf-8"),
     ],
 )
 def test_a_committed_summary_that_the_writer_could_not_have_written_is_refused_with_its_name(
