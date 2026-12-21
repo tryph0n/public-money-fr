@@ -18,13 +18,37 @@ of the fetch. For `publish`, some datasets may be uploaded and others not.
 
 ## Step: pins
 
-The check of the pinned files fails when a pinned file changed upstream, or a source has no
-committed entry, and the error names the source and the file
-([Pipeline reference](develop.md#monthly-refresh)). To go on: read the date of last update again
-at the page named in the error (if the source has no `last_update`, the error says to fill it),
-then update the manifest (`last_update`) and `sources.lock.json` in a pull request; the next run
-publishes. When you pin a changed file again, also read the change notes (`Builder.changes`)
-of the builders that read its source: a count typed into a note was measured on the old file.
+The check of the pinned files fails when a source has no committed entry, and the error names
+the source and the file ([Pipeline reference](develop.md#monthly-refresh)). Nothing changed
+upstream: the lockfile of the repository is incomplete, or the manifest has no `last_update` for
+the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
+pull request; the next run publishes.
+
+A pinned file that changed upstream no longer fails this step: it is a changed pin, with its own
+issue below.
+
+## A changed pin: the issue "Pinned source changed upstream"
+
+A run is red, and the job "Pinned source changed upstream" is the failed job, with an error
+annotation that gives the number of changed files and the datasets that the run did not publish.
+The job `refresh` is green (unless a step failed too, then also read the issue "Data refresh
+failed"), and the issue "Data refresh failed" is not opened for the change. The run opened the issue
+"Pinned source changed upstream" with the label `upstream-update`, or added a comment to the open
+one. For each changed file it names the source, the file, the old and the new SHA-256, the datasets
+that the run did not publish ("none" when no registered builder reads the source) and the page
+where the date of last update is read. The other datasets were built and published as usual.
+
+To go on: read the date of last update again at the page, check the new file, then update
+`last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
+source has no `last_update`, fill it); the next run publishes the blocked datasets. Close the
+issue after the merge: only a person knows that the date was read. When you pin a changed file
+again, also read the change notes (`Builder.changes`) of the builders that read its source: a
+count typed into a note was measured on the old file.
+
+If the run has no such issue, the step `upstream` failed: "Data refresh failed" names it. The next
+run reports the change again, because the committed lockfile did not change. A manual run with the
+input `force_pin_change` forces this report to test it: the body of the issue then says that
+nothing changed upstream, and there is nothing to read again.
 
 ## Step: publish
 

@@ -120,7 +120,8 @@ flowchart LR
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
 pinned files and the tests, saves the downloaded files in the Actions cache, then restores them
 for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`,
-`publish` and a check of the coverage summaries; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
+`publish` and a check of the coverage summaries, and it skips only the datasets that read a pinned
+file that changed upstream and reports the change in its own issue; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo

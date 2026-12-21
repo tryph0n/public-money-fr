@@ -104,7 +104,7 @@ def summary(changes: Sequence[Change]) -> str:
         changes: The changed files.
 
     Returns:
-        A heading and one row for each file: source, file, blocked datasets, page.
+        A heading and one row for each file, with its source, file, blocked datasets and page.
     """
     lines = [
         "### Pinned source changed upstream",
@@ -128,8 +128,8 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
         forced: True when a manual run forced the change to test the issue.
 
     Returns:
-        The Markdown body: one entry for each file, what the run did, the steps for a person,
-        the link of the run and, when forced, a line that says so.
+        The Markdown body, with one entry for each file, what the run did, the steps for a
+        person, the link of the run and, when forced, a line that says so.
     """
     lines = ["A pinned source file changed upstream. A person has to read its date again.", ""]
     for change in changes:
