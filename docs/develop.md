@@ -161,8 +161,8 @@ The job `test` has no secret: it fetches with `--skip-manual`, checks the pinned
 only after `test` passes: it fetches again, checks the pinned files, runs `build`, `validate` and
 `publish` for all four datasets, with the runtime dependencies only. The
 runner has no copy of a file downloaded by hand, so the fetch skips each source of kind `manual`
-with a notice that names it; its rows come from the committed rows, and the tests of those rows
-are skipped. The workflow only reads the
+with a notice that names it; its rows come from the committed rows, and the tests that read such
+a file are skipped. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
 remote source was fetched, no pinned file changed, the tests passed, the tables were built and
 validated, and `publish` gave each dataset its tables; a dataset with no registered builder is
