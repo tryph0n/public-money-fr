@@ -47,6 +47,10 @@ jobs:
         run: uv run python -m core fetch --skip-manual 2>&1 | tee "$LOG_DIR/fetch.log"
       - id: pins
         run: uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json 2>&1 | tee "$LOG_DIR/pins.log"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       - id: tests
         run: uv run pytest -rsfE 2>&1 | tee "$LOG_DIR/tests.log"
       - name: Report the failure
@@ -79,6 +83,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           echo "LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
           cp sources.lock.json "$RUNNER_TEMP/committed.lock.json"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
       - id: fetch
         run: uv run python -m core fetch --skip-manual 2>&1 | tee "$LOG_DIR/fetch.log"
       - id: pins

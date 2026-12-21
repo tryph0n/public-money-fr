@@ -157,9 +157,14 @@ and by hand ("Run workflow"). Its state (enabled or disabled) is a repository se
 file: read it on its [page in the Actions
 tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has two jobs.
 The job `test` has no secret: it fetches with `--skip-manual`, checks the pinned files and runs
-`pytest` on the files that it fetched, with the development dependencies. The job `refresh` runs
-only after `test` passes: it fetches again, checks the pinned files, runs `build`, `validate` and
-`publish` for all four datasets, with the runtime dependencies only. The
+`pytest` on the files that it fetched, with the development dependencies. After the pin check, it
+saves `data/raw` in the Actions cache, under a key made of the run id and the run attempt. The job
+`refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
+again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
+only. Each source is downloaded once per run: `fetch` keeps a restored file whose bytes match the
+lockfile and downloads a file that is missing or differs, so a cache that is missing or not
+restored costs a download and never stops the run. The key has no fallback key, so a run never
+reads the files of an earlier run: the pin check would then miss an upstream change. The
 runner has no copy of a file downloaded by hand, so the fetch skips each source of kind `manual`
 with a notice that names it; its rows come from the committed rows, and the tests that read such
 a file are skipped. The workflow only reads the

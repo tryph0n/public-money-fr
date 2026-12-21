@@ -111,8 +111,9 @@ flowchart LR
 5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
-pinned files and the tests, then `fetch` again, `build`, `validate` and `publish`; it is set to run
-on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
+pinned files and the tests, saves the downloaded files in the Actions cache, then restores them
+for a second `fetch` that downloads nothing again, `build`, `validate` and `publish`; it is set to
+run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo

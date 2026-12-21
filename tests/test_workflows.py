@@ -34,7 +34,7 @@ def test_each_action_is_pinned_by_a_full_commit_sha() -> None:
     ]
     assert uses
     for ref in uses:
-        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), ref
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+(/[\w.-]+)?@[0-9a-f]{40}", ref), ref
 
 
 def test_no_job_name_occurs_in_two_workflows_and_ci_keeps_check() -> None:
@@ -92,6 +92,31 @@ def test_each_reporting_job_copies_the_lockfile_then_fetches_then_checks_the_pin
     copy = next(i for i, s in enumerate(steps) if "cp sources.lock.json" in s.get("run", ""))
     ids = [step.get("id") for step in steps]
     assert copy < ids.index("fetch") < ids.index("pins") < ids.index(last_step)
+
+
+def test_the_raw_files_go_from_the_test_job_to_the_refresh_job_by_one_cache_entry_of_the_run() -> (
+    None
+):
+    jobs = load("data-refresh.yml")["jobs"]
+
+    def cache_step(job: str, action: str) -> tuple[int, dict[str, Any]]:
+        steps = jobs[job]["steps"]
+        found = [(i, st) for i, st in enumerate(steps) if st.get("uses", "").startswith(action)]
+        assert len(found) == 1
+        return found[0]
+
+    save_at, save = cache_step("test", "actions/cache/save@")
+    restore_at, restore = cache_step("refresh", "actions/cache/restore@")
+    test_ids = [step.get("id") for step in jobs["test"]["steps"]]
+    refresh_ids = [step.get("id") for step in jobs["refresh"]["steps"]]
+    assert test_ids.index("pins") < save_at < test_ids.index("tests")
+    assert refresh_ids.index("fetch") > restore_at
+    assert save["with"] == restore["with"]
+    assert save["with"]["path"] == "data/raw"
+    assert "github.run_id" in save["with"]["key"]
+    assert "github.run_attempt" in save["with"]["key"]
+    assert "restore-keys" not in restore["with"]
+    assert "fail-on-cache-miss" not in restore["with"]
 
 
 @pytest.mark.parametrize("job_name", ["test", "refresh"])
