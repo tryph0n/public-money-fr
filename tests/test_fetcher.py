@@ -385,6 +385,18 @@ def unreadable_copy(copy: Path) -> None:
         pytest.skip("the user can read a file with no permission")
 
 
+def test_a_downloaded_file_that_cannot_be_read_is_fetched_again_with_a_warning(
+    server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
+    source = sources["lfi-2019-voted"]
+    copy = fetcher(server, tmp_path).fetch(source)[0].path
+    unreadable_copy(copy)
+    assert fetcher(server, tmp_path).fetch(source)[0].downloaded
+    assert copy.read_bytes() == b'[{"a":1}]'
+    assert f"{source.id}: {copy.name} cannot be read (Permission denied)" in caplog.text
+
+
 @pytest.mark.parametrize("locked", [False, True], ids=["new-source", "copy-in-the-lockfile"])
 def test_manual_file_replaces_a_copy_that_cannot_be_read(
     server: FakeServer, tmp_path: Path, locked: bool

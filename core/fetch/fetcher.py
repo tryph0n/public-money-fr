@@ -154,7 +154,8 @@ class Fetcher:
             return False
         try:
             data = path.read_bytes()
-        except OSError:
+        except OSError as error:
+            logger.warning("%s: %s cannot be read (%s)", source.id, entry.path, error.strerror)
             return False
         if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
