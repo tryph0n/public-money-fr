@@ -122,7 +122,7 @@ def test_the_raw_files_go_from_the_test_job_to_the_refresh_job_by_one_cache_entr
     assert "fail-on-cache-miss" not in restore["with"]
 
 
-def test_the_coverage_check_runs_after_publish_and_does_not_write() -> None:
+def test_the_coverage_check_runs_after_publish() -> None:
     steps = load("data-refresh.yml")["jobs"]["refresh"]["steps"]
     ids = [step.get("id") for step in steps]
     assert ids.index("publish") < ids.index("coverage")
@@ -510,8 +510,9 @@ STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
         ("tests", None, "read the log of the step", "A test failed"),
         ("tests", "0", "read the log of the step", "A test failed"),
         ("publish", None, "Some datasets may be uploaded", "Nothing was published"),
+        ("coverage", None, "The datasets were published", "Nothing was published"),
     ],
-    ids=["fetch", "pins", "tests", "command ended with 0 after the limit", "publish"],
+    ids=["fetch", "pins", "tests", "command ended with 0 after the limit", "publish", "coverage"],
 )
 def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
     tmp_path: Path, step: str, exit_code: str | None, must_say: str, must_not_say: str
@@ -576,14 +577,35 @@ def test_run_logged_copies_the_output_and_records_the_exit_code(tmp_path: Path, 
     assert (tmp_path / "fetch.exit").read_text(encoding="utf-8") == f"{code}\n"
 
 
-def test_the_advice_of_a_stale_coverage_summary_says_the_tables_were_published(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("line", "must_say", "must_not_say"),
+    [
+        (
+            "ERROR docs/coverage/rows_by_stage.csv: cell revenue, 2023: committed 3, built 4",
+            "pull request with the new files",
+            "a built table is missing",
+        ),
+        (
+            "ERROR docs/coverage/rows_by_stage.csv: missing; run the coverage command to write it",
+            "pull request with the new files",
+            "a built table is missing",
+        ),
+        (
+            "ERROR data/b/state_budget_lines.parquet: missing; build table 'state_budget_lines'",
+            "a built table is missing",
+            "pull request with the new files",
+        ),
+    ],
+    ids=["stale summary", "missing summary file", "missing built table"],
+)
+def test_the_advice_of_the_coverage_check_says_the_tables_were_published(
+    tmp_path: Path, line: str, must_say: str, must_not_say: str
 ) -> None:
-    line = "ERROR docs/coverage/rows_by_stage.csv: cell revenue, 2023: committed 3, built 4"
     text = post(tmp_path, line, step="coverage")
     advice = text.split("Run: https://example.test/run/1")[1]
     assert f"Error: {line}" in text
     assert "The datasets were published" in advice
-    assert "pull request with the new summaries" in advice
+    assert must_say in advice
+    assert must_not_say not in advice
     assert "Nothing was published." not in advice
     assert GENERIC_ADVICE not in advice
