@@ -1,18 +1,22 @@
 """Command line of the project: `uv run python -m core COMMAND`.
 
-Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`. Exit codes:
+Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`, `coverage`.
+Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
 - 1: a source could not be fetched, a builder failed, an extraction was refused (raw file
   missing or changed, rows that break the schema), or `publish` needs `HF_TOKEN` and finds
-  it unset (a real run only; the dry run needs no token).
+  it unset (a real run only; the dry run needs no token), or `coverage --check` finds a
+  committed summary that differs from the built tables (the message names each cell).
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
   dataset holds and the publish does not, a stale date of last update, a card that cannot
   state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
   `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
-  codes has no note (the message names the year and the programmes).
+  codes has no note (the message names the year and the programmes). Also 2 for `coverage` when
+  a table file is missing or unreadable (the message names the file), or the built tables hold a
+  row that the summaries cannot count.
 """
 
 import argparse
@@ -46,6 +50,14 @@ from core.tables.build import (
     select_builders,
     validate_build,
 )
+from core.tables.coverage import (
+    COVERAGE_TABLES,
+    DEFAULT_COVERAGE_DIR,
+    CoverageError,
+    check_summaries,
+    load_frames,
+    write_summaries,
+)
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
 from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
@@ -78,6 +90,10 @@ _PATH_OPTIONS = {
         "the lists of its build (not tied to --build-dir; the command does not detect an older "
         "folder)",
         DEFAULT_BUILD_DIR / "nomenclature",
+    ),
+    "--coverage-dir": (
+        "folder of the committed coverage summaries, one CSV file for each summary",
+        DEFAULT_COVERAGE_DIR,
     ),
     "--output": ("page to write", _ROOT / "docs" / "nomenclature_changes.md"),
 }
@@ -151,6 +167,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="write the docs page of the programme and mission changes from the nomenclature lists",
     )
     _add_path_options(page, "--lists-dir", "--output")
+    coverage = commands.add_parser(
+        "coverage",
+        help="write the committed row counts of the State budget tables by year, or check them",
+    )
+    coverage.add_argument(
+        "--check",
+        action="store_true",
+        help="write nothing; exit 1 and name each cell that differs when a committed summary "
+        "differs from the built tables",
+    )
+    _add_path_options(coverage, "--build-dir", "--coverage-dir")
     return parser
 
 
@@ -274,6 +301,25 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
     return 0
 
 
+def _coverage(args: argparse.Namespace) -> int:
+    """Run the `coverage` command."""
+    try:
+        frames = load_frames(args.build_dir, COVERAGE_TABLES)
+        if args.check:
+            problems = check_summaries(frames, COVERAGE_TABLES, args.coverage_dir)
+            for problem in problems:
+                logger.error("%s", problem)
+            if not problems:
+                print("the committed coverage summaries match the built tables")
+            return 1 if problems else 0
+        for path in write_summaries(frames, COVERAGE_TABLES, args.coverage_dir):
+            print(f"wrote {path}")
+    except CoverageError as error:
+        logger.error("%s", error)
+        return 2
+    return 0
+
+
 def _validate(
     args: argparse.Namespace, builders: Sequence[Builder], manifest: Mapping[str, Source]
 ) -> int:
@@ -330,6 +376,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     args = build_parser().parse_args(argv)
     if args.command == "nomenclature-page":
         return _nomenclature_page(args)
+    if args.command == "coverage":
+        return _coverage(args)
     try:
         manifest = load_manifest(args.manifest_dir)
     except ManifestError as error:
