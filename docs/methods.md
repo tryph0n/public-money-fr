@@ -363,7 +363,16 @@ the build step sums the rows by programme and stage and leaves the check of the 
 `amendments` and `ETPLF` gives `voted`; the column of the year before and the total rows are not
 loaded. The files do not state their unit: they are loaded as ETPT because the sum of `ETPLF` of
 the two files of a year equals the ceiling of authorised jobs of the finance law of that year
-(1,919,744 in 2016, 1,944,325 in 2017), which is stated in ETPT. The other years are not loaded yet.
+(1,919,744 in 2016, 1,944,325 in 2017), which is stated in ETPT.
+{py:mod}`core.tables.voted_staff_one_column` reads the voted staff files with one row for each
+programme and one column of ETPT (`voted-2018`: `ETPT LFI 2018` of the file that also holds the
+credits; `voted-2020`, `voted-2021` and `voted-2022`: `LFI<year>-Emplois.csv`, column
+`ETPT LFI <year>`). The column gives `voted`; the credit columns, the codes of the ministry and
+of the mission are not loaded, and an empty cell gives no row (in 2018 the special accounts and
+the loan accounts have none). The column name says ETPT, and the sum of each year equals the
+ceiling of authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,129 in
+2021 and 1,941,470 in 2022, which is the sum of the 2022 file, 1,941,469.82, to the rounding of
+its cells). The other years are not loaded yet.
 
 ## Check
 
