@@ -133,9 +133,8 @@ _PREVIOUS_2010 = (
     "for eight months, but no source found states it"
 )
 _PREVIOUS_2011_ANNEX = (
-    "because the field restates the year before and differs from the law (12,097 ETPT, against "
-    "12,118 in article 86 of the finance law for 2011), and state_budget_lines reads the credits "
-    "of 2011 from their own file"
+    "because the field differs from the law (12,097 ETPT, against 12,118 in article 86 of the "
+    "finance law for 2011), and state_budget_lines reads the credits of 2011 from their own file"
 )
 _NO_ANNEX_2011 = (
     f" Source limit (Direction du budget, dataset {_D2011}): the dataset gives the general "
