@@ -7,9 +7,15 @@ from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.sources.manifest import load_manifest
 from core.tables import nomenclature_builder, writer
-from core.tables.build import check_builders, load_builders, select_builders
-from core.tables.nomenclature_builder import BILLS, MISSION_LISTS, build_from_files
-from core.tables.rap_synthese import YEARS
+from core.tables.build import (
+    MissingRawError,
+    builder_files,
+    check_builders,
+    declared_manual_frames,
+    load_builders,
+    select_builders,
+)
+from core.tables.nomenclature_builder import build_from_files
 from core.tables.state_budget import SOURCE_IDS
 from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
 
@@ -82,20 +88,16 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
     assert set(result.dataset_codes["source_id"]) == {"nomenclature-2011", "plf-2024-bill"}
 
 
-def raw_files(source_ids: tuple[str, ...]) -> dict[str, list[Path]] | None:
-    if not LOCK.exists():
-        return None
-    entries = Lockfile.load(LOCK).entries
-    files = {i: [RAW / i / entry.path for entry in entries[i].values()] for i in source_ids}
-    return files if all(p.is_file() for paths in files.values() for p in paths) else None
-
-
 def test_build_then_the_page_with_the_default_folders_gives_the_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
-    downloaded = tuple(i for i in source_ids if i not in YEARS)
-    if raw_files(downloaded) is None:
+    registered = load_builders()
+    (builder,) = (b for b in registered if b.table == "nomenclature")
+    try:
+        builder_files(
+            builder, Lockfile.load(LOCK), RAW, load_manifest(), declared_manual_frames(registered)
+        )
+    except (FileNotFoundError, MissingRawError):
         pytest.skip("raw files not downloaded")
     raw, lock, committed = RAW.resolve(), LOCK.resolve(), PAGE.resolve()
     monkeypatch.chdir(tmp_path)

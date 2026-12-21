@@ -7,6 +7,7 @@ import pytest
 from core.fetch.lockfile import Lockfile
 from core.parse.numbers import ScientificCell
 from core.sources.manifest import load_manifest
+from core.tables.build import MissingRawError, builder_files, declared_manual_frames
 from core.tables.state_budget import builders
 from core.tables.state_budget_totals import (
     Cells,
@@ -231,24 +232,17 @@ def test_law_figures_give_one_cited_figure_for_each_total_of_2023_to_2025():
     assert all(f["law"] and f["article"] and f["url"].startswith("https://") for f in figures)
 
 
-def _entry_paths(lock: Lockfile, source_id: str) -> list[Path]:
-    return [RAW / source_id / entry.path for entry in lock.entries[source_id].values()]
-
-
-@pytest.mark.skipif(
-    not LOCK.exists()
-    or not all(
-        path.is_file()
-        for source_id in builders()[0].source_ids
-        for path in _entry_paths(Lockfile.load(LOCK), source_id)
-    ),
-    reason="raw files not downloaded",
-)
 def test_no_total_of_the_built_table_fails_against_the_laws():
+    if not LOCK.exists():
+        pytest.skip("raw files not downloaded")
     lock = Lockfile.load(LOCK)
+    manifest = load_manifest()
     (builder,) = builders()
-    files = {source_id: _entry_paths(lock, source_id) for source_id in builder.source_ids}
-    results, _ = run_check(builder.build(files, load_manifest()), RAW, lock)
+    try:
+        files = builder_files(builder, lock, RAW, manifest, declared_manual_frames(builders()))
+    except MissingRawError:
+        pytest.skip("raw files not downloaded")
+    results, _ = run_check(builder.build(files, manifest), RAW, lock)
     assert len(results) == 40
     assert [r.total for r in results if r.outcome == "failed"] == []
     assert {r.total.year for r in results if r.outcome == "not comparable"} == {2023}
