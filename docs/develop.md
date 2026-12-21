@@ -214,10 +214,10 @@ of a registered builder.
 - A dataset with no registered builder is skipped with a notice, so the command goes on.
 - There is no filter by table: a publish gives every table of the dataset.
 - A publish, the dry run included, also reads the lockfile (`--lock`, `sources.lock.json` by
-  default) and stops with exit code 2 when a pinned file of an input changed after its date of
-  last update was read: the manifest field `last_update.files` holds the SHA-256 of each file
-  that the date was read for, and the publish compares it with the lockfile (with the manifest
-  `sha256` for a manual file) in `core/publish/freshness.py`. For a file of a source of kind
+  default) and stops with exit code 2 when the pinned checksums of an input do not match its date
+  of last update: the manifest field `last_update.files` holds the SHA-256 of each file that the
+  date was read for, and the publish compares it with the lockfile (with the manifest `sha256`
+  for a manual file) in `core/publish/freshness.py`. For a file of a source of kind
   `archive`, `last_update.series_sha256` can hold the series checksum of the file, and the publish
   then compares it with `series_sha256` of the lockfile entry instead: a change of the other rows
   of the file stops nothing. Nothing is uploaded. The error names the source, the files, the cause
@@ -261,10 +261,10 @@ would hide an upstream change from the pin check. The runner has no copy of a fi
 hand, so the fetch skips each source of kind `manual` with a notice that names it; its rows come
 from the committed rows, and the tests that read such a file are skipped. A test that reads a raw
 file also skips when the SHA-256 of that file is not one of `last_update.files` of its source (the
-file changed upstream and no pull request pins it yet), or when the file or the `last_update` is
-missing; `pytest -rs` gives the source and the file. The workflow only reads the repository
-(`contents: read`, `issues: write`); it never commits. A green run means every remote source was
-fetched, no pin changed, the tests passed, the tables were built and validated, and
+file changed upstream and `last_update` does not record it yet), or when the file or the
+`last_update` is missing; `pytest -rs` gives the source and the file. The workflow only reads the
+repository (`contents: read`, `issues: write`); it never commits. A green run means every remote
+source was fetched, no pin changed, the tests passed, the tables were built and validated, and
 `publish` gave each dataset its tables, and the committed coverage summaries match the built tables;
 a dataset with no registered builder is skipped with a notice. A changed pin does not turn the job
 `refresh` red, but it turns the run red: see the step `upstream` below. The tests run on each run of

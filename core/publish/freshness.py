@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 class StaleDateError(PublishStop):
-    """A pinned file changed after the date of last update was read."""
+    """The pinned checksums of a source do not match its date of last update."""
 
 
 def current_checksums(source: Source, lock: Lockfile) -> dict[str, str] | None:
@@ -95,7 +95,7 @@ def _message(source_id: str, update: LastUpdate, details: list[str], fetch: int,
         read: Whether another cause asks to read the date again.
     """
     text = (
-        f"{source_id}: the lockfile does not match the date of last update read on "
+        f"{source_id}: the pinned checksums do not match the date of last update read on "
         f"{update.read_on.isoformat()} ({'; '.join(details)})."
     )
     if fetch:
@@ -116,7 +116,7 @@ def _message(source_id: str, update: LastUpdate, details: list[str], fetch: int,
 def check_last_update(
     source_ids: Iterable[str], manifest: Mapping[str, Source], lock: Lockfile
 ) -> None:
-    """Refuse a source whose pinned files changed since its date of last update was read.
+    """Refuse a source whose pinned checksums do not match its date of last update.
 
     Args:
         source_ids: The sources that the publish uses.

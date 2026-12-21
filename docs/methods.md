@@ -476,10 +476,10 @@ equals column (5) of the file before for 49, 49 and 48 programmes (the other cas
   the table before it writes the file; it writes no file for a table that breaks them.
 - `validate` reads the written files back and checks them against the schemas, the builders and
   the manifest.
-- `publish` stops before any upload when a pinned file of an input changed after its date of
-  last update was read (for a file with a series checksum in `last_update`, when that checksum
-  changed). The monthly refresh does not publish the datasets that read a changed pin, and
-  reports the change in its own issue, "Pinned source changed
-  upstream"; the other datasets are published. The page [Pipeline reference](develop.md), sections
-  [Publishing](develop.md#publishing) and [Monthly refresh](develop.md#monthly-refresh), gives
-  the details.
+- `publish` stops before any upload when the pinned checksum of a file of an input is not the one
+  that was recorded with its date of last update (for a file with a series checksum in
+  `last_update`, that checksum counts, not the one of the whole file). The monthly refresh does not
+  publish the datasets that read a changed pin, and reports the change in its own issue, "Pinned
+  source changed upstream"; the other datasets are published. The page [Pipeline
+  reference](develop.md), sections [Publishing](develop.md#publishing) and [Monthly
+  refresh](develop.md#monthly-refresh), gives the details.

@@ -67,7 +67,7 @@ cases:
   lists each stop. The checks are:
   - A table file that is not Parquet, two files for one table, or a table that the dataset holds
     and the publish does not.
-  - A stale date of last update: the lockfile does not match the date (a pinned file of an input
+  - A stale date of last update: the pinned checksums do not match the date (a file of an input
     changed, is new or gone, or has no series checksum yet), and the error names the source, the
     files, the cause of each and `last_update.url`
     ([Pipeline reference](develop.md#publishing)). For a changed, new or gone file, read the date

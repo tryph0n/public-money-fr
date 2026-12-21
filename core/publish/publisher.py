@@ -286,8 +286,8 @@ def run(
         paths: Parquet files written by `write_table`; every table of the dataset, because
             a publish refuses to drop a table that the dataset holds.
         manifest: The sources by id.
-        lock: The lockfile; a source whose pinned files changed after its date of last update
-            was read stops the publish, the dry run included.
+        lock: The lockfile; a source whose pinned checksums do not match its date of last update
+            stops the publish, the dry run included.
         dry_run: Print the files and the card that would be uploaded, then stop. It makes no
             network call and does not read the dataset.
 
@@ -299,7 +299,7 @@ def run(
             written by `write_table`, two files hold the same table, or the dataset holds a
             table that the files do not hold.
         CardError: If the card cannot state what the licences of the inputs ask for.
-        StaleDateError: If a pinned file of an input changed after its date was read.
+        StaleDateError: If the pinned checksums of an input do not match its date of last update.
         CardRejectedError: If the Hub rejects the YAML of the card (real run only).
     """
     upload = prepare(dataset, paths, manifest)
