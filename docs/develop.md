@@ -163,11 +163,12 @@ saves `data/raw` in the Actions cache, under a key made of the run id and the ru
 again, runs `build`, `validate` and `publish` for all four datasets, with the runtime dependencies
 only. Each source is downloaded once per run: `fetch` keeps a restored file whose bytes match the
 lockfile and downloads a file that is missing or differs, so a cache that is missing or not
-restored costs a download and never stops the run. The key has no fallback key, so a run never
-reads the files of an earlier run: the pin check would then miss an upstream change. The
-runner has no copy of a file downloaded by hand, so the fetch skips each source of kind `manual`
-with a notice that names it; its rows come from the committed rows, and the tests that read such
-a file are skipped. The workflow only reads the
+restored costs a download and never stops the run. A re-run of the failed jobs only finds no
+cache for its attempt, so it downloads the sources again. The key has no fallback key, so a run
+never reads the files of an earlier run. With such files, the pin check could miss an upstream
+change. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
+kind `manual` with a notice that names it; its rows come from the committed rows, and the tests
+that read such a file are skipped. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
 remote source was fetched, no pinned file changed, the tests passed, the tables were built and
 validated, and `publish` gave each dataset its tables; a dataset with no registered builder is

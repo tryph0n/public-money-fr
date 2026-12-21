@@ -119,7 +119,7 @@ def test_the_raw_files_go_from_the_test_job_to_the_refresh_job_by_one_cache_entr
     assert "fail-on-cache-miss" not in restore["with"]
 
 
-@pytest.mark.parametrize("job_name", ["test", "refresh"])
+@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
 def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
     job_name: str,
 ) -> None:
