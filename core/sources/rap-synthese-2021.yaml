@@ -37,5 +37,6 @@ traps:
 - Programme codes are stored as numbers, not as text.
 - The previous-year block restates that year in the structure of the next year, so each year is read from its own file.
 - 'On 20 rows of budget part BA, title 2 plus other titles differs from the total: other titles is about 100 times too high. Other titles is rebuilt as total minus title 2. The totals are right.'
+- 'Some rows of kind Programme have an empty Réalisation (5) cell. Programme 352 has an empty Réalisation (5) cell in 2021.'
 status: verified
 verified_on: 2026-11-30
