@@ -17,7 +17,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.sources.manifest import Source
-from core.tables import voted_staff_2016_2017, voted_staff_one_column
+from core.tables import voted_staff_2016_2017, voted_staff_2023, voted_staff_one_column
 from core.tables.build import Builder
 
 logger = logging.getLogger(__name__)
@@ -57,6 +57,7 @@ SOURCES: dict[str, StaffSource] = {
     "voted-2022": StaffSource(
         voted_staff_one_column.load_staff, voted_staff_one_column.changes(2022)
     ),
+    "voted-2023-staff": StaffSource(voted_staff_2023.load_staff, voted_staff_2023.CHANGES),
 }
 
 
