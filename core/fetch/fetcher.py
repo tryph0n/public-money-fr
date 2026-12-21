@@ -177,23 +177,38 @@ class Fetcher:
     def _register_manual(
         self, source: Source, key: str, old: LockedFile | None
     ) -> tuple[LockedFile, Path]:
-        expected = source.access["sha256"]
         placed = self.raw_dir / source.id / key
-        if not placed.is_file():
-            found = adapters.find_manual_file(self.manual_dir, key, source.id)
-            if found is None:
-                raise FetchError(
-                    f"{source.id}: file placed by hand is missing: put {key} in {self.manual_dir} "
-                    f"(any subfolder) or in {placed.parent} "
-                    f"(download page: {source.access['page_url']})"
-                )
-            placed.parent.mkdir(parents=True, exist_ok=True)
-            placed.write_bytes(found.data)
-        data = placed.read_bytes()
-        if not data:
-            raise FetchError(f"{source.id}: {placed} is a zero-byte file")
-        if sha256_of(data) != expected:
+        copy_error: FetchError | None = None
+        if placed.is_file():
+            data = placed.read_bytes()
+            try:
+                self._check_manual(source, placed, data)
+            except FetchError as error:
+                copy_error = error
+            else:
+                return self._store(source, key, key, data, old)
+        found = adapters.find_manual_file(self.manual_dir, key, source.id)
+        if found is not None:
+            self._check_manual(source, found.path, found.data)
+            return self._store(source, key, key, found.data, old)
+        if copy_error is not None:
             raise FetchError(
-                f"{source.id}: {placed} has SHA-256 {sha256_of(data)}, the manifest pins {expected}"
+                f"{copy_error}; put the file that the manifest pins in {self.manual_dir} "
+                f"(any subfolder) or in place of {placed}"
+            ) from copy_error
+        raise FetchError(
+            f"{source.id}: file placed by hand is missing: put {key} in {self.manual_dir} "
+            f"(any subfolder) or in {placed.parent} "
+            f"(download page: {source.access['page_url']})"
+        )
+
+    @staticmethod
+    def _check_manual(source: Source, path: Path, data: bytes) -> None:
+        if not data:
+            raise FetchError(f"{source.id}: {path} is a zero-byte file")
+        digest = sha256_of(data)
+        if digest != source.access["sha256"]:
+            raise FetchError(
+                f"{source.id}: {path} has SHA-256 {digest}, "
+                f"the manifest pins {source.access['sha256']}"
             )
-        return self._store(source, key, key, data, old)

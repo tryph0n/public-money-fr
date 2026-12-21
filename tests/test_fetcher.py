@@ -238,12 +238,70 @@ def test_manual_file_is_copied_and_checked(server: FakeServer, tmp_path: Path) -
     assert not server.hits
 
 
-def test_manual_file_with_another_checksum_is_refused(server: FakeServer, tmp_path: Path) -> None:
-    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
-    source = sources["stability-programme-france-2016"]
-    access = {**source.access, "sha256": "0" * 64}
-    with pytest.raises(FetchError, match="manifest pins"):
-        fetcher(server, tmp_path).fetch(dataclasses.replace(source, access=access))
+PINNED = b"%PDF hand placed"
+
+
+def pinned_manual_source(manual_dir: Path) -> tuple[Source, Path, Path]:
+    """Return the manual source pinned to PINNED, its manual path and its raw copy path."""
+    source = load_manifest(MANIFEST_DIR)[MANUAL_ID]
+    source = dataclasses.replace(source, access={**source.access, "sha256": sha256_of(PINNED)})
+    name = manual_name(source)
+    return source, manual_dir / name, manual_dir.parent / "raw" / source.id / name
+
+
+@pytest.mark.parametrize("bad", [b"", b"other bytes"], ids=["empty", "other-sha256"])
+def test_refused_manual_file_leaves_no_copy_and_a_fixed_file_is_taken_next_run(
+    server: FakeServer, tmp_path: Path, bad: bytes
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(bad)
+    with pytest.raises(FetchError, match="zero-byte|manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(manual) in str(error.value)
+    assert list(copy.parent.glob("*")) == []
+    manual.write_bytes(PINNED)
+    fetcher(server, tmp_path).fetch(source)
+    assert copy.read_bytes() == PINNED
+
+
+def test_pinned_manual_file_replaces_a_copy_that_fails_the_check(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(PINNED)
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    fetcher(server, tmp_path).fetch(source)
+    assert copy.read_bytes() == PINNED
+
+
+def test_copy_that_fails_the_check_with_no_manual_file_is_named_with_the_step(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, _, copy = pinned_manual_source(tmp_path / "manual")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    with pytest.raises(FetchError, match="manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(copy) in str(error.value)
+    assert f"put the file that the manifest pins in {tmp_path / 'manual'}" in str(error.value)
+    assert copy.read_bytes() == b"file of an earlier sha256"
+
+
+def test_manual_file_that_fails_the_check_is_named_and_the_failing_copy_stays(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source, manual, copy = pinned_manual_source(tmp_path / "manual")
+    manual.parent.mkdir()
+    manual.write_bytes(b"other bytes")
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"file of an earlier sha256")
+    with pytest.raises(FetchError, match="manifest pins") as error:
+        fetcher(server, tmp_path).fetch(source)
+    assert str(manual) in str(error.value)
+    assert copy.read_bytes() == b"file of an earlier sha256"
 
 
 def test_manual_file_missing_says_where_to_put_it(server: FakeServer, tmp_path: Path) -> None:
