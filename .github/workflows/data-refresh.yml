@@ -103,8 +103,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/logs"
           echo "LOG_DIR=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
           cp sources.lock.json "$RUNNER_TEMP/committed.lock.json"
-      # Manual test of the issue of a changed pin: nothing changed upstream, the copy of the
-      # committed lockfile gets a SHA-256 that no file has, so that the pin check reports it.
+      # Manual test of the issue of a changed pin: the copy of the committed lockfile gets a
+      # SHA-256 that no file has, so that the pin check reports it.
       - if: ${{ inputs.force_pin_change }}
         run: uv run python -m core.fetch.force_pin "$RUNNER_TEMP/committed.lock.json"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

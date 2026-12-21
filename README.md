@@ -36,13 +36,13 @@ Built on `main`:
   minute to wake. `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI
   checks of that commit pass.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
-  refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again, extract the rows of a manual source,
-  write a project table, report a data error); explanation pages (the methods of fetch, parse and
-  check, the State budget model, the import boundary); and reference pages (the data catalogue,
-  the data dictionary of the tables, the coverage and quality of the tables with the traps of each
-  source, the command help, the programme and mission changes of the State budget, the pipeline
-  reference, the revenue sources with the years and stages of the revenue table and why the others
-  are missing, and the API reference of `core`).
+  refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
+  extract the rows of a manual source, write a project table, report a data error); explanation
+  pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
+  reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
+  of the tables with the traps of each source, the command help, the programme and mission changes
+  of the State budget, the pipeline reference, the revenue sources with the years and stages of the
+  revenue table and why the others are missing, and the API reference of `core`).
 
 Not built yet:
 

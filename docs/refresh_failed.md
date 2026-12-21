@@ -50,8 +50,8 @@ If the run has no such issue, the step `upstream` failed. "Data refresh failed" 
 failed step of the job, so it names `upstream` only when no earlier step failed. The next
 run reports the change again, because the committed lockfile did not change. A manual run with the
 input `force_pin_change` forces this report to test it: the body of the issue then names the
-forced source (`plrg-2024-execution`), which did not change upstream and needs no new reading;
-any other source in the list really changed.
+forced source (`plrg-2024-execution`), whose change the issue does not show (a run without the
+input shows it); any other source in the list really changed.
 
 ## Step: publish
 

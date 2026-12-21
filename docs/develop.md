@@ -223,38 +223,40 @@ of a registered builder.
 
 ## Monthly refresh
 
-The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month
-and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
-file: read it on its [page in the Actions
-tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has three jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pinned file changed).
+The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and
+by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a file: read
+it on its [page in the Actions
+tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has three
+jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pinned file changed).
 The job `test` has no secret: it installs the runtime dependencies only, fetches with
 `--skip-manual`, checks the pinned files and saves `data/raw` in the Actions cache, under a key made
 of the run id and the run attempt. Only then does it install the development dependencies and run
 `pytest` on the files that it fetched: a cache cannot change after its save, so a development tool
-cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
-(`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
-`refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
-again, runs `build`, `validate` and `publish` for all four datasets, then the coverage check, with the
-runtime dependencies only. The pin check writes the report of the changed pins
-(`--report "$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check
-read it with `--blocked`, so a changed pin blocks only the datasets that read its source. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
-match the lockfile and downloads a file that is missing or differs, so a cache that is missing or
-not restored costs a download and never stops the run. A re-run of only the job `refresh` finds no
-cache for its new attempt, so it downloads the sources again. The key has no fallback key, so a
-run never reads the files of an earlier run: such files would hide an upstream change from the pin
-check. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
-kind `manual` with a notice that names it; its rows come from the committed rows, and the tests
-that read such a file are skipped. A test that reads a raw file also skips when the SHA-256 of
-that file is not one of `last_update.files` of its source (the file changed upstream and no pull
-request pins it yet), or when the file or the `last_update` is missing; `pytest -rs` gives the
-source and the file. The workflow only reads the
-repository (`contents: read`, `issues: write`); it never commits. A green run means every
-remote source was fetched, no pinned file changed, the tests passed, the tables were built and
-validated, and `publish` gave each dataset its tables, and the committed coverage summaries match the built
-tables; a dataset with no registered builder is
-skipped with a notice. A changed pin does not turn the job `refresh` red, but it turns the run
-red: see the step `upstream` below. The tests run on each run of the workflow, not on each pull request,
-because CI has no raw cache.
+cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the
+fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of
+`hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
+CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
+passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
+and `publish` for all four datasets, then the coverage check, with the runtime dependencies only.
+The pin check writes the report of the changed pins (`--report "$RUNNER_TEMP/pins.json"`), and
+`build`, `validate`, `publish` and the coverage check read it with `--blocked`, so a changed pin
+blocks only the datasets that read its source. Each source is downloaded once per run attempt:
+`fetch` keeps a restored file whose bytes match the lockfile and downloads a file that is missing or
+differs, so a cache that is missing or not restored costs a download and never stops the run. A
+re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the sources
+again. The key has no fallback key, so a run never reads the files of an earlier run: such files
+would hide an upstream change from the pin check. The runner has no copy of a file downloaded by
+hand, so the fetch skips each source of kind `manual` with a notice that names it; its rows come
+from the committed rows, and the tests that read such a file are skipped. A test that reads a raw
+file also skips when the SHA-256 of that file is not one of `last_update.files` of its source (the
+file changed upstream and no pull request pins it yet), or when the file or the `last_update` is
+missing; `pytest -rs` gives the source and the file. The workflow only reads the repository
+(`contents: read`, `issues: write`); it never commits. A green run means every remote source was
+fetched, no pinned file changed, the tests passed, the tables were built and validated, and
+`publish` gave each dataset its tables, and the committed coverage summaries match the built tables;
+a dataset with no registered builder is skipped with a notice. A changed pin does not turn the job
+`refresh` red, but it turns the run red: see the step `upstream` below. The tests run on each run of
+the workflow, not on each pull request, because CI has no raw cache.
 
 The check compares the lockfile that the fetch wrote with the committed one
 (`python -m core.fetch.pins`). A source with no committed entry fails the step `pins`: the run
@@ -304,8 +306,8 @@ the input `force_failure` forces a failure to test this. A manual run with the i
 `force_pin_change` sets the SHA-256 of the source `plrg-2024-execution` to a value that no file
 has in the copy of the committed lockfile, so that the run shows a changed pin (the dataset `core`
 is blocked) and opens or comments on "Pinned source changed upstream", whose body names the
-forced source and says that this source did not change upstream, while any other source in the
-list really changed. The workflow and `hf-publish-check.yml`
+forced source and says that the issue does not show whether this source changed upstream (a run
+without the input shows it), while any other source in the list really changed. The workflow and `hf-publish-check.yml`
 share the concurrency group `hf-publish`, so two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in

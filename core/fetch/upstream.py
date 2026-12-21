@@ -167,7 +167,8 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
             "",
             f"A manual run forced the change of the source `{FORCED_SOURCE}`, to test this issue: "
             f"the old SHA-256 of its files is `{NO_SUCH_SHA256}`, a value that no file has, and "
-            "this source did not change upstream. Any other source in the list really changed.",
+            "so this issue does not show whether this source changed upstream: a run without the "
+            "input shows it. Any other source in the list really changed.",
         ]
     return "\n".join(lines) + "\n"
 

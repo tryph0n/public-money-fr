@@ -2,7 +2,7 @@
 
 `python -m core.fetch.force_pin COMMITTED` sets the SHA-256 of each file of `FORCED_SOURCE` in
 the file COMMITTED to a value that no file has. The pin check then compares it with the lockfile
-that the fetch wrote and reports a changed pin, although nothing changed upstream. The manual
+that the fetch wrote and reports a changed pin, whatever the source did upstream. The manual
 input `force_pin_change` of `data-refresh.yml` runs it on the copy of the lockfile in the job
 `refresh`.
 """

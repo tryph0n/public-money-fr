@@ -96,7 +96,8 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
     body = (out / "body.md").read_text(encoding="utf-8")
     assert f"forced the change of the source `{FORCED_SOURCE}`" in body
     assert f"`{NO_SUCH_SHA256}`" in body
-    assert "this source did not change upstream" in body
+    assert "does not show whether this source changed upstream" in body
+    assert "this source did not change upstream" not in body
     assert "Any other source in the list really changed." in body
     assert "Nothing changed upstream." not in body
 
