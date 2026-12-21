@@ -121,6 +121,12 @@ cause and a source id can stand for several files. Each entry has an id and thes
   the data was looked for) or `project_choice` (`reason`). Write `reason` as a sentence with its
   full stop, and `looked_in` without one: the page adds it.
 
+In a change note, a sentence on a limit of the source starts with one label, then the producer and
+the file, dataset or site in parentheses: `Source gap` when something is missing (a row, a column, a
+label, a value), `Source limit` when the data is there but its form or its figure restricts its
+use, `Source error` when a value is wrong. A choice of the project is outside this sentence, and
+starts with `Project choice`. `tests/test_change_note_labels.py` checks the form of each label.
+
 After a change of the summaries, read the notes again. The docs build stops, and names the note and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
