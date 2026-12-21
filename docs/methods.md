@@ -59,7 +59,8 @@ nationale).
 {py:mod}`core.tables.voted_2020` parses the credits file of the voted budget of 2020
 (`voted-2020`), which gives the four budget parts in AE and in CP, and its nomenclature file, which
 gives the programme and mission labels (joined on the budget part and the code, because a code is
-unique only within a part). Its staff file is not loaded. The sums equal the finance law as adopted
+unique only within a part). Its staff file is read by {py:mod}`core.tables.voted_staff_one_column` for
+`state_employment`, not here. The sums equal the finance law as adopted
 by the Assemblée nationale (états B, C and D), within 0.50 euro for each non-empty amount cell: the
 budget général differs by 1 euro in AE and in CP, and the data keeps the published figures.
 {py:mod}`core.tables.voted_2021_2022` parses the credits file of the voted budget of 2021 and 2022
