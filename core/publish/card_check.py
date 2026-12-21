@@ -13,13 +13,15 @@ import logging
 
 from huggingface_hub import constants, get_session, hf_raise_for_status
 
+from core.publish.errors import PublishStop
+
 logger = logging.getLogger(__name__)
 
 TIMEOUT_SECONDS = 30.0
 _BAD_REQUEST = 400
 
 
-class CardRejectedError(ValueError):
+class CardRejectedError(PublishStop):
     """The Hub rejects the YAML metadata of the card."""
 
 

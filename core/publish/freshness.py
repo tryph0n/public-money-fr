@@ -17,12 +17,13 @@ from collections.abc import Iterable, Mapping
 
 from core.fetch.adapters import file_keys
 from core.fetch.lockfile import Lockfile
+from core.publish.errors import PublishStop
 from core.sources.manifest import Source
 
 logger = logging.getLogger(__name__)
 
 
-class StaleDateError(ValueError):
+class StaleDateError(PublishStop):
     """A pinned file changed after the date of last update was read."""
 
 
