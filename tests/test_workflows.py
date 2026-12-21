@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -65,7 +66,7 @@ def test_the_test_job_holds_no_secret_and_no_environment_and_the_publish_waits_f
     assert "HF_TOKEN" not in yaml.safe_dump(test_job)
     assert jobs["refresh"]["needs"] == "test"
     runs = [step["run"] for step in test_job["steps"] if "run" in step]
-    assert any("uv run pytest" in run for run in runs)
+    assert any(re.search(r"uv run .*pytest", run) for run in runs)
 
 
 def test_both_workflows_that_write_to_hugging_face_share_one_group() -> None:
@@ -131,6 +132,147 @@ def test_each_reporting_job_lists_the_ids_of_its_steps_and_reports_on_failure(
     assert "report-failed-step.sh" in report["run"]
 
 
+@pytest.mark.parametrize("job_name", list(load("data-refresh.yml")["jobs"]))
+def test_each_reporting_step_has_a_limit_and_the_limits_sum_below_the_job_limit(
+    job_name: str,
+) -> None:
+    job = load("data-refresh.yml")["jobs"][job_name]
+    limits = [step.get("timeout-minutes") for step in job["steps"] if "id" in step]
+    assert limits
+    assert all(isinstance(limit, int) and limit > 0 for limit in limits), limits
+    assert sum(limits) < job["timeout-minutes"]
+
+
+NO_DEV_VALUES = {"1", "true"}
+DEV_FLAGS = {"--dev", "--only-dev", "--all-groups", "--group=dev"}
+
+
+def installs_dev(run: str, env: dict[str, Any]) -> bool:
+    """Say whether a `run` script installs, or can install, the group `dev` of the project.
+
+    Fails closed: a `uv` command that is neither `sync` nor `run` counts as an install, and
+    `uv run` counts unless it cannot sync (`--no-sync`) or leaves out the group (`--no-dev`).
+    """
+    if re.search(r"\bpip3?\s+install\b", run):
+        return True
+    for command in re.findall(r"(?:^|[\s;&|(])uvx?\s[^|&;\n]*", run):
+        words = command.split()
+        no_dev = "--no-dev" in words or str(env.get("UV_NO_DEV")) in NO_DEV_VALUES
+        pairs = list(zip(words, words[1:], strict=False))
+        asks_dev = bool(DEV_FLAGS & set(words)) or ("--group", "dev") in pairs
+        if asks_dev or words[0] != "uv" or words[1] not in {"sync", "run"}:
+            return True
+        if not (no_dev or (words[1] == "run" and "--no-sync" in words)):
+            return True
+    return False
+
+
+def restores_package_cache(step: dict[str, Any]) -> bool:
+    """Say whether a step can restore a cache other than the raw files of the refresh."""
+    uses = step.get("uses", "")
+    options = step.get("with", {})
+    if uses.startswith("astral-sh/setup-uv@"):
+        return options.get("enable-cache") is not False
+    if uses.startswith("actions/cache/save@"):
+        return False
+    if uses.startswith("actions/cache/restore@"):
+        return options.get("path") != "data/raw"
+    if uses.startswith("actions/cache@"):
+        return True
+    return any("cache" in key and value for key, value in options.items())
+
+
+def job_installs_dev(job: dict[str, Any], steps: list[dict[str, Any]]) -> bool:
+    return any(
+        installs_dev(step["run"], {**job.get("env", {}), **step.get("env", {})})
+        for step in steps
+        if "run" in step
+    )
+
+
+UV = "astral-sh/setup-uv@" + "a" * 40
+
+
+@pytest.mark.parametrize(
+    ("run", "env", "expected"),
+    [
+        ("uv sync --locked", {}, True),
+        ("uv sync --locked --no-dev", {}, False),
+        ("uv run python -m core fetch", {}, True),
+        ("uv run python -m core fetch", {"UV_NO_DEV": "1"}, False),
+        ("bash run-logged.sh fetch uv run --no-sync python -m core fetch", {}, False),
+        ("uv run --no-dev python -m core fetch", {}, False),
+        ("uv sync --locked --no-dev --group dev", {}, True),
+        ("uv sync --locked --all-groups", {"UV_NO_DEV": "1"}, True),
+        ("uv pip install pytest", {"UV_NO_DEV": "1"}, True),
+        ("python -m pip install pytest", {}, True),
+        ("echo done", {}, False),
+    ],
+)
+def test_the_dev_install_check_fails_closed(run: str, env: dict[str, Any], expected: bool) -> None:
+    assert installs_dev(run, env) is expected
+
+
+@pytest.mark.parametrize(
+    ("step", "expected"),
+    [
+        ({"uses": UV}, True),
+        ({"uses": UV, "with": {"enable-cache": True}}, True),
+        ({"uses": UV, "with": {"enable-cache": "auto"}}, True),
+        ({"uses": UV, "with": {"enable-cache": False}}, False),
+        ({"uses": "actions/cache/restore@x", "with": {"path": "data/raw"}}, False),
+        ({"uses": "actions/cache/restore@x", "with": {"path": "~/.cache/uv"}}, True),
+        ({"uses": "actions/cache@x", "with": {"path": "data/raw"}}, True),
+        ({"uses": "actions/setup-python@x", "with": {"cache": "pip"}}, True),
+        ({"uses": "actions/checkout@x", "with": {"persist-credentials": False}}, False),
+    ],
+)
+def test_the_package_cache_check_fails_closed(step: dict[str, Any], expected: bool) -> None:
+    assert restores_package_cache(step) is expected
+
+
+def jobs_where(keep: Callable[[dict[str, Any]], bool]) -> list[Any]:
+    return [
+        pytest.param(job, id=f"{name}:{job_name}")
+        for name, workflow in all_workflows().items()
+        for job_name, job in workflow["jobs"].items()
+        if keep(job)
+    ]
+
+
+def has_step_using(job: dict[str, Any], action: str) -> bool:
+    return any(step.get("uses", "").startswith(action) for step in job["steps"])
+
+
+TOKEN_JOBS = jobs_where(lambda job: "HF_TOKEN" in yaml.safe_dump(job))
+SAVING_JOBS = jobs_where(lambda job: has_step_using(job, "actions/cache/save@"))
+
+
+def test_the_job_checks_find_the_refresh_the_publish_check_and_the_job_test() -> None:
+    assert {p.id for p in TOKEN_JOBS} == {
+        "data-refresh.yml:refresh",
+        "hf-publish-check.yml:hf-check",
+    }
+    assert {p.id for p in SAVING_JOBS} == {"data-refresh.yml:test"}
+
+
+@pytest.mark.parametrize("job", TOKEN_JOBS)
+def test_a_job_with_the_token_installs_no_dev_tool_and_restores_no_package_cache(
+    job: dict[str, Any],
+) -> None:
+    assert not job_installs_dev(job, job["steps"])
+    assert not any(restores_package_cache(step) for step in job["steps"])
+
+
+@pytest.mark.parametrize("job", SAVING_JOBS)
+def test_a_job_that_saves_a_cache_has_no_dev_tool_before_the_save_and_no_package_cache(
+    job: dict[str, Any],
+) -> None:
+    saves = [i for i, s in enumerate(job["steps"]) if "actions/cache/save@" in s.get("uses", "")]
+    assert not job_installs_dev(job, job["steps"][: saves[0]])
+    assert not any(restores_package_cache(step) for step in job["steps"])
+
+
 def test_refresh_steps_use_bash_so_that_a_failure_before_tee_stops_the_run() -> None:
     assert load("data-refresh.yml")["defaults"]["run"]["shell"] == "bash"
 
@@ -159,6 +301,7 @@ def run_script(
     use_log_dir: bool = True,
     locale: str | None = None,
     outcomes: dict[str, str] | None = None,
+    ended: bool = True,
 ) -> tuple[str, str]:
     """Run the report script with a fake `gh`; return the posted text and the `gh` calls."""
     fake = tmp_path / "bin" / "gh"
@@ -169,6 +312,8 @@ def run_script(
     logs.mkdir()
     if log is not None:
         (logs / f"{step}.log").write_bytes(log + b"\n")
+        if ended:
+            (logs / f"{step}.exit").write_text("1\n", encoding="utf-8")
     posted = tmp_path / "posted.txt"
     calls = tmp_path / "calls.txt"
     env = {
@@ -185,7 +330,7 @@ def run_script(
     script = SCRIPT
     if outcomes is not None:
         script = WRAPPER
-        env["STEPS"] = "forced fetch pins tests"
+        env["STEPS"] = "forced fetch pins tests build validate publish"
         env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
@@ -328,3 +473,54 @@ def test_a_failed_test_run_gives_its_failed_test_and_its_own_advice(tmp_path: Pa
     assert "Error: FAILED tests/test_a.py::test_b - assert 1 == 2" in text
     assert "Nothing was published." in text
     assert "Read the log of the step." not in text
+
+
+@pytest.mark.parametrize(
+    ("step", "must_say", "must_not_say"),
+    [
+        ("fetch", "Check that the hosts answer", "Check that the host answers"),
+        ("pins", "read the log of the step", "changed upstream"),
+        ("tests", "read the log of the step", "A test failed"),
+        ("publish", "Some datasets may be uploaded", "Nothing was published"),
+    ],
+)
+def test_a_step_that_the_runner_stopped_says_so_and_blames_no_test_pin_or_file(
+    tmp_path: Path, step: str, must_say: str, must_not_say: str
+) -> None:
+    text, calls = run_script(
+        tmp_path,
+        b"downloading https://slow.example/a.csv",
+        step=step,
+        outcomes={step: "failure"},
+        ended=False,
+    )
+    assert "issue create" in calls
+    assert f"Step: {step}" in text
+    assert "the step passed its time limit and was stopped" in text
+    assert "last line of its log: downloading https://slow.example/a.csv" in text
+    assert must_say in text
+    assert must_not_say not in text
+
+
+def test_a_step_that_failed_by_itself_is_not_reported_as_stopped(tmp_path: Path) -> None:
+    text, _ = run_script(tmp_path, b"ERROR a test broke", "tests", outcomes={"tests": "failure"})
+    assert "time limit" not in text
+    assert "Error: ERROR a test broke" in text
+
+
+RUN_LOGGED = WORKFLOWS.parent / "scripts" / "run-logged.sh"
+
+
+@pytest.mark.parametrize("code", [0, 3])
+def test_run_logged_copies_the_output_and_records_the_exit_code(tmp_path: Path, code: int) -> None:
+    command = f"echo out-line; exit {code}"
+    done = subprocess.run(
+        ["bash", str(RUN_LOGGED), "fetch", "bash", "-c", command],
+        env={**os.environ, "LOG_DIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == code
+    assert done.stdout == "out-line\n"
+    assert (tmp_path / "fetch.log").read_text(encoding="utf-8") == "out-line\n"
+    assert (tmp_path / "fetch.exit").read_text(encoding="utf-8") == f"{code}\n"
