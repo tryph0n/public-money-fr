@@ -13,7 +13,7 @@ followed by the last line of its log. The command of the step may go on for some
 limit, and may even end with success; the issue still says that the limit was passed. If the
 command fails in those seconds, the issue reports a failure of the step with its error line, not
 the limit. The issue does not know the cause: read the log. For `fetch`, a host that did not
-answer is the usual cause, and the line `Host:` names it when the last line of the log is a retry
+answer is the usual cause, and the line `Host:` gives the host of the last line of the log when that line is a retry
 of the fetch. For `publish`, some datasets may be uploaded and others not.
 
 ## Step: pins

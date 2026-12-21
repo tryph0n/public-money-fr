@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import urllib.error
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 import pytest
 import yaml
 
+from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_problems
 from core.sources.manifest import MANIFEST_DIR, load_manifest
@@ -166,7 +168,7 @@ def installs_dev(run: str, env: dict[str, Any]) -> bool:
     if re.search(r"\bpip3?\s+install\b", run):
         return True
     for command in re.findall(r"(?<![\w.-])uvx?\s[^|&;\n]*", run):
-        words = command.split()
+        words = [word.strip("'\"") for word in command.split()]
         no_dev = "--no-dev" in words or str(env.get("UV_NO_DEV")) in NO_DEV_VALUES
         pairs = list(zip(words, words[1:], strict=False))
         asks_dev = bool(DEV_FLAGS & set(words)) or ("--group", "dev") in pairs
@@ -209,6 +211,8 @@ UV = "astral-sh/setup-uv@" + "a" * 40
         ("uv sync --locked", {}, True),
         ("uv sync --locked --no-dev", {}, False),
         ("bash -c 'uv sync --locked'", {}, True),
+        ("bash -c 'uv sync --no-dev --group dev'", {}, True),
+        ("bash -c 'uv sync --locked --no-dev'", {}, False),
         ("uv run python -m core fetch", {}, True),
         ("uv run python -m core fetch", {"UV_NO_DEV": "1"}, False),
         ("bash run-logged.sh fetch uv run --no-sync python -m core fetch", {}, False),
@@ -517,25 +521,26 @@ def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
     assert must_not_say not in text
 
 
-@pytest.mark.parametrize(
-    ("last_line", "host"),
-    [
-        (
-            "WARNING www.ccomptes.fr: URLError: <urlopen error timed out> (try 7 of 8), "
-            "retrying in 30.0 s",
-            "www.ccomptes.fr",
-        ),
-        (STOPPED_LINE, "unknown, the last line of the log does not name it"),
-    ],
-    ids=["a retry line names the host", "another line names none"],
-)
 def test_the_issue_of_a_fetch_that_passed_its_limit_names_the_host_of_its_retry_line(
-    tmp_path: Path, last_line: str, host: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    def time_out(self: HttpClient, url: str) -> tuple[bytes, str]:
+        raise urllib.error.URLError(TimeoutError("timed out"))
+
+    monkeypatch.setattr(HttpClient, "_once", time_out)
+    with pytest.raises(FetchError):
+        HttpClient(max_attempts=2, sleep=lambda _: None).get("https://www.ccomptes.fr/a.csv")
+    record = caplog.records[-1]
+    assert "(try 1 of 2)" in record.getMessage()
+    last_line = f"{record.levelname} {record.getMessage()}"
     text, _ = run_script(
-        tmp_path, last_line.encode(), step="fetch", outcomes={"fetch": "failure"}, exit_code=None
+        tmp_path,
+        last_line.encode(),
+        step="fetch",
+        outcomes={"fetch": "failure"},
+        exit_code=None,
     )
-    assert f"Host: {host}\n" in text
+    assert "Host: www.ccomptes.fr\n" in text
 
 
 def test_a_step_that_failed_by_itself_is_not_reported_as_stopped(tmp_path: Path) -> None:

@@ -48,7 +48,7 @@ case "$route" in
     # The fetch logs each retry as `WARNING <host>: <error> (try 3 of 8), retrying in 4.0 s`.
     host="$(printf '%s' "$last_line" | sed -nE 's/^WARNING ([^ :]+): .*\(try [0-9]+ of [0-9]+\).*$/\1/p')"
     if [ -n "$host" ]; then
-      advice="The fetch was trying this host again when its time ran out. Check that the host answers, then run the workflow again. Nothing was published."
+      advice="The last line of the log is a retry of this host. Check that the host answers; if it does, read the log of the step. Then run the workflow again. Nothing was published."
     else
       host="unknown, the last line of the log does not name it"
       advice="Read the log of the step to find the host that was slow, check that it answers, then run the workflow again. Nothing was published."
@@ -59,8 +59,8 @@ case "$route" in
     advice="Some datasets may be uploaded and others not. Check the datasets on Hugging Face, then run the workflow again."
     ;;
   stopped-*)
-    host="none, a local step was stopped"
-    advice="No log line says what the step waited for: read the log of the step. Nothing was published."
+    host="none, a local step passed its time limit"
+    advice="The cause is not known: read the log of the step. Nothing was published."
     ;;
   fetch)
     host="$(printf '%s' "$error_line" | grep -m1 -oE 'https?://[^/ ]+' | sed -E 's#https?://##' || true)"
