@@ -14,7 +14,7 @@ of the list below; a sixth, `nomenclature-page`, writes the page
 ([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
-sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
+sources are present and pinned (see below), and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
 of the download URL, else the last part of its path); rename or link a file that the browser saved
@@ -171,7 +171,10 @@ cache for its new attempt, so it downloads the sources again. The key has no fal
 run never reads the files of an earlier run: such files would hide an upstream change from the pin
 check. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
 kind `manual` with a notice that names it; its rows come from the committed rows, and the tests
-that read such a file are skipped. The workflow only reads the
+that read such a file are skipped. A test that reads a raw file also skips when the SHA-256 of
+that file is not one of `last_update.files` of its source (the file changed upstream and no pull
+request pins it yet), or when the file or the `last_update` is missing; `pytest -rs` gives the
+source and the file. The workflow only reads the
 repository (`contents: read`, `issues: write`); it never commits. A green run means every
 remote source was fetched, no pinned file changed, the tests passed, the tables were built and
 validated, and `publish` gave each dataset its tables; a dataset with no registered builder is

@@ -172,8 +172,8 @@ fixed values.
 
 The figures, with their document, article or page and URL, are in
 `tests/fixtures/staff_totals/ceilings.csv`, and `tests/test_staff_totals.py` runs the check on
-the files after each change of a parser. It needs the raw files, so the CI, which does not fetch
-them, skips it, except for executed 2021 to 2025, whose rows are committed.
+the files after each change of a parser. It needs the raw files, and skips on a file that changed upstream and is not pinned yet, so the CI,
+which does not fetch them, skips it, except for executed 2021 to 2025, whose rows are committed.
 
 One total fails: the executed annex budgets of 2018 are 11,010 in the table against 11,002 in the
 bill of settlement of 2018, 8 ETPT above. The cause is one programme: programme 613 is 10,431

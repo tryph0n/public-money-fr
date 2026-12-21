@@ -192,7 +192,7 @@ hold no amount in scientific notation. The Cour des comptes file `RBDE-2015-Ress
 (`rbde-2015-check`, ODbL, never loaded into a table) is a check of the CP of each programme: the
 sum of its column `Crédits CP ouverts par LFI` equals the voted 2015 CP for 116 of the 123
 programmes of the budget général and 17 of the 22 of the CCF, and the others have 0 here and no
-row there. A test runs this check when the raw files are present.
+row there. A test runs this check when the raw files are present and pinned.
 
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
