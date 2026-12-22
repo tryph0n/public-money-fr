@@ -151,11 +151,19 @@ def test_actions_of_a_programme_are_summed_and_voted_label_is_null():
     )
 
 
-def test_amount_error_is_not_swallowed(tmp_path):
+def test_a_bad_amount_names_the_line_of_the_file_and_the_column(tmp_path):
     path = edited(tmp_path, ANNEX_2016, b"528 930 269;0", b"-;0")
     pivot = read_pivot(path, 2016)
-    with pytest.raises(AmountError):
+    with pytest.raises(AmountError, match="^s: line 5, column 'total ae': Not an amount: '-'"):
         pivot_rows(pivot, source_id="s", amount_columns={"total ae": ("voted", "AE")})
+
+
+def test_a_header_with_no_programme_column_stops_the_reader_and_names_the_file(tmp_path):
+    path = edited(tmp_path, VOTED_2016, b";Programme;", b";Prog;")
+    with pytest.raises(
+        PivotError, match=r"^LFI2016-BG-Action_Titre\.csv: no column \['programme'\]"
+    ):
+        read_pivot(path, 2016)
 
 
 def test_a_column_name_that_comes_twice_stops_the_reader_and_names_the_file(tmp_path):

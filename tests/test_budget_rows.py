@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -146,14 +147,59 @@ def test_empty_amount_gives_no_row() -> None:
     assert map_simple(frame).empty
 
 
-def test_amount_as_float_fails() -> None:
-    with pytest.raises(BudgetRowError, match="float"):
-        map_simple(rows(("2019", "BG", "104", "3", 0.5)))
+@pytest.mark.parametrize(
+    ("bad", "error", "message"),
+    [
+        pytest.param(
+            ("2019", "BG", "12", "3", 1),
+            BudgetRowError,
+            "s: row 1: programme '12' is not a three-digit code",
+            id="code-of-two-digits",
+        ),
+        pytest.param(
+            ("2019", "BG", "1050", "3", 1),
+            BudgetRowError,
+            "s: row 1: programme '1050' is not a three-digit code",
+            id="code-of-four-digits",
+        ),
+        pytest.param(
+            ("2019", "BG", "104", "8", 1),
+            BudgetRowError,
+            "s: row 1: Unknown title code: '8'",
+            id="unknown-title",
+        ),
+        pytest.param(
+            ("2019", "BG", "104", "3", 0.5),
+            BudgetRowError,
+            "s: row 1, column 'amount': amount that is not exact (float)",
+            id="float-amount",
+        ),
+        pytest.param(
+            ("2019", "BG", "104", "3", "1,27E+11"),
+            AmountError,
+            "s: row 1, column 'amount': Amount in scientific notation",
+            id="scientific-text",
+        ),
+        pytest.param(
+            ("2019", "BG", "104", "3", "n.d."),
+            AmountError,
+            "s: row 1, column 'amount': Not an amount",
+            id="text-that-is-not-a-number",
+        ),
+    ],
+)
+def test_a_bad_cell_fails_and_the_message_names_its_row(
+    bad: tuple[str, str, str, str, object], error: type[Exception], message: str
+) -> None:
+    frame = rows(("2019", "BG", "104", "3", 1), bad)
+    with pytest.raises(error, match=re.escape(message)):
+        map_simple(frame)
 
 
-def test_text_amount_in_scientific_notation_fails() -> None:
-    with pytest.raises(AmountError):
-        map_simple(rows(("2019", "BG", "104", "3", "1,27E+11")))
+def test_a_missing_named_column_fails_and_the_message_names_it() -> None:
+    frame = rows(("2019", "BG", "104", "3", 1)).drop(columns="title")
+    with pytest.raises(BudgetRowError, match=re.escape("s: no column ['title']")):
+        map_simple(frame)
 
 
 def test_row_of_another_year_fails_with_the_year_found() -> None:
