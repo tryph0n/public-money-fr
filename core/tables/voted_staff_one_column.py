@@ -21,7 +21,8 @@ from typing import Any
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
-from core.parse.decoding import read_table
+from core.parse.budget_rows import PROGRAMME_CODE
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import parse_amount
 from core.parse.records import read_records
 from core.sources.manifest import Source
@@ -54,6 +55,8 @@ class StaffFile:
     #: The columns that the file holds and that are not loaded, for the change note.
     not_loaded: str
     stage: str = "voted"
+    #: Whether the year cell holds a phase and the year (`PLF 2019`): the year is its last word.
+    year_in_phase: bool = False
 
     @property
     def is_records(self) -> bool:
@@ -146,11 +149,18 @@ def changes(year: int) -> str:
     )
 
 
-def _etpt(cell: Any) -> Decimal | None:
+def _etpt(cell: Any, where: str) -> Decimal | None:
     """Give the ETPT of a cell of a file (text) or of a field of the records (`Decimal` or null)."""
     if isinstance(cell, str):
-        return parse_amount(cell)
+        return parse_amount(cell, where)
     return None if pd.isna(cell) else cell
+
+
+def _cell_year(cell: Any, layout: StaffFile) -> Any:
+    """Give the year of a year cell: the cell, or its last word when it holds a phase."""
+    if layout.year_in_phase and isinstance(cell, str):
+        return (cell.split() or [""])[-1]
+    return cell
 
 
 def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -> pd.DataFrame:
@@ -167,10 +177,13 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
         layout) and `fte` (a `Decimal`). An empty ETPT cell gives no row.
 
     Raises:
-        StaffFileError: If a column or field of the layout is missing, the year column gives another
-            year, or a row with an ETPT value is not of the general or an annex budget.
+        StaffFileError: If a column or field of the layout is missing, or a row with an ETPT
+            value gives another year, a programme code that is not three digits, or is not of
+            the general or an annex budget. The message names the source and the line of a file
+            or the record.
         BudgetRowError: If the budget column of such a row has an unknown value.
-        AmountError: If a cell is not an exact amount (as in `parse_amount`).
+        AmountError: If a cell is not an exact amount (the message names the source and the
+            line).
         RecordsError: If a field of the records has an exponent or is not an exact amount.
     """
     where = source_id
@@ -189,23 +202,30 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
         )
         require_fields(table, where, wanted)
     else:
-        table = read_table(path)
+        table = read_table_by_line(path)
         table.columns = [" ".join(name.split()) for name in table.columns]
         missing = [name for name in wanted if name not in table.columns]
         if missing:
             raise StaffFileError(f"{where}: no column {missing} in the header")
-    return staff_frame(
-        staff_row(
-            where,
+    place = "record" if layout.is_records else "line"
+    rows = []
+    for position, row in table.iterrows():
+        here = f"{where}: {place} {position}"
+        parsed = staff_row(
+            here,
             year,
             layout.stage,
-            row[layout.year_column],
+            _cell_year(row[layout.year_column], layout),
             row[layout.budget_column],
             row[layout.programme_column],
-            _etpt(row[layout.etpt_column]),
+            _etpt(row[layout.etpt_column], here),
         )
-        for _, row in table.iterrows()
-    )
+        if parsed is not None and not PROGRAMME_CODE.fullmatch(parsed["programme_code"]):
+            raise StaffFileError(
+                f"{here}: programme {parsed['programme_code']!r} is not a three-digit code"
+            )
+        rows.append(parsed)
+    return staff_frame(rows)
 
 
 def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
