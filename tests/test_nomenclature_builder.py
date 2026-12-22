@@ -36,6 +36,7 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
     stub = labels(
         (2011, "BG", "101", "P", None, "Mission A", "x"),
         (2024, "BG", "101", "P", None, None, "x"),
+        (2024, "BG", "101", "P", "AA", "Mission A", "plf-2024-bill"),
     )
     monkeypatch.setattr(
         nomenclature_builder, "assemble_with_labels", lambda files, manifest: (rows, stub)
@@ -51,8 +52,6 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
     )
     files: dict[str, list[Path]] = dict.fromkeys(SOURCE_IDS, [])
     records = {
-        "plf-2024-bill": [{"programme": 101.0, "mission": "Mission A", "code_mission": "AA"}],
-        "plf-2025-bill": [{"programme": 102.0, "mission": "Mission B", "code_mission": "BB"}],
         "nomenclature-2011": [
             {
                 "annee": "2011",

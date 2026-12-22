@@ -28,6 +28,8 @@ LABEL_COLUMNS = ("programme_label", "mission_label")
 #: year gives their programme labels (docs page "State budget model", voted 2010, 2015 and 2023).
 NEXT_YEAR_YEARS = (2010, 2015)
 REVIEWED_FILES = ("mission_families", "programme_families", "programme_labels")
+#: The columns of the mission labels and codes that a bill or a mission list gives.
+MISSION_FRAME = ("programme_code", "mission_label", "mission_code", "year", "source_id")
 _SPACES = re.compile(r"\s+")
 
 
@@ -177,10 +179,10 @@ def build_nomenclature(
         budget_rows: The budget rows of the same parsers; the build reads `year`,
             `programme_code`, `budget_part`, `stage` and `source_id`. A source with an
             `executed` row in a year is an execution file of that year.
-        bills: Mission labels of the bills, as `read_bill` gives them; they fill a null mission
-            label of the same year and programme.
+        bills: Mission labels of the bills, as `bill_missions` gives them; they fill a null
+            mission label of the same year and programme.
         mission_codes: Mission codes of the datasets of the years that they cover, as
-            `read_bill` and `read_mission_list` give them, one dataset for each year: a null
+            `bill_missions` and `read_mission_list` give them, one dataset for each year: a null
             mission code of the table takes the code of the dataset of its year where the dataset
             gives the programme and the mission labels agree.
         mission_families: `mission_label` and `mission_family`, one row for each mission label.
@@ -264,22 +266,18 @@ def read_reviewed_files(directory: Path = TABLES_DIR) -> dict[str, pd.DataFrame]
     }
 
 
-def read_bill(path: Path, source_id: str, year: int) -> pd.DataFrame:
-    """Read the mission label and code of each programme of a bill (PLF records); no amount is read.
+def bill_missions(labels: pd.DataFrame, source_ids: Collection[str]) -> pd.DataFrame:
+    """Give the mission label and code of each programme of the label frames of some bills.
 
     Args:
-        path: The `records.json` file of the bill.
-        source_id: The manifest id of the bill.
-        year: The year of the bill.
+        labels: The label frames of the parsers, end to end.
+        source_ids: The bills whose label frames give the mission codes of their year.
 
     Returns:
-        The columns `year`, `programme_code`, `mission_label`, `mission_code` and `source_id`,
-        one row a record.
+        The columns of `MISSION_FRAME`, one row for each year, programme and bill.
     """
-    records = read_records(path, source_id, amount_fields=(), code_fields=("programme",))
-    return _mission_frame(
-        records["programme"], records["mission"], records["code_mission"], source_id, year
-    )
+    rows = labels.loc[labels["source_id"].isin(list(source_ids))]
+    return rows[list(MISSION_FRAME)].reset_index(drop=True)
 
 
 def read_mission_list(path: Path, source_id: str, year: int) -> pd.DataFrame:
@@ -292,7 +290,7 @@ def read_mission_list(path: Path, source_id: str, year: int) -> pd.DataFrame:
         year: The year of the finance law.
 
     Returns:
-        The same columns as `read_bill`.
+        The same columns as `bill_missions`, one row a record.
 
     Raises:
         NomenclatureError: If a record gives another year than `year`.

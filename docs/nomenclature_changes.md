@@ -111,15 +111,15 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 ### 2024
 
 - Appear (2): 370, 848
-- Disappear (3): 336, 382, 829
+- Disappear (2): 336, 829
 - Change mission label (1): "Écologie, développement et mobilité durables" to "Engagements financiers de l'État": 355
 - Change mission family (1): "Ecology and sustainable development" to "State financial commitments": 355
 - Change budget part (0): none
 
 ### 2025
 
-- Appear (3): 235, 384, 385
-- Disappear (7): 124, 352, 364, 369, 848, 876, 877
+- Appear (10): 235, 372, 373, 374, 375, 376, 377, 383, 384, 385
+- Disappear (7): 124, 352, 364, 382, 848, 876, 877
 - Change mission label (7): "Avances aux collectivités territoriales" to "Avances aux collectivités territoriales et aux collectivités régies par les articles 73, 74 et 76 de la Constitution": 832, 833, 834; "Travail et emploi" to "Travail, emploi et administration des ministères sociaux": 102, 103, 111, 155
 - Change mission family (0): none
 - Change budget part (0): none
@@ -131,6 +131,8 @@ No file of the finance law or of the execution of the year has these programmes:
 | Year | Programmes | Bill |
 | --- | --- | --- |
 | 2019 | 791, 792 | `plf-2019-bill` |
+| 2024 | 382 | `plf-2024-bill` |
+| 2025 | 369, 372, 373, 374, 375, 376, 377, 383 | `plf-2025-bill` |
 
 ## Programme labels
 

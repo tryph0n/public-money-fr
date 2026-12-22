@@ -1,7 +1,6 @@
 """Tests of the build of the table `nomenclature` on small frames."""
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +13,6 @@ from core.tables.nomenclature import (
     build_nomenclature,
     drop_bill_labels,
     normalise_label,
-    read_bill,
     read_mission_list,
     read_reviewed_files,
 )
@@ -347,48 +345,18 @@ def test_a_year_that_no_dataset_covers_keeps_its_codes_and_lists_nothing() -> No
     assert result.codes_left_null.empty
 
 
-@pytest.mark.parametrize(
-    ("reader", "records", "expected"),
-    [
-        (
-            read_bill,
-            [
-                {
-                    "programme": 344.0,
-                    "mission": "Mission A",
-                    "code_mission": "AA",
-                    "cp_plf": 90000.0,
-                    "libelle_programme": "P",
-                }
-            ],
-            ["344", "Mission A", "AA"],
-        ),
-        (
-            read_mission_list,
-            [
-                {
-                    "annee": "2024",
-                    "code_de_programme": "344",
-                    "mission": "Mission A",
-                    "code_de_mission": "AA",
-                    "programme": "P",
-                    "type_de_budget": "Budget général",
-                }
-            ],
-            ["344", "Mission A", "AA"],
-        ),
-    ],
-    ids=["bill", "list"],
-)
-def test_readers_give_the_programme_mission_label_and_code(
-    tmp_path: Path,
-    reader: Callable[[Path, str, int], pd.DataFrame],
-    records: list[dict[str, Any]],
-    expected: list[str],
-) -> None:
+def test_a_mission_list_gives_the_programme_mission_label_and_code(tmp_path: Path) -> None:
     path = tmp_path / "records.json"
-    path.write_text(json.dumps(records), encoding="utf-8")
-    result = reader(path, "dataset", 2024)
+    record = {
+        "annee": "2024",
+        "code_de_programme": "344",
+        "mission": "Mission A",
+        "code_de_mission": "AA",
+        "programme": "P",
+        "type_de_budget": "Budget général",
+    }
+    path.write_text(json.dumps([record]), encoding="utf-8")
+    result = read_mission_list(path, "dataset", 2024)
     assert result.columns.tolist() == [
         "programme_code",
         "mission_label",
@@ -396,7 +364,7 @@ def test_readers_give_the_programme_mission_label_and_code(
         "year",
         "source_id",
     ]
-    assert result.iloc[0].tolist() == [*expected, 2024, "dataset"]
+    assert result.iloc[0].tolist() == ["344", "Mission A", "AA", 2024, "dataset"]
 
 
 def test_list_of_another_year_is_refused(tmp_path: Path) -> None:
