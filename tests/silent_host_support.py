@@ -30,7 +30,7 @@ def silence_hosts(monkeypatch: pytest.MonkeyPatch, clock: FakeTime, addresses: i
     waits: list[float] = []
 
     def getaddrinfo(
-        host: str, port: int, family: int = 0, kind: int = 0, proto: int = 0, flags: int = 0
+        host: str, port: int, family: int = 0, type: int = 0, proto: int = 0, flags: int = 0
     ) -> list[tuple[socket.AddressFamily, socket.SocketKind, int, str, tuple[str, int]]]:
         return [
             (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", (f"192.0.2.{n}", port))
@@ -39,7 +39,7 @@ def silence_hosts(monkeypatch: pytest.MonkeyPatch, clock: FakeTime, addresses: i
 
     class SilentSocket:
         def __init__(
-            self, family: int = -1, kind: int = -1, proto: int = -1, fileno: int | None = None
+            self, family: int = -1, type: int = -1, proto: int = -1, fileno: int | None = None
         ) -> None:
             self.timeout = 0.0
 
