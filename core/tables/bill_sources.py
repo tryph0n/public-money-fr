@@ -28,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.sources.manifest import Source
-from core.tables import bill_2015_2018, bill_2019
+from core.tables import bill_2015_2018, bill_2019, bill_2020
 from core.tables.build import BuildError, naming_file
 
 #: The stage of every row of a bill source.
@@ -96,6 +96,14 @@ SOURCES: dict[str, BillSource] = {
             BillFile(bill_2019.parse_bill_file, bill_2019.non_empty_cells),
         ),
         bill_2019.CHANGES["plf-2019-bill"],
+        frozenset(),
+    ),
+    "plf-2020-bill": BillSource(
+        dict.fromkeys(
+            ("PLF_2020_Credits.csv", "PLF_2020_CreditsBa.csv"),
+            BillFile(bill_2020.parse_bill_file, bill_2020.non_empty_cells),
+        ),
+        bill_2020.CHANGES["plf-2020-bill"],
         frozenset(),
     ),
 }

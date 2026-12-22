@@ -43,6 +43,14 @@ EXPECTED: dict[Key, str] = {
     (2019, ("BG",), "CP"): "passed",
     (2019, ("CAS", "CCF"), "AE"): "passed",
     (2019, ("CAS", "CCF"), "CP"): "passed",
+    (2020, ("BG",), "AE"): "passed",
+    (2020, ("BG",), "CP"): "passed",
+    (2020, ("BA",), "AE"): "passed",
+    (2020, ("BA",), "CP"): "passed",
+    (2020, ("CAS",), "AE"): "passed",
+    (2020, ("CAS",), "CP"): "passed",
+    (2020, ("CCF",), "AE"): "passed",
+    (2020, ("CCF",), "CP"): "passed",
 }
 #: For each figure that fails: the programme that holds the difference, its sum in the files and
 #: its amount in the bill, in euros. The difference of the figure is the first less the second.
