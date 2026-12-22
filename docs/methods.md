@@ -425,7 +425,8 @@ and the result of the check of the tax totals against the laws.
 of the State budget parsers, from the mission labels of the bills of 2024 and 2025 (`plf-2024-bill`,
 `plf-2025-bill`) and from the mission codes of four datasets (the nomenclature lists of the finance
 laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the two bills). It keeps no
-amount: the amounts of the two bills give the stage `bill` of `state_budget_lines`. A bill can give programmes that no other file of its year gives (programmes 791
+amount: the amounts of the two bills give the stage `bill` of `state_budget_lines`.
+A bill can give programmes that no other file of its year gives (programmes 791
 and 792 of 2019); the build lists them as `bill_only`. It gives one row for each year and programme
 of the budget rows, merges the frames of a year (where each label of a year is the start of the
 longest one, the longest label wins),

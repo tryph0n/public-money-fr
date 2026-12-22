@@ -244,7 +244,7 @@ as budget général counts the special accounts twice. The code rule gives the p
 
 | Case | Files | Title group |
 | --- | --- | --- |
-| a title code | most files, the bill files of 2019 (`Code Titre`) and of 2020 (`titre`) | `2` gives `T2`; `1` and `3` to `7` give `other` |
+| a title code | most files, the bill files of 2019 (`Code Titre`) and of 2020 (`titre`), the bill records of 2024 and 2025 (`code_titre`) | `2` gives `T2`; `1` and `3` to `7` give `other` |
 | title code `#N/A` (a spreadsheet error value) and a category code | execution 2017, files by mission of the budget général: 7 rows (programmes 501 to 541, category `10`) | the first digit of the category: these rows are title 1, so `other`; they sum to 990,920,236 euros, the `T1` total of the files by ministry |
 | a category code and no title column | voted 2013, G1 datasets by category; the G2 bill files of 2015 and 2018 (`Catégorie`) | the first digit of the category; category `0` (mission Pouvoirs publics, programmes 501 to 542: 11 rows in voted 2013, 8 rows in each bill of the budget général) is title 1, so `other` |
 | a long file of titles | execution 2011, AE dataset of the budget général (`t_categorie`, `valeur`) | `t_categorie` holds the titles `T1` to `T7`, not categories (title 2: 306 rows) |
@@ -284,6 +284,7 @@ published:
 | executed 2017, voted 2018, executed 2018 | the staff files (title 2 and other titles) |
 | executed 2019, voted 2020, executed 2020 | 12 rows each year with no title and no category give `unsplit` |
 | bill 2020 | the 14 rows of `PLF_2020_CreditsBa.csv` have no title and no category, so they give `unsplit`; the vote of 2020 splits some annex budget programmes into title 2 and other titles, so the two stages compare on the total only for the annex budgets |
+| bill 2024 and 2025 | `code_titre` of the bill records (`2` gives `T2`, other titles give `other`) |
 | voted 2010 and 2011 | every row of the attachment of the 2011 annex budget dataset gives `unsplit`: the file has no title column, so the annex budgets of 2010 and 2011 have no title 2 split |
 | voted 2021 to 2023 | the G4 title 2 and other-title columns |
 | executed 2021 and 2022 | the title 2 and other-title columns of the RAP synthesis workbooks |
@@ -507,13 +508,13 @@ Programme 176, Police nationale (mission `Sécurité` in the 2011 file), in the 
 | 2010 | executed: `execution-2010-du-budget-general-en-ae` and `-en-cp` (G1, `t1` to `t7`); voted: `loi-de-finances-intiale-2011-budget-general` (G1, `aelf_2010`, `cplf_n1`, by `titre`) | `BG`, from the code rule (no part column) | `T2` from title 2; `other` from titles 3, 5 and 6 | `voted`, `executed` |
 | 2016 | `LFI2016-BG-Action_Titre.csv` (G2 voted, `Titre`); `PLR2016-Exec-Msn_AE-BG.csv`, `PLR2016-Exec-Msn_CP-BG.csv` (G2 execution, `T1` to `T7`) | `BG`, from the preamble `Type Budget;Budget général` | `T2`, `other` | `bill`, `amendments`, `voted`, `executed` |
 | 2019 | records of `loi-de-finances-initiale-pour-2019-lfi-2019-1` (G3 voted, `code_titre`); `PLR2019-Credits_Destination_Nature.xls`, sheet `Credits` (G3 execution, `titre`); `PLF 2019 budget général par mission sur l’axe nature.csv` (bill, `Code Titre`) | `BG`, from `type_de_budget_hors_budgets_annexes` (voted), `typeBudget` (executed) and `Type de Budget` (bill) | `T2`, `other` | `bill`, `voted`, `executed` |
-| 2024 | `Annexe1-Etat_AE-2024.csv`, `Annexe1-Etat_CP-2024.csv` (G5) | `BG`, from the code rule (`Annexe1` holds the budget général only) | `T2` from `Titre 2 - Dépenses de personnel`, `other` from `Autres titres - Autres dépenses` | the eight stages from `voted` to `executed` |
+| 2024 | `Annexe1-Etat_AE-2024.csv`, `Annexe1-Etat_CP-2024.csv` (G5); records of `plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature` (G4 bill, `code_titre`) | `BG`, from the code rule (`Annexe1` holds the budget général only) and `type_mission` (bill) | `T2` from `Titre 2 - Dépenses de personnel`, `other` from `Autres titres - Autres dépenses`; in the bill, from `code_titre` | `bill` and the eight stages from `voted` to `executed` |
 
 In 2010, for example, CP: voted title 2 7,717,769,783 euros and other titles 1,032,730,341
 euros; executed title 2 7,820,376,749 euros and other titles 1,037,691,373 euros (read on the
 portal on 27 November 2026). The 2010 execution datasets give a ministry, not a mission, so the
-mission label of 2010 comes from the 2011 file. The 2024 files give the mission label only, so
-`mission_code` is null in their label frame; their programme label is the `Programme` cell
+mission label of 2010 comes from the 2011 file. The 2024 `Annexe1` files give the mission label only, so
+`mission_code` is null in their label frame; the bill records give the mission code (section 1); their programme label is the `Programme` cell
 without the code at its end (`... - 176`).
 
 ## Open questions
