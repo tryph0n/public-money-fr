@@ -60,3 +60,34 @@ def test_a_bare_url_gets_no_escape_character_inside_or_right_after_it(
     text: str, expected: str
 ) -> None:
     assert escape(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("- a bullet", r"\- a bullet"),
+        ("+ a bullet", r"\+ a bullet"),
+        ("1. first", r"1\. first"),
+        ("12) second", r"12\) second"),
+        ("-", r"\-"),
+        ("  - after spaces", r"\- after spaces"),
+        ("a - b, 2. c, 3) d", "a - b, 2. c, 3) d"),
+        ("-1 degree and 1.5 times", "-1 degree and 1.5 times"),
+        ("2024-01 starts", "2024-01 starts"),
+        ("1234567890. too long for a marker", "1234567890. too long for a marker"),
+    ],
+    ids=[
+        "hyphen",
+        "plus",
+        "number-dot",
+        "number-parenthesis",
+        "hyphen-alone",
+        "after-spaces",
+        "elsewhere",
+        "no-space-after",
+        "date",
+        "ten-digits",
+    ],
+)
+def test_a_text_that_starts_with_a_list_marker_does_not_open_a_list(text, expected) -> None:
+    assert escape(text) == expected
