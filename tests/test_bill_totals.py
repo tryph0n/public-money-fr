@@ -21,21 +21,29 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from core.fetch.lockfile import Lockfile
 from core.parse.budget_rows import TOLERANCE_PER_CELL, loaded_total
 from core.sources.manifest import load_manifest
 from core.tables import bill_sources
-from tests.raw import RAW, require_pinned
+from tests.raw import LOCK, RAW, require_pinned
 
 FIGURES = Path(__file__).parent / "fixtures" / "bill_totals" / "articles.csv"
 MANIFEST = load_manifest()
 #: The key of a figure: year, budget parts and credit type.
 Key = tuple[int, tuple[str, ...], str]
-#: Result of each check: `passed` or `failed`. Every figure passes today.
+#: Result of each check: `passed` or `failed`. The figures of the annex budgets of 2013 to 2015
+#: fail on programme 613; every other figure passes today.
 EXPECTED: dict[Key, str] = {
+    (2013, ("BA",), "AE"): "failed",
+    (2013, ("BA",), "CP"): "failed",
+    (2014, ("BA",), "AE"): "failed",
+    (2014, ("BA",), "CP"): "failed",
     (2015, ("BG",), "AE"): "passed",
     (2015, ("BG",), "CP"): "passed",
     (2015, ("CAS", "CCF"), "AE"): "passed",
     (2015, ("CAS", "CCF"), "CP"): "passed",
+    (2015, ("BA",), "AE"): "failed",
+    (2015, ("BA",), "CP"): "failed",
     (2018, ("BG",), "AE"): "passed",
     (2018, ("BG",), "CP"): "passed",
     (2018, ("CAS", "CCF"), "AE"): "passed",
@@ -55,7 +63,14 @@ EXPECTED: dict[Key, str] = {
 }
 #: For each figure that fails: the programme that holds the difference, its sum in the files and
 #: its amount in the bill, in euros. The difference of the figure is the first less the second.
-FAILED_PROGRAMME: dict[Key, tuple[str, Decimal, Decimal]] = {}
+FAILED_PROGRAMME: dict[Key, tuple[str, Decimal, Decimal]] = {
+    (2013, ("BA",), "AE"): ("613", Decimal("1735928902"), Decimal("1543928902")),
+    (2013, ("BA",), "CP"): ("613", Decimal("1735928902"), Decimal("1543928902")),
+    (2014, ("BA",), "AE"): ("613", Decimal("1723586511"), Decimal("1558086511")),
+    (2014, ("BA",), "CP"): ("613", Decimal("1722923511"), Decimal("1557423511")),
+    (2015, ("BA",), "AE"): ("613", Decimal("1724032847"), Decimal("1558192847")),
+    (2015, ("BA",), "CP"): ("613", Decimal("1724032847"), Decimal("1558192847")),
+}
 
 
 @dataclass(frozen=True)
@@ -122,7 +137,8 @@ def check_of(figure: Figure) -> Check:
     counted: list[pd.DataFrame] = []
     for source_id in sources_of(figure.year):
         source = MANIFEST[source_id]
-        paths = {name: RAW / source_id / name for name in source.access["files"]}
+        entries = Lockfile.load(LOCK).entries[source_id].values()
+        paths = {entry.path: RAW / source_id / entry.path for entry in entries}
         loaded.extend(rows for rows, _ in bill_sources.load(source, paths))
         counted.append(bill_sources.count_cells(source, paths))
     rows = pd.concat(loaded, ignore_index=True)
