@@ -162,26 +162,31 @@ def record_lines(text: str, header_line: int = 1) -> Iterator[tuple[int, list[st
         previous = reader.line_num
 
 
-def read_table_by_line(path: Path, *, na_values: tuple[str, ...] = ()) -> pd.DataFrame:
-    """Read a file that has its header on line 1, with the line of each row as index.
+def read_table_by_line(
+    path: Path, *, header_line: int = 1, na_values: tuple[str, ...] = ()
+) -> pd.DataFrame:
+    """Read a file with the line of each row as index.
 
     The lines that hold only separators (some files end with them) are dropped, so that no
     parser has to name a row with no cell.
 
     Args:
         path: The file.
+        header_line: As in `read_table`; the lines before it are not rows.
         na_values: As in `read_table`.
 
     Returns:
-        The rows as text, indexed by the physical line where their record starts (the header
-        is line 1), also when a quoted cell holds a line break.
+        The rows as text, indexed by the physical line where their record starts (counted
+        from 1 at the top of the file), also when a quoted cell holds a line break.
 
     Raises:
         ValueError: If the records found by the csv reader and by pandas differ in number.
     """
-    table = read_table(path, na_values=na_values)
+    table = read_table(path, header_line=header_line, na_values=na_values)
     text = normalise_line_ends(read_text(path))
-    starts = [line for line, cells in record_lines(text) if cells]
+    starts = [
+        line for line, cells in record_lines(text, header_line) if cells and line >= header_line
+    ]
     if len(starts) != len(table) + 1:
         raise ValueError(
             f"{path.name}: the csv reader finds {len(starts) - 1} records and pandas {len(table)}"

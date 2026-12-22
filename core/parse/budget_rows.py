@@ -13,7 +13,13 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.numbers import normalise_code, parse_amount, to_euros
+from core.parse.numbers import (
+    check_euros,
+    normalise_code,
+    parse_amount,
+    parse_euro_amount,
+    to_euros,
+)
 from core.tables.schemas import BUDGET_PARTS, PROGRAMME_CODE_PATTERN
 
 BASIS = "budget"
@@ -163,6 +169,19 @@ def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
     return table[table[part_column].map(budget_part_of_value) == "BA"]
 
 
+def _parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
+    """Map each cell of a part column with `budget_part_of_value`, naming the row of a failure."""
+    if row_name is None:
+        return frame[column].map(budget_part_of_value)
+    parts = []
+    for place, value in frame[column].items():
+        try:
+            parts.append(budget_part_of_value(value))
+        except BudgetRowError as error:
+            raise BudgetRowError(f"{source_id}: {row_name} {place}: {error}") from error
+    return pd.Series(parts, index=frame.index, dtype=object)
+
+
 def budget_part_of_programme(programme_code: str) -> str:
     """Give the budget part of a programme code, for a file with no part column (rule 2).
 
@@ -230,9 +249,9 @@ def _amount(value: Any, where: str) -> Decimal | None:
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value, where)
+        return parse_euro_amount(value, where)
     if isinstance(value, (Decimal, int)) and not isinstance(value, bool):
-        return Decimal(value)
+        return check_euros(Decimal(value), where)
     raise BudgetRowError(f"{where}: amount that is not exact ({type(value).__name__}): {value!r}")
 
 
@@ -259,6 +278,25 @@ def exact_cell_amount(value: Any, where: str) -> Decimal | None:
     if "e" in text.lower():
         raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
     return Decimal(text)
+
+
+def exact_euro_cell_amount(value: Any, where: str) -> Decimal | None:
+    """Read an amount cell of a workbook in euros, exactly.
+
+    Args:
+        value: As in `exact_cell_amount`.
+        where: The place of the cell, named in the error.
+
+    Returns:
+        As `exact_cell_amount`.
+
+    Raises:
+        BudgetRowError: If a number has an exponent.
+        AmountError: If a text is not an exact amount, or an amount has more than 2 decimals or
+            more than 16 digits before the point; the message starts with `where`.
+    """
+    amount = exact_cell_amount(value, where)
+    return None if amount is None else check_euros(amount, where)
 
 
 def _merge_label(old: str | None, new: str | None, key: tuple[Any, ...], column: str) -> str | None:
@@ -531,7 +569,8 @@ def map_credit_rows(
         parts: The parts that the file may hold. A row of another part fails.
         part_column: The column of the budget part, as published.
         amount_columns: For each amount column, its `(stage, credit_type)`.
-        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns).
+        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns). With
+            `row_name` given, an unknown part also names that row.
 
     Returns:
         For each `(part, credit type)`, the budget rows and the label frame.
@@ -542,7 +581,7 @@ def map_credit_rows(
     """
     if part_column not in frame.columns:
         raise BudgetRowError(f"{kwargs['source_id']}: no column {[part_column]}")
-    row_parts = frame[part_column].map(budget_part_of_value)
+    row_parts = _parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
     unknown = set(row_parts) - set(parts)
     if unknown:
         raise BudgetRowError(f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}")
@@ -569,6 +608,7 @@ def label_credit_rows(
     mission_column: str,
     source_id: str,
     label_key: Callable[[str, str], Any] = lambda part, code: code,
+    row_name: str | None = None,
 ) -> pd.DataFrame:
     """Add `programme_label` and `mission_label` to rows that give codes only.
 
@@ -583,14 +623,17 @@ def label_credit_rows(
         label_key: Gives the key of a label from the budget part and the code. The default is
             the code alone; a file whose codes are unique only within a part gives
             `(part, code)`.
+        row_name: The word that names the index of `table` (`row`, `line`) in an error, to
+            give the places of the rows; None names no place.
 
     Returns:
         A copy of `table` with the two label columns.
 
     Raises:
-        BudgetRowError: If a programme or a mission code has no label, or the part is unknown.
+        BudgetRowError: If a programme or a mission code has no label, or the part is unknown;
+            with `row_name` the message names the rows.
     """
-    parts = table[part_column].map(budget_part_of_value)
+    parts = _parts_of_rows(table, part_column, source_id, row_name)
     programme_codes = table[programme_column].map(lambda value: normalise_code(str(value)))
     mission_codes = table[mission_column].map(lambda value: str(value).strip())
     keys = {
@@ -601,7 +644,11 @@ def label_credit_rows(
     for name, found in keys.items():
         missing = sorted(set(found) - set(labels[name]))
         if missing:
-            raise BudgetRowError(f"{source_id}: no {name} label for {missing}")
+            places = ""
+            if row_name:
+                rows = [p for p, key in zip(table.index, found, strict=True) if key in missing]
+                places = f" ({row_name} {', '.join(map(str, rows))})"
+            raise BudgetRowError(f"{source_id}: no {name} label for {missing}{places}")
     return table.assign(
         programme_label=[programmes[key] for key in keys["programme"]],
         mission_label=[missions[key] for key in keys["mission"]],
