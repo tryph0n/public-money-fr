@@ -8,6 +8,7 @@ access:
   files:
     - PLF_2020_Credits.csv
     - PLF_2020_CreditsBa.csv
+    - PLF_2020_Emplois.csv
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2020-plf-2020-donnees-du-plf-et-des-annexes-proje/information/
@@ -15,16 +16,17 @@ licence:
 last_update:
   date: 2019-10-17
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2020-plf-2020-donnees-du-plf-et-des-annexes-proje/attachments
-  where: Header Last-Modified of the two attachments, 17 October 2019. The portal field metas.modified of the dataset says 2019-10-02, which is before the files; it is not used.
+  where: Header Last-Modified of the three attachments, 17 October 2019. The portal field metas.modified of the dataset says 2019-10-02, which is before the files; it is not used.
   read_on: 2026-12-22
   files:
     PLF_2020_Credits.csv: 550e1ea8038e9ffa53f5031954d5c3a2b997cd7cef8f57e8a5735baa08eb9685
     PLF_2020_CreditsBa.csv: a82b6c97fea8e892fc5684966c170a32cce417f317d8db54880f700ba0bd36d7
-grain: Bill credits by mission, programme, action, sub-action and spending category, one file for the budget général and the special accounts and one for the annex budgets
+    PLF_2020_Emplois.csv: 85ae578147d7a4d6d7da30d732cc66c33c8cfa496207d0bfff09e1887f428d8f
+grain: Bill credits by mission, programme, action, sub-action and spending category, one file for the budget général and the special accounts and one for the annex budgets; one file of the staff by programme
 years:
   first: 2020
   last: 2020
-format: CSV attachments, 2 of the 12 files of the dataset, semicolon separated, header on line 1
+format: CSV attachments, 3 of the 12 files of the dataset, semicolon separated, header on line 1
 encoding: ASCII
 generation: G3
 traps:
@@ -34,6 +36,7 @@ traps:
   - The 14 rows of the annex budgets have no titre and no categorie, so their title group is unsplit.
   - Amounts are written with spaces as thousands separators.
   - Programme 876 has a vote in 2020 and no row in the two files.
+  - The staff file PLF_2020_Emplois.csv names its column etp, and its sum equals the ceiling in ETPT of the bill; programme 112 has a published 0, and each line has many empty columns after etp.
   - The dataset has the same files as .xls; only the .csv files are listed.
 status: verified
 verified_on: 2026-12-22

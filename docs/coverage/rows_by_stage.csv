@@ -55,8 +55,8 @@ state_revenue_lines,collected_gross,BG,0,0,0,0,0,0,0,0,0,0,0,0,0,604,791,478
 state_revenue_lines,collected_gross,BA,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_revenue_lines,collected_gross,CAS,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_revenue_lines,collected_gross,CCF,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-state_employment,bill,BG,0,52,52,54,56,0,50,50,0,0,0,0,0,48,0,0
-state_employment,bill,BA,0,0,3,3,3,0,2,2,0,0,0,0,0,2,0,0
+state_employment,bill,BG,0,52,52,54,56,0,50,50,0,49,49,49,49,48,0,0
+state_employment,bill,BA,0,0,3,3,3,0,2,2,0,2,2,2,2,2,0,0
 state_employment,bill,CAS,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_employment,bill,CCF,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_employment,amendments,BG,0,52,52,54,56,0,50,50,0,0,0,0,0,48,0,0

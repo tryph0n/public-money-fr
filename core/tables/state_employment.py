@@ -18,6 +18,7 @@ import pandas as pd
 
 from core.sources.manifest import Source
 from core.tables import (
+    bill_staff,
     executed_staff,
     rap_synthese,
     voted_staff_2016_2017,
@@ -88,6 +89,10 @@ SOURCES: dict[str, StaffSource] = {
             voted_staff_records.changes(source_id),
         )
         for source_id in voted_staff_records.FILES
+    },
+    **{
+        source_id: StaffSource(bill_staff.load_staff, bill_staff.changes(year))
+        for year, source_id in bill_staff.SOURCE_IDS.items()
     },
     "execution-2017": StaffSource(executed_staff.load_staff, executed_staff.changes(2017)),
     "execution-2018-staff": StaffSource(executed_staff.load_staff, executed_staff.changes(2018)),

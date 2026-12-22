@@ -4,15 +4,13 @@ An amount is read as an exact `Decimal`, never as a float. A text that is not an
 error that names the text, so that a parser cannot turn it into a zero by accident.
 """
 
-import csv
-import io
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
-from core.parse.decoding import detect_delimiter, normalise_line_ends, read_text
+from core.parse.decoding import normalise_line_ends, read_text, record_lines
 
 SPACES = "   "
 
@@ -143,19 +141,6 @@ def normalise_code(text: str) -> str:
     return match.group(1) if match else stripped
 
 
-def _records(text: str, header_line: int) -> Iterator[tuple[int, list[str]]]:
-    """Yield (first line, cells) for each record, counting LF bytes from 1.
-
-    The delimiter is detected on the header line, as `read_table` does.
-    """
-    lines = list(io.StringIO(text, newline="\n"))
-    reader = csv.reader(lines, delimiter=detect_delimiter(lines[header_line - 1]))
-    previous = 0
-    for cells in reader:
-        yield previous + 1, cells
-        previous = reader.line_num
-
-
 def find_scientific_cells(source: bytes | Path, *, header_line: int = 1) -> list[ScientificCell]:
     """List every cell of a file that is in scientific notation.
 
@@ -178,7 +163,7 @@ def find_scientific_cells(source: bytes | Path, *, header_line: int = 1) -> list
     text = normalise_line_ends(read_text(source))
     header: list[str] = []
     found: list[ScientificCell] = []
-    for line, cells in _records(text, header_line):
+    for line, cells in record_lines(text, header_line):
         if line < header_line:
             continue
         if line == header_line:

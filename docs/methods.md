@@ -523,6 +523,17 @@ authorised jobs of the finance law (1,960,333 in 2018, 1,943,108 in 2020, 1,945,
 cells); for 2019 the label of the field says `ETPT LFI 2019` and the description of the dataset
 says that it gives the ceilings of jobs in ETPT of the State budget after the vote of the
 Parliament; the table sums to 1,942,308 for the general budget and 11,208 for the annex budgets.
+{py:mod}`core.tables.bill_staff` reads the bill staff file of 2019 to 2022 (`plf-2019-bill` to
+`plf-2022-bill`, one file for each year in the dataset of the bill of the year;
+`core.tables.bill_sources` skips the files of 2019 and 2020, whose datasets also give the credits that it reads). It uses `parse_staff_file` of the module above with the stage
+`bill`, so the files have one row for each programme and one column of ETPT (`ETPT PLF 2019`, `etp`,
+`ETPT PLF`, `etpt`); the file of 2019 gives its year in a phase cell (`PLF 2019`). An empty cell gives no row
+and a published 0 gives a row of 0, and the lines of separators only of the files of 2021 and 2022
+give none. A missing column, a programme code that is not three digits or a figure that is not a
+number stops the build with a message that names the file and, for the last two, the line. The sum
+of each file is compared with the ceiling of article 43, 42, 37 and 24 of the bill of its year, for
+the general budget and for the annex budgets (`tests/test_staff_totals.py`); the column `etp` of 2020 is in ETPT
+for this reason.
 {py:mod}`core.tables.voted_staff_2023` reads the voted staff records of 2023 (`voted-2023-staff`,
 one record for each programme and job category): `etpt_plf_2023` gives `bill`,
 `etpt_amendements_2023` gives `amendments` and `etpt_lfi_2023` gives `voted`. The job categories

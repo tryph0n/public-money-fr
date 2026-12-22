@@ -56,6 +56,14 @@ EXPECTED = {
     (2022, "voted", "BA"): "passed",
     (2023, "voted", "BG"): "passed",
     (2023, "voted", "BA"): "passed",
+    (2019, "bill", "BG"): "passed",
+    (2019, "bill", "BA"): "passed",
+    (2020, "bill", "BG"): "passed",
+    (2020, "bill", "BA"): "passed",
+    (2021, "bill", "BG"): "passed",
+    (2021, "bill", "BA"): "passed",
+    (2022, "bill", "BG"): "passed",
+    (2022, "bill", "BA"): "passed",
     (2017, "executed", "BG"): "passed",
     (2017, "executed", "BA"): "passed",
     (2018, "executed", "BG"): "passed",
@@ -137,8 +145,15 @@ def read_figures() -> list[Figure]:
         ]
 
 
+def stage_of(source_id: str) -> str:
+    """Give the stage of a source of `state_employment` from its id (`voted-`, `plf-...-bill`)."""
+    if source_id.startswith("voted"):
+        return "voted"
+    return "bill" if source_id.endswith("-bill") else "executed"
+
+
 def sources_of(year: int, stage: str) -> tuple[str, ...]:
-    """List the sources that give the rows of a year and a stage: voted files or executed files.
+    """List the sources that give the rows of a year and a stage: voted, bill or executed files.
 
     A source gives a year inside its years (the entry `voted-2016` covers 2015 and 2016).
     """
@@ -146,7 +161,7 @@ def sources_of(year: int, stage: str) -> tuple[str, ...]:
         source_id
         for source_id in SOURCES
         if MANIFEST[source_id].first_year <= year <= MANIFEST[source_id].last_year
-        and source_id.startswith("voted") == (stage == "voted")
+        and stage_of(source_id) == stage
     )
 
 

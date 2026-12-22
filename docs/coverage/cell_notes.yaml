@@ -457,21 +457,6 @@ staff-bill-2018-by-ministry:
       files LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv, PLF2018-BG-Min-ETP.csv and
       PLF2018-BA-Min-ETP.csv
 
-staff-bill-2019-2022-not-loaded:
-  table: state_employment
-  stages: [bill]
-  budget_parts: [BG, BA]
-  years: {first: 2019, last: 2022}
-  has_rows: false
-  text: >-
-    The staff files of the finance laws of these years give one figure, the voted law. The Direction
-    du budget publishes the staff of the bills in separate datasets, for example the file
-    PLF_2021_emplois.csv.
-  project_choice:
-    reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the
-      bills of these years are not in the list of sources of the project.
-
 staff-amendments-2018-2022:
   table: state_employment
   stages: [amendments]

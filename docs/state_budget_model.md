@@ -345,6 +345,7 @@ not be compared with executed title 2.
 | G3 voted 2018 staff | `ETPT LFI 2018` (staff file, which also holds the credits) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit columns are not loaded, an empty cell gives no row) |
 | G3 voted 2019 staff | `etpt_lfi_2019` (label `ETPT LFI 2019`; records of one programme, `annee_lfi`, `type_de_budget` and `code_programme` give the year, the part and the programme) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; the credit fields are not loaded, an empty value gives no row) |
 | G3 voted 2020 to 2022 staff | `ETPT LFI 2020`, `ETPT LFI 2021`, `ETPT LFI 2022` (files `LFI<year>-Emplois.csv`) | `voted` (`core.tables.voted_staff_one_column`; for `state_employment`; an empty cell gives no row) |
+| G3 bill 2019 to 2022 staff | `ETPT PLF 2019` (file `PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv`, by programme), `etp` (`PLF_2020_Emplois.csv`, in ETPT), `ETPT PLF` (`PLF_2021_emplois.csv`), `etpt` (`PLF_2022_emplois.csv`) | `bill` (`core.tables.bill_staff`; for `state_employment`; an empty cell gives no row) |
 | G3 voted 2020 | `AE LFI 2020`, `CP LFI 2020` | `voted` |
 | G3 execution 2019 and 2020 | `AE EXEC`, `CP EXEC` (sheet `Credits`) | `executed` |
 | G4 2021 and 2022 | `AE T2 PLF`, `CP T2 PLF`, `AE HT2 PLF`, `CP HT2 PLF` | `bill` (`core.tables.voted_2021_2022`) |

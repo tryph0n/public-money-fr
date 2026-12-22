@@ -564,6 +564,12 @@
       }
     },
     "plf-2019-bill": {
+      "PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv": {
+        "path": "PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "27e822993a14dfc0d05022157b9804cd7887f63c3b3c38f8bb25fae851fdba71",
+        "size": 27818
+      },
       "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv": {
         "path": "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv",
         "retrieved_on": "2026-12-22",
@@ -601,6 +607,28 @@
         "retrieved_on": "2026-12-22",
         "sha256": "a82b6c97fea8e892fc5684966c170a32cce417f317d8db54880f700ba0bd36d7",
         "size": 3177
+      },
+      "PLF_2020_Emplois.csv": {
+        "path": "PLF_2020_Emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "85ae578147d7a4d6d7da30d732cc66c33c8cfa496207d0bfff09e1887f428d8f",
+        "size": 9486
+      }
+    },
+    "plf-2021-bill": {
+      "PLF_2021_emplois.csv": {
+        "path": "PLF_2021_emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "f633a21c5b0d60dad52d3b4e1f519e52c4f937d99b190ad5fe335f8da312467b",
+        "size": 9811
+      }
+    },
+    "plf-2022-bill": {
+      "PLF_2022_emplois.csv": {
+        "path": "PLF_2022_emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "0bfb055f6bb9375ae9bd943ce243df07853feb63b2fb78c0365d9ae827337ee5",
+        "size": 9809
       }
     },
     "plf-2024-bill": {

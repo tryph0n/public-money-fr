@@ -37,6 +37,7 @@ from core.tables import (
     bill_2020,
     bill_2024_2025,
     bill_annex,
+    bill_staff,
 )
 from core.tables.build import BuildError, naming_file
 
@@ -143,7 +144,7 @@ SOURCES: dict[str, BillSource] = {
             bill_annex.FILE_2019: BillFile(bill_annex.parse_flat_file, bill_annex.flat_cells),
         },
         f"{bill_2019.CHANGES['plf-2019-bill']} {bill_annex.CHANGES['plf-2019-bill']}",
-        frozenset(),
+        frozenset({bill_staff.FILES[2019].file_name}),
     ),
     "plf-2020-bill": BillSource(
         dict.fromkeys(
@@ -151,7 +152,7 @@ SOURCES: dict[str, BillSource] = {
             BillFile(bill_2020.parse_bill_file, bill_2020.non_empty_cells),
         ),
         bill_2020.CHANGES["plf-2020-bill"],
-        frozenset(),
+        frozenset({bill_staff.FILES[2020].file_name}),
     ),
     "plf-2024-bill": BillSource(
         {RECORDS_FILE: BillFile(bill_2024_2025.parse_bill_records, bill_2024_2025.non_empty_cells)},
