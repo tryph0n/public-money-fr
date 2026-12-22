@@ -10,6 +10,7 @@ value.
 
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -27,6 +28,8 @@ from core.parse.numbers import normalise_code
 STAGE = "executed"
 SHEET = "Credits"
 PARTS = ("BG", "CAS", "CCF", "BA")
+# The row of the sheet (counted from 1) is the index of the table plus 2: the header is row 1.
+SHEET_ROW_OFFSET = 2
 AMOUNTS = {"AE EXEC": (STAGE, "AE"), "CP EXEC": (STAGE, "CP")}
 
 CHANGES = (
@@ -40,6 +43,10 @@ CHANGES = (
     "and no category, so they give unsplit. Labels come from the nomenclature workbook of the "
     "year. Amounts are as published."
 )
+
+
+def _place(source_id: str, position: Any, column: str) -> str:
+    return f"{source_id}: row {int(position) + SHEET_ROW_OFFSET}, column {column!r}"
 
 
 def read_credits(path: Path, source_id: str) -> tuple[pd.DataFrame, list[tuple[Decimal, Decimal]]]:
@@ -58,33 +65,35 @@ def clean_credits(
         source_id: The manifest id, named in the errors.
 
     Returns:
-        The data rows, with the codes as they are and the amounts exact (`Decimal`, or `None`
-        for an empty cell), and the footer totals: the `(AE, CP)` of each row that has an
-        amount and no `exercice` and no `typeBudget`. Rows with no amount there (empty rows,
-        the texts `Expr1` and `Expr2`) are dropped.
+        The data rows, indexed by their row in the sheet (the header is row 1), with the codes
+        as they are and the amounts exact (`Decimal`, or `None` for an empty cell), and the
+        footer totals: the `(AE, CP)` of each row that has an amount and no `exercice` and no
+        `typeBudget`. Rows with no amount there (empty rows, the texts `Expr1` and `Expr2`) are
+        dropped.
 
     Raises:
-        BudgetRowError: If a data row has an amount with an exponent.
+        BudgetRowError: If a data row or a footer has an amount with an exponent.
         AmountError: If a data row has a text amount that is not exact.
+            Both messages name the source, the row of the sheet and the column.
     """
     data = sheet[~(sheet["exercice"].map(is_empty) & sheet["typeBudget"].map(is_empty))].copy()
     footers = sheet.drop(data.index)
     for column in AMOUNTS:
         data[column] = pd.Series(
             [
-                exact_cell_amount(value, f"{source_id}: record {position}, column {column!r}")
+                exact_cell_amount(value, _place(source_id, position, column))
                 for position, value in data[column].items()
             ],
             index=data.index,
             dtype=object,
         )
     totals = []
-    for _, row in footers.iterrows():
+    for position, row in footers.iterrows():
         if not any(isinstance(row[c], str) for c in AMOUNTS):
-            ae, cp = (exact_cell_amount(row[c], source_id) for c in AMOUNTS)
+            ae, cp = (exact_cell_amount(row[c], _place(source_id, position, c)) for c in AMOUNTS)
             if ae is not None and cp is not None:
                 totals.append((ae, cp))
-    return data.reset_index(drop=True), totals
+    return data.set_axis(data.index + SHEET_ROW_OFFSET), totals
 
 
 def read_nomenclature(path: Path) -> tuple[dict[str, str], dict[str, str]]:
@@ -149,6 +158,7 @@ def parse_credits(
         programme_column="programme",
         mission_column="mission",
         source_id=source_id,
+        row_name="row",
     )
     return map_credit_rows(
         labelled,
@@ -164,6 +174,7 @@ def parse_credits(
         programme_label_column="programme_label",
         mission_code_column="mission",
         mission_label_column="mission_label",
+        row_name="row",
     )
 
 

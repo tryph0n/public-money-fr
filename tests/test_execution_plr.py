@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from core.parse.budget_rows import BudgetRowError
+from core.parse.numbers import AmountError
 from core.tables.execution_plr import (
     check_footer_totals,
     clean_credits,
@@ -86,7 +87,7 @@ def test_a_2020_row_gives_programme_text_title_and_year_and_the_footers_give_no_
 
 def test_a_float_amount_is_read_from_its_shortest_text() -> None:
     table, _ = clean_credits(sheet(ROW_2020), "execution-2020")
-    assert table.loc[0, "AE EXEC"] == Decimal("2824855.80")
+    assert table.loc[2, "AE EXEC"] == Decimal("2824855.80")
 
 
 @pytest.mark.parametrize("empty", [None, NAN])
@@ -199,3 +200,32 @@ def test_full_workbooks_give_the_measured_totals_and_pass_the_footer_check(
     assert len(footers) == (2 if year == 2020 else 0)
     for check, expected, found, tolerance in check_footer_totals(table, footers):
         assert abs(expected - found) <= tolerance, check
+
+
+def test_a_bad_amount_names_the_source_the_row_of_the_sheet_and_the_column() -> None:
+    bad = [*ROW_2020[:10], "12x", 1]
+    with pytest.raises(AmountError, match=r"execution-2020: row 4, column 'AE EXEC': .*'12x'"):
+        clean_credits(sheet(ROW_2020, ROW_2020, bad), "execution-2020")
+
+
+def test_a_footer_total_with_an_exponent_names_the_row_of_the_sheet_and_the_column() -> None:
+    footer = [NAN] * 10 + [752653277855, 1e16]
+    with pytest.raises(BudgetRowError, match=r"execution-2020: row 3, column 'CP EXEC'"):
+        clean_credits(sheet(ROW_2020, footer), "execution-2020")
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"exercice": 2019}, "row 4: year '2019'"),
+        ({"typeBudget": "XX"}, "row 4: Unknown budget part: 'XX'"),
+        ({"programme": 999}, r"no programme label for \['999'\] \(row 4\)"),
+        ({"mission": "ZZ"}, r"no mission label for \['ZZ'\] \(row 4\)"),
+    ],
+)
+def test_a_row_that_breaks_a_rule_names_its_row_of_the_sheet(change: dict, message: str) -> None:
+    rows = sheet(ROW_2020, ROW_2020, ROW_2020)
+    for column, value in change.items():
+        rows.loc[2, column] = value
+    with pytest.raises(BudgetRowError, match=message):
+        parse(rows)

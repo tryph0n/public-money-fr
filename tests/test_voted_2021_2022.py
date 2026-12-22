@@ -1,4 +1,5 @@
 import logging
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pandas as pd
 import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total
+from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2021_2022 import (
@@ -147,8 +149,8 @@ def test_the_header_is_read_with_the_case_ignored_and_the_spaces_collapsed() -> 
 
 
 def test_fixture_2021_follows_the_row_rule_and_fixture_2022_shows_programme_124() -> None:
-    assert check_rows(fixture(2021)) == []
-    assert check_rows(fixture(2022)) == [
+    assert check_rows(fixture(2021), "x") == []
+    assert check_rows(fixture(2022), "x") == [
         CellDifference(5, "ae ht2 lfi", Decimal(55926368), Decimal(55926369)),
         CellDifference(5, "cp ht2 lfi", Decimal(55897046), Decimal(55897047)),
     ]
@@ -168,7 +170,19 @@ def test_the_row_check_reports_a_total_or_a_vote_that_differs(
 ) -> None:
     table = fixture(2021)
     table.loc[2, column] = value
-    assert [(d.line, d.column) for d in check_rows(table)] == [(2, name) for name in reported]
+    assert [(d.line, d.column) for d in check_rows(table, "x")] == [(2, name) for name in reported]
+
+
+@pytest.mark.parametrize("column", ["ae ht2 lfi", "ae ( t2 + ht2) lfi"])
+def test_a_bad_amount_of_the_row_check_names_the_source_the_line_and_the_column(
+    column: str,
+) -> None:
+    table = fixture(2021)
+    table.loc[3, column] = "4x5"
+    with pytest.raises(
+        AmountError, match=f"voted-2021: line 3, column '{re.escape(column)}': .*'4x5'"
+    ):
+        parsed(2021, table)
 
 
 def test_a_difference_of_the_row_check_is_logged_and_the_vote_is_loaded_as_published(
@@ -206,7 +220,7 @@ def test_full_files_give_the_published_totals_and_the_two_cells_of_programme_124
 ) -> None:
     require_pinned(f"{source_id}/{FULL_FILES[source_id].name}")
     table = read_credits(FULL_FILES[source_id])
-    off = check_rows(table)
+    off = check_rows(table, "x")
     expected = [] if source_id == "voted-2021" else ["ae ht2 lfi", "cp ht2 lfi"]
     assert [d.column for d in off] == expected
     assert all(table.loc[d.line, "programme"] == "124" for d in off)

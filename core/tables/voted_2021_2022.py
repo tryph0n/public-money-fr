@@ -82,7 +82,11 @@ def _require(table: pd.DataFrame, names: list[str], source_id: str) -> None:
         raise BudgetRowError(f"{source_id}: no column {missing} in the header")
 
 
-def check_rows(table: pd.DataFrame) -> list[CellDifference]:
+def _amount(row: pd.Series, column: str, source_id: str, line: int) -> Decimal | None:
+    return parse_amount(row[column], f"{source_id}: line {line}, column {column!r}")
+
+
+def check_rows(table: pd.DataFrame, source_id: str) -> list[CellDifference]:
     """Check the row rule: the total column and the vote against the other columns.
 
     The total column must equal the T2 column plus the HT2 column of the vote. In each title
@@ -92,13 +96,15 @@ def check_rows(table: pd.DataFrame) -> list[CellDifference]:
 
     Args:
         table: The rows read by `read_credits`.
+        source_id: The manifest id, named in the errors.
 
     Returns:
         Each cell that differs, with its line, in the order of the file.
 
     Raises:
         BudgetRowError: If a column is missing.
-        AmountError: If an amount cell is not an exact amount.
+        AmountError: If an amount cell is not an exact amount; the message names the source,
+            the line and the column.
     """
     names = [
         _amount_column(credit, group, stage)
@@ -106,17 +112,17 @@ def check_rows(table: pd.DataFrame) -> list[CellDifference]:
         for group in GROUPS
         for stage in STAGES
     ] + [_total_column(credit) for credit in CREDITS]
-    _require(table, names, "credits file")
+    _require(table, names, source_id)
     found = []
     for index, row in table.iterrows():
         line = int(str(index))
         for credit in CREDITS:
             cells = {
-                (group, stage): parse_amount(row[_amount_column(credit, group, stage)])
+                (group, stage): _amount(row, _amount_column(credit, group, stage), source_id, line)
                 for group in GROUPS
                 for stage in STAGES
             }
-            total = parse_amount(row[_total_column(credit)])
+            total = _amount(row, _total_column(credit), source_id, line)
             vote_t2, vote_other = cells["t2", "lfi"], cells["ht2", "lfi"]
             if total is not None and vote_t2 is not None and vote_other is not None:
                 if total != vote_t2 + vote_other:
@@ -192,7 +198,7 @@ def parse_credits(
     """
     names = [_amount_column(c, g, s) for c in CREDITS for g in GROUPS for s in STAGES]
     _require(table, names, source.id)
-    for difference in check_rows(table):
+    for difference in check_rows(table, source.id):
         logger.warning(
             "%s: line %d, %s: expected %s, found %s",
             source.id,
