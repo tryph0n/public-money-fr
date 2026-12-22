@@ -374,9 +374,9 @@ tries of one URL a time budget: the time of 8 tries that each end at one timeout
 left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds or the
 time that was left when it connected. So a host that does not answer, or that accepts a connection
 and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever its number
-of addresses. A host whose tries last longer than one timeout gets fewer than 8 tries: for example
-one whose first addresses do not answer before one that resets the connection, or a file whose
-transfer lasts more than 60 seconds and breaks. Two hosts cost 1142 seconds, and the other sources
+of addresses. A host whose tries last longer than one timeout can get fewer than 8 tries: for
+example one with two addresses that do not answer before one that resets the connection, or a file
+whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources
 about 3 minutes, so about 22 minutes in all. A test runs `fetch` on two hosts with four addresses
 each that do not answer, and compares its time with the limit of the step in the workflow. The
 budget does not bound a host that sends its file slowly, because the timeout covers each wait, not
