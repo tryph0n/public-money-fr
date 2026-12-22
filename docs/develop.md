@@ -369,27 +369,28 @@ checks the coverage, reports a changed pin or lists the unavailable sources has 
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
 issue. The step `fetch` of each job has a limit of 25 minutes, so that it ends by itself, with its
 list and exit code 3, when two hosts do not answer. `HttpClient` (`core/fetch/http.py`) gives the
-tries of one URL a time budget: the time of 8 tries that each end at one timeout of 60 seconds,
-plus 91 seconds of waits between them, 571 seconds. Each address of a host gets 60 seconds or the
-time left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds
-or the time that was left when it connected. So a host that does not answer, or that accepts a
-connection and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever
-its number of addresses. Two hosts cost 1142 seconds, and the other sources about 3 minutes, so
-about 22 minutes in all. A test runs `fetch` on two hosts with four addresses each that do not
-answer, and compares its time with the limit of the step in the workflow. The budget does not
-bound a host that sends its file slowly, because the timeout covers each wait, not the whole
-transfer; and three or more hosts may not answer: the step can then pass its limit, and the run
-publishes nothing. The issue of a step that
-passed its limit says so, and gives the last line of its log; if the command fails in the seconds
-after the limit, the issue gives its error line instead. While that issue is open, a later failure
-adds a comment to it. A manual run with the input `force_failure` forces a failure to test this. A
-manual run with the input `force_pin_change` sets the SHA-256 of the source `plrg-2024-execution` to
-a value that no file has in the copy of the committed lockfile, so that the run shows a changed pin
-(the dataset `core` is blocked) and opens or comments on "Pinned source changed upstream", whose
-body names the forced source and says that the issue does not show whether this source changed
-upstream (a run without the input shows it), while any other source in the list really changed. The
-workflow and `hf-publish-check.yml` share the concurrency group `hf-publish`, so two runs never
-write to the datasets together.
+tries of one URL a time budget: the time of 8 tries that each end at one timeout of 60 seconds, plus
+91 seconds of waits between them, 571 seconds. Each address of a host gets 60 seconds or the time
+left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds or the
+time that was left when it connected. So a host that does not answer, or that accepts a connection
+and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever its number
+of addresses. A host whose tries last longer than one timeout gets fewer than 8 tries: for example
+one whose first addresses do not answer before one that resets the connection, or a file whose
+transfer lasts more than 60 seconds and breaks. Two hosts cost 1142 seconds, and the other sources
+about 3 minutes, so about 22 minutes in all. A test runs `fetch` on two hosts with four addresses
+each that do not answer, and compares its time with the limit of the step in the workflow. The
+budget does not bound a host that sends its file slowly, because the timeout covers each wait, not
+the whole transfer; and three or more hosts may not answer: the step can then pass its limit, and
+the run publishes nothing. The issue of a step that passed its limit says so, and gives the last
+line of its log; if the command fails in the seconds after the limit, the issue gives its error line
+instead. While that issue is open, a later failure adds a comment to it. A manual run with the input
+`force_failure` forces a failure to test this. A manual run with the input `force_pin_change` sets
+the SHA-256 of the source `plrg-2024-execution` to a value that no file has in the copy of the
+committed lockfile, so that the run shows a changed pin (the dataset `core` is blocked) and opens or
+comments on "Pinned source changed upstream", whose body names the forced source and says that the
+issue does not show whether this source changed upstream (a run without the input shows it), while
+any other source in the list really changed. The workflow and `hf-publish-check.yml` share the
+concurrency group `hf-publish`, so two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in
 the repository ([documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
