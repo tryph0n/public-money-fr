@@ -10,7 +10,7 @@ from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
-from core.json_file import JsonFileError, read_object
+from core.json_file import JsonFileError, is_str_list, read_object
 from core.publish.hf_check import DATASET_NAMES
 from core.tables.build import Builder
 
@@ -51,7 +51,7 @@ def load_report(path: Path) -> dict[str, Any]:
     except JsonFileError as error:
         raise BlockedReportError(str(error)) from error
     blocked = data["blocked"]
-    if not isinstance(blocked, list) or not all(isinstance(name, str) for name in blocked):
+    if not is_str_list(blocked):
         raise BlockedReportError(f"{path}: the value of 'blocked' is not a list of strings")
     unknown = sorted(set(blocked) - set(DATASET_NAMES))
     if unknown:

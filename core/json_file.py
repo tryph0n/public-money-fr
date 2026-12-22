@@ -1,4 +1,4 @@
-"""Read a JSON file that a command of the project wrote, and check its top key.
+"""Read a JSON file that a command of the project wrote, and check its top key and its lists.
 
 One reader serves the report of the pin check and the list of the unavailable sources, so both
 refuse a broken file with the same words. Each error names the file. The module imports nothing
@@ -7,7 +7,7 @@ from the project; a caller turns the error into its own.
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 
 class JsonFileError(ValueError):
@@ -37,3 +37,15 @@ def read_object(path: Path, key: str) -> dict[str, Any]:
     if not isinstance(data, dict) or key not in data:
         raise JsonFileError(f"{path}: has no key '{key}'")
     return data
+
+
+def is_str_list(value: object) -> TypeGuard[list[str]]:
+    """Tell whether a value read from JSON is a list of texts.
+
+    Args:
+        value: The value.
+
+    Returns:
+        True for a list whose items are all texts, the empty list included.
+    """
+    return isinstance(value, list) and all(isinstance(item, str) for item in value)

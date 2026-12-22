@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from core.fetch.fetcher import UnavailableListError, UnavailableSource, unavailable_sources
+from core.json_file import is_str_list
 from core.tables.blocked import BlockedReportError, load_report
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def blocking_sources(path: Path) -> list[tuple[UnavailableSource, list[str]]]:
     pairs: list[tuple[UnavailableSource, list[str]]] = []
     for item, row in zip(items, rows, strict=True):
         datasets = row.get("datasets")
-        if not isinstance(datasets, list) or not all(isinstance(name, str) for name in datasets):
+        if not is_str_list(datasets):
             raise UnavailableListError(
                 f"{path}: the 'datasets' of a row of 'unavailable' is not a list of texts"
             )

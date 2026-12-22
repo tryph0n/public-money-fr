@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.fetch.force_pin import FORCED_SOURCE, NO_SUCH_SHA256
+from core.json_file import is_str_list
 from core.tables.blocked import BlockedReportError, load_report
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ def read_changes(path: Path) -> list[Change]:
             raise BlockedReportError(f"{path}: an entry of 'changed' lacks {error}") from error
         if not all(isinstance(text, str) for text in (source, file, old_sha256, new_sha256)):
             raise BlockedReportError(f"{path}: an entry of 'changed' has a field that is no text")
-        if not isinstance(datasets, list) or not all(isinstance(name, str) for name in datasets):
+        if not is_str_list(datasets):
             raise BlockedReportError(f"{path}: the 'datasets' of an entry is not a list of texts")
         if page is not None and not isinstance(page, str):
             raise BlockedReportError(f"{path}: the 'page' of an entry is not a text or null")
