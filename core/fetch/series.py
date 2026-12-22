@@ -33,7 +33,7 @@ def series_checksum(data: bytes, series: Sequence[str]) -> tuple[str | None, lis
 
     Returns:
         The checksum and the codes that no line has. The checksum is None when a code is
-        missing: the data that the project reads changed, so the caller compares the whole file.
+        missing; the fetch then writes no series checksum for the file.
     """
     wanted = {code.encode("utf-8") for code in series}
     found: set[bytes] = set()

@@ -217,8 +217,8 @@ class Fetcher:
         checksum, missing = series_checksum(data, source.access["series"])
         if missing:
             logger.warning(
-                "%s: %s has no line for the series %s; no series checksum is written, so the "
-                "checks compare the whole file",
+                "%s: %s has no line for the series %s; no series checksum is written for it, so "
+                "check access.series and the file",
                 source.id,
                 entry.path,
                 ", ".join(missing),

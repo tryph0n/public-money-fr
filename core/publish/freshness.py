@@ -133,7 +133,8 @@ def check_last_update(
     Raises:
         StaleDateError: If a file differs from `last_update.files` (from `last_update.series_sha256`
             for a file that has a value there), is new, or is gone. The message names the source,
-            the files and `last_update.url`.
+            the files, the cause of each and, when the date must be read again,
+            `last_update.url`.
     """
     problems = []
     for source_id in source_ids:
