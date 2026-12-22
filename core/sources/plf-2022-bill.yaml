@@ -1,0 +1,35 @@
+id: plf-2022-bill
+title: Projet de loi de finances pour 2022 (PLF 2022), données du PLF et des annexes projet annuel de performance (PAP)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-pour-2022-plf-2022-donnees-du-plf-et-des-annexes-proje
+  files:
+    - PLF_2022_emplois.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2022-plf-2022-donnees-du-plf-et-des-annexes-proje/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2021-10-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2022-plf-2022-donnees-du-plf-et-des-annexes-proje/attachments
+  where: Header Last-Modified of the attachment, 7 October 2021; the portal field metas.modified of the dataset says the same day
+  read_on: 2026-12-22
+  files:
+    PLF_2022_emplois.csv: 0bfb055f6bb9375ae9bd943ce243df07853feb63b2fb78c0365d9ae827337ee5
+grain: Bill staff in ETPT, one row for each programme of the general budget and the annex budgets
+years:
+  first: 2022
+  last: 2022
+format: CSV attachment, 1 of the 10 files of the dataset, semicolon separated, header on line 1, CRLF line ends
+encoding: ASCII
+generation: G3
+traps:
+  - The column etpt gives the bill in ETPT; the column loi reads PLF, and the file has no column of the vote.
+  - Each line has many empty columns after etpt, and the file ends with lines of separators only.
+  - The staff figures are written with spaces as thousands separators.
+  - The dataset has the same file as .xlsx; only the .csv file is listed.
+  - The dataset has a credits file, PLF_2022_Credits_Destination_Nature.csv, which the project does not read.
+status: verified
+verified_on: 2026-12-22
