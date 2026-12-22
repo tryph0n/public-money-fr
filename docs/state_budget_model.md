@@ -15,7 +15,7 @@ gives another date.
 | --- | --- | --- |
 | G1 | execution 2010 to 2012, voted 2010 to 2014 | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013); for the annex budgets of 2010 and 2011, one CSV attachment by programme and action, with no title |
 | G2 | execution 2013 to 2016, voted 2015 to 2017, bill 2015 and 2018 | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
-| G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`) |
+| G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 and 2020 | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`; the bill files of 2020 are long files of codes, header on the first line, with `typeBudget`, `titre` and `categorie`: `core.tables.bill_2020`) |
 | G4 | voted 2021 to 2023 | bill, amendments and vote, with title 2 and other-title columns |
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 (credits and staff), executed staff 2023 to 2025 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls` and the workbooks of 2023 to 2025), downloaded by hand |
@@ -105,8 +105,8 @@ Stages:
 
 | Stage | Definition | Years |
 | --- | --- | --- |
-| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015, 2018 and 2019 (budget général, CAS and CCF) |
-| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2015, 2018 and 2019, whose bill files give no amendments |
+| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015, 2018 and 2019 (budget général, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF) |
+| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2015, 2018, 2019 and 2020, whose bill files give no amendments |
 | `voted` | credits of the initial finance law (loi de finances initiale, LFI) | 2010 to 2025 |
 | `amending_laws` | change made by the amending finance laws of the year (lois de finances rectificatives, LFR) | 2023 to 2025 |
 | `carried_over` | credits carried over from the year before (reports from year N-1) | 2023 to 2025 |
@@ -116,8 +116,8 @@ Stages:
 | `opened` | all the credits open for the year: `voted` plus the five stages above | 2023 to 2025 |
 | `executed` | credits used in the year: AE consumed, CP spent; the net amount where a file gives a gross and a net amount | 2010 to 2025 |
 
-Some years lack a budget part or a stage, for example 2020 has no `bill` or `amendments`
-stage, and 2015, 2018 and 2019 have `bill` but no `amendments`. The page [Coverage and quality](_generated/coverage.md) gives the row count of each year,
+Some years lack a budget part or a stage, for example 2020 has no `amendments`
+stage, and 2015, 2018, 2019 and 2020 have `bill` but no `amendments`. The page [Coverage and quality](_generated/coverage.md) gives the row count of each year,
 stage and budget part, and says why a cell is empty.
 
 ## 1. Label frame
@@ -151,7 +151,7 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
   a bill can differ from the finance law: before the merge, `drop_bill_labels` drops the label
   rows of a bill source (`core.tables.bill_sources`) for a year and programme that the frame of
   another source gives, so a bill changes no label, code or budget part that another file gives.
-  The bills of 2015 and 2018 add no programme. The bill of 2019 adds programmes 791 and 792
+  The bills of 2015, 2018 and 2020 add no programme. The bill of 2019 adds programmes 791 and 792
   (mission `YL`, special account for clean vehicle grants), which the vote of 2019 does not give;
   the page [Programme and mission changes](nomenclature_changes.md) lists them under "Programmes that
   only a bill gives". Programme 863 of the bill of 2018 has empty bill
@@ -210,7 +210,7 @@ one. A label that the table below does not list makes the parser fail.
 | --- | --- | --- |
 | G2 | preamble line `Type budget;<label>` or `Type Budget;<label>` | `Budget général` gives `BG`, `Comptes d'affectation spéciale` `CAS`, `Comptes de concours financiers` `CCF`, `Budgets annexes` `BA`; `All` (execution 2013 and 2014) and `Comptes spéciaux et Comptes de concours financiers` (bill 2015) give no part, so the code rule applies |
 | G3 | `Type de Budget (Hors Budgets annexes)` (field `type_de_budget_hors_budgets_annexes` in the records), `Type de Budget` in the staff files and in the bill files of 2019 (field `type_de_budget` in the staff records of voted 2019) | the labels `Budget général`, `Comptes d'affectation spéciale`, `Comptes de concours financiers`, `Budgets annexes`; the execution 2018 dataset by action gives the codes `BG`, `CAS` and `CCF` in this column |
-| G3 | `typeBudget` (execution 2019 and 2020, voted 2020) | `BG`, `CAS`, `CCF`, `BA` |
+| G3 | `typeBudget` (execution 2019 and 2020, voted 2020, bill 2020) | `BG`, `CAS`, `CCF`, `BA` |
 | G4 | `Type Mission` (2021, 2022), `type_mission` (2023) | `BG`, `CAS`, `CCF`, `BA` |
 | G5 | `Categorie` of `Annexe2-Etat_AE` and `Annexe2-Etat_CP`, 2024 and 2025 | `Comptes d’affectation spéciale` (with a typographic apostrophe) gives `CAS`, `Comptes de concours financiers` `CCF` |
 | RAP synthesis | `Budget`, the second column of the sheet `Crédits` | `BG`, `BA`, `CAS`, `CCF` |
@@ -219,7 +219,7 @@ Where the file gives no part, the part comes from the first digit of the program
 gives `BA`, `7` gives `CAS`, `8` gives `CCF`, any other digit gives `BG`. This rule agrees with
 the part column in every file that has both: voted 2021 and 2022 (`Type Mission`), voted 2023,
 `Annexe2-Etat_CP-2024.csv` (its 17 CAS rows are 7xx, its 23 CCF rows are 8xx), execution 2019
-and 2020 (`typeBudget`), execution 2012 (its CAS and CCF missions) and the 12 files by mission of
+and 2020 (`typeBudget`), the bill of 2020 (`typeBudget`, 436 rows, no code differs), execution 2012 (its CAS and CCF missions) and the 12 files by mission of
 execution 2015 and 2016, whose preamble gives the part (2,648 rows, no code differs), and the
 bill files of the budget général of 2015 and of the three parts of 2018 (3,999 rows; the parser
 fails on a code of another part). The
@@ -239,13 +239,13 @@ as budget général counts the special accounts twice. The code rule gives the p
 
 | Case | Files | Title group |
 | --- | --- | --- |
-| a title code | most files, and the bill files of 2019 (`Code Titre`) | `2` gives `T2`; `1` and `3` to `7` give `other` |
+| a title code | most files, the bill files of 2019 (`Code Titre`) and of 2020 (`titre`) | `2` gives `T2`; `1` and `3` to `7` give `other` |
 | title code `#N/A` (a spreadsheet error value) and a category code | execution 2017, files by mission of the budget général: 7 rows (programmes 501 to 541, category `10`) | the first digit of the category: these rows are title 1, so `other`; they sum to 990,920,236 euros, the `T1` total of the files by ministry |
 | a category code and no title column | voted 2013, G1 datasets by category; the G2 bill files of 2015 and 2018 (`Catégorie`) | the first digit of the category; category `0` (mission Pouvoirs publics, programmes 501 to 542: 11 rows in voted 2013, 8 rows in each bill of the budget général) is title 1, so `other` |
 | a long file of titles | execution 2011, AE dataset of the budget général (`t_categorie`, `valeur`) | `t_categorie` holds the titles `T1` to `T7`, not categories (title 2: 306 rows) |
 | one column per title | G1 execution (`t1` to `t7`), G2 execution (`T1` to `T7`) | the column gives the title |
 | title 2 and other-title columns | G4 voted 2021 to 2023, the G3 staff files, the voted annex budget files of G1 and G2, the RAP synthesis workbooks | the column gives the group, not `Code Titre` |
-| no title and no category | voted 2020 and execution 2019 and 2020: 12 annex budget rows each year (12 of the 19 annex budget rows of each execution year); voted 2010 and 2011 annex budgets: every row of the attachment of the 2011 annex budget dataset (it has no title column, so these annex budgets have no title 2 split) | `unsplit` |
+| no title and no category | voted 2020 and execution 2019 and 2020: 12 annex budget rows each year (12 of the 19 annex budget rows of each execution year); bill 2020: the 14 rows of `PLF_2020_CreditsBa.csv`, which are all its rows; voted 2010 and 2011 annex budgets: every row of the attachment of the 2011 annex budget dataset (it has no title column, so these annex budgets have no title 2 split) | `unsplit` |
 | `Titre N` rows | annex budget files of 2023 to 2025 (`Libelle`) | `Titre 2` gives `T2`; `Titre 3` to `Titre 7` give `other` (`core.tables.execution_ba`) |
 | `Titre` column | G5 `Annexe1` and `Annexe2` | `Titre 2 - Dépenses de personnel` gives `T2`; `Autres titres - Autres dépenses` gives `other` |
 
@@ -278,6 +278,7 @@ published:
 | voted 2016 and 2017 | `LFI2016-T2_HT2-BA-Programme.csv`, `LFI2017-T2_HT2-BA-Programme.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` |
 | executed 2017, voted 2018, executed 2018 | the staff files (title 2 and other titles) |
 | executed 2019, voted 2020, executed 2020 | 12 rows each year with no title and no category give `unsplit` |
+| bill 2020 | the 14 rows of `PLF_2020_CreditsBa.csv` have no title and no category, so they give `unsplit`; the vote of 2020 has title 2 rows for the annex budgets, so the two stages compare on the total only for the annex budgets |
 | voted 2010 and 2011 | every row of the attachment of the 2011 annex budget dataset gives `unsplit`: the file has no title column, so the annex budgets of 2010 and 2011 have no title 2 split |
 | voted 2021 to 2023 | the G4 title 2 and other-title columns |
 | executed 2021 and 2022 | the title 2 and other-title columns of the RAP synthesis workbooks |
@@ -313,6 +314,7 @@ not be compared with executed title 2.
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 bill 2015 and 2018 by action and category | `AEPLF`, `CPPLF` | `bill` (`core.tables.bill_2015_2018`; an empty cell gives no row) |
 | G3 bill 2019 by action and category | `AE PLF 2019`, `CP PLF 2019` | `bill` (`core.tables.bill_2019`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
+| G3 bill 2020 by action and category | `aePlfNp1`, `cpPlfNp1` | `bill` (`core.tables.bill_2020`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
 | G2 bill 2015 and 2018 by action and category | `AELF 2014`, `CPLF 2014` (2015), `AELF 2017`, `CPLF 2017` (2018) | none: the vote of the year before |
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
@@ -441,7 +443,7 @@ Both are removed from `state_budget_lines`, and `unsplit` is removed from the bu
 because 2021 and 2022 are read from budget files that give a part on each row (the RAP
 synthesis workbooks), and a value that no table needs is not kept. The schema now refuses them.
 
-The title group `unsplit` stays, because voted 2020, execution 2019 and 2020, and the voted annex
+The title group `unsplit` stays, because voted 2020, bill 2020, execution 2019 and 2020, and the voted annex
 budgets of 2010 and 2011 need it (rule 3).
 
 No source of `state_revenue_lines` or `state_employment` gives an amount with no budget part:

@@ -23,11 +23,11 @@ budget-2010-vote-only:
       loi-de-finances-initiale2011-comptes-de-concours-financiers and
       loi-de-finances-initiale-2011-budgets-annexes
 
-budget-ba-bill-2012-2020-not-loaded:
+budget-ba-bill-2012-2019-not-loaded:
   table: state_budget_lines
   stages: [bill]
   budget_parts: [BA]
-  years: {first: 2012, last: 2020}
+  years: {first: 2012, last: 2019}
   has_rows: false
   text: >-
     The files of the finance laws give the voted credits of the annex budgets only. The Direction du
@@ -38,22 +38,6 @@ budget-ba-bill-2012-2020-not-loaded:
       the table takes the bill of the annex budgets from the files of the finance law only, and
       the files of the bills of the annex budgets of these years are not in the list of sources
       of the project.
-
-budget-bill-2020-not-loaded:
-  table: state_budget_lines
-  stages: [bill]
-  budget_parts: [BG, CAS, CCF]
-  years: {first: 2020, last: 2020}
-  has_rows: false
-  text: >-
-    The files of the finance law of 2020 give one amount in AE and one in CP, the vote. The
-    Direction du budget publishes the bill in a separate dataset, for example
-    projet-de-loi-de-finances-pour-2020-plf-2020-donnees-du-plf-et-des-annexes-proje.
-  project_choice:
-    reason: >-
-      the table takes the bill from the files of the finance law, and from the files of the
-      bills of 2015, 2018 and 2019 for the budget général, the CAS and the CCF; the files of the
-      bill of 2020 are not in the list of sources of the project.
 
 budget-ba-amendments-2012-2020:
   table: state_budget_lines
@@ -98,7 +82,7 @@ budget-amendments-2018-2020:
   has_rows: false
   text: >-
     The files of the finance laws of these years give one amount in AE and one in CP, the vote, with
-    no column for the amendments. The files of the bills for 2018 and 2019 give the bill, with no
+    no column for the amendments. The files of the bills for 2018 to 2020 give the bill, with no
     column for the amendments.
   source_gap:
     producer: Direction du budget
@@ -107,7 +91,9 @@ budget-amendments-2018-2020:
       PLF2018-CS-Msn-Nat.csv and PLF2018-CF-Msn-Nat.csv of the dataset
       projet-de-loi-de-finances-pour-2018-plf-2018-donnees-du-plf-et-des-annexes-proje, the three
       files PLF 2019 par mission sur l’axe nature of the dataset
-      projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp, dataset
+      projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp, the files
+      PLF_2020_Credits.csv and PLF_2020_CreditsBa.csv of the dataset
+      projet-de-loi-de-finances-pour-2020-plf-2020-donnees-du-plf-et-des-annexes-proje, dataset
       loi-de-finances-initiale-pour-2019-lfi-2019-1 and file LFI2020-crédits.csv
 
 budget-ba-voted-2015-not-loaded:
@@ -184,7 +170,7 @@ budget-bill-2024-2025-not-loaded:
   project_choice:
     reason: >-
       the table takes the bill from the files of the finance law, and from the files of the
-      bills of 2015, 2018 and 2019 for the budget général, the CAS and the CCF; the project reads the
+      bills of 2015, 2018, 2019 and 2020 for the budget général, the CAS and the CCF; the project reads the
       two datasets of the bills of these years for the codes and the labels of the table
       nomenclature only.
 

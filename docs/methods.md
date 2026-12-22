@@ -243,6 +243,24 @@ so they have no row of 0. A missing named column, a programme code that is not 3
 amount that is not a number stops the build with a message that names the file (and the line for
 the last two).
 
+{py:mod}`core.tables.bill_2020` parses the 2 files of the bill for 2020 (`plf-2020-bill`:
+`PLF_2020_Credits.csv` for the budget général, the CAS and the CCF, `PLF_2020_CreditsBa.csv` for
+the annex budgets), long files of codes with the header on the first line, one row for each
+programme, action, sub-action and category. The columns `aePlfNp1` and `cpPlfNp1` give `bill`,
+summed to the programme and the title group; the part comes from `typeBudget`, the title group
+from `titre` (else from the first digit of `categorie`), and the mission code from `mission`; the
+files give no label, and the programme and mission labels of 2020 come from the other files of the
+year, because the bill adds no programme to `nomenclature`. The 14 rows of the annex budgets have
+no title and no category, so they give `unsplit`. An empty cell gives no row, the two lines of
+separators at the end of the credits file are skipped, and the stage `amendments` stays empty.
+The 8 sums equal the totals of the bill for 2020 to the euro (text n° 2272 of the Assemblée
+nationale): article 38 (budget général: AE 501,162,462,802 and CP 478,009,018,493 euros), article
+39 (annex budgets: AE 2,302,476,165 and CP 2,297,471,165 euros) and article 40 (CAS: AE
+81,392,839,886 and CP 81,194,989,886 euros; CCF: AE 128,494,968,433 and CP 128,736,341,763 euros).
+Programme 876 (CCF) has a vote and no row in the bill files, so it has no row of 0. A missing
+named column, a programme code that is not 3 digits or an amount that is not a number stops the
+build with a message that names the file (and the line for the last two).
+
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
 G2 source of the credits of programmes 612, 613, 614, 623 and 624. The file has one row for each
