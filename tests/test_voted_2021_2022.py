@@ -16,10 +16,9 @@ from core.tables.voted_2021_2022 import (
     rows_off_code_titre,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2021_2022"
-RAW = Path("data/raw")
 FULL_FILES = {
     "voted-2021": RAW / "voted-2021" / "LFI2021_crédits-AE_CP.csv",
     "voted-2022": RAW / "voted-2022" / "LFI2022_detaillee.csv",

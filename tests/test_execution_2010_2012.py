@@ -14,10 +14,9 @@ from core.tables.execution_2010_2012 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2010_2012"
-RAW = Path("data/raw")
 SOURCE = "fixture"
 ALL_PARTS = ("BG", "CAS", "CCF")
 

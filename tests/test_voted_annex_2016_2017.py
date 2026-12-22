@@ -10,14 +10,13 @@ from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_annex_2016_2017 import parse_voted_annex_file, rows_off_annex_total
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FILES = {
     2016: FIXTURES / "g2_pivot" / "LFI2016-T2_HT2-BA-Programme.csv",
     2017: FIXTURES / "voted_annex_2016_2017" / "LFI2017-T2_HT2-BA-Programme.csv",
 }
-RAW = Path("data/raw")
 FILE_TOTALS = {
     2016: {"AE": Decimal("2463164320"), "CP": Decimal("2457181534")},
     2017: {"AE": Decimal("2322828315"), "CP": Decimal("2312473315")},

@@ -10,9 +10,8 @@ from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
 from core.tables.writer import TableError, write_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 HEADER = (
     "Mission;Programme;Action;Code catégorie d'emploi;Catégorie Emploi;"
     "ETPLF 2015;ETPPLF;ETPAMT; ETPLF"

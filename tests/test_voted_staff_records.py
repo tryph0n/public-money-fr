@@ -10,9 +10,8 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_records import FILES, parse_staff_records
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 MANIFEST = load_manifest()
 
 ETP_FIELDS = ("etpplf", "etpamt", "etplf", "etplf_2010")

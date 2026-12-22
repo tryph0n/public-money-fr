@@ -1,5 +1,4 @@
 from decimal import Decimal
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -14,9 +13,8 @@ from core.tables.execution_plr import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 NAN = float("nan")
 COLUMNS = [
     "exercice",

@@ -8,9 +8,8 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
 from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 HEADER_2018 = (
     "Année LFI;Type de Budget;Code Mission;Mission;Code Programme;Programme;"
     "T2 AE=CP  LFI 2018; AE HORS T2 LFI 2018; CP HORS T2 LFI 2018;"

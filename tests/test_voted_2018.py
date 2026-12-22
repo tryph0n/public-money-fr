@@ -17,10 +17,10 @@ from core.tables.voted_2018 import (
     staff_totals,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2018"
-RAW = Path("data/raw/voted-2018")
+FOLDER = RAW / "voted-2018"
 LAW = {
     ("BG", "AE"): 450240243724,
     ("BG", "CP"): 446247731771,
@@ -103,15 +103,15 @@ def test_staff_totals_leave_an_empty_title_2_cell_out_and_name_the_rows_off_tota
 
 def test_full_files_match_the_law_and_the_checks() -> None:
     require_pinned("voted-2018")
-    parsed = parse_credits(read_table(RAW / CREDITS_FILE))
+    parsed = parse_credits(read_table(FOLDER / CREDITS_FILE))
     loaded = {key: rows for key, (rows, _) in parsed.items()}
-    annex = parse_staff_annex(read_table(RAW / STAFF_FILE))[0]
+    annex = parse_staff_annex(read_table(FOLDER / STAFF_FILE))[0]
     for credit in ("AE", "CP"):
         loaded[("BA", credit)] = annex[annex["credit_type"] == credit]
-    for check, expected, found in check_totals(RAW, loaded):
+    for check, expected, found in check_totals(FOLDER, loaded):
         assert expected == found, check
-    credits = read_table(RAW / CREDITS_FILE)
-    staff = read_table(RAW / STAFF_FILE)
+    credits = read_table(FOLDER / CREDITS_FILE)
+    staff = read_table(FOLDER / STAFF_FILE)
     ba = staff[staff["Type de Budget"] == "Budgets annexes"]
     t2 = ba["T2 AE=CP  LFI 2018"].str.strip().ne("").sum()
     for (part, credit), figure in LAW.items():

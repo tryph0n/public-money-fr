@@ -13,10 +13,10 @@ from core.parse.decoding import (
     read_table,
 )
 from core.parse.numbers import parse_amount
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
-RAW = Path(__file__).parent.parent / "data" / "raw" / "execution-2023"
+FOLDER = RAW / "execution-2023"
 
 # One row per producer file: file, encoding, delimiter, line of
 # the header, a column, and the text that the first data row holds in it.
@@ -191,7 +191,7 @@ def test_revenue_2023_bare_cr_does_not_split_rows() -> None:
 
 def test_revenue_2023_full_file_has_604_rows() -> None:
     require_pinned("execution-2023/Annexe1-Etat_Recettes-2023.csv")
-    assert len(read_table(RAW / "Annexe1-Etat_Recettes-2023.csv")) == 604
+    assert len(read_table(FOLDER / "Annexe1-Etat_Recettes-2023.csv")) == 604
 
 
 def test_label_with_line_break_is_one_row() -> None:

@@ -12,13 +12,12 @@ from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2015_2017 import parse_voted_file, parse_voted_year_before
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BG_2016 = FIXTURES / "g2_pivot" / "LFI2016-BG-Action_Titre.csv"
 CAS_2016 = FIXTURES / "voted_2015_2017" / "LFI2016-CAS-Action_Titre.csv"
 CAS_2017 = FIXTURES / "voted_2015_2017" / "LFI2017-CAS-Action_Titre.csv"
-RAW = Path("data/raw")
 
 
 def parsed(path: Path, source_id: str):

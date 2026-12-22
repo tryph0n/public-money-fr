@@ -17,9 +17,8 @@ from core.tables.execution_ba import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 LEGISLATIVE = "Ouverture_d'AE_liee_aux_mesures_legislatives_(LFR/LFG)"
 ASKED = (
     "_a_demander_dans_le_projet_de_loi_relative_aux_resultats_de_la_gestion_et_portant_"

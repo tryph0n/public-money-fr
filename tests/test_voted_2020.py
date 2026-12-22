@@ -14,10 +14,10 @@ from core.tables.voted_2020 import (
     read_nomenclature,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2020"
-RAW = Path("data/raw/voted-2020")
+FOLDER = RAW / "voted-2020"
 LAW = {
     ("BG", "AE"): 501835226137,
     ("BG", "CP"): 478534751828,
@@ -125,8 +125,8 @@ def test_a_row_that_breaks_a_rule_makes_the_parser_fail(
 
 def test_full_files_give_the_measured_totals_and_stay_within_the_tolerance_of_the_law() -> None:
     require_pinned(f"voted-2020/{CREDITS_FILE}", f"voted-2020/{NOMENCLATURE_FILE}")
-    programmes, missions = read_nomenclature(RAW / NOMENCLATURE_FILE)
-    table = read_table(RAW / CREDITS_FILE)
+    programmes, missions = read_nomenclature(FOLDER / NOMENCLATURE_FILE)
+    table = read_table(FOLDER / CREDITS_FILE)
     parsed = parse_credits(table, programmes, missions)
     for key, (total, t2, unsplit) in MEASURED.items():
         rows, labels = parsed[key]

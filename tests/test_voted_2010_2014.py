@@ -16,10 +16,9 @@ from core.tables.voted_2010_2014 import (
     records_off_vote,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2010_2014"
-RAW = Path("data/raw")
 SOURCE = "fixture"
 
 
