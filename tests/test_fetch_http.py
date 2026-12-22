@@ -68,14 +68,27 @@ def test_backoff_doubles_and_is_capped(server: FakeServer) -> None:
 
 
 @pytest.mark.parametrize(
-    ("addresses", "connect_waits", "tries"),
+    ("addresses", "connect_waits", "message"),
     [
-        pytest.param(1, [10.0, 10.0, 10.0], 3, id="one address: each try gets its timeout"),
-        pytest.param(3, [10.0, 10.0, 10.0, 2.0], 2, id="three addresses: cut at the budget"),
+        pytest.param(
+            1,
+            [10.0, 10.0, 10.0],
+            "silent.test: gave up after 3 tries (URLError: <urlopen error timed out>): "
+            "https://silent.test/f.csv",
+            id="one address: each try gets its timeout",
+        ),
+        pytest.param(
+            3,
+            [10.0, 10.0, 10.0, 2.0],
+            "silent.test: gave up after 2 tries "
+            "(URLError: <urlopen error the time budget of the URL ran out>); "
+            "the time budget of the URL ran out: https://silent.test/f.csv",
+            id="three addresses: cut at the budget",
+        ),
     ],
 )
 def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresses(
-    monkeypatch: pytest.MonkeyPatch, addresses: int, connect_waits: list[float], tries: int
+    monkeypatch: pytest.MonkeyPatch, addresses: int, connect_waits: list[float], message: str
 ) -> None:
     clock = FakeTime()
     waits = silence_hosts(monkeypatch, clock, addresses)
@@ -83,13 +96,12 @@ def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresse
         max_attempts=3, timeout=10.0, backoff=1.0, sleep=clock.sleep, clock=clock.monotonic
     )
 
-    with pytest.raises(HostUnavailableError, match=f"gave up after {tries} tries") as error:
+    with pytest.raises(HostUnavailableError) as error:
         http.get("https://silent.test/f.csv")
 
     assert waits == connect_waits
     assert clock.now == 33.0
-    assert ("the time budget of the URL ran out" in str(error.value)) == (addresses == 3)
-    assert "https://silent.test/f.csv" in str(error.value)
+    assert str(error.value) == message
 
 
 @pytest.mark.parametrize("status", [403, 429])
@@ -202,7 +214,9 @@ def test_a_certificate_that_fails_the_check_is_not_retried_and_leaves_the_host_a
     assert http.get(server.url + "/b.csv") == b"b"
 
 
-def test_the_https_connection_gets_the_tls_context_of_the_handler() -> None:
+def test_the_https_connection_gets_the_tls_context_of_the_handler(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     context = ssl.create_default_context()
     handler = _ConnectHandler(socket.socket, context)
     options: dict[str, Any] = {}
@@ -210,6 +224,6 @@ def test_the_https_connection_gets_the_tls_context_of_the_handler() -> None:
     def do_open(http_class: Any, req: Any, **http_conn_args: Any) -> None:
         options.update(http_conn_args)
 
-    handler.do_open = do_open  # type: ignore[method-assign]
+    monkeypatch.setattr(handler, "do_open", do_open)
     handler.https_open(urllib.request.Request("https://example.test/"))
     assert options["context"] is context

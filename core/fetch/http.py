@@ -174,10 +174,10 @@ class _ConnectHandler(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
     def __init__(
         self, connect: Callable[..., socket.socket], context: ssl.SSLContext | None = None
     ) -> None:
-        # HTTPSHandler keeps its context in an attribute that its type stubs do not declare, so
-        # the handler builds the context itself and keeps it under a typed name.
-        self._tls_context = context or ssl.create_default_context()
-        super().__init__(context=self._tls_context)
+        super().__init__(context=context)
+        # HTTPSHandler keeps the context that it got or built (the default of http.client, with
+        # ALPN http/1.1) in an attribute that its type stubs do not declare.
+        self._tls_context: ssl.SSLContext = vars(self)["_context"]
         self._connect = connect
 
     def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
