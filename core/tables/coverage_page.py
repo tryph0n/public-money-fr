@@ -267,9 +267,9 @@ def render_coverage_page(
     Raises:
         CoverageError: If no builder is registered, a table of the summaries has no builder, a
             source of the summary is not one of its builder or a source of a counted builder has
-            no row in the summary, a note does not fit the summary, a
-            change note names a source that the builder does not read or is empty, or a source has
-            no entry in the manifest. The message names the note, or the table and the source.
+            no row in the summary, a note does not fit the summary, a change note names a source
+            that the builder does not read or is empty, or a source has no entry in the manifest.
+            The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
     sources = counts_by_key(summaries[SOURCES_FILE])
