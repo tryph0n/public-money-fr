@@ -6,7 +6,7 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
-from core.tables.bill_2015_2018 import parse_bill_file
+from core.tables.bill_2015_2018 import non_empty_cells, parse_bill_file
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
 
@@ -85,3 +85,27 @@ def test_a_file_of_another_part_is_refused(
     source = load_manifest()["plf-2018-bill"]
     with pytest.raises(BudgetRowError, match=re.escape(message)):
         parse_bill_file(path, source)
+
+
+@pytest.mark.parametrize(
+    ("path", "source_id", "expected"),
+    [
+        pytest.param(
+            BG_2018,
+            "plf-2018-bill",
+            {("BG", "AE"): 3, ("BG", "CP"): 4},
+            id="part-in-the-preamble",
+        ),
+        pytest.param(
+            CS_2015,
+            "plf-2015-bill",
+            {("CAS", "AE"): 3, ("CAS", "CP"): 3, ("CCF", "AE"): 1, ("CCF", "CP"): 1},
+            id="part-from-the-programme-code",
+        ),
+    ],
+)
+def test_each_non_empty_cell_is_counted_with_its_part_and_credit_type(
+    path: Path, source_id: str, expected: dict[tuple[str, str], int]
+) -> None:
+    cells = non_empty_cells(path, load_manifest()[source_id])
+    assert cells.value_counts().to_dict() == expected

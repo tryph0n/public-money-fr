@@ -32,7 +32,9 @@ def test_a_parser_that_gives_another_stage_than_bill_is_refused(
         return pd.DataFrame({"stage": ["bill", "voted"]}), pd.DataFrame()
 
     monkeypatch.setitem(
-        bill_sources.SOURCES, "plf-2018-bill", BillSource({"a.csv": voted_rows}, "")
+        bill_sources.SOURCES,
+        "plf-2018-bill",
+        BillSource({"a.csv": voted_rows}, "", bill_sources.SOURCES["plf-2018-bill"].cells),
     )
     source = load_manifest()["plf-2018-bill"]
     with pytest.raises(

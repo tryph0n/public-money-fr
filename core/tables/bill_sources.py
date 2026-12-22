@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.sources.manifest import Source
-from core.tables import bill_2015_2018
+from core.tables import bill_2015_2018, bill_2019
 from core.tables.build import BuildError, naming_file
 
 #: The stage of every row of a bill source.
@@ -29,6 +29,11 @@ STAGE = "bill"
 #: The parser of one file of a source. It gets the file and the manifest entry, and returns
 #: the rows of `state_budget_lines` and the label frame.
 FileParser = Callable[[Path, Source], tuple[pd.DataFrame, pd.DataFrame]]
+
+#: The count of the non-empty bill cells of one file, for the totals check. It gets the file and
+#: the manifest entry, and returns one row for each non-empty cell, with the columns
+#: `budget_part` and `credit_type`.
+CellCounter = Callable[[Path, Source], pd.DataFrame]
 
 
 @dataclass(frozen=True)
@@ -39,6 +44,9 @@ class BillSource:
     files: Mapping[str, FileParser]
     #: The change note of the source (`Builder.changes`).
     changes: str
+    #: Counts the non-empty bill cells of a file for the totals check, which allows 0.50 euro for
+    #: each such cell. A source has one function, because its files share a layout.
+    cells: CellCounter
 
 
 SOURCES: dict[str, BillSource] = {
@@ -52,6 +60,7 @@ SOURCES: dict[str, BillSource] = {
             bill_2015_2018.parse_bill_file,
         ),
         bill_2015_2018.CHANGES["plf-2015-bill"],
+        bill_2015_2018.non_empty_cells,
     ),
     "plf-2018-bill": BillSource(
         dict.fromkeys(
@@ -59,6 +68,19 @@ SOURCES: dict[str, BillSource] = {
             bill_2015_2018.parse_bill_file,
         ),
         bill_2015_2018.CHANGES["plf-2018-bill"],
+        bill_2015_2018.non_empty_cells,
+    ),
+    "plf-2019-bill": BillSource(
+        dict.fromkeys(
+            (
+                "PLF 2019 budget général par mission sur l’axe nature.csv",
+                "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
+                "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
+            ),
+            bill_2019.parse_bill_file,
+        ),
+        bill_2019.CHANGES["plf-2019-bill"],
+        bill_2019.non_empty_cells,
     ),
 }
 

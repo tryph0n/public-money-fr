@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError
+from core.parse.budget_rows import BudgetRowError, budget_part_of_programme
 from core.parse.pivot import PARTS, VOTED_COLUMNS, expected_year, pivot_rows, read_pivot
 from core.sources.manifest import Source
 from core.tables.voted_2010_2014 import check_programmes
@@ -97,3 +97,26 @@ def parse_bill_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
         category_column="catégorie",
         allowed_parts=allowed,
     )
+
+
+def non_empty_cells(path: Path, source: Source) -> pd.DataFrame:
+    """List the non-empty bill cells of a file, one row for each, with the part and the credit.
+
+    Args:
+        path: The file.
+        source: The manifest entry of the file.
+
+    Returns:
+        A frame with the columns `budget_part` and `credit_type`.
+    """
+    pivot = read_pivot(path, expected_year(source))
+    rows = pivot.rows
+    if pivot.budget_part is None:
+        parts = rows["programme"].map(budget_part_of_programme)
+    else:
+        parts = pd.Series(pivot.budget_part, index=rows.index)
+    found = []
+    for column, (_, credit) in BILL_COLUMNS.items():
+        present = rows[column].fillna("").str.strip().ne("")
+        found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))
+    return pd.concat(found, ignore_index=True)

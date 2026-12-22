@@ -3,8 +3,13 @@
 The figures are read by hand and kept in `fixtures/bill_totals/articles.csv` with their bill,
 article and URL. An article gives the total of the budget général, or of the special accounts and
 the loan accounts together, so a figure is compared with the sum of the budget parts that it
-names, within 0.50 euro for each non-empty cell summed. The check runs on the raw files, so it
-runs only where they are fetched; the CI does not fetch them and skips it.
+names, within 0.50 euro for each non-empty cell summed (the cells come from the source:
+`BillSource.cells`). A figure that the files do not match stays as published: `EXPECTED` says
+`failed` for it and `FAILED_PROGRAMME` names the programme that holds the difference. The check
+runs on the raw files, so it runs only where they are fetched; the CI does not fetch them and
+skips it.
+
+To add a figure, add its row to the CSV and its result to `EXPECTED`.
 """
 
 import csv
@@ -15,17 +20,33 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.parse.budget_rows import TOLERANCE_PER_CELL, budget_part_of_programme, loaded_total
-from core.parse.pivot import expected_year, read_pivot
+from core.parse.budget_rows import TOLERANCE_PER_CELL, loaded_total
 from core.sources.manifest import load_manifest
 from core.tables import bill_sources
-from core.tables.bill_2015_2018 import BILL_COLUMNS
 from tests.raw import RAW, require_pinned
 
 FIGURES = Path(__file__).parent / "fixtures" / "bill_totals" / "articles.csv"
 MANIFEST = load_manifest()
-#: The bill column of each credit type in the files.
-COLUMN_OF_CREDIT = {credit: column for column, (_, credit) in BILL_COLUMNS.items()}
+#: The key of a figure: year, budget parts and credit type.
+Key = tuple[int, tuple[str, ...], str]
+#: Result of each check: `passed` or `failed`. Every figure passes today.
+EXPECTED: dict[Key, str] = {
+    (2015, ("BG",), "AE"): "passed",
+    (2015, ("BG",), "CP"): "passed",
+    (2015, ("CAS", "CCF"), "AE"): "passed",
+    (2015, ("CAS", "CCF"), "CP"): "passed",
+    (2018, ("BG",), "AE"): "passed",
+    (2018, ("BG",), "CP"): "passed",
+    (2018, ("CAS", "CCF"), "AE"): "passed",
+    (2018, ("CAS", "CCF"), "CP"): "passed",
+    (2019, ("BG",), "AE"): "passed",
+    (2019, ("BG",), "CP"): "passed",
+    (2019, ("CAS", "CCF"), "AE"): "passed",
+    (2019, ("CAS", "CCF"), "CP"): "passed",
+}
+#: For each figure that fails: the programme that holds the difference, its sum in the files and
+#: its amount in the bill, in euros. The difference of the figure is the first less the second.
+FAILED_PROGRAMME: dict[Key, tuple[str, Decimal, Decimal]] = {}
 
 
 @dataclass(frozen=True)
@@ -37,6 +58,29 @@ class Figure:
     document: str
     article: str
     url: str
+
+    @property
+    def key(self) -> Key:
+        return (self.year, self.budget_parts, self.credit_type)
+
+
+@dataclass(frozen=True)
+class Check:
+    """The comparison of one figure with the rows of the table."""
+
+    figure: Figure
+    rows: pd.DataFrame
+    cells: int
+
+    @property
+    def difference(self) -> Decimal:
+        """The sum of the table less the figure."""
+        return loaded_total(self.rows) - self.figure.amount
+
+    @property
+    def result(self) -> str:
+        """`passed` or `failed`."""
+        return "passed" if abs(self.difference) <= TOLERANCE_PER_CELL * self.cells else "failed"
 
 
 def read_figures() -> list[Figure]:
@@ -64,19 +108,27 @@ def source_of(year: int) -> str:
     return source_id
 
 
-def non_empty_cells(paths: list[Path], figure: Figure, source_id: str) -> int:
-    """Count the non-empty bill cells of the files, of the parts and the credit of a figure."""
-    count = 0
-    for path in paths:
-        pivot = read_pivot(path, expected_year(MANIFEST[source_id]))
-        rows = pivot.rows
-        if pivot.budget_part is None:
-            in_parts = rows["programme"].map(budget_part_of_programme).isin(figure.budget_parts)
-        else:
-            in_parts = pd.Series(pivot.budget_part in figure.budget_parts, index=rows.index)
-        cells = rows[COLUMN_OF_CREDIT[figure.credit_type]].fillna("").str.strip().ne("")
-        count += int((cells & in_parts).sum())
-    return count
+def check_of(figure: Figure) -> Check:
+    source_id = source_of(figure.year)
+    source = MANIFEST[source_id]
+    paths = {name: RAW / source_id / name for name in source.access["files"]}
+    loaded = bill_sources.load(source, paths)
+    rows = pd.concat([rows for rows, _ in loaded], ignore_index=True)
+    rows = rows[
+        (rows["year"] == figure.year)
+        & rows["budget_part"].isin(figure.budget_parts)
+        & (rows["credit_type"] == figure.credit_type)
+    ]
+    counted = pd.concat(
+        [bill_sources.SOURCES[source_id].cells(path, source) for path in paths.values()]
+    )
+    cells = int(
+        (
+            counted["budget_part"].isin(figure.budget_parts)
+            & (counted["credit_type"] == figure.credit_type)
+        ).sum()
+    )
+    return Check(figure, rows, cells)
 
 
 def case_of(figure: Figure) -> pytest.ParameterSet:
@@ -84,17 +136,30 @@ def case_of(figure: Figure) -> pytest.ParameterSet:
     return pytest.param(figure, id=f"{figure.year}-{parts}-{figure.credit_type}")
 
 
+def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
+    figures = read_figures()
+    assert {f.key for f in figures} == set(EXPECTED)
+    assert all(f.document and f.article and f.url.startswith("http") for f in figures)
+
+
+def test_each_failed_figure_names_its_programme_and_no_other_does() -> None:
+    assert {key for key, result in EXPECTED.items() if result == "failed"} == set(FAILED_PROGRAMME)
+
+
 @pytest.mark.parametrize("figure", [case_of(f) for f in read_figures()])
-def test_the_bill_total_matches_the_article_within_the_tolerance(figure: Figure) -> None:
-    source_id = source_of(figure.year)
-    require_pinned(source_id)
-    paths = [RAW / source_id / name for name in MANIFEST[source_id].access["files"]]
-    loaded = bill_sources.load(MANIFEST[source_id], {path.name: path for path in paths})
-    rows = pd.concat([rows for rows, _ in loaded], ignore_index=True)
-    rows = rows[
-        (rows["year"] == figure.year)
-        & rows["budget_part"].isin(figure.budget_parts)
-        & (rows["credit_type"] == figure.credit_type)
-    ]
-    cells = non_empty_cells(paths, figure, source_id)
-    assert abs(loaded_total(rows) - figure.amount) <= TOLERANCE_PER_CELL * cells
+def test_the_bill_total_gives_the_expected_result(figure: Figure) -> None:
+    require_pinned(source_of(figure.year))
+    assert check_of(figure).result == EXPECTED[figure.key]
+
+
+@pytest.mark.parametrize(
+    "key", [pytest.param(key, id="-".join(map(str, key))) for key in FAILED_PROGRAMME]
+)
+def test_the_difference_of_a_failed_figure_is_the_two_figures_of_one_programme(key: Key) -> None:
+    (figure,) = (f for f in read_figures() if f.key == key)
+    require_pinned(source_of(figure.year))
+    code, in_files, in_bill = FAILED_PROGRAMME[key]
+    check = check_of(figure)
+    row = check.rows[check.rows["programme_code"] == code]
+    assert loaded_total(row) == in_files
+    assert check.difference == in_files - in_bill
