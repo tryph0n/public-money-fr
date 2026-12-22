@@ -32,7 +32,7 @@ FIGURES = Path(__file__).parent / "fixtures" / "bill_totals" / "articles.csv"
 MANIFEST = load_manifest()
 #: The key of a figure: year, budget parts and credit type.
 Key = tuple[int, tuple[str, ...], str]
-#: Result of each check: `passed` or `failed`. The figures of the annex budgets of 2013 to 2015
+#: Result of each check: `passed` or `failed`. The figures of the annex budgets of 2013 to 2016
 #: fail on programme 613; every other figure passes today.
 EXPECTED: dict[Key, str] = {
     (2013, ("BA",), "AE"): "failed",
@@ -45,14 +45,22 @@ EXPECTED: dict[Key, str] = {
     (2015, ("CAS", "CCF"), "CP"): "passed",
     (2015, ("BA",), "AE"): "failed",
     (2015, ("BA",), "CP"): "failed",
+    (2016, ("BA",), "AE"): "failed",
+    (2016, ("BA",), "CP"): "failed",
+    (2017, ("BA",), "AE"): "passed",
+    (2017, ("BA",), "CP"): "passed",
     (2018, ("BG",), "AE"): "passed",
     (2018, ("BG",), "CP"): "passed",
     (2018, ("CAS", "CCF"), "AE"): "passed",
     (2018, ("CAS", "CCF"), "CP"): "passed",
+    (2018, ("BA",), "AE"): "passed",
+    (2018, ("BA",), "CP"): "passed",
     (2019, ("BG",), "AE"): "passed",
     (2019, ("BG",), "CP"): "passed",
     (2019, ("CAS", "CCF"), "AE"): "passed",
     (2019, ("CAS", "CCF"), "CP"): "passed",
+    (2019, ("BA",), "AE"): "passed",
+    (2019, ("BA",), "CP"): "passed",
     (2020, ("BG",), "AE"): "passed",
     (2020, ("BG",), "CP"): "passed",
     (2020, ("BA",), "AE"): "passed",
@@ -87,6 +95,8 @@ FAILED_PROGRAMME: dict[Key, tuple[str, Decimal, Decimal]] = {
     (2014, ("BA",), "CP"): ("613", Decimal("1722923511"), Decimal("1557423511")),
     (2015, ("BA",), "AE"): ("613", Decimal("1724032847"), Decimal("1558192847")),
     (2015, ("BA",), "CP"): ("613", Decimal("1724032847"), Decimal("1558192847")),
+    (2016, ("BA",), "AE"): ("613", Decimal("1696376987"), Decimal("1536376987")),
+    (2016, ("BA",), "CP"): ("613", Decimal("1695956130"), Decimal("1535956130")),
 }
 
 
