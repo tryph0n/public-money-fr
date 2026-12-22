@@ -71,8 +71,8 @@ cases:
   - A stale date of last update: the pinned checksums of an input do not match its date (a file
     is new or gone, or its checksum does not match;
     [Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says
-    which checksum counts), and the error names the source, the files, the cause of each and
-    `last_update.url` ([Pipeline reference](develop.md#publishing)). When the error says that the
+    which checksum counts), and the error names the source, the files and the cause of each
+    ([Pipeline reference](develop.md#publishing)). When the error says that the
     lockfile has no series checksum for a file, nothing shows yet whether its selected series
     changed: run `fetch` for the source so that the lockfile gets it, and commit the lockfile. If
     the fetch warns that a listed series is missing from the file, it writes no value: check

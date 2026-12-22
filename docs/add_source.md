@@ -6,7 +6,8 @@
 3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
    `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
    `sources.lock.json`. For a source of kind `archive`, also copy `series_sha256` of each file from
-   the lockfile into `last_update.series_sha256`, under the same key.
+   the lockfile into `last_update.series_sha256`, under the same key; if the fetch warned that a
+   listed series is missing, it wrote no value: check `access.series` and the file first.
 4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
    the source stops when the pinned checksums of the source do not match `last_update`

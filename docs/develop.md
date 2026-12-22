@@ -244,8 +244,9 @@ reads. Its files get a series checksum:
   series, the fetch writes no value and logs a warning that names the source, the file and the
   missing series.
 - The pin check: a file whose SHA-256 differs but whose two entries hold the same series checksum
-  gives one `INFO` line and is left out of the report, so it blocks nothing and opens no issue.
-  When either entry has no series checksum, the SHA-256 alone decides.
+  gives one `INFO` line and is left out of the report of the pin check, so the issue "Pinned
+  source changed upstream" does not list it; the publish check below still applies. When either
+  entry has no series checksum, the SHA-256 alone decides.
 - The publish (`core/publish/freshness.py`): for a file that `last_update.series_sha256` names, it
   compares that value with `series_sha256` of the lockfile entry, not `last_update.files` with the
   SHA-256, and a lockfile entry with no value does not match. A mismatch stops the publish, and the
