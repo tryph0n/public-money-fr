@@ -29,9 +29,14 @@ from core.parse.budget_rows import (
 from core.parse.decoding import read_table_by_line
 from core.parse.pivot import expected_year, read_pivot
 from core.sources.manifest import Source
-from core.tables.annex import annex_rows, check_programmes, lines_off_total, parse_annex_file
+from core.tables.annex import (
+    annex_rows,
+    check_programmes,
+    lines_off_total,
+    parse_annex_file,
+    read_annex_records,
+)
 from core.tables.bill_2019 import PART_COLUMN, PROGRAMME_COLUMN
-from core.tables.voted_2010_2014 import read_voted
 
 #: The part of every row of these files.
 PART = "BA"
@@ -260,7 +265,7 @@ def parse_records(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFram
             record), a programme is not of an annex budget, or a record is not its total.
     """
     return annex_rows(
-        read_voted(path, source.id),
+        read_annex_records(path, source.id),
         source_id=source.id,
         year=expected_year(source),
         stage="bill",
@@ -277,7 +282,7 @@ def record_cells(path: Path, source: Source) -> pd.DataFrame:
     Returns:
         A frame with the columns `budget_part` and `credit_type`.
     """
-    table = read_voted(path, source.id)
+    table = read_annex_records(path, source.id)
     text = table[[column for column, _ in RECORD_COLUMNS]].map(
         lambda cell: "" if is_empty(cell) else str(cell)
     )

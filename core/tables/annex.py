@@ -24,6 +24,7 @@ from core.parse.budget_rows import (
 )
 from core.parse.numbers import parse_amount
 from core.parse.pivot import PivotError, PivotFile, read_pivot
+from core.parse.records import read_records
 from core.sources.manifest import Source
 
 PART = "BA"
@@ -37,6 +38,31 @@ TOTALS = {
     "total ae": ("ae titre 2", "ae autres titres"),
     "total cp": ("cp titre 2", "cp autres titres"),
 }
+
+
+def read_annex_records(path: Path, source_id: str) -> pd.DataFrame:
+    """Read the records of an annex budget dataset (amounts exact, programme code as text).
+
+    Only the fields that the annex budget code reads are checked as amounts: the four credit
+    fields and the two totals.
+
+    Args:
+        path: The `records.json` file written by the fetcher.
+        source_id: The manifest id of the dataset.
+
+    Returns:
+        The records as a frame.
+
+    Raises:
+        RecordsError: If a number has an exponent or an amount is not exact (the message names
+            the record and the field).
+    """
+    return read_records(
+        path,
+        source_id,
+        amount_fields=(*ANNEX_FIELDS, *ANNEX_TOTALS),
+        code_fields=("programme",),
+    )
 
 
 def check_programmes(
