@@ -5,7 +5,8 @@ to do for the steps `pins`, `unavailable`, `publish` and `coverage`; for the oth
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
 download normally fails in the step `fetch` of the job of the tests. A host that did not answer
-does not fail the step `fetch`: see the step `unavailable`. The step `setup` stands for
+fails the step `fetch` only when the step passes its time limit (see below); else see the step
+`unavailable`. The step `setup` stands for
 a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
 the step that forces a changed pin (manual test only), the step that puts the committed lockfile
 back before the tests, or a step that saves or restores the cache. Open the run and read the log of the step that failed.
@@ -15,7 +16,7 @@ followed by the last line of its log. The command of the step may go on for some
 limit, and may even end with success; the issue still says that the limit was passed. If the
 command fails in those seconds, the issue reports a failure of the step with its error line, not
 the limit. The issue does not know the cause: read the log. For `fetch`, hosts that did not
-answer are a likely cause (the limit holds the tries of two such hosts,
+answer are a likely cause (the limit holds two such hosts, and three or more can pass it,
 [Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
 line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not.
 
@@ -40,7 +41,8 @@ failed"), and the issue "Data refresh failed" is not opened for the change. The 
 "Pinned source changed upstream" with the label `upstream-update`, or added a comment to the open
 one. For each changed file it names the source, the file, the old and the new SHA-256, the datasets
 that the run did not publish ("none" when no registered builder reads the source) and the page
-where the date of last update is read. The other datasets were built and published as usual, unless a step of the run failed.
+where the date of last update is read. The datasets that no changed pin and no unavailable source
+blocks were built and published, unless a step of the run failed.
 
 To go on: read the date of last update again at the page, check the new file, then update
 `last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
@@ -67,7 +69,7 @@ When the step could read the report, its log lists each unavailable source, with
 datasets that it blocks ("none" when no registered builder reads the source), and the issue gives
 the first of them in the line `Error:` and its host in the line `Host:`. The fetch went on without
 those sources, the pin check blocked the datasets that read them, and the log of the step `fetch`
-gives the error of each host. A blocked dataset keeps the version that was published before, and
+gives the error of each host. A blocked dataset keeps its last published version, if any, and
 nothing in the repository has to change: run the workflow again when the host answers, or wait for
 the next run on the schedule. When the step could not read the report or passed its time limit,
 the line `Host:` says that the error line names no unavailable source: read the log of the step,

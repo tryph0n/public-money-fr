@@ -86,7 +86,7 @@ case "$route" in
     # source whose host did not answer during the fetch.
     host="$(printf '%s' "$error_line" | sed -nE 's/^ERROR ([^ ]+): source [^ ]+ is unavailable; .*$/\1/p')"
     if [ -n "$host" ]; then
-      advice="$published A host did not answer during the fetch: the log of this step lists each unavailable source with its host and the datasets that it blocks. A blocked dataset keeps the version that was published before. No pull request is needed: run the workflow again when the host answers."
+      advice="$published A host did not answer during the fetch: the log of this step lists each unavailable source with its host and the datasets that it blocks. A blocked dataset keeps its last published version, if any. No pull request is needed: run the workflow again when the host answers."
     else
       host="unknown, the error line names no unavailable source"
       advice="$published The error line above names no source whose host did not answer during the fetch: read the log of this step. The log of the step fetch has an ERROR line for each such source. Then run the workflow again."

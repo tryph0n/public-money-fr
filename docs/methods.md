@@ -481,6 +481,7 @@ equals column (5) of the file before for 49, 49 and 48 programmes (the other cas
   refresh does not publish the datasets that read a changed pin, and reports the change in its own
   issue, "Pinned source changed upstream". Nor does it publish the datasets that read a source
   whose host did not answer: the run then fails after the publish, with the issue "Data refresh
-  failed". The other datasets are published. The page [Pipeline
+  failed". The other datasets are published, unless the fetch passes its time limit (then none
+  is). The page [Pipeline
   reference](develop.md), sections [Publishing](develop.md#publishing) and [Monthly
   refresh](develop.md#monthly-refresh), gives the details.

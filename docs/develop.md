@@ -332,13 +332,14 @@ job `test` fails, `refresh` does not run, so the change is reported at the next 
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
 
-A host that did not answer (see `fetch` above) does not stop the run. Each fetch of the workflow
+A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch`
+passes its time limit (see below). Each fetch of the workflow
 writes its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh`
 makes the step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`,
 a test of a file of an unavailable source skips, because the file is missing. In the job
 `refresh`, the pin check reads the list (`--unavailable`) and blocks the datasets that read a
 listed source, so `build`, `validate` and `publish` skip them and publish the others. A blocked
-dataset keeps the version that was published before, and the fetch leaves the lockfile entries of
+dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of
 an unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`)
 runs after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable
 source of the report, with the host, the source and the blocked datasets ("none" when no

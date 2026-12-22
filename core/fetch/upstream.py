@@ -154,7 +154,8 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
         ]
     lines += [
         "",
-        "The other datasets were built and published as usual, unless a step of the run failed.",
+        "The datasets that no changed pin and no unavailable source blocks were built and "
+        "published, unless a step of the run failed.",
         "",
         "To go on:",
         "",
