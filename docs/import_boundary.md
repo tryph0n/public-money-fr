@@ -8,3 +8,14 @@ The test `tests/test_import_boundaries.py` enforces the rule in CI. It reads eve
 `.pyi` file under `core/` and under each folder of `projects/`, so a new project is covered with
 no change to the test. It is a static scan: an import built at run time (from a computed string
 or through `getattr`) is out of its reach, as the docstring of the test says.
+
+A second rule keeps `core.tables` and `core.publish` out of an import cycle. No module of
+`core/tables/` or `core/publish/` imports a module of `core/fetch/` that itself imports
+`core.tables` or `core.publish` (today `core.fetch.pins`, `core.fetch.unavailable` and
+`core.fetch.upstream`). Such an import would close a cycle between modules, and a cycle fails
+at import when a module reads a name of a module that has not finished loading. The same test
+finds these modules of `core/fetch/` itself, so a new one is covered with no change to the test.
+It reads direct imports only: a module that reaches one of the three through another module is
+not caught, and no module of `core` does so today. Moving the three modules out of `core/fetch/`
+is not done, because the pin check must read the builders of the tables and the steps `upstream`
+and `unavailable` read the report of the blocked datasets through `core.tables.blocked`.
