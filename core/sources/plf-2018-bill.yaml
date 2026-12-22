@@ -1,0 +1,41 @@
+id: plf-2018-bill
+title: Projet de loi de finances pour 2018 (PLF 2018), données du PLF et des annexes projets annuels de performance
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-pour-2018-plf-2018-donnees-du-plf-et-des-annexes-proje
+  files:
+    - PLF2018-BG-Msn-Nat.csv
+    - PLF2018-CS-Msn-Nat.csv
+    - PLF2018-CF-Msn-Nat.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2018-plf-2018-donnees-du-plf-et-des-annexes-proje/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2020-02-18
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2018-plf-2018-donnees-du-plf-et-des-annexes-proje/attachments
+  where: Header Last-Modified of the three attachments, 18 February 2020, the same day as the portal field metas.data_processed. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-12-22
+  files:
+    PLF2018-BG-Msn-Nat.csv: 708c2d06657a598b75c0d060c21d3653da8c18981fed0f42fa5e80d2c0bc96f2
+    PLF2018-CS-Msn-Nat.csv: aa8be07ebcf2b317f10822c1c6249c049eb41a7aba5f19410f2188442b333912
+    PLF2018-CF-Msn-Nat.csv: 5ae4632ace3a8e6faf7c8eea62bee4430410a54b38d8a437fd6c54b4282b90b4
+grain: Bill credits by mission, programme, action and spending category, one file for each budget part (BG, CAS, CCF)
+years:
+  first: 2018
+  last: 2018
+format: CSV attachments, 3 of the 19 files of the dataset, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - Each file starts with the preamble lines GESTION;2018, TYPE BUDGET and a Données line before the header on line 4, in capitals; the year and the budget part are only there.
+  - The columns AELF 2017 and CPLF 2017 give the vote of 2017, not the bill of 2018; AEPLF and CPPLF give the bill.
+  - 113 rows have the two bill cells empty (they hold the vote of 2017 only) and 14 rows have one of the two empty; an empty cell is not a zero. Programme 863 has only empty bill cells.
+  - The files give the mission as a label, with no mission code and no programme label.
+  - The files end with a line of empty cells and no line end.
+  - Amounts are written with spaces as thousands separators.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-12-22

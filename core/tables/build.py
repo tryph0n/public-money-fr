@@ -9,7 +9,8 @@ never names a project. The shared tables register the same way.
 reads those files back and checks them before a publish.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
@@ -38,6 +39,29 @@ DEFAULT_BUILD_DIR = Path("data/build")
 
 class BuildError(ValueError):
     """A build cannot run: an unknown name, a source that is not fetched, or a failed builder."""
+
+
+@contextmanager
+def naming_file(path: Path) -> Iterator[None]:
+    """Name a raw file in the error of the read or the parse of it, which the block runs.
+
+    A parser that maps a frame knows the row and the column of a wrong cell, not the file that
+    the frame comes from; the loader of the source knows the file.
+
+    Args:
+        path: The file that the block reads.
+
+    Raises:
+        BuildError: If the block raises a `ValueError` (the errors of the parsers) or a
+            `KeyError` (a missing column or file); the message starts with the file name,
+            unless it already names the file.
+    """
+    try:
+        yield
+    except (ValueError, KeyError) as error:
+        if path.name in str(error):
+            raise
+        raise BuildError(f"{path.name}: {error}") from error
 
 
 class BuildFunction(Protocol):

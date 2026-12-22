@@ -14,7 +14,7 @@ from typing import Any
 import pandas as pd
 
 from core.parse.numbers import normalise_code, parse_amount, to_euros
-from core.tables.schemas import BUDGET_PARTS
+from core.tables.schemas import BUDGET_PARTS, PROGRAMME_CODE_PATTERN
 
 BASIS = "budget"
 
@@ -32,6 +32,8 @@ BUDGET_PART_VALUES = {
     **{part: part for part in BUDGET_PARTS},
 }
 _PART_OF_FIRST_DIGIT = {"6": "BA", "7": "CAS", "8": "CCF"}
+#: The pattern of a programme code, three digits.
+PROGRAMME_CODE = re.compile(PROGRAMME_CODE_PATTERN)
 _CODE_AT_END = re.compile(r"(?<!\d)(\d{3})\s*$")
 _NO_TITLE = {"", "#N/A"}
 _OTHER_TITLES = {"1", "3", "4", "5", "6", "7"}
@@ -224,14 +226,14 @@ def title_group_of(title_code: Any, category_code: Any = None) -> str:
     raise BudgetRowError(f"Unknown title code: {title!r}")
 
 
-def _amount(value: Any) -> Decimal | None:
+def _amount(value: Any, where: str) -> Decimal | None:
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value)
+        return parse_amount(value, where)
     if isinstance(value, (Decimal, int)) and not isinstance(value, bool):
         return Decimal(value)
-    raise BudgetRowError(f"Amount that is not exact ({type(value).__name__}): {value!r}")
+    raise BudgetRowError(f"{where}: amount that is not exact ({type(value).__name__}): {value!r}")
 
 
 def exact_cell_amount(value: Any, where: str) -> Decimal | None:
@@ -247,11 +249,12 @@ def exact_cell_amount(value: Any, where: str) -> Decimal | None:
 
     Raises:
         BudgetRowError: If a number has an exponent.
+        AmountError: If a text is not an exact amount; the message starts with `where`.
     """
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value)
+        return parse_amount(value, where)
     text = repr(value)
     if "e" in text.lower():
         raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
@@ -295,6 +298,7 @@ def map_budget_rows(
     programme_label_column: str | None = None,
     mission_code_column: str | None = None,
     mission_label_column: str | None = None,
+    row_name: str = "row",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a file to `state_budget_lines` rows and the label frame.
 
@@ -319,39 +323,64 @@ def map_budget_rows(
         programme_label_column: The column of the programme label, if any.
         mission_code_column: The column of the mission code, if any.
         mission_label_column: The column of the mission label, if any.
+        row_name: The word that names the index of `frame` in an error, with the index label:
+            `row` for the index that the reader gives, `line` for a frame whose index is the
+            line of the file.
 
     Returns:
         The budget rows and the label frame, which has one row for each year, part,
         programme and source id.
 
     Raises:
-        BudgetRowError: If a row is of another year (the message gives the year found), has an
-            unknown part or title, an amount that is not exact, or a part outside
-            `allowed_parts`.
-        AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
+        BudgetRowError: If a named column is missing (the message names them), or a row is of
+            another year (the message gives the year found), has a programme code that is not
+            three digits, an unknown part or title, an amount that is not exact, or a part
+            outside `allowed_parts`. The message names the source and the row.
+        AmountError: If a text amount is not an exact amount, or has more than 2 decimals; the
+            message names the source, the row and the column.
     """
+    named = (
+        year_column,
+        programme_column,
+        *amount_columns,
+        part_column,
+        title_column,
+        category_column,
+        programme_label_column,
+        mission_code_column,
+        mission_label_column,
+    )
+    missing = [name for name in named if name is not None and name not in frame.columns]
+    if missing:
+        raise BudgetRowError(f"{source_id}: no column {missing}")
     amounts: dict[tuple[Any, ...], Decimal] = {}
     labels: list[dict[str, Any]] = []
     for position, row in frame.iterrows():
+        where = f"{source_id}: {row_name} {position}"
         found = _text(row[year_column])
         if found != str(year):
-            raise BudgetRowError(f"{source_id}: row {position}: year {found!r}, expected {year}")
+            raise BudgetRowError(f"{where}: year {found!r}, expected {year}")
         programme = _text(row[programme_column])
-        if part_column is not None:
-            row_part = budget_part_of_value(row[part_column])
-        else:
-            row_part = part or budget_part_of_programme(programme)
+        if not PROGRAMME_CODE.fullmatch(programme):
+            raise BudgetRowError(f"{where}: programme {programme!r} is not a three-digit code")
+        try:
+            if part_column is not None:
+                row_part = budget_part_of_value(row[part_column])
+            else:
+                row_part = part or budget_part_of_programme(programme)
+            title = title_group_of(
+                row[title_column] if title_column else None,
+                row[category_column] if category_column else None,
+            )
+        except BudgetRowError as error:
+            raise BudgetRowError(f"{where}: {error}") from error
         if row_part not in allowed_parts:
             raise BudgetRowError(
-                f"{source_id}: row {position}: programme {programme} is part {row_part}, "
+                f"{where}: programme {programme} is part {row_part}, "
                 f"not one of {sorted(allowed_parts)}"
             )
-        title = title_group_of(
-            row[title_column] if title_column else None,
-            row[category_column] if category_column else None,
-        )
         for column, (stage, credit_type) in amount_columns.items():
-            amount = _amount(row[column])
+            amount = _amount(row[column], f"{where}, column {column!r}")
             if amount is not None:
                 key = (row_part, programme, title, stage, credit_type)
                 amounts[key] = amounts.get(key, Decimal(0)) + amount
@@ -457,6 +486,26 @@ def map_annex_rows(
     )
 
 
+def non_empty_amount_cells(
+    table: pd.DataFrame, parts: pd.Series, amount_columns: Iterable[tuple[str, str]]
+) -> pd.DataFrame:
+    """List the non-empty amount cells of a file, one row for each, with the part and the credit.
+
+    Args:
+        table: The rows of the file, with the amount columns as text.
+        parts: The budget part of each row of `table`, with the same index.
+        amount_columns: The pairs of an amount column and its credit type (`AE` or `CP`).
+
+    Returns:
+        A frame with the columns `budget_part` and `credit_type`.
+    """
+    found = [pd.DataFrame({"budget_part": [], "credit_type": []})]
+    for column, credit in amount_columns:
+        present = table[column].fillna("").str.strip().ne("")
+        found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))
+    return pd.concat(found, ignore_index=True)
+
+
 def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
     """Sum the `amount_eur` of rows, optionally of one title group, as an exact `Decimal`."""
     if title_group is not None:
@@ -488,8 +537,11 @@ def map_credit_rows(
         For each `(part, credit type)`, the budget rows and the label frame.
 
     Raises:
-        BudgetRowError: As `map_budget_rows`, or if a row holds a part outside `parts`.
+        BudgetRowError: As `map_budget_rows`, or if the part column is missing or a row holds a
+            part outside `parts`.
     """
+    if part_column not in frame.columns:
+        raise BudgetRowError(f"{kwargs['source_id']}: no column {[part_column]}")
     row_parts = frame[part_column].map(budget_part_of_value)
     unknown = set(row_parts) - set(parts)
     if unknown:

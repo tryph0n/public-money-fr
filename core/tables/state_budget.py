@@ -18,11 +18,8 @@ import pandas as pd
 
 from core.parse.decoding import read_table
 from core.sources.manifest import Source
-from core.tables import execution_2010_2012 as exec_g1
-from core.tables import execution_2013_2016 as exec_g2
-from core.tables import execution_2017 as exec_2017
-from core.tables import execution_2018 as exec_2018
 from core.tables import (
+    bill_sources,
     execution_ba,
     execution_g5,
     execution_plr,
@@ -33,11 +30,15 @@ from core.tables import (
     voted_2021_2022,
     voted_2023,
 )
+from core.tables import execution_2010_2012 as exec_g1
+from core.tables import execution_2013_2016 as exec_g2
+from core.tables import execution_2017 as exec_2017
+from core.tables import execution_2018 as exec_2018
 from core.tables import voted_2010_2014 as voted_g1
 from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
 from core.tables import voted_annex_2016_2017 as annex_g2
-from core.tables.build import Builder, BuildError
+from core.tables.build import Builder, BuildError, naming_file
 from core.tables.manual import ManualFrame, read_rows, rows_file_name
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 
@@ -109,83 +110,98 @@ def _execution_g1(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     if source.id not in EXECUTION_G1:
         raise BuildError(f"{source.id}: no credit type and budget parts for this source")
     credit, parts = EXECUTION_G1[source.id]
-    table = exec_g1.read_execution(next(iter(paths.values())), source.id)
     year = exec_g1.entry_year(source)
-    return _parsed(
-        exec_g1.parse_execution(
-            table, source_id=source.id, year=year, credit_type=credit, parts=parts
+    path = next(iter(paths.values()))
+    with naming_file(path):
+        table = exec_g1.read_execution(path, source.id)
+        return _parsed(
+            exec_g1.parse_execution(
+                table, source_id=source.id, year=year, credit_type=credit, parts=parts
+            )
         )
-    )
 
 
 def _voted_g1(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     path = next(iter(paths.values()))
     year = voted_g1.entry_year(source)
     part = source.id.rsplit("-", 1)[1].upper()
-    if source.id == "voted-2011-ba":
-        table = annex_2011.read_attachment(path, source.id, year)
-        return _parsed(
-            annex_2011.parse_voted_annex_attachment(table, source_id=source.id, year=year)
-        )
-    table = voted_g1.read_voted(path, source.id)
-    if part == "BA":
-        return _parsed(voted_g1.parse_voted_annex(table, source_id=source.id, year=year))
-    return _parsed(voted_g1.parse_voted(table, source_id=source.id, year=year, part=part))
+    with naming_file(path):
+        if source.id == "voted-2011-ba":
+            table = annex_2011.read_attachment(path, source.id, year)
+            return _parsed(
+                annex_2011.parse_voted_annex_attachment(table, source_id=source.id, year=year)
+            )
+        table = voted_g1.read_voted(path, source.id)
+        if part == "BA":
+            return _parsed(voted_g1.parse_voted_annex(table, source_id=source.id, year=year))
+        return _parsed(voted_g1.parse_voted(table, source_id=source.id, year=year, part=part))
 
 
 def _each_file(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    return [
-        pair
-        for path in paths.values()
-        for pair in _parsed(exec_g2.parse_execution_file(path, source))
-    ]
+    out = []
+    for path in paths.values():
+        with naming_file(path):
+            out += _parsed(exec_g2.parse_execution_file(path, source))
+    return out
 
 
 def _execution_2017(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     out = []
     for credit in ("AE", "CP"):
         for part in _PARTS:
-            name = exec_2017.MISSION_FILE.format(credit=credit, part=part)
-            table = read_table(paths[name])
-            out += _parsed(exec_2017.parse_mission_file(table, part, credit, source.id))
-    staff = read_table(paths[exec_2017.STAFF_FILE])
-    return [*out, *_parsed(exec_2017.parse_staff_annex(staff, source.id))]
+            path = paths[exec_2017.MISSION_FILE.format(credit=credit, part=part)]
+            with naming_file(path):
+                table = read_table(path)
+                out += _parsed(exec_2017.parse_mission_file(table, part, credit, source.id))
+    path = paths[exec_2017.STAFF_FILE]
+    with naming_file(path):
+        staff = read_table(path)
+        return [*out, *_parsed(exec_2017.parse_staff_annex(staff, source.id))]
 
 
 def _execution_plr(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     year = source.last_year
-    table, _ = execution_plr.read_credits(
-        paths[f"PLR{year}-Credits_Destination_Nature.xls"], source.id
-    )
-    programmes, missions = execution_plr.read_nomenclature(paths[f"PLR{year}-Nomenclature.xls"])
-    return _parsed(
-        execution_plr.parse_credits(table, programmes, missions, year=year, source_id=source.id)
-    )
+    path = paths[f"PLR{year}-Nomenclature.xls"]
+    with naming_file(path):
+        programmes, missions = execution_plr.read_nomenclature(path)
+    path = paths[f"PLR{year}-Credits_Destination_Nature.xls"]
+    with naming_file(path):
+        table, _ = execution_plr.read_credits(path, source.id)
+        return _parsed(
+            execution_plr.parse_credits(table, programmes, missions, year=year, source_id=source.id)
+        )
 
 
 def _execution_g5(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     year = source.last_year
-    tables = {
-        (annex, credit): execution_g5.read_annex(
-            paths[f"Annexe{annex}-Etat_{credit}-{year}.csv"], source
-        )
+    files = {
+        (annex, credit): paths[f"Annexe{annex}-Etat_{credit}-{year}.csv"]
         for annex in (1, 2)
         for credit in ("AE", "CP")
     }
+    tables = {}
+    for key, path in files.items():
+        with naming_file(path):
+            tables[key] = execution_g5.read_annex(path, source)
     out: list[Parsed] = []
     for (annex, credit), table in tables.items():
-        parsed = execution_g5.parse_annex(
-            table,
-            annex=annex,
-            credit=credit,
-            year=year,
-            source_id=source.id,
-            reference=tables[annex, "CP"] if credit == "AE" else None,
-        )
+        with naming_file(files[annex, credit]):
+            parsed = execution_g5.parse_annex(
+                table,
+                annex=annex,
+                credit=credit,
+                year=year,
+                source_id=source.id,
+                reference=tables[annex, "CP"] if credit == "AE" else None,
+            )
         out += _parsed(parsed.rows)
     for name in execution_ba.CREDIT_OF_FILE:
-        table, credit = execution_ba.read_file(paths[f"{name}-{year}.csv"], source)
-        annex_budget = execution_ba.parse_ba(table, credit=credit, year=year, source_id=source.id)
+        path = paths[f"{name}-{year}.csv"]
+        with naming_file(path):
+            table, credit = execution_ba.read_file(path, source)
+            annex_budget = execution_ba.parse_ba(
+                table, credit=credit, year=year, source_id=source.id
+            )
         out.append((annex_budget.rows, annex_budget.labels))
     return out
 
@@ -195,30 +211,40 @@ def _voted_g2(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     out = []
     for part in _PARTS:
         path = paths[f"LFI{year}-{part}-Action_Titre.csv"]
-        out += _parsed(voted_g2.parse_voted_file(path, source))
-        if source.first_year < year and part in voted_g2.YEAR_BEFORE_PARTS:
-            out += _parsed(voted_g2.parse_voted_year_before(path, source))
+        with naming_file(path):
+            out += _parsed(voted_g2.parse_voted_file(path, source))
+            if source.first_year < year and part in voted_g2.YEAR_BEFORE_PARTS:
+                out += _parsed(voted_g2.parse_voted_year_before(path, source))
     annex = paths[f"LFI{year}-T2_HT2-BA-Programme.csv"]
-    return [*out, *_parsed(annex_g2.parse_voted_annex_file(annex, source))]
+    with naming_file(annex):
+        return [*out, *_parsed(annex_g2.parse_voted_annex_file(annex, source))]
 
 
 def _voted_2018(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    credits = voted_2018.parse_credits(read_table(paths[voted_2018.CREDITS_FILE]), source.id)
-    staff = voted_2018.parse_staff_annex(read_table(paths[voted_2018.STAFF_FILE]), source.id)
+    path = paths[voted_2018.CREDITS_FILE]
+    with naming_file(path):
+        credits = voted_2018.parse_credits(read_table(path), source.id)
+    path = paths[voted_2018.STAFF_FILE]
+    with naming_file(path):
+        staff = voted_2018.parse_staff_annex(read_table(path), source.id)
     return [*_parsed(credits), *_parsed(staff)]
 
 
 def _voted_2020(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    programmes, missions = voted_2020.read_nomenclature(
-        paths[voted_2020.NOMENCLATURE_FILE], source.id
-    )
-    table = read_table(paths[voted_2020.CREDITS_FILE])
-    return _parsed(voted_2020.parse_credits(table, programmes, missions, source.id))
+    path = paths[voted_2020.NOMENCLATURE_FILE]
+    with naming_file(path):
+        programmes, missions = voted_2020.read_nomenclature(path, source.id)
+    path = paths[voted_2020.CREDITS_FILE]
+    with naming_file(path):
+        table = read_table(path)
+        return _parsed(voted_2020.parse_credits(table, programmes, missions, source.id))
 
 
 def _voted_2021_2022(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    table = voted_2021_2022.read_credits(paths[_CREDITS_2021_2022[source.id]])
-    return _parsed(voted_2021_2022.parse_credits(table, source))
+    path = paths[_CREDITS_2021_2022[source.id]]
+    with naming_file(path):
+        table = voted_2021_2022.read_credits(path)
+        return _parsed(voted_2021_2022.parse_credits(table, source))
 
 
 def _rap_synthese(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
@@ -234,14 +260,18 @@ def _only(read: Callable[..., Any], parse: Callable[..., Any]) -> Loader:
     """Make a loader for a source of one records file, read and parsed with the source id."""
 
     def load(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-        return _parsed(parse(read(next(iter(paths.values())), source.id), source.id))
+        path = next(iter(paths.values()))
+        with naming_file(path):
+            return _parsed(parse(read(path, source.id), source.id))
 
     return load
 
 
 def _voted_2023(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
-    table = voted_2023.read_credits(next(iter(paths.values())), source)
-    return _parsed(voted_2023.parse_credits(table, source))
+    path = next(iter(paths.values()))
+    with naming_file(path):
+        table = voted_2023.read_credits(path, source)
+        return _parsed(voted_2023.parse_credits(table, source))
 
 
 LOADERS: dict[str, Loader] = {
@@ -266,6 +296,7 @@ LOADERS: dict[str, Loader] = {
     **dict.fromkeys(_CREDITS_2021_2022, _voted_2021_2022),
     "voted-2023-credits": _voted_2023,
     **dict.fromkeys(rap_synthese.YEARS, _rap_synthese),
+    **dict.fromkeys(bill_sources.SOURCES, bill_sources.load),
 }
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
 
@@ -368,6 +399,7 @@ CHANGES: dict[str, str] = {
     **dict.fromkeys(_CREDITS_2021_2022, voted_2021_2022.CHANGES),
     "voted-2023-credits": _join(voted_2023.CHANGES, NOTE_VOTED_2023),
     **rap_synthese.CHANGES,
+    **{source_id: bill.changes for source_id, bill in bill_sources.SOURCES.items()},
 }
 
 

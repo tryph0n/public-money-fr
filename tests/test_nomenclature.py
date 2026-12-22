@@ -12,6 +12,7 @@ from core.tables.nomenclature import (
     Nomenclature,
     NomenclatureError,
     build_nomenclature,
+    drop_bill_labels,
     normalise_label,
     read_bill,
     read_mission_list,
@@ -117,6 +118,22 @@ def test_merges_the_files_of_a_year() -> None:
     ]
     assert result.label_differences.empty
     assert result.frames_without_rows.values.tolist() == [[2018, "103", VOTED]]
+
+
+def test_a_bill_labels_only_the_programmes_that_no_other_file_of_the_year_labels() -> None:
+    bill = "plf-2018-bill"
+    frame = labels(
+        (2018, "BG", "101", None, None, "Mission of the bill", bill),
+        (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
+        (2018, "BG", "102", None, None, "Mission B", bill),
+        (2019, "BG", "101", None, None, "Mission of the bill", bill),
+    )
+    kept = drop_bill_labels(frame, {bill})
+    assert kept[["year", "programme_code", "source_id"]].values.tolist() == [
+        [2018, "101", EXEC],
+        [2018, "102", bill],
+        [2019, "101", bill],
+    ]
 
 
 def test_execution_label_wins_and_is_listed() -> None:
@@ -250,6 +267,24 @@ def test_bill_gives_a_missing_mission_label() -> None:
     assert result.bill_labels[["programme_code", "source_id"]].values.tolist() == [
         ["612", "plf-2025-bill"]
     ]
+
+
+def test_the_programmes_that_only_a_bill_gives_are_listed_when_they_have_a_budget_row() -> None:
+    bill = "plf-2018-bill"
+    result = build(
+        labels=more(
+            "labels",
+            labels(
+                (2018, "CAS", "791", "Aides", "YL", "Mission YL", bill),
+                (2018, "CAS", "863", None, None, "Mission without amount", bill),
+            ),
+        ),
+        budget_rows=more("budget_rows", budget((2018, "CAS", "791", "bill", bill))),
+        mission_families=more("mission_families", missions(("Mission YL", "Family B"))),
+        bill_sources={bill},
+    )
+    assert result.bill_only.values.tolist() == [[2018, "791", bill]]
+    assert "791" in set(result.table["programme_code"])
 
 
 def table_2024(*rows: tuple[Any, ...]) -> dict[str, pd.DataFrame]:

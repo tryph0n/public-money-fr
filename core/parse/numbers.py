@@ -94,7 +94,7 @@ def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
     return values
 
 
-def parse_amount(text: str) -> Decimal | None:
+def parse_amount(text: str, where: str | None = None) -> Decimal | None:
     """Parse an amount as written in the budget files.
 
     Spaces and non-breaking spaces (thousands separators) are removed, then a decimal comma
@@ -102,6 +102,8 @@ def parse_amount(text: str) -> Decimal | None:
 
     Args:
         text: The text of one cell.
+        where: The place of the cell (file or source, row, column), which starts the message
+            of the error, so that a reader finds the cell. None gives the text of the cell only.
 
     Returns:
         The exact amount, or None if the cell is empty. An empty cell is not a zero, and the
@@ -112,14 +114,15 @@ def parse_amount(text: str) -> Decimal | None:
             spaces or not), which is neither an empty cell nor a number, and an amount in
             scientific notation, which has lost digits.
     """
+    place = f"{where}: " if where else ""
     cleaned = text.translate(str.maketrans("", "", SPACES))
     if cleaned == "":
         return None
     if is_scientific(cleaned):
-        raise AmountError(f"Amount in scientific notation, not exact: {text!r}")
+        raise AmountError(f"{place}Amount in scientific notation, not exact: {text!r}")
     cleaned = cleaned.replace(",", ".")
     if not _PLAIN_NUMBER.match(cleaned):
-        raise AmountError(f"Not an amount: {text!r}")
+        raise AmountError(f"{place}Not an amount: {text!r}")
     return Decimal(cleaned)
 
 

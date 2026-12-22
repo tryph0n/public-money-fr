@@ -71,7 +71,7 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 ### 2019
 
 - Appear (4): 351, 352, 797, 798
-- Disappear (3): 168, 791, 792
+- Disappear (1): 168
 - Change mission label (0): none
 - Change mission family (0): none
 - Change budget part (0): none
@@ -79,7 +79,7 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 ### 2020
 
 - Appear (11): 354, 355, 356, 357, 358, 360, 826, 827, 834, 876, 877
-- Disappear (17): 307, 333, 338, 347, 532, 542, 721, 787, 790, 796, 797, 798, 811, 812, 813, 854, 868
+- Disappear (19): 307, 333, 338, 347, 532, 542, 721, 787, 790, 791, 792, 796, 797, 798, 811, 812, 813, 854, 868
 - Change mission label (0): none
 - Change mission family (0): none
 - Change budget part (0): none
@@ -123,6 +123,14 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 - Change mission label (7): "Avances aux collectivités territoriales" to "Avances aux collectivités territoriales et aux collectivités régies par les articles 73, 74 et 76 de la Constitution": 832, 833, 834; "Travail et emploi" to "Travail, emploi et administration des ministères sociaux": 102, 103, 111, 155
 - Change mission family (0): none
 - Change budget part (0): none
+
+## Programmes that only a bill gives
+
+No file of the finance law or of the execution of the year has these programmes: the bill of the year gives them, with their labels and mission code, so a reader should not take them for programmes of the law. A bill changes no label, code or budget part of another programme.
+
+| Year | Programmes | Bill |
+| --- | --- | --- |
+| 2019 | 791, 792 | `plf-2019-bill` |
 
 ## Programme labels
 

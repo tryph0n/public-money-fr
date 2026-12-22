@@ -1,4 +1,4 @@
-"""Read the pivot exports of generation G2 (State budget files of 2013 to 2017).
+"""Read the pivot exports of generation G2 (State budget files of 2013 to 2018).
 
 Every G2 file starts with a preamble, then a header whose first cell is `Mission`. The layout
 of each kind of file is in the page "State budget model" of the docs. The reader gives the
@@ -18,6 +18,7 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BUDGET_PART_VALUES,
+    PROGRAMME_CODE,
     BudgetRowError,
     find_year_before_column,
     map_budget_rows,
@@ -40,10 +41,11 @@ VOTED_COLUMNS = {
     "cplf": ("voted", "CP"),
 }
 PREAMBLE_LINES = 10
+#: The budget part of each label of the line `Type budget`; None for a file of several parts.
 _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.items()} | {
-    "all": None
+    "all": None,
+    "comptes spéciaux et comptes de concours financiers": None,
 }
-_PROGRAMME_CODE = re.compile(r"\d{3}")
 _YEAR_COLUMN = "year"
 _TITLE_COLUMN = re.compile(r"t\d+")
 TOTAL_COLUMN = "total général"
@@ -61,14 +63,17 @@ class PivotFile:
     name: str
     #: The year of the preamble line `Gestion`.
     year: int
-    #: `BG`, `CAS`, `CCF` or `BA`; None where the line `Type budget` says `All`.
+    #: `BG`, `CAS`, `CCF` or `BA`; None where the line `Type budget` says `All` or names the
+    #: special accounts and the loan accounts together.
     budget_part: str | None
     #: `AE` or `CP` where the line above the header starts with it, else None.
     credit_type: str | None
     #: The line of the header, counting from 1, for `find_scientific_cells`.
     header_line: int
     #: The data rows as text, with the column names stripped and in lower case. An empty cell
-    #: is missing. The empty columns at the end of a line are dropped.
+    #: is missing. The empty columns at the end of a line and the lines with no cell at the end
+    #: of the file are dropped. The index is the line of each row in the file, from 1, so that
+    #: an error names the line.
     rows: pd.DataFrame
 
 
@@ -124,8 +129,9 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
         PivotError: If the preamble year is not `year` (the message names both), the budget
             part label is unknown, an amount cell is in scientific notation (the message
             names the file, the line and the column), a column name comes twice in the header
-            (the message names the file and the names), or a data row has a programme code
-            that is not three digits (a total row, unless `drop_totals`).
+            (the message names the file and the names), the header has no column `Programme`,
+            or a data row has a programme code that is not three digits (a total row, unless
+            `drop_totals`; the message names the file and the line).
 
     The raw header cells are compared, not the names that the reader gives: `pandas` renames
     the second of two equal names (`ETPLF 2015` becomes `ETPLF 2015.1`), so a repeated column
@@ -151,19 +157,25 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
         raise PivotError(f"{name}: column names that come twice in the header: {repeated}")
     above = lines[header_line - 2].split(";")[0].strip().upper() if header_line > 1 else ""
     rows = read_table(path, header_line=header_line, na_values=("",))
+    rows.index = pd.RangeIndex(header_line + 1, header_line + 1 + len(rows))
     rows = rows.rename(columns=lambda column: column.strip().casefold())
     rows = rows.loc[:, ~rows.columns.str.startswith("unnamed:")]
+    if "programme" not in rows.columns:
+        raise PivotError(f"{name}: no column ['programme'] in the header")
+    kept = len(rows)
+    while kept and rows.iloc[kept - 1].isna().all():
+        kept -= 1
+    rows = rows.iloc[:kept]
     is_total = (
         rows["programme"].fillna("").str.strip().eq("")
         & rows["mission"].fillna("").str.strip().str.casefold().str.startswith("total")
         if drop_totals
         else pd.Series(False, index=rows.index)
     )
-    for position, code in enumerate(rows["programme"].fillna("")):
-        if not is_total.iloc[position] and not _PROGRAMME_CODE.fullmatch(code.strip()):
+    for line, code, total in zip(rows.index, rows["programme"].fillna(""), is_total, strict=True):
+        if not total and not PROGRAMME_CODE.fullmatch(code.strip()):
             raise PivotError(
-                f"{name}: line {header_line + 1 + position}: programme {code!r} is not a "
-                "three-digit code (a total row?)"
+                f"{name}: line {line}: programme {code!r} is not a three-digit code (a total row?)"
             )
     return PivotFile(
         name=name,
@@ -171,7 +183,7 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
         budget_part=_PART_OF_LABEL[label],
         credit_type=above if above in CREDIT_TYPES else None,
         header_line=header_line,
-        rows=rows[~is_total].reset_index(drop=True),
+        rows=rows[~is_total],
     )
 
 
@@ -199,6 +211,7 @@ def pivot_rows(
     source_id: str,
     amount_columns: dict[str, tuple[str, str]],
     title_column: str | None = None,
+    category_column: str | None = None,
     programme_label_column: str | None = None,
     part: str | None = None,
     allowed_parts: Collection[str] | None = None,
@@ -213,6 +226,8 @@ def pivot_rows(
         source_id: The manifest id.
         amount_columns: For each amount column (lower case), its `(stage, credit_type)`.
         title_column: The column of the title code, if the file has one.
+        category_column: The column of the category code, for a file with no title column:
+            the first digit of the category gives the title (rule 3).
         programme_label_column: The column of the programme label, if the file has one.
         part: The budget part, for a file whose preamble says `All`.
         allowed_parts: For a file whose preamble says `All` and with no `part`, the parts that
@@ -242,8 +257,10 @@ def pivot_rows(
         part=budget_part,
         allowed_parts=allowed_parts if allowed_parts is not None else BUDGET_PARTS,
         title_column=title_column,
+        category_column=category_column,
         programme_label_column=programme_label_column,
         mission_label_column="mission",
+        row_name="line",
     )
 
 
@@ -254,9 +271,14 @@ def _title_columns(pivot: PivotFile) -> list[str]:
     return titles
 
 
-def _cell(value: object) -> Decimal:
-    """Read an amount cell; an empty cell is 0."""
-    return (parse_amount(value) if isinstance(value, str) else None) or Decimal(0)
+def _cell(value: object, where: str) -> Decimal:
+    """Read an amount cell; an empty cell is 0. `where` starts the message of an error."""
+    return (parse_amount(value, where) if isinstance(value, str) else None) or Decimal(0)
+
+
+def _where(pivot: PivotFile, line: int, column: str) -> str:
+    """Name the file, the line and the column of a cell of a data row."""
+    return f"{pivot.name}: line {line}, column {column!r}"
 
 
 def title_cells_to_long(pivot: PivotFile) -> PivotFile:
@@ -281,6 +303,7 @@ def title_cells_to_long(pivot: PivotFile) -> PivotFile:
         value_vars=titles,
         var_name="title",
         value_name="amount",
+        ignore_index=False,
     )
     return replace(pivot, rows=long.assign(title=long["title"].str[1:]))
 
@@ -298,14 +321,15 @@ def rows_off_total(pivot: PivotFile) -> list[int]:
 
     Raises:
         PivotError: If the file has no title column.
-        AmountError: If a cell is not an exact amount.
+        AmountError: If a cell is not an exact amount; the message names the file, the line and
+            the column.
     """
     titles = _title_columns(pivot)
     off = []
-    for position, (_, row) in enumerate(pivot.rows.iterrows()):
-        cells = [_cell(row[name]) for name in titles]
-        if sum(cells, Decimal(0)) != _cell(row[TOTAL_COLUMN]):
-            off.append(pivot.header_line + 1 + position)
+    for line, (_, row) in zip(pivot.rows.index, pivot.rows.iterrows(), strict=True):
+        cells = [_cell(row[name], _where(pivot, line, name)) for name in titles]
+        if sum(cells, Decimal(0)) != _cell(row[TOTAL_COLUMN], _where(pivot, line, TOTAL_COLUMN)):
+            off.append(line)
     return off
 
 
@@ -363,19 +387,22 @@ def rows_off_vote(pivot: PivotFile) -> list[int]:
 
     Raises:
         PivotError: If a column of `VOTED_COLUMNS` is missing.
-        AmountError: If a cell is not an exact amount.
+        AmountError: If a cell is not an exact amount; the message names the file, the line and
+            the column.
     """
     missing = [name for name in VOTED_COLUMNS if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"no column {missing} in the header")
     off = []
-    for position, (_, row) in enumerate(pivot.rows.iterrows()):
+    for line, (_, row) in zip(pivot.rows.index, pivot.rows.iterrows(), strict=True):
         for credit in CREDIT_TYPES:
             names = [f"{credit.lower()}{suffix}" for suffix in ("plf", "amt", "lf")]
             if any(not isinstance(row[name], str) for name in names):
                 continue
-            bill, amendments, voted = (_cell(row[name]) for name in names)
+            bill, amendments, voted = (
+                _cell(row[name], _where(pivot, line, name)) for name in names
+            )
             if bill + amendments != voted:
-                off.append(pivot.header_line + 1 + position)
+                off.append(line)
                 break
     return off

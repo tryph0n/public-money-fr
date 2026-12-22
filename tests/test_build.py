@@ -12,10 +12,12 @@ import pytest
 
 from core.cli import main
 from core.fetch.series import series_checksum
+from core.parse.numbers import AmountError
+from core.parse.pivot import PivotError
 from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from core.tables.build import Builder, BuildError, check_builders, validate_build
+from core.tables.build import Builder, BuildError, check_builders, naming_file, validate_build
 from core.tables.writer import read_metadata, write_table
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_project_tables import COMMIT, DAY, KEY, mart_frame, mart_schema
@@ -440,3 +442,15 @@ def test_publish_exit_codes_two_for_an_unknown_dataset_and_one_for_a_missing_tok
     assert "nowhere" in caplog.text
     assert main(["publish", "finance", *options], builders) == 1
     assert main(["publish", "finance", "--dry-run", *options], builders) == 0
+
+
+def test_an_error_of_a_parser_gets_the_name_of_the_file() -> None:
+    with pytest.raises(BuildError, match=r"^a\.csv: s: line 5: Not an amount$"):
+        with naming_file(Path("data/a.csv")):
+            raise AmountError("s: line 5: Not an amount")
+
+
+def test_an_error_that_names_the_file_is_kept_as_it_is() -> None:
+    with pytest.raises(PivotError, match=r"^a\.csv: no column"):
+        with naming_file(Path("data/a.csv")):
+            raise PivotError("a.csv: no column ['programme'] in the header")

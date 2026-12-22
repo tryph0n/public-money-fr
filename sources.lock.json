@@ -479,6 +479,74 @@
         "size": 39188
       }
     },
+    "plf-2015-bill": {
+      "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv": {
+        "path": "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "037d2be19787a4028bc5e85249e82993360b5d06d2762b795511a6dbccb70741",
+        "size": 16180
+      },
+      "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv": {
+        "path": "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "c1ac4681abecd201e1a736c6ab8f3aeb682a674691382d8ea6c2c973e6220e2d",
+        "size": 249237
+      }
+    },
+    "plf-2018-bill": {
+      "PLF2018-BG-Msn-Nat.csv": {
+        "path": "PLF2018-BG-Msn-Nat.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "708c2d06657a598b75c0d060c21d3653da8c18981fed0f42fa5e80d2c0bc96f2",
+        "size": 228758
+      },
+      "PLF2018-CF-Msn-Nat.csv": {
+        "path": "PLF2018-CF-Msn-Nat.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "5ae4632ace3a8e6faf7c8eea62bee4430410a54b38d8a437fd6c54b4282b90b4",
+        "size": 2732
+      },
+      "PLF2018-CS-Msn-Nat.csv": {
+        "path": "PLF2018-CS-Msn-Nat.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "aa8be07ebcf2b317f10822c1c6249c049eb41a7aba5f19410f2188442b333912",
+        "size": 11324
+      }
+    },
+    "plf-2019-bill": {
+      "PLF 2019 budget général par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 budget général par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "7658e7a458ee0cdddf83eb653f6bff85aaa7c4193191069627f6e19fcb2256fc",
+        "size": 581677
+      },
+      "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "70fd4e6d3c6a56d93ef990dca86927137d54223680532ff603cd5c31d8c8f42c",
+        "size": 28327
+      },
+      "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a2b7a2d0a50c6b80948da00f1c3c6ffe47a7a031b2376ee36d46314ec72b4159",
+        "size": 14986
+      }
+    },
+    "plf-2020-bill": {
+      "PLF_2020_Credits.csv": {
+        "path": "PLF_2020_Credits.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "550e1ea8038e9ffa53f5031954d5c3a2b997cd7cef8f57e8a5735baa08eb9685",
+        "size": 468312
+      },
+      "PLF_2020_CreditsBa.csv": {
+        "path": "PLF_2020_CreditsBa.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a82b6c97fea8e892fc5684966c170a32cce417f317d8db54880f700ba0bd36d7",
+        "size": 3177
+      }
+    },
     "plf-2024-bill": {
       "records": {
         "path": "records.json",
