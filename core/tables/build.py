@@ -81,7 +81,7 @@ class Builder:
     #: text of the code and does not depend on the rows of a build, because the documentation
     #: build has no built table and lists the notes from the code. A fact of the rows goes to
     #: a summary of the quality report or to a test. A count measured once on the pinned file
-    #: and typed into a note is allowed: a changed file blocks the publish of the datasets
+    #: and typed into a note is allowed: a changed pin blocks the publish of the datasets
     #: that read its source until a pull request pins it, and that pull request reads the note
     #: again. `write_table` refuses a source id that is not in `source_ids` and
     #: an empty note.

@@ -77,12 +77,12 @@ builds from the old rows.
 
 A changed pin blocks only the datasets that read the changed source. `python -m core.fetch.pins
 COMMITTED CURRENT --report PATH` writes, each time it has read the manifest, both lockfiles and
-the builders (also when it exits 1), a JSON file: `changed` lists each file whose SHA-256
-differs, with its source, the page of the date of last update and the `datasets` of the
-registered builders that read the source (empty when none does), and `blocked` is the sorted
-union of those datasets. The check logs each changed pin as a `WARNING` line and exits 0 when
-that is all it finds. A file with no committed entry is an `ERROR` line, is not in the report and
-exits 1 (the changed pins of that run are still logged and written to the report).
+the builders (also when it exits 1), a JSON file: `changed` lists each changed pin
+([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)), with its source,
+the page of the date of last update and the `datasets` of the registered builders that read the
+source (empty when none does), and `blocked` is the sorted union of those datasets. The check
+logs each changed pin as a `WARNING` line and exits 0 when that is all it finds. A file with no
+committed entry is an `ERROR` line, is not in the report and exits 1 (the changed pins of that run are still logged and written to the report).
 A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest
 and invalid builders exit 2 and write no report. `build`, `validate`, `publish` and `coverage
 --check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
@@ -188,7 +188,7 @@ of a registered builder.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
     rows goes to a summary of the quality report or to a test. A count measured once on the
-    pinned file and typed into a note is allowed: a changed file blocks the publish of the
+    pinned file and typed into a note is allowed: a changed pin blocks the publish of the
     datasets that read its source until a pull request pins it, and that pull request reads the
     note again. `build` refuses a note for a source id that is not in the
     `source_ids` of the builder, and an empty note, with an error that names the table and the
@@ -217,21 +217,43 @@ of a registered builder.
   default) and stops with exit code 2 when the pinned checksums of an input do not match its date
   of last update: the manifest field `last_update.files` holds the SHA-256 of each file that the
   date was read for, and the publish compares it with the lockfile (with the manifest `sha256`
-  for a manual file) in `core/publish/freshness.py`. For a file of a source of kind
-  `archive`, `last_update.series_sha256` can hold the series checksum of the file, and the publish
-  then compares it with `series_sha256` of the lockfile entry instead: a change of the other rows
-  of the file stops nothing. Nothing is uploaded. The error names the source, the files, the cause
-  for each file and the advice for it (read the date again at `last_update.url` for a changed, new
-  or gone file; run the fetch again when the lockfile has no series checksum for a file that the
-  date records one for). What to do after such a stop:
-  [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
-- The series checksum is the SHA-256 of the header and of each line whose first field is one of
-  `access.series`, without the line ends (`core/fetch/series.py`; a file that lacks a listed
-  series gets none, and its whole file is compared by the pin check; the publish stops when
-  `last_update` records a value for it). The fetch writes it for each file of a source
-  of kind `archive`. A builder of such a source reads only the header and the lines of
-  `access.series`: a change of the other lines blocks nothing, so a builder that read them could
-  publish data whose date nobody read again.
+  for a manual file) in `core/publish/freshness.py`. A file that `last_update.series_sha256`
+  names is compared by its series checksum instead
+  ([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)). Nothing is
+  uploaded. The error names the source, the files, the cause for each file and the advice for it
+  (run the fetch again when the lockfile has no series checksum for a file that the date records
+  one for; for any other cause, read the date again at `last_update.url`). What to do after such a
+  stop: [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
+
+## Changed pins and the series checksum
+
+A changed pin is a file whose SHA-256 differs between the committed lockfile and the lockfile that
+a fetch wrote, unless both entries hold the same series checksum (`core/fetch/pins.py`).
+
+A source of kind `archive` reads the series of `access.series` in a file that holds other rows
+too, so a change of those rows changes the SHA-256 of the file and not the lines that the project
+reads. Its files get a series checksum:
+
+- The value is the SHA-256 of the first line of the file (the header) and of each line whose first
+  field (the bytes before the first `;`) is one of `access.series`, in the order of the file, each
+  without its line end (`\r\n` or `\n`) and followed by `\n` (`core/fetch/series.py`). The file is
+  not decoded. The header counts because a value is read by the position of its column, and the
+  header gives the year of each column.
+- The fetch writes it as `series_sha256` in the lockfile entry of each file of a source of kind
+  `archive`, also for a file that it takes from the cache. When the file has no line for a listed
+  series, the fetch writes no value and logs a warning that names the source, the file and the
+  missing series.
+- The pin check: a file whose SHA-256 differs but whose two entries hold the same series checksum
+  gives one `INFO` line and is left out of the report, so it blocks nothing and opens no issue.
+  When either entry has no series checksum, the SHA-256 alone decides.
+- The publish (`core/publish/freshness.py`): for a file that `last_update.series_sha256` names, it
+  compares that value with `series_sha256` of the lockfile entry, not `last_update.files` with the
+  SHA-256, and a lockfile entry with no value does not match. A mismatch stops the publish, and the
+  error gives the cause and the advice for each file
+  ([After a "Data refresh failed" issue](refresh_failed.md#step-publish)).
+- A builder of a source of kind `archive` reads only the header and the lines of `access.series`,
+  because a change of the other lines can pass both checks: a builder that read them could publish
+  data whose date nobody read again.
 
 ## Monthly refresh
 
@@ -271,12 +293,11 @@ a dataset with no registered builder is skipped with a notice. A changed pin doe
 the workflow, not on each pull request, because CI has no raw cache.
 
 The check compares the lockfile that the fetch wrote with the committed one (`python -m
-core.fetch.pins`). A pin changed when the SHA-256 of its file differs. When both entries hold a
-series checksum, it changed only when the two series checksums differ too: a change of the other
-rows gives one `INFO` line, blocks nothing and opens no issue. A source with no committed entry
-fails the step `pins`: the run publishes nothing and fails with the source and the file. What to do
-then: [After a "Data refresh failed" issue](refresh_failed.md#step-pins). A changed pin is not a
-failure of the step: see the next paragraphs.
+core.fetch.pins`) and reports each changed pin
+([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)). A source with no
+committed entry fails the step `pins`: the run publishes nothing and fails with the source and the
+file. What to do then: [After a "Data refresh failed" issue](refresh_failed.md#step-pins). A
+changed pin is not a failure of the step: see the next paragraphs.
 
 The step `upstream` of the job `refresh` reads the report of the pin check. It
 runs after the coverage check, also when `build`, `validate` or `publish` failed, because the

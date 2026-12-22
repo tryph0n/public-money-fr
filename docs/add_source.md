@@ -9,8 +9,8 @@
    the lockfile into `last_update.series_sha256`, under the same key.
 4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
-   the source stops when a pinned file does not match `last_update.files` (or
-   `last_update.series_sha256`, for a file that has a value there).
+   the source stops when the pinned checksums of the source do not match `last_update`
+   ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
 
 The data catalogue is generated from the source manifest at each build
 (`core/publish/catalogue.py`, called from `docs/conf.py`): one page per `core/sources/*.yaml`

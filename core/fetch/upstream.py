@@ -34,7 +34,7 @@ _NO_BUILDER = "none: no registered builder reads this source"
 class Change:
     """A changed pin as the pin report lists it: a file whose SHA-256 changed upstream.
 
-    For a file with a series checksum, its selected series changed too.
+    What counts as a changed pin: docs/develop.md, section "Changed pins and the series checksum".
     """
 
     source: str

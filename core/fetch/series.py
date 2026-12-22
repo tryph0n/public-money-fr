@@ -2,7 +2,8 @@
 
 A source of kind `archive` lists the series that it selects in `access.series`, in a file that
 holds the series of every country. A change of other rows changes the SHA-256 of the file but
-not the data that the project reads, so the checks compare this checksum instead.
+not the data that the project reads, so the checks can compare this checksum instead (when they
+do: docs/develop.md, section "Changed pins and the series checksum").
 
 The rule is in `series_checksum`, and nowhere else: the lines that it takes and the bytes that
 it hashes. The fetch writes the value to the lockfile; the pin check and the freshness check

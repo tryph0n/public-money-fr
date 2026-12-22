@@ -25,8 +25,9 @@ upstream: the lockfile of the repository is incomplete, or the manifest has no `
 the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
 pull request; the next run publishes.
 
-A changed pin does not fail this step: it has its own issue below. A change of only the other
-rows of a file with a series checksum is not a changed pin and opens no issue.
+A changed pin does not fail this step: it has its own issue below
+([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says what
+counts as one).
 
 ## A changed pin: the issue "Pinned source changed upstream"
 
@@ -67,16 +68,18 @@ cases:
   lists each stop. The checks are:
   - A table file that is not Parquet, two files for one table, or a table that the dataset holds
     and the publish does not.
-  - A stale date of last update: the pinned checksums do not match the date (a file of an input
-    changed, is new or gone, or has no series checksum yet), and the error names the source, the
-    files, the cause of each and `last_update.url`
-    ([Pipeline reference](develop.md#publishing)). For a changed, new or gone file, read the date
-    again at `last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`,
-    `files`, and `series_sha256` when the source has one), and commit it with the new lockfile in
-    one pull request. When the error says that the lockfile has no series checksum for a file, no
-    one has shown a change yet: run `fetch` for the source so that the lockfile gets it, and commit
-    the lockfile (if the fetch warns that a listed series is missing from the file, check
-    `access.series` and the file); the next publish then passes or gives one of the other causes.
+  - A stale date of last update: the pinned checksums of an input do not match its date (a file
+    is new or gone, or its checksum does not match;
+    [Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says
+    which checksum counts), and the error names the source, the files, the cause of each and
+    `last_update.url` ([Pipeline reference](develop.md#publishing)). When the error says that the
+    lockfile has no series checksum for a file, nothing shows yet whether its selected series
+    changed: run `fetch` for the source so that the lockfile gets it, and commit the lockfile. If
+    the fetch warns that a listed series is missing from the file, it writes no value: check
+    `access.series` and the file first. Otherwise the next publish passes or gives one of the
+    other causes. For any other cause, read the date again at `last_update.url`, update
+    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` when
+    the source has one), and commit it with the new lockfile in one pull request.
   - A card that cannot state a licence, or a text of a dataset with no summary or display name,
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in

@@ -6,13 +6,12 @@ file that breaks a rule stops the load with an error that names the file and the
 
 The field `last_update` holds the date of the last update that the producer states, and where
 it was read; the dataset card prints it. It is empty (null) when the producer states no usable
-date, and a card then refuses the source. The files are pinned by checksum, so the date must be
-read again each time a pin changes: a new SHA-256 in `sources.lock.json` or in the manifest.
-`last_update.files` records the SHA-256 of the files the date was read for; a publish stops when
-a pinned file no longer matches it (`core/publish/freshness.py`). For a source of kind `archive`,
-`last_update.series_sha256` gives a file the checksum of its selected series
-(`core/fetch/series.py`): the publish then compares that value, so a change of the other rows of
-the file stops nothing.
+date, and a card then refuses the source. The files are pinned by checksum in
+`sources.lock.json`. `last_update.files` records the SHA-256 of the files the date was read for,
+and `last_update.series_sha256` can record the series checksum of a file of a source of kind
+`archive`; a publish stops when the pinned checksums do not match them
+(`core/publish/freshness.py`; the rule: docs/develop.md, section "Changed pins and the series
+checksum").
 """
 
 import datetime
@@ -123,8 +122,8 @@ class LastUpdate:
     files: dict[str, str]
     #: Optional, for a source of kind `archive`: the series checksum (`core.fetch.series`) of the
     #: files that the date was read for, by file key. For a file that has a value here, the
-    #: freshness check compares it with the lockfile instead of `files`, so a change of other
-    #: rows of the file stops no publish.
+    #: freshness check compares it with the lockfile instead of `files` (docs/develop.md,
+    #: section "Changed pins and the series checksum").
     series_sha256: dict[str, str] = field(default_factory=dict)
 
 
