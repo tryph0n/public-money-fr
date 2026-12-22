@@ -120,8 +120,10 @@ flowchart LR
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the pinned
 files and the tests, saves the downloaded files in the Actions cache, then restores them for a
 second `fetch` that downloads only a file that is missing or differs, `build`, `validate`, `publish`
-and a check of the coverage summaries, and it skips only the datasets that read a changed pin and
-reports it in its own issue; it is set to run on the first day of each month and by hand.
+and a check of the coverage summaries. It skips only the datasets that read a changed pin or a
+source whose host did not answer: it reports a changed pin in its own issue, and a host that did
+not answer makes the run fail after the publish. It is set to run on the first day of each month
+and by hand.
 Details: section
 [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh)
 of the docs.

@@ -1,10 +1,11 @@
 # After a "Data refresh failed" issue
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
-to do for the steps `pins`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
+to do for the steps `pins`, `unavailable`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
-download normally fails in the step `fetch` of the job of the tests. The step `setup` stands for
+download normally fails in the step `fetch` of the job of the tests. A host that did not answer
+does not fail the step `fetch`: see the step `unavailable`. The step `setup` stands for
 a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
 the step that forces a changed pin (manual test only), the step that puts the committed lockfile
 back before the tests, or a step that saves or restores the cache. Open the run and read the log of the step that failed.
@@ -13,9 +14,10 @@ A step that passed its time limit shows "the step passed its time limit" in the 
 followed by the last line of its log. The command of the step may go on for some seconds after the
 limit, and may even end with success; the issue still says that the limit was passed. If the
 command fails in those seconds, the issue reports a failure of the step with its error line, not
-the limit. The issue does not know the cause: read the log. For `fetch`, a host that did not
-answer is the usual cause, and the line `Host:` gives the host of the last line of the log when that line is a retry
-of the fetch. For `publish`, some datasets may be uploaded and others not.
+the limit. The issue does not know the cause: read the log. For `fetch`, hosts that did not
+answer are a likely cause (the limit holds the tries of two such hosts,
+[Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
+line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not.
 
 ## Step: pins
 
@@ -53,6 +55,24 @@ run reports the change again, because the committed lockfile did not change. A m
 input `force_pin_change` forces this report to test it: the body of the issue then names the
 forced source (`plrg-2024-execution`), whose change the issue does not show (a run without the
 input shows it); any other source in the list really changed.
+
+## Step: unavailable
+
+This step runs after the publish. It fails when the report of the pin check lists a source whose
+host did not answer during the fetch (each of its tries ended with a timeout, a connection error or
+an HTTP 5xx), so that the run is red, and when it cannot read that report. The step `publish`
+passed: the datasets that no changed pin and no unavailable source blocks were published.
+
+When the step could read the report, its log lists each unavailable source, with its host and the
+datasets that it blocks ("none" when no registered builder reads the source), and the issue gives
+the first of them in the line `Error:` and its host in the line `Host:`. The fetch went on without
+those sources, the pin check blocked the datasets that read them, and the log of the step `fetch`
+gives the error of each host. A blocked dataset keeps the version that was published before, and
+nothing in the repository has to change: run the workflow again when the host answers, or wait for
+the next run on the schedule. When the step could not read the report or passed its time limit,
+the line `Host:` says that the error line names no unavailable source: read the log of the step,
+and the `ERROR` lines of the step `fetch`, one for each unavailable source
+([Pipeline reference](develop.md#monthly-refresh)).
 
 ## Step: publish
 

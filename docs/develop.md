@@ -75,16 +75,23 @@ builds from the old rows.
   The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
   on their cells: see "Notes on the coverage page" below.
 
-A changed pin blocks only the datasets that read the changed source. `python -m core.fetch.pins
-COMMITTED CURRENT --report PATH` writes, each time it has read the manifest, both lockfiles and
-the builders (also when it exits 1), a JSON file: `changed` lists each changed pin
+A changed pin, or a source whose host did not answer, blocks only the datasets that read its
+source. `python -m core.fetch.pins COMMITTED CURRENT --report PATH` writes, each time it has read
+the manifest, both lockfiles, the builders and the list of `--unavailable` (also when it exits 1),
+a JSON file: `changed` lists each changed pin
 ([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)), with its source,
 the page of the date of last update and the `datasets` of the registered builders that read the
-source (empty when none does), and `blocked` is the sorted union of those datasets. The check
+source (empty when none does). With `--unavailable LIST`, where LIST is the file of `fetch
+--unavailable`, the report also has the key `unavailable`: for each listed source, sorted by
+source, its `host`, `source`, `url` and `datasets`, found in the same way. `blocked` is the sorted
+union of the `datasets` of both keys, so a source that no builder reads blocks nothing. Without
+the option, the report has no key `unavailable`. The check
 logs each changed pin as a `WARNING` line and exits 0 when that is all it finds. A file with no
 committed entry is an `ERROR` line, is not in the report and exits 1 (the changed pins of that run are still logged and written to the report).
-A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest
-and invalid builders exit 2 and write no report. `build`, `validate`, `publish` and `coverage
+A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest,
+invalid builders, and a list of `--unavailable` that is missing, is not JSON or does not have the
+form that `fetch` writes exit 2 and write no report, because the check cannot tell which datasets
+to block. `build`, `validate`, `publish` and `coverage
 --check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
 with one line, also when the command line names it or one of its tables; when every dataset is
 blocked they do nothing and exit 0. `coverage --check` leaves out the tables of a blocked
@@ -273,9 +280,10 @@ fetch rewrote it and a test compares the lockfile with the manifest. No job of t
 CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
 passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
 and `publish` for all four datasets, then the coverage check, with the runtime dependencies only.
-The pin check writes the report of the changed pins (`--report "$RUNNER_TEMP/pins.json"`), and
-`build`, `validate`, `publish` and the coverage check read it with `--blocked`, so a changed pin
-blocks only the datasets that read its source. Each source is downloaded once per run attempt:
+The pin check writes the report of the changed pins and of the unavailable sources (`--report
+"$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check read it with
+`--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read
+its source (see the paragraph on a host that did not answer, below). Each source is downloaded once per run attempt:
 `fetch` keeps a restored file whose bytes match the lockfile and downloads a file that is missing or
 differs, so a cache that is missing or not restored costs a download and never stops the run. A
 re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the sources
@@ -323,6 +331,28 @@ job `test` fails, `refresh` does not run, so the change is reported at the next 
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
 
+A host that did not answer (see `fetch` above) does not stop the run. Each fetch of the workflow
+writes its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh`
+makes the step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`,
+a test of a file of an unavailable source skips, because the file is missing. In the job
+`refresh`, the pin check reads the list (`--unavailable`) and blocks the datasets that read a
+listed source, so `build`, `validate` and `publish` skip them and publish the others. A blocked
+dataset keeps the version that was published before, and the fetch leaves the lockfile entries of
+an unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`)
+runs after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable
+source of the report, with the host, the source and the blocked datasets ("none" when no
+registered builder reads the source), and fails when there is one, so that the run is red and
+opens or comments on "Data refresh failed", which names the host ([After a "Data refresh failed"
+issue](refresh_failed.md#step-unavailable)). A report that is missing or cannot be read fails the
+step too, because the step `pins` passed and wrote one. The workflow writes nothing to the
+repository, so the next run asks the host again and publishes the blocked datasets when the host
+answers and no pin changed. Each job fetches, so a host can answer in one job and not in the
+other. When it answers only in the job `refresh`, its datasets are published although the tests
+of its files skipped in the job `test`; the pin check of `refresh` checks their files as in any
+run. When it answers only in the job `test`, the job `refresh` keeps the file that `test` saved
+in the cache when its bytes match the lockfile, with no request; a file that differs is asked
+again, and its source is then unavailable.
+
 The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that
 the run built, after `publish`: when a refresh changes a row count, the committed summaries of
 the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
@@ -332,9 +362,17 @@ issue](refresh_failed.md#step-coverage)). The check covers the row counts, not t
 
 A failed step of the job `test` or `refresh` opens the issue "Data refresh failed", which names the
 step, the host and the error line. Each step that fetches, tests, builds, validates, publishes,
-checks the coverage or reports a changed pin has its own time limit (`timeout-minutes`), and the
-limits of a job add up to less than the limit of the job, so a step that hangs fails as a step and
-opens the issue; a job that GitHub cancels at its own limit opens no issue. The issue of a step that
+checks the coverage, reports a changed pin or lists the unavailable sources has its own time limit
+(`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
+that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
+issue. The step `fetch` of each job has a limit of 25 minutes, so that it ends by itself, with its
+list and exit code 3, when two hosts do not answer: with the values of `HttpClient`
+(`core/fetch/http.py`), a host whose tries each end at one timeout costs 8 tries of 60 seconds and
+91 seconds of waits between them, 571 seconds; two hosts cost 1142 seconds, and the other sources
+about 3 minutes, so about 22 minutes in all. A test reads these values from the code and the
+workflow. A try can last longer than one timeout (a host with several addresses, or one that sends
+its file slowly), and more hosts may not answer: the step can then pass its limit, and the run
+publishes nothing. The issue of a step that
 passed its limit says so, and gives the last line of its log; if the command fails in the seconds
 after the limit, the issue gives its error line instead. While that issue is open, a later failure
 adds a comment to it. A manual run with the input `force_failure` forces a failure to test this. A
