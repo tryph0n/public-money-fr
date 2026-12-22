@@ -463,8 +463,8 @@ cells); for 2019 the label of the field says `ETPT LFI 2019` and the description
 says that it gives the ceilings of jobs in ETPT of the State budget after the vote of the
 Parliament; the table sums to 1,942,308 for the general budget and 11,208 for the annex budgets.
 {py:mod}`core.tables.bill_staff` reads the bill staff file of 2019 to 2022 (`plf-2019-bill` to
-`plf-2022-bill`, one file for each year in the dataset of the bill credits of the year, which
-`core.tables.bill_sources` skips). It uses `parse_staff_file` of the module above with the stage
+`plf-2022-bill`, one file for each year in the dataset of the bill of the year;
+`core.tables.bill_sources` skips the files of 2019 and 2020, whose datasets also give the credits that it reads). It uses `parse_staff_file` of the module above with the stage
 `bill`, so the files have one row for each programme and one column of ETPT (`ETPT PLF 2019`, `etp`,
 `ETPT PLF`, `etpt`); the file of 2019 gives its year in a phase cell (`PLF 2019`). An empty cell gives no row
 and a published 0 gives a row of 0, and the lines of separators only of the files of 2021 and 2022

@@ -3,8 +3,10 @@ from pathlib import Path
 import pytest
 
 from core.sources.manifest import load_manifest
-from core.tables.bill_staff import FILES, load_staff
+from core.tables.bill_staff import FILES, SOURCE_IDS, load_staff
 from core.tables.build import BuildError
+from core.tables.state_employment import assemble
+from tests.raw import RAW, require_pinned
 
 MANIFEST = load_manifest()
 HEADER_2019 = "PHASE;Type de Budget;Code Programme;Programme;T2 AE=CP  PLF 2019;ETPT PLF 2019"
@@ -82,3 +84,26 @@ def test_a_bad_file_stops_the_build_and_the_message_names_the_file_and_the_row(
 ) -> None:
     with pytest.raises(BuildError, match=message):
         load(tmp_path, 2021, text)
+
+
+FULL_FILE_SUMS = {
+    (2019, "BG"): (49, 1_953_311),
+    (2019, "BA"): (2, 11_349),
+    (2020, "BG"): (49, 1_939_264),
+    (2020, "BA"): (2, 11_164),
+    (2021, "BG"): (49, 1_934_410),
+    (2021, "BA"): (2, 11_138),
+    (2022, "BG"): (49, 1_938_621),
+    (2022, "BA"): (2, 11_066),
+}
+
+
+def test_full_files_give_the_rows_and_sums_of_the_bill_files() -> None:
+    require_pinned(*(f"{SOURCE_IDS[year]}/{FILES[year].file_name}" for year in FILES))
+    files = {SOURCE_IDS[year]: [RAW / SOURCE_IDS[year] / FILES[year].file_name] for year in FILES}
+    table = assemble(files, MANIFEST)
+    grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
+    assert set(table["stage"]) == {"bill"}
+    for key, (count, total) in FULL_FILE_SUMS.items():
+        assert grouped.loc[key, "size"] == count
+        assert grouped.loc[key, "sum"] == pytest.approx(total)

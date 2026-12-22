@@ -111,7 +111,7 @@ source exists. A bill is the stage `bill`, never `voted`.
   `plf-2027-operateurs-emplois-remuneres-par-l-etat` is the staff paid by the operators, not
   the staff of the State.
 - A cell that is empty in the file gives no row: the project never reads an empty cell as zero.
-  The cases are named in the table above (executed 2021, 2023 and 2025), and the rows of the
+  The cases are named in the table above (bill 2019, executed 2021, 2023 and 2025), and the rows of the
   files with no programme code, which are totals, are not loaded.
 
 (voted-2013)=

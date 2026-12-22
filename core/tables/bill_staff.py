@@ -38,7 +38,8 @@ FILES: dict[int, StaffFile] = {
         "Type de Budget",
         "Code Programme",
         "ETPT PLF 2019",
-        "the credit column (title 2, AE=CP), the ministry, mission and programme labels and codes",
+        "the credit column (title 2, AE=CP), the ministry and mission codes and labels"
+        " and the programme label",
         stage=STAGE,
         year_in_phase=True,
     ),
