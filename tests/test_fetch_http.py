@@ -1,5 +1,11 @@
 import gzip
+import socket
+import ssl
+import subprocess
+import urllib.request
 from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -9,6 +15,7 @@ from core.fetch.http import (
     HostUnavailableError,
     HttpClient,
     RefusalError,
+    _ConnectHandler,
     unpack,
 )
 from tests.fake_server import Behaviour, FakeServer, body, reset, running_server
@@ -19,6 +26,20 @@ from tests.silent_host_support import FakeTime, silence_hosts
 def server() -> Iterator[FakeServer]:
     with running_server() as fake:
         yield fake
+
+
+@pytest.fixture
+def self_signed(tmp_path: Path) -> Path:
+    """A key and a certificate for 127.0.0.1 that no client trusts, in one file."""
+    pem = tmp_path / "server.pem"
+    subprocess.run(
+        ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1"]
+        + ["-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"]
+        + ["-keyout", str(pem), "-out", str(pem)],
+        check=True,
+        capture_output=True,
+    )
+    return pem
 
 
 def client(attempts: int = 4) -> HttpClient:
@@ -62,11 +83,13 @@ def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresse
         max_attempts=3, timeout=10.0, backoff=1.0, sleep=clock.sleep, clock=clock.monotonic
     )
 
-    with pytest.raises(HostUnavailableError, match=f"gave up after {tries} tries"):
+    with pytest.raises(HostUnavailableError, match=f"gave up after {tries} tries") as error:
         http.get("https://silent.test/f.csv")
 
     assert waits == connect_waits
     assert clock.now == 33.0
+    assert ("the time budget of the URL ran out" in str(error.value)) == (addresses == 3)
+    assert "https://silent.test/f.csv" in str(error.value)
 
 
 @pytest.mark.parametrize("status", [403, 429])
@@ -163,3 +186,30 @@ def test_an_answer_that_is_not_a_give_up_leaves_the_host_available(
         http.get(url_of(server.url))
     assert not isinstance(error.value, HostUnavailableError)
     assert http.get(server.url + "/b.csv") == b"b"
+
+
+def test_a_certificate_that_fails_the_check_is_not_retried_and_leaves_the_host_available(
+    server: FakeServer, self_signed: Path
+) -> None:
+    server.serve("/b.csv", body(b"b"))
+    delays: list[float] = []
+    http = HttpClient(max_attempts=4, backoff=1.0, sleep=delays.append)
+    with running_server(self_signed) as secure:
+        with pytest.raises(FetchError, match="certificate not accepted") as error:
+            http.get(secure.url + "/a.csv")
+    assert not isinstance(error.value, HostUnavailableError)
+    assert delays == []
+    assert http.get(server.url + "/b.csv") == b"b"
+
+
+def test_the_https_connection_gets_the_tls_context_of_the_handler() -> None:
+    context = ssl.create_default_context()
+    handler = _ConnectHandler(socket.socket, context)
+    options: dict[str, Any] = {}
+
+    def do_open(http_class: Any, req: Any, **http_conn_args: Any) -> None:
+        options.update(http_conn_args)
+
+    handler.do_open = do_open  # type: ignore[method-assign]
+    handler.https_open(urllib.request.Request("https://example.test/"))
+    assert options["context"] is context
