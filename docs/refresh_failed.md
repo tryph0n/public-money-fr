@@ -126,13 +126,23 @@ subclasses and fails for one with no case.
 
 `coverage` runs `python -m core coverage --check` after `publish`, so the tables are published
 and only the coverage page is stale: its row counts (`docs/coverage/*.csv`) differ from the
-tables that the run built. Each line of the error names the file and the row or cell, with the
-committed and the built count ([Pipeline reference](develop.md#monthly-refresh)). To go on:
-build the tables on your machine (`uv run python -m core build`), run
-`uv run python -m core coverage` to write the new summaries, and commit them in a pull request.
-The run that follows fails the same way until that pull request merges; running the workflow
-again before then changes nothing. A missing summary file (exit code 1) has the same
-remedy. An error that names a missing built table or a table with no builder (exit code 2) is not a
-stale summary: the check could not compare, so build the tables as above and read the log of the
-step. When the step passes its time limit (2 minutes), the summaries were not checked: read the log of
-the step, then run the check again on built tables.
+tables that the run built. The script reads the exit code that `run-logged.sh` wrote for the step
+(`$LOG_DIR/coverage.exit`), then the first error line of the log:
+
+- Exit code 1 and an error line: a committed summary is stale, missing or not readable. Each line
+  of the error names the file and the row or cell, with the committed and the built count
+  ([Pipeline reference](develop.md#monthly-refresh)). To go on: build the tables on your machine
+  (`uv run python -m core build`), run `uv run python -m core coverage` to write the new
+  summaries, and commit them in a pull request. The run that follows fails the same way until
+  that pull request merges; running the workflow again before then changes nothing.
+- Exit code 2: the check could not compare, so a summary is not stale for this reason. The error
+  line names one of these faults: a built table that is missing or not readable, a table with no
+  builder, a built table with a row that the summaries cannot count (a year outside the range, a
+  stage or a budget part that the schema does not list, a source id that the builder does not
+  read), table builders that cannot be loaded or checked, or a file of the pins report that is
+  not valid. Read the log of the step, fix that fault, and run the workflow again; for a table
+  that is missing or not readable, build the tables as above first.
+- Exit code 1 and no error line (the log ends with a traceback): the check crashed. The summaries
+  may be right: read the log of the step.
+- The step passes its time limit (2 minutes): the summaries were not checked. Read the log of the
+  step, then run the check again on built tables.

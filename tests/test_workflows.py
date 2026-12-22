@@ -699,30 +699,51 @@ def test_run_logged_copies_the_output_and_records_the_exit_code(tmp_path: Path, 
 
 
 @pytest.mark.parametrize(
-    ("line", "must_say", "must_not_say"),
+    ("line", "exit_code", "must_say", "must_not_say"),
     [
         (
             "ERROR docs/coverage/rows_by_stage.csv: cell revenue, 2023: committed 3, built 4",
+            "1",
             "pull request with the new files",
-            "a built table is missing",
+            "could not compare",
         ),
         (
             "ERROR docs/coverage/rows_by_stage.csv: missing; run the coverage command to write it",
+            "1",
             "pull request with the new files",
-            "a built table is missing",
+            "could not compare",
         ),
         (
             "ERROR data/b/state_budget_lines.parquet: missing; build table 'state_budget_lines'",
-            "a built table is missing",
+            "2",
+            "could not compare",
+            "pull request with the new files",
+        ),
+        (
+            "ERROR data/b/state_budget_lines.parquet: Parquet magic bytes not found in footer",
+            "2",
+            "could not compare",
+            "pull request with the new files",
+        ),
+        (
+            "KeyError: 'stage'",
+            "1",
+            "ended with no error line",
             "pull request with the new files",
         ),
     ],
-    ids=["stale summary", "missing summary file", "missing built table"],
+    ids=[
+        "stale summary",
+        "missing summary file",
+        "missing built table",
+        "unreadable built table",
+        "crash with no error line",
+    ],
 )
-def test_the_advice_of_the_coverage_check_says_the_tables_were_published(
-    tmp_path: Path, line: str, must_say: str, must_not_say: str
+def test_the_advice_of_the_coverage_check_follows_its_exit_code_and_says_the_tables_were_published(
+    tmp_path: Path, line: str, exit_code: str, must_say: str, must_not_say: str
 ) -> None:
-    text = post(tmp_path, line, step="coverage")
+    text = run_script(tmp_path, line.encode(), step="coverage", exit_code=exit_code)[0]
     advice = text.split("Run: https://example.test/run/1")[1]
     assert f"Error: {line}" in text
     assert "The step publish passed" in advice

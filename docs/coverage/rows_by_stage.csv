@@ -63,8 +63,8 @@ state_employment,amendments,BG,0,52,52,54,56,0,50,50,0,0,0,0,0,48,0,0
 state_employment,amendments,BA,0,0,3,3,3,0,2,2,0,0,0,0,0,2,0,0
 state_employment,amendments,CAS,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_employment,amendments,CCF,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-state_employment,voted,BG,0,52,52,54,56,0,50,50,49,49,49,48,49,48,0,0
-state_employment,voted,BA,0,0,3,3,3,0,2,2,2,2,2,2,2,2,0,0
+state_employment,voted,BG,0,52,52,54,56,50,50,50,49,49,49,48,49,48,0,0
+state_employment,voted,BA,0,0,3,3,3,2,2,2,2,2,2,2,2,2,0,0
 state_employment,voted,CAS,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_employment,voted,CCF,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 state_employment,executed,BG,0,0,0,0,0,0,0,49,49,49,50,48,49,47,49,44

@@ -121,6 +121,12 @@ cause and a source id can stand for several files. Each entry has an id and thes
   the data was looked for) or `project_choice` (`reason`). Write `reason` as a sentence with its
   full stop, and `looked_in` without one: the page adds it.
 
+In a change note, a sentence on a limit of the source starts with one label, then the producer and
+the file, dataset or site in parentheses: `Source gap` when something is missing (a row, a column, a
+label, a value), `Source limit` when the data is there but its form or its figure restricts its
+use, `Source error` when a value is wrong. A choice of the project is outside this sentence, and
+starts with `Project choice`. `tests/test_change_note_labels.py` checks the form of each label.
+
 After a change of the summaries, read the notes again. The docs build stops, and names the note and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
@@ -270,27 +276,27 @@ The workflow `.github/workflows/data-refresh.yml` is set to run on the first day
 by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a file: read
 it on its [page in the Actions
 tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has three
-jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed).
-The job `test` has no secret: it installs the runtime dependencies only, fetches with
-`--skip-manual`, checks the pinned files and saves `data/raw` in the Actions cache, under a key made
-of the run id and the run attempt. Only then does it install the development dependencies and run
-`pytest` on the files that it fetched: a cache cannot change after its save, so a development tool
-cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the
-fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of
+jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed). The job
+`test` has no secret: it installs the runtime dependencies only, fetches with `--skip-manual`,
+checks the pinned files and saves `data/raw` in the Actions cache, under a key made of the run id
+and the run attempt. Only then does it install the development dependencies and run `pytest` on the
+files that it fetched: a cache cannot change after its save, so a development tool cannot write into
+it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
+and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
 CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
 passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
 and `publish` for all four datasets, then the coverage check, with the runtime dependencies only.
 The pin check writes the report of the changed pins and of the unavailable sources (`--report
 "$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check read it with
-`--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read
-its source (see the paragraph on a host that did not answer, below). Each source is downloaded once per run attempt:
-`fetch` keeps a restored file whose bytes match the lockfile and downloads a file that is missing or
-differs, so a cache that is missing or not restored costs a download and never stops the run. A
-re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the sources
-again. The key has no fallback key, so a run never reads the files of an earlier run: such files
-would hide an upstream change from the pin check. The runner has no copy of a file downloaded by
-hand, so the fetch skips each source of kind `manual` with a notice that names it; its rows come
+`--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read its
+source (see the paragraph on a host that did not answer, below). Each source is downloaded once per
+run attempt: `fetch` keeps a restored file whose bytes match the lockfile and downloads a file that
+is missing or differs, so a cache that is missing or not restored costs a download and never stops
+the run. A re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the
+sources again. The key has no fallback key, so a run never reads the files of an earlier run: such
+files would hide an upstream change from the pin check. The runner has no copy of a file downloaded
+by hand, so the fetch skips each source of kind `manual` with a notice that names it; its rows come
 from the committed rows, and the tests that read such a file are skipped. A test that reads a raw
 file also skips when the SHA-256 of that file is not one of `last_update.files` of its source (the
 file changed upstream and `last_update` does not record it yet), or when the file or the
@@ -355,12 +361,12 @@ run. When it answers only in the job `test`, the job `refresh` keeps the file th
 in the cache when its bytes match the lockfile, with no request; a file that differs is asked
 again, and its source is then unavailable.
 
-The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that
-the run built, after `publish`: when a refresh changes a row count, the committed summaries of
-the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
-publish as it is; the workflow writes no file, and a person commits the
-new summaries in a pull request ([After a "Data refresh failed"
-issue](refresh_failed.md#step-coverage)). The check covers the row counts, not the notes of the page.
+The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that the run
+built, after `publish`: when a refresh changes a row count, the committed summaries of the [coverage
+page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
+publish as it is; the workflow writes no file, and a person commits the new summaries in a pull
+request ([After a "Data refresh failed" issue](refresh_failed.md#step-coverage)). The check covers
+the row counts, not the notes of the page.
 
 A failed step of the job `test` or `refresh` opens the issue "Data refresh failed", which names the
 step, the host and the error line. Each step that fetches, tests, builds, validates, publishes,

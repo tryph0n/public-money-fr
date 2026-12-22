@@ -32,10 +32,13 @@ AMOUNTS = {"AE EXEC": (STAGE, "AE"), "CP EXEC": (STAGE, "CP")}
 CHANGES = (
     "The sheet Credits gives one row for each year, part, programme, title group and credit "
     "type: the actions, sub-actions and categories of a programme are summed and the title "
-    "group comes from titre. The footer rows of 2020 (no exercice, no typeBudget) give no "
-    "row; their two totals are a check. An annex budget row with no title and no category "
-    "gives unsplit. Labels come from the nomenclature workbook of the year. Amounts are as "
-    "published."
+    "group comes from titre. Source limit (Direction du budget, file "
+    "PLR2020-Credits_Destination_Nature.xls): the sheet ends with footer rows (no exercice, "
+    "no typeBudget). Project choice: they give no row, and their two totals are a check. "
+    "Source gap (Direction du budget, files PLR2019-Credits_Destination_Nature.xls and "
+    "PLR2020-Credits_Destination_Nature.xls): 12 annex budget rows of each file have no title "
+    "and no category, so they give unsplit. Labels come from the nomenclature workbook of the "
+    "year. Amounts are as published."
 )
 
 

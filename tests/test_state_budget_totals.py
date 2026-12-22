@@ -26,9 +26,8 @@ from core.tables.state_budget_totals import (
     run_check,
     total_of_cell,
 )
-from tests.raw import downloaded, require_pinned
+from tests.raw import RAW, downloaded, require_pinned
 
-RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
 
 G5_HEADER = "Mission;Programme;Titre;LFI;AE_Consommees"

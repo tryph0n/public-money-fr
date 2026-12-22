@@ -29,7 +29,8 @@ AMOUNTS = {"AE LFI 2020": (STAGE, "AE"), "CP LFI 2020": (STAGE, "CP")}
 CHANGES = (
     "The credits file gives one row for each year, part, programme, title group and credit "
     "type: the actions, sub-actions and categories of a programme are summed and the title "
-    "group comes from titre. An annex budget row with no title and no category gives unsplit. "
+    "group comes from titre. Source gap (Direction du budget, file LFI2020-crédits.csv): 12 "
+    "annex budget rows have no title and no category, so they give unsplit. "
     "Labels come from the nomenclature file, joined on the budget part and the code. "
     "Amounts are as published."
 )

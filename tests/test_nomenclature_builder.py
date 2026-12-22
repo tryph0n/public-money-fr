@@ -13,10 +13,9 @@ from core.tables.build import (
 )
 from core.tables.nomenclature_builder import build_from_files
 from core.tables.state_budget import SOURCE_IDS
-from tests.raw import downloaded, require_pinned
+from tests.raw import RAW, downloaded, require_pinned
 from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
 
-RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
 PAGE = Path("docs/nomenclature_changes.md")
 

@@ -10,6 +10,7 @@ from core.parse.pivot import (
     pivot_rows,
     pivot_title_group,
     read_pivot,
+    year_before_column,
 )
 from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
@@ -155,3 +156,26 @@ def test_amount_error_is_not_swallowed(tmp_path):
     pivot = read_pivot(path, 2016)
     with pytest.raises(AmountError):
         pivot_rows(pivot, source_id="s", amount_columns={"total ae": ("voted", "AE")})
+
+
+def test_a_column_name_that_comes_twice_stops_the_reader_and_names_the_file(tmp_path):
+    path = edited(tmp_path, VOTED_2016, b"CPLF 2015", b"AELF 2015")
+    with pytest.raises(PivotError, match=r"LFI2016-BG-Action_Titre\.csv: .*\['aelf 2015'\]"):
+        read_pivot(path, 2016)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "field", "match"),
+    [
+        (b"CPLF 2015", b"CPLF 2015", "etplf", r"expected one `etplf <year>` column, got \[\]"),
+        (b"CPLF 2015", b"AELF 2014", "aelf", r"got \['aelf 2015', 'aelf 2014'\]"),
+        (b"AELF 2015", b"AELF 2014", "aelf", "'aelf 2014' is not the year before 2016"),
+    ],
+    ids=["no column", "two columns", "column of another year"],
+)
+def test_year_before_column_needs_exactly_one_column_of_the_year_before(
+    tmp_path, old, new, field, match
+):
+    pivot = read_pivot(edited(tmp_path, VOTED_2016, old, new), 2016)
+    with pytest.raises(PivotError, match=rf"LFI2016-BG-Action_Titre\.csv: .*{match}"):
+        year_before_column(pivot, field, 2016)

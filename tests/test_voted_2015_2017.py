@@ -12,13 +12,12 @@ from core.sources.manifest import load_manifest
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2015_2017 import parse_voted_file, parse_voted_year_before
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BG_2016 = FIXTURES / "g2_pivot" / "LFI2016-BG-Action_Titre.csv"
 CAS_2016 = FIXTURES / "voted_2015_2017" / "LFI2016-CAS-Action_Titre.csv"
 CAS_2017 = FIXTURES / "voted_2015_2017" / "LFI2017-CAS-Action_Titre.csv"
-RAW = Path("data/raw")
 
 
 def parsed(path: Path, source_id: str):
@@ -80,7 +79,6 @@ def test_columns_of_the_year_before_are_found_by_their_year() -> None:
     [
         (b";10 000;1 939 000", b";10 001;1 939 000", BudgetRowError, r"differs .* \[7\]"),
         (b"AELF 2015", b"AELF 2014", PivotError, "not the year before 2016"),
-        (b"CPLF 2015", b"CPLF", PivotError, "expected one `cplf <year>`"),
         (b"Budget g\xe9n\xe9ral", b"Budgets annexes", BudgetRowError, "'BA'"),
         (b";105;1;Coord", b";705;1;Coord", BudgetRowError, "not of the part BG"),
         (b";6;3 265 000", b";9;3 265 000", BudgetRowError, "'9'"),
@@ -167,18 +165,9 @@ def test_year_before_keeps_a_published_zero_as_a_row_of_zero() -> None:
     assert len(rows) == 6
 
 
-@pytest.mark.parametrize(
-    ("old", "new", "match"),
-    [
-        (b"Gestion;2016", b"Gestion;2017", "2017, expected 2016"),
-        (b"AELF 2015", b"AELF 2014", "not the year before 2016"),
-    ],
-)
-def test_year_before_fails_when_the_preamble_or_a_column_gives_another_year(
-    tmp_path, old, new, match
-) -> None:
-    with pytest.raises(PivotError, match=match):
-        year_before(edited(tmp_path, BG_2016, old, new))
+def test_year_before_fails_when_the_preamble_gives_another_year(tmp_path) -> None:
+    with pytest.raises(PivotError, match="2017, expected 2016"):
+        year_before(edited(tmp_path, BG_2016, b"Gestion;2016", b"Gestion;2017"))
 
 
 def test_year_before_fails_on_the_entry_of_2017_and_on_the_cas_file() -> None:

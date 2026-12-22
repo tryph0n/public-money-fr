@@ -16,10 +16,10 @@ from core.tables.voted_2019 import (
     read_staff,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURE = Path(__file__).parent / "fixtures" / "records" / "lfi-2019-voted.json"
-RAW = Path("data/raw/lfi-2019-voted/records.json")
+CREDITS_FILE = RAW / "lfi-2019-voted" / "records.json"
 LAW = {
     ("BG", "AE"): 483101544950,
     ("BG", "CP"): 468550115469,
@@ -71,7 +71,7 @@ def test_an_annex_budget_record_is_refused() -> None:
 
 def test_full_records_match_the_law() -> None:
     require_pinned("lfi-2019-voted/records.json")
-    table = read_credits(RAW)
+    table = read_credits(CREDITS_FILE)
     parsed = parse_credits(table)
     cells = {
         (part, credit): int(table.loc[part_rows, field].notna().sum())
@@ -91,7 +91,7 @@ def test_full_records_match_the_law() -> None:
 
 
 STAFF_FIXTURE = Path(__file__).parent / "fixtures" / "records" / "voted-2019-staff.json"
-STAFF_RAW = Path("data/raw/voted-2019-staff/records.json")
+STAFF_FILE = RAW / "voted-2019-staff" / "records.json"
 ANNEX_LAW = {("BA", "AE"): 2298043671, ("BA", "CP"): 2288038671}
 
 
@@ -152,7 +152,7 @@ def test_annex_records_off_total_names_the_programme_and_the_credit_type() -> No
 
 def test_full_staff_records_match_the_law_and_the_total_fields() -> None:
     require_pinned("voted-2019-staff/records.json")
-    table = read_staff(STAFF_RAW)
+    table = read_staff(STAFF_FILE)
     annex = parse_staff_annex(table)[0]
     assert annex_records_off_total(table) == []
     annex_records = table[table["type_de_budget"] == "Budgets annexes"]

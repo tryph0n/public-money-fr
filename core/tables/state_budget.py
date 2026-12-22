@@ -270,12 +270,12 @@ LOADERS: dict[str, Loader] = {
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
 
 NOTE_VOTED_2023 = (
-    "Project choice (Direction du budget, dataset credits-ae-et-cp-votes-nomenclature-par-"
+    "Source error (Direction du budget, dataset credits-ae-et-cp-votes-nomenclature-par-"
     "destination-et-nature-lfi-2023): the voted columns of the dataset hold 4.0 in every "
-    "record, so this project computes voted 2023 as the bill plus the amendments of each "
-    "record; the amount is not published by the producer. The sum is exact to the euro, "
-    "also for programme 200, whose LFI cell in the Annexe1 files of 2023 is rounded by "
-    "DGFiP, the producer of those files."
+    "record. Project choice: this project computes voted 2023 as the bill plus the "
+    "amendments of each record; the amount is not published by the producer. The sum is "
+    "exact to the euro, also for programme 200, whose LFI cell in the Annexe1 files of 2023 "
+    "is rounded by DGFiP, the producer of those files."
 )
 NOTE_2023_ANNEX = (
     "Not loaded, by project choice: the LFI column of the Annexe1 and Annexe2 files of 2023 "

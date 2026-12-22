@@ -12,9 +12,8 @@ from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 MANIFEST = load_manifest()
 HEADER_2017 = (
     'Année RAP;Type de Budget;Code Programme;"EXEC T2 (AE=CP)  2017\nRAP 2017";'

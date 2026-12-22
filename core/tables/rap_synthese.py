@@ -63,8 +63,9 @@ _COMMON = (
     "that year in the structure of the next one. Source limit (Direction du budget, "
     "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
     "hand and the rows and the labels of the programmes are extracted from it and committed; a "
-    "new version of the file reaches the table only when the owner downloads it again. The file "
-    "gives title 2 and other titles only, so no finer split is possible."
+    "new version of the file reaches the table only when the owner downloads it again. Source "
+    "limit (Direction du budget, file {file}): the file gives title 2 and other titles only, so "
+    "no finer split is possible."
 )
 _REBUILT_2021 = (
     "Source error (Direction du budget, file RAP_synthese_2021.xls): on 20 rows of budget part "
@@ -93,7 +94,7 @@ _STAFF_COMMON = (
 
 def _empty_note(file: str, programmes: str) -> str:
     return (
-        f" Source limit (Direction du budget, file {file}): the cell of column (5) is empty for "
+        f" Source gap (Direction du budget, file {file}): the cell of column (5) is empty for "
         f"{programmes}; the columns 'Ecart à LFI + LFR après transferts de gestion (5- (3+4)' "
         "and 'Impact des schémas d'emploi (5-4)-(2-1)-(6+7+8)' of the same row, where they hold "
         "a value, give 0 for column (5). Project choice: no row is loaded, because the project "

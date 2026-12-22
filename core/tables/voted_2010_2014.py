@@ -47,15 +47,19 @@ CODE_FIELDS = ("programme", "titre", "categorie")
 _ID_YEAR = re.compile(r"voted-(\d{4})-")
 
 CHANGES = (
-    "The datasets give one record for each programme, action and title (category in 2013). "
-    "Rows are summed to year, part, programme, title group, stage and credit type: title 2 "
-    "gives T2 and the other titles give other; in 2013 the first digit of the category gives "
-    "the title and category 0 gives other. aeplf and cpplf give bill, aeamt and cpamt give "
-    "amendments, aelf and cplf give voted; each record is checked against bill plus "
-    "amendments equal to voted, and a difference fails. The columns of the year before are "
-    "loaded only in the dataset of 2011, as voted 2010; in the other datasets they are not "
-    "loaded. The annex budget datasets give voted from their title 2 and other-title "
-    "columns, and each record is checked against its total. The programme label is empty. "
+    "The datasets give one record for each programme, action and title; those of the annex "
+    "budgets give one record for each programme. Source limit (Direction du budget, the "
+    "datasets of the finance law for 2013, except that of the annex budgets): they give a "
+    "category in place of the title. Rows are summed to year, part, programme, title group, "
+    "stage and credit type: title 2 gives T2 and the other titles give other; in 2013 the "
+    "first digit of the category gives the title and category 0 gives other. aeplf and cpplf "
+    "give bill, aeamt and cpamt give amendments, aelf and cplf give voted; each record is "
+    "checked against bill plus amendments equal to voted, and a difference fails. The columns "
+    "of the year before are loaded only in the dataset of 2011, as voted 2010; in the other "
+    "datasets they are not loaded. The annex budget datasets give voted from their title 2 "
+    "and other-title columns, and each record is checked against its total. Source gap "
+    "(Direction du budget, the datasets of this source): the records have no programme label, "
+    "so the programme label is empty, and they give the mission as a label, with no code. "
     "Amounts are as published."
 )
 

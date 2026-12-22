@@ -10,7 +10,7 @@ from core.sources.manifest import load_manifest
 from core.tables.execution_2013_2016 import parse_execution_file
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CCF_2015 = FIXTURES / "g2_pivot" / "PLR2015-Exec-Msn_AE-CCF.csv"
@@ -18,7 +18,6 @@ BG_2015_AE = FIXTURES / "execution_2015_2016" / "PLR2015-Exec-Msn_AE-BG.csv"
 BG_2016_CP = FIXTURES / "execution_2015_2016" / "PLR2016-Exec-Msn_CP-BG.csv"
 AE_2013 = FIXTURES / "execution_2013_2014" / "Execution-2013-Msn_AE.csv"
 CP_2014 = FIXTURES / "execution_2013_2014" / "PLR2014-Exec-Msn_CP.csv"
-RAW = Path("data/raw")
 SOURCES = {
     2013: "execution-2013",
     2014: "execution-2014",

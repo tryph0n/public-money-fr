@@ -37,10 +37,8 @@ CHANGES = (
     "The records give one row for each programme, title group, stage and credit type: the "
     "actions, sub-actions and categories of a programme are summed. The title group comes "
     "from the amount field (the t2 fields give T2, the hors_t2 fields give other), not from "
-    "code_titre. The plf fields give bill and the amendements fields give amendments. The "
-    "vote is computed: voted is the bill plus the amendments of each record, for each title "
-    "group and credit type, because the vote fields of the dataset hold 4.0 in every record. "
-    "A 0 is an amount and a negative amendment is kept. Amounts are as published."
+    "code_titre. The plf fields give bill and the amendements fields give amendments. A 0 is "
+    "an amount and a negative amendment is kept. The other amounts are as published."
 )
 
 

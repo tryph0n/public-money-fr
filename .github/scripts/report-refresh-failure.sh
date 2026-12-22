@@ -2,7 +2,8 @@
 # Open an issue for a failed data refresh, or comment on the one that is still open.
 # Input (environment): FAILED_STEP, LOG_DIR, RUN_URL, GH_TOKEN, GH_REPO; HF_TOKEN
 # is optional and only used to keep its value out of the issue. STEP_STOPPED=1 says that the
-# step passed its time limit: the log then holds no error of the step.
+# step passed its time limit: the log then holds no error of the step. The exit code of the step,
+# written by run-logged.sh in $LOG_DIR/<step>.exit, tells the faults of the step coverage apart.
 set -euo pipefail
 # Count characters, not bytes, when the error line is cut, whatever the locale of the caller.
 export LC_ALL=C.UTF-8
@@ -144,14 +145,29 @@ case "$route" in
     ;;
   coverage)
     host="none, a local check failed"
-    # A missing built table stops the check before it compares anything; any other line is a
-    # difference between a summary and the built tables, or a missing summary file.
-    case "$error_line" in
-      *"missing; build table"*)
-        advice="$published The check could not compare the summaries, because a built table is missing: read the log of the step."
-        ;;
+    # `coverage --check` exits with 2 when it cannot compare (a built table that is missing or
+    # not readable, a table with no builder, a row that the summaries cannot count, builders that
+    # cannot be loaded or checked, a bad --blocked file), and with 1 when a committed summary is
+    # stale, missing or not readable. A crash of Python also exits with 1 but logs no ERROR line.
+    exit_code="$(cat "${LOG_DIR:-}/$FAILED_STEP.exit" 2>/dev/null || true)"
+    case "$exit_code" in
+      2) kind=compare ;;
       *)
-        advice="$published The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
+        case "$error_line" in
+          "ERROR "* | "Error"*) kind=stale ;;
+          *) kind=crash ;;
+        esac
+        ;;
+    esac
+    case "$kind" in
+      compare)
+        advice="$published The check could not compare the summaries with the built tables: the line above is the first fault (a built table that is missing or not readable, a table with no builder, a row that the summaries cannot count, table builders that cannot be loaded or checked, or a bad file of the pins report). Read the log of the step, fix that fault, then run the workflow again; the section \"Step: coverage\" of docs/refresh_failed.md gives the details."
+        ;;
+      stale)
+        advice="$published The committed coverage summaries differ from the built tables, or a summary file is missing or not readable (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
+        ;;
+      crash)
+        advice="$published The check ended with no error line, so its cause is not known and the summaries may be right: read the log of the step."
         ;;
     esac
     ;;

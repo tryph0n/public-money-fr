@@ -17,10 +17,9 @@ from core.tables.execution_g5 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
-RAW = Path("data/raw")
 T2 = "Titre 2 - Dépenses de personnel"
 OTHER = "Autres titres - Autres dépenses"
 AE_2023 = (

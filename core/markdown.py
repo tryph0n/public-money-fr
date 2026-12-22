@@ -9,6 +9,7 @@ import re
 
 _MARKUP = re.compile(r"([\\`*_{}\[\]<>|#&~])")
 _URL = re.compile(r"(?i:https?://|(?<![^\s(])www\.)[^\s<>]+")
+_LIST_MARKER = re.compile(r"^(\d{1,9}(?=[.)](?: |$))|(?=[-+](?: |$)))")
 _AFTER_URL = {"<": "&lt;", ">": "&gt;"}
 
 
@@ -26,9 +27,14 @@ def escape(text: str) -> str:
       shows the character.
     - A `|` inside a URL is written `%7C`: a table cell ends at an unescaped `|`, and the
       backslash that escapes it would show in a text that is not in a table.
+    - A text that starts with a list marker (`-` or `+`, or up to nine digits and `.` or `)`,
+      then a space or the end of the text) gets a backslash before the marker character, so it
+      does not open a nested list after a list marker of the page. The same characters
+      elsewhere in the text stay as written.
 
-    Limit: a character glued to the end of a URL stays in the URL, so write a space after a
-    URL, or end the text with it.
+    Limits: a character glued to the end of a URL stays in the URL, so write a space after a
+    URL, or end the text with it. A URL is not escaped, so two URLs with a `*` or a `_` in one
+    text make the words between them italic.
 
     Args:
         text: The text; its lines are joined with one space.
@@ -47,7 +53,7 @@ def escape(text: str) -> str:
             parts.append(_AFTER_URL[normal[end]])
             end += 1
     parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
-    return "".join(parts)
+    return _LIST_MARKER.sub(r"\1\\", "".join(parts))
 
 
 def year_range(first_year: int, last_year: int) -> str:

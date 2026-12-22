@@ -180,8 +180,9 @@ NOMENCLATURE = _schema(
 )
 
 #: Labels that a State budget parser returns next to its rows (docs page "State budget
-#: model", rule 1). It is not a published table, so it is not in `SCHEMAS`: M2-07 merges the
-#: frames of a year into `nomenclature`. Check a frame with
+#: model", rule 1). It is not a published table, so it is not in `SCHEMAS`: the nomenclature
+#: builder merges the frames of a year into `nomenclature` (issue #27, Nomenclature table and
+#: mission families). Check a frame with
 #: `validate_table(frame, "label_frame", schema=LABEL_FRAME, key=LABEL_FRAME_KEY)`.
 LABEL_FRAME = _schema(
     "label_frame",

@@ -15,10 +15,10 @@ from core.tables.execution_2017 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2017"
-RAW = Path("data/raw/execution-2017")
+FOLDER = RAW / "execution-2017"
 
 
 def load(name: str, part: str, credit_type: str = "CP") -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -95,12 +95,12 @@ def test_full_files_match_the_checks_and_the_measured_totals() -> None:
     loaded = {}
     for part in ("BG", "CAS", "CCF"):
         for credit in ("AE", "CP"):
-            table = read_table(RAW / MISSION_FILE.format(credit=credit, part=part))
+            table = read_table(FOLDER / MISSION_FILE.format(credit=credit, part=part))
             loaded[(part, credit)] = parse_mission_file(table, part, credit)[0]
-    annex = parse_staff_annex(read_table(RAW / STAFF_FILE))[0]
+    annex = parse_staff_annex(read_table(FOLDER / STAFF_FILE))[0]
     for credit in ("AE", "CP"):
         loaded[("BA", credit)] = annex[annex["credit_type"] == credit]
-    for check, expected, found in check_totals(RAW, loaded):
+    for check, expected, found in check_totals(FOLDER, loaded):
         assert expected == found, check
     sums = {key: sum(rows["amount_eur"], Decimal(0)) for key, rows in loaded.items()}
     assert sums[("BG", "AE")] == 448833067979

@@ -21,9 +21,8 @@ from core.parse.budget_rows import TOLERANCE_PER_CELL
 from core.sources.manifest import load_manifest
 from core.tables.build import builder_files, declared_manual_frames, load_builders
 from core.tables.state_employment import SOURCES, TABLE
-from tests.raw import downloaded, require_pinned
+from tests.raw import RAW, downloaded, require_pinned
 
-RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
 FIGURES = Path(__file__).parent / "fixtures" / "staff_totals" / "ceilings.csv"
 #: The cells that one row of the table sums, where it is not one: the voted rows of the general
@@ -40,6 +39,8 @@ EXPECTED = {
     (2013, "voted", "BA"): "passed",
     (2014, "voted", "BG"): "passed",
     (2014, "voted", "BA"): "passed",
+    (2015, "voted", "BG"): "passed",
+    (2015, "voted", "BA"): "passed",
     (2016, "voted", "BG"): "passed",
     (2016, "voted", "BA"): "passed",
     (2017, "voted", "BG"): "passed",
@@ -138,11 +139,14 @@ def read_figures() -> list[Figure]:
 
 
 def sources_of(year: int, stage: str) -> tuple[str, ...]:
-    """List the sources that give the rows of a year and a stage: voted files or executed files."""
+    """List the sources that give the rows of a year and a stage: voted files or executed files.
+
+    A source gives a year inside its years (the entry `voted-2016` covers 2015 and 2016).
+    """
     return tuple(
         source_id
         for source_id in SOURCES
-        if MANIFEST[source_id].last_year == year
+        if MANIFEST[source_id].first_year <= year <= MANIFEST[source_id].last_year
         and source_id.startswith("voted") == (stage == "voted")
     )
 

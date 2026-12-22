@@ -34,7 +34,8 @@ CHANGES = (
     "code: 700 to 799 is CAS, 800 to 899 is CCF and any other code is BG, and a code from 600 "
     "to 699 fails. An empty title cell gives no row, a published 0 gives a row of 0 "
     "and a negative amount is kept. The column Total général is not loaded; each row is checked "
-    "against it and a difference fails. The mission is a label, with no code. Amounts are as "
+    "against it and a difference fails. Source gap (Ministères économiques et financiers, the "
+    "files of this source): they give the mission as a label, with no code. Amounts are as "
     "published."
 )
 

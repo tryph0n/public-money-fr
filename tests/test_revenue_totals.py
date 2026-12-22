@@ -22,9 +22,8 @@ from core.tables.revenue import (
     TABLE,
     builders,
 )
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 FIGURES = Path(__file__).parent / "fixtures" / "revenue_totals" / "law_figures.csv"
 TOLERANCE_PER_CELL = Decimal("0.50")
 TAX = "Recettes fiscales"

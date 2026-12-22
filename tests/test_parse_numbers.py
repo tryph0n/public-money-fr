@@ -14,10 +14,10 @@ from core.parse.numbers import (
     scientific_value,
     to_euros,
 )
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
-RAW = Path(__file__).parent.parent / "data" / "raw" / "execution-2023"
+FOLDER = RAW / "execution-2023"
 
 
 @pytest.mark.parametrize(
@@ -109,7 +109,7 @@ def test_four_scientific_cells_of_ae_cp_2023_are_reported() -> None:
 
 def test_ae_cp_2023_full_file_has_four_cells_at_line_28() -> None:
     require_pinned("execution-2023/Annexe1-Etat_AE_CP-2023.csv")
-    cells = find_scientific_cells(RAW / "Annexe1-Etat_AE_CP-2023.csv")
+    cells = find_scientific_cells(FOLDER / "Annexe1-Etat_AE_CP-2023.csv")
     assert [(c.line, c.column) for c in cells] == [
         (28, "AE_Ouvertes"),
         (28, "AE_Consommees"),
@@ -120,7 +120,7 @@ def test_ae_cp_2023_full_file_has_four_cells_at_line_28() -> None:
 
 def test_scientific_line_numbers_ignore_bare_cr_in_revenue_2023() -> None:
     require_pinned("execution-2023/Annexe1-Etat_Recettes-2023.csv")
-    cells = find_scientific_cells(RAW / "Annexe1-Etat_Recettes-2023.csv")
+    cells = find_scientific_cells(FOLDER / "Annexe1-Etat_Recettes-2023.csv")
     assert {c.line for c in cells} >= {131, 322}
     assert 323 not in {c.line for c in cells}
 

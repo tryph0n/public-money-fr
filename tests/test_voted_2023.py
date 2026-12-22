@@ -17,11 +17,11 @@ from core.tables.voted_2023 import (
     read_credits,
 )
 from core.tables.writer import validate_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
 SOURCE = load_manifest()["voted-2023-credits"]
-RAW = Path("data/raw/voted-2023-credits/records.json")
-ANNEX_RAW = Path("data/raw/execution-2023")
+CREDITS_FILE = RAW / "voted-2023-credits" / "records.json"
+ANNEX_FOLDER = RAW / "execution-2023"
 #: Programmes, equal, and the not comparable programme with its line and cell, for each annex
 #: file of the full check (parent issue #25).
 ANNEX_CHECK = {
@@ -171,7 +171,7 @@ def test_the_reader_gives_the_programme_as_text_and_the_amounts_exact(tmp_path: 
 
 def test_full_records_give_the_published_totals_and_counts() -> None:
     require_pinned("voted-2023-credits/records.json")
-    table = read_credits(RAW, SOURCE)
+    table = read_credits(CREDITS_FILE, SOURCE)
     assert table["type_mission"].value_counts().to_dict() == PARTS_COUNT
     result = parse_credits(table, SOURCE)
     assert set(result) == set(MEASURED)
@@ -263,10 +263,10 @@ def test_check_against_annex_fails_on_an_empty_lfi_cell(tmp_path: Path) -> None:
 
 def test_full_files_give_the_published_check_of_voted_2023() -> None:
     require_pinned("voted-2023-credits/records.json", "execution-2023")
-    result = parse_credits(read_credits(RAW, SOURCE), SOURCE)
+    result = parse_credits(read_credits(CREDITS_FILE, SOURCE), SOURCE)
     for (name, parts, credit), (programmes, equal, cell) in ANNEX_CHECK.items():
         rows = pd.concat([result[(part, credit)][0] for part in parts])
-        check = check_voted_against_annex(rows, ANNEX_RAW / name)
+        check = check_voted_against_annex(rows, ANNEX_FOLDER / name)
         assert (check.programmes, check.equal) == (programmes, equal)
         assert check.different == []
         assert [(c.programme, c.line, c.cell) for c in check.not_comparable] == [cell]

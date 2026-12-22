@@ -10,9 +10,8 @@ from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
 from core.tables.writer import TableError, write_table
-from tests.raw import require_pinned
+from tests.raw import RAW, require_pinned
 
-RAW = Path("data/raw")
 HEADER = (
     "Mission;Programme;Action;Code catégorie d'emploi;Catégorie Emploi;"
     "ETPLF 2015;ETPPLF;ETPAMT; ETPLF"
@@ -48,43 +47,64 @@ def rows_of(frame: pd.DataFrame) -> set[tuple]:
     return set(frame.itertuples(index=False, name=None))
 
 
-def test_columns_map_to_stages_and_totals_previous_year_and_empty_cells_give_no_row(
+def test_columns_map_to_stages_and_the_year_before_gives_voted_and_empty_cells_give_no_row(
     tmp_path: Path,
 ) -> None:
     path = write_files(tmp_path)["voted-2016"][0]
     rows = parse_staff_file(path, load_manifest()["voted-2016"], "BG")
-    amounts = {(code, stage, int(fte)) for _, _, code, stage, fte in rows_of(rows)}
+    amounts = {(year, code, stage, int(fte)) for year, _, code, stage, fte in rows_of(rows)}
     assert amounts == {
-        ("105", "bill", 732),
-        ("105", "amendments", 0),
-        ("105", "voted", 732),
-        ("105", "bill", 1123),
-        ("105", "amendments", -2),
-        ("105", "voted", 1121),
-        ("111", "bill", 5),
-        ("111", "amendments", 0),
-        ("111", "voted", 5),
+        (2016, "105", "bill", 732),
+        (2016, "105", "amendments", 0),
+        (2016, "105", "voted", 732),
+        (2016, "105", "bill", 1123),
+        (2016, "105", "amendments", -2),
+        (2016, "105", "voted", 1121),
+        (2016, "111", "bill", 5),
+        (2016, "111", "amendments", 0),
+        (2016, "111", "voted", 5),
+        (2015, "105", "voted", 732),
+        (2015, "105", "voted", 1123),
+        (2015, "105", "voted", 9),
+        (2015, "111", "voted", 5),
     }
-    assert set(rows["year"]) == {2016}
     assert set(rows["budget_part"]) == {"BG"}
+
+
+def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
+    files = write_files(tmp_path, bg=BG_2016.replace("Titulaires;5;5;0;5", "Titulaires;;5;0;5"))
+    rows = parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
+    assert rows[(rows["programme_code"] == "111") & (rows["year"] == 2015)].empty
+
+
+def test_a_file_with_no_column_of_the_year_before_stops_the_parser_and_names_the_file(
+    tmp_path: Path,
+) -> None:
+    files = write_files(tmp_path, bg=BG_2016.replace(HEADER, HEADER.replace("ETPLF 2015", "Autre")))
+    with pytest.raises(PivotError, match=r"LFI2016-ETP-BG-Programme\.csv: .*expected one `etplf"):
+        parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
 def test_assemble_sums_actions_and_job_categories_by_programme_and_stage(tmp_path: Path) -> None:
     files = write_files(tmp_path)
     table = assemble(files, load_manifest())
     found = {
-        (row.budget_part, row.programme_code, row.stage): row.fte for row in table.itertuples()
+        (row.year, row.budget_part, row.programme_code, row.stage): row.fte
+        for row in table.itertuples()
     }
     assert found == {
-        ("BG", "105", "bill"): 1855.0,
-        ("BG", "105", "amendments"): -2.0,
-        ("BG", "105", "voted"): 1853.0,
-        ("BG", "111", "bill"): 5.0,
-        ("BG", "111", "amendments"): 0.0,
-        ("BG", "111", "voted"): 5.0,
-        ("BA", "613", "bill"): 2845.0,
-        ("BA", "613", "amendments"): 0.0,
-        ("BA", "613", "voted"): 2845.0,
+        (2015, "BG", "105", "voted"): 1864.0,
+        (2015, "BG", "111", "voted"): 5.0,
+        (2015, "BA", "613", "voted"): 2914.0,
+        (2016, "BG", "105", "bill"): 1855.0,
+        (2016, "BG", "105", "amendments"): -2.0,
+        (2016, "BG", "105", "voted"): 1853.0,
+        (2016, "BG", "111", "bill"): 5.0,
+        (2016, "BG", "111", "amendments"): 0.0,
+        (2016, "BG", "111", "voted"): 5.0,
+        (2016, "BA", "613", "bill"): 2845.0,
+        (2016, "BA", "613", "amendments"): 0.0,
+        (2016, "BA", "613", "voted"): 2845.0,
     }
     assert set(table["source_id"]) == {"voted-2016"}
     assert table["fte"].dtype == "float64"
@@ -120,6 +140,8 @@ def test_a_row_where_bill_plus_amendments_is_not_the_vote_stops_the_parser(
 
 
 FULL_FILE_SUMS = {
+    (2015, "BG"): {"voted": 1889227},
+    (2015, "BA"): {"voted": 11609},
     (2016, "BG"): {"bill": 1904768, "amendments": 3465, "voted": 1908233},
     (2016, "BA"): {"bill": 11511, "amendments": 0, "voted": 11511},
     (2017, "BG"): {"bill": 1933705, "amendments": -822, "voted": 1932883},
@@ -127,7 +149,7 @@ FULL_FILE_SUMS = {
 }
 
 
-def test_full_files_give_156_rows_a_year_and_sums_that_equal_the_finance_law() -> None:
+def test_full_files_give_the_rows_and_the_sums_of_each_year() -> None:
     require_pinned("voted-2016", "voted-2017")
     manifest = load_manifest()
     files = {
@@ -135,12 +157,13 @@ def test_full_files_give_156_rows_a_year_and_sums_that_equal_the_finance_law() -
         for source_id in ("voted-2016", "voted-2017")
     }
     table = assemble(files, manifest)
-    assert table.groupby("year").size().to_dict() == {2016: 156, 2017: 156}
+    assert table.groupby("year").size().to_dict() == {2015: 52, 2016: 156, 2017: 156}
     sums = table.groupby(["year", "budget_part", "stage"])["fte"].sum()
     for (year, part), stages in FULL_FILE_SUMS.items():
         assert {stage: sums[year, part, stage] for stage in stages} == stages
     voted = table[table["stage"] == "voted"].groupby("year")["fte"].sum()
-    assert voted.to_dict() == LAW_CEILING
+    assert voted.to_dict() == {**LAW_CEILING, 2015: 1889227 + 11609}
+    assert set(table[table["year"] == 2015]["stage"]) == {"voted"}
 
 
 def test_a_row_with_no_programme_code_is_not_dropped_and_stops_the_write(tmp_path: Path) -> None:

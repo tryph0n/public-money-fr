@@ -106,9 +106,11 @@ def _intro(builders: Sequence[Builder]) -> list[str]:
         "file or sheet the project does not read, or how it corrects a value: that part is a "
         "choice of the project.",
         "- **Change note**: what the code does to the data of a source, which is a choice of the "
-        "project. It also describes the files where that explains the choice, for example a file "
-        'with no title column. A passage that starts with "Source gap", "Source limit" or "Source '
-        'error" is a limit of the source, and names the producer and the file, dataset or site.',
+        "project. It also describes the files where that explains the choice. A passage that "
+        'starts with "Source gap" (something is missing, such as a column), "Source limit" (the '
+        'data is there, but its form or its figure restricts its use) or "Source error" (a value '
+        "is wrong) is a limit of the source, and names the producer and the file, dataset or "
+        "site.",
         "",
         "The change notes are the notes of the code that builds the tables, in the version of "
         "this documentation, which follows the branch `main`. They are not the published notes: "
@@ -265,9 +267,9 @@ def render_coverage_page(
     Raises:
         CoverageError: If no builder is registered, a table of the summaries has no builder, a
             source of the summary is not one of its builder or a source of a counted builder has
-            no row in the summary, a note does not fit the summary, a
-            change note names a source that the builder does not read or is empty, or a source has
-            no entry in the manifest. The message names the note, or the table and the source.
+            no row in the summary, a note does not fit the summary, a change note names a source
+            that the builder does not read or is empty, or a source has no entry in the manifest.
+            The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
     sources = counts_by_key(summaries[SOURCES_FILE])
