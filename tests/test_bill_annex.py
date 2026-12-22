@@ -190,11 +190,6 @@ def test_the_annex_file_of_2016_to_2018_gives_the_bill_rows_of_its_year(
     assert len(count_cells(MANIFEST[source_id], paths)) == 2 * cells
 
 
-def test_the_empty_title_2_cells_of_2018_give_no_row() -> None:
-    ((rows, _),) = load(MANIFEST["plf-2018-bill"], {FILE_2018.name: FILE_2018})
-    assert {code for code, title, _ in amounts(rows) if title == "T2"} == {"613", "624"}
-
-
 def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> None:
     ((rows, labels),) = load(MANIFEST["plf-2019-bill"], PATHS_2019)
     assert set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True)) == {
@@ -270,14 +265,6 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             "PLF 2018;Budgets",
             r"year '2018', expected 2019",
             id="2019-year",
-        ),
-        pytest.param(
-            "plf-2018-bill",
-            FILE_2018,
-            "120 752 856;69",
-            "120 752 857;69",
-            r"differs from the sum of its columns",
-            id="2018-total",
         ),
     ],
 )

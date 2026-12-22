@@ -231,40 +231,42 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 `nomenclature` do not change.
 
 {py:mod}`core.tables.annex` holds the code that the annex budget sources share, for the vote and for
-the bills: `annex_rows` for a records dataset, `parse_annex_file` for a CSV file with a preamble
-(both take the stage as a parameter), the checks of each row against its totals, and
-`check_programmes`, which fails on a programme of another budget part. The modules of the vote and
-of the bills import them from there, and not from one another.
+the bills: `read_annex_records` and `annex_rows` for a records dataset, `parse_annex_file` for a CSV
+file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), the
+checks of each row against its totals, and `check_programmes`, which fails on a programme of another
+budget part. The modules of the vote and of the bills import them from there, and not from one
+another.
 
 {py:mod}`core.tables.bill_annex` parses the annex budget (BA) files of the bills of 2013 to 2019:
-the records datasets `plf-2013-bill-ba` and `plf-2014-bill-ba` (generation G1), the file `PLF
-2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv` of
-`plf-2015-bill` and the files `PLF2016-BA-Msn-T2_HT2.csv`, `PLF2017-BA-Msn-T2_HT2.csv` and
-`PLF2018-BA-Msn-T2_HT2.csv` of `plf-2016-bill`, `plf-2017-bill` and `plf-2018-bill` (generation G2,
-with a preamble), and the file `PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2
-HT2).csv` of `plf-2019-bill` (flat CSV with the header on the first line, the rows of every
-budget part, of which only the rows `Budgets annexes` are read; its title 2 column `T2 AE=CP PLF
-2019` gives the AE and the CP). They give, for each of the five programmes
-(612, 613, 614, 623, 624), the credits of title 2 (`T2`) and of the other titles (`other`), in AE
-and in CP; the columns of the totals are not loaded, and each row is checked against the sum of
-its two columns. The file of the nomenclature by destination of the same bill gives the programme
-label and the mission label of the five programmes for 2015 (no amount is read from it), so that
-`nomenclature` has them. The stage `amendments` stays empty. The sums of 2013 to 2016 are above the articles of
-the bills (article 47 of text n° 235 for 2013, article 45 of n° 1395 for 2014, article 33 of
-n° 2234 for 2015, article 25 of n° 3096 for 2016, Assemblée nationale) by the same amount in AE
-and in CP, and the whole difference is programme 613: 192,000,000 euros in 2013, 165,500,000 in
-2014, 165,840,000 in 2015 and 160,000,000 in 2016. The files are loaded as published; the totals
-test names the programme and the two figures for each of these 8 figures. The sums of 2017 to
-2019 equal the articles to the euro (article 30 of n° 4061 for 2017, article 30 of n° 235 for 2018,
-article 40 of n° 1255 for 2019). In 2013 the records equal the vote of 2013 of the dataset
-`voted-2013-ba`, and the title 2 of programmes 623 and 624 is 0 there; in 2014 the title 2 of the
-five programmes is 0; in 2015 the title 2 columns differ a little from the staff costs of état C; in 2016 they are 0
+the records datasets `plf-2013-bill-ba` and `plf-2014-bill-ba` (generation G1), the file `PLF 2015 -
+Dotations des budgets annexes (BA) par mission et titre 2 autres titres.csv` of `plf-2015-bill` and
+the files `PLF2016-BA-Msn-T2_HT2.csv`, `PLF2017-BA-Msn-T2_HT2.csv` and `PLF2018-BA-Msn-T2_HT2.csv`
+of `plf-2016-bill`, `plf-2017-bill` and `plf-2018-bill` (generation G2, with a preamble), and the
+file `PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2 HT2).csv` of `plf-2019-bill`
+(flat CSV with the header on the first line, the rows of every budget part, of which only the rows
+`Budgets annexes` are read; its title 2 column `T2 AE=CP PLF 2019` gives the AE and the CP). They
+give, for each of the five programmes (612, 613, 614, 623, 624), the credits of title 2 (`T2`) and
+of the other titles (`other`), in AE and in CP; the columns of the totals are not loaded, and each
+row is checked against the sum of its two columns. The file of the nomenclature by destination of
+the same bill gives the programme label and the mission label of the five programmes for 2015 (no
+amount is read from it), so that `nomenclature` has them. The stage `amendments` stays empty. The
+sums of 2013 to 2016 are above the articles of the bills (article 47 of text n° 235 of the 14th
+legislature for 2013, article 45 of n° 1395 for 2014, article 33 of n° 2234 for 2015, article 25 of
+n° 3096 for 2016, Assemblée nationale) by the same amount in AE and in CP, and the whole difference
+is programme 613: 192,000,000 euros in 2013, 165,500,000 in 2014, 165,840,000 in 2015 and
+160,000,000 in 2016. The files are loaded as published; the totals test names the programme and the
+two figures for each of these 8 figures. The sums of 2017 to 2019 equal the articles to the euro
+(article 30 of n° 4061 for 2017, article 30 of n° 235 of the 15th legislature for 2018, article 40
+of n° 1255 for 2019). In 2013 the records equal the vote of 2013 of the dataset `voted-2013-ba`, and
+the title 2 of programmes 623 and 624 is 0 there; in 2014 the title 2 of the five programmes is 0;
+in 2015 the title 2 columns differ a little from the staff costs of état C; in 2016 they are 0
 except 631,890 euros in CP for programme 624, and in 2017 they are 0, where état C of the bill gives
 staff costs for programmes 613 and 624; in 2018 and 2019 they equal the staff costs of état C, and
 the empty title 2 cells of programmes 612, 614 and 623 give no row. The totals check of the pivot
-files and of the 2019 file is one function of {py:mod}`core.tables.annex`.
-A missing named column or field, a programme code that is not 3 digits or an amount that is not
-a number stops the build with a message that names the file (and the row, or the line of a file, for the last two). A field missing from one record is read as an empty cell; a field missing from every record stops the build.
+files and of the 2019 file is one function of {py:mod}`core.tables.annex`. A missing named column or
+field, a programme code that is not 3 digits or an amount that is not a number stops the build with
+a message that names the file (and the row, or the line of a file, for the last two). A field
+missing from one record is read as an empty cell; a field missing from every record stops the build.
 
 {py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
 général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on

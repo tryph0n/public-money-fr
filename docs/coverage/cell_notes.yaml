@@ -56,7 +56,12 @@ budget-ba-amendments-2012-2020:
       datasets lfi-2012-dotation-ba-titre-2-et-hors-titre-2-par-programme,
       lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme and
       lfi-2014-dotation-t2-ht2-par-programme-des-ba, then the finance law files of 2016 to 2020 of
-      the list of sources of this table and the file PLF_2020_CreditsBa.csv of the bill of 2020
+      the list of sources of this table and the file PLF_2020_CreditsBa.csv of the bill of 2020,
+      the annex budget files of the bills of 2013 to 2019 (datasets plf-2013-budgets-annexes-par-programme
+      and plf-2014-budgets-annexes-ba-par-mission-et-titre, files
+      PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv,
+      PLF2016-BA-Msn-T2_HT2.csv, PLF2017-BA-Msn-T2_HT2.csv, PLF2018-BA-Msn-T2_HT2.csv and
+      the rows Budgets annexes of PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv)
 
 budget-amendments-2015:
   table: state_budget_lines
