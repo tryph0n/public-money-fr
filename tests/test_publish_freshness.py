@@ -130,7 +130,7 @@ def test_a_changed_file_with_the_same_series_checksum_passes(manifest: dict[str,
 
 CAUSES = (
     "the file and its selected series",
-    "the file is the same and access.series changed",
+    "the file matches last_update.files but its series checksum",
     "the lockfile has none for it",
     "nobody can tell if its selected series changed",
     "new: EXTRA.TXT",
@@ -168,6 +168,7 @@ def test_the_message_gives_the_cause_and_the_advice_of_a_series_change(
     text = str(raised.value)
     assert {i for i, cause in enumerate(CAUSES) if cause in text} == causes
     assert (FETCH_ADVICE in text, READ_ADVICE in text) == (fetch, read)
+    assert ("files, series_sha256)" in text) == read
 
 
 def test_a_new_file_and_a_lockfile_with_no_series_checksum_give_both_advices(

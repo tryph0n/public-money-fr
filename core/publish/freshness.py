@@ -80,18 +80,25 @@ def _change(
             True,
         )
     if pinned[key] == now[key]:
-        return f"changed: {key}, the file is the same and access.series changed", False
+        return (
+            f"changed: {key}, the file matches last_update.files but its series checksum in the "
+            "lockfile does not match last_update.series_sha256 (check access.series and "
+            "last_update.series_sha256)",
+            False,
+        )
     return f"changed: {key}, the file and its selected series", False
 
 
-def _message(source_id: str, update: LastUpdate, details: list[str], fetch: int, read: bool) -> str:
+def _message(
+    source_id: str, update: LastUpdate, details: list[str], fetch: bool, read: bool
+) -> str:
     """Write the message for one source: what does not match, then what to do.
 
     Args:
         source_id: The source.
         update: Its `last_update`.
         details: The cause for each file.
-        fetch: How many causes only ask for a new fetch (the lockfile has no series checksum).
+        fetch: Whether a cause asks for a new fetch (the lockfile has no series checksum).
         read: Whether another cause asks to read the date again.
     """
     text = (
@@ -149,9 +156,11 @@ def check_last_update(
         details += [f"new: {key}" for key in sorted(now) if key not in pinned]
         details += [f"gone: {key}" for key in sorted(pinned) if key not in now]
         if details:
-            fetch = sum(needs_fetch for _, needs_fetch in causes)
+            fetches = sum(needs_fetch for _, needs_fetch in causes)
             problems.append(
-                _message(source_id, source.last_update, details, fetch, read=len(details) > fetch)
+                _message(
+                    source_id, source.last_update, details, fetches > 0, read=len(details) > fetches
+                )
             )
     if problems:
         raise StaleDateError("\n".join(problems))
