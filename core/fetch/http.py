@@ -113,7 +113,7 @@ def _looks_like_web_page(body: bytes, content_type: str) -> bool:
 def _wait_limit(timeout: float, deadline: float, clock: Callable[[], float]) -> float:
     left = deadline - clock()
     if left <= 0:
-        raise TimeoutError("the time budget of the host ran out")
+        raise TimeoutError("the time budget of the URL ran out")
     return min(timeout, left)
 
 
@@ -171,15 +171,22 @@ class _ConnectHandler(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
     `build_opener` puts it in place of both default handlers.
     """
 
-    def __init__(self, connect: Callable[..., socket.socket]) -> None:
-        super().__init__()
+    def __init__(
+        self, connect: Callable[..., socket.socket], context: ssl.SSLContext | None = None
+    ) -> None:
+        super().__init__(context=context)
+        # HTTPSHandler keeps the context that it got or built (the default of http.client, with
+        # ALPN http/1.1) in an attribute that its type stubs do not declare.
+        self._tls_context: ssl.SSLContext = vars(self)["_context"]
         self._connect = connect
 
     def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
         return self.do_open(self._connection(http.client.HTTPConnection), req)
 
     def https_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
-        return self.do_open(self._connection(http.client.HTTPSConnection), req)
+        return self.do_open(
+            self._connection(http.client.HTTPSConnection), req, context=self._tls_context
+        )
 
     def _connection(
         self, kind: type[http.client.HTTPConnection]
@@ -275,6 +282,7 @@ class HttpClient:
         deadline = self._clock() + self._time_budget()
         last_error = ""
         attempt = 0
+        budget_ran_out = False
         for attempt in range(1, self.max_attempts + 1):
             try:
                 body, content_type = self._once(url, deadline)
@@ -306,6 +314,7 @@ class HttpClient:
                 break
             delay = self._delay(attempt)
             if self._clock() + delay >= deadline:
+                budget_ran_out = True
                 break
             logger.warning(
                 "%s: %s (try %d of %d), retrying in %.1f s",
@@ -317,8 +326,9 @@ class HttpClient:
             )
             self._sleep(delay)
         self._unavailable_hosts.add(host)
+        reason = "; the time budget of the URL ran out" if budget_ran_out else ""
         raise HostUnavailableError(
-            f"{host}: gave up after {attempt} tries ({last_error}): {url}", host, url
+            f"{host}: gave up after {attempt} tries ({last_error}){reason}: {url}", host, url
         )
 
     def _once(self, url: str, deadline: float) -> tuple[bytes, str]:

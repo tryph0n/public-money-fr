@@ -24,6 +24,9 @@ extensions = [
 
 autosummary_generate = True
 autodoc_member_order = "bysource"
+# A signature shows a default as written in the code (directory: Path = MANIFEST_DIR), not its
+# value, which names the folder of the machine that built the docs.
+autodoc_preserve_defaults = True
 nitpicky = True
 # A Markdown link can then open a section of a page, for example develop.md#publishing.
 myst_heading_anchors = 2
