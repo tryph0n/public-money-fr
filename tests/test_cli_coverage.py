@@ -96,7 +96,7 @@ def test_blocked_core_skips_the_check_and_the_write_is_refused_with_blocked(
     args = ["--build-dir", str(tmp_path / "none"), "--coverage-dir", str(tmp_path / "out")]
 
     assert main(["coverage", "--check", *args, "--blocked", str(report)], stub_builders()) == 0
-    assert "core: skipped, a changed pin blocked it" in capsys.readouterr().out
+    assert "core: skipped, the pin report blocks it" in capsys.readouterr().out
     assert main(["coverage", *args, "--blocked", str(report)], stub_builders()) == 2
     assert "--check" in caplog.text
     assert not (tmp_path / "out").exists()

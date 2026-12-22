@@ -355,8 +355,8 @@ def check_summaries(
         tables: The tables to count.
         source_ids: The source ids that the builder of each table reads, by table name.
         output_dir: The folder of the committed summaries.
-        ignored: Tables left out of the check, because the run did not build them (a changed
-            pin blocked their dataset): their rows of the committed files are not compared.
+        ignored: Tables left out of the check, because the run did not build them (the pin
+            report blocked their dataset): their rows of the committed files are not compared.
 
     Returns:
         The problems, each on one line that names the file; empty if the summaries match. A file

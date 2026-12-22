@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from core.fetch.fetcher import UnavailableSource, write_unavailable
 from core.fetch.force_pin import FORCED_SOURCE, NO_SUCH_SHA256, force_change
 from core.fetch.force_pin import main as force_main
 from core.fetch.lockfile import Lockfile
@@ -10,7 +11,7 @@ from core.fetch.upstream import main
 from core.sources.manifest import load_manifest
 from core.tables.blocked import datasets_reading
 from core.tables.build import load_builders
-from tests.blocked_support import LOCK, X, changed_lock, run_pins
+from tests.blocked_support import LOCK, NO_BUILDER, X, Y, changed_lock, run_pins
 
 RUN_URL = "https://example.test/run/1"
 
@@ -59,7 +60,7 @@ def test_a_changed_source_that_no_builder_reads_says_none_and_the_message_counts
     tmp_path: Path,
 ) -> None:
     out = tmp_path / "out"
-    current = changed_lock("execution-2010-bg-cp")
+    current = changed_lock(NO_BUILDER)
     other = changed_lock(X)
     current.entries[X] = other.entries[X]
 
@@ -69,6 +70,22 @@ def test_a_changed_source_that_no_builder_reads_says_none_and_the_message_counts
     assert message == "2 pinned files changed upstream; blocked datasets: finance\n"
     body = (out / "body.md").read_text(encoding="utf-8")
     assert "Datasets that this run did not publish: none: no registered builder" in body
+
+
+def test_a_dataset_that_an_unavailable_source_blocks_is_not_in_the_message_of_the_changed_pins(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "out"
+    listing = tmp_path / "unavailable.json"
+    write_unavailable(listing, [UnavailableSource("host.test", Y, "https://host.test/y.csv")])
+    _, report = run_pins(tmp_path, changed_lock(X), unavailable=listing)
+    assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == ["finance", "security"]
+
+    assert run_upstream(report, out) == 0
+
+    assert (out / "message").read_text(encoding="utf-8") == (
+        "1 pinned file changed upstream; blocked datasets: finance\n"
+    )
 
 
 def test_a_changed_file_of_a_source_with_no_last_update_gives_the_step_to_fill_it(

@@ -14,15 +14,24 @@ entry is logged as an `ERROR` line and exits 1, because nothing changed upstream
 of the repository is incomplete.
 
 With `--report PATH`, the check also writes a JSON file at PATH each time it has read the
-manifest, both lockfiles and the builders, also when it exits 1. The file holds the key
-`changed` (each changed pin: a file whose SHA-256 differs between the two lockfiles, except a file
-whose series checksum is the same in both; with the datasets of the builders that read its
-source) and the key `blocked` (the sorted union of those datasets).
+manifest, both lockfiles, the builders and the list of `--unavailable`, also when it exits 1. The
+file holds the key `changed` (each changed pin: a file whose SHA-256 differs between the two
+lockfiles, except a file whose series checksum is the same in both; with the datasets of the
+builders that read its source) and the key `blocked` (the sorted union of the datasets of the
+changed pins and of the unavailable sources).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
 skip those datasets. A file with no committed entry is not in the report: it is an error of
 the repository. Each run removes an old file at PATH first, so a report that exists was written by
 this run. A lockfile that is missing, an invalid manifest and invalid builders give exit 2 and no
 report.
+
+With `--unavailable LIST`, the check reads the file that `python -m core fetch --unavailable`
+wrote: the sources whose host did not answer. The report then also holds the key `unavailable`:
+for each listed source, sorted by source, its `host`, `source`, `url` and the `datasets` of the
+builders that read it (empty when none does, so such a source blocks nothing). A list that is
+missing, is not JSON or does not have the form of that file gives exit 2 and no report, because
+the check cannot tell which datasets to block. Without the option, the report has no key
+`unavailable` and `blocked` holds the datasets of the changed pins only.
 """
 
 import argparse
@@ -33,6 +42,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from core.fetch.fetcher import UnavailableListError, UnavailableSource, read_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import datasets_reading
@@ -119,18 +129,24 @@ def pin_findings(
 
 
 def pin_report(
-    findings: Sequence[PinFinding], manifest: Mapping[str, Source], builders: Sequence[Builder]
+    findings: Sequence[PinFinding],
+    manifest: Mapping[str, Source],
+    builders: Sequence[Builder],
+    unavailable: Sequence[UnavailableSource] | None = None,
 ) -> dict[str, object]:
-    """Build the report of the changed files and the datasets that they block.
+    """Build the report of the changed files, the unavailable sources and what they block.
 
     Args:
         findings: The result of `pin_findings`.
         manifest: The sources, for the page of the date of last update.
         builders: The registered builders.
+        unavailable: The sources whose host did not answer; None leaves the key `unavailable`
+            out of the report.
 
     Returns:
         The report, with `changed` holding one entry for each finding that has a committed entry,
-        and `blocked` the sorted union of their datasets.
+        `unavailable` (unless None was given) one entry for each unavailable source, sorted by
+        source, and `blocked` the sorted union of the datasets of both.
     """
     changed: list[dict[str, object]] = []
     blocked: set[str] = set()
@@ -152,7 +168,18 @@ def pin_report(
                 "source": finding.source_id,
             }
         )
-    return {"blocked": sorted(blocked), "changed": changed}
+    report: dict[str, object] = {"changed": changed}
+    if unavailable is not None:
+        rows: list[dict[str, object]] = []
+        for item in sorted(unavailable, key=lambda item: item.source):
+            datasets = datasets_reading(builders, item.source)
+            blocked.update(datasets)
+            rows.append(
+                {"datasets": datasets, "host": item.host, "source": item.source, "url": item.url}
+            )
+        report["unavailable"] = rows
+    report["blocked"] = sorted(blocked)
+    return report
 
 
 def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
@@ -165,8 +192,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     Returns:
         0 if no pin changed or only changed ones did (one `WARNING` line for each), 1 if
         a file has no committed entry (an `ERROR` line; the changed files are still logged), 2
-        if a lockfile is missing or the manifest or the builders are invalid. Exit 2 writes no
-        report.
+        if a lockfile is missing, the manifest or the builders are invalid, or the list of
+        `--unavailable` cannot be used. Exit 2 writes no report.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="core.fetch.pins")
@@ -178,6 +205,12 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         type=Path,
         metavar="PATH",
         help="write the changed files and the blocked datasets as JSON at PATH",
+    )
+    parser.add_argument(
+        "--unavailable",
+        type=Path,
+        metavar="LIST",
+        help="list of `core fetch --unavailable`: block the datasets of its sources too",
     )
     args = parser.parse_args(argv)
     if args.report is not None:
@@ -192,12 +225,19 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     except (ManifestError, BuildError) as error:
         logger.error("%s", error)
         return 2
+    unavailable: list[UnavailableSource] | None = None
+    if args.unavailable is not None:
+        try:
+            unavailable = read_unavailable(args.unavailable)
+        except UnavailableListError as error:
+            logger.error("%s", error)
+            return 2
     findings = pin_findings(Lockfile.load(args.committed), Lockfile.load(args.current), manifest)
     if args.report is not None:
+        report = pin_report(findings, manifest, registered, unavailable)
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(
-            json.dumps(pin_report(findings, manifest, registered), indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
     for finding in findings:
         if finding.old_sha256 is None:

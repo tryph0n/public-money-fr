@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from core.fetch.fetcher import UnavailableSource, write_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import main, pin_findings
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from tests.blocked_support import LOCK, X, Y, changed_lock, mart_builder, run_pins
+from tests.blocked_support import LOCK, NO_BUILDER, X, Y, changed_lock, mart_builder, run_pins
 from tests.publish_support import relocked
 
 SOURCE_ID = "ameco-net-lending"
@@ -142,7 +143,7 @@ def test_the_report_lists_a_changed_file_with_the_datasets_that_read_its_source(
 def test_a_changed_source_that_no_builder_reads_has_no_dataset_and_blocks_nothing(
     tmp_path: Path,
 ) -> None:
-    code, report = run_pins(tmp_path, changed_lock("execution-2010-bg-cp"))
+    code, report = run_pins(tmp_path, changed_lock(NO_BUILDER))
 
     assert code == 0
     data = json.loads(report.read_text(encoding="utf-8"))
@@ -227,3 +228,74 @@ def test_a_committed_entry_with_no_series_checksum_compares_the_checksums_of_the
 
     assert code == 0
     assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == ["finance"]
+
+
+DOWN = [
+    UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://www.data.gouv.fr/r/cp"),
+    UnavailableSource("ec.europa.eu", X, "https://ec.europa.eu/ameco.zip"),
+]
+DOWN_ROWS = [
+    {
+        "datasets": ["finance"],
+        "host": "ec.europa.eu",
+        "source": X,
+        "url": "https://ec.europa.eu/ameco.zip",
+    },
+    {
+        "datasets": [],
+        "host": "www.data.gouv.fr",
+        "source": NO_BUILDER,
+        "url": "https://www.data.gouv.fr/r/cp",
+    },
+]
+
+
+@pytest.mark.parametrize(
+    ("listed", "current", "blocked", "rows"),
+    [
+        (DOWN, LOCK, ["finance"], DOWN_ROWS),
+        (DOWN, changed_lock(Y), ["finance", "security"], DOWN_ROWS),
+        ([], changed_lock(Y), ["security"], []),
+    ],
+    ids=["unavailable only", "with a changed pin", "empty list"],
+)
+def test_unavailable_sources_block_the_datasets_that_read_them_with_those_of_the_changed_pins(
+    tmp_path: Path,
+    listed: list[UnavailableSource],
+    current: Lockfile,
+    blocked: list[str],
+    rows: list[dict[str, object]],
+) -> None:
+    listing = tmp_path / "unavailable.json"
+    write_unavailable(listing, listed)
+
+    code, report = run_pins(tmp_path, current, unavailable=listing)
+
+    assert code == 0
+    data = json.loads(report.read_text(encoding="utf-8"))
+    assert data["blocked"] == blocked
+    assert data["unavailable"] == rows
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("absent.json", '{"unavailable": []}'),
+        ("unavailable.json", "{not json"),
+        ("unavailable.json", '{"unavailable": {"host": "h"}}'),
+        ("unavailable.json", '{"unavailable": [{"host": "h"}]}'),
+    ],
+    ids=["missing", "not JSON", "not a list", "a row with no source"],
+)
+def test_an_unusable_list_of_unavailable_sources_exits_2_names_it_and_leaves_no_old_report(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str, content: str
+) -> None:
+    (tmp_path / "report.json").write_text('{"blocked": []}', encoding="utf-8")
+    (tmp_path / "unavailable.json").write_text(content, encoding="utf-8")
+    listing = tmp_path / name
+
+    code, report = run_pins(tmp_path, LOCK, unavailable=listing)
+
+    assert code == 2
+    assert str(listing) in caplog.text
+    assert not report.exists()

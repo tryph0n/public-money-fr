@@ -14,6 +14,8 @@ from tests.test_project_tables import KEY, mart_frame, mart_schema
 
 X = "ameco-net-lending"
 Y = "execution-2010-bg-ae"
+#: A source of the manifest that no builder of `BUILDERS` reads.
+NO_BUILDER = "execution-2010-bg-cp"
 LOCK = Lockfile.load(DEFAULT_LOCK_PATH)
 
 
@@ -49,12 +51,14 @@ def run_pins(
     current: Lockfile,
     committed: Lockfile = LOCK,
     builders: list[Builder] | None = None,
+    unavailable: Path | None = None,
 ) -> tuple[int, Path]:
     (tmp_path / "old.json").write_text(committed.dumps(), encoding="utf-8")
     (tmp_path / "new.json").write_text(current.dumps(), encoding="utf-8")
     report = tmp_path / "report.json"
+    listing = [] if unavailable is None else ["--unavailable", str(unavailable)]
     code = pins.main(
-        [str(tmp_path / "old.json"), str(tmp_path / "new.json"), "--report", str(report)],
+        [str(tmp_path / "old.json"), str(tmp_path / "new.json"), "--report", str(report), *listing],
         BUILDERS if builders is None else builders,
     )
     return code, report

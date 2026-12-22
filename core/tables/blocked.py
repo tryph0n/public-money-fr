@@ -1,15 +1,16 @@
-"""The datasets that a changed pin blocks: which they are, and the report that lists them.
+"""The datasets that the pin report blocks: which they are, and the report that lists them.
 
 The pin check (`core.fetch.pins`) writes a JSON report with the key `blocked`: the datasets that
-hold a table whose builder reads a changed source. `build`, `validate`, `publish` and
-`coverage --check` read that key with `--blocked REPORT` and skip those datasets.
+hold a table whose builder reads a source that changed upstream or that the fetch found
+unavailable. `build`, `validate`, `publish` and `coverage --check` read that key with
+`--blocked REPORT` and skip those datasets.
 """
 
-import json
 from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
+from core.json_file import JsonFileError, read_object
 from core.publish.hf_check import DATASET_NAMES
 from core.tables.build import Builder
 
@@ -46,13 +47,9 @@ def load_report(path: Path) -> dict[str, Any]:
             not in `DATASET_NAMES`.
     """
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError) as error:
-        raise BlockedReportError(f"{path}: cannot be read: {error}") from error
-    except json.JSONDecodeError as error:
-        raise BlockedReportError(f"{path}: is not JSON: {error}") from error
-    if not isinstance(data, dict) or "blocked" not in data:
-        raise BlockedReportError(f"{path}: has no key 'blocked'")
+        data = read_object(path, "blocked")
+    except JsonFileError as error:
+        raise BlockedReportError(str(error)) from error
     blocked = data["blocked"]
     if not isinstance(blocked, list) or not all(isinstance(name, str) for name in blocked):
         raise BlockedReportError(f"{path}: the value of 'blocked' is not a list of strings")
@@ -92,5 +89,5 @@ def without_blocked(datasets: Sequence[str], blocked: Collection[str]) -> list[s
     """
     for dataset in datasets:
         if dataset in blocked:
-            print(f"{dataset}: skipped, a changed pin blocked it")
+            print(f"{dataset}: skipped, the pin report blocks it")
     return [dataset for dataset in datasets if dataset not in blocked]

@@ -7,7 +7,7 @@ import pytest
 from core.cli import main
 from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
-from tests.blocked_support import BUILDERS, LOCK, X, Y, changed_lock, run_pins
+from tests.blocked_support import BUILDERS, LOCK, NO_BUILDER, X, Y, changed_lock, run_pins
 
 
 @pytest.fixture(autouse=True)
@@ -61,14 +61,14 @@ def test_the_commands_work_on_the_dataset_that_the_pin_report_does_not_block(
 
     assert main(["build", *options(tmp_path, raw_dir), *blocked], BUILDERS) == 0
     assert tables(tmp_path) == ["mart_y.parquet"]
-    assert "finance: skipped, a changed pin blocked it" in capsys.readouterr().out
+    assert "finance: skipped, the pin report blocks it" in capsys.readouterr().out
     assert main(["validate", *folder, *blocked], BUILDERS) == 0
-    assert "finance: skipped, a changed pin blocked it" in capsys.readouterr().out
+    assert "finance: skipped, the pin report blocks it" in capsys.readouterr().out
     assert main(["validate", *folder], BUILDERS) == 2
     capsys.readouterr()
     assert main(["publish", "--dry-run", *folder, *blocked], BUILDERS) == 0
     out = capsys.readouterr().out
-    assert "finance: skipped, a changed pin blocked it" in out
+    assert "finance: skipped, the pin report blocks it" in out
     assert "mart_y.parquet" in out
     assert "mart_x.parquet" not in out
 
@@ -76,7 +76,7 @@ def test_the_commands_work_on_the_dataset_that_the_pin_report_does_not_block(
 def test_a_changed_source_that_no_builder_reads_leaves_every_dataset_to_the_commands(
     tmp_path: Path, raw_dir: Path
 ) -> None:
-    _, report = run_pins(tmp_path, changed_lock("execution-2010-bg-cp"))
+    _, report = run_pins(tmp_path, changed_lock(NO_BUILDER))
 
     assert main(["build", *options(tmp_path, raw_dir), "--blocked", str(report)], BUILDERS) == 0
     assert tables(tmp_path) == ["mart_x.parquet", "mart_y.parquet"]
@@ -104,7 +104,7 @@ def test_when_every_dataset_is_blocked_each_command_does_nothing_and_exits_0(
 
     assert code == 0
     assert tables(tmp_path) == []
-    assert "finance: skipped, a changed pin blocked it" in capsys.readouterr().out
+    assert "finance: skipped, the pin report blocks it" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

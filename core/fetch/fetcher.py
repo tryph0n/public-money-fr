@@ -16,6 +16,7 @@ from core.fetch import adapters
 from core.fetch.http import FetchError, HostUnavailableError, HttpClient, OfflineError
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
 from core.fetch.series import series_checksum
+from core.json_file import JsonFileError, read_object
 from core.sources.manifest import Source
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,62 @@ def write_unavailable(path: Path, items: Iterable[UnavailableSource]) -> None:
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"unavailable": rows}, sort_keys=True, indent=2) + "\n")
+
+
+class UnavailableListError(ValueError):
+    """A list of unavailable sources cannot be used; the message names the file."""
+
+
+def unavailable_sources(rows: object, path: Path) -> list[UnavailableSource]:
+    """Check the rows of a list of unavailable sources and return them.
+
+    The rows are the value of the key `unavailable` of the file of `write_unavailable`, or of the
+    report of the pin check, whose rows hold more fields.
+
+    Args:
+        rows: The value of the key `unavailable`.
+        path: The file that holds it, for the messages.
+
+    Returns:
+        One item for each row, in the order of the rows.
+
+    Raises:
+        UnavailableListError: If the value is not a list, or a row is not an object whose
+            `host`, `source` and `url` are texts.
+    """
+    if not isinstance(rows, list):
+        raise UnavailableListError(f"{path}: the value of 'unavailable' is not a list")
+    items: list[UnavailableSource] = []
+    for row in rows:
+        if not isinstance(row, dict) or not all(
+            isinstance(row.get(name), str) for name in ("host", "source", "url")
+        ):
+            raise UnavailableListError(
+                f"{path}: a row of 'unavailable' is not an object with a text 'host', 'source' "
+                "and 'url'"
+            )
+        items.append(UnavailableSource(row["host"], row["source"], row["url"]))
+    return items
+
+
+def read_unavailable(path: Path) -> list[UnavailableSource]:
+    """Read the file of `write_unavailable`.
+
+    Args:
+        path: The file.
+
+    Returns:
+        The unavailable sources, possibly none.
+
+    Raises:
+        UnavailableListError: If the file is missing or unreadable, is not JSON, has no key
+            `unavailable`, or that key does not have the form of `write_unavailable`.
+    """
+    try:
+        data = read_object(path, "unavailable")
+    except JsonFileError as error:
+        raise UnavailableListError(str(error)) from error
+    return unavailable_sources(data["unavailable"], path)
 
 
 class Fetcher:
