@@ -44,6 +44,14 @@ def test_a_note_types_an_id_only_as_the_word_after_dataset(note: str, ids: list[
 
 def test_each_dataset_id_that_a_change_note_types_is_one_of_the_manifest() -> None:
     known = {source.access.get("dataset_id") for source in load_manifest().values()}
+    typed = {
+        dataset_id
+        for builder in registered_builders()
+        for note in builder.changes.values()
+        for dataset_id in typed_dataset_ids(note)
+    }
+    assert NOT_FETCHED <= typed
+    assert not NOT_FETCHED & known
     broken = [
         f"{builder.table}, {source_id}: {dataset_id}"
         for builder in registered_builders()

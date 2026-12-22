@@ -119,13 +119,14 @@ def _is_in(dotted: str, package: str) -> bool:
 def fetch_modules_importing_tables(root: Path) -> set[str]:
     """Return the dotted names of the modules of `core/fetch/` that import tables or publish."""
     found: set[str] = set()
-    for path in sorted((root / "core" / "fetch").glob("*.py")):
+    for path in sorted((root / "core" / "fetch").rglob("*.py")):
         if any(
             _is_in(dotted, package)
             for _, dotted in imported_modules(path, root)
             for package in CYCLE_PACKAGES
         ):
-            found.add(".".join(path.relative_to(root).with_suffix("").parts))
+            parts = path.relative_to(root).with_suffix("").parts
+            found.add(".".join(parts[:-1] if parts[-1] == "__init__" else parts))
     return found
 
 
@@ -135,8 +136,11 @@ def find_cycle_violations(root: Path) -> list[str]:
     for package in CYCLE_PACKAGES:
         for path in sorted((root / package.replace(".", "/")).rglob("*.py")):
             for line, dotted in imported_modules(path, root):
-                if dotted in risky:
-                    violations.append(f"{path.relative_to(root)}:{line} imports {dotted}")
+                violations.extend(
+                    f"{path.relative_to(root)}:{line} imports {module}"
+                    for module in sorted(risky)
+                    if _is_in(dotted, module)
+                )
     return list(dict.fromkeys(violations))
 
 
@@ -348,7 +352,7 @@ def test_import_of_a_fetch_module_that_imports_tables_is_detected(
     assert len(find_cycle_violations(tmp_path)) == 1
 
 
-def test_a_new_fetch_module_that_imports_tables_is_covered(tmp_path: Path) -> None:
+def test_a_new_fetch_module_that_imports_publish_is_covered(tmp_path: Path) -> None:
     make_cycle_tree(
         tmp_path,
         {
@@ -357,6 +361,13 @@ def test_a_new_fetch_module_that_imports_tables_is_covered(tmp_path: Path) -> No
         },
     )
     assert find_cycle_violations(tmp_path) == ["core/tables/mod.py:1 imports core.fetch.fresh"]
+
+
+def test_a_fetch_subpackage_module_that_imports_tables_is_covered(tmp_path: Path) -> None:
+    make_cycle_tree(tmp_path, {"core/tables/mod.py": "from core.fetch.sub import m\n"})
+    (tmp_path / "core/fetch/sub").mkdir()
+    (tmp_path / "core/fetch/sub/m.py").write_text("from core.tables import x\n")
+    assert find_cycle_violations(tmp_path) == ["core/tables/mod.py:1 imports core.fetch.sub.m"]
 
 
 def test_import_of_a_fetch_module_that_imports_no_tables_is_not_flagged(tmp_path: Path) -> None:
