@@ -116,9 +116,9 @@ Stages:
 | `opened` | all the credits open for the year: `voted` plus the five stages above | 2023 to 2025 |
 | `executed` | credits used in the year: AE consumed, CP spent; the net amount where a file gives a gross and a net amount | 2010 to 2025 |
 
-Some years lack a budget part or a stage, for example 2020 has no `amendments`
-stage, and 2015, 2018, 2019 and 2020 have `bill` but no `amendments`. The page [Coverage and quality](_generated/coverage.md) gives the row count of each year,
-stage and budget part, and says why a cell is empty.
+Some years lack a budget part or a stage, for example 2015, 2018, 2019 and 2020
+have `bill` but no `amendments`. The page [Coverage and quality](_generated/coverage.md) gives
+the row count of each year, stage and budget part, and says why a cell is empty.
 
 ## 1. Label frame
 
@@ -219,7 +219,8 @@ Where the file gives no part, the part comes from the first digit of the program
 gives `BA`, `7` gives `CAS`, `8` gives `CCF`, any other digit gives `BG`. This rule agrees with
 the part column in every file that has both: voted 2021 and 2022 (`Type Mission`), voted 2023,
 `Annexe2-Etat_CP-2024.csv` (its 17 CAS rows are 7xx, its 23 CCF rows are 8xx), execution 2019
-and 2020 (`typeBudget`), the bill of 2020 (`typeBudget`, 436 rows, no code differs), execution 2012 (its CAS and CCF missions) and the 12 files by mission of
+and 2020 (`typeBudget`), the bill files of 2020 (`typeBudget`, 2,227 rows, no code differs),
+execution 2012 (its CAS and CCF missions) and the 12 files by mission of
 execution 2015 and 2016, whose preamble gives the part (2,648 rows, no code differs), and the
 bill files of the budget général of 2015 and of the three parts of 2018 (3,999 rows; the parser
 fails on a code of another part). The
@@ -278,7 +279,7 @@ published:
 | voted 2016 and 2017 | `LFI2016-T2_HT2-BA-Programme.csv`, `LFI2017-T2_HT2-BA-Programme.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` |
 | executed 2017, voted 2018, executed 2018 | the staff files (title 2 and other titles) |
 | executed 2019, voted 2020, executed 2020 | 12 rows each year with no title and no category give `unsplit` |
-| bill 2020 | the 14 rows of `PLF_2020_CreditsBa.csv` have no title and no category, so they give `unsplit`; the vote of 2020 has title 2 rows for the annex budgets, so the two stages compare on the total only for the annex budgets |
+| bill 2020 | the 14 rows of `PLF_2020_CreditsBa.csv` have no title and no category, so they give `unsplit`; the vote of 2020 splits some annex budget programmes into title 2 and other titles, so the two stages compare on the total only for the annex budgets |
 | voted 2010 and 2011 | every row of the attachment of the 2011 annex budget dataset gives `unsplit`: the file has no title column, so the annex budgets of 2010 and 2011 have no title 2 split |
 | voted 2021 to 2023 | the G4 title 2 and other-title columns |
 | executed 2021 and 2022 | the title 2 and other-title columns of the RAP synthesis workbooks |

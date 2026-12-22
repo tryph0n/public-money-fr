@@ -1,11 +1,12 @@
 """Check the totals of the stage `bill` of the bill sources against the articles of the bills.
 
 The figures are read by hand and kept in `fixtures/bill_totals/articles.csv` with their bill,
-article and URL. An article gives the total of the budget général, or of the special accounts and
-the loan accounts together, so a figure is compared with the sum of the budget parts that it
-names, within 0.50 euro for each non-empty cell summed (the cells come from the files:
-`BillFile.cells`). A figure that the files do not match stays as published: `EXPECTED` says
-`failed` for it and `FAILED_PROGRAMME` names the programme that holds the difference. The check
+article and URL. An article gives the total of one budget part, or of several parts together (the
+special accounts and the loan accounts of 2015 to 2019), so a figure is compared with the sum of
+the budget parts that it names, within 0.50 euro for each non-empty cell summed (the cells come
+from the files: `BillFile.cells`). A figure that the files do not match stays as published:
+`EXPECTED` says `failed` for it and `FAILED_PROGRAMME` names the programme that holds the
+difference. The check
 runs on the raw files, so it runs only where they are fetched; the CI does not fetch them and
 skips it.
 

@@ -35,9 +35,9 @@ budget-ba-bill-2012-2019-not-loaded:
     plf-2013-budgets-annexes-par-programme and projet-de-loi-de-finances-pour-2017-plf-2017.
   project_choice:
     reason: >-
-      the table takes the bill of the annex budgets from the files of the finance law only, and
-      the files of the bills of the annex budgets of these years are not in the list of sources
-      of the project.
+      the table takes the bill of the annex budgets from the files of the finance law, and from
+      the file of the bill of 2020 (PLF_2020_CreditsBa.csv); the files of the bills of the annex
+      budgets of 2012 to 2019 are not in the list of sources of the project.
 
 budget-ba-amendments-2012-2020:
   table: state_budget_lines
@@ -55,7 +55,7 @@ budget-ba-amendments-2012-2020:
       datasets lfi-2012-dotation-ba-titre-2-et-hors-titre-2-par-programme,
       lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme and
       lfi-2014-dotation-t2-ht2-par-programme-des-ba, then the finance law files of 2016 to 2020 of
-      the list of sources of this table
+      the list of sources of this table and the file PLF_2020_CreditsBa.csv of the bill of 2020
 
 budget-amendments-2015:
   table: state_budget_lines
@@ -91,8 +91,8 @@ budget-amendments-2018-2020:
       PLF2018-CS-Msn-Nat.csv and PLF2018-CF-Msn-Nat.csv of the dataset
       projet-de-loi-de-finances-pour-2018-plf-2018-donnees-du-plf-et-des-annexes-proje, the three
       files PLF 2019 par mission sur l’axe nature of the dataset
-      projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp, the files
-      PLF_2020_Credits.csv and PLF_2020_CreditsBa.csv of the dataset
+      projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp, the file
+      PLF_2020_Credits.csv of the dataset
       projet-de-loi-de-finances-pour-2020-plf-2020-donnees-du-plf-et-des-annexes-proje, dataset
       loi-de-finances-initiale-pour-2019-lfi-2019-1 and file LFI2020-crédits.csv
 
@@ -169,10 +169,10 @@ budget-bill-2024-2025-not-loaded:
     plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature).
   project_choice:
     reason: >-
-      the table takes the bill from the files of the finance law, and from the files of the
-      bills of 2015, 2018, 2019 and 2020 for the budget général, the CAS and the CCF; the project reads the
-      two datasets of the bills of these years for the codes and the labels of the table
-      nomenclature only.
+      the table takes the bill from the files of the finance law, from the files of the bills
+      of 2015, 2018 and 2019 for the budget général, the CAS and the CCF, and from the files of
+      the bill of 2020 for the four budget parts; the project reads the two datasets of the
+      bills of 2024 and 2025 for the codes and the labels of the table nomenclature only.
 
 budget-amendments-2024-2025:
   table: state_budget_lines
