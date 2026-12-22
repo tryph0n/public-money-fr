@@ -230,6 +230,25 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 `files` with its parser and its counter, or to `skipped`; the loaders of `state_budget_lines` and
 `nomenclature` do not change.
 
+{py:mod}`core.tables.bill_annex` parses the annex budget (BA) files of the bills of 2013 to 2015:
+the records datasets `plf-2013-bill-ba` and `plf-2014-bill-ba` (generation G1), and the file `PLF
+2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv` of
+`plf-2015-bill` (generation G2, with a preamble). They give, for each of the five programmes
+(612, 613, 614, 623, 624), the credits of title 2 (`T2`) and of the other titles (`other`), in AE
+and in CP; the columns of the totals are not loaded, and each row is checked against the sum of
+its two columns. The file of the nomenclature by destination of the same bill gives the programme
+label and the mission label of the five programmes for 2015 (no amount is read from it), so that
+`nomenclature` has them. The stage `amendments` stays empty. The 6 sums are above the articles of
+the bills (article 47 of text n° 235 for 2013, article 45 of n° 1395 for 2014, article 33 of
+n° 2234 for 2015, Assemblée nationale) by the same amount in AE and in CP, and the whole
+difference is programme 613: 192,000,000 euros in 2013, 165,500,000 in 2014 and 165,840,000 in
+2015. The files are loaded as published; the totals test names the programme and the two
+figures for each of the 6 figures. In 2013 the records equal the vote of 2013 of the dataset
+`voted-2013-ba`, and the title 2 of programmes 623 and 624 is 0 there; in 2014 the title 2 of the
+five programmes is 0; in 2015 the title 2 columns differ a little from the staff costs of état C.
+A missing named column or field, a programme code that is not 3 digits or an amount that is not
+a number stops the build with a message that names the file (and the row for the last two).
+
 {py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
 général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on
 the first line, one row for each programme, action, sub-action and category. The columns `AE PLF
