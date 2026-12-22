@@ -166,6 +166,13 @@ def test_a_header_with_no_programme_column_stops_the_reader_and_names_the_file(t
         read_pivot(path, 2016)
 
 
+def test_a_last_line_of_empty_cells_gives_no_row(tmp_path):
+    rows = read_pivot(VOTED_2016, 2016).rows
+    path = tmp_path / VOTED_2016.name
+    path.write_bytes(VOTED_2016.read_bytes() + b";;;;;;;;")
+    assert read_pivot(path, 2016).rows.equals(rows)
+
+
 def test_a_column_name_that_comes_twice_stops_the_reader_and_names_the_file(tmp_path):
     path = edited(tmp_path, VOTED_2016, b"CPLF 2015", b"AELF 2015")
     with pytest.raises(PivotError, match=r"LFI2016-BG-Action_Titre\.csv: .*\['aelf 2015'\]"):
