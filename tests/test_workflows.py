@@ -13,6 +13,7 @@ import pytest
 import yaml
 from huggingface_hub.errors import HfHubHTTPError
 
+from core.cli import REFUSAL_EXIT_CODE
 from core.cli import main as cli_main
 from core.fetch.fetcher import UnavailableSource, write_unavailable
 from core.fetch.http import FetchError, HttpClient
@@ -959,12 +960,12 @@ def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the
     with running_server() as server:
         serve_records(server, "a-down", body(b"oops", "text/plain", 503))
         serve_records(server, "c-refused", body(b"denied", "text/plain", 403))
-        assert run_fetch(monkeypatch, server, tmp_path) == 1
+        assert run_fetch(monkeypatch, server, tmp_path) == REFUSAL_EXIT_CODE
     errors = [f"ERROR {r.getMessage()}" for r in caplog.records if r.levelname == "ERROR"]
     assert errors[0].startswith("ERROR 127.0.0.1: ")
     log = "\n".join(f"{r.levelname} {r.getMessage()}" for r in caplog.records)
 
-    text, _ = run_script(tmp_path, log.encode(), "fetch")
+    text, _ = run_script(tmp_path, log.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE))
 
     assert f"Error: {errors[-1]}\n" in text
     assert "refused the request (HTTP 403)" in errors[-1]
