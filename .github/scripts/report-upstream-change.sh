@@ -25,6 +25,6 @@ printf 'message=%s\n' "$(cat "$out/message")" >> "$GITHUB_OUTPUT"
 cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"
 ISSUE_TITLE="Pinned source changed upstream" BODY_FILE="$out/body.md" \
   ISSUE_LABEL=upstream-update \
-  ISSUE_LABEL_DESCRIPTION="A pin changed upstream: read the date of last update of its source again" \
+  ISSUE_LABEL_DESCRIPTION="A pin changed upstream: read the date of last update again" \
   ISSUE_LABEL_COLOR=fbca04 \
   bash "$(dirname "$0")/open-or-comment-issue.sh"
