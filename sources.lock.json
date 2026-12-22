@@ -479,6 +479,22 @@
         "size": 39188
       }
     },
+    "plf-2013-bill-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3",
+        "size": 1301
+      }
+    },
+    "plf-2014-bill-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-12-22",
+        "sha256": "540dfdc061622f5045287e4b802a45dee7487441f49191e01d99cecd1cc309cc",
+        "size": 1026
+      }
+    },
     "plf-2015-bill": {
       "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv": {
         "path": "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
@@ -486,14 +502,48 @@
         "sha256": "037d2be19787a4028bc5e85249e82993360b5d06d2762b795511a6dbccb70741",
         "size": 16180
       },
+      "PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv": {
+        "path": "PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "d7df91897a48a1162da8a32b2732e3611bcd7d477976614cc64c1ec364b7c368",
+        "size": 726
+      },
       "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv": {
         "path": "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv",
         "retrieved_on": "2026-12-22",
         "sha256": "c1ac4681abecd201e1a736c6ab8f3aeb682a674691382d8ea6c2c973e6220e2d",
         "size": 249237
+      },
+      "PLF 2015 - Nomenclature par destination.csv": {
+        "path": "PLF 2015 - Nomenclature par destination.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "1cdde4facee41db64eb70aff239c0aaf68826411958bc4a85bdc6f50b292a724",
+        "size": 113743
+      }
+    },
+    "plf-2016-bill": {
+      "PLF2016-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2016-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "efb9c42b7895acffeed1609d86e48a46d8179960d21bf3794b0e211597c54df0",
+        "size": 701
+      }
+    },
+    "plf-2017-bill": {
+      "PLF2017-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2017-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "ffb291e7d1687ac53af6e97c6411c834a24805f8a27e3f453044b505021b1ba1",
+        "size": 686
       }
     },
     "plf-2018-bill": {
+      "PLF2018-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2018-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "e7b438a1a5475e90b4c1428de31efecff8398b8a6ae32d896e3d5eaec86856cf",
+        "size": 724
+      },
       "PLF2018-BG-Msn-Nat.csv": {
         "path": "PLF2018-BG-Msn-Nat.csv",
         "retrieved_on": "2026-12-22",
@@ -514,6 +564,18 @@
       }
     },
     "plf-2019-bill": {
+      "PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv": {
+        "path": "PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "27e822993a14dfc0d05022157b9804cd7887f63c3b3c38f8bb25fae851fdba71",
+        "size": 27818
+      },
+      "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv": {
+        "path": "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "84f1445c29b39f29be823d9a4adf749665f38625b6d17e39e5e8021f2c7d7481",
+        "size": 35661
+      },
       "PLF 2019 budget général par mission sur l’axe nature.csv": {
         "path": "PLF 2019 budget général par mission sur l’axe nature.csv",
         "retrieved_on": "2026-12-22",
@@ -545,6 +607,28 @@
         "retrieved_on": "2026-12-22",
         "sha256": "a82b6c97fea8e892fc5684966c170a32cce417f317d8db54880f700ba0bd36d7",
         "size": 3177
+      },
+      "PLF_2020_Emplois.csv": {
+        "path": "PLF_2020_Emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "85ae578147d7a4d6d7da30d732cc66c33c8cfa496207d0bfff09e1887f428d8f",
+        "size": 9486
+      }
+    },
+    "plf-2021-bill": {
+      "PLF_2021_emplois.csv": {
+        "path": "PLF_2021_emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "f633a21c5b0d60dad52d3b4e1f519e52c4f937d99b190ad5fe335f8da312467b",
+        "size": 9811
+      }
+    },
+    "plf-2022-bill": {
+      "PLF_2022_emplois.csv": {
+        "path": "PLF_2022_emplois.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "0bfb055f6bb9375ae9bd943ce243df07853feb63b2fb78c0365d9ae827337ee5",
+        "size": 9809
       }
     },
     "plf-2024-bill": {

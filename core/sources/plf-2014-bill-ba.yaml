@@ -1,0 +1,34 @@
+id: plf-2014-bill-ba
+title: Projet de loi de finances pour 2014 (PLF 2014), budgets annexes (BA) par mission et titre
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: plf-2014-budgets-annexes-ba-par-mission-et-titre
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/plf-2014-budgets-annexes-ba-par-mission-et-titre/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf-2014-budgets-annexes-ba-par-mission-et-titre
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:21:50+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-12-22
+  files:
+    records: 540dfdc061622f5045287e4b802a45dee7487441f49191e01d99cecd1cc309cc
+grain: One record per programme of the annex budgets, with the AE and CP of the bill (PLF) 2014 in title 2 and in the other titles, and their totals
+years:
+  first: 2014
+  last: 2014
+format: Records served by the portal API (JSON), 5 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field and no previous-year column: the year 2014 is the year of the manifest entry and of the dataset title (field metas.default.title, ''PLF 2014'').'
+- On 22 December 2026, metas.default.modified of this dataset is 13 December 2018, which looks like a date of the portal (a move), not a date that the producer states, like the 254 datasets of data.economie.gouv.fr that had it on 30 November 2026. It is used here because this dataset has no other date (no attachment); it is later than the end of the bill year.
+- 'The credits are by programme, title 2 and other titles (ae_titre_2, ae_autres_titres, total_ae, cp_titre_2, cp_autres_titres, total_cp), not by action. They hold the bill amounts only: the vote is not in the dataset, and it differs from the bill (2,535,601,727 euros in AE of the vote of 2014, against 2,536,147,048 here).'
+- The sums of the five records are 2,536,147,048 euros in AE and 2,526,587,018 in CP, which is 165,500,000 euros above the bill (2,370,647,048 and 2,361,087,018, article 45), all in programme 613.
+- 'The columns ae_titre_2 and cp_titre_2 are 0 in the five records, so they give no staff costs of état C.'
+- The dataset gives no ministry. Five programmes (612 to 614, 623 and 624).
+status: verified
+verified_on: 2026-12-22

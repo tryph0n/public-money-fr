@@ -6,9 +6,11 @@ read as text: a code such as `07` or `348-11` is never turned into a number, and
 decides which texts mean a missing value.
 """
 
+import csv
 import gzip
 import io
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -138,6 +140,28 @@ def read_table(
     )
 
 
+def record_lines(text: str, header_line: int = 1) -> Iterator[tuple[int, list[str]]]:
+    """Yield the first physical line and the cells of each record, counting LF from 1.
+
+    A blank line gives no cells. The delimiter is detected on the header line, as
+    `read_table` does.
+
+    Args:
+        text: The decoded text, with LF as the only line end (see `normalise_line_ends`).
+        header_line: The line that holds the column names, counting from 1.
+
+    Yields:
+        The line where the record starts, also when a quoted cell holds a line break, and
+        its cells.
+    """
+    lines = list(io.StringIO(text, newline="\n"))
+    reader = csv.reader(lines, delimiter=detect_delimiter(lines[header_line - 1]))
+    previous = 0
+    for cells in reader:
+        yield previous + 1, cells
+        previous = reader.line_num
+
+
 def read_table_by_line(path: Path, *, na_values: tuple[str, ...] = ()) -> pd.DataFrame:
     """Read a file that has its header on line 1, with the line of each row as index.
 
@@ -149,10 +173,20 @@ def read_table_by_line(path: Path, *, na_values: tuple[str, ...] = ()) -> pd.Dat
         na_values: As in `read_table`.
 
     Returns:
-        The rows as text, indexed by their line in the file (the header is line 1).
+        The rows as text, indexed by the physical line where their record starts (the header
+        is line 1), also when a quoted cell holds a line break.
+
+    Raises:
+        ValueError: If the records found by the csv reader and by pandas differ in number.
     """
     table = read_table(path, na_values=na_values)
-    table.index = pd.RangeIndex(2, len(table) + 2)
+    text = normalise_line_ends(read_text(path))
+    starts = [line for line, cells in record_lines(text) if cells]
+    if len(starts) != len(table) + 1:
+        raise ValueError(
+            f"{path.name}: the csv reader finds {len(starts) - 1} records and pandas {len(table)}"
+        )
+    table.index = pd.Index(starts[1:])
     return table[table.fillna("").ne("").any(axis=1)]
 
 

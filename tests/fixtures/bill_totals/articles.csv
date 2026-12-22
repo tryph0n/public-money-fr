@@ -1,16 +1,30 @@
 year,budget_parts,credit_type,figure,document,article,url
+2013,BA,AE,2304925727,"Projet de loi de finances pour 2013, n° 235, Assemblée nationale",article 47,https://www.assemblee-nationale.fr/14/projets/pl0235.asp
+2013,BA,CP,2307525727,"Projet de loi de finances pour 2013, n° 235, Assemblée nationale",article 47,https://www.assemblee-nationale.fr/14/projets/pl0235.asp
+2014,BA,AE,2370647048,"Projet de loi de finances pour 2014, n° 1395, Assemblée nationale",article 45,https://www.assemblee-nationale.fr/14/projets/pl1395.asp
+2014,BA,CP,2361087018,"Projet de loi de finances pour 2014, n° 1395, Assemblée nationale",article 45,https://www.assemblee-nationale.fr/14/projets/pl1395.asp
 2015,BG,AE,410613652074,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 32,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
 2015,BG,CP,395617020335,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 32,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
 2015,CAS CCF,AE,183208963328,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 34,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
 2015,CAS CCF,CP,183066646102,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 34,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
+2015,BA,AE,2369128125,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 33,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
+2015,BA,CP,2340163695,"Projet de loi de finances pour 2015, n° 2234, Assemblée nationale",article 33,https://www.assemblee-nationale.fr/14/projets/pl2234.asp
+2016,BA,AE,2302494320,"Projet de loi de finances pour 2016, n° 3096, Assemblée nationale",article 25,https://www.assemblee-nationale.fr/14/projets/pl3096.asp
+2016,BA,CP,2296511534,"Projet de loi de finances pour 2016, n° 3096, Assemblée nationale",article 25,https://www.assemblee-nationale.fr/14/projets/pl3096.asp
+2017,BA,AE,2322828315,"Projet de loi de finances pour 2017, n° 4061, Assemblée nationale",article 30,https://www.assemblee-nationale.fr/14/projets/pl4061.asp
+2017,BA,CP,2312473315,"Projet de loi de finances pour 2017, n° 4061, Assemblée nationale",article 30,https://www.assemblee-nationale.fr/14/projets/pl4061.asp
 2018,BG,AE,444755408314,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 29,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
 2018,BG,CP,440964254983,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 29,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
 2018,CAS CCF,AE,204856358699,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 31,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
 2018,CAS CCF,CP,204973828058,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 31,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
+2018,BA,AE,2310428342,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 30,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
+2018,BA,CP,2300423342,"Projet de loi de finances pour 2018, n° 235, Assemblée nationale",article 30,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B0235.raw
 2019,BG,AE,478982562794,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 39,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
 2019,BG,CP,464478733313,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 39,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
 2019,CAS CCF,AE,208344736006,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 41,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
 2019,CAS CCF,CP,208588099419,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 41,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
+2019,BA,AE,2296750261,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 40,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
+2019,BA,CP,2286745261,"Projet de loi de finances pour 2019, n° 1255, Assemblée nationale",article 40,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B1255.raw
 2020,BG,AE,501162462802,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 38,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
 2020,BG,CP,478009018493,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 38,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
 2020,BA,AE,2302476165,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 39,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
@@ -19,3 +33,19 @@ year,budget_parts,credit_type,figure,document,article,url
 2020,CAS,CP,81194989886,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 40,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
 2020,CCF,AE,128494968433,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 40,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
 2020,CCF,CP,128736341763,"Projet de loi de finances pour 2020, n° 2272, Assemblée nationale",article 40,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L15B2272.raw
+2024,BG,AE,585147438539,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 35,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,BG,CP,581088341408,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 35,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,BA,AE,2610364571,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 36,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,BA,CP,2414614412,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 36,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,CAS,AE,79946764321,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 37,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,CAS,CP,79946764321,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 37,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,CCF,AE,148655120873,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 37,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2024,CCF,CP,148645323677,"Projet de loi de finances pour 2024, n° 1680, Assemblée nationale",article 37,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L16B1680.raw
+2025,BG,AE,618649427052,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 42,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,BG,CP,594036403592,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 42,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,BA,AE,2543154952,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 43,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,BA,CP,2514700350,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 43,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,CAS,AE,80762804754,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 44,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,CAS,CP,80762804754,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 44,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,CCF,AE,145601685037,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 44,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw
+2025,CCF,CP,145730487588,"Projet de loi de finances pour 2025, n° 324, Assemblée nationale",article 44,https://www.assemblee-nationale.fr/dyn/docs/PRJLANR5L17B0324.raw

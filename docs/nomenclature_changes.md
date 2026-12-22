@@ -39,14 +39,14 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 ### 2015
 
 - Appear (6): 341, 343, 344, 345, 790, 847
-- Disappear (30): 106, 115, 120, 121, 187, 221, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 414, 612, 613, 614, 623, 624, 788, 789, 837, 840, 849, 866
+- Disappear (25): 106, 115, 120, 121, 187, 221, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 414, 788, 789, 837, 840, 849, 866
 - Change mission label (7): "Provisions" to "Crédits non répartis": 551, 552; "Égalité des territoires, logement et ville" to "Politique des territoires": 147; "Égalité des territoires, logement et ville" to "Égalité des territoires et logement": 109, 135, 177, 337
 - Change mission family (0): none
 - Change budget part (0): none
 
 ### 2016
 
-- Appear (9): 346, 612, 613, 614, 623, 624, 764, 765, 867
+- Appear (4): 346, 764, 765, 867
 - Disappear (3): 761, 762, 763
 - Change mission label (0): none
 - Change mission family (0): none
@@ -111,15 +111,15 @@ Written by `uv run python -m core nomenclature-page` from the table `nomenclatur
 ### 2024
 
 - Appear (2): 370, 848
-- Disappear (3): 336, 382, 829
+- Disappear (2): 336, 829
 - Change mission label (1): "Écologie, développement et mobilité durables" to "Engagements financiers de l'État": 355
 - Change mission family (1): "Ecology and sustainable development" to "State financial commitments": 355
 - Change budget part (0): none
 
 ### 2025
 
-- Appear (3): 235, 384, 385
-- Disappear (7): 124, 352, 364, 369, 848, 876, 877
+- Appear (10): 235, 372, 373, 374, 375, 376, 377, 383, 384, 385
+- Disappear (7): 124, 352, 364, 382, 848, 876, 877
 - Change mission label (7): "Avances aux collectivités territoriales" to "Avances aux collectivités territoriales et aux collectivités régies par les articles 73, 74 et 76 de la Constitution": 832, 833, 834; "Travail et emploi" to "Travail, emploi et administration des ministères sociaux": 102, 103, 111, 155
 - Change mission family (0): none
 - Change budget part (0): none
@@ -130,7 +130,10 @@ No file of the finance law or of the execution of the year has these programmes:
 
 | Year | Programmes | Bill |
 | --- | --- | --- |
+| 2015 | 612, 613, 614, 623, 624 | `plf-2015-bill` |
 | 2019 | 791, 792 | `plf-2019-bill` |
+| 2024 | 382 | `plf-2024-bill` |
+| 2025 | 369, 372, 373, 374, 375, 376, 377, 383 | `plf-2025-bill` |
 
 ## Programme labels
 
@@ -188,7 +191,7 @@ Years with no mission code:
 - 2010: the execution datasets `execution-2010-*` and the voted datasets `voted-2011-*` (the columns of 2010) of the Direction du budget on data.economie.gouv.fr give a mission label or a ministry, and no mission code.
 - 2013: the execution file `execution-2013` and the voted datasets `voted-2013-*` of the Direction du budget on data.economie.gouv.fr give a mission label and no code.
 - 2014: the execution file `execution-2014` and the voted datasets `voted-2014-*` of the Direction du budget on data.economie.gouv.fr give a mission label and no code.
-- 2015: the execution files `plr-2015-execution` (Ministères économiques et financiers, on data.gouv.fr only) and the voted files `voted-2016` of the Direction du budget (the columns of 2015) give a mission label and no code.
+- 2015: the execution files `plr-2015-execution` (Ministères économiques et financiers, on data.gouv.fr only), the voted files `voted-2016` of the Direction du budget (the columns of 2015) and the bill files `plf-2015-bill` give a mission label and no code.
 - 2016: the execution files `execution-2016` and the voted files `voted-2016` of the Direction du budget give a mission label and no code.
 
 Programmes with no mission code in a year that has codes:

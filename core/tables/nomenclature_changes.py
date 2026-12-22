@@ -22,8 +22,8 @@ NO_CODE_YEARS = {
     2014: "the execution file `execution-2014` and the voted datasets `voted-2014-*` of the "
     "Direction du budget on data.economie.gouv.fr give a mission label and no code",
     2015: "the execution files `plr-2015-execution` (Ministères économiques et financiers, on "
-    "data.gouv.fr only) and the voted files `voted-2016` of the Direction du budget (the columns "
-    "of 2015) give a mission label and no code",
+    "data.gouv.fr only), the voted files `voted-2016` of the Direction du budget (the columns "
+    "of 2015) and the bill files `plf-2015-bill` give a mission label and no code",
     2016: "the execution files `execution-2016` and the voted files `voted-2016` of the Direction "
     "du budget give a mission label and no code",
 }

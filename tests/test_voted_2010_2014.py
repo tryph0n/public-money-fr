@@ -6,13 +6,13 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total, title_group_of
 from core.sources.manifest import load_manifest
+from core.tables.annex import records_off_annex_total
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2010_2014 import (
     entry_year,
     parse_voted,
     parse_voted_annex,
     read_voted,
-    records_off_annex_total,
     records_off_vote,
 )
 from core.tables.writer import validate_table

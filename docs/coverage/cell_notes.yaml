@@ -23,21 +23,22 @@ budget-2010-vote-only:
       loi-de-finances-initiale2011-comptes-de-concours-financiers and
       loi-de-finances-initiale-2011-budgets-annexes
 
-budget-ba-bill-2012-2019-not-loaded:
+budget-ba-bill-2012-not-loaded:
   table: state_budget_lines
   stages: [bill]
   budget_parts: [BA]
-  years: {first: 2012, last: 2019}
+  years: {first: 2012, last: 2012}
   has_rows: false
   text: >-
-    The files of the finance laws give the voted credits of the annex budgets only. The Direction du
-    budget publishes the bills in separate datasets, for example
-    plf-2013-budgets-annexes-par-programme and projet-de-loi-de-finances-pour-2017-plf-2017.
-  project_choice:
-    reason: >-
-      the table takes the bill of the annex budgets from the files of the finance law, and from
-      the file of the bill of 2020 (PLF_2020_CreditsBa.csv); the files of the bills of the annex
-      budgets of 2012 to 2019 are not in the list of sources of the project.
+    The Direction du budget publishes no file of the bill for 2012 of the annex budgets on
+    data.economie.gouv.fr. The dataset titled "PLF 2012"
+    (projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d) holds the
+    annex budget file of the bill for 2013, byte for byte, not that of 2012.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      dataset projet-de-loi-de-finances-pour-2012-plf-2012-donnees-des-annexes-projet-annuel-d
+      and the datasets of the finance laws of 2012
 
 budget-ba-amendments-2012-2020:
   table: state_budget_lines
@@ -55,7 +56,12 @@ budget-ba-amendments-2012-2020:
       datasets lfi-2012-dotation-ba-titre-2-et-hors-titre-2-par-programme,
       lfi-2013-dotation-ba-titre-2-et-hors-titre-2-par-programme and
       lfi-2014-dotation-t2-ht2-par-programme-des-ba, then the finance law files of 2016 to 2020 of
-      the list of sources of this table and the file PLF_2020_CreditsBa.csv of the bill of 2020
+      the list of sources of this table and the file PLF_2020_CreditsBa.csv of the bill of 2020,
+      the annex budget files of the bills of 2013 to 2019 (datasets plf-2013-budgets-annexes-par-programme
+      and plf-2014-budgets-annexes-ba-par-mission-et-titre, files
+      PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv,
+      PLF2016-BA-Msn-T2_HT2.csv, PLF2017-BA-Msn-T2_HT2.csv, PLF2018-BA-Msn-T2_HT2.csv and
+      the rows Budgets annexes of PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv)
 
 budget-amendments-2015:
   table: state_budget_lines
@@ -104,14 +110,16 @@ budget-ba-voted-2015-not-loaded:
   has_rows: false
   text: >-
     The annex budget file of the finance law for 2016 (LFI2016-T2_HT2-BA-Programme.csv) has no 2015
-    column, unlike the files of the other budget parts. A file of the bill for 2016 of the same
-    producer, the Direction du budget, has one (PLF2016-BA-Msn-Dest.csv, dataset
-    projet-de-loi-de-finances-pour-2016-plf-2016). For the same reason, the table nomenclature has
-    no annex budget programme in 2015.
-  project_choice:
-    reason: >-
-      the table takes the vote from the files of the finance law only, and the files of the
-      bill for 2016 are not in the list of sources of the project.
+    column, unlike the files of the other budget parts. The file of the bill for 2016 of the same
+    producer, the Direction du budget (PLF2016-BA-Msn-Dest.csv, dataset
+    projet-de-loi-de-finances-pour-2016-plf-2016), has the columns AELF 2015 and CPLF 2015, but they
+    hold the actions of 2016 only, not the vote of 2015: programme 612 has 117,048,215 euros in AE
+    there, against 564,856,959 in état C of the bill for 2015.
+  source_gap:
+    producer: Direction du budget
+    looked_in: >-
+      files LFI2016-T2_HT2-BA-Programme.csv and PLF2016-BA-Msn-Dest.csv of the datasets of the
+      finance law and of the bill for 2016
 
 budget-cas-2015-not-loaded:
   table: state_budget_lines
@@ -155,24 +163,6 @@ budget-ba-voted-2019-staff-dataset:
   source_gap:
     producer: Direction du budget
     looked_in: dataset loi-de-finances-initiale-pour-2019-lfi-2019-1
-
-budget-bill-2024-2025-not-loaded:
-  table: state_budget_lines
-  stages: [bill]
-  budget_parts: [BG, BA, CAS, CCF]
-  years: {first: 2024, last: 2025}
-  has_rows: false
-  text: >-
-    The voted credits of these years come from the execution files of the DGFiP, which have no
-    column for the bill. The Direction du budget publishes the bills (datasets
-    plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature and
-    plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature).
-  project_choice:
-    reason: >-
-      the table takes the bill from the files of the finance law, from the files of the bills
-      of 2015, 2018 and 2019 for the budget général, the CAS and the CCF, and from the files of
-      the bill of 2020 for the four budget parts; the project reads the two datasets of the
-      bills of 2024 and 2025 for the codes and the labels of the table nomenclature only.
 
 budget-amendments-2024-2025:
   table: state_budget_lines
@@ -466,21 +456,6 @@ staff-bill-2018-by-ministry:
     looked_in: >-
       files LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv, PLF2018-BG-Min-ETP.csv and
       PLF2018-BA-Min-ETP.csv
-
-staff-bill-2019-2022-not-loaded:
-  table: state_employment
-  stages: [bill]
-  budget_parts: [BG, BA]
-  years: {first: 2019, last: 2022}
-  has_rows: false
-  text: >-
-    The staff files of the finance laws of these years give one figure, the voted law. The Direction
-    du budget publishes the staff of the bills in separate datasets, for example the file
-    PLF_2021_emplois.csv.
-  project_choice:
-    reason: >-
-      the table takes the bill from the files of the finance law only, and the files of the
-      bills of these years are not in the list of sources of the project.
 
 staff-amendments-2018-2022:
   table: state_employment
