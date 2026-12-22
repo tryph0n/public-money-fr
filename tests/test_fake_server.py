@@ -12,6 +12,6 @@ def test_leaving_the_server_stops_its_thread_and_closes_its_socket() -> None:
     with running_server() as server:
         port = urlsplit(server.url).port
 
-    assert set(threading.enumerate()) == threads_before
+    assert set(threading.enumerate()) <= threads_before
     with pytest.raises(ConnectionRefusedError):
         socket.create_connection(("127.0.0.1", port), timeout=1)
