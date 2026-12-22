@@ -14,9 +14,12 @@ BG_2018 = FIXTURES / "PLF2018-BG-Msn-Nat.csv"
 
 
 @pytest.mark.parametrize("source_id", sorted(bill_sources.SOURCES))
-def test_each_file_of_a_bill_source_is_a_file_of_its_manifest_entry(source_id: str) -> None:
-    files = load_manifest()[source_id].access["files"]
-    assert set(bill_sources.SOURCES[source_id].files) <= set(files)
+def test_each_file_of_a_manifest_entry_is_read_or_skipped_on_purpose(source_id: str) -> None:
+    source = bill_sources.SOURCES[source_id]
+    read, skipped = set(source.files), set(source.skipped)
+    assert read
+    assert not read & skipped
+    assert read | skipped == set(load_manifest()[source_id].access["files"])
 
 
 def test_a_manifest_file_with_no_entry_is_skipped_by_the_load_and_the_cell_count() -> None:
@@ -44,6 +47,7 @@ def test_a_parser_that_gives_another_stage_than_bill_is_refused(
                 )
             },
             "",
+            frozenset(),
         ),
     )
     source = load_manifest()["plf-2018-bill"]

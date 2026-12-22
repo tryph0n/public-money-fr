@@ -219,11 +219,15 @@ the bill files (345, 532 and 542 in 2015; 336, 338, 350, 532, 542, 796, 811 to 8
 n° 235). A test runs this check when the raw files are present and pinned. Each bill source is an
 entry of `SOURCES` in {py:mod}`core.tables.bill_sources`, with, for each file that the project reads,
 a parser and a function that lists its non-empty bill cells (used by the totals check), and gives the
-stage `bill` only. The files of the manifest entry with no entry there (for example staff files)
-are skipped. A later bill adds a parser module, a manifest entry and an entry there; a later file
+stage `bill` only. The files of the manifest entry with no entry in `files` (for example staff
+files that `state_employment` reads) are skipped by the load, and each entry names them in
+`skipped`: a test checks that, for each source, the files read and the files skipped have no file
+in common and together are the files of its manifest entry, and that the files read are not empty,
+so that a file added to a manifest and forgotten in the entry fails the tests instead of going
+unread. A later bill adds a parser module, a manifest entry and an entry there; a later file
 of a registered dataset is added to the manifest entry if the entry does not list it yet, and to
-`files` with its parser and its counter; the loaders of `state_budget_lines` and `nomenclature`
-do not change.
+`files` with its parser and its counter, or to `skipped`; the loaders of `state_budget_lines` and
+`nomenclature` do not change.
 
 {py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
 général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on

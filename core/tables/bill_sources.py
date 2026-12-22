@@ -3,13 +3,17 @@
 The bill of most years comes from the files of the finance law, which repeat it. For the other
 years and budget parts, the Direction du budget publishes the bill in a dataset of its own.
 `SOURCES` lists these datasets by source id: for each file that the project reads, its parser
-and its counter of non-empty cells (a `BillFile`), and the change note of the source. A file of
-the manifest entry with no entry in `files` is skipped by `load` and `count_cells`: a dataset
-can hold files that give no bill credit, for example staff files.
+and its counter of non-empty cells (a `BillFile`), the change note of the source, and the files
+of the manifest entry that it skips on purpose (`skipped`). `load` and `count_cells` skip a file
+with no entry in `files`: a dataset can hold files that give no bill credit, for example staff
+files that `state_employment` reads. A test checks that `files` and `skipped` are disjoint and
+together are the files of the manifest entry, so that a file added to the manifest and
+forgotten here fails the tests instead of going unread.
 
 To add the bill of other years or budget parts, add its parser module, its manifest entry and one
 entry to `SOURCES`; to read another file of a registered dataset, add the file to the manifest
-entry if the entry does not list it yet, and to `files` with its parser and its counter.
+entry if the entry does not list it yet, and to `files` with its parser and its counter (or to
+`skipped`, if the project does not read it as a bill).
 `state_budget` and the `nomenclature` build read `SOURCES` and do not change.
 
 `load` gives a bill figure to the stage `bill` only, because a bill amount is not a voted
@@ -52,11 +56,13 @@ class BillFile:
 class BillSource:
     """How to read the files of one bill dataset, and what the code changes in its data."""
 
-    #: Each file that the project reads, by file name (the attachment title). The other files
-    #: of the manifest entry are skipped.
+    #: Each file that the project reads as a bill, by file name (the attachment title).
     files: Mapping[str, BillFile]
     #: The change note of the source (`Builder.changes`).
     changes: str
+    #: The files of the manifest entry that the source skips on purpose, because another loader
+    #: reads them or they hold no bill credit.
+    skipped: frozenset[str]
 
 
 SOURCES: dict[str, BillSource] = {
@@ -70,6 +76,7 @@ SOURCES: dict[str, BillSource] = {
             BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
         ),
         bill_2015_2018.CHANGES["plf-2015-bill"],
+        frozenset(),
     ),
     "plf-2018-bill": BillSource(
         dict.fromkeys(
@@ -77,6 +84,7 @@ SOURCES: dict[str, BillSource] = {
             BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
         ),
         bill_2015_2018.CHANGES["plf-2018-bill"],
+        frozenset(),
     ),
     "plf-2019-bill": BillSource(
         dict.fromkeys(
@@ -88,6 +96,7 @@ SOURCES: dict[str, BillSource] = {
             BillFile(bill_2019.parse_bill_file, bill_2019.non_empty_cells),
         ),
         bill_2019.CHANGES["plf-2019-bill"],
+        frozenset(),
     ),
 }
 
