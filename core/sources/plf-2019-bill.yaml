@@ -1,0 +1,42 @@
+id: plf-2019-bill
+title: Projet de loi de finances pour 2019 (PLF 2019), budget général, budgets annexes, comptes spéciaux
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp
+  files:
+    - PLF 2019 budget général par mission sur l’axe nature.csv
+    - PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv
+    - PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2019-plf-2019-budget-general-budgets-annexes-comp/attachments
+  where: Header Last-Modified of the three attachments, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-12-22
+  files:
+    PLF 2019 budget général par mission sur l’axe nature.csv: 7658e7a458ee0cdddf83eb653f6bff85aaa7c4193191069627f6e19fcb2256fc
+    PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv: 70fd4e6d3c6a56d93ef990dca86927137d54223680532ff603cd5c31d8c8f42c
+    PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv: a2b7a2d0a50c6b80948da00f1c3c6ffe47a7a031b2376ee36d46314ec72b4159
+grain: Bill credits by mission, programme and spending category, one file for each budget part (BG, CAS, CCF)
+years:
+  first: 2019
+  last: 2019
+format: CSV attachments, 3 of the 11 files of the dataset, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - Each file has one header line and no preamble; the year (Année PLF) and the budget part (Type de Budget) are columns of every row.
+  - The columns AE PLF 2019 and CP PLF 2019 give the bill; the files have no column of the vote.
+  - 77 rows of the budget général file have the AE cell empty and a CP cell; an empty cell is not a zero.
+  - The files give the mission code, the programme label and the title code; the programmes 791 and 792 (mission YL) are in no other file of 2019.
+  - The programmes 352, 797 and 798 have a vote in 2019 and no row in the three files.
+  - Amounts are written with spaces as thousands separators.
+  - The file name of the special accounts has a straight apostrophe and the two others a typographic one (’).
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-12-22

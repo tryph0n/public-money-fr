@@ -513,6 +513,26 @@
         "size": 11324
       }
     },
+    "plf-2019-bill": {
+      "PLF 2019 budget général par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 budget général par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "7658e7a458ee0cdddf83eb653f6bff85aaa7c4193191069627f6e19fcb2256fc",
+        "size": 581677
+      },
+      "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "70fd4e6d3c6a56d93ef990dca86927137d54223680532ff603cd5c31d8c8f42c",
+        "size": 28327
+      },
+      "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv": {
+        "path": "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a2b7a2d0a50c6b80948da00f1c3c6ffe47a7a031b2376ee36d46314ec72b4159",
+        "size": 14986
+      }
+    },
     "plf-2024-bill": {
       "records": {
         "path": "records.json",
