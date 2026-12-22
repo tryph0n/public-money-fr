@@ -16,7 +16,7 @@ gives another date.
 | G1 | execution 2010 to 2012, voted 2010 to 2014 | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013); for the annex budgets of 2010 and 2011, one CSV attachment by programme and action, with no title |
 | G2 | execution 2013 to 2016, voted 2015 to 2017, bill 2015 and 2018 | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
 | G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 and 2020 | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`; the bill files of 2020 are long files of codes, header on the first line, with `typeBudget`, `titre` and `categorie`: `core.tables.bill_2020`) |
-| G4 | voted 2021 to 2023 | bill, amendments and vote, with title 2 and other-title columns |
+| G4 | voted 2021 to 2023, bill 2024 and 2025 | bill, amendments and vote, with title 2 and other-title columns (the bill records of 2024 and 2025 give one record by programme, action, sub-action, category and title, with `type_mission`, `code_titre`, `ae_plf` and `cp_plf`: `core.tables.bill_2024_2025`) |
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 (credits and staff), executed staff 2023 to 2025 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls` and the workbooks of 2023 to 2025), downloaded by hand |
 
@@ -105,8 +105,8 @@ Stages:
 
 | Stage | Definition | Years |
 | --- | --- | --- |
-| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015, 2018 and 2019 (budget général, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF) |
-| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2015, 2018, 2019 and 2020, whose bill files give no amendments |
+| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015, 2018 and 2019 (budget général, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
+| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2015, 2018, 2019, 2020, 2024 and 2025, whose bill files give no amendments |
 | `voted` | credits of the initial finance law (loi de finances initiale, LFI) | 2010 to 2025 |
 | `amending_laws` | change made by the amending finance laws of the year (lois de finances rectificatives, LFR) | 2023 to 2025 |
 | `carried_over` | credits carried over from the year before (reports from year N-1) | 2023 to 2025 |
@@ -154,7 +154,9 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
   The bills of 2015, 2018 and 2020 add no programme. The bill of 2019 adds programmes 791 and 792
   (mission `YL`, special account for clean vehicle grants), which the vote of 2019 does not give;
   the page [Programme and mission changes](nomenclature_changes.md) lists them under "Programmes that
-  only a bill gives". Programme 863 of the bill of 2018 has empty bill
+  only a bill gives". The bill of 2024 adds programme 382, and the bill of 2025 adds programme 369
+  and the programmes 372 to 377 and 383 of the mission `AQ` (Audiovisuel public), which no other
+  file of their year gives; the page lists them too. Programme 863 of the bill of 2018 has empty bill
   cells and no budget row, so the build lists it among the frame rows that it drops.
 
 The function `build_nomenclature` of `core/tables/nomenclature.py` merges the frames of each
@@ -188,7 +190,8 @@ year with these rules:
   the labels are; else the code stays null and the build lists the programme, with the reason
   (not in the dataset, no mission label in the table, or mission labels that differ) and both
   labels, because the bill can differ from the law and a code of another mission is wrong. A
-  code is never read from a label, never taken from another year, and no bill amount is read.
+  code is never read from a label or taken from another year; the amounts of these two bills
+  give the stage `bill` of `state_budget_lines`, not a code or a label.
   A programme that a dataset gives with two codes, or with two mission labels, makes the build
   fail. The codes of the other years come from the frames (rule 1), so the code stays null in
   2010 and 2013 to 2016, and for the programmes that no file of 2017 or 2023 gives with a code.
@@ -212,6 +215,7 @@ one. A label that the table below does not list makes the parser fail.
 | G3 | `Type de Budget (Hors Budgets annexes)` (field `type_de_budget_hors_budgets_annexes` in the records), `Type de Budget` in the staff files and in the bill files of 2019 (field `type_de_budget` in the staff records of voted 2019) | the labels `Budget général`, `Comptes d'affectation spéciale`, `Comptes de concours financiers`, `Budgets annexes`; the execution 2018 dataset by action gives the codes `BG`, `CAS` and `CCF` in this column |
 | G3 | `typeBudget` (execution 2019 and 2020, voted 2020, bill 2020) | `BG`, `CAS`, `CCF`, `BA` |
 | G4 | `Type Mission` (2021, 2022), `type_mission` (2023) | `BG`, `CAS`, `CCF`, `BA` |
+| G4 | `type_mission` (bill 2024 and 2025) | `BG`, `CAS`, `CCF`, `BA` |
 | G5 | `Categorie` of `Annexe2-Etat_AE` and `Annexe2-Etat_CP`, 2024 and 2025 | `Comptes d’affectation spéciale` (with a typographic apostrophe) gives `CAS`, `Comptes de concours financiers` `CCF` |
 | RAP synthesis | `Budget`, the second column of the sheet `Crédits` | `BG`, `BA`, `CAS`, `CCF` |
 
@@ -340,6 +344,8 @@ not be compared with executed title 2.
 | G4 2023 | `ae_t2_amendements_2023`, `cp_t2_amendements_2023`, `ae_hors_t2_amendements_2023`, `cp_hors_t2_amendements_2023` | `amendments` (`core.tables.voted_2023`) |
 | G4 2023 | bill plus amendments of each record | `voted` (computed, see below; `core.tables.voted_2023`) |
 | G4 2023 staff | `etpt_plf_2023`, `etpt_amendements_2023`, `etpt_lfi_2023` (records, labels `ETPT PLF 2023`, `ETPT Amendements  2023`, `ETPT LFI  2023`) | `bill`, `amendments`, `voted` (`core.tables.voted_staff_2023`; the vote equals the bill plus the amendments in every record with a value, a record with one or two values empty or with another sum stops the parser) |
+| G4 bill 2024 and 2025 (records) | `ae_plf`, `cp_plf` | `bill` (`core.tables.bill_2024_2025`; an empty amount gives no row; a missing field, a programme that is not a whole number of three digits or an amount that is not a number stops the build with the file name, and the record for the last two) |
+| G4 bill 2024 and 2025 (records) | `ae_prev_fdc_adp`, `cp_prev_fdc_adp` | none: forecasts of the fonds de concours and attributions de produits, not credits of the bill |
 | RAP synthesis 2021 and 2022 | the title 2 and other-title columns of the executed block of the year (the AE and CP totals are a check) | `executed`; the voted and previous-year blocks are not read |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFI` | `voted` from 2024; in 2023 a check of voted 2023 (`core.tables.execution_g5`) |
 | G5 `Annexe1` and `Annexe2`, AE and CP | `LFR` | `amending_laws` (`core.tables.execution_g5`) |

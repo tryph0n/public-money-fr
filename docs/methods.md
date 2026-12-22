@@ -262,6 +262,27 @@ Programme 876 (CCF) has a vote and no row in the bill files, so it has no row of
 named column, a programme code that is not 3 digits or an amount that is not a number stops the
 build with a message that names the file (and the line for the last two).
 
+{py:mod}`core.tables.bill_2024_2025` parses the records of the bills for 2024 and 2025
+(`plf-2024-bill` and `plf-2025-bill`, datasets of the Direction du budget on
+data.economie.gouv.fr), one record for each programme, action, sub-action, category and title of
+the four budget parts. The fields `ae_plf` and `cp_plf` give `bill`, summed to the programme and
+the title group; the part comes from `type_mission`, the title group from `code_titre`, and the
+labels and the mission code from the record. The records have no year field, so the year comes
+from the manifest entry. The fields `ae_prev_fdc_adp` and `cp_prev_fdc_adp` are forecasts of the
+fonds de concours and attributions de produits, not credits of the bill, so they are not loaded
+(7,142,920,853 euros in AE for the budget général of 2024). An empty amount gives no row, and the
+stage `amendments` stays empty. The 16 sums equal the totals of the bills to the euro: articles 35
+(budget général), 36 (annex budgets) and 37 (CAS and CCF) of the bill for 2024 (text n° 1680 of
+the Assemblée nationale), articles 42, 43 and 44 of the bill for 2025 (text n° 324). The
+programmes with a vote and no record (367, 834 and 877 in 2024; 367, 385, 834, 841 to 845 and 847
+in 2025) have no row of 0. A missing field, a programme that is not a whole number of three digits
+or an amount that is not a number stops the build with a message that names the file (and the
+record for the last two). The producer states no licence for the dataset of 2024; its reuse rests
+on articles L321-1 and L322-1 of the code des relations entre le public et l'administration, for
+the amounts as for the labels and the codes. The entries of these two bills in `SOURCES` also name
+their dataset in `mission_dataset`, so that the `nomenclature` build takes the mission codes of
+2024 and 2025 from their label frames.
+
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
 G2 source of the credits of programmes 612, 613, 614, 623 and 624. The file has one row for each
@@ -403,8 +424,8 @@ and the result of the check of the tax totals against the laws.
 {py:mod}`core.tables.nomenclature` builds `nomenclature` from the label frames and the budget rows
 of the State budget parsers, from the mission labels of the bills of 2024 and 2025 (`plf-2024-bill`,
 `plf-2025-bill`) and from the mission codes of four datasets (the nomenclature lists of the finance
-laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the two bills). No bill
-amount is read. A bill can give programmes that no other file of its year gives (programmes 791
+laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the two bills). It keeps no
+amount: the amounts of the two bills give the stage `bill` of `state_budget_lines`. A bill can give programmes that no other file of its year gives (programmes 791
 and 792 of 2019); the build lists them as `bill_only`. It gives one row for each year and programme
 of the budget rows, merges the frames of a year (where each label of a year is the start of the
 longest one, the longest label wins),
@@ -418,7 +439,8 @@ the programme, the table has no mission label, or the mission labels differ). Th
 [State budget model](state_budget_model.md), rules 1 and 6. The builder
 {py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
 of `state_budget_lines` with the same parsers (for a manual source, its committed label frame
-file), adds the two bills and the two lists, writes the table
+file), takes the mission labels and codes of the two bills from their label frames, adds the two
+lists, writes the table
 and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
 build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
