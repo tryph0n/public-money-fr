@@ -4,10 +4,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from core.fetch.adapters import file_keys
+from core.fetch.lockfile import Lockfile
 from core.sources.manifest import Source, load_manifest
 from core.tables import bill_sources
 from core.tables.bill_sources import BillFile, BillSource, count_cells, load
 from core.tables.build import BuildError
+from tests.raw import LOCK
 
 FIXTURES = Path(__file__).parent / "fixtures" / "bill_2015_2018"
 BG_2018 = FIXTURES / "PLF2018-BG-Msn-Nat.csv"
@@ -15,11 +18,15 @@ BG_2018 = FIXTURES / "PLF2018-BG-Msn-Nat.csv"
 
 @pytest.mark.parametrize("source_id", sorted(bill_sources.SOURCES))
 def test_each_file_of_a_manifest_entry_is_read_or_skipped_on_purpose(source_id: str) -> None:
+    # The loaders get each file by the name of its lockfile entry, which is `records.json` for a
+    # records dataset; the first check ties these entries to the files of the manifest entry.
     source = bill_sources.SOURCES[source_id]
     read, skipped = set(source.files), set(source.skipped)
+    entries = Lockfile.load(LOCK).entries[source_id]
+    assert set(entries) == set(file_keys(load_manifest()[source_id]))
     assert read
     assert not read & skipped
-    assert read | skipped == set(load_manifest()[source_id].access["files"])
+    assert read | skipped == {entry.path for entry in entries.values()}
 
 
 def test_a_manifest_file_with_no_entry_is_skipped_by_the_load_and_the_cell_count() -> None:

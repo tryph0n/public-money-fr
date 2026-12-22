@@ -222,7 +222,8 @@ a parser and a function that lists its non-empty bill cells (used by the totals 
 stage `bill` only. The files of the manifest entry with no entry in `files` (for example staff
 files that `state_employment` reads) are skipped by the load, and each entry names them in
 `skipped`: a test checks that, for each source, the files read and the files skipped have no file
-in common and together are the files of its manifest entry, and that the files read are not empty,
+in common and together are the files that the lockfile lists for its manifest entry (the
+attachment titles, or `records.json` for a records dataset), and that the files read are not empty,
 so that a file added to a manifest and forgotten in the entry fails the tests instead of going
 unread. A later bill adds a parser module, a manifest entry and an entry there; a later file
 of a registered dataset is added to the manifest entry if the entry does not list it yet, and to

@@ -7,8 +7,9 @@ and its counter of non-empty cells (a `BillFile`), the change note of the source
 of the manifest entry that it skips on purpose (`skipped`). `load` and `count_cells` skip a file
 with no entry in `files`: a dataset can hold files that give no bill credit, for example staff
 files that `state_employment` reads. A test checks that `files` and `skipped` are disjoint and
-together are the files of the manifest entry, so that a file added to the manifest and
-forgotten here fails the tests instead of going unread.
+together are the files that the lockfile lists for the manifest entry (the attachment titles, or
+`records.json` for a records dataset), so that a file added to the manifest and forgotten here
+fails the tests instead of going unread.
 
 To add the bill of other years or budget parts, add its parser module, its manifest entry and one
 entry to `SOURCES`; to read another file of a registered dataset, add the file to the manifest
@@ -56,7 +57,8 @@ class BillFile:
 class BillSource:
     """How to read the files of one bill dataset, and what the code changes in its data."""
 
-    #: Each file that the project reads as a bill, by file name (the attachment title).
+    #: Each file that the project reads as a bill, by file name in the raw cache (the attachment
+    #: title, or `records.json` for a records dataset).
     files: Mapping[str, BillFile]
     #: The change note of the source (`Builder.changes`).
     changes: str
