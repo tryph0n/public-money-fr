@@ -3,8 +3,8 @@
 The figures are read by hand and kept in `fixtures/bill_totals/articles.csv` with their bill,
 article and URL. An article gives the total of the budget général, or of the special accounts and
 the loan accounts together, so a figure is compared with the sum of the budget parts that it
-names, within 0.50 euro for each non-empty cell summed (the cells come from the source:
-`BillSource.cells`). A figure that the files do not match stays as published: `EXPECTED` says
+names, within 0.50 euro for each non-empty cell summed (the cells come from the files:
+`BillFile.cells`). A figure that the files do not match stays as published: `EXPECTED` says
 `failed` for it and `FAILED_PROGRAMME` names the programme that holds the difference. The check
 runs on the raw files, so it runs only where they are fetched; the CI does not fetch them and
 skips it.
@@ -99,36 +99,37 @@ def read_figures() -> list[Figure]:
         ]
 
 
-def source_of(year: int) -> str:
-    (source_id,) = (
+def sources_of(year: int) -> list[str]:
+    """The bill sources whose years include `year`; their rows are summed for a figure."""
+    return [
         source_id
         for source_id in bill_sources.SOURCES
         if MANIFEST[source_id].first_year <= year <= MANIFEST[source_id].last_year
-    )
-    return source_id
+    ]
 
 
 def check_of(figure: Figure) -> Check:
-    source_id = source_of(figure.year)
-    source = MANIFEST[source_id]
-    paths = {name: RAW / source_id / name for name in source.access["files"]}
-    loaded = bill_sources.load(source, paths)
-    rows = pd.concat([rows for rows, _ in loaded], ignore_index=True)
+    loaded: list[pd.DataFrame] = []
+    counted: list[pd.DataFrame] = []
+    for source_id in sources_of(figure.year):
+        source = MANIFEST[source_id]
+        paths = {name: RAW / source_id / name for name in source.access["files"]}
+        loaded.extend(rows for rows, _ in bill_sources.load(source, paths))
+        counted.append(bill_sources.count_cells(source, paths))
+    rows = pd.concat(loaded, ignore_index=True)
     rows = rows[
         (rows["year"] == figure.year)
         & rows["budget_part"].isin(figure.budget_parts)
         & (rows["credit_type"] == figure.credit_type)
     ]
-    counted = pd.concat(
-        [bill_sources.SOURCES[source_id].cells(path, source) for path in paths.values()]
-    )
-    cells = int(
+    cells = pd.concat(counted)
+    cells_of_figure = int(
         (
-            counted["budget_part"].isin(figure.budget_parts)
-            & (counted["credit_type"] == figure.credit_type)
+            cells["budget_part"].isin(figure.budget_parts)
+            & (cells["credit_type"] == figure.credit_type)
         ).sum()
     )
-    return Check(figure, rows, cells)
+    return Check(figure, rows, cells_of_figure)
 
 
 def case_of(figure: Figure) -> pytest.ParameterSet:
@@ -148,7 +149,8 @@ def test_each_failed_figure_names_its_programme_and_no_other_does() -> None:
 
 @pytest.mark.parametrize("figure", [case_of(f) for f in read_figures()])
 def test_the_bill_total_gives_the_expected_result(figure: Figure) -> None:
-    require_pinned(source_of(figure.year))
+    for source_id in sources_of(figure.year):
+        require_pinned(source_id)
     assert check_of(figure).result == EXPECTED[figure.key]
 
 
@@ -157,7 +159,8 @@ def test_the_bill_total_gives_the_expected_result(figure: Figure) -> None:
 )
 def test_the_difference_of_a_failed_figure_is_the_two_figures_of_one_programme(key: Key) -> None:
     (figure,) = (f for f in read_figures() if f.key == key)
-    require_pinned(source_of(figure.year))
+    for source_id in sources_of(figure.year):
+        require_pinned(source_id)
     code, in_files, in_bill = FAILED_PROGRAMME[key]
     check = check_of(figure)
     row = check.rows[check.rows["programme_code"] == code]

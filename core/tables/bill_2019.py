@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import budget_part_of_value, map_budget_rows
+from core.parse.budget_rows import budget_part_of_value, map_budget_rows, non_empty_amount_cells
 from core.parse.decoding import read_table
 from core.parse.pivot import expected_year
 from core.sources.manifest import Source
@@ -100,8 +100,5 @@ def non_empty_cells(path: Path, source: Source) -> pd.DataFrame:
     """
     table = _read(path)
     parts = table[PART_COLUMN].map(budget_part_of_value)
-    found = []
-    for column, (_, credit) in _amount_columns(source).items():
-        present = table[column].fillna("").str.strip().ne("")
-        found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))
-    return pd.concat(found, ignore_index=True)
+    columns = [(column, credit) for column, (_, credit) in _amount_columns(source).items()]
+    return non_empty_amount_cells(table, parts, columns)

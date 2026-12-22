@@ -6,7 +6,7 @@ import pytest
 
 from core.sources.manifest import Source, load_manifest
 from core.tables import bill_sources
-from core.tables.bill_sources import BillSource, load
+from core.tables.bill_sources import BillFile, BillSource, count_cells, load
 from core.tables.build import BuildError
 
 FIXTURES = Path(__file__).parent / "fixtures" / "bill_2015_2018"
@@ -14,15 +14,18 @@ BG_2018 = FIXTURES / "PLF2018-BG-Msn-Nat.csv"
 
 
 @pytest.mark.parametrize("source_id", sorted(bill_sources.SOURCES))
-def test_each_bill_source_has_a_parser_for_each_file_of_its_manifest_entry(source_id: str) -> None:
+def test_each_file_of_a_bill_source_is_a_file_of_its_manifest_entry(source_id: str) -> None:
     files = load_manifest()[source_id].access["files"]
-    assert set(bill_sources.SOURCES[source_id].files) == set(files)
+    assert set(bill_sources.SOURCES[source_id].files) <= set(files)
 
 
-def test_a_file_with_no_parser_is_refused_with_its_name() -> None:
+def test_a_manifest_file_with_no_entry_is_skipped_by_the_load_and_the_cell_count() -> None:
     source = load_manifest()["plf-2018-bill"]
-    with pytest.raises(BuildError, match=re.escape("no parser for the files ['other.csv']")):
-        load(source, {BG_2018.name: BG_2018, "other.csv": BG_2018})
+    paths = {BG_2018.name: BG_2018, "staff.csv": Path("missing.csv")}
+    (loaded,) = load(source, paths)
+    cells = count_cells(source, paths)
+    assert set(loaded[0]["stage"]) == {"bill"}
+    assert cells.value_counts().to_dict() == {("BG", "AE"): 3, ("BG", "CP"): 4}
 
 
 def test_a_parser_that_gives_another_stage_than_bill_is_refused(
@@ -34,7 +37,14 @@ def test_a_parser_that_gives_another_stage_than_bill_is_refused(
     monkeypatch.setitem(
         bill_sources.SOURCES,
         "plf-2018-bill",
-        BillSource({"a.csv": voted_rows}, "", bill_sources.SOURCES["plf-2018-bill"].cells),
+        BillSource(
+            {
+                "a.csv": BillFile(
+                    voted_rows, bill_sources.SOURCES["plf-2018-bill"].files[BG_2018.name].cells
+                )
+            },
+            "",
+        ),
     )
     source = load_manifest()["plf-2018-bill"]
     with pytest.raises(

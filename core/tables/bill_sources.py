@@ -2,15 +2,19 @@
 
 The bill of most years comes from the files of the finance law, which repeat it. For the other
 years and budget parts, the Direction du budget publishes the bill in a dataset of its own.
-`SOURCES` lists these datasets by source id: the parser of each file that the project reads, and
-the change note of the source. To add the bill of other years or budget parts, a part adds its
-parser module, its manifest entry and one entry to `SOURCES`; to read another file of a
-registered dataset, it adds the file to the manifest entry and to `files`. `state_budget` and the
-`nomenclature` build read `SOURCES` and do not change.
+`SOURCES` lists these datasets by source id: for each file that the project reads, its parser
+and its counter of non-empty cells (a `BillFile`), and the change note of the source. A file of
+the manifest entry with no entry in `files` is skipped by `load` and `count_cells`: the
+dataset holds files that give no bill credit (staff files, files read by another part).
+
+To add the bill of other years or budget parts, a part adds its parser module, its manifest
+entry and one entry to `SOURCES`; to read another file of a registered dataset, it adds the file
+to `files` with its parser and its counter (the manifest entry already lists it). `state_budget`
+and the `nomenclature` build read `SOURCES` and do not change.
 
 `load` gives a bill figure to the stage `bill` only, because a bill amount is not a voted
-amount, and refuses a file of the manifest entry with no parser. The rule of one source for each
-year, stage, budget part and credit type is checked by `state_budget.check_overlap`.
+amount. The rule of one source for each year, stage, budget part and credit type is checked by
+`state_budget.check_overlap`, on the rows of all the sources.
 """
 
 from collections.abc import Callable, Mapping
@@ -37,16 +41,22 @@ CellCounter = Callable[[Path, Source], pd.DataFrame]
 
 
 @dataclass(frozen=True)
+class BillFile:
+    """How to read one file of a bill dataset: its parser and its counter of cells."""
+
+    parse: FileParser
+    cells: CellCounter
+
+
+@dataclass(frozen=True)
 class BillSource:
     """How to read the files of one bill dataset, and what the code changes in its data."""
 
-    #: The parser of each file that the project reads, by file name (the attachment title).
-    files: Mapping[str, FileParser]
+    #: Each file that the project reads, by file name (the attachment title). The other files
+    #: of the manifest entry are skipped.
+    files: Mapping[str, BillFile]
     #: The change note of the source (`Builder.changes`).
     changes: str
-    #: Counts the non-empty bill cells of a file for the totals check, which allows 0.50 euro for
-    #: each such cell. A source has one function, because its files share a layout.
-    cells: CellCounter
 
 
 SOURCES: dict[str, BillSource] = {
@@ -57,18 +67,16 @@ SOURCES: dict[str, BillSource] = {
                 "nature.csv",
                 "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
             ),
-            bill_2015_2018.parse_bill_file,
+            BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
         ),
         bill_2015_2018.CHANGES["plf-2015-bill"],
-        bill_2015_2018.non_empty_cells,
     ),
     "plf-2018-bill": BillSource(
         dict.fromkeys(
             ("PLF2018-BG-Msn-Nat.csv", "PLF2018-CS-Msn-Nat.csv", "PLF2018-CF-Msn-Nat.csv"),
-            bill_2015_2018.parse_bill_file,
+            BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
         ),
         bill_2015_2018.CHANGES["plf-2018-bill"],
-        bill_2015_2018.non_empty_cells,
     ),
     "plf-2019-bill": BillSource(
         dict.fromkeys(
@@ -77,12 +85,17 @@ SOURCES: dict[str, BillSource] = {
                 "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
                 "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
             ),
-            bill_2019.parse_bill_file,
+            BillFile(bill_2019.parse_bill_file, bill_2019.non_empty_cells),
         ),
         bill_2019.CHANGES["plf-2019-bill"],
-        bill_2019.non_empty_cells,
     ),
 }
+
+
+def _read_files(source: Source, paths: Mapping[str, Path]) -> dict[str, tuple[BillFile, Path]]:
+    """Keep the files that `SOURCES` has an entry for."""
+    files = SOURCES[source.id].files
+    return {name: (files[name], path) for name, path in paths.items() if name in files}
 
 
 def load(source: Source, paths: Mapping[str, Path]) -> list[tuple[pd.DataFrame, pd.DataFrame]]:
@@ -90,25 +103,41 @@ def load(source: Source, paths: Mapping[str, Path]) -> list[tuple[pd.DataFrame, 
 
     Args:
         source: The manifest entry of a source of `SOURCES`.
-        paths: The local files of the source, by file name.
+        paths: The local files of the source, by file name. A file with no entry in the `files`
+            of the source is skipped.
 
     Returns:
-        The rows and the label frame of each file.
+        The rows and the label frame of each file that has an entry.
 
     Raises:
-        BuildError: If a file has no parser or a parser fails (the message names the file), or
-            a parser gives a row of another stage than `bill`.
+        BuildError: If a parser fails (the message names the file), or a parser gives a row of
+            another stage than `bill`.
     """
-    parsers = SOURCES[source.id].files
-    unknown = sorted(set(paths) - set(parsers))
-    if unknown:
-        raise BuildError(f"{source.id}: no parser for the files {unknown}")
     parsed = []
-    for name, path in paths.items():
+    for bill_file, path in _read_files(source, paths).values():
         with naming_file(path):
-            rows, labels = parsers[name](path, source)
+            rows, labels = bill_file.parse(path, source)
         stages = sorted(set(rows["stage"]) - {STAGE})
         if stages:
             raise BuildError(f"{path.name}: a bill source gives the stages {stages}")
         parsed.append((rows, labels))
     return parsed
+
+
+def count_cells(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
+    """List the non-empty bill cells of the files of a bill source, for the totals check.
+
+    Args:
+        source: The manifest entry of a source of `SOURCES`.
+        paths: The local files of the source, by file name. A file with no entry in the `files`
+            of the source is skipped.
+
+    Returns:
+        A frame with the columns `budget_part` and `credit_type`, one row for each cell.
+    """
+    counted = [
+        bill_file.cells(path, source) for bill_file, path in _read_files(source, paths).values()
+    ]
+    return pd.concat(
+        [pd.DataFrame({"budget_part": [], "credit_type": []}), *counted], ignore_index=True
+    )

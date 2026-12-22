@@ -486,6 +486,26 @@ def map_annex_rows(
     )
 
 
+def non_empty_amount_cells(
+    table: pd.DataFrame, parts: pd.Series, amount_columns: Iterable[tuple[str, str]]
+) -> pd.DataFrame:
+    """List the non-empty amount cells of a file, one row for each, with the part and the credit.
+
+    Args:
+        table: The rows of the file, with the amount columns as text.
+        parts: The budget part of each row of `table`, with the same index.
+        amount_columns: The pairs of an amount column and its credit type (`AE` or `CP`).
+
+    Returns:
+        A frame with the columns `budget_part` and `credit_type`.
+    """
+    found = [pd.DataFrame({"budget_part": [], "credit_type": []})]
+    for column, credit in amount_columns:
+        present = table[column].fillna("").str.strip().ne("")
+        found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))
+    return pd.concat(found, ignore_index=True)
+
+
 def loaded_total(rows: pd.DataFrame, title_group: str | None = None) -> Decimal:
     """Sum the `amount_eur` of rows, optionally of one title group, as an exact `Decimal`."""
     if title_group is not None:

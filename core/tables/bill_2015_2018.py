@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, budget_part_of_programme
+from core.parse.budget_rows import BudgetRowError, budget_part_of_programme, non_empty_amount_cells
 from core.parse.pivot import PARTS, VOTED_COLUMNS, expected_year, pivot_rows, read_pivot
 from core.sources.manifest import Source
 from core.tables.voted_2010_2014 import check_programmes
@@ -115,8 +115,6 @@ def non_empty_cells(path: Path, source: Source) -> pd.DataFrame:
         parts = rows["programme"].map(budget_part_of_programme)
     else:
         parts = pd.Series(pivot.budget_part, index=rows.index)
-    found = []
-    for column, (_, credit) in BILL_COLUMNS.items():
-        present = rows[column].fillna("").str.strip().ne("")
-        found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))
-    return pd.concat(found, ignore_index=True)
+    return non_empty_amount_cells(
+        rows, parts, [(column, credit) for column, (_, credit) in BILL_COLUMNS.items()]
+    )
