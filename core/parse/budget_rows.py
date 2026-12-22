@@ -13,7 +13,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.numbers import normalise_code, parse_amount, to_euros
+from core.parse.numbers import normalise_code, parse_euro_amount, to_euros
 from core.tables.schemas import BUDGET_PARTS, PROGRAMME_CODE_PATTERN
 
 BASIS = "budget"
@@ -243,9 +243,9 @@ def _amount(value: Any, where: str) -> Decimal | None:
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value, where)
+        return parse_euro_amount(value, where)
     if isinstance(value, (Decimal, int)) and not isinstance(value, bool):
-        return Decimal(value)
+        return to_euros([Decimal(value)], where)[0]
     raise BudgetRowError(f"{where}: amount that is not exact ({type(value).__name__}): {value!r}")
 
 
@@ -257,21 +257,22 @@ def exact_cell_amount(value: Any, where: str) -> Decimal | None:
         where: The place of the cell, named in the error.
 
     Returns:
-        The amount from an integer, the shortest text of a float or `parse_amount` of a text;
+        The amount from an integer, the shortest text of a float or `parse_euro_amount` of a text;
         `None` for an empty cell.
 
     Raises:
         BudgetRowError: If a number has an exponent.
-        AmountError: If a text is not an exact amount; the message starts with `where`.
+        AmountError: If a text is not an exact amount, or an amount has more than 2 decimals or
+            more than 16 digits before the point; the message starts with `where`.
     """
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value, where)
+        return parse_euro_amount(value, where)
     text = repr(value)
     if "e" in text.lower():
         raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
-    return Decimal(text)
+    return to_euros([Decimal(text)], where)[0]
 
 
 def _merge_label(old: str | None, new: str | None, key: tuple[Any, ...], column: str) -> str | None:

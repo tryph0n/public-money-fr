@@ -16,7 +16,7 @@ import pandas as pd
 
 from core.parse.budget_rows import BudgetRowError, is_empty
 from core.parse.decoding import read_table_by_line, read_text
-from core.parse.numbers import parse_amount
+from core.parse.numbers import parse_euro_amount
 from core.tables.annex import check_programmes
 from core.tables.voted_2010_2014 import STAGES, map_runs, previous_year_columns
 
@@ -75,12 +75,11 @@ def read_attachment(path: Path, source_id: str, year: int) -> pd.DataFrame:
     )
 
 
-def _amount(cells: dict[str, str], column: str, source_id: str, line: int) -> Decimal | None:
-    return parse_amount(cells[column], f"{source_id}: line {line}, column {column!r}")
-
-
 def _sum(rows: list[dict[str, str]], lines: list[int], column: str, source_id: str) -> Decimal:
-    cells = (_amount(row, column, source_id, line) for row, line in zip(rows, lines, strict=True))
+    cells = (
+        parse_euro_amount(row[column], f"{source_id}: line {line}, column {column!r}")
+        for row, line in zip(rows, lines, strict=True)
+    )
     return sum((cell for cell in cells if cell is not None), Decimal(0))
 
 
@@ -181,7 +180,9 @@ def split_rows(table: pd.DataFrame, amounts: list[str], source_id: str) -> pd.Da
         if label != expected:
             raise BudgetRowError(f"{source_id}: line {number} {label!r}, expected {expected!r}")
         for column in amounts:
-            total = _amount(cells, column, source_id, number)
+            total = parse_euro_amount(
+                cells[column], f"{source_id}: line {number}, column {column!r}"
+            )
             if total is None:
                 continue
             found = _sum(rows[first:], lines[first:], column, source_id)

@@ -11,6 +11,7 @@ from core.parse.budget_rows import (
     budget_part_of_programme,
     budget_part_of_value,
     map_budget_rows,
+    map_credit_rows,
     programme_code_of_cell,
     title_group_of,
 )
@@ -315,3 +316,37 @@ def test_programme_code_of_a_cell_is_the_three_digits_at_the_end(cell: str, code
 def test_a_cell_with_no_code_of_three_digits_at_the_end_fails(cell: str) -> None:
     with pytest.raises(BudgetRowError):
         programme_code_of_cell(cell)
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [
+        pytest.param("12,345", id="text-with-3-decimals"),
+        pytest.param(Decimal("12.345"), id="decimal-with-3-decimals"),
+        pytest.param("12345678901234567", id="text-with-17-digits"),
+    ],
+)
+def test_an_amount_that_is_not_in_euros_and_cents_names_the_source_the_row_and_the_column(
+    amount: object,
+) -> None:
+    frame = rows(("2019", "BG", "105", "2", "1"), ("2019", "BG", "105", "2", amount))
+    frame.index = pd.Index([4, 9])
+    with pytest.raises(AmountError, match=r"^s: row 9, column 'amount': amount .* decimals"):
+        map_simple(frame)
+
+
+def test_an_unknown_part_names_the_row_when_the_caller_gives_the_noun_of_its_index() -> None:
+    frame = rows(("2019", "BG", "105", "2", "1"), ("2019", "XX", "105", "2", "1"))
+    frame.index = pd.Index([4, 9])
+    with pytest.raises(BudgetRowError, match=r"^s: line 9: Unknown budget part: 'XX'"):
+        map_credit_rows(
+            frame,
+            parts=("BG",),
+            part_column="part",
+            amount_columns={"amount": ("voted", "CP")},
+            year=2019,
+            source_id="s",
+            year_column="year",
+            programme_column="programme",
+            row_name="line",
+        )

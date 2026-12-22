@@ -173,6 +173,13 @@ BLANK_LINE_BEFORE = "\r\n;;;;02;Action 2;"
             id="amount-of-an-action-row",
         ),
         pytest.param(
+            "1 000;0;1 000;7",
+            "1 000;0;1 000,123;7",
+            AmountError,
+            "line 8, column 'aelf': amount 1000.123 has more than 2 decimals",
+            id="amount-of-an-action-row-with-3-decimals",
+        ),
+        pytest.param(
             ";;Total 611;;;;10;1 020;",
             ";;Total 611;;;;10;1 0x0;",
             AmountError,

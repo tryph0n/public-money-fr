@@ -11,6 +11,7 @@ from core.parse.numbers import (
     find_scientific_cells,
     normalise_code,
     parse_amount,
+    parse_euro_amount,
     scientific_value,
     to_euros,
 )
@@ -197,3 +198,16 @@ def test_to_euros_keeps_the_value_and_gives_2_decimals() -> None:
     column = to_euros([Decimal("1.5"), Decimal("-2"), Decimal("7.250")], "x")
     assert column == [Decimal("1.50"), Decimal("-2.00"), Decimal("7.25")]
     assert [value.as_tuple().exponent for value in column] == [-2, -2, -2]
+
+
+def test_a_cell_amount_in_euros_and_cents_is_parsed_and_an_empty_cell_gives_none() -> None:
+    assert parse_euro_amount("1 000,5", "s: line 3, column 'a'") == Decimal("1000.5")
+    assert parse_euro_amount("", "s: line 3, column 'a'") is None
+
+
+@pytest.mark.parametrize("text", ["1,234", "12345678901234567"])
+def test_a_cell_amount_beyond_euros_and_cents_names_its_place(text: str) -> None:
+    with pytest.raises(
+        AmountError, match=r"^s: line 3, column 'a': amount .* more than 2 decimals"
+    ):
+        parse_euro_amount(text, "s: line 3, column 'a'")

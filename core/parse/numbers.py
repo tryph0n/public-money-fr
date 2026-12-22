@@ -92,6 +92,27 @@ def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
     return values
 
 
+def parse_euro_amount(text: str, where: str) -> Decimal | None:
+    """Parse the amount of a cell and check that it can be stored as exact euros and cents.
+
+    Args:
+        text: The text of one cell.
+        where: The place of the cell (source or file, row or line, column), which starts the
+            message of every error.
+
+    Returns:
+        The exact amount as `parse_amount` gives it, or None for an empty cell.
+
+    Raises:
+        AmountError: If the text is not an exact amount, or the amount has more than 2
+            decimals or more than 16 digits before the point; the message starts with `where`.
+    """
+    amount = parse_amount(text, where)
+    if amount is not None:
+        to_euros([amount], where)
+    return amount
+
+
 def parse_amount(text: str, where: str | None = None) -> Decimal | None:
     """Parse an amount as written in the budget files.
 
