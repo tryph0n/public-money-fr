@@ -228,8 +228,16 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             FILE_2019,
             ";613;",
             ";61;",
-            r"row \d+: programme '61'",
+            r"line \d+: programme '61' is not a three-digit code",
             id="2019-programme",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            ";613;",
+            ";;",
+            r"line \d+: programme nan is not a three-digit code",
+            id="2019-programme-empty",
         ),
         pytest.param(
             "plf-2019-bill",

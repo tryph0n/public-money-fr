@@ -19,6 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
+    PROGRAMME_CODE,
     BudgetRowError,
     annex_records,
     is_empty,
@@ -427,6 +428,11 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     annex = _read_flat_file(path, source)
+    for line, code in annex[PROGRAMME_COLUMN].items():
+        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
+            raise BudgetRowError(
+                f"{source.id}: line {line}: programme {code!r} is not a three-digit code"
+            )
     check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN)
     off = lines_off_total(annex, TOTAL_COLUMNS, annex.index)
     if off:
