@@ -20,22 +20,30 @@ changes only when its records change. A file that a host does not serve to a scr
 normalises its line ends. It keeps every cell as text, so a code such as `07` never becomes a
 number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
-(a scientific notation or a lone `-` included) with an error that names the text. `to_euros` converts the amounts of a table to the exact
+(a scientific notation or a lone `-` included) with an error that names the text, and the
+file, the row and the column that the parser passes. `to_euros` converts the amounts of a table to the exact
 `amount_eur` type, and refuses an amount with more than 2 decimals. The shared tables store
 `amount_eur` as a Parquet `decimal128(18, 2)`; a reader with pandas keeps the type with
 `pd.read_parquet(path, dtype_backend="pyarrow")`.
 {py:mod}`core.parse.records` reads the records of a data.economie.gouv.fr dataset with exact
 amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
-rows and the label frame, by rules 1 to 3 of the State budget model.
+rows and the label frame, by rules 1 to 3 of the State budget model, and fails on a missing
+column, on a programme code that is not three digits and on an amount that is not a number,
+with the source, and the row and the column for the last two. The loaders of
+`state_budget_lines` read each file inside `naming_file` ({py:mod}`core.tables.build`), which adds
+the name of the file to an error that does not give it.
 {py:mod}`core.parse.pivot` reads one file of generation G2 (a pivot export with a preamble): the
 year of the line `Gestion` must be the expected year, which is the year of the manifest entry or
 the year that the parser passes when the entry covers more than one year, and the budget part
-comes from the line `Type budget` (`All` gives none). It finds the header by its first cell
+comes from the line `Type budget` (`All` and the label of the special accounts and the loan
+accounts together, in the bill for 2015, give none). It finds the header by its first cell
 `Mission`, gives the header line, the credit type of the line above it (`AE` or `CP`) and the
 rows with the column names stripped and in lower case, and fails on a budget part that it does
-not know, on a data row whose programme code is not three digits (a total row), and on an amount
-in scientific notation, with the file, the line and the column. The layout of each kind of
+not know, on a header with no column `Programme`, on a data row whose programme code is not three
+digits (a total row), and on an amount in scientific notation, with the file, the line and the
+column. The index of the rows is their line in the file, so an error of a later step names the
+line too. The layout of each kind of
 file is in the [State budget model](state_budget_model.md), section "Layout of the G2 files". The
 [State budget model](state_budget_model.md) gives the rules that the parsers of the State budget
 files must apply to build the tables `state_budget_lines` and `nomenclature`. {py:mod}`core.tables.execution_2017` parses the 13 files of the
@@ -193,6 +201,25 @@ hold no amount in scientific notation. The Cour des comptes file `RBDE-2015-Ress
 sum of its column `Crédits CP ouverts par LFI` equals the voted 2015 CP for 116 of the 123
 programmes of the budget général and 17 of the 22 of the CCF, and the others have 0 here and no
 row there. A test runs this check when the raw files are present and pinned.
+
+{py:mod}`core.tables.bill_2015_2018` parses the 5 files of the bills of 2015 and 2018 by action
+and category (generation G2; `plf-2015-bill` and `plf-2018-bill`): in 2015, one file of the
+budget général and one file of the special accounts and the loan accounts together, whose part
+comes from the programme code (rule 2 of the State budget model); in 2018, one file for each
+budget part (BG, CAS, CCF). The columns `AEPLF` and `CPPLF` give `bill`, summed over the actions
+and the categories of a programme to the title group, which comes from the first digit of the
+category. The columns of the vote of the year before (`AELF 2014` and `CPLF 2014` in 2015, `AELF
+2017` and `CPLF 2017` in 2018) are not loaded, and the stage `amendments` stays empty for these
+years, because no file gives it. An empty cell gives no row: in 2018, 113 rows have both bill
+cells empty and 14 have one, and programme 863 has no row. The programmes with a vote and no row in
+the bill files (345, 532 and 542 in 2015; 336, 338, 350, 532, 542, 796, 811 to 813, 854, 868 and
+869 in 2018) have no row of 0. The 8 sums equal the totals of the bills to the euro: articles 32
+(budget général) and 34 (the special accounts and the loan accounts together) of the bill for
+2015 (text n° 2234 of the Assemblée nationale), articles 29 and 31 of the bill for 2018 (text
+n° 235). A test runs this check when the raw files are present and pinned. Each bill source is an
+entry of `SOURCES` in {py:mod}`core.tables.bill_sources`, with a parser for each of its files,
+and gives the stage `bill` only; a later bill adds a parser module, a manifest entry and an entry
+there, and the loaders of `state_budget_lines` and `nomenclature` do not change.
 
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
