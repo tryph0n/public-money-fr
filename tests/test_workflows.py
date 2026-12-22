@@ -13,9 +13,11 @@ import pytest
 import yaml
 from huggingface_hub.errors import HfHubHTTPError
 
-from core.fetch.http import FetchError, HttpClient
+from core.fetch.fetcher import UnavailableSource, write_unavailable
+from core.fetch.http import FetchError, HostUnavailableError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_findings
+from core.fetch.unavailable import main as unavailable_main
 from core.publish import publisher
 from core.publish.card import CardError
 from core.publish.card_check import CardRejectedError, check_card
@@ -24,8 +26,11 @@ from core.publish.errors import PublishStop
 from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
+from tests.blocked_support import NO_BUILDER, run_pins
+from tests.fake_server import body, running_server
 from tests.gh_support import install_fake_gh
 from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
+from tests.test_fetcher import hosts_manifest, run_fetch, serve_records
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
 
@@ -434,7 +439,9 @@ def run_script(
     script = SCRIPT
     if outcomes is not None:
         script = WRAPPER
-        env["STEPS"] = "forced fetch pins tests build validate publish coverage upstream"
+        env["STEPS"] = (
+            "forced fetch pins tests build validate publish coverage upstream unavailable"
+        )
         env["OUTCOMES"] = json.dumps({k: {"outcome": v} for k, v in outcomes.items()})
     if use_log_dir:
         env["LOG_DIR"] = str(logs)
@@ -596,8 +603,9 @@ STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
         ("tests", None, "read the log of the step", "A test failed"),
         ("tests", "0", "read the log of the step", "A test failed"),
         ("publish", None, "Some datasets may be uploaded", "Nothing was published"),
-        ("coverage", None, "The datasets were published", "Nothing was published"),
+        ("coverage", None, "The step publish passed", "Nothing was published"),
         ("upstream", None, "may be missing", "Nothing was published"),
+        ("unavailable", None, "names no source whose host did not answer", "Nothing was published"),
     ],
     ids=[
         "fetch",
@@ -607,6 +615,7 @@ STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
         "publish",
         "coverage",
         "upstream",
+        "unavailable",
     ],
 )
 def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
@@ -657,7 +666,7 @@ def test_a_failed_report_of_a_changed_pin_says_that_the_unblocked_datasets_were_
     advice = text.split("Run: https://example.test/run/1")[1]
     assert "Error: ERROR gh: HTTP 500" in text
     assert "Host: none, the report of a changed pin failed" in text
-    assert "that no changed pin blocks were published" in advice
+    assert "that no changed pin and no unavailable source blocks were published" in advice
     assert 'the issue "Pinned source changed upstream" may be missing' in advice
     assert "Nothing was published" not in advice
     assert GENERIC_ADVICE not in advice
@@ -714,7 +723,7 @@ def test_the_advice_of_the_coverage_check_says_the_tables_were_published(
     text = post(tmp_path, line, step="coverage")
     advice = text.split("Run: https://example.test/run/1")[1]
     assert f"Error: {line}" in text
-    assert "The datasets were published" in advice
+    assert "The step publish passed" in advice
     assert must_say in advice
     assert must_not_say not in advice
     assert "Nothing was published." not in advice
@@ -836,3 +845,127 @@ def test_the_advice_of_a_publish_failure_with_a_traceback_is_the_text_for_the_li
     advice = publish_advice(tmp_path, log.rstrip("\n"))
     assert "The error is the error of the Hugging Face library." in advice
     assert "Check the token and the datasets" in advice
+
+
+UNAVAILABLE_PATH = '"$RUNNER_TEMP/unavailable.json"'
+FETCHING_JOBS = ["test", "refresh"]
+
+
+def fetch_step(job_name: str) -> dict[str, Any]:
+    return next(s for s in REFRESH_JOBS[job_name]["steps"] if s.get("id") == "fetch")
+
+
+@pytest.mark.parametrize("job_name", FETCHING_JOBS)
+@pytest.mark.parametrize(("code", "passes"), [(0, True), (1, False), (2, False), (3, True)])
+def test_the_fetch_step_passes_when_the_fetch_exits_0_or_3_only(
+    tmp_path: Path, job_name: str, code: int, passes: bool
+) -> None:
+    fake = tmp_path / "bin" / "uv"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/usr/bin/env bash\necho "$@"\nexit {code}\n', encoding="utf-8")
+    fake.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}",
+        "LOG_DIR": str(tmp_path),
+        "RUNNER_TEMP": str(tmp_path),
+    }
+
+    done = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", fetch_step(job_name)["run"]],
+        cwd=WORKFLOWS.parent.parent,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+
+    assert (done.returncode == 0) is passes
+    log = (tmp_path / "fetch.log").read_text(encoding="utf-8")
+    assert log.endswith(f" fetch --skip-manual --unavailable {tmp_path}/unavailable.json\n")
+
+
+def test_the_pin_check_reads_the_list_of_the_fetch_and_a_last_step_reads_its_report() -> None:
+    steps = REFRESH_JOBS["refresh"]["steps"]
+    ids = [step.get("id") for step in steps]
+    pins = steps[ids.index("pins")]["run"]
+    assert f"--unavailable {UNAVAILABLE_PATH} " in pins
+    step = steps[ids.index("unavailable")]
+    assert ids.index("publish") < ids.index("upstream") < ids.index("unavailable")
+    assert ids.index("unavailable") == len(steps) - 2
+    assert steps[-1]["name"] == "Report the failure"
+    assert steps[-1]["env"]["STEPS"].split()[-1] == "unavailable"
+    assert step["run"].endswith(f"python -m core.fetch.unavailable {PIN_REPORT_PATH}")
+    assert step["if"] == "${{ !cancelled() && steps.pins.outcome == 'success' }}"
+    assert "secrets." not in yaml.safe_dump(step)
+
+
+def test_the_issue_of_the_step_unavailable_holds_its_first_line_and_names_its_host(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    listing = tmp_path / "pins" / "unavailable.json"
+    write_unavailable(
+        listing,
+        [
+            UnavailableSource("ec.europa.eu", AMECO, "https://ec.europa.eu/ameco.zip"),
+            UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://x.test/cp"),
+        ],
+    )
+    _, report = run_pins(tmp_path / "pins", LOCK, unavailable=listing)
+    caplog.clear()
+    assert unavailable_main([str(report)]) == 1
+    log = "\n".join(f"{r.levelname} {r.getMessage()}" for r in caplog.records)
+
+    text, _ = run_script(tmp_path, log.encode(), "unavailable")
+
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert "Host: ec.europa.eu\n" in text
+    assert (
+        "Error: ERROR ec.europa.eu: source ameco-net-lending is unavailable; "
+        "blocked datasets: finance\n"
+    ) in text
+    assert "no changed pin and no unavailable source blocks were published" in advice
+    assert "the log of this step lists each unavailable source" in advice
+    assert "run the workflow again when the host answers" in advice
+    assert "Nothing was published" not in advice
+
+
+def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the_stopping_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    hosts_manifest(tmp_path, ["a-down", "c-refused"])
+    with running_server() as server:
+        serve_records(server, "a-down", body(b"oops", "text/plain", 503))
+        serve_records(server, "c-refused", body(b"denied", "text/plain", 403))
+        assert run_fetch(monkeypatch, server, tmp_path) == 1
+    errors = [f"ERROR {r.getMessage()}" for r in caplog.records if r.levelname == "ERROR"]
+    assert errors[0].startswith("ERROR 127.0.0.1: ")
+    log = "\n".join(f"{r.levelname} {r.getMessage()}" for r in caplog.records)
+
+    text, _ = run_script(tmp_path, log.encode(), "fetch")
+
+    assert f"Error: {errors[-1]}\n" in text
+    assert "refused the request (HTTP 403)" in errors[-1]
+    assert "Host: localhost:" in text
+
+
+@pytest.mark.parametrize("job_name", FETCHING_JOBS)
+def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
+    monkeypatch: pytest.MonkeyPatch, job_name: str
+) -> None:
+    waited: list[float] = []
+
+    def time_out(self: HttpClient, url: str) -> tuple[bytes, str]:
+        waited.append(self.timeout)
+        raise urllib.error.URLError(TimeoutError("timed out"))
+
+    monkeypatch.setattr(HttpClient, "_once", time_out)
+    client = HttpClient(sleep=waited.append)
+    with pytest.raises(HostUnavailableError):
+        client.get("https://a.test/1")
+    with pytest.raises(HostUnavailableError):
+        client.get("https://b.test/1")
+    other_sources = 3 * 60
+
+    worst = sum(waited) + other_sources
+
+    assert worst <= 60 * fetch_step(job_name)["timeout-minutes"]

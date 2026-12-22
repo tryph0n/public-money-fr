@@ -29,7 +29,7 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 43
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,9 +51,13 @@ jobs:
         if: ${{ inputs.force_failure }}
         timeout-minutes: 1
         run: bash .github/scripts/run-logged.sh forced bash -c 'echo "ERROR forced failure on https://test.invalid"; exit 1'
+      # The fetch exits 3 when a host did not answer for some sources, which it lists in the file
+      # of `--unavailable` and does not store. allow-unavailable.sh makes the step pass on 3 as on
+      # 0, and fail on any other code. The limit holds the retries of two hosts that do not answer
+      # (docs/develop.md, section "Monthly refresh").
       - id: fetch
-        timeout-minutes: 12
-        run: bash .github/scripts/run-logged.sh fetch uv run --no-sync python -m core fetch --skip-manual
+        timeout-minutes: 25
+        run: bash .github/scripts/run-logged.sh fetch bash .github/scripts/allow-unavailable.sh uv run --no-sync python -m core fetch --skip-manual --unavailable "$RUNNER_TEMP/unavailable.json"
       - id: pins
         timeout-minutes: 2
         run: bash .github/scripts/run-logged.sh pins uv run --no-sync python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json
@@ -82,9 +86,9 @@ jobs:
     needs: test
     environment: huggingface
     runs-on: ubuntu-latest
-    # Above the sum of the step limits (29), so that a hanging step fails as a step and opens the
+    # Above the sum of the step limits (45), so that a hanging step fails as a step and opens the
     # issue; a job cancelled at its own limit opens none.
-    timeout-minutes: 35
+    timeout-minutes: 51
     # Written by the step `upstream` when a pin changed; the job `upstream-change` reads it.
     outputs:
       message: ${{ steps.upstream.outputs.message }}
@@ -111,12 +115,14 @@ jobs:
         with:
           path: data/raw
           key: raw-${{ github.run_id }}-${{ github.run_attempt }}
+      # Exit 3 (see the step `fetch` of the job `test`) passes the step: the pin check blocks the
+      # datasets of the listed sources, and the step `unavailable` fails the run after the publish.
       - id: fetch
-        timeout-minutes: 10
-        run: bash .github/scripts/run-logged.sh fetch uv run python -m core fetch --skip-manual
+        timeout-minutes: 25
+        run: bash .github/scripts/run-logged.sh fetch bash .github/scripts/allow-unavailable.sh uv run python -m core fetch --skip-manual --unavailable "$RUNNER_TEMP/unavailable.json"
       - id: pins
         timeout-minutes: 2
-        run: bash .github/scripts/run-logged.sh pins uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json --report "$RUNNER_TEMP/pins.json"
+        run: bash .github/scripts/run-logged.sh pins uv run python -m core.fetch.pins "$RUNNER_TEMP/committed.lock.json" sources.lock.json --unavailable "$RUNNER_TEMP/unavailable.json" --report "$RUNNER_TEMP/pins.json"
       - id: build
         timeout-minutes: 5
         run: bash .github/scripts/run-logged.sh build uv run python -m core build --blocked "$RUNNER_TEMP/pins.json"
@@ -149,11 +155,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # Last of the steps that read the report, so that the datasets that no unavailable source
+      # blocks are published first. It logs each source of the report whose host did not answer
+      # during the fetch and fails when there is one, so that the run ends red. It runs with the
+      # same condition as `upstream`: the report exists when `pins` passed.
+      - id: unavailable
+        if: ${{ !cancelled() && steps.pins.outcome == 'success' }}
+        timeout-minutes: 1
+        run: bash .github/scripts/run-logged.sh unavailable uv run python -m core.fetch.unavailable "$RUNNER_TEMP/pins.json"
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh
         env:
-          STEPS: fetch pins build validate publish coverage upstream
+          STEPS: fetch pins build validate publish coverage upstream unavailable
           OUTCOMES: ${{ toJSON(steps) }}
           GH_TOKEN: ${{ github.token }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}

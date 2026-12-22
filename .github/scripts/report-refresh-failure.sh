@@ -17,7 +17,16 @@ if [ "$FAILED_STEP" = tests ]; then
   pattern='^(FAILED|ERROR) tests/'
 fi
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
-  error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
+  if [ "$FAILED_STEP" = fetch ]; then
+    # The fetch logs `ERROR <error> (source <id> is unavailable)` for each source whose host did
+    # not answer, and goes on; the error that stopped it comes later, and a person must read it.
+    # No pipefail in the pipe: the second grep stops at its match, and the first one may then end
+    # on SIGPIPE.
+    error_line="$(set +o pipefail; grep -a -v -E ' is unavailable\)$' "$log" | grep -a -m1 -E "$pattern")" || true
+    [ -n "$error_line" ] || error_line="$(tail -n 1 "$log")"
+  else
+    error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
+  fi
 fi
 route="$FAILED_STEP"
 if [ "${STEP_STOPPED:-}" = 1 ]; then
@@ -43,6 +52,8 @@ if [ "${#error_line}" -gt 2000 ]; then
   cut_note="The error line was cut to 2000 characters; read the log of the step for the rest."
 fi
 
+# For a step after `publish`: `publish` passed, else this step would not be the first failed one.
+published="The step publish passed: the datasets that no changed pin and no unavailable source blocks were published."
 case "$route" in
   stopped-fetch)
     # The fetch logs each retry as `WARNING <host>: <error> (try 3 of 8), retrying in 4.0 s`.
@@ -60,7 +71,7 @@ case "$route" in
     ;;
   stopped-coverage)
     host="none, the coverage check passed its time limit"
-    advice="The datasets were published: this step runs after publish. The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
+    advice="$published The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
     ;;
   stopped-upstream | upstream)
     if [ "$route" = upstream ]; then
@@ -68,7 +79,18 @@ case "$route" in
     else
       host="none, the report of a changed pin passed its time limit"
     fi
-    advice="The step publish passed: the datasets that no changed pin blocks were published. This step reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
+    advice="$published This step reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
+    ;;
+  unavailable | stopped-unavailable)
+    # The step logs `ERROR <host>: source <id> is unavailable; blocked datasets: <names>` for each
+    # source whose host did not answer during the fetch.
+    host="$(printf '%s' "$error_line" | sed -nE 's/^ERROR ([^ ]+): source [^ ]+ is unavailable; .*$/\1/p')"
+    if [ -n "$host" ]; then
+      advice="$published A host did not answer during the fetch: the log of this step lists each unavailable source with its host and the datasets that it blocks. A blocked dataset keeps the version that was published before. No pull request is needed: run the workflow again when the host answers."
+    else
+      host="unknown, the error line names no unavailable source"
+      advice="$published The error line above names no source whose host did not answer during the fetch: read the log of this step. The log of the step fetch has an ERROR line for each such source. Then run the workflow again."
+    fi
     ;;
   stopped-*)
     host="none, a local step passed its time limit"
@@ -126,10 +148,10 @@ case "$route" in
     # difference between a summary and the built tables, or a missing summary file.
     case "$error_line" in
       *"missing; build table"*)
-        advice="The datasets were published: this step runs after publish. The check could not compare the summaries, because a built table is missing: read the log of the step."
+        advice="$published The check could not compare the summaries, because a built table is missing: read the log of the step."
         ;;
       *)
-        advice="The datasets were published: this step runs after publish. The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
+        advice="$published The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
         ;;
     esac
     ;;
