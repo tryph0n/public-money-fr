@@ -219,10 +219,11 @@ the bill files (345, 532 and 542 in 2015; 336, 338, 350, 532, 542, 796, 811 to 8
 n° 235). A test runs this check when the raw files are present and pinned. Each bill source is an
 entry of `SOURCES` in {py:mod}`core.tables.bill_sources`, with, for each file that the project reads,
 a parser and a function that lists its non-empty bill cells (used by the totals check), and gives the
-stage `bill` only. The files of the manifest entry with no entry there (staff files, files that
-another part reads) are skipped. A later bill adds a parser module, a manifest entry and an entry
-there; a later file of a registered dataset adds one entry to `files`; the loaders of
-`state_budget_lines` and `nomenclature` do not change.
+stage `bill` only. The files of the manifest entry with no entry there (for example staff files)
+are skipped. A later bill adds a parser module, a manifest entry and an entry there; a later file
+of a registered dataset is added to the manifest entry if the entry does not list it yet, and to
+`files` with its parser and its counter; the loaders of `state_budget_lines` and `nomenclature`
+do not change.
 
 {py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
 général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on
@@ -382,7 +383,8 @@ of the State budget parsers, from the mission labels of the bills of 2024 and 20
 laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the two bills). No bill
 amount is read. A bill can give programmes that no other file of its year gives (programmes 791
 and 792 of 2019); the build lists them as `bill_only`. It gives one row for each year and programme
-of the budget rows, merges the frames of a year (where each label of a year is the start of the longest one, the longest label wins),
+of the budget rows, merges the frames of a year (where each label of a year is the start of the
+longest one, the longest label wins),
 fills a null programme label of 2010 or 2015 from the next year, and any other null programme label
 from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law of the year,
 with its source; a label of a later year fills nothing), and takes `mission_family` from the two

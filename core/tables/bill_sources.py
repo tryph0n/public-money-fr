@@ -4,13 +4,13 @@ The bill of most years comes from the files of the finance law, which repeat it.
 years and budget parts, the Direction du budget publishes the bill in a dataset of its own.
 `SOURCES` lists these datasets by source id: for each file that the project reads, its parser
 and its counter of non-empty cells (a `BillFile`), and the change note of the source. A file of
-the manifest entry with no entry in `files` is skipped by `load` and `count_cells`: the
-dataset holds files that give no bill credit (staff files, files read by another part).
+the manifest entry with no entry in `files` is skipped by `load` and `count_cells`: a dataset
+can hold files that give no bill credit, for example staff files.
 
-To add the bill of other years or budget parts, a part adds its parser module, its manifest
-entry and one entry to `SOURCES`; to read another file of a registered dataset, it adds the file
-to `files` with its parser and its counter (the manifest entry already lists it). `state_budget`
-and the `nomenclature` build read `SOURCES` and do not change.
+To add the bill of other years or budget parts, add its parser module, its manifest entry and one
+entry to `SOURCES`; to read another file of a registered dataset, add the file to the manifest
+entry if the entry does not list it yet, and to `files` with its parser and its counter.
+`state_budget` and the `nomenclature` build read `SOURCES` and do not change.
 
 `load` gives a bill figure to the stage `bill` only, because a bill amount is not a voted
 amount. The rule of one source for each year, stage, budget part and credit type is checked by
