@@ -172,6 +172,7 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
     ("source_id", "name", "header", "row", "line", "column"),
     [
         (SOURCE_2023, FILE_2023, HEADER_2023, "Prélèvements;S;3101 - A;0;x1;0;0;5\n", 3, "LFI"),
+        (SOURCE_2023, FILE_2023, HEADER_2023, "Prélèvements;S;3101 - A;0;1,234;0;0;5\n", 3, "LFI"),
         (
             SOURCE_2024,
             FILE_2024,
@@ -189,7 +190,7 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
             "Total_des_recouvrements",
         ),
     ],
-    ids=["2023", "2024", "2025"],
+    ids=["2023", "2023-three-decimals", "2024", "2025"],
 )
 def test_a_bad_amount_stops_the_build_and_names_the_file_the_line_and_the_column(
     tmp_path: Path, source_id: str, name: str, header: str, row: str, line: int, column: str
@@ -200,5 +201,5 @@ def test_a_bad_amount_stops_the_build_and_names_the_file_the_line_and_the_column
     bad.write_text(header + "\n" + row, encoding="utf-8")
     files[source_id] = [bad]
     (builder,) = builders()
-    with pytest.raises(ValueError, match=f"^{name}: line {line}, column '{column}': Not an amount"):
+    with pytest.raises(ValueError, match=f"^{name}: line {line}, column '{column}': "):
         builder.build(files, {})

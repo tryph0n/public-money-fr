@@ -14,7 +14,14 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.decoding import read_table_by_line
-from core.parse.numbers import SPACES, is_scientific, parse_amount, scientific_value, to_euros
+from core.parse.numbers import (
+    SPACES,
+    AmountError,
+    is_scientific,
+    parse_amount,
+    scientific_value,
+    to_euros,
+)
 from core.sources.manifest import Source
 from core.tables.build import Builder, naming_file
 
@@ -163,8 +170,7 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
 
     Raises:
         AmountError: If an amount cell is not an amount (a lone `-` included unless the shape
-            allows it); the message gives the line and the column. Also if an amount has more
-            than 2 decimals; that message gives the source id.
+            allows it) or has more than 2 decimals; the message gives the line and the column.
     """
     execution = table["Ligne_d'execution"].str.strip()
     label = execution.where(execution != "0", table[shape.forecast_column].str.strip())
@@ -187,6 +193,19 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
     )
 
 
+def _euros(
+    read: Callable[[str, str], Decimal | None], text: str, where: str, source_id: str
+) -> Decimal | None:
+    """Read one cell and convert it to euros, so that every error of the cell names its place."""
+    amount = read(text, where)
+    if amount is None:
+        return None
+    try:
+        return to_euros([amount], source_id)[0]
+    except AmountError as error:
+        raise AmountError(f"{where}: {error}") from error
+
+
 def _stack(
     base: pd.DataFrame,
     table: pd.DataFrame,
@@ -202,16 +221,17 @@ def _stack(
     parts = []
     for column, stage in stage_columns.items():
         amounts = pd.Series(
-            [read(text, f"line {line}, column {column!r}") for line, text in table[column].items()],
+            [
+                _euros(read, text, f"line {line}, column {column!r}", source_id)
+                for line, text in table[column].items()
+            ],
             index=table.index,
             dtype=object,
         ).dropna()
         parts.append(
             base.loc[amounts.index].assign(
                 stage=stage,
-                amount_eur=pd.Series(
-                    to_euros(amounts, source_id), index=amounts.index, dtype=object
-                ),
+                amount_eur=amounts,
                 source_id=source_id,
             )
         )
@@ -244,8 +264,8 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
 
     Raises:
         AmountError: If an amount cell is not an exact amount (a scientific notation or a
-            lone `-` included); the message gives the line and the column. Also if an amount has
-            more than 2 decimals; that message gives the source id.
+            lone `-` included) or has more than 2 decimals; the message gives the line and the
+            column.
     """
     execution = table["Ligne d'exécution"].str.strip()
     label = execution.where(execution != "", table["Ligne de prévision"].str.strip())
