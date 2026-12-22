@@ -269,6 +269,24 @@ def test_bill_gives_a_missing_mission_label() -> None:
     ]
 
 
+def test_the_programmes_that_only_a_bill_gives_are_listed_when_they_have_a_budget_row() -> None:
+    bill = "plf-2018-bill"
+    result = build(
+        labels=more(
+            "labels",
+            labels(
+                (2018, "CAS", "791", "Aides", "YL", "Mission YL", bill),
+                (2018, "CAS", "863", None, None, "Mission without amount", bill),
+            ),
+        ),
+        budget_rows=more("budget_rows", budget((2018, "CAS", "791", "bill", bill))),
+        mission_families=more("mission_families", missions(("Mission YL", "Family B"))),
+        bill_sources={bill},
+    )
+    assert result.bill_only.values.tolist() == [[2018, "791", bill]]
+    assert "791" in set(result.table["programme_code"])
+
+
 def table_2024(*rows: tuple[Any, ...]) -> dict[str, pd.DataFrame]:
     """Give inputs for programmes of 2024 whose files give a mission label and no code."""
     execution = "plrg-2024-execution"

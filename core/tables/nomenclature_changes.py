@@ -136,6 +136,7 @@ def nomenclature_changes_page(nomenclature: Nomenclature) -> str:
     ]
     for year in years[1:]:
         out += [f"### {year}", "", *_year_lines(table, year), ""]
+    out += _bill_only_section(nomenclature)
     out += ["## Programme labels", ""]
     filled = nomenclature.filled_labels.groupby(["year", "from_year"], as_index=False)
     out += [
@@ -168,6 +169,23 @@ def nomenclature_changes_page(nomenclature: Nomenclature) -> str:
     ]
     out += _mission_sections(nomenclature)
     return "\n".join(out)
+
+
+def _bill_only_section(nomenclature: Nomenclature) -> list[str]:
+    only = nomenclature.bill_only.groupby(["year", "source_id"], as_index=False)
+    return [
+        "## Programmes that only a bill gives",
+        "",
+        "No file of the finance law or of the execution of the year has these programmes: the "
+        "bill of the year gives them, with their labels and mission code, so a reader should "
+        "not take them for programmes of the law. A bill changes no label, code or budget part "
+        "of another programme.",
+        "",
+        *_table(
+            ["Year", "Programmes", "Bill"],
+            [[str(y), _codes(g["programme_code"]), f"`{s}`"] for (y, s), g in only],
+        ),
+    ]
 
 
 def _mission_sections(nomenclature: Nomenclature) -> list[str]:

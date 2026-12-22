@@ -97,6 +97,9 @@ class Nomenclature:
     #: Label frame rows with no budget row (they give no table row), with the columns `year`,
     #: `programme_code` and `source_id`.
     frames_without_rows: pd.DataFrame
+    #: Programmes with a table row that only a bill gives (no other file of the year has them),
+    #: with the columns `year`, `programme_code` and `source_id` (the bill).
+    bill_only: pd.DataFrame
 
     def to_folder(self, directory: Path) -> None:
         """Write the table and each list as a Parquet file named after its field.
@@ -164,6 +167,7 @@ def build_nomenclature(
     mission_families: pd.DataFrame,
     programme_families: pd.DataFrame,
     programme_labels: pd.DataFrame,
+    bill_sources: Collection[str] = (),
 ) -> Nomenclature:
     """Merge the label frames of each year into the table `nomenclature`.
 
@@ -185,6 +189,9 @@ def build_nomenclature(
         programme_labels: `year`, `programme_code`, `programme_label` and `source`, one row
             for each year and programme that no file of the year labels (for 2010 and 2015,
             no file of the next year either).
+        bill_sources: The source ids of the bills of `state_budget_lines`. The rows of `labels`
+            of these sources are the programmes that no other file of the year gives
+            (`drop_bill_labels` dropped the others), and the build lists them.
 
     Returns:
         The table and the lists of the build.
@@ -222,6 +229,7 @@ def build_nomenclature(
     table["mission_family"] = _families(table, mission_families, programme_families)
     table = table[list(NOMENCLATURE.columns)].sort_values(KEY, ignore_index=True)
     without = labels.merge(pairs[KEY], how="left", indicator=True)
+    of_bill = labels.loc[labels["source_id"].isin(list(bill_sources)), [*KEY, "source_id"]]
     return Nomenclature(
         table=validate_table(table, "nomenclature"),
         filled_labels=filled,
@@ -232,6 +240,7 @@ def build_nomenclature(
         file_labels=from_file,
         longer_labels=longer,
         frames_without_rows=without.loc[without["_merge"] == "left_only", [*KEY, "source_id"]],
+        bill_only=of_bill.drop_duplicates().merge(pairs[KEY]).reset_index(drop=True),
     )
 
 

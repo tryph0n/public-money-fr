@@ -17,6 +17,7 @@ LISTS = {
     "dataset_codes": "year programme_code mission_code source_id",
     "codes_left_null": "year programme_code reason mission_label dataset_label",
     "frames_without_rows": "year programme_code source_id",
+    "bill_only": "year programme_code source_id",
 }
 COLUMNS = "year programme_code budget_part programme_label mission_code mission_label family"
 
@@ -116,6 +117,15 @@ def test_a_programme_with_no_mission_label_in_one_year_is_not_a_label_change() -
         (
             {"bill_labels": [(2024, "612", "Mission", "plf-2024-bill")]},
             "| 2024 | 612 | `plf-2024-bill` |",
+        ),
+        (
+            {
+                "bill_only": [
+                    (2019, "792", "plf-2019-bill"),
+                    (2019, "791", "plf-2019-bill"),
+                ]
+            },
+            "| 2019 | 791, 792 | `plf-2019-bill` |",
         ),
     ],
 )

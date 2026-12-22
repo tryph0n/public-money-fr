@@ -98,6 +98,7 @@ def build_from_files(
         bills,
         pd.concat([bills, lists], ignore_index=True),
         **read_reviewed_files(),
+        bill_sources=bill_sources.SOURCES,
     )
 
 
