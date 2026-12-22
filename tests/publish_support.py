@@ -12,12 +12,13 @@ import pytest
 from core.fetch.lockfile import Lockfile
 from core.publish import card_check
 from core.tables.writer import write_table
+from tests.raw import LOCK as LOCK_PATH
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 AMECO = "ameco-net-lending"
 NOTE = "Kept the series FRA.1.0.99.0.UBLGE and wrote one row per year."
 DAY = datetime.date(2026, 11, 1)
-LOCK = Lockfile.load(Path(__file__).parent.parent / "sources.lock.json")
+LOCK = Lockfile.load(LOCK_PATH)
 URL = "https://huggingface.co/api/validate-yaml"
 
 

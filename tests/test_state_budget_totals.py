@@ -26,9 +26,7 @@ from core.tables.state_budget_totals import (
     run_check,
     total_of_cell,
 )
-from tests.raw import RAW, downloaded, require_pinned
-
-LOCK = Path("sources.lock.json")
+from tests.raw import LOCK, RAW, downloaded, require_pinned
 
 G5_HEADER = "Mission;Programme;Titre;LFI;AE_Consommees"
 CELL = ScientificCell(line=3, column_index=4, column="AE_Consommees", text="1,37324E+11")

@@ -1,5 +1,4 @@
 from decimal import Decimal
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -16,10 +15,10 @@ from core.tables.rap_synthese import (
 )
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
+from tests.raw import manual_files
 
 NAN = float("nan")
 SOURCE = "rap-synthese-2021"
-MANUAL = Path("data/manual/rap-synthese")
 HEADER = [
     [NAN] * 22,
     ["Nature de la", "Budget", "Code", "Libellé", "Consommation"]
@@ -208,11 +207,9 @@ REBUILT_2021 = [
 def test_full_file_rebuilds_the_20_rows_of_2021_and_none_of_2022(source_id, caplog):
     """Runs on the machine that has the raw file; the equality test of the committed rows
     (`test_manual_rows.py`) compares these rows with the committed ones."""
-    path = MANUAL / ("16267" if source_id == SOURCE else "20847")
-    if not path.is_file():
-        pytest.skip(f"the raw file of {source_id} is not in data/manual/")
+    files = manual_files(source_id)
     with caplog.at_level("WARNING"):
-        parser(source_id)([path])
+        parser(source_id)(files)
 
     rebuilt = [r.message.split(": ")[-1].removesuffix(" (AE, CP)") for r in caplog.records]
     assert rebuilt == (REBUILT_2021 if source_id == SOURCE else [])

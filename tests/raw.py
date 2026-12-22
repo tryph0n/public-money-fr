@@ -1,8 +1,9 @@
 """Skip a full-file test unless the raw files that it reads are the pinned ones.
 
-A full-file test compares values measured on the pinned file. A file that changed upstream gets
-tested only after a pull request pins it, so until then the test skips: it names the source and the
-file in its reason, and `pytest -rs` lists it.
+A full-file test compares values measured on the pinned file. A file that changed upstream is
+tested again only when `last_update.files` of its source holds the SHA-256 of the new file (a pull
+request that pins the new file in the lockfile alone leaves the test skipped), so until then the
+test skips: it names the source and the file in its reason, and `pytest -rs` lists it.
 """
 
 import functools
@@ -11,11 +12,13 @@ from pathlib import Path
 
 import pytest
 
+from core.fetch.fetcher import DEFAULT_LOCK_PATH, DEFAULT_MANUAL_DIR, DEFAULT_RAW_DIR
 from core.fetch.lockfile import Lockfile, sha256_of
 from core.sources.manifest import Source, load_manifest
+from core.tables.manual import raw_files
 
-RAW = Path("data/raw")
-LOCK = Path("sources.lock.json")
+RAW = DEFAULT_RAW_DIR
+LOCK = DEFAULT_LOCK_PATH
 
 
 @functools.cache
@@ -79,7 +82,8 @@ def unpinned_reason(
             if _digest(path) not in source.last_update.files.values():
                 return (
                     f"{where} changed upstream: its SHA-256 is not one of last_update.files, "
-                    "so the test waits for a pull request that pins the new file"
+                    "so the test skips until last_update.files of the source holds the SHA-256 "
+                    "of the file"
                 )
     return None
 
@@ -103,6 +107,32 @@ def require_pinned(
     )
     if reason is not None:
         pytest.skip(reason)
+
+
+def manual_files(
+    source_id: str,
+    manual_dir: Path = DEFAULT_MANUAL_DIR,
+    manifest: Mapping[str, Source] | None = None,
+) -> list[Path]:
+    """Give the raw files of a manual source, or skip the running test when one is not there.
+
+    Args:
+        source_id: Id of the manual source.
+        manual_dir: The folder of manual files.
+        manifest: The sources by id.
+
+    Returns:
+        The files that the manifest names, found in `manual_dir`.
+
+    Raises:
+        ManualRowsError: If a file has a SHA-256 other than the one of the manifest: the test
+            fails, as `build` refuses such a file.
+    """
+    source = (_manifest() if manifest is None else manifest)[source_id]
+    files = raw_files(source, manual_dir)
+    if files is None:
+        pytest.skip(f"{source_id}: a raw file is not in the folder of manual files {manual_dir}")
+    return files
 
 
 def downloaded(source_ids: Iterable[str]) -> list[str]:

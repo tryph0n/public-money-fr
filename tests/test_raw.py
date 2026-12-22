@@ -4,9 +4,11 @@ from pathlib import Path
 
 import pytest
 
+from core.fetch.adapters import manual_name
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of
-from core.sources.manifest import LastUpdate, load_manifest
-from tests.raw import require_pinned
+from core.sources.manifest import LastUpdate, Source, load_manifest
+from core.tables.manual import ManualRowsError
+from tests.raw import manual_files, require_pinned
 
 SOURCE_ID = "ameco-net-lending"
 PINNED = b"pinned bytes"
@@ -75,3 +77,34 @@ def test_a_source_name_skips_on_a_file_that_the_lockfile_lists_and_the_folder_la
     lock = Lockfile({SOURCE_ID: {"key": LockedFile("gone.csv", 1, "0" * 64, "2026-12-01")}})
     reason = skip_reason(SOURCE_ID, raw={"a.csv": PINNED}, files=PIN, tmp_path=tmp_path, lock=lock)
     assert reason == f"{SOURCE_ID}: gone.csv is not in the raw cache"
+
+
+MANUAL_ID = "stability-programme-france-2016"
+
+
+def manual_source(data: bytes) -> dict[str, Source]:
+    real = load_manifest()[MANUAL_ID]
+    return {MANUAL_ID: dataclasses.replace(real, access={**real.access, "sha256": sha256_of(data)})}
+
+
+def test_manual_files_gives_the_file_that_the_manifest_names(tmp_path: Path) -> None:
+    manifest = manual_source(PINNED)
+    (tmp_path / "sub").mkdir()
+    path = tmp_path / "sub" / manual_name(manifest[MANUAL_ID])
+    path.write_bytes(PINNED)
+    assert manual_files(MANUAL_ID, tmp_path, manifest) == [path]
+
+
+def test_manual_files_skips_naming_the_source_when_the_file_is_not_there(tmp_path: Path) -> None:
+    with pytest.raises(pytest.skip.Exception, match=MANUAL_ID):
+        manual_files(MANUAL_ID, tmp_path, manual_source(PINNED))
+
+
+def test_manual_files_fails_naming_the_file_when_its_sha256_is_not_the_manifest_one(
+    tmp_path: Path,
+) -> None:
+    manifest = manual_source(PINNED)
+    name = manual_name(manifest[MANUAL_ID])
+    (tmp_path / name).write_bytes(CHANGED)
+    with pytest.raises(ManualRowsError, match=name):
+        manual_files(MANUAL_ID, tmp_path, manifest)

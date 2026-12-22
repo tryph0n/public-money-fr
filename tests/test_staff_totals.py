@@ -21,9 +21,8 @@ from core.parse.budget_rows import TOLERANCE_PER_CELL
 from core.sources.manifest import load_manifest
 from core.tables.build import builder_files, declared_manual_frames, load_builders
 from core.tables.state_employment import SOURCES, TABLE
-from tests.raw import RAW, downloaded, require_pinned
+from tests.raw import LOCK, RAW, downloaded, require_pinned
 
-LOCK = Path("sources.lock.json")
 FIGURES = Path(__file__).parent / "fixtures" / "staff_totals" / "ceilings.csv"
 #: The cells that one row of the table sums, where it is not one: the voted rows of the general
 #: budget of 2013 are the cell of the bill plus the cell of the amendments.
