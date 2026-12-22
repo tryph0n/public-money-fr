@@ -8,15 +8,16 @@ access:
 licence:
   name: notspecified
   url: https://data.economie.gouv.fr/explore/dataset/plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature/information/
-  read_on: 2026-11-30
+  read_on: 2026-12-22
   basis: >-
     Articles L321-1 and L322-1 of the code des relations entre le public et l'administration.
     Article L321-1 lets any person reuse public information for other purposes than the
     public service mission. Article L322-1 sets the condition that the information is not
     altered, that its meaning is not distorted, and that its source and the date of its last
     update are named. So the source and the date of the last update are named, and the
-    meaning is not distorted.
-  decision: Project owner, 30 November 2026
+    meaning is not distorted. The two articles apply to the whole dataset, so this basis covers
+    the amounts ae_plf and cp_plf, read as the stage bill, as it covers the labels and the codes.
+  decision: Project owner, 30 November 2026 for the labels and the codes, and 21 December 2026 for the amounts (issue #310)
 last_update:
   date: 2023-10-03
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature
@@ -32,8 +33,10 @@ format: Records served by the portal API (JSON), 2,392 records
 encoding: UTF-8
 generation: G4
 traps:
-- This dataset holds the bill (PLF) of 2024, not the vote. It is read for the mission labels and codes only, because a bill amount is not a voted amount.
-- The catalogue record states no licence (metas.default.license is null on 30 November 2026); the reuse rests on the basis above.
+- This dataset holds the bill (PLF) of 2024, not the vote. Its amounts ae_plf and cp_plf are read as the stage bill of state_budget_lines, because they are the amounts of the bill, not of the vote; its labels and mission codes are read for nomenclature.
+- The fields ae_prev_fdc_adp and cp_prev_fdc_adp are forecasts of the fonds de concours and attributions de produits (7,142,920,853 euros in AE for the budget général), not credits of the bill; they are not read.
+- The programmes 367, 834 and 877 have a vote in 2024 and no record in the dataset.
+- The catalogue record states no licence (metas.default.license is null on 30 November 2026 and on 22 December 2026); the reuse rests on the basis above.
 - 'The records give the budget part in type_mission (BG 2,266, CAS 65, BA 34, CCF 27) and no year field: the year 2024 is read in the title and the id. code_titre is text, programme and categorie are floats.'
 - The portal field metas.default.data_processed (2023-10-03T18:40:34) is the day the portal processed the records; last_update uses metas.default.modified.
 status: verified

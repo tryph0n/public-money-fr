@@ -8,7 +8,7 @@ access:
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature/information/
-  read_on: 2026-11-30
+  read_on: 2026-12-22
 last_update:
   date: 2024-10-11
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature
@@ -22,9 +22,12 @@ years:
   last: 2025
 format: Records served by the portal API (JSON), 2,415 records
 encoding: UTF-8
-generation: G5
+generation: G4
 traps:
-- This dataset holds the bill (PLF) of 2025, not the vote. It is read for the mission codes (code_mission) and for the labels of the annex budgets 612, 613, 614, 623 and 624 only, because a bill amount is not a voted amount.
+- This dataset holds the bill (PLF) of 2025, not the vote. Its amounts ae_plf and cp_plf are read as the stage bill of state_budget_lines, because they are the amounts of the bill, not of the vote; its mission codes (code_mission) and labels are read for nomenclature. Its records have the fields of the records of the bill of 2024 (generation G4).
+- The title names the BG and the BA, but the records also give the CAS and the CCF.
+- The fields ae_prev_fdc_adp and cp_prev_fdc_adp are forecasts of the fonds de concours and attributions de produits, not credits of the bill; they are not read.
+- The programmes 367, 385, 834, 841 to 845 and 847 have a vote in 2025 and no record in the dataset.
 - 'The records give the budget part in type_mission (BG 2,300, CAS 65, BA 34, CCF 16) and no year field: the year 2025 is read in the title and the id. code_titre is text (''2''), programme and categorie are floats.'
 - The portal field metas.default.data_processed (2024-10-11T11:50:19) is the day the portal processed the records; last_update uses metas.default.modified.
 status: verified
