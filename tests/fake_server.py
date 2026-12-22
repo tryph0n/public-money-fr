@@ -1,9 +1,13 @@
 import gzip
+import ssl
 import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+POLL_INTERVAL = 0.02
 
 Behaviour = Callable[[BaseHTTPRequestHandler], None]
 
@@ -55,7 +59,8 @@ class FakeServer:
 
 
 @contextmanager
-def running_server() -> Iterator[FakeServer]:
+def running_server(certificate: Path | None = None) -> Iterator[FakeServer]:
+    """Serve over plain HTTP, or over HTTPS with the key and certificate of one PEM file."""
     fake = FakeServer()
 
     class Handler(BaseHTTPRequestHandler):
@@ -66,8 +71,17 @@ def running_server() -> Iterator[FakeServer]:
             pass
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    fake.url = f"http://127.0.0.1:{server.server_address[1]}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    scheme = "http"
+    if certificate is not None:
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        context.load_cert_chain(certificate)
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+        scheme = "https"
+    fake.url = f"{scheme}://127.0.0.1:{server.server_address[1]}"
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": POLL_INTERVAL}, daemon=True
+    )
     thread.start()
     try:
         yield fake

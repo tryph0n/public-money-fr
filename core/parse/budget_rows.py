@@ -7,7 +7,7 @@ name and passes them to `map_budget_rows`.
 """
 
 import re
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -55,6 +55,56 @@ _LABEL_COLUMNS = (
     "mission_label",
     "source_id",
 )
+
+
+def find_year_before_column(
+    names: Iterable[str],
+    field: str,
+    year: int,
+    *,
+    separator: str,
+    source: str,
+    error: type[ValueError],
+    other_labels: Collection[str] = (),
+    accepted_labels: Collection[str] = (),
+) -> str:
+    """Find the one column `<field><separator><year - 1>` among the column names of a file.
+
+    This is the rule of every layout: a file gives exactly one column of a field for the year
+    before, and the year in its name is the year before the finance law, because a wrong file
+    must not load under another year.
+
+    Args:
+        names: The column names of the file.
+        field: The name of the field (`aelf`, `cplf`, `etplf`).
+        year: The finance-law year of the file.
+        separator: What joins the field and the year in a column name (a space in the G2 files,
+            an underscore in the G1 records).
+        source: The file or the source, named in each message.
+        error: The error type to raise.
+        other_labels: Labels that a column name may hold in place of a year (`n1`); such a
+            column counts as the column of the field, and fails unless it is accepted.
+        accepted_labels: The labels of `other_labels` that count as the year before.
+
+    Returns:
+        The name of the column.
+
+    Raises:
+        ValueError: Of type `error`, if the names hold no column of the field or more than one
+            (the message names the columns found), or the year of the column is not `year - 1`.
+    """
+    labels = "|".join(["\\d{4}", *map(re.escape, other_labels)])
+    pattern = re.compile(rf"{re.escape(field)}{re.escape(separator)}({labels})")
+    found = [(name, match.group(1)) for name in names if (match := pattern.fullmatch(name))]
+    if len(found) != 1:
+        raise error(
+            f"{source}: expected one `{field}{separator}<year>` column, got "
+            f"{[name for name, _ in found]}"
+        )
+    name, label = found[0]
+    if label not in (str(year - 1), *accepted_labels):
+        raise error(f"{source}: column {name!r} is not the year before {year}")
+    return name
 
 
 class BudgetRowError(ValueError):

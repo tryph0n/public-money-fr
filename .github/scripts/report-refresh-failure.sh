@@ -100,7 +100,17 @@ case "$route" in
   fetch)
     host="$(printf '%s' "$error_line" | grep -m1 -oE 'https?://[^/ ]+' | sed -E 's#https?://##' || true)"
     host="${host:-unknown, see the error line}"
-    advice="Check that the host answers, then run the workflow again."
+    # `fetch` exits 3 for a host that did not answer, and the step passes then; 4 is a refusal
+    # (REFUSAL_EXIT_CODE of core/cli.py); 1 is another fetch error or a crash of Python.
+    exit_code="$(cat "${LOG_DIR:-}/$FAILED_STEP.exit" 2>/dev/null || true)"
+    case "$exit_code" in
+      4)
+        advice="A host refused the request, and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If the browser gets the file, the host refuses scripts, and the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
+        ;;
+      *)
+        advice="Read the error line and the log of the step. The error may be an HTTP error, a certificate that fails the check, or a crash of Python (then the line is the last line of the log). Fix the source or the code in a pull request when the cause is there, then run the workflow again. Nothing was published."
+        ;;
+    esac
     ;;
   pins)
     host="the pinned file is named in the error line"

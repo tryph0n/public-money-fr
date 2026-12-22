@@ -9,6 +9,13 @@ could then reach any project by attribute), `from projects import *` (the packag
 the name `projects` that names another project (`projects.beta.x`), and calls to
 `importlib.import_module` or `__import__` whose first argument is a string literal.
 
+A second rule keeps `core.tables` and `core.publish` out of an import cycle: a module of
+`core/tables/` or `core/publish/` imports no module of `core/fetch/` that itself imports
+`core.tables` or `core.publish` (today `pins`, `unavailable` and `upstream`). Such an import
+would close a cycle between modules, and a cycle fails at import when a module reads a name
+of a module that has not finished loading. The modules of `core/fetch/` are found by the
+test, so a new one that imports `core.tables` is covered with no change of the test.
+
 Limit: an import built from a string computed at run time (a variable, a concatenation,
 an f-string) is out of reach of a static scan, and so is an access to a project through
 another name (`p = projects`, then `p.beta`) or through `getattr`.
@@ -21,6 +28,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 DYNAMIC_IMPORTERS = {"import_module", "__import__"}
+CYCLE_PACKAGES = ("core.tables", "core.publish")
 
 
 def project_names(root: Path) -> set[str]:
@@ -101,6 +109,38 @@ def find_violations(root: Path) -> list[str]:
                     where = path.relative_to(root)
                     imported = f"projects.{target}" if target else "projects"
                     violations.append(f"{where}:{line} imports {imported}")
+    return list(dict.fromkeys(violations))
+
+
+def _is_in(dotted: str, package: str) -> bool:
+    return dotted == package or dotted.startswith(f"{package}.")
+
+
+def fetch_modules_importing_tables(root: Path) -> set[str]:
+    """Return the dotted names of the modules of `core/fetch/` that import tables or publish."""
+    found: set[str] = set()
+    for path in sorted((root / "core" / "fetch").rglob("*.py")):
+        if any(
+            _is_in(dotted, package)
+            for _, dotted in imported_modules(path, root)
+            for package in CYCLE_PACKAGES
+        ):
+            parts = path.relative_to(root).with_suffix("").parts
+            found.add(".".join(parts[:-1] if parts[-1] == "__init__" else parts))
+    return found
+
+
+def find_cycle_violations(root: Path) -> list[str]:
+    risky = fetch_modules_importing_tables(root)
+    violations: list[str] = []
+    for package in CYCLE_PACKAGES:
+        for path in sorted((root / package.replace(".", "/")).rglob("*.py")):
+            for line, dotted in imported_modules(path, root):
+                violations.extend(
+                    f"{path.relative_to(root)}:{line} imports {module}"
+                    for module in sorted(risky)
+                    if _is_in(dotted, module)
+                )
     return list(dict.fromkeys(violations))
 
 
@@ -274,3 +314,68 @@ def test_attribute_that_names_no_project_is_not_flagged(tmp_path: Path) -> None:
     source = "import projects.alpha\nprojects.unknown.x\nother.beta.x\n"
     make_tree(tmp_path, {"projects/alpha/mod.py": source})
     assert find_violations(tmp_path) == []
+
+
+def make_cycle_tree(root: Path, files: dict[str, str]) -> None:
+    for name in ("core", "core/fetch", "core/tables", "core/publish"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+        (root / name / "__init__.py").write_text("")
+    for name, content in files.items():
+        (root / name).write_text(content)
+
+
+def test_repository_has_no_import_cycle_through_fetch() -> None:
+    assert fetch_modules_importing_tables(ROOT) >= {
+        "core.fetch.pins",
+        "core.fetch.unavailable",
+        "core.fetch.upstream",
+    }
+    assert find_cycle_violations(ROOT) == []
+
+
+@pytest.mark.parametrize("target", ["core/tables/mod.py", "core/publish/mod.py"])
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "import core.fetch.pins",
+        "from core.fetch.pins import thing",
+        "from core.fetch import pins",
+        "from ..fetch import pins",
+        "from ..fetch.pins import thing",
+    ],
+)
+def test_import_of_a_fetch_module_that_imports_tables_is_detected(
+    tmp_path: Path, target: str, statement: str
+) -> None:
+    make_cycle_tree(tmp_path, {"core/fetch/pins.py": "from core.tables import x\n"})
+    (tmp_path / target).write_text(statement + "\n")
+    assert len(find_cycle_violations(tmp_path)) == 1
+
+
+def test_a_new_fetch_module_that_imports_publish_is_covered(tmp_path: Path) -> None:
+    make_cycle_tree(
+        tmp_path,
+        {
+            "core/fetch/fresh.py": "from core.publish import hf_check\n",
+            "core/tables/mod.py": "from core.fetch import fresh\n",
+        },
+    )
+    assert find_cycle_violations(tmp_path) == ["core/tables/mod.py:1 imports core.fetch.fresh"]
+
+
+def test_a_fetch_subpackage_module_that_imports_tables_is_covered(tmp_path: Path) -> None:
+    make_cycle_tree(tmp_path, {"core/tables/mod.py": "from core.fetch.sub import m\n"})
+    (tmp_path / "core/fetch/sub").mkdir()
+    (tmp_path / "core/fetch/sub/m.py").write_text("from core.tables import x\n")
+    assert find_cycle_violations(tmp_path) == ["core/tables/mod.py:1 imports core.fetch.sub.m"]
+
+
+def test_import_of_a_fetch_module_that_imports_no_tables_is_not_flagged(tmp_path: Path) -> None:
+    make_cycle_tree(
+        tmp_path,
+        {
+            "core/fetch/fetcher.py": "import json\n",
+            "core/tables/mod.py": "from core.fetch import fetcher\nfrom ..fetch.fetcher import x\n",
+        },
+    )
+    assert find_cycle_violations(tmp_path) == []

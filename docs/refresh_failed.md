@@ -1,7 +1,7 @@
 # After a "Data refresh failed" issue
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
-to do for the steps `pins`, `unavailable`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
+to do for the steps `fetch`, `pins`, `unavailable`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
 download normally fails in the step `fetch` of the job of the tests. A host that did not answer
@@ -19,6 +19,21 @@ the limit. The issue does not know the cause: read the log. For `fetch`, hosts t
 answer are a likely cause (the limit holds two such hosts, and three or more can pass it,
 [Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
 line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not.
+
+## Step: fetch
+
+The step fails on a refusal, on another fetch error, or on a crash of Python; a host that did not
+answer passes the step (see the step `unavailable`), unless the step passed its time limit. The
+script reads the exit code that `run-logged.sh` wrote for the step.
+
+- Exit code 4: a host refused the request (HTTP 401, 403 or 429, or a web page in place of data),
+  and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the
+  error line in a browser. If the browser gets the file, the host refuses scripts: the source
+  needs a file downloaded by hand (kind `manual`, [Pipeline reference](develop.md#monthly-refresh)).
+- Exit code 1 or any other code: another fetch error (for example an HTTP 404 or a certificate
+  that fails the check), or a crash of Python (the error line is then the last line of the log).
+  Read the error line and the log of the step, and fix the source or the code in a pull request
+  when the cause is there.
 
 ## Step: pins
 
