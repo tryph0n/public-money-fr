@@ -16,7 +16,7 @@ import pandas as pd
 from core.parse.budget_rows import BudgetRowError, budget_part_of_programme, non_empty_amount_cells
 from core.parse.pivot import PARTS, VOTED_COLUMNS, expected_year, pivot_rows, read_pivot
 from core.sources.manifest import Source
-from core.tables.voted_2010_2014 import check_programmes
+from core.tables.annex import check_programmes
 
 #: The amount columns of the bill (lower case), with their `(stage, credit_type)`.
 BILL_COLUMNS = {name: pair for name, pair in VOTED_COLUMNS.items() if pair[0] == "bill"}

@@ -230,6 +230,12 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 `files` with its parser and its counter, or to `skipped`; the loaders of `state_budget_lines` and
 `nomenclature` do not change.
 
+{py:mod}`core.tables.annex` holds the code that the annex budget sources share, for the vote and for
+the bills: `annex_rows` for a records dataset, `parse_annex_file` for a CSV file with a preamble
+(both take the stage as a parameter), the checks of each row against its totals, and
+`check_programmes`, which fails on a programme of another budget part. The modules of the vote and
+of the bills import them from there, and not from one another.
+
 {py:mod}`core.tables.bill_annex` parses the annex budget (BA) files of the bills of 2013 to 2015:
 the records datasets `plf-2013-bill-ba` and `plf-2014-bill-ba` (generation G1), and the file `PLF
 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv` of

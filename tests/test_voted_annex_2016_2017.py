@@ -7,8 +7,9 @@ from core.parse.budget_rows import BudgetRowError, loaded_total
 from core.parse.numbers import find_scientific_cells
 from core.parse.pivot import PivotError, read_pivot
 from core.sources.manifest import load_manifest
+from core.tables.annex import rows_off_annex_total
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
-from core.tables.voted_annex_2016_2017 import parse_voted_annex_file, rows_off_annex_total
+from core.tables.voted_annex_2016_2017 import parse_voted_annex_file
 from core.tables.writer import validate_table
 from tests.raw import RAW, require_pinned
 

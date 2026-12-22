@@ -10,22 +10,19 @@ The columns of the year before are loaded only from the dataset of 2011, which g
 """
 
 import re
-from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 
 from core.parse.budget_rows import (
-    PROGRAMME_CODE,
     BudgetRowError,
-    budget_part_of_programme,
     find_year_before_column,
     is_empty,
-    map_annex_rows,
     map_credit_rows,
 )
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables.annex import ANNEX_FIELDS, ANNEX_TOTALS, annex_rows, check_programmes
 
 STAGES = {
     "bill": ("aeplf", "cpplf"),
@@ -33,11 +30,6 @@ STAGES = {
     "voted": ("aelf", "cplf"),
 }
 VOTED_OF_YEAR_BEFORE_IN = 2011
-ANNEX_FIELDS = ("ae_titre_2", "ae_autres_titres", "cp_titre_2", "cp_autres_titres")
-ANNEX_TOTALS = {
-    "total_ae": ("ae_titre_2", "ae_autres_titres"),
-    "total_cp": ("cp_titre_2", "cp_autres_titres"),
-}
 AMOUNT_FIELDS = (
     *(column for pair in STAGES.values() for column in pair),
     *(f"{kind}_{year}" for kind in ("aelf", "cplf") for year in range(2009, 2014)),
@@ -131,12 +123,6 @@ def previous_year_columns(table: pd.DataFrame, year: int, source_id: str) -> tup
         for field in ("aelf", "cplf")
     )
     return ae, cp
-
-
-def check_programmes(table: pd.DataFrame, part: str, source_id: str) -> None:
-    other = sorted({code for code in table["programme"] if budget_part_of_programme(code) != part})
-    if other:
-        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}")
 
 
 def records_off_vote(table: pd.DataFrame) -> list[int]:
@@ -252,84 +238,6 @@ def parse_voted(
         part=part,
         title_column="titre" if title == "titre" else None,
         category_column="categorie" if title == "categorie" else None,
-        mission_label_column="mission",
-    )
-
-
-def records_off_annex_total(table: pd.DataFrame) -> list[int]:
-    """List the annex records whose `total_ae` or `total_cp` is not the sum of its columns.
-
-    Args:
-        table: The records of an annex dataset read by `read_voted`.
-
-    Returns:
-        The record numbers (from 1) that have a total and differ.
-    """
-    off = []
-    for number, (_, row) in enumerate(table.iterrows(), start=1):
-        for total, columns in ANNEX_TOTALS.items():
-            if is_empty(row[total]):
-                continue
-            if (
-                sum((row[name] for name in columns if not is_empty(row[name])), Decimal(0))
-                != row[total]
-            ):
-                off.append(number)
-                break
-    return off
-
-
-def annex_rows(
-    table: pd.DataFrame, *, source_id: str, year: int, stage: str
-) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Turn the records of an annex budget dataset into rows of one stage (part `BA`).
-
-    Each record gives `T2` from `ae_titre_2` and `cp_titre_2`, and `other` from
-    `ae_autres_titres` and `cp_autres_titres`. An empty cell gives no row.
-
-    Args:
-        table: The records read by `read_voted`.
-        source_id: Manifest id of the dataset.
-        year: The year of the dataset.
-        stage: The stage that the amounts give (`voted` for a finance law, `bill` for a bill).
-
-    Returns:
-        The rows of `state_budget_lines` and the label frame (mission label from `mission`,
-        no programme label).
-
-    Raises:
-        RecordsError: If a number has an exponent or an amount is not exact (the message names
-            the record and the field).
-        KeyError: If a field is missing from every record.
-        BudgetRowError: If a programme code is empty or not three digits (the message names the
-            record), a programme is not of an annex budget, or a record is not its total.
-    """
-    for number, code in enumerate(table["programme"], start=1):
-        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
-            )
-    check_programmes(table, "BA", source_id)
-    off = records_off_annex_total(table)
-    if off:
-        raise BudgetRowError(
-            f"{source_id}: total differs from the sum of its columns in {len(off)} records, "
-            f"first records {off[:5]}"
-        )
-    return map_annex_rows(
-        table.assign(year=year, budget_part="BA"),
-        year=year,
-        stage=stage,
-        source_id=source_id,
-        year_column="year",
-        programme_column="programme",
-        part_column="budget_part",
-        t2_column="ae_titre_2",
-        t2_cp_column="cp_titre_2",
-        other_ae_column="ae_autres_titres",
-        other_cp_column="cp_autres_titres",
-        programme_label_column=None,
-        mission_code_column=None,
         mission_label_column="mission",
     )
 

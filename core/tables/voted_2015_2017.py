@@ -26,7 +26,7 @@ from core.parse.pivot import (
     rows_off_vote,
 )
 from core.sources.manifest import Source
-from core.tables.voted_2010_2014 import check_programmes
+from core.tables.annex import check_programmes
 
 CHANGES = (
     "The files give one row for each programme, action and title. Rows are summed to year, "

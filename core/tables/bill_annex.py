@@ -26,8 +26,8 @@ from core.parse.budget_rows import (
 from core.parse.decoding import read_table_by_line
 from core.parse.pivot import expected_year, read_pivot
 from core.sources.manifest import Source
-from core.tables.voted_2010_2014 import annex_rows, read_voted
-from core.tables.voted_annex_2016_2017 import parse_annex_file
+from core.tables.annex import annex_rows, parse_annex_file
+from core.tables.voted_2010_2014 import read_voted
 
 #: The part of every row of these files.
 PART = "BA"
