@@ -35,8 +35,8 @@ CHANGES = (
 )
 
 
-def _cell(value: object) -> Decimal | None:
-    return parse_amount(value) if isinstance(value, str) else None
+def _cell(value: object, where: str) -> Decimal | None:
+    return parse_amount(value, where) if isinstance(value, str) else None
 
 
 def rows_off_annex_total(pivot: PivotFile) -> list[int]:
@@ -53,7 +53,7 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
 
     Raises:
         PivotError: If a column of `TOTALS` is missing.
-        AmountError: If a cell is not an exact amount.
+        AmountError: If a cell is not an exact amount (the message names the line and the column).
     """
     names = [name for total, pair in TOTALS.items() for name in (total, *pair)]
     missing = [name for name in names if name not in pivot.rows.columns]
@@ -61,13 +61,17 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
         raise PivotError(f"no column {missing} in the header")
     off = []
     for position, (_, row) in enumerate(pivot.rows.iterrows()):
+        line = pivot.header_line + 1 + position
         for total, pair in TOTALS.items():
-            expected = _cell(row[total])
+            expected = _cell(row[total], f"line {line}, column {total!r}")
             if expected is None:
                 continue
-            added = sum((_cell(row[name]) or Decimal(0) for name in pair), Decimal(0))
+            added = sum(
+                (_cell(row[name], f"line {line}, column {name!r}") or Decimal(0) for name in pair),
+                Decimal(0),
+            )
             if added != expected:
-                off.append(pivot.header_line + 1 + position)
+                off.append(line)
                 break
     return off
 

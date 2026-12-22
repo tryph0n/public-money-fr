@@ -119,9 +119,9 @@ CHANGES = {
             ),
             "Source limit (Direction du budget, dataset plf-2014-budgets-annexes-ba-par-"
             "mission-et-titre): the columns ae_titre_2 and cp_titre_2 are 0 in the five "
-            "records, where état C of the bill gives 1,139,250,953 euros of staff costs for "
-            "programme 613, so the annex budgets have no title 2 amount; the figures stay as "
-            "published.",
+            "records, where état C of the bill gives 1,139,250,953, 34,338,079 and 45,031,062 "
+            "euros of staff costs for programmes 613, 623 and 624, so the annex budgets have no "
+            "title 2 amount; the figures stay as published.",
         )
     ),
     "plf-2015-bill": " ".join(
@@ -164,9 +164,11 @@ def parse_records(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFram
         label and no mission code).
 
     Raises:
-        RecordsError: If a number has an exponent or an amount is not exact.
-        BudgetRowError: If a programme code is not three digits or not of an annex budget, a
-            field is missing, or a record is not its total (the message names the record).
+        RecordsError: If a number has an exponent or an amount is not exact (the message names
+            the record and the field).
+        KeyError: If a field is missing from every record.
+        BudgetRowError: If a programme code is empty or not three digits (the message names the
+            record), a programme is not of an annex budget, or a record is not its total.
     """
     return annex_rows(
         read_voted(path, source.id),

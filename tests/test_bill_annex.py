@@ -80,8 +80,16 @@ def test_each_non_empty_amount_cell_is_counted_once_for_the_totals_check() -> No
             RECORDS,
             '"programme":"624"',
             '"programme":"62"',
-            r"'62'",
+            r"record 2: programme '62'",
             id="records-programme",
+        ),
+        pytest.param(
+            "plf-2013-bill-ba",
+            RECORDS,
+            '"programme":"624"',
+            '"programme":null',
+            r"record 2: programme None",
+            id="records-programme-null",
         ),
         pytest.param(
             "plf-2013-bill-ba",
@@ -100,7 +108,7 @@ def test_each_non_empty_amount_cell_is_counted_once_for_the_totals_check() -> No
             FILE,
             "564 856 959;564",
             "564 856 959 EUR;564",
-            r"Not an amount",
+            r"line 5, column 'ae autres titres': Not an amount",
             id="file-amount",
         ),
         pytest.param(

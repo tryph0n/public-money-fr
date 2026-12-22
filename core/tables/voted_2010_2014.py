@@ -16,6 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
+    PROGRAMME_CODE,
     BudgetRowError,
     budget_part_of_programme,
     find_year_before_column,
@@ -297,9 +298,17 @@ def annex_rows(
         no programme label).
 
     Raises:
-        BudgetRowError: If a programme code is not of an annex budget, or a record is not its
-            total (`total_ae`, `total_cp`).
+        RecordsError: If a number has an exponent or an amount is not exact (the message names
+            the record and the field).
+        KeyError: If a field is missing from every record.
+        BudgetRowError: If a programme code is empty or not three digits (the message names the
+            record), a programme is not of an annex budget, or a record is not its total.
     """
+    for number, code in enumerate(table["programme"], start=1):
+        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
+            raise BudgetRowError(
+                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
+            )
     check_programmes(table, "BA", source_id)
     off = records_off_annex_total(table)
     if off:

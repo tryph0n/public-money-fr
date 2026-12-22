@@ -247,7 +247,7 @@ figures for each of the 6 figures. In 2013 the records equal the vote of 2013 of
 `voted-2013-ba`, and the title 2 of programmes 623 and 624 is 0 there; in 2014 the title 2 of the
 five programmes is 0; in 2015 the title 2 columns differ a little from the staff costs of état C.
 A missing named column or field, a programme code that is not 3 digits or an amount that is not
-a number stops the build with a message that names the file (and the row for the last two).
+a number stops the build with a message that names the file (and the row for the last two). A field missing from one record is read as an empty cell; a field missing from every record stops the build.
 
 {py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
 général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on
