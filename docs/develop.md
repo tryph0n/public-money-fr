@@ -127,6 +127,8 @@ label, a value), `Source limit` when the data is there but its form or its figur
 use, `Source error` when a value is wrong. A choice of the project is outside this sentence, and
 starts with `Project choice`. `tests/test_change_note_labels.py` checks the form of each label.
 
+Type a dataset id as the word right after `dataset` or `datasets`: `tests/test_change_note_dataset_ids.py` checks that each such id is the dataset id of a manifest entry, or one of the datasets that the project does not fetch, listed in the test.
+
 After a change of the summaries, read the notes again. The docs build stops, and names the note and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
