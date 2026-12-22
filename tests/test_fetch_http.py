@@ -12,6 +12,7 @@ from core.fetch.http import (
     unpack,
 )
 from tests.fake_server import Behaviour, FakeServer, body, reset, running_server
+from tests.silent_host_support import FakeTime, silence_hosts
 
 
 @pytest.fixture
@@ -43,6 +44,29 @@ def test_backoff_doubles_and_is_capped(server: FakeServer) -> None:
     with pytest.raises(FetchError):
         slow.get(server.url + "/f.csv")
     assert delays == [1.0, 2.0, 3.0, 3.0]
+
+
+@pytest.mark.parametrize(
+    ("addresses", "connect_waits", "tries"),
+    [
+        pytest.param(1, [10.0, 10.0, 10.0], 3, id="one address: each try gets its timeout"),
+        pytest.param(3, [10.0, 10.0, 10.0, 2.0], 2, id="three addresses: cut at the budget"),
+    ],
+)
+def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresses(
+    monkeypatch: pytest.MonkeyPatch, addresses: int, connect_waits: list[float], tries: int
+) -> None:
+    clock = FakeTime()
+    waits = silence_hosts(monkeypatch, clock, addresses)
+    http = HttpClient(
+        max_attempts=3, timeout=10.0, backoff=1.0, sleep=clock.sleep, clock=clock.monotonic
+    )
+
+    with pytest.raises(HostUnavailableError, match=f"gave up after {tries} tries"):
+        http.get("https://silent.test/f.csv")
+
+    assert waits == connect_waits
+    assert clock.now == 33.0
 
 
 @pytest.mark.parametrize("status", [403, 429])

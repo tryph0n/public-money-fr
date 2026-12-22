@@ -32,7 +32,8 @@ builds from the old rows.
   `sources.lock.json` (size and SHA-256), which is committed. A file that the lockfile lists and
   whose bytes still match is not fetched again. `--offline` uses the cache only; `--force` fetches
   again. Resets and server errors are retried with backoff. A host that gives up after its tries
-  (timeout, connection error or HTTP 5xx at each try) is not asked again in that run: each source
+  (timeout, connection error or HTTP 5xx at each try), or when their time budget runs out
+  ([Monthly refresh](#monthly-refresh)), is not asked again in that run: each source
   that needs a file of it is unavailable, the fetch goes on with the other sources and logs one
   error line for each, and `fetch` exits 3 (0 when every source was fetched, 1 on any other fetch
   error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
@@ -366,12 +367,17 @@ checks the coverage, reports a changed pin or lists the unavailable sources has 
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
 issue. The step `fetch` of each job has a limit of 25 minutes, so that it ends by itself, with its
-list and exit code 3, when two hosts do not answer: with the values of `HttpClient`
-(`core/fetch/http.py`), a host whose tries each end at one timeout costs 8 tries of 60 seconds and
-91 seconds of waits between them, 571 seconds; two hosts cost 1142 seconds, and the other sources
-about 3 minutes, so about 22 minutes in all. A test reads these values from the code and the
-workflow. A try can last longer than one timeout (a host with several addresses, or one that sends
-its file slowly), and more hosts may not answer: the step can then pass its limit, and the run
+list and exit code 3, when two hosts do not answer. `HttpClient` (`core/fetch/http.py`) gives the
+tries of one URL a time budget: the time of 8 tries that each end at one timeout of 60 seconds,
+plus 91 seconds of waits between them, 571 seconds. Each address of a host gets 60 seconds or the
+time left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds
+or the time that was left when it connected. So a host that does not answer, or that accepts a
+connection and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever
+its number of addresses. Two hosts cost 1142 seconds, and the other sources about 3 minutes, so
+about 22 minutes in all. A test runs `fetch` on two hosts with four addresses each that do not
+answer, and compares its time with the limit of the step in the workflow. The budget does not
+bound a host that sends its file slowly, because the timeout covers each wait, not the whole
+transfer; and three or more hosts may not answer: the step can then pass its limit, and the run
 publishes nothing. The issue of a step that
 passed its limit says so, and gives the last line of its log; if the command fails in the seconds
 after the limit, the issue gives its error line instead. While that issue is open, a later failure

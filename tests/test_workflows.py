@@ -13,8 +13,9 @@ import pytest
 import yaml
 from huggingface_hub.errors import HfHubHTTPError
 
+from core.cli import main as cli_main
 from core.fetch.fetcher import UnavailableSource, write_unavailable
-from core.fetch.http import FetchError, HostUnavailableError, HttpClient
+from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_findings
 from core.fetch.unavailable import main as unavailable_main
@@ -30,6 +31,7 @@ from tests.blocked_support import NO_BUILDER, run_pins
 from tests.fake_server import body, running_server
 from tests.gh_support import install_fake_gh
 from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
+from tests.silent_host_support import FakeTime, silence_hosts
 from tests.test_fetcher import hosts_manifest, run_fetch, serve_records
 
 WORKFLOWS = Path(__file__).parent.parent / ".github" / "workflows"
@@ -638,7 +640,7 @@ def test_a_step_that_passed_its_limit_says_so_and_blames_no_test_pin_or_file(
 def test_the_issue_of_a_fetch_that_passed_its_limit_names_the_host_of_its_retry_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    def time_out(self: HttpClient, url: str) -> tuple[bytes, str]:
+    def time_out(self: HttpClient, url: str, deadline: float) -> tuple[bytes, str]:
         raise urllib.error.URLError(TimeoutError("timed out"))
 
     monkeypatch.setattr(HttpClient, "_once", time_out)
@@ -950,22 +952,19 @@ def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the
 
 @pytest.mark.parametrize("job_name", FETCHING_JOBS)
 def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
-    monkeypatch: pytest.MonkeyPatch, job_name: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job_name: str
 ) -> None:
-    waited: list[float] = []
+    hosts_manifest(tmp_path, ["a-down", "b-down"])
+    clock = FakeTime()
+    monkeypatch.setattr("core.fetch.http.time", clock)
+    silence_hosts(monkeypatch, clock, addresses=4)
+    listing = tmp_path / "unavailable.json"
+    argv = ["fetch", "--manifest-dir", str(tmp_path / "manifest"), "--raw-dir"]
+    argv += [str(tmp_path / "raw"), "--lock", str(tmp_path / "lock.json")]
 
-    def time_out(self: HttpClient, url: str) -> tuple[bytes, str]:
-        waited.append(self.timeout)
-        raise urllib.error.URLError(TimeoutError("timed out"))
+    assert cli_main([*argv, "--unavailable", str(listing)]) == 3
 
-    monkeypatch.setattr(HttpClient, "_once", time_out)
-    client = HttpClient(sleep=waited.append)
-    with pytest.raises(HostUnavailableError):
-        client.get("https://a.test/1")
-    with pytest.raises(HostUnavailableError):
-        client.get("https://b.test/1")
+    rows = json.loads(listing.read_text(encoding="utf-8"))["unavailable"]
+    assert [row["host"] for row in rows] == ["a-down.test", "b-down.test"]
     other_sources = 3 * 60
-
-    worst = sum(waited) + other_sources
-
-    assert worst <= 60 * fetch_step(job_name)["timeout-minutes"]
+    assert clock.now + other_sources <= 60 * fetch_step(job_name)["timeout-minutes"]
