@@ -754,6 +754,41 @@ def test_the_advice_of_the_coverage_check_follows_its_exit_code_and_says_the_tab
     assert GENERIC_ADVICE not in advice
 
 
+@pytest.mark.parametrize(
+    ("line", "exit_code", "must_say", "must_not_say"),
+    [
+        (
+            "ERROR 127.0.0.1: refused the request (HTTP 403)",
+            str(REFUSAL_EXIT_CODE),
+            "a new run gets the same refusal",
+            "Read the error line",
+        ),
+        (
+            "ERROR 127.0.0.1: HTTP 404 for http://127.0.0.1/x",
+            "1",
+            "Read the error line and the log of the step",
+            "a new run gets the same refusal",
+        ),
+        (
+            "KeyError: 'stage'",
+            "1",
+            "a crash of Python",
+            "a new run gets the same refusal",
+        ),
+    ],
+    ids=["refusal", "other fetch error", "crash of Python"],
+)
+def test_the_advice_of_a_failed_fetch_follows_its_exit_code_and_never_asks_to_check_the_host(
+    tmp_path: Path, line: str, exit_code: str, must_say: str, must_not_say: str
+) -> None:
+    text = run_script(tmp_path, line.encode(), step="fetch", exit_code=exit_code)[0]
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert f"Error: {line}" in text
+    assert must_say in advice
+    assert must_not_say not in advice
+    assert "answers" not in advice
+
+
 def publish_advice(tmp_path: Path, error_line: str) -> str:
     """Return the advice that the issue gives for a log whose first error line is the given one."""
     report = tmp_path / "report"
