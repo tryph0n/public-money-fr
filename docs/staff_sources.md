@@ -57,19 +57,19 @@ source exists. A bill is the stage `bill`, never `voted`.
 | 2018 | `amendments` | `voted-2018` | No row: the file gives one column, the voted law, and no bill or amendments. |
 | 2018 | `voted` | `voted-2018` | 51 rows (49 BG, 2 BA). File `LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv`, one ETPT column. |
 | 2018 | `executed` | `execution-2018-staff` | 51 rows (49 BG, 2 BA). Dataset `projet-de-loi-de-reglement-2019-plr-2019`, field `exec_etpt_2018_rap_2018`. |
-| 2019 | `bill` | `voted-2019-staff` | No row: the file gives one column, the voted law, and no bill or amendments. The voted 2019 dataset gives `voted` only. |
+| 2019 | `bill` | `plf-2019-bill` | 51 rows (49 BG, 2 BA). File `PLF 2019 budget de l’État - décompte des emplois équivalent temps plein (ETP) par ministère.csv` (by programme, although its title says by ministry), column `ETPT PLF 2019`. 126 of its 177 rows have an empty cell and give no row. Compared with article 43 of the bill. |
 | 2019 | `amendments` | `voted-2019-staff` | No row: the file gives one column, the voted law, and no bill or amendments. The voted 2019 dataset gives `voted` only. |
 | 2019 | `voted` | `voted-2019-staff` | 51 rows (49 BG, 2 BA). Dataset `loi-de-finances-initiale-pour-2019-lfi-2019`, field `etpt_lfi_2019`. The other dataset of the year (`...-2019-lfi-2019-1`) holds credits only. |
 | 2019 | `executed` | `execution-2019` | 51 rows (49 BG, 2 BA). Sheet of `PLR2019-emplois.xls`, column `ETPT EXEC`. |
-| 2020 | `bill` | `voted-2020` | No row: the file gives one column, the voted law, and no bill or amendments. |
+| 2020 | `bill` | `plf-2020-bill` | 51 rows (49 BG, 2 BA). File `PLF_2020_Emplois.csv`, column `etp`, which is in ETPT. Programme 112 is a published 0 and gives a row of 0. Compared with article 42 of the bill. |
 | 2020 | `amendments` | `voted-2020` | No row: the file gives one column, the voted law, and no bill or amendments. |
 | 2020 | `voted` | `voted-2020` | 51 rows (49 BG, 2 BA). File `LFI2020-Emplois.csv`, one ETPT column. |
 | 2020 | `executed` | `execution-2020` | 52 rows (50 BG, 2 BA). Sheet of `PLR2020-emplois.xls`, column `ETPT EXEC`. |
-| 2021 | `bill` | `voted-2021` | No row: the file gives one column, the voted law, and no bill or amendments. |
+| 2021 | `bill` | `plf-2021-bill` | 51 rows (49 BG, 2 BA). File `PLF_2021_emplois.csv`, column `ETPT PLF`. Programme 192 is a published 0 and gives a row of 0. Compared with article 37 of the bill. |
 | 2021 | `amendments` | `voted-2021` | No row: the file gives one column, the voted law, and no bill or amendments. |
 | 2021 | `voted` | `voted-2021` | 50 rows (48 BG, 2 BA). File `LFI2021-Emplois.csv`, one ETPT column. |
 | 2021 | `executed` | `rap-synthese-2021` | 50 rows (48 BG, 2 BA). Sheet `Emplois` of the RAP synthesis workbook, rows of kind `Programme`, column `Réalisation (5)`. The cell of programme 352 is empty in the file, so it gives no row. |
-| 2022 | `bill` | `voted-2022` | No row: the file gives one column, the voted law, and no bill or amendments. |
+| 2022 | `bill` | `plf-2022-bill` | 51 rows (49 BG, 2 BA). File `PLF_2022_emplois.csv`, column `etpt`. Compared with article 24 of the bill. |
 | 2022 | `amendments` | `voted-2022` | No row: the file gives one column, the voted law, and no bill or amendments. |
 | 2022 | `voted` | `voted-2022` | 51 rows (49 BG, 2 BA). File `LFI2022-Emplois.csv`, one ETPT column. |
 | 2022 | `executed` | `rap-synthese-2022` | 51 rows (49 BG, 2 BA). Sheet `Emplois` of the RAP synthesis workbook, rows of kind `Programme`, column `Réalisation (5)`. |
@@ -152,8 +152,10 @@ by budget part is compared with the figure of that document:
   promulgation was found on 21 December 2026. For these years the figure is the one of the bill,
   and the files are the annexes of that bill.
 
-The finance bill has its own ceiling article, but the `bill` and `amendments` stages are not
-compared with it. The parsers stop, for 2011 to 2014, 2016, 2017 and 2023, when the bill plus the
+The finance bill has its own ceiling article. The `bill` stage of 2019 to 2022 is compared with
+it (articles 43, 42, 37 and 24 of the bills, from the files of the datasets of the bills); the
+`bill` stage of the other years and the `amendments` stage are not. The parsers stop, for 2011 to
+2014, 2016, 2017 and 2023, when the bill plus the
 amendments is not the vote (for the general budget of 2013: when the sums differ from the totals
 of the file by ministry).
 
@@ -170,7 +172,7 @@ cells). No original by programme exists to compare the rows with, so only the to
 
 The tolerance is 0.50 ETPT for each non-empty cell summed, the rule of the other totals of the
 project. A row of the table is one non-empty cell in the files with one column (voted 2018 to
-2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of its
+2022, bill 2019 to 2022, executed 2017 to 2020 and the RAP files), and the sum of the non-empty cells of its
 programme in the files by action or job category (voted 2011 to 2017 and 2023), so
 the number of cells is the number of rows of the file before the sum. For the general budget of
 voted 2013 a voted row is the bill plus the amendments, two cells, so it counts two. The 0.50
