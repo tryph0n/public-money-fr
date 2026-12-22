@@ -5,7 +5,14 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import load_manifest
-from core.tables.bill_annex import FILE_2015, NOMENCLATURE_FILE
+from core.tables.bill_annex import (
+    FILE_2015,
+    NOMENCLATURE_FILE,
+)
+from core.tables.bill_annex import FILE_2016 as NAME_2016
+from core.tables.bill_annex import FILE_2017 as NAME_2017
+from core.tables.bill_annex import FILE_2018 as NAME_2018
+from core.tables.bill_annex import FILE_2019 as NAME_2019
 from core.tables.bill_sources import count_cells, load
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -14,6 +21,10 @@ FILE = FIXTURES / "bill_annex" / FILE_2015
 NOMENCLATURE = FIXTURES / "bill_annex" / NOMENCLATURE_FILE
 MANIFEST = load_manifest()
 PATHS_2015 = {FILE.name: FILE, NOMENCLATURE.name: NOMENCLATURE}
+FILE_2016, FILE_2017, FILE_2018, FILE_2019 = (
+    FIXTURES / "bill_annex" / name for name in (NAME_2016, NAME_2017, NAME_2018, NAME_2019)
+)
+PATHS_2019 = {FILE_2019.name: FILE_2019}
 
 
 def amounts(rows: pd.DataFrame) -> dict[tuple[str, str, str], float]:
@@ -132,3 +143,140 @@ def test_a_wrong_annex_file_stops_the_load_and_names_the_file(
     path.write_bytes(original.read_bytes().replace(old.encode(), new.encode()))
     with pytest.raises(ValueError, match=rf"^{re.escape(name)}: .*{message}"):
         load(MANIFEST[source_id], {name: path})
+
+
+@pytest.mark.parametrize(
+    ("source_id", "file", "expected", "cells"),
+    [
+        pytest.param(
+            "plf-2016-bill",
+            FILE_2016,
+            {
+                ("613", "T2", "AE"): 0,
+                ("613", "other", "AE"): 1696376987,
+                ("624", "T2", "CP"): 631890,
+            },
+            10,
+            id="2016-trailing-separator-and-zero-title-2",
+        ),
+        pytest.param(
+            "plf-2017-bill",
+            FILE_2017,
+            {("613", "T2", "CP"): 0, ("623", "other", "CP"): 54539000},
+            10,
+            id="2017-lower-case-column-names",
+        ),
+        pytest.param(
+            "plf-2018-bill",
+            FILE_2018,
+            {("613", "T2", "AE"): 1199115721, ("624", "T2", "CP"): 69694856},
+            7,
+            id="2018-empty-title-2-cells",
+        ),
+    ],
+)
+def test_the_annex_file_of_2016_to_2018_gives_the_bill_rows_of_its_year(
+    source_id: str, file: Path, expected: dict[tuple[str, str, str], float], cells: int
+) -> None:
+    paths = {file.name: file}
+    ((rows, labels),) = load(MANIFEST[source_id], paths)
+    year = int(source_id.split("-")[1])
+    assert set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True)) == {
+        (year, "bill", "BA")
+    }
+    found = amounts(rows)
+    assert {key: found[key] for key in expected} == expected
+    assert labels.empty
+    assert len(count_cells(MANIFEST[source_id], paths)) == 2 * cells
+
+
+def test_the_empty_title_2_cells_of_2018_give_no_row() -> None:
+    ((rows, _),) = load(MANIFEST["plf-2018-bill"], {FILE_2018.name: FILE_2018})
+    assert {code for code, title, _ in amounts(rows) if title == "T2"} == {"613", "624"}
+
+
+def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> None:
+    ((rows, labels),) = load(MANIFEST["plf-2019-bill"], PATHS_2019)
+    assert set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True)) == {
+        (2019, "bill", "BA")
+    }
+    found = amounts(rows)
+    assert found[("613", "T2", "AE")] == found[("613", "T2", "CP")] == 1212396147
+    assert found[("613", "other", "AE")] == found[("613", "other", "CP")] == 293748340
+    assert found[("624", "other", "CP")] == 47559000
+    assert {code for code, title, _ in found if title == "T2"} == {"613", "624"}
+    assert labels.empty
+    assert count_cells(MANIFEST["plf-2019-bill"], PATHS_2019).value_counts().to_dict() == {
+        ("BA", "AE"): 7,
+        ("BA", "CP"): 7,
+    }
+
+
+@pytest.mark.parametrize(
+    ("source_id", "file", "old", "new", "message"),
+    [
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            "CP HORS T2 PLF2019",
+            "CP HORS PLF2019",
+            r"no column",
+            id="2019-column",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            ";613;",
+            ";61;",
+            r"row \d+: programme '61'",
+            id="2019-programme",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            "293 748 340;293 748 340",
+            "293 748 EUR;293 748 340",
+            r"line \d+, column 'AE HORS T2 PLF 2019': Not an amount",
+            id="2019-amount",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            "1 506 144 487",
+            "1 506 144 488",
+            r"total differs from the sum of its columns in 1 rows, first lines \[\d+\]",
+            id="2019-total",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            "Budgets annexes",
+            "Budget général",
+            r"no row of the annex budgets",
+            id="2019-no-annex-row",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            "PLF 2019;Budgets",
+            "PLF 2018;Budgets",
+            r"year '2018', expected 2019",
+            id="2019-year",
+        ),
+        pytest.param(
+            "plf-2018-bill",
+            FILE_2018,
+            "120 752 856;69",
+            "120 752 857;69",
+            r"differs from the sum of its columns",
+            id="2018-total",
+        ),
+    ],
+)
+def test_a_wrong_annex_file_of_2016_to_2019_stops_the_load_and_names_the_file(
+    tmp_path: Path, source_id: str, file: Path, old: str, new: str, message: str
+) -> None:
+    path = tmp_path / file.name
+    path.write_bytes(file.read_bytes().replace(old.encode("cp1252"), new.encode("cp1252")))
+    with pytest.raises(ValueError, match=rf"^{re.escape(file.name)}: .*{message}"):
+        load(MANIFEST[source_id], {file.name: path})

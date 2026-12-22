@@ -1,11 +1,13 @@
-"""Parsers of the annex budget (BA) bill files of 2013 to 2015.
+"""Parsers of the annex budget (BA) bill files of 2013 to 2019.
 
 Each bill gives the five annex budget programmes (612, 613, 614, 623, 624) with the credits of
 title 2 and of the other titles, in AE and in CP, and their totals. The bills of 2013 and 2014
-are records datasets (`records.json`); the bill of 2015 is a CSV attachment of the dataset of
-its other files, with a preamble (`Gestion;2015`, `Type Budget;Budgets annexes`). The title 2
-columns give `T2` and the other titles give `other`, as for the vote of the same years. The
-totals are not loaded: each row is checked against the sum of its two columns.
+are records datasets (`records.json`); the bills of 2015 to 2018 are CSV attachments with a
+preamble (`Gestion;2015`, `Type Budget;Budgets annexes`), in the dataset of the other files of
+the bill for 2015 and 2018 and in a dataset of their own for 2016 and 2017; the bill of 2019 is
+a flat CSV with the header on line 1, which also holds the rows of the other budget parts. The
+title 2 columns give `T2` and the other titles give `other`, as for the vote of the same
+years. The totals are not loaded: each row is checked against the sum of its two columns.
 
 The bill of 2015 also gives the programme labels of the annex budgets through its file of the
 nomenclature by destination, so that `nomenclature` gets the five programmes that no other file
@@ -20,13 +22,15 @@ from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
     is_empty,
+    map_annex_rows,
     map_budget_rows,
     non_empty_amount_cells,
 )
 from core.parse.decoding import read_table_by_line
 from core.parse.pivot import expected_year, read_pivot
 from core.sources.manifest import Source
-from core.tables.annex import annex_rows, parse_annex_file
+from core.tables.annex import annex_rows, check_programmes, lines_off_total, parse_annex_file
+from core.tables.bill_2019 import PART_COLUMN, PROGRAMME_COLUMN
 from core.tables.voted_2010_2014 import read_voted
 
 #: The part of every row of these files.
@@ -52,10 +56,27 @@ NOMENCLATURE_FILE = "PLF 2015 - Nomenclature par destination.csv"
 FILE_2015 = (
     "PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv"
 )
+#: The files of the annex budgets of 2016 to 2018, with a preamble.
+FILE_2016 = "PLF2016-BA-Msn-T2_HT2.csv"
+FILE_2017 = "PLF2017-BA-Msn-T2_HT2.csv"
+FILE_2018 = "PLF2018-BA-Msn-T2_HT2.csv"
+#: The title 2 and other titles file of the budget of the State of 2019, a flat table that
+#: also holds the budget général and the special accounts, so only its rows `Budgets annexes`
+#: are read.
+FILE_2019 = "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv"
+#: The columns of `FILE_2019`, with the spaces collapsed and trimmed (the header has some of
+#: both), and the columns that each total adds up.
+PHASE_COLUMN = "PHASE"
+T2_COLUMN = "T2 AE=CP PLF 2019"
+OTHER_COLUMNS = {"AE": "AE HORS T2 PLF 2019", "CP": "CP HORS T2 PLF2019"}
+TOTAL_COLUMNS = {
+    "AE (T2 + HORS T2) PLF2019": (T2_COLUMN, OTHER_COLUMNS["AE"]),
+    "CP (T2 + HORS T2) PLF2019": (T2_COLUMN, OTHER_COLUMNS["CP"]),
+}
 NOMENCLATURE_COLUMNS = ("Phase", "Type de Mission", "Mission", "Code Programme", "Programme")
 
 _COLUMNS_NOTE = (
-    "The {kind} give one {unit} for each programme with the credits of title 2 and of the "
+    "The {kind} {verb} one {unit} for each programme with the credits of title 2 and of the "
     "other titles, in AE and in CP. Each row gives T2 from {t2} and other from {other}; all "
     "are bill. {totals} are not loaded: each row is checked against the sum of its two "
     "columns, and a difference fails. A 0 gives a row of 0 and an empty cell gives no row. "
@@ -72,6 +93,7 @@ _P613 = (
 )
 _RECORDS = _COLUMNS_NOTE.format(
     kind="records",
+    verb="give",
     unit="record",
     t2="ae_titre_2 and cp_titre_2",
     other="ae_autres_titres and cp_autres_titres",
@@ -79,10 +101,25 @@ _RECORDS = _COLUMNS_NOTE.format(
 )
 _CSV = _COLUMNS_NOTE.format(
     kind="files",
+    verb="give",
     unit="row",
     t2="AE Titre 2 and CP Titre 2",
     other="AE Autres titres and CP Autres titres",
     totals="Total AE and Total CP",
+)
+_FILE = _CSV.replace("The files give", "The file gives")
+_FILE_2019 = _COLUMNS_NOTE.format(
+    kind="file",
+    verb="gives",
+    unit="row",
+    t2="T2 AE=CP PLF 2019, in AE and in CP",
+    other="AE HORS T2 PLF 2019 and CP HORS T2 PLF2019",
+    totals="AE (T2 + HORS T2) PLF2019 and CP (T2 + HORS T2) PLF2019",
+)
+_NO_STAFF_COSTS = (
+    "Source limit ({source}): the title 2 columns are 0 {where}, where état C of the bill "
+    "gives {staff} euros of staff costs, so the annex budgets have no title 2 amount there; the "
+    "figures stay as published."
 )
 #: The change note of each source, for the part that the annex budget files add to it.
 CHANGES = {
@@ -146,6 +183,58 @@ CHANGES = {
             "figures stay as published. The labels of the five programmes come from the file "
             "PLF 2015 - Nomenclature par destination.csv, which gives no amount; the annex "
             "budget file gives no programme label.",
+        )
+    ),
+    "plf-2016-bill": " ".join(
+        (
+            _FILE,
+            _P613.format(
+                source="Direction du budget, file PLF2016-BA-Msn-T2_HT2.csv",
+                year="2016",
+                difference="160,000,000",
+                file_ae="1,696,376,987",
+                where="file",
+                bill_ae="1,536,376,987",
+                article="25",
+            ),
+            "Source limit (Direction du budget, file PLF2016-BA-Msn-T2_HT2.csv): the title 2 "
+            "columns are 0 in AE and in CP, except 631,890 euros in CP for programme 624, "
+            "where état C of the bill gives 1,141,607,693 and 75,188,918 euros of staff costs "
+            "for programmes 613 and 624, so the annex budgets have almost no title 2 amount; "
+            "the figures stay as published.",
+        )
+    ),
+    "plf-2017-bill": " ".join(
+        (
+            _FILE,
+            _NO_STAFF_COSTS.format(
+                source="Direction du budget, file PLF2017-BA-Msn-T2_HT2.csv",
+                where="in the five rows",
+                staff="1,183,200,877 and 73,900,000 for programmes 613 and 624",
+            ),
+            "The sums of the file equal the totals of the bill (article 30).",
+        )
+    ),
+    "plf-2018-bill": " ".join(
+        (
+            "The file of the annex budgets, PLF2018-BA-Msn-T2_HT2.csv, gives the stage bill "
+            "for the part BA, in the same way as the files of the other parts.",
+            _FILE,
+            "The title 2 columns equal the staff costs of état C (article 30) for programmes "
+            "613 and 624; the other three programmes have an empty title 2 cell and give no "
+            "title 2 row.",
+        )
+    ),
+    "plf-2019-bill": " ".join(
+        (
+            "The file of the annex budgets, PLF 2019 budget de l’État suivant titre 2 et hors "
+            "titre 2 (T2  HT2).csv, gives the stage bill for the part BA, in the same way as "
+            "the files of the other parts. It also holds the rows of the other budget parts, "
+            "which are not read; the column names have extra spaces, which are collapsed.",
+            _FILE_2019,
+            "The title 2 column equals the staff costs of état C (article 40) for programmes "
+            "613 and 624; the other three programmes have an empty title 2 cell and give no "
+            "title 2 row.",
         )
     ),
 }
@@ -286,3 +375,96 @@ def no_cells(path: Path, source: Source) -> pd.DataFrame:
         An empty frame with the columns `budget_part` and `credit_type`.
     """
     return pd.DataFrame({"budget_part": [], "credit_type": []})
+
+
+def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:
+    """Read the rows of the annex budgets of `FILE_2019`, with the column names cleaned."""
+    table = read_table_by_line(path, na_values=("",))
+    table.columns = [" ".join(name.split()) for name in table.columns]
+    wanted = [
+        PHASE_COLUMN,
+        PART_COLUMN,
+        PROGRAMME_COLUMN,
+        T2_COLUMN,
+        *OTHER_COLUMNS.values(),
+        *TOTAL_COLUMNS,
+    ]
+    missing = [name for name in wanted if name not in table.columns]
+    if missing:
+        raise BudgetRowError(f"{source.id}: no column {missing}")
+    annex = annex_records(table, PART_COLUMN)
+    if annex.empty:
+        raise BudgetRowError(f"{source.id}: no row of the annex budgets")
+    return annex
+
+
+def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Parse the rows of the annex budgets of the title 2 file of a bill (2019).
+
+    The file holds the rows of every budget part; only the rows `Budgets annexes` are read.
+
+    Args:
+        path: The CSV file, with its header on line 1.
+        source: The manifest entry of the file; its year is the year that each row must give in
+            the column `PHASE` (`PLF 2019`).
+
+    Returns:
+        The rows of `state_budget_lines`, of the stage `bill` and the part `BA`, and an empty
+        label frame (the labels come from the other files of the bill, as for `parse_file`).
+
+    Raises:
+        BudgetRowError: If a column is missing (the message names it and the file), the file
+            has no row of the annex budgets, a row is of another year, has a programme code that
+            is not three digits or not of an annex budget, an unknown budget part, or a total
+            that differs from the sum of its two columns (the message names the file and the
+            lines).
+        AmountError: If a cell is not an exact amount (the message names the line and the
+            column).
+    """
+    annex = _read_flat_file(path, source)
+    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN)
+    off = lines_off_total(annex, TOTAL_COLUMNS, annex.index)
+    if off:
+        raise BudgetRowError(
+            f"{source.id}: total differs from the sum of its columns in {len(off)} rows, "
+            f"first lines {off[:5]}"
+        )
+    year = expected_year(source)
+    rows, labels = map_annex_rows(
+        annex.assign(year=annex[PHASE_COLUMN].str.removeprefix("PLF ")),
+        year=year,
+        stage="bill",
+        source_id=source.id,
+        year_column="year",
+        programme_column=PROGRAMME_COLUMN,
+        part_column=PART_COLUMN,
+        t2_column=T2_COLUMN,
+        other_ae_column=OTHER_COLUMNS["AE"],
+        other_cp_column=OTHER_COLUMNS["CP"],
+        programme_label_column=None,
+        mission_code_column=None,
+        mission_label_column=None,
+    )
+    return rows, labels.iloc[0:0]
+
+
+def flat_cells(path: Path, source: Source) -> pd.DataFrame:
+    """List the non-empty bill cells of the annex budgets of the title 2 file, one row each.
+
+    The title 2 column holds the AE and the CP, so its cell counts twice.
+
+    Args:
+        path: The CSV file.
+        source: The manifest entry of the file.
+
+    Returns:
+        A frame with the columns `budget_part` and `credit_type`.
+    """
+    annex = _read_flat_file(path, source)
+    columns = [
+        (T2_COLUMN, "AE"),
+        (T2_COLUMN, "CP"),
+        (OTHER_COLUMNS["AE"], "AE"),
+        (OTHER_COLUMNS["CP"], "CP"),
+    ]
+    return non_empty_amount_cells(annex, pd.Series(PART, index=annex.index), columns)

@@ -109,24 +109,40 @@ SOURCES: dict[str, BillSource] = {
         f"{bill_2015_2018.CHANGES['plf-2015-bill']} {bill_annex.CHANGES['plf-2015-bill']}",
         frozenset(),
     ),
+    "plf-2016-bill": BillSource(
+        {bill_annex.FILE_2016: BillFile(bill_annex.parse_file, bill_annex.file_cells)},
+        bill_annex.CHANGES["plf-2016-bill"],
+        frozenset(),
+    ),
+    "plf-2017-bill": BillSource(
+        {bill_annex.FILE_2017: BillFile(bill_annex.parse_file, bill_annex.file_cells)},
+        bill_annex.CHANGES["plf-2017-bill"],
+        frozenset(),
+    ),
     "plf-2018-bill": BillSource(
-        dict.fromkeys(
-            ("PLF2018-BG-Msn-Nat.csv", "PLF2018-CS-Msn-Nat.csv", "PLF2018-CF-Msn-Nat.csv"),
-            BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
-        ),
-        bill_2015_2018.CHANGES["plf-2018-bill"],
+        {
+            **dict.fromkeys(
+                ("PLF2018-BG-Msn-Nat.csv", "PLF2018-CS-Msn-Nat.csv", "PLF2018-CF-Msn-Nat.csv"),
+                BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
+            ),
+            bill_annex.FILE_2018: BillFile(bill_annex.parse_file, bill_annex.file_cells),
+        },
+        f"{bill_2015_2018.CHANGES['plf-2018-bill']} {bill_annex.CHANGES['plf-2018-bill']}",
         frozenset(),
     ),
     "plf-2019-bill": BillSource(
-        dict.fromkeys(
-            (
-                "PLF 2019 budget général par mission sur l’axe nature.csv",
-                "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
-                "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
+        {
+            **dict.fromkeys(
+                (
+                    "PLF 2019 budget général par mission sur l’axe nature.csv",
+                    "PLF 2019 comptes d'affectation spéciale par mission sur l’axe nature.csv",
+                    "PLF 2019 comptes de concours financiers par mission sur l’axe nature.csv",
+                ),
+                BillFile(bill_2019.parse_bill_file, bill_2019.non_empty_cells),
             ),
-            BillFile(bill_2019.parse_bill_file, bill_2019.non_empty_cells),
-        ),
-        bill_2019.CHANGES["plf-2019-bill"],
+            bill_annex.FILE_2019: BillFile(bill_annex.parse_flat_file, bill_annex.flat_cells),
+        },
+        f"{bill_2019.CHANGES['plf-2019-bill']} {bill_annex.CHANGES['plf-2019-bill']}",
         frozenset(),
     ),
     "plf-2020-bill": BillSource(

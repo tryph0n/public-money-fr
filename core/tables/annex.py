@@ -9,6 +9,7 @@ as a parameter: `voted` for a finance law, `bill` for a bill. The modules of the
 bills import these functions from here and not from one another.
 """
 
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from pathlib import Path
 
@@ -38,8 +39,21 @@ TOTALS = {
 }
 
 
-def check_programmes(table: pd.DataFrame, part: str, source_id: str) -> None:
-    other = sorted({code for code in table["programme"] if budget_part_of_programme(code) != part})
+def check_programmes(
+    table: pd.DataFrame, part: str, source_id: str, column: str = "programme"
+) -> None:
+    """Fail on a programme of another budget part than `part` (rule 2 of the model).
+
+    Args:
+        table: The rows, with the programme codes in `column`.
+        part: The budget part that the codes must belong to.
+        source_id: The manifest id of the file, for the message.
+        column: The column of the programme code.
+
+    Raises:
+        BudgetRowError: If a code is of another part; the message lists them.
+    """
+    other = sorted({code for code in table[column] if budget_part_of_programme(code) != part})
     if other:
         raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}")
 
@@ -126,6 +140,41 @@ def _cell(value: object, where: str) -> Decimal | None:
     return parse_amount(value, where) if isinstance(value, str) else None
 
 
+def lines_off_total(
+    rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]], lines: Iterable[int]
+) -> list[int]:
+    """List the lines of a file whose total column is not the sum of its two columns.
+
+    A total with an empty cell is not compared; an empty cell of a summand counts as 0. Amounts
+    are compared exactly.
+
+    Args:
+        rows: The rows of the file, as text; the columns of `totals` must be in it.
+        totals: For each total column, the two columns that it adds up.
+        lines: The line number in the file of each row of `rows`, in order.
+
+    Returns:
+        The line numbers of the rows that differ; empty if all add up.
+
+    Raises:
+        AmountError: If a cell is not an exact amount (the message names the line and the column).
+    """
+    off = []
+    for line, (_, row) in zip(lines, rows.iterrows(), strict=True):
+        for total, pair in totals.items():
+            expected = _cell(row[total], f"line {line}, column {total!r}")
+            if expected is None:
+                continue
+            added = sum(
+                (_cell(row[name], f"line {line}, column {name!r}") or Decimal(0) for name in pair),
+                Decimal(0),
+            )
+            if added != expected:
+                off.append(line)
+                break
+    return off
+
+
 def rows_off_annex_total(pivot: PivotFile) -> list[int]:
     """List the lines whose `Total AE` or `Total CP` is not the sum of its two columns.
 
@@ -146,21 +195,8 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
     missing = [name for name in names if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"no column {missing} in the header")
-    off = []
-    for position, (_, row) in enumerate(pivot.rows.iterrows()):
-        line = pivot.header_line + 1 + position
-        for total, pair in TOTALS.items():
-            expected = _cell(row[total], f"line {line}, column {total!r}")
-            if expected is None:
-                continue
-            added = sum(
-                (_cell(row[name], f"line {line}, column {name!r}") or Decimal(0) for name in pair),
-                Decimal(0),
-            )
-            if added != expected:
-                off.append(line)
-                break
-    return off
+    first = pivot.header_line + 1
+    return lines_off_total(pivot.rows, TOTALS, range(first, first + len(pivot.rows)))
 
 
 def parse_annex_file(
