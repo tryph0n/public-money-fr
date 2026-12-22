@@ -533,6 +533,20 @@
         "size": 14986
       }
     },
+    "plf-2020-bill": {
+      "PLF_2020_Credits.csv": {
+        "path": "PLF_2020_Credits.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "550e1ea8038e9ffa53f5031954d5c3a2b997cd7cef8f57e8a5735baa08eb9685",
+        "size": 468312
+      },
+      "PLF_2020_CreditsBa.csv": {
+        "path": "PLF_2020_CreditsBa.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a82b6c97fea8e892fc5684966c170a32cce417f317d8db54880f700ba0bd36d7",
+        "size": 3177
+      }
+    },
     "plf-2024-bill": {
       "records": {
         "path": "records.json",
