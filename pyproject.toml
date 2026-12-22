@@ -5,7 +5,7 @@ description = "Open data projects on French public money, built on a shared core
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.13,<3.14"
 dependencies = [
     "huggingface-hub>=2.4.0",
     "pandas>=3.1.1",
@@ -29,7 +29,8 @@ dev = [
 docs = [
     "furo>=2025.12.19",
     "myst-parser>=5.2.0",
-    "sphinx>=9.1.1",
+    "sphinx>=9.2.0",
+    "docutils>=0.23.2",
 ]
 
 [project.entry-points."public_money_fr.builders"]
@@ -46,7 +47,7 @@ build-backend = "hatchling.build"
 packages = ["core", "projects"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 100
 extend-exclude = [".doc", "data"]
 
@@ -64,7 +65,7 @@ convention = "google"
 "tests/**" = ["D"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.13"
 strict = true
 files = ["core"]
 
