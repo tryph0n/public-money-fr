@@ -25,6 +25,7 @@ from core.fetch.lockfile import Lockfile
 from core.parse.budget_rows import TOLERANCE_PER_CELL, loaded_total
 from core.sources.manifest import load_manifest
 from core.tables import bill_sources
+from core.tables.build import raw_cache_files
 from tests.raw import LOCK, RAW, require_pinned
 
 FIGURES = Path(__file__).parent / "fixtures" / "bill_totals" / "articles.csv"
@@ -60,6 +61,22 @@ EXPECTED: dict[Key, str] = {
     (2020, ("CAS",), "CP"): "passed",
     (2020, ("CCF",), "AE"): "passed",
     (2020, ("CCF",), "CP"): "passed",
+    (2024, ("BG",), "AE"): "passed",
+    (2024, ("BG",), "CP"): "passed",
+    (2024, ("BA",), "AE"): "passed",
+    (2024, ("BA",), "CP"): "passed",
+    (2024, ("CAS",), "AE"): "passed",
+    (2024, ("CAS",), "CP"): "passed",
+    (2024, ("CCF",), "AE"): "passed",
+    (2024, ("CCF",), "CP"): "passed",
+    (2025, ("BG",), "AE"): "passed",
+    (2025, ("BG",), "CP"): "passed",
+    (2025, ("BA",), "AE"): "passed",
+    (2025, ("BA",), "CP"): "passed",
+    (2025, ("CAS",), "AE"): "passed",
+    (2025, ("CAS",), "CP"): "passed",
+    (2025, ("CCF",), "AE"): "passed",
+    (2025, ("CCF",), "CP"): "passed",
 }
 #: For each figure that fails: the programme that holds the difference, its sum in the files and
 #: its amount in the bill, in euros. The difference of the figure is the first less the second.
@@ -135,10 +152,10 @@ def sources_of(year: int) -> list[str]:
 def check_of(figure: Figure) -> Check:
     loaded: list[pd.DataFrame] = []
     counted: list[pd.DataFrame] = []
+    lock = Lockfile.load(LOCK)
     for source_id in sources_of(figure.year):
         source = MANIFEST[source_id]
-        entries = Lockfile.load(LOCK).entries[source_id].values()
-        paths = {entry.path: RAW / source_id / entry.path for entry in entries}
+        paths = {path.name: path for path in raw_cache_files(source_id, lock, RAW)}
         loaded.extend(rows for rows, _ in bill_sources.load(source, paths))
         counted.append(bill_sources.count_cells(source, paths))
     rows = pd.concat(loaded, ignore_index=True)

@@ -52,8 +52,8 @@ budget-ba-bill-2016-2019-not-loaded:
     projet-de-loi-de-finances-pour-2017-plf-2017.
   project_choice:
     reason: >-
-      the table takes the bill of the annex budgets from the files of the bills of 2013 to 2015 and
-      of 2020 (PLF_2020_CreditsBa.csv); the files of the bills of the annex budgets of 2016 to
+      the table takes the bill of the annex budgets from the files of the bills of 2013 to 2015,
+      of 2020 (PLF_2020_CreditsBa.csv) and of 2024 and 2025 (records); the files of the bills of the annex budgets of 2016 to
       2019 are not in the list of sources of the project.
 
 budget-ba-amendments-2012-2020:
@@ -174,25 +174,6 @@ budget-ba-voted-2019-staff-dataset:
   source_gap:
     producer: Direction du budget
     looked_in: dataset loi-de-finances-initiale-pour-2019-lfi-2019-1
-
-budget-bill-2024-2025-not-loaded:
-  table: state_budget_lines
-  stages: [bill]
-  budget_parts: [BG, BA, CAS, CCF]
-  years: {first: 2024, last: 2025}
-  has_rows: false
-  text: >-
-    The voted credits of these years come from the execution files of the DGFiP, which have no
-    column for the bill. The Direction du budget publishes the bills (datasets
-    plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature and
-    plf25-depenses-2025-du-bg-et-des-ba-selon-nomenclatures-destination-et-nature).
-  project_choice:
-    reason: >-
-      the table takes the bill from the files of the finance law, from the files of the bills
-      of 2015, 2018 and 2019 for the budget général, the CAS and the CCF, from the files of the
-      bills of 2013 to 2015 for the annex budgets, and from the files of the bill of 2020 for
-      the four budget parts; the project reads the two datasets of the
-      bills of 2024 and 2025 for the codes and the labels of the table nomenclature only.
 
 budget-amendments-2024-2025:
   table: state_budget_lines

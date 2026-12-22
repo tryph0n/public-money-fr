@@ -3,8 +3,9 @@
 The bill of most years comes from the files of the finance law, which repeat it. For the other
 years and budget parts, the Direction du budget publishes the bill in a dataset of its own.
 `SOURCES` lists these datasets by source id: for each file that the project reads, its parser
-and its counter of non-empty cells (a `BillFile`), the change note of the source, and the files
-of the manifest entry that it skips on purpose (`skipped`). `load` and `count_cells` skip a file
+and its counter of non-empty cells (a `BillFile`), the change note of the source, the files of
+the manifest entry that it skips on purpose (`skipped`), and the dataset that gives the mission
+codes of the year to `nomenclature` (`mission_dataset`). `load` and `count_cells` skip a file
 with no entry in `files`: a dataset can hold files that give no bill credit, for example staff
 files that `state_employment` reads. A test checks that `files` and `skipped` are disjoint and
 together are the files that the lockfile lists for the manifest entry (the attachment titles, or
@@ -28,8 +29,15 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.fetch.adapters import RECORDS_FILE
 from core.sources.manifest import Source
-from core.tables import bill_2015_2018, bill_2019, bill_2020, bill_annex
+from core.tables import (
+    bill_2015_2018,
+    bill_2019,
+    bill_2020,
+    bill_2024_2025,
+    bill_annex,
+)
 from core.tables.build import BuildError, naming_file
 
 #: The stage of every row of a bill source.
@@ -65,6 +73,11 @@ class BillSource:
     #: The files of the manifest entry that the source skips on purpose, because another loader
     #: reads them or they hold no bill credit.
     skipped: frozenset[str]
+    #: For a bill whose year has no other file with mission codes, the id of its dataset.
+    #: `nomenclature` then takes from its label frame the mission code of each programme of the
+    #: year, and the mission label that the table lacks, and names the dataset in its change
+    #: note. None for a bill that only adds the programmes that no other file of its year gives.
+    mission_dataset: str | None = None
 
 
 SOURCES: dict[str, BillSource] = {
@@ -123,6 +136,18 @@ SOURCES: dict[str, BillSource] = {
         ),
         bill_2020.CHANGES["plf-2020-bill"],
         frozenset(),
+    ),
+    "plf-2024-bill": BillSource(
+        {RECORDS_FILE: BillFile(bill_2024_2025.parse_bill_records, bill_2024_2025.non_empty_cells)},
+        bill_2024_2025.CHANGES["plf-2024-bill"],
+        frozenset(),
+        mission_dataset=bill_2024_2025.DATASETS["plf-2024-bill"],
+    ),
+    "plf-2025-bill": BillSource(
+        {RECORDS_FILE: BillFile(bill_2024_2025.parse_bill_records, bill_2024_2025.non_empty_cells)},
+        bill_2024_2025.CHANGES["plf-2025-bill"],
+        frozenset(),
+        mission_dataset=bill_2024_2025.DATASETS["plf-2025-bill"],
     ),
 }
 
