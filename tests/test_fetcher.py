@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 import pytest
 
-from core.cli import main
+from core.cli import REFUSAL_EXIT_CODE, main
 from core.fetch.adapters import DATA_GOUV, file_keys, manual_name
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
@@ -516,7 +516,7 @@ def test_fetch_with_the_host_up_again_stores_the_source_and_exits_0(
     assert json.loads(listing.read_text()) == {"unavailable": []}
 
 
-def test_a_refusal_after_an_unavailable_source_exits_1_and_writes_no_list(
+def test_a_refusal_after_an_unavailable_source_exits_with_the_refusal_code_and_writes_no_list(
     server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     hosts_manifest(tmp_path, ["a-down", "b-up", "c-refused", "d-after"])
@@ -526,7 +526,9 @@ def test_a_refusal_after_an_unavailable_source_exits_1_and_writes_no_list(
     serve_records(server, "b-up", body(b"[]", "application/json"))
     serve_records(server, "c-refused", body(b"denied", "text/plain", 403))
     serve_records(server, "d-after", body(b"[]", "application/json"))
-    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 1
+    assert (
+        run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == REFUSAL_EXIT_CODE
+    )
     assert (tmp_path / "raw" / "b-up" / "records.json").is_file()
     assert not listing.exists()
     assert not (tmp_path / "raw" / "d-after").exists()

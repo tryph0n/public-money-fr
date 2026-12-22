@@ -35,11 +35,11 @@ builds from the old rows.
   (timeout, connection error or HTTP 5xx at each try), or when their time budget runs out
   ([Monthly refresh](#monthly-refresh)), is not asked again in that run: each source
   that needs a file of it is unavailable, the fetch goes on with the other sources and logs one
-  error line for each, and `fetch` exits 3 (0 when every source was fetched, 1 on any other fetch
-  error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
+  error line for each, and `fetch` exits 3 (0 when every source was fetched, 4 on a refusal, 1 on any
+  other fetch error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
   source, on exit 0 (empty list) and 3; the next run tries the host again. A refusal (HTTP 401, 403 or 429, or a
   web page where data was asked for) stops the run with an error that names the host, with no
-  retry. A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
+  retry, and `fetch` exits 4 (a new run gets the same refusal). A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
   `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
   manifest) before it is copied, so a file that fails the check leaves no copy. A file of
   `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/` that fails it;

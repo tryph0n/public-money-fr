@@ -4,12 +4,12 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
-- 1: a source could not be fetched for another reason than a host that does not answer (see 3),
-  a builder failed, an extraction was refused (raw file missing or changed, rows that break the
-  schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only; the dry run needs
-  no token), or `coverage --check` finds a committed summary that differs from the built tables
-  or cannot be read back (a missing or empty file, other columns, a cell that is not a count, a
-  duplicate row); each line names the file and the row or cell.
+- 1: a source could not be fetched for another reason than a host that does not answer (see 3)
+  or a refusal (see 4), a builder failed, an extraction was refused (raw file missing or changed,
+  rows that break the schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only;
+  the dry run needs no token), or `coverage --check` finds a committed summary that differs from
+  the built tables or cannot be read back (a missing or empty file, other columns, a cell that is
+  not a count, a duplicate row); each line names the file and the row or cell.
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
@@ -25,7 +25,9 @@ Exit codes:
   of strings, or names an unknown dataset (the message names the file; nothing is built,
   checked or uploaded), and for `coverage --blocked` without `--check`.
 - 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
-  source (listed in the file of `--unavailable`). Any other fetch error exits 1.
+  source (listed in the file of `--unavailable`). Any other fetch error exits 1, except a refusal.
+- 4: `fetch` only: a host refused the request (HTTP 401, 403 or 429, or a web page where data was
+  asked for). The fetch stops there, and a new run gets the same refusal.
 """
 
 import argparse
@@ -42,7 +44,7 @@ from core.fetch.fetcher import (
     Fetcher,
     write_unavailable,
 )
-from core.fetch.http import FetchError
+from core.fetch.http import FetchError, RefusalError
 from core.fetch.lockfile import Lockfile
 from core.publish.errors import PublishStop
 from core.publish.hf_check import DATASET_NAMES
@@ -71,6 +73,8 @@ from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
 from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 from core.tables.writer import TableError
+
+REFUSAL_EXIT_CODE = 4
 
 logger = logging.getLogger(__name__)
 
@@ -490,6 +494,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         args.unavailable.unlink(missing_ok=True)
     try:
         files = fetcher.fetch_all(sources)
+    except RefusalError as error:
+        logger.error("%s", error)
+        return REFUSAL_EXIT_CODE
     except FetchError as error:
         logger.error("%s", error)
         return 1

@@ -7,6 +7,8 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+POLL_INTERVAL = 0.02
+
 Behaviour = Callable[[BaseHTTPRequestHandler], None]
 
 
@@ -76,7 +78,9 @@ def running_server(certificate: Path | None = None) -> Iterator[FakeServer]:
         server.socket = context.wrap_socket(server.socket, server_side=True)
         scheme = "https"
     fake.url = f"{scheme}://127.0.0.1:{server.server_address[1]}"
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": POLL_INTERVAL}, daemon=True
+    )
     thread.start()
     try:
         yield fake
