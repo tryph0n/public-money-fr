@@ -104,6 +104,4 @@ def test_full_files_give_the_rows_and_sums_of_the_bill_files() -> None:
     table = assemble(files, MANIFEST)
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     assert set(table["stage"]) == {"bill"}
-    for key, (count, total) in FULL_FILE_SUMS.items():
-        assert grouped.loc[key, "size"] == count
-        assert grouped.loc[key, "sum"] == pytest.approx(total)
+    assert {key: (row["size"], row["sum"]) for key, row in grouped.iterrows()} == FULL_FILE_SUMS
