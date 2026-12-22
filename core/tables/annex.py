@@ -66,7 +66,11 @@ def read_annex_records(path: Path, source_id: str) -> pd.DataFrame:
 
 
 def check_programmes(
-    table: pd.DataFrame, part: str, source_id: str, column: str = "programme"
+    table: pd.DataFrame,
+    part: str,
+    source_id: str,
+    column: str = "programme",
+    row_name: str | None = None,
 ) -> None:
     """Fail on a programme of another budget part than `part` (rule 2 of the model).
 
@@ -75,13 +79,18 @@ def check_programmes(
         part: The budget part that the codes must belong to.
         source_id: The manifest id of the file, for the message.
         column: The column of the programme code.
+        row_name: The word that names the index of `table` (`line`, `record`), to add the
+            places of the rows in the message; None names no place.
 
     Raises:
-        BudgetRowError: If a code is of another part; the message lists them.
+        BudgetRowError: If a code is of another part; the message lists them, and with
+            `row_name` the places of the rows that hold them.
     """
-    other = sorted({code for code in table[column] if budget_part_of_programme(code) != part})
+    off = table[column].map(lambda code: budget_part_of_programme(code) != part)
+    other = sorted(set(table.loc[off, column]))
     if other:
-        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}")
+        places = f" ({row_name} {', '.join(map(str, table.index[off]))})" if row_name else ""
+        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
 
 
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:

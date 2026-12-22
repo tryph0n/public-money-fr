@@ -262,3 +262,13 @@ def test_a_table_by_line_fails_naming_the_file_when_the_readers_count_differentl
     path.write_text("a;b\n1;2\n   \n3;4\n", encoding="utf-8")
     with pytest.raises(ValueError, match=r"spaces\.csv: the csv reader finds 3 records"):
         read_table_by_line(path)
+
+
+def test_a_table_by_line_counts_the_lines_of_the_preamble_above_a_later_header(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "file.csv"
+    path.write_text("x;y\n\n;;\na;b\n1;2\n\n3;4\n", encoding="utf-8")
+    table = read_table_by_line(path, header_line=4)
+    assert table.index.tolist() == [5, 7]
+    assert table.columns.tolist() == ["a", "b"]
