@@ -14,8 +14,8 @@ gives another date.
 | Generation | Years | Files |
 | --- | --- | --- |
 | G1 | execution 2010 to 2012, voted 2010 to 2014, bill 2013 and 2014 of the annex budgets | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013); for the annex budgets of 2010 and 2011, one CSV attachment by programme and action, with no title |
-| G2 | execution 2013 to 2016, voted 2015 to 2017, bill 2015 and 2018, bill 2015 of the annex budgets | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
-| G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 and 2020 | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`; the bill files of 2020 are long files of codes, header on the first line, with `typeBudget`, `titre` and `categorie`: `core.tables.bill_2020`) |
+| G2 | execution 2013 to 2016, voted 2015 to 2017, bill 2015 and 2018, bill 2015 to 2018 of the annex budgets | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
+| G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 and 2020, bill 2019 of the annex budgets | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`; the bill files of 2020 are long files of codes, header on the first line, with `typeBudget`, `titre` and `categorie`: `core.tables.bill_2020`) |
 | G4 | voted 2021 to 2023, bill 2024 and 2025 | bill, amendments and vote, with title 2 and other-title columns (the bill records of 2024 and 2025 give one record by programme, action, sub-action, category and title, with `type_mission`, `code_titre`, `ae_plf` and `cp_plf`: `core.tables.bill_2024_2025`) |
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 (credits and staff), executed staff 2023 to 2025 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls` and the workbooks of 2023 to 2025), downloaded by hand |
@@ -35,7 +35,7 @@ lines with no cell at the end of the file (the bill files of 2018 end with the l
 | Execution by mission and title, 2013 to 2016 | `GESTION;<year>`, `Type budget;<part>` (`All` in 2013 and 2014), an empty line, then `AE;;;;;TITRE;...` or `CP;;;;;TITRE;...` | line 5: `Mission;Programme;Libellé programme;Action;Libellé action;T1;...;T7;Total général` |
 | Voted by action and title, 2016 and 2017 | `Gestion;<year>`, `Type Budget;<part>`, `;;;;;Données;...` | line 4: `Mission;Programme;Action;Libellé action;Titre;AELF 2015;AEPLF;AEAMT;AELF;CPLF 2015;CPPLF;CPAMT;CPLF` (`AELF 2016` and `CPLF 2016` in 2017) |
 | Voted annex budgets by programme, 2016 and 2017 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
-| Bill of the annex budgets by programme, 2015 | `Gestion;2015`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` |
+| Bill of the annex budgets by programme, 2015 to 2018 | `Gestion;<year>`, `Type Budget;Budgets annexes`, `;;;Données;...` | line 4: `Mission;Ministère;Programme;AE Titre 2;AE Autres titres;Total AE;CP Titre 2;CP Autres titres;Total CP` (the case of the column names changes from a file to another) |
 | Nomenclature by destination of the bill, 2015 | none | line 1: `Phase;Type de Mission;Mission;Code Programme;Programme;Code Action;Action`; the last lines hold separators only |
 | Bill by action and category, 2015 and 2018 | `Gestion;<year>`, `Type Budget;<part>` (`GESTION` and `TYPE BUDGET` in 2018; `Comptes spéciaux et Comptes de concours financiers` in the one file of the special accounts and the loan accounts of 2015), `;;;;; Données;...` | line 4: `Mission;Programme;Action;Catégorie; Libellé catégorie;AELF 2014; AEPLF;CPLF 2014;CPPLF` (`AELF 2017` and `CPLF 2017` in 2018) |
 | Voted staff by programme, action and job category, 2016 and 2017 | `Gestion;<year>` (`GESTION` in 2017), `Type Budget;<part>` (`TYPE BUDGET` in 2017), `;;;;;Données;...` | line 4: `Mission;Programme;Action;Code catégorie d'emploi;Catégorie Emploi;ETPLF 2015;ETPPLF;ETPAMT; ETPLF` (`Code Catégorie d'Emploi;Catégorie d'Emploi;ETPLF 2016` in 2017) |
@@ -107,8 +107,8 @@ Stages:
 
 | Stage | Definition | Years |
 | --- | --- | --- |
-| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2013 and 2014 (annex budgets), 2015 (budget général, annex budgets, CAS and CCF), 2018 and 2019 (budget général, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
-| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2013 to 2015, 2018, 2019, 2020, 2024 and 2025 for the parts that come from the files of a bill, which give no amendments |
+| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2013 and 2014 (annex budgets), 2015 (budget général, annex budgets, CAS and CCF), 2016 and 2017 (annex budgets), 2018 and 2019 (budget général, annex budgets, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
+| `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2013 to 2020, 2024 and 2025 for the parts that come from the files of a bill, which give no amendments |
 | `voted` | credits of the initial finance law (loi de finances initiale, LFI) | 2010 to 2025 |
 | `amending_laws` | change made by the amending finance laws of the year (lois de finances rectificatives, LFR) | 2023 to 2025 |
 | `carried_over` | credits carried over from the year before (reports from year N-1) | 2023 to 2025 |
@@ -153,7 +153,7 @@ nomenclature build ([#27](https://github.com/tryph0n/public-money-fr/issues/27))
   a bill can differ from the finance law: before the merge, `drop_bill_labels` drops the label
   rows of a bill source (`core.tables.bill_sources`) for a year and programme that the frame of
   another source gives, so a bill changes no label, code or budget part that another file gives.
-  The bills of 2018 and 2020 add no programme. The bill of 2015 adds the five annex budget programmes 612, 613, 614, 623 and 624, which no other file of 2015 gives: its file of the nomenclature by destination gives their programme label and their mission label, and no mission code. The bill of 2019 adds programmes 791 and 792
+  The bills of 2018 and 2020 add no programme, and the annex budget files of the bills of 2016 to 2019 give no label. The bill of 2015 adds the five annex budget programmes 612, 613, 614, 623 and 624, which no other file of 2015 gives: its file of the nomenclature by destination gives their programme label and their mission label, and no mission code. The bill of 2019 adds programmes 791 and 792
   (mission `YL`, special account for clean vehicle grants), which the vote of 2019 does not give;
   the page [Programme and mission changes](nomenclature_changes.md) lists them under "Programmes that
   only a bill gives". The bill of 2024 adds programme 382, and the bill of 2025 adds programme 369
@@ -284,6 +284,8 @@ published:
 | voted 2012 to 2014 | G1 annex budget datasets, title 2 and other-title fields |
 | bill 2013 and 2014 | the G1 annex budget datasets of the bills, title 2 and other-title fields |
 | bill 2015 | the file `PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` |
+| bill 2016 to 2018 | the files `PLF2016-BA-Msn-T2_HT2.csv`, `PLF2017-BA-Msn-T2_HT2.csv` and `PLF2018-BA-Msn-T2_HT2.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres`; the title 2 cells of 2016 and 2017 are almost all 0, and those of programmes 612, 614 and 623 of 2018 are empty |
+| bill 2019 | the rows `Budgets annexes` of the file `PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv`: `T2 AE=CP  PLF 2019` (AE and CP), ` AE HORS T2 PLF 2019`, `CP HORS T2 PLF2019` |
 | voted 2016 and 2017 | `LFI2016-T2_HT2-BA-Programme.csv`, `LFI2017-T2_HT2-BA-Programme.csv`: `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` |
 | executed 2017, voted 2018, executed 2018 | the staff files (title 2 and other titles) |
 | executed 2019, voted 2020, executed 2020 | 12 rows each year with no title and no category give `unsplit` |
@@ -324,7 +326,8 @@ not be compared with executed title 2.
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 bill 2015 and 2018 by action and category | `AEPLF`, `CPPLF` | `bill` (`core.tables.bill_2015_2018`; an empty cell gives no row) |
 | G1 bill 2013 and 2014 annex budgets | `ae_titre_2`, `ae_autres_titres`, `cp_titre_2`, `cp_autres_titres` | `bill` (`core.tables.bill_annex`; `total_ae` and `total_cp` are a check of each record) |
-| G2 bill 2015 annex budgets | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `bill` (`core.tables.bill_annex`; `Total AE` and `Total CP` are a check of each row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the row for the last two) |
+| G2 bill 2015 to 2018 annex budgets | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `bill` (`core.tables.bill_annex`; `Total AE` and `Total CP` are a check of each row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the row for the last two) |
+| G3 bill 2019 annex budgets | `T2 AE=CP  PLF 2019`, ` AE HORS T2 PLF 2019`, `CP HORS T2 PLF2019` (the rows `Budgets annexes` of the title 2 file; `AE (T2 + HORS T2)  PLF2019` and `CP (T2 + HORS T2)  PLF2019` are a check of each row) | `bill` (`core.tables.bill_annex`; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name and the line) |
 | G2 bill 2015 nomenclature by destination | `Programme`, `Mission` of the rows `Budgets annexes` | no amount: the programme label and the mission label (`core.tables.bill_annex`) |
 | G3 bill 2019 by action and category | `AE PLF 2019`, `CP PLF 2019` | `bill` (`core.tables.bill_2019`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
 | G3 bill 2020 by action and category | `aePlfNp1`, `cpPlfNp1` | `bill` (`core.tables.bill_2020`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
