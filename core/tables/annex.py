@@ -88,7 +88,7 @@ def records_off_annex_total(table: pd.DataFrame) -> list[int]:
     """List the annex records whose `total_ae` or `total_cp` is not the sum of its columns.
 
     Args:
-        table: The records of an annex dataset read by `read_voted`.
+        table: The records of an annex dataset read by `read_annex_records`.
 
     Returns:
         The record numbers (from 1) that have a total and differ.
@@ -116,7 +116,7 @@ def annex_rows(
     `ae_autres_titres` and `cp_autres_titres`. An empty cell gives no row.
 
     Args:
-        table: The records read by `read_voted`.
+        table: The records read by `read_annex_records`.
         source_id: Manifest id of the dataset.
         year: The year of the dataset.
         stage: The stage that the amounts give (`voted` for a finance law, `bill` for a bill).
@@ -126,8 +126,6 @@ def annex_rows(
         no programme label).
 
     Raises:
-        RecordsError: If a number has an exponent or an amount is not exact (the message names
-            the record and the field).
         KeyError: If a field is missing from every record.
         BudgetRowError: If a programme code is empty or not three digits (the message names the
             record), a programme is not of an annex budget, or a record is not its total.

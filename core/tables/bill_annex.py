@@ -291,7 +291,7 @@ def record_cells(path: Path, source: Source) -> pd.DataFrame:
 
 
 def parse_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Parse the annex budget file of a bill (2015).
+    """Parse the annex budget file of a bill (2015 to 2018).
 
     Args:
         path: The CSV file, with its preamble.
@@ -300,8 +300,8 @@ def parse_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
 
     Returns:
         The rows of `state_budget_lines`, of the stage `bill` and the part `BA`, and an empty
-            label frame: the programme and mission labels of the annex budgets come from the
-            nomenclature file of the same bill (`parse_nomenclature`), and a second frame with
+            label frame: the programme and mission labels of the annex budgets of 2015 come from
+            the nomenclature file of the same bill (`parse_nomenclature`), and a second frame with
             the same key would fail the label check.
 
     Raises:

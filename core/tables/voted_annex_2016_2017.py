@@ -4,7 +4,7 @@ Each finance law has one file of the annex budgets, `LFI<year>-T2_HT2-BA-Program
 preamble that gives the year and the part `Budgets annexes`, and one row for each programme
 with the credits of title 2 and of the other titles, in AE and in CP, and their totals. The
 column `Ministère` is not loaded. `core.parse.pivot` reads the file and
-`core.parse.budget_rows.map_annex_rows` maps the rows.
+`core.tables.annex.parse_annex_file` maps the rows.
 """
 
 from pathlib import Path

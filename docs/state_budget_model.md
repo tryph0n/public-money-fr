@@ -22,10 +22,12 @@ gives another date.
 
 ## Layout of the G2 files
 
-The 33 G2 files that the parsers read (the 24 budget files checked on 26 November 2026, all
+The 38 G2 files that the parsers read (the 24 budget files checked on 26 November 2026, all
 8,109 data rows, the 4 staff files of 2016 and 2017, and the 5 bill files of 2015 and 2018,
-4,110 data rows, checked on 22 December 2026) are of five kinds.
-{py:mod}`core.parse.pivot` reads all of them: it finds the header by its first cell
+4,110 data rows, checked on 22 December 2026, the 4 annex budget files of the bills of 2015
+to 2018, 20 data rows, and the nomenclature file of the bill of 2015) are of seven kinds.
+{py:mod}`core.parse.pivot` reads 37 of them; the nomenclature file has no preamble, and
+{py:mod}`core.tables.bill_annex` reads it with its header on line 1. `read_pivot` finds the header by its first cell
 `Mission`, compares preamble labels and column names without case and without the spaces
 around them (` CPLF` is `CPLF`), and ignores the empty columns at the end of a line and the
 lines with no cell at the end of the file (the bill files of 2018 end with the line `;;;;;;;;`).
@@ -56,7 +58,7 @@ lines with no cell at the end of the file (the bill files of 2018 end with the l
 - A column name that comes twice in the header fails with the file and the names, because
   `pandas` would rename the second one and no later check would see it.
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
-  notation fails with the file, the line and the column: the 33 files that `read_pivot` reads
+  notation fails with the file, the line and the column: the 37 files that `read_pivot` reads
   hold none, so a new one means that the file changed and its amount has lost digits.
 - The shared steps of the parsers are `pivot_title_group` (`2` gives `T2`; `1` and `3` to `7`
   give `other`; any other code fails), `rows_off_total`, which lists the lines of an execution
@@ -107,7 +109,7 @@ Stages:
 
 | Stage | Definition | Years |
 | --- | --- | --- |
-| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2013 and 2014 (annex budgets), 2015 (budget général, annex budgets, CAS and CCF), 2016 and 2017 (annex budgets), 2018 and 2019 (budget général, annex budgets, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
+| `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015 (budget général, annex budgets, CAS and CCF), 2016 and 2017 (annex budgets), 2018 and 2019 (budget général, annex budgets, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2013 and 2014 (annex budgets), 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
 | `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2013 to 2020, 2024 and 2025 for the parts that come from the files of a bill, which give no amendments |
 | `voted` | credits of the initial finance law (loi de finances initiale, LFI) | 2010 to 2025 |
 | `amending_laws` | change made by the amending finance laws of the year (lois de finances rectificatives, LFR) | 2023 to 2025 |
