@@ -8,6 +8,8 @@ access:
   files:
     - PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv
     - PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv
+    - PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv
+    - PLF 2015 - Nomenclature par destination.csv
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2015-plf-2015/information/
@@ -20,19 +22,24 @@ last_update:
   files:
     PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv: c1ac4681abecd201e1a736c6ab8f3aeb682a674691382d8ea6c2c973e6220e2d
     PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv: 037d2be19787a4028bc5e85249e82993360b5d06d2762b795511a6dbccb70741
-grain: Bill credits by mission, programme, action and spending category, one file for the budget général and one for the special accounts and the loan accounts (CAS and CCF together)
+    PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv: d7df91897a48a1162da8a32b2732e3611bcd7d477976614cc64c1ec364b7c368
+    PLF 2015 - Nomenclature par destination.csv: 1cdde4facee41db64eb70aff239c0aaf68826411958bc4a85bdc6f50b292a724
+grain: Bill credits by mission, programme, action and spending category, one file for the budget général and one for the special accounts and the loan accounts (CAS and CCF together); for the annex budgets (BA), the credits by mission, programme and title group (title 2 and other titles), and a nomenclature file with the labels
 years:
   first: 2015
   last: 2015
-format: CSV attachments, 2 of the 15 files of the dataset, semicolon separated
+format: CSV attachments, 4 of the 15 files of the dataset, semicolon separated
 encoding: Windows-1252
 generation: G2
 traps:
-  - Each file starts with the preamble lines Gestion;2015, Type Budget and a Données line before the header on line 4; the year and the budget part are only there.
+  - Each file of credits starts with the preamble lines Gestion;2015, Type Budget and a Données line before the header on line 4; the year and the budget part are only there.
   - The file of the special accounts holds the CAS and the CCF together (Type Budget;Comptes spéciaux et Comptes de concours financiers); only the programme code tells the part.
   - The columns AELF 2014 and CPLF 2014 give the vote of 2014, not the bill of 2015; AEPLF and CPPLF give the bill.
   - The file of the budget général by destination of the same dataset holds the total of each action and also its sub-actions (AE sum 556,124,186,944 euros, 145,510,534,870 above the bill); only the files by nature are read, and their sums equal the articles 32 and 34 of the bill.
   - The files give the mission as a label, with no mission code and no programme label; the header cells have leading spaces and the rows end with empty columns.
+  - The file of the annex budgets (Type Budget;Budgets annexes) gives AE and CP of title 2 and of the other titles for each programme, with the totals; the title 2 columns sometimes have no spaces (1144890832) and differ a little from the staff costs of état C of the bill (1,144,890,832 euros against 1,144,828,220 for programme 613). It gives no programme label.
+  - The credits of programme 613 in the file are 165,840,000 euros above état C of the bill (1,724,032,847 euros against 1,558,192,847 in AE and in CP); the file is read as published.
+  - The file of the nomenclature by destination (header on line 1, no preamble) lists the actions of every budget part with the programme label and the mission label, and ends with lines of separators only; it gives no amount, and only its annex budget rows are read for the labels of programmes 612, 613, 614, 623 and 624.
   - Amounts are written with spaces as thousands separators.
   - The portal date 2018-12-13 is the date of the portal, not of the producer.
 status: verified

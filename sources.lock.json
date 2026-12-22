@@ -479,6 +479,22 @@
         "size": 39188
       }
     },
+    "plf-2013-bill-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-12-22",
+        "sha256": "a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3",
+        "size": 1301
+      }
+    },
+    "plf-2014-bill-ba": {
+      "records": {
+        "path": "records.json",
+        "retrieved_on": "2026-12-22",
+        "sha256": "540dfdc061622f5045287e4b802a45dee7487441f49191e01d99cecd1cc309cc",
+        "size": 1026
+      }
+    },
     "plf-2015-bill": {
       "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv": {
         "path": "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
@@ -486,11 +502,23 @@
         "sha256": "037d2be19787a4028bc5e85249e82993360b5d06d2762b795511a6dbccb70741",
         "size": 16180
       },
+      "PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv": {
+        "path": "PLF 2015 - Dotations des budgets annexes (BA) par mission et titre 2  autres titres.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "d7df91897a48a1162da8a32b2732e3611bcd7d477976614cc64c1ec364b7c368",
+        "size": 726
+      },
       "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv": {
         "path": "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv",
         "retrieved_on": "2026-12-22",
         "sha256": "c1ac4681abecd201e1a736c6ab8f3aeb682a674691382d8ea6c2c973e6220e2d",
         "size": 249237
+      },
+      "PLF 2015 - Nomenclature par destination.csv": {
+        "path": "PLF 2015 - Nomenclature par destination.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "1cdde4facee41db64eb70aff239c0aaf68826411958bc4a85bdc6f50b292a724",
+        "size": 113743
       }
     },
     "plf-2018-bill": {

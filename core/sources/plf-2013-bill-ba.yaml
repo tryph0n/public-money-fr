@@ -1,0 +1,34 @@
+id: plf-2013-bill-ba
+title: Projet de loi de finances pour 2013 (PLF 2013), budget annexes (BA) par programme
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: records
+  portal: data.economie.gouv.fr
+  dataset_id: plf-2013-budgets-annexes-par-programme
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/plf-2013-budgets-annexes-par-programme/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2018-12-13
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf-2013-budgets-annexes-par-programme
+  where: Field metas.default.modified of the dataset, 2018-12-13T20:47:13+00:00; the portal date of 13 December 2018 (see the traps)
+  read_on: 2026-12-22
+  files:
+    records: a027d0bec69d4995be8a346f32135b71ec36afe7457e03f3f777b95b778132c3
+grain: One record per programme of the annex budgets, with the AE and CP of the bill (PLF) 2013 in title 2 and in the other titles, and their totals
+years:
+  first: 2013
+  last: 2013
+format: Records served by the portal API (JSON), 5 records
+encoding: UTF-8
+generation: G1
+traps:
+- 'The records hold no year field and no previous-year column: the year 2013 is the year of the manifest entry and of the dataset title (field metas.default.title, ''PLF 2013'').'
+- On 22 December 2026, metas.default.modified of this dataset is 13 December 2018, which looks like a date of the portal (a move), not a date that the producer states, like the 254 datasets of data.economie.gouv.fr that had it on 30 November 2026. It is used here because this dataset has no other date (no attachment); it is later than the end of the bill year.
+- 'The credits are by programme, title 2 and other titles (ae_titre_2, ae_autres_titres, total_ae, cp_titre_2, cp_autres_titres, total_cp), not by action. They hold the bill amounts only: no vote and no amendment column.'
+- The sums of the five records are 2,496,925,727 euros in AE and 2,499,525,727 in CP, which is 192,000,000 euros above the bill (2,304,925,727 and 2,307,525,727, article 47), all in programme 613.
+- 'The columns ae_titre_2 and cp_titre_2 are 0 for programmes 623 and 624, where état C of the bill gives 34,945,716 and 42,730,675 euros of staff costs.'
+- The dataset adds libelle_ministere to ministere. Five programmes (612 to 614, 623 and 624).
+status: verified
+verified_on: 2026-12-22
