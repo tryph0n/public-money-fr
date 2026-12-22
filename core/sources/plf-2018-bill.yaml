@@ -38,7 +38,7 @@ traps:
   - The files give the mission as a label, with no mission code and no programme label.
   - The files end with a line of empty cells and no line end.
   - Amounts are written with spaces as thousands separators.
-  - The file of the annex budgets, PLF2018-BA-Msn-T2_HT2.csv, has the preamble Gestion;2018 and Type Budget;Budgets annexes and the header on line 4 (Mission, Ministère, Programme, AE Titre 2, AE autres titres, Total AE, CP Titre 2, CP autres titres, Total CP); the five annex programmes are in it, and the title 2 cells of 612, 614 and 623 are empty.
+  - The file of the annex budgets, PLF2018-BA-Msn-T2_HT2.csv, has the preamble GESTION;2018 and TYPE BUDGET;Budgets annexes and the header on line 4 (Mission, Ministère, Programme, AE Titre 2, AE autres titres, Total AE, CP Titre 2, CP autres titres, Total CP); the five annex programmes are in it, and the title 2 cells of 612, 614 and 623 are empty.
   - The portal date 2018-12-13 is the date of the portal, not of the producer.
 status: verified
 verified_on: 2026-12-22

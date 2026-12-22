@@ -26,7 +26,7 @@ format: CSV attachment, 1 of the 19 files of the dataset, semicolon separated
 encoding: Windows-1252
 generation: G2
 traps:
-  - The file starts with the preamble lines Gestion;2017, Type Budget;Budgets annexes and a Données line before the header on line 4; the year and the budget part are only there.
-  - The columns AE Titre 2, AE Autres titres, CP Titre 2 and CP Autres titres give the bill; Total AE and Total CP are checked against their two columns and not loaded.
+  - The file starts with the preamble lines GESTION;2017, TYPE BUDGET;Budgets annexes (in capitals) and a Données line before the header on line 4; the year and the budget part are only there.
+  - The columns AE Titre 2, AE autres titres, CP Titre 2 and CP autres titres (lower case autres titres) give the bill; Total AE and Total CP are checked against their two columns and not loaded.
 status: verified
 verified_on: 2026-12-22

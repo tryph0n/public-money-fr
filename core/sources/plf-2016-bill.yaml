@@ -22,7 +22,7 @@ grain: Bill credits of the annex budgets by mission and programme, with the cred
 years:
   first: 2016
   last: 2016
-format: CSV attachment, 1 of the 19 files of the dataset, semicolon separated
+format: CSV attachment, 1 of the 15 files of the dataset, semicolon separated
 encoding: Windows-1252
 generation: G2
 traps:
