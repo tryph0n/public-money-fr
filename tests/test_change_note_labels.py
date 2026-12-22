@@ -5,7 +5,9 @@ import pytest
 from core.sources.manifest import load_manifest
 from core.tables.build import registered_builders
 
-_LABEL = re.compile(r"Source (?:gap|limit|error)")
+_LABEL = re.compile(r"Source (\w+) \(")
+_WORDS = {"gap", "limit", "error"}
+_TEXT = r"(?:[^()]|\([^()]*\))*"
 _PLACE = r"file|files|dataset|datasets|attachment|sheet|budget\.gouv\.fr|this source"
 _NOTES = {
     (builder.table, source_id): note
@@ -21,12 +23,12 @@ def _producers() -> set[str]:
 
 def test_each_limit_of_a_source_names_its_producer_and_its_file_in_parentheses():
     producers = "|".join(re.escape(name) for name in sorted(_producers()))
-    form = re.compile(rf" \((?:{producers}), [^:]*(?:{_PLACE})[^:]*\): ")
+    form = re.compile(rf"\((?:{producers}), {_TEXT}(?:{_PLACE}){_TEXT}\): ")
     broken = [
         f"{key}: {note[label.start() : label.end() + 80]!r}"
         for key, note in _NOTES.items()
         for label in _LABEL.finditer(note)
-        if not form.match(note, label.end())
+        if label.group(1) not in _WORDS or not form.match(note, label.end() - 1)
     ]
     assert not broken
 

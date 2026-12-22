@@ -1,8 +1,9 @@
 # Notes on the cells of rows_by_stage.csv, shown on the page "Coverage and quality".
 # Each note covers every cell of its stages, budget parts and years. `has_rows` says whether these
 # cells have rows; the documentation build stops when the summary says something else.
-# The origin is `source_gap` (the files of a producer lack something) or `project_choice` (the
-# project decided it); the data of the producer that is there but restricts its use is in the text. The texts are plain text: Markdown markup shows as written.
+# The origin is `source_gap` (something is missing in the files of a producer) or `project_choice`
+# (the project decided it). The labels of the change notes are in docs/develop.md. The texts are
+# plain text: Markdown markup shows as written.
 
 budget-2010-vote-only:
   table: state_budget_lines
