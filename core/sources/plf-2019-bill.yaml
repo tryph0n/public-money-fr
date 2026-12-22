@@ -28,7 +28,7 @@ years:
   last: 2019
 format: CSV attachments, 3 of the 11 files of the dataset, semicolon separated
 encoding: Windows-1252
-generation: G2
+generation: G3
 traps:
   - Each file has one header line and no preamble; the year (Année PLF) and the budget part (Type de Budget) are columns of every row.
   - The columns AE PLF 2019 and CP PLF 2019 give the bill; the files have no column of the vote.
@@ -36,7 +36,7 @@ traps:
   - The files give the mission code, the programme label and the title code; the programmes 791 and 792 (mission YL) are in no other file of 2019.
   - The programmes 352, 797 and 798 have a vote in 2019 and no row in the three files.
   - Amounts are written with spaces as thousands separators.
-  - The file name of the special accounts has a straight apostrophe and the two others a typographic one (’).
+  - The file name of the special accounts has a straight apostrophe (d'affectation) and a typographic one (’, in l’axe); the two others have the typographic one only.
   - The portal date 2018-12-13 is the date of the portal, not of the producer.
 status: verified
 verified_on: 2026-12-22

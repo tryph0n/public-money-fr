@@ -15,8 +15,7 @@ gives another date.
 | --- | --- | --- |
 | G1 | execution 2010 to 2012, voted 2010 to 2014 | records of data.economie.gouv.fr, by programme, action and title (by category in voted 2013); for the annex budgets of 2010 and 2011, one CSV attachment by programme and action, with no title |
 | G2 | execution 2013 to 2016, voted 2015 to 2017, bill 2015 and 2018 | pivot-table exports with a preamble (`Gestion;<year>`, `Type budget;<label>`) before the header |
-| Flat bill 2019 | bill 2019 (budget général, CAS and CCF) | flat CSV files by mission and programme, header on the first line, one row per programme, action, sub-action and category, with the title code, the mission code and the programme label (`core.tables.bill_2019`) |
-| G3 | execution 2017 to 2020, voted 2018 to 2020 | long files, records and workbooks by programme, action, sub-action and category |
+| G3 | execution 2017 to 2020, voted 2018 to 2020, bill 2019 | long files, records and workbooks by programme, action, sub-action and category (the bill files of 2019 are flat CSV files by mission and nature, header on the first line, with the title code, the mission code and the programme label: `core.tables.bill_2019`) |
 | G4 | voted 2021 to 2023 | bill, amendments and vote, with title 2 and other-title columns |
 | G5 | 2023 to 2025 | annex files of the settlement bill (`Annexe1-*`, `Annexe2-*`) and the annex budget files (`BACEA-*`, `BAPOIA-*`) |
 | RAP synthesis | execution 2021 and 2022 (credits and staff), executed staff 2023 to 2025 | workbooks of budget.gouv.fr (`RAP_synthese_2021.xls`, `RAP2022_synthese_chiffres.xls` and the workbooks of 2023 to 2025), downloaded by hand |
@@ -210,8 +209,7 @@ one. A label that the table below does not list makes the parser fail.
 | Files | Column or preamble line | Values |
 | --- | --- | --- |
 | G2 | preamble line `Type budget;<label>` or `Type Budget;<label>` | `Budget général` gives `BG`, `Comptes d'affectation spéciale` `CAS`, `Comptes de concours financiers` `CCF`, `Budgets annexes` `BA`; `All` (execution 2013 and 2014) and `Comptes spéciaux et Comptes de concours financiers` (bill 2015) give no part, so the code rule applies |
-| G3 | `Type de Budget (Hors Budgets annexes)` (field `type_de_budget_hors_budgets_annexes` in the records), `Type de Budget` in the staff files (field `type_de_budget` in the staff records of voted 2019) | the labels `Budget général`, `Comptes d'affectation spéciale`, `Comptes de concours financiers`, `Budgets annexes`; the execution 2018 dataset by action gives the codes `BG`, `CAS` and `CCF` in this column |
-| Flat bill 2019 | `Type de Budget` | the labels `Budget général`, `Comptes d'affectation spéciale`, `Comptes de concours financiers` (the same labels as G3) |
+| G3 | `Type de Budget (Hors Budgets annexes)` (field `type_de_budget_hors_budgets_annexes` in the records), `Type de Budget` in the staff files and in the bill files of 2019 (field `type_de_budget` in the staff records of voted 2019) | the labels `Budget général`, `Comptes d'affectation spéciale`, `Comptes de concours financiers`, `Budgets annexes`; the execution 2018 dataset by action gives the codes `BG`, `CAS` and `CCF` in this column |
 | G3 | `typeBudget` (execution 2019 and 2020, voted 2020) | `BG`, `CAS`, `CCF`, `BA` |
 | G4 | `Type Mission` (2021, 2022), `type_mission` (2023) | `BG`, `CAS`, `CCF`, `BA` |
 | G5 | `Categorie` of `Annexe2-Etat_AE` and `Annexe2-Etat_CP`, 2024 and 2025 | `Comptes d’affectation spéciale` (with a typographic apostrophe) gives `CAS`, `Comptes de concours financiers` `CCF` |
@@ -314,7 +312,7 @@ not be compared with executed title 2.
 | G2 voted 2016 (budget général and CCF) | `AELF 2015`, `CPLF 2015` | `voted` of 2015 (`core.tables.voted_2015_2017`, `parse_voted_year_before`; the CAS 2016 file gives no row of 2015, because programme 762 is missing from it) |
 | G2 voted 2017 | `AELF 2016`, `CPLF 2016` | none |
 | G2 bill 2015 and 2018 by action and category | `AEPLF`, `CPPLF` | `bill` (`core.tables.bill_2015_2018`; an empty cell gives no row) |
-| Flat bill 2019 by action and category | `AE PLF 2019`, `CP PLF 2019` | `bill` (`core.tables.bill_2019`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
+| G3 bill 2019 by action and category | `AE PLF 2019`, `CP PLF 2019` | `bill` (`core.tables.bill_2019`; an empty cell gives no row; a missing column, a programme code that is not 3 digits or a non-numeric amount stops the build with the file name, and the line for the last two) |
 | G2 bill 2015 and 2018 by action and category | `AELF 2014`, `CPLF 2014` (2015), `AELF 2017`, `CPLF 2017` (2018) | none: the vote of the year before |
 | G2 voted annex budgets 2016 and 2017 | `AE Titre 2`, `AE Autres titres`, `CP Titre 2`, `CP Autres titres` | `voted` (`core.tables.voted_annex_2016_2017`; `Total AE` and `Total CP` are a check of each row) |
 | G3 execution 2017 | `EXEC AE 2017` and `EXEC CP 2017`, each followed by a line break and `RAP 2017` (files by mission); `EXEC T2 (AE=CP)`, `EXEC AE Hors T2`, `EXEC CP Hors T2` (staff file) | `executed` |
