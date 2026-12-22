@@ -11,6 +11,7 @@ from core.parse.decoding import (
     detect_delimiter,
     read_preamble,
     read_table,
+    read_table_by_line,
 )
 from core.parse.numbers import parse_amount
 from tests.raw import RAW, require_pinned
@@ -228,3 +229,13 @@ def test_empty_cell_is_missing_only_when_listed() -> None:
     path = FIXTURES / "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv"
     assert read_table(path).iloc[0]["Code Sous-Action"] == ""
     assert read_table(path, na_values=("",)).iloc[0].isna()["Code Sous-Action"]
+
+
+def test_a_table_by_line_keeps_the_line_of_each_row_and_drops_the_lines_of_separators(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "file.csv"
+    path.write_text("a;b\n1;2\n;\n3;4\n;\n", encoding="utf-8")
+    table = read_table_by_line(path)
+    assert table.index.tolist() == [2, 4]
+    assert table["a"].tolist() == ["1", "3"]

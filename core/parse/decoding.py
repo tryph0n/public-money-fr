@@ -138,6 +138,24 @@ def read_table(
     )
 
 
+def read_table_by_line(path: Path, *, na_values: tuple[str, ...] = ()) -> pd.DataFrame:
+    """Read a file that has its header on line 1, with the line of each row as index.
+
+    The lines that hold only separators (some files end with them) are dropped, so that no
+    parser has to name a row with no cell.
+
+    Args:
+        path: The file.
+        na_values: As in `read_table`.
+
+    Returns:
+        The rows as text, indexed by their line in the file (the header is line 1).
+    """
+    table = read_table(path, na_values=na_values)
+    table.index = pd.RangeIndex(2, len(table) + 2)
+    return table[table.fillna("").ne("").any(axis=1)]
+
+
 def read_preamble(source: bytes | Path) -> Preamble:
     """Read the year and the budget part from the preamble of a pivot export.
 

@@ -13,12 +13,10 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import budget_part_of_value, map_budget_rows, non_empty_amount_cells
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.pivot import expected_year
 from core.sources.manifest import Source
 
-#: Number of the first data line in a file (the header is line 1).
-FIRST_DATA_LINE = 2
 YEAR_COLUMN = "Année PLF"
 PART_COLUMN = "Type de Budget"
 PROGRAMME_COLUMN = "Code Programme"
@@ -47,13 +45,6 @@ def _amount_columns(source: Source) -> dict[str, tuple[str, str]]:
     return {f"AE PLF {year}": ("bill", "AE"), f"CP PLF {year}": ("bill", "CP")}
 
 
-def _read(path: Path) -> pd.DataFrame:
-    """Read a file as text, with the line of each row in the index."""
-    table = read_table(path, na_values=("",))
-    table.index = pd.RangeIndex(FIRST_DATA_LINE, FIRST_DATA_LINE + len(table))
-    return table
-
-
 def parse_bill_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Parse one bill file of 2019.
 
@@ -73,7 +64,7 @@ def parse_bill_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     return map_budget_rows(
-        _read(path),
+        read_table_by_line(path, na_values=("",)),
         year=expected_year(source),
         source_id=source.id,
         year_column=YEAR_COLUMN,
@@ -98,7 +89,7 @@ def non_empty_cells(path: Path, source: Source) -> pd.DataFrame:
     Returns:
         A frame with the columns `budget_part` and `credit_type`.
     """
-    table = _read(path)
+    table = read_table_by_line(path, na_values=("",))
     parts = table[PART_COLUMN].map(budget_part_of_value)
     columns = [(column, credit) for column, (_, credit) in _amount_columns(source).items()]
     return non_empty_amount_cells(table, parts, columns)

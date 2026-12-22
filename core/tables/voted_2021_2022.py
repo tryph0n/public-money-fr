@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import BudgetRowError, map_title_credit_columns, title_group_of
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
 
@@ -71,10 +71,9 @@ def read_credits(path: Path) -> pd.DataFrame:
     Returns:
         The rows as text.
     """
-    table = read_table(path)
+    table = read_table_by_line(path)
     table.columns = [column_name(name) for name in table.columns]
-    table.index = pd.RangeIndex(2, len(table) + 2)
-    return table[(table != "").any(axis=1)]
+    return table
 
 
 def _require(table: pd.DataFrame, names: list[str], source_id: str) -> None:
