@@ -34,12 +34,12 @@ format: CSV attachments, 5 of the 11 files of the dataset, semicolon separated
 encoding: Windows-1252
 generation: G3
 traps:
-  - Each file has one header line and no preamble; the year (Année PLF) and the budget part (Type de Budget) are columns of every row.
+  - Each file has one header line and no preamble; the budget part (Type de Budget) is a column of every row, and the year is in the column Année PLF of the three credit files and in the column PHASE (PLF 2019) of the staff file and of the title 2 file.
   - The columns AE PLF 2019 and CP PLF 2019 give the bill; the files have no column of the vote.
   - 77 rows of the budget général file have the AE cell empty and a CP cell; an empty cell is not a zero.
   - The staff file is by programme, although its title says par ministère; its column ETPT PLF 2019 gives the bill, its column PHASE reads PLF 2019, and 126 of its 177 rows have an empty ETPT cell, which is not a zero.
-  - The files give the mission code, the programme label and the title code; the programmes 791 and 792 (mission YL) are in no other file of 2019.
-  - The programmes 352, 797 and 798 have a vote in 2019 and no row in the three files.
+  - The files give the mission code and the programme label, and the three credit files also give the title code; the programmes 791 and 792 (mission YL) are in no other file of 2019.
+  - The programmes 352, 797 and 798 have a vote in 2019 and no row in the five files.
   - Amounts are written with spaces as thousands separators.
   - The file name of the special accounts has a straight apostrophe (d'affectation) and a typographic one (’, in l’axe); the two others have the typographic one only.
   - The title 2 and other titles file (T2 HT2) has one header line and holds 177 rows of every budget part; only the 5 rows Budgets annexes are read. Its column names have extra spaces (for example a leading space in AE HORS T2 PLF 2019), and it gives the title 2 credits in one column, T2 AE=CP PLF 2019, for the AE and the CP.
