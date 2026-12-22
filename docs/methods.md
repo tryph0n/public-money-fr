@@ -217,9 +217,24 @@ the bill files (345, 532 and 542 in 2015; 336, 338, 350, 532, 542, 796, 811 to 8
 (budget général) and 34 (the special accounts and the loan accounts together) of the bill for
 2015 (text n° 2234 of the Assemblée nationale), articles 29 and 31 of the bill for 2018 (text
 n° 235). A test runs this check when the raw files are present and pinned. Each bill source is an
-entry of `SOURCES` in {py:mod}`core.tables.bill_sources`, with a parser for each of its files,
-and gives the stage `bill` only; a later bill adds a parser module, a manifest entry and an entry
-there, and the loaders of `state_budget_lines` and `nomenclature` do not change.
+entry of `SOURCES` in {py:mod}`core.tables.bill_sources`, with a parser for each of its files and a
+function `cells` that lists the non-empty bill cells of a file (used by the totals check), and gives
+the stage `bill` only; a later bill adds a parser module, a manifest entry and an entry there, and
+the loaders of `state_budget_lines` and `nomenclature` do not change.
+
+{py:mod}`core.tables.bill_2019` parses the 3 files of the bill for 2019 (`plf-2019-bill`, budget
+général, CAS and CCF, `PLF 2019 … par mission sur l’axe nature.csv`), a flat CSV with the header on
+the first line, one row for each programme, action, sub-action and category. The columns `AE PLF
+2019` and `CP PLF 2019` give `bill`, summed to the programme and the title group; the title group
+comes from `Code Titre` (`2` gives `T2`, any other title gives `other`), the part from `Type de
+Budget`, and the mission code and the labels from the file. An empty cell gives no row, and the
+stage `amendments` stays empty. The 4 sums equal the totals of the bill for 2019 (text n° 1255 of
+the Assemblée nationale) to the euro: article 39 (budget général: AE 478,982,562,794 and CP
+464,478,733,313 euros) and article 41 (CAS and CCF together: AE 208,344,736,006 and CP
+208,588,099,419 euros). The programmes 352, 797 and 798 have a vote and no row in the bill files,
+so they have no row of 0. A missing named column, a programme code that is not 3 digits or an
+amount that is not a number stops the build with a message that names the file (and the line for
+the last two).
 
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
@@ -363,7 +378,7 @@ and the result of the check of the tax totals against the laws.
 of the State budget parsers, from the mission labels of the bills of 2024 and 2025 (`plf-2024-bill`,
 `plf-2025-bill`) and from the mission codes of four datasets (the nomenclature lists of the finance
 laws of 2011 and 2012, `nomenclature-2011` and `nomenclature-2012`, and the two bills). No bill
-amount is read. It gives one row for each year and programme of the budget rows, merges the frames
+amount is read. A bill gives the programmes that no other file of its year gives (programmes 791 and 792 of 2019), and the build lists them as `bill_only`. It gives one row for each year and programme of the budget rows, merges the frames
 of a year (where each label of a year is the start of the longest one, the longest label wins),
 fills a null programme label of 2010 or 2015 from the next year, and any other null programme label
 from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law of the year,
