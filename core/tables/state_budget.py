@@ -18,11 +18,8 @@ import pandas as pd
 
 from core.parse.decoding import read_table
 from core.sources.manifest import Source
-from core.tables import execution_2010_2012 as exec_g1
-from core.tables import execution_2013_2016 as exec_g2
-from core.tables import execution_2017 as exec_2017
-from core.tables import execution_2018 as exec_2018
 from core.tables import (
+    bill_sources,
     execution_ba,
     execution_g5,
     execution_plr,
@@ -33,6 +30,10 @@ from core.tables import (
     voted_2021_2022,
     voted_2023,
 )
+from core.tables import execution_2010_2012 as exec_g1
+from core.tables import execution_2013_2016 as exec_g2
+from core.tables import execution_2017 as exec_2017
+from core.tables import execution_2018 as exec_2018
 from core.tables import voted_2010_2014 as voted_g1
 from core.tables import voted_2011_annex as annex_2011
 from core.tables import voted_2015_2017 as voted_g2
@@ -295,6 +296,7 @@ LOADERS: dict[str, Loader] = {
     **dict.fromkeys(_CREDITS_2021_2022, _voted_2021_2022),
     "voted-2023-credits": _voted_2023,
     **dict.fromkeys(rap_synthese.YEARS, _rap_synthese),
+    **dict.fromkeys(bill_sources.SOURCES, bill_sources.load),
 }
 SOURCE_IDS = (*EXECUTION_G1, *LOADERS)
 
@@ -397,6 +399,7 @@ CHANGES: dict[str, str] = {
     **dict.fromkeys(_CREDITS_2021_2022, voted_2021_2022.CHANGES),
     "voted-2023-credits": _join(voted_2023.CHANGES, NOTE_VOTED_2023),
     **rap_synthese.CHANGES,
+    **{source_id: bill.changes for source_id, bill in bill_sources.SOURCES.items()},
 }
 
 

@@ -12,6 +12,7 @@ from core.tables.nomenclature import (
     Nomenclature,
     NomenclatureError,
     build_nomenclature,
+    drop_bill_labels,
     normalise_label,
     read_bill,
     read_mission_list,
@@ -117,6 +118,22 @@ def test_merges_the_files_of_a_year() -> None:
     ]
     assert result.label_differences.empty
     assert result.frames_without_rows.values.tolist() == [[2018, "103", VOTED]]
+
+
+def test_a_bill_labels_only_the_programmes_that_no_other_file_of_the_year_labels() -> None:
+    bill = "plf-2018-bill"
+    frame = labels(
+        (2018, "BG", "101", None, None, "Mission of the bill", bill),
+        (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
+        (2018, "BG", "102", None, None, "Mission B", bill),
+        (2019, "BG", "101", None, None, "Mission of the bill", bill),
+    )
+    kept = drop_bill_labels(frame, {bill})
+    assert kept[["year", "programme_code", "source_id"]].values.tolist() == [
+        [2018, "101", EXEC],
+        [2018, "102", bill],
+        [2019, "101", bill],
+    ]
 
 
 def test_execution_label_wins_and_is_listed() -> None:

@@ -11,6 +11,7 @@ lists of the finance laws of 2011 and 2012, and the bills of 2024 and 2025).
 """
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, fields
 from pathlib import Path
 
@@ -132,6 +133,27 @@ class Nomenclature:
         """
         nulls = self.table[["mission_code", "mission_label"]].isna()
         return nulls.groupby(self.table["year"]).sum()
+
+
+def drop_bill_labels(labels: pd.DataFrame, bill_sources: Collection[str]) -> pd.DataFrame:
+    """Drop the labels of a bill for a programme that another file of the year gives.
+
+    A bill can differ from the finance law and its execution, so it gives `nomenclature` only
+    the programmes that no other file of their year gives, and changes no label, code or part
+    of a programme that another file gives (docs page "State budget model", rule 1).
+
+    Args:
+        labels: The label frames of the State budget parsers, joined.
+        bill_sources: The source ids of the bills.
+
+    Returns:
+        The label frame rows, without the rows of a bill for a year and programme that the
+        frame of another source gives.
+    """
+    of_bill = labels["source_id"].isin(list(bill_sources))
+    others = labels.loc[~of_bill, KEY].drop_duplicates()
+    known = labels[KEY].merge(others, how="left", indicator=True)["_merge"].eq("both").to_numpy()
+    return labels[~(of_bill.to_numpy() & known)].reset_index(drop=True)
 
 
 def build_nomenclature(

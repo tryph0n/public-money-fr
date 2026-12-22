@@ -13,10 +13,12 @@ from pathlib import Path
 import pandas as pd
 
 from core.sources.manifest import Source
+from core.tables import bill_sources
 from core.tables.build import Builder
 from core.tables.nomenclature import (
     Nomenclature,
     build_nomenclature,
+    drop_bill_labels,
     read_bill,
     read_mission_list,
     read_reviewed_files,
@@ -40,6 +42,11 @@ NOTE = (
     "this note); the lists of the values filled are written by the build and are not "
     "published; the mission family comes from three files that the project reviewed, because "
     "no source gives it. Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+)
+NOTE_BILL = (
+    "Project choice: from this bill, the table takes only the programmes that no other file of "
+    "their year gives, with their labels, and changes no label, code or budget part that "
+    "another file gives, because a bill can differ from the finance law."
 )
 NOTE_CODES = (
     "Project choice: the table takes from this source (Direction du budget, dataset {dataset}) "
@@ -77,6 +84,7 @@ def build_from_files(
         NomenclatureError: If the labels or the codes break a rule of the nomenclature build.
     """
     rows, labels = assemble_with_labels({i: files[i] for i in SOURCE_IDS}, manifest)
+    labels = drop_bill_labels(labels, bill_sources.SOURCES)
 
     def read(reader: Callable[[Path, str, int], pd.DataFrame], source_id: str) -> pd.DataFrame:
         path = next(path for path in files[source_id] if path.name == RECORDS)
@@ -105,10 +113,14 @@ def _build(
 def builders() -> list[Builder]:
     """Return the builder of `nomenclature` (entry point of the package)."""
     source_ids = (*SOURCE_IDS, *BILLS, *MISSION_LISTS)
-    changes = dict.fromkeys(SOURCE_IDS, NOTE) | {
-        source_id: NOTE_CODES.format(dataset=dataset, kind=kind)
-        for source_id, (dataset, kind) in DATASETS.items()
-    }
+    changes = (
+        dict.fromkeys(SOURCE_IDS, NOTE)
+        | {source_id: f"{NOTE_BILL} {NOTE}" for source_id in bill_sources.SOURCES}
+        | {
+            source_id: NOTE_CODES.format(dataset=dataset, kind=kind)
+            for source_id, (dataset, kind) in DATASETS.items()
+        }
+    )
     return [
         Builder(
             TABLE,
