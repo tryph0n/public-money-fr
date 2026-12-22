@@ -19,6 +19,7 @@ import pandas as pd
 from core.parse.budget_rows import (
     BUDGET_PART_VALUES,
     BudgetRowError,
+    find_year_before_column,
     map_budget_rows,
     title_group_of,
 )
@@ -45,7 +46,6 @@ _PART_OF_LABEL = {label.casefold(): part for label, part in BUDGET_PART_VALUES.i
 _PROGRAMME_CODE = re.compile(r"\d{3}")
 _YEAR_COLUMN = "year"
 _TITLE_COLUMN = re.compile(r"t\d+")
-_YEAR_COLUMN_LABEL = re.compile(r"(.+) (\d{4})")
 TOTAL_COLUMN = "total général"
 
 
@@ -325,16 +325,9 @@ def year_before_column(pivot: PivotFile, field: str, year: int) -> str:
             names the file and the columns found), or its year is not `year - 1`, because a
             wrong file must not load under another year.
     """
-    found = [
-        name
-        for name in pivot.rows.columns
-        if (match := _YEAR_COLUMN_LABEL.fullmatch(name)) and match.group(1) == field
-    ]
-    if len(found) != 1:
-        raise PivotError(f"{pivot.name}: expected one `{field} <year>` column, got {found}")
-    if found[0] != f"{field} {year - 1}":
-        raise PivotError(f"{pivot.name}: column {found[0]!r} is not the year before {year}")
-    return found[0]
+    return find_year_before_column(
+        pivot.rows.columns, field, year, separator=" ", source=pivot.name, error=PivotError
+    )
 
 
 def previous_year_columns(pivot: PivotFile, year: int) -> dict[str, tuple[str, str]]:

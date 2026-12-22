@@ -18,6 +18,7 @@ import pandas as pd
 from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
+    find_year_before_column,
     is_empty,
     map_annex_rows,
     map_credit_rows,
@@ -114,21 +115,21 @@ def previous_year_columns(table: pd.DataFrame, year: int, source_id: str) -> tup
         BudgetRowError: If a column is missing or twice, or its year is not `year - 1`, because
             a wrong file must not load under another year.
     """
-    found: dict[str, list[tuple[str, str]]] = {"aelf": [], "cplf": []}
-    for name in table.columns:
-        match = re.fullmatch(r"(aelf|cplf)_(\d{4}|n1)", name)
-        if match:
-            found[match.group(1)].append((name, match.group(2)))
-    for kind, columns in found.items():
-        if len(columns) != 1:
-            raise BudgetRowError(
-                f"{source_id}: expected one {kind}_<year> column, got {[c for c, _ in columns]}"
-            )
-        name, label = columns[0]
-        allowed = (str(year - 1), "n1") if year == VOTED_OF_YEAR_BEFORE_IN else (str(year - 1),)
-        if label not in allowed:
-            raise BudgetRowError(f"{source_id}: column {name} is not the year before {year}")
-    return found["aelf"][0][0], found["cplf"][0][0]
+    accepted = ("n1",) if year == VOTED_OF_YEAR_BEFORE_IN else ()
+    ae, cp = (
+        find_year_before_column(
+            table.columns,
+            field,
+            year,
+            separator="_",
+            source=source_id,
+            error=BudgetRowError,
+            other_labels=("n1",),
+            accepted_labels=accepted,
+        )
+        for field in ("aelf", "cplf")
+    )
+    return ae, cp
 
 
 def check_programmes(table: pd.DataFrame, part: str, source_id: str) -> None:
