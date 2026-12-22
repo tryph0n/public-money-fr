@@ -72,6 +72,56 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
     return off
 
 
+def parse_annex_file(
+    path: Path, source: Source, *, year: int, stage: str
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Parse an annex budget file by programme, title 2 and other titles, of one stage.
+
+    Args:
+        path: The file.
+        source: The manifest entry of the file.
+        year: The year that the preamble must give.
+        stage: The stage of the amounts (`voted` for a finance law, `bill` for a bill).
+
+    Returns:
+        The rows of `state_budget_lines` (part `BA`) and the label frame.
+
+    Raises:
+        PivotError: As `read_pivot` (wrong year, unknown part, amount in scientific notation),
+            or a column is missing.
+        BudgetRowError: If the preamble part is not `BA`, a programme is not of an annex
+            budget, or a row's `Total AE` or `Total CP` is not the sum of its columns (the
+            message names the file and the lines).
+        AmountError: If a cell is not an exact amount.
+    """
+    pivot = read_pivot(path, year)
+    if pivot.budget_part != PART:
+        raise BudgetRowError(f"{path.name}: budget part {pivot.budget_part!r}, expected {PART!r}")
+    off = rows_off_annex_total(pivot)
+    if off:
+        raise BudgetRowError(
+            f"{path.name}: total differs from the sum of its columns on {len(off)} lines, "
+            f"first lines {off[:5]}"
+        )
+    check_programmes(pivot.rows, PART, source.id)
+    return map_annex_rows(
+        pivot.rows.assign(year=pivot.year, budget_part=PART),
+        year=pivot.year,
+        stage=stage,
+        source_id=source.id,
+        year_column="year",
+        programme_column="programme",
+        part_column="budget_part",
+        t2_column="ae titre 2",
+        t2_cp_column="cp titre 2",
+        other_ae_column="ae autres titres",
+        other_cp_column="cp autres titres",
+        programme_label_column=None,
+        mission_code_column=None,
+        mission_label_column="mission",
+    )
+
+
 def parse_voted_annex_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Parse the annex budget file of the voted 2016 or 2017.
 
@@ -85,36 +135,10 @@ def parse_voted_annex_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd
         The rows of `state_budget_lines` (stage `voted`, part `BA`) and the label frame.
 
     Raises:
-        PivotError: As `read_pivot` (wrong year, unknown part, amount in scientific notation),
-            or a column is missing.
-        BudgetRowError: If the preamble part is not `BA`, a programme is not of an annex
-            budget, or a row's `Total AE` or `Total CP` is not the sum of its columns (the
-            message names the file and the lines).
+        PivotError: As `parse_annex_file`.
+        BudgetRowError: As `parse_annex_file`.
         AmountError: If a cell is not an exact amount.
     """
-    pivot = read_pivot(path, expected_year(source, source.last_year))
-    if pivot.budget_part != PART:
-        raise BudgetRowError(f"{path.name}: budget part {pivot.budget_part!r}, expected {PART!r}")
-    off = rows_off_annex_total(pivot)
-    if off:
-        raise BudgetRowError(
-            f"{path.name}: total differs from the sum of its columns on {len(off)} lines, "
-            f"first lines {off[:5]}"
-        )
-    check_programmes(pivot.rows, PART, source.id)
-    return map_annex_rows(
-        pivot.rows.assign(year=pivot.year, budget_part=PART),
-        year=pivot.year,
-        stage="voted",
-        source_id=source.id,
-        year_column="year",
-        programme_column="programme",
-        part_column="budget_part",
-        t2_column="ae titre 2",
-        t2_cp_column="cp titre 2",
-        other_ae_column="ae autres titres",
-        other_cp_column="cp autres titres",
-        programme_label_column=None,
-        mission_code_column=None,
-        mission_label_column="mission",
+    return parse_annex_file(
+        path, source, year=expected_year(source, source.last_year), stage="voted"
     )

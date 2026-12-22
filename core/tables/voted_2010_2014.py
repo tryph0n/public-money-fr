@@ -278,10 +278,10 @@ def records_off_annex_total(table: pd.DataFrame) -> list[int]:
     return off
 
 
-def parse_voted_annex(
-    table: pd.DataFrame, *, source_id: str, year: int
-) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
-    """Turn the records of an annex budget dataset into rows (stage `voted`, part `BA`).
+def annex_rows(
+    table: pd.DataFrame, *, source_id: str, year: int, stage: str
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Turn the records of an annex budget dataset into rows of one stage (part `BA`).
 
     Each record gives `T2` from `ae_titre_2` and `cp_titre_2`, and `other` from
     `ae_autres_titres` and `cp_autres_titres`. An empty cell gives no row.
@@ -289,11 +289,12 @@ def parse_voted_annex(
     Args:
         table: The records read by `read_voted`.
         source_id: Manifest id of the dataset.
-        year: The finance-law year (`entry_year`).
+        year: The year of the dataset.
+        stage: The stage that the amounts give (`voted` for a finance law, `bill` for a bill).
 
     Returns:
-        For each `(year, stage, part, credit type)`, the rows and the label frame (mission
-        label from `mission`, no programme label).
+        The rows of `state_budget_lines` and the label frame (mission label from `mission`,
+        no programme label).
 
     Raises:
         BudgetRowError: If a programme code is not of an annex budget, or a record is not its
@@ -306,10 +307,10 @@ def parse_voted_annex(
             f"{source_id}: total differs from the sum of its columns in {len(off)} records, "
             f"first records {off[:5]}"
         )
-    rows, labels = map_annex_rows(
+    return map_annex_rows(
         table.assign(year=year, budget_part="BA"),
         year=year,
-        stage="voted",
+        stage=stage,
         source_id=source_id,
         year_column="year",
         programme_column="programme",
@@ -322,6 +323,26 @@ def parse_voted_annex(
         mission_code_column=None,
         mission_label_column="mission",
     )
+
+
+def parse_voted_annex(
+    table: pd.DataFrame, *, source_id: str, year: int
+) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
+    """Turn the records of an annex budget dataset into rows (stage `voted`, part `BA`).
+
+    Args:
+        table: The records read by `read_voted`.
+        source_id: Manifest id of the dataset.
+        year: The finance-law year (`entry_year`).
+
+    Returns:
+        For each `(year, stage, part, credit type)`, the rows and the label frame (mission
+        label from `mission`, no programme label).
+
+    Raises:
+        BudgetRowError: As `annex_rows`.
+    """
+    rows, labels = annex_rows(table, source_id=source_id, year=year, stage="voted")
     return {
         (year, "voted", "BA", credit): (rows[rows["credit_type"] == credit], labels)
         for credit in ("AE", "CP")

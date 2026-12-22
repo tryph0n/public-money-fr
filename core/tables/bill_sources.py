@@ -29,7 +29,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.sources.manifest import Source
-from core.tables import bill_2015_2018, bill_2019, bill_2020
+from core.tables import bill_2015_2018, bill_2019, bill_2020, bill_annex
 from core.tables.build import BuildError, naming_file
 
 #: The stage of every row of a bill source.
@@ -68,16 +68,32 @@ class BillSource:
 
 
 SOURCES: dict[str, BillSource] = {
+    "plf-2013-bill-ba": BillSource(
+        {"records.json": BillFile(bill_annex.parse_records, bill_annex.record_cells)},
+        bill_annex.CHANGES["plf-2013-bill-ba"],
+        frozenset(),
+    ),
+    "plf-2014-bill-ba": BillSource(
+        {"records.json": BillFile(bill_annex.parse_records, bill_annex.record_cells)},
+        bill_annex.CHANGES["plf-2014-bill-ba"],
+        frozenset(),
+    ),
     "plf-2015-bill": BillSource(
-        dict.fromkeys(
-            (
-                "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par "
-                "nature.csv",
-                "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
+        {
+            **dict.fromkeys(
+                (
+                    "PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par "
+                    "nature.csv",
+                    "PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv",
+                ),
+                BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
             ),
-            BillFile(bill_2015_2018.parse_bill_file, bill_2015_2018.non_empty_cells),
-        ),
-        bill_2015_2018.CHANGES["plf-2015-bill"],
+            bill_annex.FILE_2015: BillFile(bill_annex.parse_file, bill_annex.file_cells),
+            bill_annex.NOMENCLATURE_FILE: BillFile(
+                bill_annex.parse_nomenclature, bill_annex.no_cells
+            ),
+        },
+        f"{bill_2015_2018.CHANGES['plf-2015-bill']} {bill_annex.CHANGES['plf-2015-bill']}",
         frozenset(),
     ),
     "plf-2018-bill": BillSource(
