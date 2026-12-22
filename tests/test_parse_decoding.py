@@ -231,21 +231,34 @@ def test_empty_cell_is_missing_only_when_listed() -> None:
     assert read_table(path, na_values=("",)).iloc[0].isna()["Code Sous-Action"]
 
 
-def test_a_table_by_line_keeps_the_line_of_each_row_and_drops_the_lines_of_separators(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("content", "lines", "first_cells"),
+    [
+        pytest.param("a;b\n1;2\n3;4\n", [2, 3], ["1", "3"], id="one-line-per-record"),
+        pytest.param(
+            'a;"b\nc"\n"x\ny";2\n3;4\n',
+            [3, 5],
+            ["x\ny", "3"],
+            id="header-and-cell-with-a-line-break",
+        ),
+        pytest.param("a;b\n1;2\n;\n3;4\n;\n", [2, 4], ["1", "3"], id="separator-line"),
+        pytest.param("a;b\n1;2\n\n3;4\n", [2, 4], ["1", "3"], id="blank-line"),
+    ],
+)
+def test_a_table_by_line_gives_the_physical_line_where_each_row_starts(
+    tmp_path: Path, content: str, lines: list[int], first_cells: list[str]
 ) -> None:
     path = tmp_path / "file.csv"
-    path.write_text("a;b\n1;2\n;\n3;4\n;\n", encoding="utf-8")
+    path.write_text(content, encoding="utf-8")
     table = read_table_by_line(path)
-    assert table.index.tolist() == [2, 4]
-    assert table["a"].tolist() == ["1", "3"]
+    assert table.index.tolist() == lines
+    assert table.iloc[:, 0].tolist() == first_cells
 
 
-def test_a_table_by_line_gives_the_physical_line_when_the_header_and_a_cell_hold_a_line_break(
+def test_a_table_by_line_fails_naming_the_file_when_the_readers_count_differently(
     tmp_path: Path,
 ) -> None:
-    path = tmp_path / "file.csv"
-    path.write_text('a;"b\nc"\n"x\ny";2\n;\n3;4\n', encoding="utf-8")
-    table = read_table_by_line(path)
-    assert table.index.tolist() == [3, 6]
-    assert table.iloc[:, 1].tolist() == ["2", "4"]
+    path = tmp_path / "spaces.csv"
+    path.write_text("a;b\n1;2\n   \n3;4\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"spaces\.csv: the csv reader finds 3 records"):
+        read_table_by_line(path)

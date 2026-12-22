@@ -14,7 +14,6 @@ Run `uv run python -m core.tables.state_budget_totals --table <state_budget_line
 
 import argparse
 import csv
-import io
 import re
 import sys
 from collections import Counter, defaultdict
@@ -31,7 +30,7 @@ from core.parse.budget_rows import (
     budget_part_of_programme,
     programme_code_of_cell,
 )
-from core.parse.decoding import detect_delimiter, normalise_line_ends, read_text
+from core.parse.decoding import normalise_line_ends, read_text, record_lines
 from core.parse.numbers import ScientificCell, find_scientific_cells
 from core.tables import execution_ba, execution_g5
 from core.tables.build import raw_cache_files
@@ -175,14 +174,10 @@ def cells_by_total(name: str, year: int, data: bytes) -> Cells:
         to the total of its line and column.
     """
     text = normalise_line_ends(read_text(data))
-    lines = list(io.StringIO(text, newline="\n"))
-    reader = csv.reader(lines, delimiter=detect_delimiter(lines[0]))
     header: list[str] = []
     owner: dict[tuple[int, int], Total] = {}
     found = Cells()
-    previous = 0
-    for cells in reader:
-        line, previous = previous + 1, reader.line_num
+    for line, cells in record_lines(text):
         if line == 1:
             header = cells
             continue
