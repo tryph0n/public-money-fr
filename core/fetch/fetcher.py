@@ -5,14 +5,18 @@ match, is never fetched again. The offline mode uses the cache only. A file that
 not serve (kind `manual`) is placed by hand and checked against the checksum of the manifest.
 """
 
+import dataclasses
+import json
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from core.fetch import adapters
-from core.fetch.http import FetchError, HttpClient, OfflineError
+from core.fetch.http import FetchError, HostUnavailableError, HttpClient, OfflineError
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
+from core.fetch.series import series_checksum
+from core.json_file import JsonFileError, read_object
 from core.sources.manifest import Source
 
 logger = logging.getLogger(__name__)
@@ -33,6 +37,86 @@ class FetchedFile:
     sha256: str
     #: True if this run stored the file; false if the cache already had it.
     downloaded: bool
+
+
+@dataclass(frozen=True)
+class UnavailableSource:
+    """A source that `fetch_all` could not download because a host did not answer."""
+
+    host: str
+    source: str
+    url: str
+
+
+def write_unavailable(path: Path, items: Iterable[UnavailableSource]) -> None:
+    """Write the list of unavailable sources as JSON, sorted by source.
+
+    Args:
+        path: The file to write; its folder is created.
+        items: The unavailable sources, possibly none.
+    """
+    rows = [
+        {"host": item.host, "source": item.source, "url": item.url}
+        for item in sorted(items, key=lambda item: item.source)
+    ]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"unavailable": rows}, sort_keys=True, indent=2) + "\n")
+
+
+class UnavailableListError(ValueError):
+    """A list of unavailable sources cannot be used; the message names the file."""
+
+
+def unavailable_sources(rows: object, path: Path) -> list[UnavailableSource]:
+    """Check the rows of a list of unavailable sources and return them.
+
+    The rows are the value of the key `unavailable` of the file of `write_unavailable`, or of the
+    report of the pin check, whose rows hold more fields.
+
+    Args:
+        rows: The value of the key `unavailable`.
+        path: The file that holds it, for the messages.
+
+    Returns:
+        One item for each row, in the order of the rows.
+
+    Raises:
+        UnavailableListError: If the value is not a list, or a row is not an object whose
+            `host`, `source` and `url` are texts.
+    """
+    if not isinstance(rows, list):
+        raise UnavailableListError(f"{path}: the value of 'unavailable' is not a list")
+    items: list[UnavailableSource] = []
+    for row in rows:
+        if not isinstance(row, dict) or not all(
+            isinstance(row.get(name), str) for name in ("host", "source", "url")
+        ):
+            raise UnavailableListError(
+                f"{path}: a row of 'unavailable' is not an object with a text 'host', 'source' "
+                "and 'url'"
+            )
+        items.append(UnavailableSource(row["host"], row["source"], row["url"]))
+    return items
+
+
+def read_unavailable(path: Path) -> list[UnavailableSource]:
+    """Read the file of `write_unavailable`.
+
+    Args:
+        path: The file.
+
+    Returns:
+        The unavailable sources, possibly none.
+
+    Raises:
+        UnavailableListError: If the file is missing or unreadable, is not JSON, has no key
+            `unavailable`, or that key does not have the form of `write_unavailable`.
+    """
+    try:
+        data = read_object(path, "unavailable")
+    except JsonFileError as error:
+        raise UnavailableListError(str(error)) from error
+    return unavailable_sources(data["unavailable"], path)
 
 
 class Fetcher:
@@ -75,23 +159,33 @@ class Fetcher:
         self._base_urls = base_urls if base_urls is not None else adapters.DEFAULT_BASE_URLS
         self._today = today if today is not None else today_iso
         self.lock = Lockfile.load(lock_path)
+        #: The sources that `fetch_all` skipped because a host did not answer.
+        self.unavailable: list[UnavailableSource] = []
 
     def fetch_all(self, sources: Iterable[Source]) -> list[FetchedFile]:
         """Fetch several sources and save the lockfile after each one.
+
+        A source whose host did not answer (`HostUnavailableError`) is logged as an error,
+        added to `unavailable` and skipped: none of its files is stored and its lockfile
+        entries stay as they are. The fetch goes on with the other sources.
 
         Args:
             sources: The sources.
 
         Returns:
-            The files of all sources.
+            The files of the sources that were fetched.
 
         Raises:
-            FetchError: At the first source that fails; the lockfile keeps the sources
-                that were done.
+            FetchError: At the first source that fails for another reason; the lockfile keeps
+                the sources that were done.
         """
         results: list[FetchedFile] = []
         for source in sources:
-            results.extend(self.fetch(source))
+            try:
+                results.extend(self.fetch(source))
+            except HostUnavailableError as error:
+                logger.error("%s (source %s is unavailable)", error, source.id)
+                self.unavailable.append(UnavailableSource(error.host, source.id, error.url))
         return results
 
     def fetch(self, source: Source) -> list[FetchedFile]:
@@ -105,6 +199,7 @@ class Fetcher:
 
         Raises:
             OfflineError: In offline mode, if a file is not in the cache.
+            HostUnavailableError: If a host does not answer; nothing of the source is stored.
             RefusalError: If a host refuses; the message names the host.
             FetchError: On any other failure, or if a manual file does not match its checksum.
         """
@@ -115,7 +210,13 @@ class Fetcher:
             return []
         keys = adapters.file_keys(source)
         locked = self.lock.entries.get(source.id, {})
-        missing = [key for key in keys if self.force or not self._is_cached(source, key, locked)]
+        cached: dict[str, LockedFile] = {}
+        if not self.force:
+            for key in keys:
+                found = self._cached_entry(source, key, locked)
+                if found is not None:
+                    cached[key] = found
+        missing = [key for key in keys if key not in cached]
         fresh: dict[str, tuple[str, bytes]] = {}
         manual = source.access["kind"] == "manual"
         if missing and self.offline and not manual:
@@ -129,12 +230,13 @@ class Fetcher:
             if key in fresh:
                 name, data = fresh[key]
                 entry, path = self._store(source, key, name, data, locked.get(key))
+                entry = self._with_series(source, entry, data)
                 downloaded = True
             elif manual and key in missing:
                 entry, path = self._register_manual(source, key, locked.get(key))
                 downloaded = False
             else:
-                entry = locked[key]
+                entry = cached[key]
                 path = self.raw_dir / source.id / entry.path
                 downloaded = False
             entries[key] = entry
@@ -143,24 +245,42 @@ class Fetcher:
         self.lock.save(self.lock_path)
         return results
 
-    def _is_cached(self, source: Source, key: str, locked: dict[str, LockedFile]) -> bool:
+    def _cached_entry(
+        self, source: Source, key: str, locked: dict[str, LockedFile]
+    ) -> LockedFile | None:
+        """Return the entry of a cached file whose bytes match the lockfile, or None."""
         entry = locked.get(key)
         if entry is None:
-            return False
+            return None
         if source.access["kind"] == "manual" and entry.sha256 != source.access["sha256"]:
-            return False
+            return None
         path = self.raw_dir / source.id / entry.path
         if not path.is_file() or path.stat().st_size != entry.size:
-            return False
+            return None
         try:
             data = path.read_bytes()
         except OSError as error:
             logger.warning("%s: %s cannot be read (%s)", source.id, entry.path, error.strerror)
-            return False
+            return None
         if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
-            return False
-        return True
+            return None
+        return self._with_series(source, entry, data)
+
+    def _with_series(self, source: Source, entry: LockedFile, data: bytes) -> LockedFile:
+        """Give an entry of a source of kind `archive` the checksum of its selected series."""
+        if source.access["kind"] != "archive":
+            return entry
+        checksum, missing = series_checksum(data, source.access["series"])
+        if missing:
+            logger.warning(
+                "%s: %s has no line for the series %s; no series checksum is written for it, so "
+                "check access.series and the file",
+                source.id,
+                entry.path,
+                ", ".join(missing),
+            )
+        return dataclasses.replace(entry, series_sha256=checksum)
 
     def _store(
         self, source: Source, key: str, name: str, data: bytes, old: LockedFile | None

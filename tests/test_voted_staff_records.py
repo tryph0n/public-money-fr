@@ -10,7 +10,7 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_records import FILES, parse_staff_records
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 MANIFEST = load_manifest()
@@ -232,12 +232,11 @@ FULL_FILE = {
 }
 
 
-@pytest.mark.parametrize(
-    "source_id", [pytest.param(key, marks=needs_raw(key)) for key in FULL_FILE]
-)
+@pytest.mark.parametrize("source_id", list(FULL_FILE))
 def test_full_file_gives_a_row_a_programme_and_stage_and_the_published_sums(
     source_id: str,
 ) -> None:
+    require_pinned(f"{source_id}/{RECORDS_FILE}")
     programmes, *sums = FULL_FILE[source_id]
     table = assemble({source_id: [RAW / source_id / RECORDS_FILE]}, MANIFEST)
     assert len(table) == 3 * programmes

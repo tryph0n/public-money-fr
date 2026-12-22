@@ -17,7 +17,16 @@ if [ "$FAILED_STEP" = tests ]; then
   pattern='^(FAILED|ERROR) tests/'
 fi
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
-  error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
+  if [ "$FAILED_STEP" = fetch ]; then
+    # The fetch logs `ERROR <error> (source <id> is unavailable)` for each source whose host did
+    # not answer, and goes on; the error that stopped it comes later, and a person must read it.
+    # No pipefail in the pipe: the second grep stops at its match, and the first one may then end
+    # on SIGPIPE.
+    error_line="$(set +o pipefail; grep -a -v -E ' is unavailable\)$' "$log" | grep -a -m1 -E "$pattern")" || true
+    [ -n "$error_line" ] || error_line="$(tail -n 1 "$log")"
+  else
+    error_line="$(grep -a -m1 -E "$pattern" "$log" || tail -n 1 "$log")"
+  fi
 fi
 route="$FAILED_STEP"
 if [ "${STEP_STOPPED:-}" = 1 ]; then
@@ -43,6 +52,8 @@ if [ "${#error_line}" -gt 2000 ]; then
   cut_note="The error line was cut to 2000 characters; read the log of the step for the rest."
 fi
 
+# For a step after `publish`: `publish` passed, else this step would not be the first failed one.
+published="The step publish passed: the datasets that no changed pin and no unavailable source blocks were published."
 case "$route" in
   stopped-fetch)
     # The fetch logs each retry as `WARNING <host>: <error> (try 3 of 8), retrying in 4.0 s`.
@@ -60,7 +71,26 @@ case "$route" in
     ;;
   stopped-coverage)
     host="none, the coverage check passed its time limit"
-    advice="The datasets were published: this step runs after publish. The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
+    advice="$published The coverage summaries were not checked. Read the log of the step, then run the check again on built tables."
+    ;;
+  stopped-upstream | upstream)
+    if [ "$route" = upstream ]; then
+      host="none, the report of a changed pin failed"
+    else
+      host="none, the report of a changed pin passed its time limit"
+    fi
+    advice="$published This step reports a changed pin, so the issue \"Pinned source changed upstream\" may be missing; the next run reports the change again, because the committed lockfile did not change. Read the log of the step, then run the workflow again."
+    ;;
+  unavailable | stopped-unavailable)
+    # The step logs `ERROR <host>: source <id> is unavailable; blocked datasets: <names>` for each
+    # source whose host did not answer during the fetch.
+    host="$(printf '%s' "$error_line" | sed -nE 's/^ERROR ([^ ]+): source [^ ]+ is unavailable; .*$/\1/p')"
+    if [ -n "$host" ]; then
+      advice="$published A host did not answer during the fetch: the log of this step lists each unavailable source with its host and the datasets that it blocks. A blocked dataset keeps its last published version, if any. No pull request is needed: run the workflow again when the host answers."
+    else
+      host="unknown, the error line names no unavailable source"
+      advice="$published The error line above names no source whose host did not answer during the fetch: read the log of this step. The log of the step fetch has an ERROR line for each such source. Then run the workflow again."
+    fi
     ;;
   stopped-*)
     host="none, a local step passed its time limit"
@@ -82,9 +112,6 @@ case "$route" in
       *"has no entry in the committed lockfile"*)
         step_text="The file named in the error line has no entry in the committed lockfile; nothing changed upstream. Add the entry in a pull request."
         ;;
-      *"changed upstream"*)
-        step_text="The pinned file named in the error line changed upstream. Read the date of last update again at the page named in the error line, then update the manifest and the lockfile in a pull request."
-        ;;
       *)
         step_text="Read the error line and the log of the step."
         ;;
@@ -96,8 +123,24 @@ case "$route" in
     advice="Nothing was published. A test failed on the real files that this run fetched: the line above names it, and the log of the step lists the others. Fix the code or the test in a pull request; the next run publishes after it merges."
     ;;
   publish)
-    host="huggingface.co"
-    advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
+    # The command logs `ERROR <message>` for the token and for each check of the project that
+    # stops a dataset before its upload (`PublishStop`); an error of the upload or of the
+    # network check of the card ends with a traceback, which has no `ERROR` line. Pick the
+    # advice from the first error line alone.
+    case "$error_line" in
+      "ERROR HF_TOKEN is not set")
+        host="none, the secret HF_TOKEN is not set"
+        advice="The step has no Hugging Face token, so no dataset was uploaded. Check the secret HF_TOKEN of the GitHub environment huggingface, then run the workflow again."
+        ;;
+      "ERROR "*)
+        host="none, a check of the project stopped the publish"
+        advice="A check of the project stopped the publish of a dataset before its upload: the error line names what to fix (a table, the date of last update of a source, a licence, the text of a dataset, or the card metadata that the Hub refused). Fix it in a pull request, then run the workflow again. The run goes on with the next dataset after such a stop, so other datasets may have been uploaded; the log of the step lists each stop."
+        ;;
+      *)
+        host="huggingface.co"
+        advice="The error is the error of the Hugging Face library. Check the token and the datasets, then run the workflow again."
+        ;;
+    esac
     ;;
   coverage)
     host="none, a local check failed"
@@ -105,10 +148,10 @@ case "$route" in
     # difference between a summary and the built tables, or a missing summary file.
     case "$error_line" in
       *"missing; build table"*)
-        advice="The datasets were published: this step runs after publish. The check could not compare the summaries, because a built table is missing: read the log of the step."
+        advice="$published The check could not compare the summaries, because a built table is missing: read the log of the step."
         ;;
       *)
-        advice="The datasets were published: this step runs after publish. The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
+        advice="$published The committed coverage summaries differ from the built tables, or a summary file is missing (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."
         ;;
     esac
     ;;
@@ -131,13 +174,4 @@ body_file="$(mktemp)"
 trap 'rm -f "$body_file"' EXIT
 printf '%s\n%s\n%s\n\nRun: %s\n\n%s\n%s\n' "$fence" "$details" "$fence" "$RUN_URL" "$advice" "$cut_note" > "$body_file"
 
-open="$(gh issue list --state open --author app/github-actions \
-  --search "\"$title\" in:title" --json number,title \
-  --jq "[.[] | select(.title == \"$title\")] | first | .number // empty")"
-
-if [ -n "$open" ]; then
-  gh issue comment "$open" --body-file "$body_file"
-  echo "Commented on issue #$open"
-else
-  gh issue create --title "$title" --body-file "$body_file"
-fi
+ISSUE_TITLE="$title" BODY_FILE="$body_file" bash "$(dirname "$0")/open-or-comment-issue.sh"

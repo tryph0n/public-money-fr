@@ -1,0 +1,64 @@
+"""Builders, lockfiles and a run of the pin check for the tests of the blocked datasets."""
+
+from collections.abc import Mapping
+from pathlib import Path
+
+import pandas as pd
+
+from core.fetch import pins
+from core.fetch.fetcher import DEFAULT_LOCK_PATH
+from core.fetch.lockfile import LockedFile, Lockfile
+from core.sources.manifest import Source
+from core.tables.build import Builder
+from tests.test_project_tables import KEY, mart_frame, mart_schema
+
+X = "ameco-net-lending"
+Y = "execution-2010-bg-ae"
+#: A source of the manifest that no builder of `BUILDERS` reads.
+NO_BUILDER = "execution-2010-bg-cp"
+LOCK = Lockfile.load(DEFAULT_LOCK_PATH)
+
+
+def mart_builder(table: str, dataset: str, source_id: str) -> Builder:
+    def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+        assert files[source_id]
+        return mart_frame().assign(source_id=source_id)
+
+    return Builder(
+        table,
+        dataset,
+        (source_id,),
+        build,
+        schema=mart_schema(),
+        key=KEY,
+        changes={source_id: "kept the rows"},
+    )
+
+
+BUILDERS = [mart_builder("mart_x", "finance", X), mart_builder("mart_y", "security", Y)]
+
+
+def changed_lock(source_id: str) -> Lockfile:
+    """The committed lockfile with the checksum of the first file of a source changed."""
+    entries = {key: dict(files) for key, files in LOCK.entries.items()}
+    key, old = next(iter(entries[source_id].items()))
+    entries[source_id][key] = LockedFile(old.path, old.size, "f" * 64, old.retrieved_on)
+    return Lockfile(entries)
+
+
+def run_pins(
+    tmp_path: Path,
+    current: Lockfile,
+    committed: Lockfile = LOCK,
+    builders: list[Builder] | None = None,
+    unavailable: Path | None = None,
+) -> tuple[int, Path]:
+    (tmp_path / "old.json").write_text(committed.dumps(), encoding="utf-8")
+    (tmp_path / "new.json").write_text(current.dumps(), encoding="utf-8")
+    report = tmp_path / "report.json"
+    listing = [] if unavailable is None else ["--unavailable", str(unavailable)]
+    code = pins.main(
+        [str(tmp_path / "old.json"), str(tmp_path / "new.json"), "--report", str(report), *listing],
+        BUILDERS if builders is None else builders,
+    )
+    return code, report

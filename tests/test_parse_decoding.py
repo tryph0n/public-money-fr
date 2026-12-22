@@ -13,6 +13,7 @@ from core.parse.decoding import (
     read_table,
 )
 from core.parse.numbers import parse_amount
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
 RAW = Path(__file__).parent.parent / "data" / "raw" / "execution-2023"
@@ -188,10 +189,8 @@ def test_revenue_2023_bare_cr_does_not_split_rows() -> None:
     assert sum(label.endswith(" ") for label in labels) == 2
 
 
-@pytest.mark.skipif(
-    not (RAW / "Annexe1-Etat_Recettes-2023.csv").exists(), reason="raw file not downloaded"
-)
 def test_revenue_2023_full_file_has_604_rows() -> None:
+    require_pinned("execution-2023/Annexe1-Etat_Recettes-2023.csv")
     assert len(read_table(RAW / "Annexe1-Etat_Recettes-2023.csv")) == 604
 
 

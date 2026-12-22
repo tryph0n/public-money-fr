@@ -10,7 +10,7 @@ from core.sources.manifest import load_manifest
 from core.tables.execution_2013_2016 import parse_execution_file
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CCF_2015 = FIXTURES / "g2_pivot" / "PLR2015-Exec-Msn_AE-CCF.csv"
@@ -147,15 +147,13 @@ MEASURED = {
 }
 
 
-@pytest.mark.parametrize(
-    ("year", "part", "credit"),
-    [pytest.param(*key, marks=needs_raw(SOURCES[key[0]])) for key in MEASURED],
-)
+@pytest.mark.parametrize(("year", "part", "credit"), list(MEASURED))
 def test_full_file_matches_the_measured_total_the_law_and_total_general(
     year: int, part: str, credit: str
 ) -> None:
     source_id = SOURCES[year]
     path = RAW / source_id / f"PLR{year}-Exec-Msn_{credit}-{part}.csv"
+    require_pinned(f"{source_id}/{path.name}")
     pivot = read_pivot(path, year)
     assert (pivot.budget_part, pivot.credit_type) == (part, credit)
     assert find_scientific_cells(path, header_line=pivot.header_line) == []
@@ -203,14 +201,13 @@ def all_part_file(year: int, credit: str) -> Path:
     return folder / f"PLR2014-Exec-Msn_{credit}.csv"
 
 
-@pytest.mark.parametrize(
-    "year", [pytest.param(year, marks=needs_raw(SOURCES[year])) for year in (2013, 2014)]
-)
+@pytest.mark.parametrize("year", [2013, 2014])
 @pytest.mark.parametrize("credit", ["AE", "CP"])
 def test_all_part_full_file_matches_the_measured_totals_the_law_and_total_general(
     year: int, credit: str
 ) -> None:
     path = all_part_file(year, credit)
+    require_pinned(f"{SOURCES[year]}/{path.name}")
     pivot = read_pivot(path, year)
     assert (pivot.budget_part, pivot.credit_type) == (None, credit)
     assert find_scientific_cells(path, header_line=pivot.header_line) == []

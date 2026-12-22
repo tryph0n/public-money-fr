@@ -1,17 +1,25 @@
 """HTTP client for the source portals.
 
-A reset connection or a server error is retried with a growing delay. A refusal is never
-retried and never worked around: HTTP 401, 403 or 429, or a web page where a data file was
+A reset connection or a server error is retried with a growing delay. When every try fails, or
+when the time budget of the tries runs out, the host is unavailable: the client raises
+`HostUnavailableError` and sends no other request to that host for the rest of its life (one
+command run), so a host that does not answer costs one series of tries, within a time budget
+that holds whatever the number of addresses of the host (see `HttpClient.get`). A refusal is
+never retried and never worked around: HTTP 401, 403 or 429, or a web page where a data file was
 asked for (a robot wall), stops the run with an error that names the host.
 """
 
+import functools
 import gzip
 import http.client
 import logging
+import socket
+import ssl
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
+from typing import Any
 from urllib.parse import urlsplit
 
 from core.parse.decoding import GZIP_MAGIC
@@ -28,6 +36,21 @@ _HTML_STARTS = (b"<!doctype html", b"<html")
 
 class FetchError(Exception):
     """A file could not be fetched or registered."""
+
+
+class HostUnavailableError(FetchError):
+    """A host did not answer: every try failed or their time budget ran out, or it gave up earlier.
+
+    Attributes:
+        host: The host name.
+        url: The URL that failed, or that was not tried.
+    """
+
+    def __init__(self, message: str, host: str, url: str) -> None:
+        """Keep the host and the URL next to the message."""
+        super().__init__(message)
+        self.host = host
+        self.url = url
 
 
 class RefusalError(FetchError):
@@ -87,6 +110,90 @@ def _looks_like_web_page(body: bytes, content_type: str) -> bool:
     return body.lstrip()[:15].lower().startswith(_HTML_STARTS)
 
 
+def _wait_limit(timeout: float, deadline: float, clock: Callable[[], float]) -> float:
+    left = deadline - clock()
+    if left <= 0:
+        raise TimeoutError("the time budget of the host ran out")
+    return min(timeout, left)
+
+
+def _connect(
+    address: tuple[str, int],
+    timeout: float,
+    source_address: tuple[str, int] | None = None,
+    *,
+    deadline: float,
+    clock: Callable[[], float],
+) -> socket.socket:
+    """Connect to the first address of a host that accepts, before a deadline.
+
+    It stands for `socket.create_connection`, which gives each address of the host the whole
+    timeout in turn: a try to a host with three addresses that do not answer lasts three
+    timeouts. Here each address gets the timeout or the time left before the deadline, whichever
+    is shorter, and each later wait of the connected socket gets the timeout or the time that
+    was left when it connected.
+
+    Args:
+        address: The host name and the port.
+        timeout: Longest wait in seconds for one address, and for each later wait.
+        source_address: The local address to bind to, if any.
+        deadline: The time on `clock` after which no wait starts.
+        clock: Gives the time in seconds.
+
+    Returns:
+        The connected socket.
+
+    Raises:
+        OSError: The error of the last address: a `TimeoutError` when it did not answer in
+            time or when the deadline had passed, or the error of the name lookup.
+    """
+    host, port = address
+    error = OSError(f"no address found for {host}")
+    for family, kind, proto, _, sockaddr in socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM):
+        sock = socket.socket(family, kind, proto)
+        try:
+            sock.settimeout(_wait_limit(timeout, deadline, clock))
+            if source_address is not None:
+                sock.bind(source_address)
+            sock.connect(sockaddr)
+            sock.settimeout(_wait_limit(timeout, deadline, clock))
+        except OSError as failure:
+            sock.close()
+            error = failure
+        else:
+            return sock
+    raise error
+
+
+class _ConnectHandler(urllib.request.HTTPHandler, urllib.request.HTTPSHandler):
+    """Open http and https URLs with the connections of `http.client` and a connect function.
+
+    `build_opener` puts it in place of both default handlers.
+    """
+
+    def __init__(self, connect: Callable[..., socket.socket]) -> None:
+        super().__init__()
+        self._connect = connect
+
+    def http_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        return self.do_open(self._connection(http.client.HTTPConnection), req)
+
+    def https_open(self, req: urllib.request.Request) -> http.client.HTTPResponse:
+        return self.do_open(self._connection(http.client.HTTPSConnection), req)
+
+    def _connection(
+        self, kind: type[http.client.HTTPConnection]
+    ) -> Callable[..., http.client.HTTPConnection]:
+        def make(host: str, **options: Any) -> http.client.HTTPConnection:
+            connection = kind(host, **options)
+            # http.client opens the socket of a connection through this attribute, which its
+            # type stubs do not declare.
+            connection._create_connection = self._connect  # type: ignore[attr-defined]
+            return connection
+
+        return make
+
+
 class HttpClient:
     """Fetch URLs with retries on resets and server errors."""
 
@@ -98,6 +205,7 @@ class HttpClient:
         max_delay: float = 30.0,
         timeout: float = 60.0,
         sleep: Callable[[float], None] | None = None,
+        clock: Callable[[], float] | None = None,
     ) -> None:
         """Set the retry policy.
 
@@ -105,17 +213,37 @@ class HttpClient:
             max_attempts: Number of tries for one URL, the first one included.
             backoff: Delay in seconds before the first retry; it doubles at each retry.
             max_delay: Longest delay in seconds between two tries.
-            timeout: Seconds to wait for the server on one try.
+            timeout: Seconds to wait for one address of the server, and for each later wait.
             sleep: Function that waits; `time.sleep` if omitted. Tests replace it.
+            clock: Function that gives the time in seconds, for the time budget;
+                `time.monotonic` if omitted. Tests replace it.
         """
         self.max_attempts = max_attempts
         self.backoff = backoff
         self.max_delay = max_delay
         self.timeout = timeout
         self._sleep = sleep if sleep is not None else time.sleep
+        self._clock = clock if clock is not None else time.monotonic
+        self._unavailable_hosts: set[str] = set()
+
+    def _delay(self, attempt: int) -> float:
+        return min(self.backoff * 2.0 ** (attempt - 1), self.max_delay)
+
+    def _time_budget(self) -> float:
+        delays = sum(self._delay(attempt) for attempt in range(1, self.max_attempts))
+        return self.max_attempts * self.timeout + delays
 
     def get(self, url: str, *, allow_html: bool = False) -> bytes:
         """Return the body of a URL, decompressed if it is a gzip stream.
+
+        The tries of one URL share a time budget: the time of `max_attempts` tries that each
+        end at one timeout, plus the delays between them. Each address of the host gets the
+        timeout or the time left, whichever is shorter; each later wait of a connected socket
+        gets the timeout or the time that was left when it connected; and no retry starts when
+        its delay reaches the end of the budget. So a host that does not answer, or that
+        accepts a connection and sends nothing, costs at most the budget plus the time of one
+        name lookup, whatever its number of addresses. A host with one address whose tries
+        each end within one timeout still gets all its tries.
 
         Args:
             url: The absolute URL.
@@ -129,13 +257,27 @@ class HttpClient:
             RefusalError: On HTTP 401, 403 or 429, or on a web page that was not allowed. It
                 is raised at the first try and names the host.
             EmptyBodyError: If the body has zero bytes.
-            FetchError: On any other HTTP error, or when every try failed.
+            HostUnavailableError: When every try failed (timeout, connection error or HTTP
+                5xx) or the time budget ran out, or at once, with no request, when the host
+                gave up earlier. A redirect is followed by `urllib`: when a host that is up
+                redirects to a host that is down, the error names the first host.
+            FetchError: On any other HTTP error, on a URL that is not valid or not http(s),
+                or on a certificate that fails the check. None of these is retried, and none
+                makes the host unavailable.
         """
         host = host_of(url)
+        if urlsplit(url).scheme not in ("http", "https"):
+            raise FetchError(f"{host}: not an http or https URL: {url}")
+        if host in self._unavailable_hosts:
+            raise HostUnavailableError(
+                f"{host}: gave up earlier in this run, not tried again: {url}", host, url
+            )
+        deadline = self._clock() + self._time_budget()
         last_error = ""
+        attempt = 0
         for attempt in range(1, self.max_attempts + 1):
             try:
-                body, content_type = self._once(url)
+                body, content_type = self._once(url, deadline)
             except urllib.error.HTTPError as error:
                 if error.code in REFUSAL_STATUSES:
                     raise RefusalError(
@@ -144,7 +286,15 @@ class HttpClient:
                 if error.code < 500:
                     raise FetchError(f"{host}: HTTP {error.code} for {url}") from error
                 last_error = f"HTTP {error.code}"
-            except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+            except http.client.InvalidURL as error:
+                raise FetchError(f"{host}: not a valid URL: {url} ({error})") from error
+            except urllib.error.URLError as error:
+                if isinstance(error.reason, ssl.SSLCertVerificationError):
+                    raise FetchError(
+                        f"{host}: certificate not accepted ({error.reason}): {url}"
+                    ) from error
+                last_error = f"{type(error).__name__}: {error}"
+            except (http.client.HTTPException, OSError) as error:
                 last_error = f"{type(error).__name__}: {error}"
             else:
                 if not allow_html and _looks_like_web_page(body, content_type):
@@ -152,20 +302,28 @@ class HttpClient:
                         f"{host} answered with a web page instead of data (robot wall?): {url}"
                     )
                 return unpack(body, url)
-            if attempt < self.max_attempts:
-                delay = min(self.backoff * 2 ** (attempt - 1), self.max_delay)
-                logger.warning(
-                    "%s: %s (try %d of %d), retrying in %.1f s",
-                    host,
-                    last_error,
-                    attempt,
-                    self.max_attempts,
-                    delay,
-                )
-                self._sleep(delay)
-        raise FetchError(f"{host}: gave up after {self.max_attempts} tries ({last_error}): {url}")
+            if attempt == self.max_attempts:
+                break
+            delay = self._delay(attempt)
+            if self._clock() + delay >= deadline:
+                break
+            logger.warning(
+                "%s: %s (try %d of %d), retrying in %.1f s",
+                host,
+                last_error,
+                attempt,
+                self.max_attempts,
+                delay,
+            )
+            self._sleep(delay)
+        self._unavailable_hosts.add(host)
+        raise HostUnavailableError(
+            f"{host}: gave up after {attempt} tries ({last_error}): {url}", host, url
+        )
 
-    def _once(self, url: str) -> tuple[bytes, str]:
+    def _once(self, url: str, deadline: float) -> tuple[bytes, str]:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(request, timeout=self.timeout) as response:
+        connect = functools.partial(_connect, deadline=deadline, clock=self._clock)
+        opener = urllib.request.build_opener(_ConnectHandler(connect))
+        with opener.open(request, timeout=self.timeout) as response:
             return response.read(), response.headers.get("Content-Type", "")

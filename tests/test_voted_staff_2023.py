@@ -9,6 +9,7 @@ from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2023 import parse_staff_records
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 SOURCE = load_manifest()["voted-2023-staff"]
@@ -111,8 +112,8 @@ FULL_FILE_SUMS = {
 }
 
 
-@pytest.mark.skipif(not (RAW / "voted-2023-staff").exists(), reason="raw files not downloaded")
 def test_full_file_gives_a_row_a_programme_and_stage_and_the_sums_of_the_export() -> None:
+    require_pinned(f"voted-2023-staff/{RECORDS_FILE}")
     files = {"voted-2023-staff": [RAW / "voted-2023-staff" / RECORDS_FILE]}
     table = assemble(files, load_manifest())
     assert len(table) == 150

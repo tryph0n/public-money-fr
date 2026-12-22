@@ -26,6 +26,7 @@ from core.tables.state_budget_totals import (
     run_check,
     total_of_cell,
 )
+from tests.raw import downloaded, require_pinned
 
 RAW = Path("data/raw")
 LOCK = Path("sources.lock.json")
@@ -239,16 +240,12 @@ def test_law_figures_give_one_cited_figure_for_each_total_of_2023_to_2025():
 
 
 def test_no_total_of_the_built_table_fails_against_the_laws():
-    if not LOCK.exists():
-        pytest.skip("raw files not downloaded")
     lock = Lockfile.load(LOCK)
     manifest = load_manifest()
     registered = load_builders()
     (builder,) = (b for b in registered if b.table == "state_budget_lines")
-    try:
-        files = builder_files(builder, lock, RAW, manifest, declared_manual_frames(registered))
-    except MissingRawError as error:
-        pytest.skip(f"raw files not downloaded: {error}")
+    require_pinned(*downloaded(sorted({*builder.source_ids, *SOURCE_OF_YEAR.values()})))
+    files = builder_files(builder, lock, RAW, manifest, declared_manual_frames(registered))
     results, _ = run_check(builder.build(files, manifest), RAW, lock)
     assert len(results) == 40
     assert [r.total for r in results if r.outcome == "failed"] == []

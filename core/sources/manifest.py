@@ -6,15 +6,17 @@ file that breaks a rule stops the load with an error that names the file and the
 
 The field `last_update` holds the date of the last update that the producer states, and where
 it was read; the dataset card prints it. It is empty (null) when the producer states no usable
-date, and a card then refuses the source. The files are pinned by checksum, so the date must be
-read again each time a pin changes: a new SHA-256 in `sources.lock.json` or in the manifest.
-`last_update.files` records the SHA-256 of the files the date was read for; a publish stops when
-a pinned file no longer matches it (`core/publish/freshness.py`).
+date, and a card then refuses the source. The files are pinned by checksum in
+`sources.lock.json`. `last_update.files` records the SHA-256 of the files the date was read for,
+and `last_update.series_sha256` can record the series checksum of a file of a source of kind
+`archive`; a publish stops when the pinned checksums do not match them
+(`core/publish/freshness.py`; the rule: docs/develop.md, section "Changed pins and the series
+checksum").
 """
 
 import datetime
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +67,7 @@ _LICENCE_REQUIRED = ("name", "url", "read_on")
 _LICENCE_BASIS = ("basis", "decision")
 _LICENCE_OPTIONAL = ("basis", "decision", "notice")
 _LAST_UPDATE = ("date", "url", "where", "read_on", "files")
+_LAST_UPDATE_OPTIONAL = ("series_sha256",)
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -115,8 +118,13 @@ class LastUpdate:
     where: str
     read_on: datetime.date
     #: SHA-256 of each file of the source (by file key) that the date was read for. A publish
-    #: stops when a pinned file differs from this record.
+    #: stops when a pinned file differs from this record (but see `series_sha256`).
     files: dict[str, str]
+    #: Optional, for a source of kind `archive`: the series checksum (`core.fetch.series`) of the
+    #: files that the date was read for, by file key. For a file that has a value here, the
+    #: freshness check compares it with the lockfile instead of `files` (docs/develop.md,
+    #: section "Changed pins and the series checksum").
+    series_sha256: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -200,7 +208,7 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
     if value is None:
         return None
     data = check_mapping(value, "last_update", path)
-    check_keys(data, _LAST_UPDATE, (), "last_update", path)
+    check_keys(data, _LAST_UPDATE, _LAST_UPDATE_OPTIONAL, "last_update", path)
     date = _date(data["date"], "last_update.date", path)
     read_on = _date(data["read_on"], "last_update.read_on", path)
     if date > read_on:
@@ -208,10 +216,18 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
     files = check_mapping(data["files"], "last_update.files", path)
     if not files:
         raise ManifestError(f"{path.name}: last_update.files: must not be empty")
-    for key, digest in files.items():
-        if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+    series = check_mapping(data.get("series_sha256", {}), "last_update.series_sha256", path)
+    for field_name, mapping in (("files", files), ("series_sha256", series)):
+        for key, digest in mapping.items():
+            if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
+                raise ManifestError(
+                    f"{path.name}: last_update.{field_name}.{key}: must be a SHA-256 in "
+                    "lowercase hexadecimal"
+                )
+    for key in series:
+        if key not in files:
             raise ManifestError(
-                f"{path.name}: last_update.files.{key}: must be a SHA-256 in lowercase hexadecimal"
+                f"{path.name}: last_update.series_sha256.{key}: must be a key of last_update.files"
             )
     return LastUpdate(
         date=date,
@@ -219,6 +235,7 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
         where=check_text(data["where"], "last_update.where", path),
         read_on=read_on,
         files=dict(files),
+        series_sha256=dict(series),
     )
 
 
@@ -232,13 +249,19 @@ def _source(path: Path) -> Source:
     if status not in STATUSES:
         raise ManifestError(f"{path.name}: status: must be one of {', '.join(STATUSES)}")
     first_year, last_year = check_years(data["years"], "years", path)
+    access = _access(data["access"], path)
+    last_update = _last_update(data["last_update"], path)
+    if last_update is not None and last_update.series_sha256 and access["kind"] != "archive":
+        raise ManifestError(
+            f"{path.name}: last_update.series_sha256: allowed only for a source of kind archive"
+        )
     return Source(
         id=source_id,
         title=check_text(data["title"], "title", path),
         producer=check_text(data["producer"], "producer", path),
-        access=_access(data["access"], path),
+        access=access,
         licence=_licence(data["licence"], path),
-        last_update=_last_update(data["last_update"], path),
+        last_update=last_update,
         grain=check_text(data["grain"], "grain", path),
         first_year=first_year,
         last_year=last_year,

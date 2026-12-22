@@ -10,6 +10,7 @@ from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
 from core.tables.writer import TableError, write_table
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 HEADER = (
@@ -126,11 +127,8 @@ FULL_FILE_SUMS = {
 }
 
 
-@pytest.mark.skipif(
-    not all((RAW / f"voted-{year}").exists() for year in (2016, 2017)),
-    reason="raw files not downloaded",
-)
 def test_full_files_give_156_rows_a_year_and_sums_that_equal_the_finance_law() -> None:
+    require_pinned("voted-2016", "voted-2017")
     manifest = load_manifest()
     files = {
         source_id: sorted((RAW / source_id).glob("LFI*-ETP-*-Programme.csv"))

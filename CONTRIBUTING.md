@@ -41,8 +41,8 @@ docs gives the steps.
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
 | `tests/` | the pytest tests and their fixtures |
-| `.github/` | the workflows, the script that reports a failed refresh (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
-| `sources.lock.json` | the size and SHA-256 of each fetched file |
+| `.github/` | the workflows, the scripts that report a failed refresh and a changed pin (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
+| `sources.lock.json` | the size and SHA-256 of each fetched file, and the series checksum of a file of kind `archive` |
 | `render.yaml` | the Render settings of the application |
 | `data/` | the raw files and the built tables, made by the commands; git-ignored |
 

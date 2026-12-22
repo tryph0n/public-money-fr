@@ -22,7 +22,8 @@ Where to start:
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md).
-- To maintain the monthly refresh: [After a "Data refresh failed" issue](refresh_failed.md),
+- To maintain the monthly refresh: [After a "Data refresh failed" issue or a "Pinned source
+  changed upstream" issue](refresh_failed.md),
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the application: <https://public-money-fr.onrender.com>. Its pages are in French and

@@ -110,7 +110,8 @@ category for 2023 and 2025. The tolerance is 0.50 euro for each non-empty amount
 total that holds a cell in scientific notation is not comparable. The figures, with their law,
 article and URL, are in `tests/fixtures/revenue_totals/law_figures.csv`, and
 `tests/test_revenue_totals.py` runs the check on the files after each change of a parser, but
-only where the raw files are fetched; the CI does not fetch them and skips it. Where
+only where the raw files are fetched and pinned (it skips on a file that changed upstream); the
+CI does not fetch them and skips it. Where
 a settlement bill was not adopted, the figure is the one of its article 1, and the files are
 the annexes of that bill.
 

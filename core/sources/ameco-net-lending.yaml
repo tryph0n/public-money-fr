@@ -21,6 +21,8 @@ last_update:
   read_on: 2026-12-02
   files:
     "AMECO16.TXT": 05b573ab39e86c5771dca539924608d0bc639292520e645d5e45e275c9d1132e
+  series_sha256:
+    "AMECO16.TXT": d562cc2a92614c4800dabb9ad3151daa7d74a9a1d3c4dc12343a53cb94398270
 grain: One annual series per unit for France (national currency, Mrd EUR, percentage of GDP at current prices), one row per series
 years:
   first: 1960
@@ -35,6 +37,6 @@ traps:
   - AMECO is read from the Commission, not through DBnomics, because DBnomics distributes its aggregated datasets under the ODbL (share-alike) and the project publishes under Licence Ouverte 2.0 (decision of the owner, 26 November 2026).
   - In the Redisstat SDMX API (agency ECFIN) the AMECO series are in the dataflows AMECO_CHAPTERxx-yy; this one is in AMECO_CHAPTER16-04 (columns REF_AREA, ITEM, UNIT), which serves France UBLGE in the three units 0, 99 and 319, from 1960 to 2028. The dataflows FDMS_* (for example FDMS_UBLGE, columns INDICATOR, GEO, UNIT, unit 319 only) are a different dataset, not AMECO.
   - The chapter zip is replaced at each AMECO update (the file on 26 November 2026 was last modified on 24 November 2026); store the retrieval date with the data.
-  - At each AMECO update the chapter zip changes, so its pin changes; read last_update again on the AMECO database page, which lists the release and correction notes, then; the download page kept its date after the correction note of 30 November 2026.
+  - At each AMECO update the chapter zip changes, so the SHA-256 of AMECO16.TXT changes; the checks compare the series checksum (series_sha256, the header and the three series of access.series), so a change of other rows blocks nothing and needs no new date. When a line of the header or of these series changes, read last_update again on the AMECO database page, which lists the release and correction notes, and copy the new series_sha256 from the lockfile; the download page kept its date after the correction note of 30 November 2026.
 status: verified
 verified_on: 2026-11-26

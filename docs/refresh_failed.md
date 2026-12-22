@@ -1,45 +1,126 @@
 # After a "Data refresh failed" issue
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
-to do for the steps `pins`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
+to do for the steps `pins`, `unavailable`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
-download normally fails in the step `fetch` of the job of the tests. The step `setup` stands for
+download normally fails in the step `fetch` of the job of the tests. A host that did not answer
+fails the step `fetch` only when the step passes its time limit (see below); else see the step
+`unavailable`. The step `setup` stands for
 a step that has no id in the workflow: the checkout, the installation, the copy of the lockfile,
-or a step that saves or restores the cache. Open the run and read the log of the step that failed.
+the step that forces a changed pin (manual test only), the step that puts the committed lockfile
+back before the tests, or a step that saves or restores the cache. Open the run and read the log of the step that failed.
 
 A step that passed its time limit shows "the step passed its time limit" in the line `Error:`,
 followed by the last line of its log. The command of the step may go on for some seconds after the
 limit, and may even end with success; the issue still says that the limit was passed. If the
 command fails in those seconds, the issue reports a failure of the step with its error line, not
-the limit. The issue does not know the cause: read the log. For `fetch`, a host that did not
-answer is the usual cause, and the line `Host:` gives the host of the last line of the log when that line is a retry
-of the fetch. For `publish`, some datasets may be uploaded and others not.
+the limit. The issue does not know the cause: read the log. For `fetch`, hosts that did not
+answer are a likely cause (the limit holds two such hosts, and three or more can pass it,
+[Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
+line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not.
 
 ## Step: pins
 
-The check of the pinned files fails when a pinned file changed upstream, or a source has no
-committed entry, and the error names the source and the file
-([Pipeline reference](develop.md#monthly-refresh)). To go on: read the date of last update again
-at the page named in the error (if the source has no `last_update`, the error says to fill it),
-then update the manifest (`last_update`) and `sources.lock.json` in a pull request; the next run
-publishes. When you pin a changed file again, also read the change notes (`Builder.changes`)
-of the builders that read its source: a count typed into a note was measured on the old file.
+The check of the pinned files fails when a source has no committed entry, and the error names
+the source and the file ([Pipeline reference](develop.md#monthly-refresh)). Nothing changed
+upstream: the lockfile of the repository is incomplete, or the manifest has no `last_update` for
+the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
+pull request; the next run publishes.
+
+A changed pin does not fail this step: it has its own issue below
+([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says what
+counts as one).
+
+## A changed pin: the issue "Pinned source changed upstream"
+
+A run is red, and the job "Pinned source changed upstream" is the failed job, with an error
+annotation that gives the number of changed files and the datasets that the run did not publish.
+The job `refresh` is green (unless a step failed too, then also read the issue "Data refresh
+failed"), and the issue "Data refresh failed" is not opened for the change. The run opened the issue
+"Pinned source changed upstream" with the label `upstream-update`, or added a comment to the open
+one. For each changed file it names the source, the file, the old and the new SHA-256, the datasets
+that the run did not publish ("none" when no registered builder reads the source) and the page
+where the date of last update is read. The datasets that no changed pin and no unavailable source
+blocks were built and published, unless a step of the run failed.
+
+To go on: read the date of last update again at the page, check the new file, then update
+`last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
+source has no `last_update`, fill it); the next run publishes the blocked datasets. Close the
+issue after the merge: only a person knows that the date was read. When you pin a changed file
+again, also read the change notes (`Builder.changes`) of the builders that read its source: a
+count typed into a note was measured on the old file.
+
+If the run has no such issue, the step `upstream` failed. "Data refresh failed" names the first
+failed step of the job, so it names `upstream` only when no earlier step failed. The next
+run reports the change again, because the committed lockfile did not change. A manual run with the
+input `force_pin_change` forces this report to test it: the body of the issue then names the
+forced source (`plrg-2024-execution`), whose change the issue does not show (a run without the
+input shows it); any other source in the list really changed.
+
+## Step: unavailable
+
+This step runs after the publish. It fails when the report of the pin check lists a source whose
+host did not answer during the fetch (each of its tries ended with a timeout, a connection error or
+an HTTP 5xx), so that the run is red, and when it cannot read that report. The step `publish`
+passed: the datasets that no changed pin and no unavailable source blocks were published.
+
+When the step could read the report, its log lists each unavailable source, with its host and the
+datasets that it blocks ("none" when no registered builder reads the source), and the issue gives
+the first of them in the line `Error:` and its host in the line `Host:`. The fetch went on without
+those sources, the pin check blocked the datasets that read them, and the log of the step `fetch`
+gives the error of each host. A blocked dataset keeps its last published version, if any, and
+nothing in the repository has to change: run the workflow again when the host answers, or wait for
+the next run on the schedule. When the step could not read the report or passed its time limit,
+the line `Host:` says that the error line names no unavailable source: read the log of the step,
+and the `ERROR` lines of the step `fetch`, one for each unavailable source
+([Pipeline reference](develop.md#monthly-refresh)).
 
 ## Step: publish
 
-`publish` stops with exit code 2 when a pinned file of an input changed after its date of last
-update was read, and the error names the source, the files and `last_update.url`
-([Pipeline reference](develop.md#publishing)). After such a stop, read the date again at
-`last_update.url`, update `last_update` in the manifest (`date`, `where`, `read_on`, `files`),
-and commit it with the new lockfile in one pull request; the next run publishes.
+The issue picks its advice from the first error line of the log, as for the step `pins`. Three
+cases:
 
-`publish` also stops with exit code 2 when the Hub rejects the YAML metadata of the card. The
-error line starts with `ERROR`, names the dataset and holds the message of the Hub, and nothing
-is uploaded for that dataset. Read the message, fix the card in a pull request (the display
-name, the default table and the other fields are in `core/publish/dataset_text.py`, the keys of
-the YAML in `core/publish/card.py`), and the next run publishes. A network error or an HTTP error
-other than a rejection is not a rejection of the card: this advice does not cover it.
+- A line `ERROR HF_TOKEN is not set`: the step has no token, so no dataset was uploaded. Check
+  the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
+- Any other line that starts with `ERROR`: a check of the project stopped the publish of a
+  dataset before its upload, with exit code 2. The token played no part. The error names what to
+  fix, and the fix goes in a pull request; the next run publishes. The command goes on with the
+  next dataset after such a stop, so other datasets may have been uploaded: the log of the step
+  lists each stop. The checks are:
+  - A table file that is not Parquet, two files for one table, or a table that the dataset holds
+    and the publish does not.
+  - A stale date of last update: the pinned checksums of an input do not match its date (a file
+    is new or gone, or its checksum does not match;
+    [Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says
+    which checksum counts), and the error names the source, the files and the cause of each
+    ([Pipeline reference](develop.md#publishing)). When the error says that the
+    lockfile has no series checksum for a file, nothing shows yet whether its selected series
+    changed: run `fetch` for the source so that the lockfile gets it, and commit the lockfile. If
+    the fetch warns that a listed series is missing from the file, it writes no value: check
+    `access.series` and the file first. Otherwise the next publish passes or gives one of the
+    other causes. For any other cause, read the date again at `last_update.url`, update
+    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` when
+    the source has one), and commit it with the new lockfile in one pull request.
+  - A card that cannot state a licence, or a text of a dataset with no summary or display name,
+    or whose default table is not among the tables of the card. The message names the dataset;
+    the texts are in `core/publish/dataset_text.py`, the keys of the YAML in
+    `core/publish/card.py`.
+  - A card whose YAML metadata the Hub refuses in its check before the upload (HTTP 400). The
+    message names the dataset and holds the message of the Hub. Fix the card as above.
+- A log with no such line, which ends with a traceback: an error of the upload, or a network
+  error or another HTTP error of the check of the card. The issue then says that the error is
+  the error of the Hugging Face library; check the token and the datasets, then run the workflow
+  again.
+
+The issue shows the first error line only, and the command goes on after a stop. When a check
+stops one dataset and a later dataset then fails for another reason (the missing token, or an
+error with a traceback), the advice names the first stop alone. Read the whole log of the step
+before you act.
+
+A new check of the project that stops a dataset belongs to the first two cases only if its
+exception subclasses `PublishStop` (`core/publish/errors.py`); a test of the script lists the
+subclasses and fails for one with no case.
 
 ## Step: coverage
 

@@ -4,12 +4,12 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
-- 1: a source could not be fetched, a builder failed, an extraction was refused (raw file
-  missing or changed, rows that break the schema), or `publish` needs `HF_TOKEN` and finds
-  it unset (a real run only; the dry run needs no token), or `coverage --check` finds a
-  committed summary that differs from the built tables or cannot be read back (a missing or
-  empty file, other columns, a cell that is not a count, a duplicate row); each line names the
-  file and the row or cell.
+- 1: a source could not be fetched for another reason than a host that does not answer (see 3),
+  a builder failed, an extraction was refused (raw file missing or changed, rows that break the
+  schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only; the dry run needs
+  no token), or `coverage --check` finds a committed summary that differs from the built tables
+  or cannot be read back (a missing or empty file, other columns, a cell that is not a count, a
+  duplicate row); each line names the file and the row or cell.
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
@@ -20,7 +20,12 @@ Exit codes:
   a table file is missing or unreadable (the message names the file), a table has no registered
   builder, or the built tables hold a row that the summaries cannot count (a year outside
   `YEARS`, a stage or budget part that the schema does not list, a source id that the builder
-  does not read).
+  does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when the file of
+  `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is not a list
+  of strings, or names an unknown dataset (the message names the file; nothing is built,
+  checked or uploaded), and for `coverage --blocked` without `--check`.
+- 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
+  source (listed in the file of `--unavailable`). Any other fetch error exits 1.
 """
 
 import argparse
@@ -35,22 +40,21 @@ from core.fetch.fetcher import (
     DEFAULT_MANUAL_DIR,
     DEFAULT_RAW_DIR,
     Fetcher,
+    write_unavailable,
 )
 from core.fetch.http import FetchError
 from core.fetch.lockfile import Lockfile
-from core.publish.card import CardError
-from core.publish.card_check import CardRejectedError
-from core.publish.freshness import StaleDateError
+from core.publish.errors import PublishStop
 from core.publish.hf_check import DATASET_NAMES
-from core.publish.publisher import PublishError, run
+from core.publish.publisher import run
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
+from core.tables.blocked import BlockedReportError, read_blocked, without_blocked
 from core.tables.build import (
     DEFAULT_BUILD_DIR,
     Builder,
     BuildError,
     build_tables,
-    check_builders,
-    load_builders,
+    registered_builders,
     select_builders,
     validate_build,
 )
@@ -125,6 +129,17 @@ def _add_path_options(parser: argparse.ArgumentParser, *flags: str) -> None:
         parser.add_argument(flag, type=Path, default=default, help=f"{text} (default: {where})")
 
 
+def _add_blocked_option(parser: argparse.ArgumentParser, note: str = "") -> None:
+    """Add `--blocked` to a command; `note` ends its help text."""
+    parser.add_argument(
+        "--blocked",
+        type=Path,
+        metavar="REPORT",
+        help="pin report of `python -m core.fetch.pins --report`: skip each dataset that its key "
+        f"`blocked` lists, with one line; exit 2 before any work if the file cannot be used{note}",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Return the argument parser of the command line."""
     parser = argparse.ArgumentParser(prog="core")
@@ -137,6 +152,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--skip-manual",
         action="store_true",
         help="skip sources of kind manual with a notice (for a machine with no copy of the file)",
+    )
+    fetch.add_argument(
+        "--unavailable",
+        type=Path,
+        metavar="PATH",
+        help="write the sources whose host did not answer as JSON at PATH (exit 0 or 3)",
     )
     _add_path_options(fetch, "--raw-dir", "--manual-dir", "--lock", "--manifest-dir")
     publish = commands.add_parser(
@@ -151,11 +172,13 @@ def build_parser() -> argparse.ArgumentParser:
         "shows neither a refusal nor an unchanged hash",
     )
     _add_path_options(publish, "--manifest-dir", "--lock")
+    _add_blocked_option(publish)
     build = commands.add_parser(
         "build", help="run the table builders and write their Parquet files"
     )
     build.add_argument("targets", nargs="*", help="table or dataset names; all builders if omitted")
     _add_path_options(build, "--raw-dir", "--build-dir", "--lock", "--manifest-dir", "--rows-dir")
+    _add_blocked_option(build)
     extract = commands.add_parser(
         "extract",
         help="write the committed rows of manual sources from their raw files",
@@ -167,6 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate.add_argument("datasets", nargs="*", help="dataset names; all four if omitted")
     _add_path_options(validate, "--build-dir", "--manifest-dir")
+    _add_blocked_option(validate)
     page = commands.add_parser(
         "nomenclature-page",
         help="write the docs page of the programme and mission changes from the nomenclature lists",
@@ -183,6 +207,7 @@ def build_parser() -> argparse.ArgumentParser:
         "summary differs from the built tables or cannot be read back",
     )
     _add_path_options(coverage, "--build-dir", "--coverage-dir")
+    _add_blocked_option(coverage, "; goes with --check only")
     return parser
 
 
@@ -214,7 +239,10 @@ def commands_page() -> str:
 
 
 def _build(
-    args: argparse.Namespace, builders: Sequence[Builder], manifest: Mapping[str, Source]
+    args: argparse.Namespace,
+    builders: Sequence[Builder],
+    manifest: Mapping[str, Source],
+    blocked: frozenset[str],
 ) -> int:
     """Run the `build` command."""
     try:
@@ -224,6 +252,10 @@ def _build(
         return 2
     if not chosen:
         print("no builder registered, nothing built")
+        return 0
+    datasets = without_blocked(list(dict.fromkeys(b.dataset for b in chosen)), blocked)
+    chosen = [b for b in chosen if b.dataset in datasets]
+    if not chosen:
         return 0
     try:
         written = build_tables(
@@ -306,19 +338,34 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
     return 0
 
 
-def _coverage(args: argparse.Namespace, builders: Sequence[Builder]) -> int:
+def _coverage(
+    args: argparse.Namespace, builders: Sequence[Builder], blocked: frozenset[str]
+) -> int:
     """Run the `coverage` command."""
+    if args.blocked is not None and not args.check:
+        logger.error("--blocked goes with --check only: a write must hold every table")
+        return 2
+    kept = without_blocked(list(dict.fromkeys(item.dataset for item in COVERAGE_TABLES)), blocked)
+    tables = tuple(item for item in COVERAGE_TABLES if item.dataset in kept)
+    if not tables:
+        return 0
     try:
-        frames = load_frames(args.build_dir, COVERAGE_TABLES)
-        source_ids = source_ids_of(builders, COVERAGE_TABLES)
+        frames = load_frames(args.build_dir, tables)
+        source_ids = source_ids_of(builders, tables)
         if args.check:
-            problems = check_summaries(frames, COVERAGE_TABLES, source_ids, args.coverage_dir)
+            problems = check_summaries(
+                frames,
+                tables,
+                source_ids,
+                args.coverage_dir,
+                ignored=[item.table for item in COVERAGE_TABLES if item not in tables],
+            )
             for problem in problems:
                 logger.error("%s", problem)
             if not problems:
                 print("the committed coverage summaries match the built tables")
             return 1 if problems else 0
-        for path in write_summaries(frames, COVERAGE_TABLES, source_ids, args.coverage_dir):
+        for path in write_summaries(frames, tables, source_ids, args.coverage_dir):
             print(f"wrote {path}")
     except CoverageError as error:
         logger.error("%s", error)
@@ -327,11 +374,17 @@ def _coverage(args: argparse.Namespace, builders: Sequence[Builder]) -> int:
 
 
 def _validate(
-    args: argparse.Namespace, builders: Sequence[Builder], manifest: Mapping[str, Source]
+    args: argparse.Namespace,
+    builders: Sequence[Builder],
+    manifest: Mapping[str, Source],
+    blocked: frozenset[str],
 ) -> int:
     """Run the `validate` command."""
+    datasets = without_blocked(args.datasets or list(DATASET_NAMES), blocked)
+    if not datasets:
+        return 0
     try:
-        problems = validate_build(builders, args.datasets, manifest, args.build_dir)
+        problems = validate_build(builders, datasets, manifest, args.build_dir)
     except BuildError as error:
         logger.error("%s", error)
         return 2
@@ -343,7 +396,10 @@ def _validate(
 
 
 def _publish(
-    args: argparse.Namespace, builders: Sequence[Builder], manifest: Mapping[str, Source]
+    args: argparse.Namespace,
+    builders: Sequence[Builder],
+    manifest: Mapping[str, Source],
+    blocked: frozenset[str],
 ) -> int:
     """Run the `publish` command: one call for each dataset, with all its built tables."""
     unknown = [name for name in args.datasets if name not in DATASET_NAMES]
@@ -355,14 +411,14 @@ def _publish(
         return 2
     lock = Lockfile.load(args.lock)
     code = 0
-    for dataset in args.datasets or DATASET_NAMES:
+    for dataset in without_blocked(args.datasets or list(DATASET_NAMES), blocked):
         if not any(builder.dataset == dataset for builder in builders):
             print(f"{dataset}: no builder registered, skipped")
             continue
         paths = sorted((args.build_dir / dataset).glob("*.parquet"))
         try:
             code = max(code, run(dataset, paths, manifest, lock, dry_run=args.dry_run))
-        except (PublishError, TableError, CardError, CardRejectedError, StaleDateError) as error:
+        except PublishStop as error:
             logger.error("%s", error)
             code = 2
     return code
@@ -371,12 +427,10 @@ def _publish(
 def _register(builders: Sequence[Builder] | None) -> list[Builder] | None:
     """Return the registered builders after their check, or None after the error is logged."""
     try:
-        registered = load_builders() if builders is None else list(builders)
-        check_builders(registered)
+        return registered_builders(builders)
     except BuildError as error:
         logger.error("%s", error)
         return None
-    return registered
 
 
 def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
@@ -391,11 +445,18 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = build_parser().parse_args(argv)
+    blocked: frozenset[str] = frozenset()
+    if getattr(args, "blocked", None) is not None:
+        try:
+            blocked = read_blocked(args.blocked)
+        except BlockedReportError as error:
+            logger.error("%s", error)
+            return 2
     if args.command == "nomenclature-page":
         return _nomenclature_page(args)
     if args.command == "coverage":
         registered = _register(builders)
-        return 2 if registered is None else _coverage(args, registered)
+        return 2 if registered is None else _coverage(args, registered, blocked)
     try:
         manifest = load_manifest(args.manifest_dir)
     except ManifestError as error:
@@ -406,12 +467,12 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         if registered is None:
             return 2
         if args.command == "build":
-            return _build(args, registered, manifest)
+            return _build(args, registered, manifest, blocked)
         if args.command == "extract":
             return _extract(args, registered, manifest)
         if args.command == "validate":
-            return _validate(args, registered, manifest)
-        return _publish(args, registered, manifest)
+            return _validate(args, registered, manifest, blocked)
+        return _publish(args, registered, manifest, blocked)
     unknown = [source_id for source_id in args.source_ids if source_id not in manifest]
     if unknown:
         logger.error("unknown source id: %s", ", ".join(unknown))
@@ -425,6 +486,8 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         force=args.force,
         skip_manual=args.skip_manual,
     )
+    if args.unavailable is not None:
+        args.unavailable.unlink(missing_ok=True)
     try:
         files = fetcher.fetch_all(sources)
     except FetchError as error:
@@ -432,7 +495,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         return 1
     stored = sum(item.downloaded for item in files)
     print(f"{len(files)} files, {stored} stored, {len(files) - stored} from the cache")
-    return 0
+    if args.unavailable is not None:
+        write_unavailable(args.unavailable, fetcher.unavailable)
+    return 3 if fetcher.unavailable else 0
 
 
 if __name__ == "__main__":

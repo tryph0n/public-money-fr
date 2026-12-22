@@ -16,7 +16,7 @@ from core.tables.voted_2010_2014 import (
     records_off_vote,
 )
 from core.tables.writer import validate_table
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2010_2014"
 RAW = Path("data/raw")
@@ -228,13 +228,11 @@ def parse_full(source_id: str):
     return parse_voted(table, source_id=source_id, year=year, part=part)
 
 
-@pytest.mark.parametrize(
-    "source_id",
-    [pytest.param(name, marks=needs_raw(name)) for name in sorted({key[0] for key in MEASURED})],
-)
+@pytest.mark.parametrize("source_id", sorted({key[0] for key in MEASURED}))
 def test_full_records_match_the_measured_totals_and_bill_plus_amendments_is_the_vote(
     source_id: str,
 ) -> None:
+    require_pinned(f"{source_id}/records.json")
     result = parse_full(source_id)
     for (name, year, stage), expected in MEASURED.items():
         if name != source_id:
@@ -246,8 +244,8 @@ def test_full_records_match_the_measured_totals_and_bill_plus_amendments_is_the_
                 assert loaded_total(rows, "T2") == Decimal(VOTED_T2[year])
 
 
-@needs_raw("voted-2012-bg", "voted-2013-bg")
 def test_the_category_rule_gives_the_title_groups_of_the_2012_dataset_by_title() -> None:
+    require_pinned("voted-2012-bg/records.json", "voted-2013-bg/records.json")
     column = {"T2": Decimal(0), "other": Decimal(0)}
     for record in read_voted(RAW / "voted-2013-bg" / "records.json", "voted-2013-bg").itertuples():
         column[title_group_of(None, record.categorie)] += record.aelf_2012
@@ -257,14 +255,9 @@ def test_the_category_rule_gives_the_title_groups_of_the_2012_dataset_by_title()
     assert Decimal(loaded_total(voted_2012, "other")) == column["other"]
 
 
-@pytest.mark.parametrize(
-    "year",
-    [
-        pytest.param(year, marks=needs_raw(f"voted-{year}-bg", f"voted-{year - 1}-bg"))
-        for year in (2012, 2014)
-    ],
-)
+@pytest.mark.parametrize("year", [2012, 2014])
 def test_the_columns_of_the_year_before_add_up_to_the_vote_of_the_year_before(year: int) -> None:
+    require_pinned(f"voted-{year}-bg/records.json", f"voted-{year - 1}-bg/records.json")
     source_id = f"voted-{year}-bg"
     table = read_voted(RAW / source_id / "records.json", source_id)
     before = parse_full(f"voted-{year - 1}-bg")

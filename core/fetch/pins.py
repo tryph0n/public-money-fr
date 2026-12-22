@@ -2,19 +2,51 @@
 
 A fetch rewrites the lockfile with the checksum of what a host served. Comparing that file with
 itself finds nothing, so the check compares it with the lockfile committed to the repository.
-`python -m core.fetch.pins COMMITTED CURRENT` exits 1 and names each source, file and the page
-where its date of last update is read, when a pinned file changed or has no committed entry. A
-source with no `last_update` in the manifest gets the step to fill it instead of a page.
+`python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
+date of last update is read, when a pin changed or has no committed entry. A source with
+no `last_update` in the manifest gets the step to fill it instead of a page. A file whose
+SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`) did not is
+no change: the check logs an `INFO` line and the file is not in the report; an entry with no
+series checksum on one side is compared by the SHA-256 of the file. A changed pin is
+logged as a `WARNING` line and does not fail the check: a person only has to read a date again,
+and the datasets that read the source are blocked (see `--report`). A file with no committed
+entry is logged as an `ERROR` line and exits 1, because nothing changed upstream and the lockfile
+of the repository is incomplete.
+
+With `--report PATH`, the check also writes a JSON file at PATH each time it has read the
+manifest, both lockfiles, the builders and the list of `--unavailable`, also when it exits 1. The
+file holds the key `changed` (each changed pin: a file whose SHA-256 differs between the two
+lockfiles, except a file whose series checksum is the same in both; with the datasets of the
+builders that read its source) and the key `blocked` (the sorted union of the datasets of the
+changed pins and of the unavailable sources).
+`build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
+skip those datasets. A file with no committed entry is not in the report: it is an error of
+the repository. Each run removes an old file at PATH first, so a report that exists was written by
+this run. A lockfile that is missing, an invalid manifest and invalid builders give exit 2 and no
+report.
+
+With `--unavailable LIST`, the check reads the file that `python -m core fetch --unavailable`
+wrote: the sources whose host did not answer. The report then also holds the key `unavailable`:
+for each listed source, sorted by source, its `host`, `source`, `url` and the `datasets` of the
+builders that read it (empty when none does, so such a source blocks nothing). A list that is
+missing, is not JSON or does not have the form of that file gives exit 2 and no report, because
+the check cannot tell which datasets to block. Without the option, the report has no key
+`unavailable` and `blocked` holds the datasets of the changed pins only.
 """
 
 import argparse
+import json
 import logging
 import sys
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
-from core.fetch.lockfile import Lockfile
+from core.fetch.fetcher import UnavailableListError, UnavailableSource, read_unavailable
+from core.fetch.lockfile import LockedFile, Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
+from core.tables.blocked import datasets_reading
+from core.tables.build import Builder, BuildError, registered_builders
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +56,27 @@ _FILL_LAST_UPDATE = (
 )
 
 
-def pin_problems(
+@dataclass(frozen=True)
+class PinFinding:
+    """A changed pin, or a file with no committed entry."""
+
+    source_id: str
+    key: str
+    message: str
+    #: SHA-256 of the committed lockfile; None for a file with no committed entry.
+    old_sha256: str | None
+    new_sha256: str
+
+
+def _same_series(old: LockedFile, new: LockedFile) -> bool:
+    """Tell whether two entries hold the same series checksum; False if one has none."""
+    return old.series_sha256 is not None and old.series_sha256 == new.series_sha256
+
+
+def pin_findings(
     committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
-) -> list[str]:
-    """List the pinned files that differ between two lockfiles.
+) -> list[PinFinding]:
+    """List the changed pins and the files with no committed entry.
 
     Args:
         committed: The lockfile on `main`.
@@ -35,9 +84,10 @@ def pin_problems(
         manifest: The sources, for the page of the date of last update.
 
     Returns:
-        One message for each changed file or file with no committed entry; empty if none.
+        One finding for each changed file or file with no committed entry, sorted by source and
+        file; empty if none.
     """
-    problems: list[str] = []
+    findings: list[PinFinding] = []
     for source_id, files in sorted(current.entries.items()):
         source = manifest.get(source_id)
         update = source.last_update if source is not None else None
@@ -52,8 +102,17 @@ def pin_problems(
                         f"read the date of last update at {update.url}, then add the entry in a "
                         "pull request"
                     )
-                problems.append(head + action)
+                findings.append(PinFinding(source_id, key, head + action, None, entry.sha256))
             elif old.sha256 != entry.sha256:
+                if _same_series(old, entry):
+                    logger.info(
+                        "%s: %s changed upstream but its selected series did not "
+                        "(series checksum %s); nothing is blocked",
+                        source_id,
+                        key,
+                        entry.series_sha256,
+                    )
+                    continue
                 head = (
                     f"{source_id}: {key} changed upstream (SHA-256 {old.sha256} became "
                     f"{entry.sha256}); "
@@ -65,36 +124,129 @@ def pin_problems(
                         f"read the date of last update again at {update.url}, then update the "
                         "manifest and the lockfile in a pull request"
                     )
-                problems.append(head + action)
-    return problems
+                findings.append(PinFinding(source_id, key, head + action, old.sha256, entry.sha256))
+    return findings
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def pin_report(
+    findings: Sequence[PinFinding],
+    manifest: Mapping[str, Source],
+    builders: Sequence[Builder],
+    unavailable: Sequence[UnavailableSource] | None = None,
+) -> dict[str, object]:
+    """Build the report of the changed files, the unavailable sources and what they block.
+
+    Args:
+        findings: The result of `pin_findings`.
+        manifest: The sources, for the page of the date of last update.
+        builders: The registered builders.
+        unavailable: The sources whose host did not answer; None leaves the key `unavailable`
+            out of the report.
+
+    Returns:
+        The report, with `changed` holding one entry for each finding that has a committed entry,
+        `unavailable` (unless None was given) one entry for each unavailable source, sorted by
+        source, and `blocked` the sorted union of the datasets of both.
+    """
+    changed: list[dict[str, object]] = []
+    blocked: set[str] = set()
+    for finding in findings:
+        if finding.old_sha256 is None:
+            continue
+        source = manifest.get(finding.source_id)
+        update = source.last_update if source is not None else None
+        datasets = datasets_reading(builders, finding.source_id)
+        blocked.update(datasets)
+        changed.append(
+            {
+                "datasets": datasets,
+                "file": finding.key,
+                "message": finding.message,
+                "new_sha256": finding.new_sha256,
+                "old_sha256": finding.old_sha256,
+                "page": update.url if update is not None else None,
+                "source": finding.source_id,
+            }
+        )
+    report: dict[str, object] = {"changed": changed}
+    if unavailable is not None:
+        rows: list[dict[str, object]] = []
+        for item in sorted(unavailable, key=lambda item: item.source):
+            datasets = datasets_reading(builders, item.source)
+            blocked.update(datasets)
+            rows.append(
+                {"datasets": datasets, "host": item.host, "source": item.source, "url": item.url}
+            )
+        report["unavailable"] = rows
+    report["blocked"] = sorted(blocked)
+    return report
+
+
+def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
     """Run the check.
 
     Args:
         argv: The arguments; the process arguments if omitted.
+        builders: The table builders; those that installed packages declare if omitted.
 
     Returns:
-        0 if no pinned file changed, 1 if one did, 2 if the manifest is invalid.
+        0 if no pin changed or only changed ones did (one `WARNING` line for each), 1 if
+        a file has no committed entry (an `ERROR` line; the changed files are still logged), 2
+        if a lockfile is missing, the manifest or the builders are invalid, or the list of
+        `--unavailable` cannot be used. Exit 2 writes no report.
     """
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="core.fetch.pins")
     parser.add_argument("committed", type=Path, help="lockfile from the repository")
     parser.add_argument("current", type=Path, help="lockfile after the fetch")
     parser.add_argument("--manifest-dir", type=Path, default=MANIFEST_DIR)
+    parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the changed files and the blocked datasets as JSON at PATH",
+    )
+    parser.add_argument(
+        "--unavailable",
+        type=Path,
+        metavar="LIST",
+        help="list of `core fetch --unavailable`: block the datasets of its sources too",
+    )
     args = parser.parse_args(argv)
+    if args.report is not None:
+        args.report.unlink(missing_ok=True)
+    for path in (args.committed, args.current):
+        if not path.is_file():
+            logger.error("no lockfile at %s", path)
+            return 2
     try:
         manifest = load_manifest(args.manifest_dir)
-    except ManifestError as error:
+        registered = registered_builders(builders)
+    except (ManifestError, BuildError) as error:
         logger.error("%s", error)
         return 2
-    problems = pin_problems(Lockfile.load(args.committed), Lockfile.load(args.current), manifest)
-    for problem in problems:
-        logger.error("%s", problem)
-    if not problems:
-        print("no pinned file changed")
-    return 1 if problems else 0
+    unavailable: list[UnavailableSource] | None = None
+    if args.unavailable is not None:
+        try:
+            unavailable = read_unavailable(args.unavailable)
+        except UnavailableListError as error:
+            logger.error("%s", error)
+            return 2
+    findings = pin_findings(Lockfile.load(args.committed), Lockfile.load(args.current), manifest)
+    if args.report is not None:
+        report = pin_report(findings, manifest, registered, unavailable)
+        args.report.parent.mkdir(parents=True, exist_ok=True)
+        args.report.write_text(
+            json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
+    for finding in findings:
+        if finding.old_sha256 is None:
+            logger.error("%s", finding.message)
+        else:
+            logger.warning("%s", finding.message)
+    if not findings:
+        print("no changed pin")
+    return 1 if any(finding.old_sha256 is None for finding in findings) else 0
 
 
 if __name__ == "__main__":

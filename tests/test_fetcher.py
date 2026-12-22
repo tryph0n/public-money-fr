@@ -15,7 +15,7 @@ from core.fetch.fetcher import Fetcher
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
 from core.fetch.lockfile import sha256_of
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from tests.fake_server import FakeServer, body, running_server
+from tests.fake_server import Behaviour, FakeServer, body, running_server
 
 PORTAL = "data.economie.gouv.fr"
 MANUAL_ID = "stability-programme-france-2016"
@@ -430,3 +430,160 @@ def test_fetch_command_exits_1_with_one_error_line_for_a_copy_that_cannot_be_rea
         copy.chmod(0o644)
     [line] = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
     assert line.startswith(f"{source.id}: {copy} cannot be read (Permission denied); put the file")
+
+
+def hosts_manifest(tmp_path: Path, source_ids: list[str]) -> None:
+    """Write a manifest of records sources `source_ids`, each on its own portal `<id>.test`."""
+    template = (MANIFEST_DIR / "execution-2010-bg-cp.yaml").read_text()
+    folder = tmp_path / "manifest"
+    folder.mkdir()
+    for source_id in source_ids:
+        text = template.replace("id: execution-2010-bg-cp", f"id: {source_id}")
+        text = text.replace("portal: data.economie.gouv.fr", f"portal: {source_id}.test")
+        text = text.replace("execution-2010-du-budget-general-en-cp", f"dataset-{source_id}")
+        (folder / f"{source_id}.yaml").write_text(text)
+
+
+def run_fetch(
+    monkeypatch: pytest.MonkeyPatch, server: FakeServer, tmp_path: Path, *options: str
+) -> int:
+    """Run `fetch` on `hosts_manifest`; `a-down` is on host 127.0.0.1, the others on localhost."""
+    local = server.url.replace("127.0.0.1", "localhost")
+    base_urls = {
+        "a-down.test": server.url,
+        "b-up.test": local,
+        "c-refused.test": local,
+        "d-after.test": local,
+    }
+    client = HttpClient(max_attempts=2, backoff=0, sleep=lambda _: None)
+    monkeypatch.setattr(
+        "core.cli.Fetcher", lambda **kw: Fetcher(**kw, client=client, base_urls=base_urls)
+    )
+    argv = ["fetch", "--manifest-dir", str(tmp_path / "manifest")]
+    argv += ["--raw-dir", str(tmp_path / "raw"), "--lock", str(tmp_path / "lock.json")]
+    return main([*argv, *options])
+
+
+def serve_records(server: FakeServer, source_id: str, behaviour: Behaviour) -> None:
+    server.serve(f"/api/explore/v2.1/catalog/datasets/dataset-{source_id}/exports/json", behaviour)
+
+
+def test_fetch_goes_on_past_a_host_that_does_not_answer_and_exits_3(
+    server: FakeServer,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    hosts_manifest(tmp_path, ["a-down", "b-up"])
+    listing = tmp_path / "out" / "unavailable.json"
+    serve_records(server, "a-down", body(b"[]", "application/json"))
+    serve_records(server, "b-up", body(b'[{"a": 1}]', "application/json"))
+    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 0
+    assert json.loads(listing.read_text()) == {"unavailable": []}
+    committed = (tmp_path / "lock.json").read_bytes()
+    cached = (tmp_path / "raw" / "a-down" / "records.json").read_bytes()
+    assert cached == b"[]"
+
+    url = f"{server.url}/api/explore/v2.1/catalog/datasets/dataset-a-down/exports/json"
+    serve_records(server, "a-down", body(b"oops", "text/plain", 503))
+    serve_records(server, "b-up", body(b'[{"a": 2}]', "application/json"))
+    assert run_fetch(monkeypatch, server, tmp_path, "--force", "--unavailable", str(listing)) == 3
+    assert json.loads(listing.read_text()) == {
+        "unavailable": [{"host": "127.0.0.1", "source": "a-down", "url": url}]
+    }
+    assert (tmp_path / "raw" / "a-down" / "records.json").read_bytes() == cached
+    lock = json.loads((tmp_path / "lock.json").read_text())["sources"]
+    assert lock["a-down"] == json.loads(committed)["sources"]["a-down"]
+    assert lock["b-up"]["records"]["sha256"] == sha256_of(b'[{"a":2}]')
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert errors == [
+        f"127.0.0.1: gave up after 2 tries (HTTP 503): {url} (source a-down is unavailable)"
+    ]
+
+
+def test_fetch_with_the_host_up_again_stores_the_source_and_exits_0(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hosts_manifest(tmp_path, ["a-down", "b-up"])
+    listing = tmp_path / "unavailable.json"
+    serve_records(server, "a-down", body(b"oops", "text/plain", 503))
+    serve_records(server, "b-up", body(b"[]", "application/json"))
+    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 3
+    assert not (tmp_path / "raw" / "a-down").exists()
+    serve_records(server, "a-down", body(b'[{"a": 1}]', "application/json"))
+    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 0
+    assert (tmp_path / "raw" / "a-down" / "records.json").read_bytes() == b'[{"a":1}]'
+    assert json.loads(listing.read_text()) == {"unavailable": []}
+
+
+def test_a_refusal_after_an_unavailable_source_exits_1_and_writes_no_list(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hosts_manifest(tmp_path, ["a-down", "b-up", "c-refused", "d-after"])
+    listing = tmp_path / "unavailable.json"
+    listing.write_text('{"unavailable": []}')
+    serve_records(server, "a-down", body(b"oops", "text/plain", 503))
+    serve_records(server, "b-up", body(b"[]", "application/json"))
+    serve_records(server, "c-refused", body(b"denied", "text/plain", 403))
+    serve_records(server, "d-after", body(b"[]", "application/json"))
+    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 1
+    assert (tmp_path / "raw" / "b-up" / "records.json").is_file()
+    assert not listing.exists()
+    assert not (tmp_path / "raw" / "d-after").exists()
+    assert server.hits["/api/explore/v2.1/catalog/datasets/dataset-d-after/exports/json"] == 0
+
+
+ARCHIVE_TEXT = b"Country;2024\nFRA.1;1\nDEU.1;2\nFRA.2;3\n"
+
+
+def archive_source(server: FakeServer, series: list[str]) -> Source:
+    server.serve("/ameco.zip", body(make_zip("A.TXT", ARCHIVE_TEXT), "application/zip"))
+    source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
+    access = {**source.access, "member": "A.TXT", "series": series}
+    access["download_url"] = f"{server.url}/ameco.zip"
+    return dataclasses.replace(source, access=access)
+
+
+def locked_series(tmp_path: Path) -> str | None:
+    lock = json.loads((tmp_path / "sources.lock.json").read_text(encoding="utf-8"))
+    return lock["sources"]["ameco-net-lending"]["A.TXT"].get("series_sha256")
+
+
+def test_an_archive_file_gets_its_series_checksum_also_from_the_cache_and_after_a_new_series_list(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = archive_source(server, ["FRA.1"])
+    fetcher(server, tmp_path).fetch(source)
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\n")
+
+    lock = tmp_path / "sources.lock.json"
+    text = lock.read_text(encoding="utf-8")
+    lock.write_text(
+        "\n".join(line for line in text.splitlines() if "series_sha256" not in line) + "\n",
+        encoding="utf-8",
+    )
+    assert locked_series(tmp_path) is None
+    fetcher(server, tmp_path).fetch(source)
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\n")
+
+    more = dataclasses.replace(source, access={**source.access, "series": ["FRA.1", "FRA.2"]})
+    fetched = fetcher(server, tmp_path).fetch(more)
+    assert not fetched[0].downloaded
+    assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\nFRA.2;3\n")
+
+
+def test_an_archive_file_that_lacks_a_listed_series_gets_no_checksum_and_a_warning(
+    server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    fetcher(server, tmp_path).fetch(archive_source(server, ["FRA.1", "FRA.9"]))
+
+    assert locked_series(tmp_path) is None
+    assert "ameco-net-lending" in caplog.text
+    assert "FRA.9" in caplog.text
+
+
+def test_a_file_of_another_kind_gets_no_series_checksum(server: FakeServer, tmp_path: Path) -> None:
+    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
+    fetcher(server, tmp_path).fetch(sources["lfi-2019-voted"])
+    entry = json.loads((tmp_path / "sources.lock.json").read_text())["sources"]["lfi-2019-voted"]
+    assert "series_sha256" not in entry["records"]

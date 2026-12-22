@@ -17,6 +17,7 @@ from core.tables.voted_2018 import (
     staff_totals,
 )
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2018"
 RAW = Path("data/raw/voted-2018")
@@ -100,8 +101,8 @@ def test_staff_totals_leave_an_empty_title_2_cell_out_and_name_the_rows_off_tota
     assert staff_rows_off_total(table) == ["614 CP"]
 
 
-@pytest.mark.skipif(not (RAW / STAFF_FILE).exists(), reason="raw files not downloaded")
 def test_full_files_match_the_law_and_the_checks() -> None:
+    require_pinned("voted-2018")
     parsed = parse_credits(read_table(RAW / CREDITS_FILE))
     loaded = {key: rows for key, (rows, _) in parsed.items()}
     annex = parse_staff_annex(read_table(RAW / STAFF_FILE))[0]

@@ -192,7 +192,7 @@ hold no amount in scientific notation. The Cour des comptes file `RBDE-2015-Ress
 (`rbde-2015-check`, ODbL, never loaded into a table) is a check of the CP of each programme: the
 sum of its column `Crédits CP ouverts par LFI` equals the voted 2015 CP for 116 of the 123
 programmes of the budget général and 17 of the 22 of the CCF, and the others have 0 here and no
-row there. A test runs this check when the raw files are present.
+row there. A test runs this check when the raw files are present and pinned.
 
 {py:mod}`core.tables.voted_annex_2016_2017` parses the 2 annex budget files of the voted 2016 and
 2017 (generation G2; `voted-2016` and `voted-2017`, `LFI<year>-T2_HT2-BA-Programme.csv`), the only
@@ -476,8 +476,13 @@ equals column (5) of the file before for 49, 49 and 48 programmes (the other cas
   the table before it writes the file; it writes no file for a table that breaks them.
 - `validate` reads the written files back and checks them against the schemas, the builders and
   the manifest.
-- `publish` stops before any upload when a pinned file of an input changed after its date of
-  last update was read, and the monthly refresh publishes nothing when a pinned file changed
-  upstream. The page [Pipeline reference](develop.md), sections
-  [Publishing](develop.md#publishing) and [Monthly refresh](develop.md#monthly-refresh), gives
-  the details.
+- `publish` stops before any upload when the pinned checksum of a file of an input is not the one
+  that was recorded with its date of last update ([Changed pins and the series
+  checksum](develop.md#changed-pins-and-the-series-checksum) says which checksum counts). The
+  monthly refresh does not publish the datasets that read a changed pin, and reports the change in
+  its own issue, "Pinned source changed upstream". Nor does it publish the datasets that read a
+  source whose host did not answer: the run then fails after the publish, with the issue "Data
+  refresh failed". The other datasets are published, unless a step fails before or during the
+  publish, for example the fetch when it passes its time limit. The page [Pipeline
+  reference](develop.md), sections [Publishing](develop.md#publishing) and [Monthly
+  refresh](develop.md#monthly-refresh), gives the details.

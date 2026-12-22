@@ -86,3 +86,23 @@ def test_a_table_with_no_registered_builder_stops_the_command(
     assert code == 2
     assert "no registered builder for table 'state_employment'" in caplog.text
     assert not (tmp_path / "out").exists()
+
+
+def test_blocked_core_skips_the_check_and_the_write_is_refused_with_blocked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    report = tmp_path / "blocked.json"
+    report.write_text('{"blocked": ["core"]}', encoding="utf-8")
+    args = ["--build-dir", str(tmp_path / "none"), "--coverage-dir", str(tmp_path / "out")]
+
+    assert main(["coverage", "--check", *args, "--blocked", str(report)], stub_builders()) == 0
+    assert "core: skipped, the pin report blocks it" in capsys.readouterr().out
+    assert main(["coverage", *args, "--blocked", str(report)], stub_builders()) == 2
+    assert "--check" in caplog.text
+    assert not (tmp_path / "out").exists()
+
+    caplog.clear()
+    report.write_text('{"blocked": []}', encoding="utf-8")
+    assert main(["coverage", *args, "--blocked", str(report)], stub_builders()) == 2
+    assert "--check" in caplog.text
+    assert not (tmp_path / "out").exists()

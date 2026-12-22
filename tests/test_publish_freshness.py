@@ -9,14 +9,12 @@ from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import Source, load_manifest
+from tests.publish_support import AMECO, LOCK, relocked, write_macro
 from tests.test_publish_publisher import (
-    AMECO,
     CRPA,
-    LOCK,
     FakeApi,
     run_cli,
     write_commitments,
-    write_macro,
 )
 
 pytestmark = pytest.mark.usefixtures("test_tables_text", "hub_check_accepts")
@@ -28,14 +26,6 @@ TODAY = datetime.date(2026, 12, 1).isoformat()
 @pytest.fixture
 def manifest() -> dict[str, Source]:
     return load_manifest()
-
-
-def relocked(lock: Lockfile, source_id: str, **changes: str) -> Lockfile:
-    """Copy a lockfile and change the entry of the single file of a source."""
-    entries = {key: dict(files) for key, files in lock.entries.items()}
-    (key,) = entries[source_id]
-    entries[source_id][key] = dataclasses.replace(entries[source_id][key], **changes)
-    return Lockfile(entries)
 
 
 def run_with_fake_client(
@@ -51,7 +41,7 @@ def test_changed_remote_file_stops_the_publish_and_the_dry_run(
     tmp_path: Path, manifest: dict[str, Source], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = write_macro(tmp_path / "a.parquet")
-    lock = relocked(LOCK, AMECO, sha256=OTHER)
+    lock = relocked(LOCK, AMECO, sha256=OTHER, series_sha256=OTHER)
     url = manifest[AMECO].last_update.url  # type: ignore[union-attr]
     for dry_run in (True, False):
         with pytest.raises(StaleDateError) as raised:
@@ -124,9 +114,85 @@ def test_cli_stops_with_code_2_and_needs_the_lockfile(
 ) -> None:
     path = write_macro(tmp_path / "a.parquet")
     stale = tmp_path / "stale.lock.json"
-    stale.write_text(relocked(LOCK, AMECO, sha256=OTHER).dumps(), encoding="utf-8")
+    stale.write_text(
+        relocked(LOCK, AMECO, sha256=OTHER, series_sha256=OTHER).dumps(), encoding="utf-8"
+    )
     assert run_cli(tmp_path, [path], "--dry-run", "--lock", str(stale)) == 2
     assert "Read the date again at" in caplog.text
     missing = tmp_path / "none.json"
     assert run_cli(tmp_path, [path], "--dry-run", "--lock", str(missing)) == 2
     assert "no lockfile" in caplog.text
+
+
+def test_a_changed_file_with_the_same_series_checksum_passes(manifest: dict[str, Source]) -> None:
+    check_last_update([AMECO], manifest, relocked(LOCK, AMECO, sha256=OTHER))
+
+
+CAUSES = (
+    "the file and its selected series",
+    "the file matches last_update.files but its series checksum",
+    "the lockfile has none for it",
+    "nobody can tell if its selected series changed",
+    "new: EXTRA.TXT",
+)
+FETCH_ADVICE = "Run `uv run python -m core fetch"
+READ_ADVICE = "Read the date again at"
+
+
+def with_extra_file(lock: Lockfile, source_id: str) -> Lockfile:
+    entries = {key: dict(files) for key, files in lock.entries.items()}
+    entries[source_id]["EXTRA.TXT"] = LockedFile("EXTRA.TXT", 1, OTHER, TODAY)
+    return Lockfile(entries)
+
+
+@pytest.mark.parametrize(
+    ("changes", "causes", "fetch", "read"),
+    [
+        pytest.param({"sha256": OTHER, "series_sha256": OTHER}, {0}, False, True, id="both"),
+        pytest.param({"series_sha256": OTHER}, {1}, False, True, id="series-only"),
+        pytest.param({"series_sha256": None}, {2}, True, False, id="no-value-same-file"),
+        pytest.param(
+            {"sha256": OTHER, "series_sha256": None}, {3}, True, False, id="no-value-new-file"
+        ),
+    ],
+)
+def test_the_message_gives_the_cause_and_the_advice_of_a_series_change(
+    manifest: dict[str, Source],
+    changes: dict[str, str | None],
+    causes: set[int],
+    fetch: bool,
+    read: bool,
+) -> None:
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update([AMECO], manifest, relocked(LOCK, AMECO, **changes))
+    text = str(raised.value)
+    assert {i for i, cause in enumerate(CAUSES) if cause in text} == causes
+    assert (FETCH_ADVICE in text, READ_ADVICE in text) == (fetch, read)
+    assert ("files, series_sha256)" in text) == read
+
+
+def test_a_new_file_and_a_lockfile_with_no_series_checksum_give_both_advices(
+    manifest: dict[str, Source],
+) -> None:
+    lock = with_extra_file(relocked(LOCK, AMECO, series_sha256=None), AMECO)
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update([AMECO], manifest, lock)
+    text = str(raised.value)
+    assert CAUSES[2] in text
+    assert CAUSES[4] in text
+    assert FETCH_ADVICE in text
+    assert READ_ADVICE in text
+
+
+def test_a_source_with_no_series_checksum_in_its_date_gives_the_read_advice_only(
+    manifest: dict[str, Source],
+) -> None:
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update(
+            ["lfi-2019-voted"], manifest, relocked(LOCK, "lfi-2019-voted", sha256=OTHER)
+        )
+    text = str(raised.value)
+    assert "changed: " in text
+    assert READ_ADVICE in text
+    assert FETCH_ADVICE not in text
+    assert "series" not in text

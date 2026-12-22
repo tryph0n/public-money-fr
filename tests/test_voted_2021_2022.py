@@ -16,6 +16,7 @@ from core.tables.voted_2021_2022 import (
     rows_off_code_titre,
 )
 from core.tables.writer import validate_table
+from tests.raw import require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2021_2022"
 RAW = Path("data/raw")
@@ -200,13 +201,11 @@ def test_the_title_group_check_compares_the_amount_columns_with_code_titre(
     assert (2 in rows_off_code_titre(table)) == off
 
 
-@pytest.mark.skipif(
-    not all(path.exists() for path in FULL_FILES.values()), reason="raw files not downloaded"
-)
 @pytest.mark.parametrize("source_id", sorted(FULL_FILES))
 def test_full_files_give_the_published_totals_and_the_two_cells_of_programme_124(
     source_id: str,
 ) -> None:
+    require_pinned(f"{source_id}/{FULL_FILES[source_id].name}")
     table = read_credits(FULL_FILES[source_id])
     off = check_rows(table)
     expected = [] if source_id == "voted-2021" else ["ae ht2 lfi", "cp ht2 lfi"]

@@ -36,13 +36,13 @@ Built on `main`:
   minute to wake. `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI
   checks of that commit pass.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
-  refresh failed" issue, turn the monthly schedule on again, extract the rows of a manual source,
-  write a project table, report a data error); explanation pages (the methods of fetch, parse and
-  check, the State budget model, the import boundary); and reference pages (the data catalogue,
-  the data dictionary of the tables, the coverage and quality of the tables with the traps of each
-  source, the command help, the programme and mission changes of the State budget, the pipeline
-  reference, the revenue sources with the years and stages of the revenue table and why the others
-  are missing, and the API reference of `core`).
+  refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
+  extract the rows of a manual source, write a project table, report a data error); explanation
+  pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
+  reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
+  of the tables with the traps of each source, the command help, the programme and mission changes
+  of the State budget, the pipeline reference, the revenue sources with the years and stages of the
+  revenue table and why the others are missing, and the API reference of `core`).
 
 Not built yet:
 
@@ -67,7 +67,8 @@ Not built yet:
 Each line names the file that does it and the docs page that gives its rules.
 
 - Each fetched file is pinned: `fetch` writes its size and SHA-256 in `sources.lock.json`. The pin
-  check exits 1 when a pinned file changed or has no committed entry. Code:
+  check logs a changed pin as a warning, blocks the datasets that read its source, and exits 1
+  when a file has no committed entry. Code:
   [`core/fetch/pins.py`](core/fetch/pins.py); rules:
   [Methods, Fetch](https://public-money-fr.readthedocs.io/en/latest/methods.html#fetch).
 - Each source has a licence (name, URL, date read) and, when no licence is declared, also a basis
@@ -116,10 +117,16 @@ flowchart LR
 4. `validate` checks the tables against their schemas, the builders and the manifest.
 5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
 
-The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the
-pinned files and the tests, saves the downloaded files in the Actions cache, then restores them
-for a second `fetch` that downloads only a file that is missing or differs, `build`, `validate`,
-`publish` and a check of the coverage summaries; it is set to run on the first day of each month and by hand. Details: section [Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
+The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the pinned
+files and the tests, saves the downloaded files in the Actions cache, then restores them for a
+second `fetch` that downloads only a file that is missing or differs, `build`, `validate`, `publish`
+and a check of the coverage summaries. It skips only the datasets that read a changed pin or a
+source whose host did not answer: it reports a changed pin in its own issue, and a host that did
+not answer makes the run fail after the publish (before it, with nothing published, when the fetch
+passes its time limit). It is set to run on the first day of each month and by hand.
+Details: section
+[Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh)
+of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo

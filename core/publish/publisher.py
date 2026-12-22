@@ -38,10 +38,11 @@ from core.publish import hf_check
 from core.publish.card import build_card
 from core.publish.card_check import check_card
 from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.errors import PublishStop
 from core.publish.freshness import check_last_update
 from core.publish.hf_check import CARD_PATH, DATASET_NAMES
 from core.sources.manifest import Source
-from core.tables.writer import read_metadata
+from core.tables.writer import TableError, read_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ HASH_PATH = "content.sha256"
 TABLE_DIR = "data"
 
 
-class PublishError(ValueError):
+class PublishError(PublishStop):
     """The files to publish cannot go in the dataset."""
 
 
@@ -130,9 +131,9 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         The upload.
 
     Raises:
-        PublishError: If the dataset is unknown, no file is given, a file does not exist, or
-            two files hold the same table.
-        TableError: If a file has no table metadata.
+        PublishError: If the dataset is unknown, no file is given, a file does not exist, a
+            file is not a Parquet file written by `write_table` (the message is the one of the
+            `TableError` of the reader), or two files hold the same table.
         CardError: If the dataset has no text or the card cannot state what the licences of the
             inputs ask for.
     """
@@ -142,7 +143,10 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
     missing = [str(path) for path in paths if not path.is_file()]
     if missing:
         raise PublishError(f"no such file: {', '.join(missing)}")
-    metadata = [read_metadata(path) for path in paths]
+    try:
+        metadata = [read_metadata(path) for path in paths]
+    except TableError as error:
+        raise PublishError(str(error)) from error
     names = sorted(item.table for item in metadata)
     if len(set(names)) != len(names):
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
@@ -282,8 +286,8 @@ def run(
         paths: Parquet files written by `write_table`; every table of the dataset, because
             a publish refuses to drop a table that the dataset holds.
         manifest: The sources by id.
-        lock: The lockfile; a source whose pinned files changed after its date of last update
-            was read stops the publish, the dry run included.
+        lock: The lockfile; a source whose pinned checksums do not match its date of last update
+            stops the publish, the dry run included.
         dry_run: Print the files and the card that would be uploaded, then stop. It makes no
             network call and does not read the dataset.
 
@@ -291,11 +295,11 @@ def run(
         0 on success, 1 if the token is missing for a real run.
 
     Raises:
-        PublishError: If the dataset is unknown, a file is missing, two files hold the
-            same table, or the dataset holds a table that the files do not hold.
-        TableError: If a file has no table metadata.
+        PublishError: If the dataset is unknown, a file is missing or is not a Parquet file
+            written by `write_table`, two files hold the same table, or the dataset holds a
+            table that the files do not hold.
         CardError: If the card cannot state what the licences of the inputs ask for.
-        StaleDateError: If a pinned file of an input changed after its date was read.
+        StaleDateError: If the pinned checksums of an input do not match its date of last update.
         CardRejectedError: If the Hub rejects the YAML of the card (real run only).
     """
     upload = prepare(dataset, paths, manifest)

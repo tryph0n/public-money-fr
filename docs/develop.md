@@ -14,7 +14,8 @@ of the list below (`coverage` after a `build`); a seventh, `nomenclature-page`, 
 ([State budget model](state_budget_model.md), rule 1). A change of the nomenclature rows needs
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
-sources are present, and skips otherwise. On a clean clone, start with `fetch --skip-manual`, as in
+sources are present and pinned (see the paragraph on the skipped tests below), and skips
+otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
 of the download URL, else the last part of its path); rename or link a file that the browser saved
@@ -30,7 +31,13 @@ builds from the old rows.
   (`core/sources/`) into `data/raw/<source id>/` (git-ignored) and pins each file in
   `sources.lock.json` (size and SHA-256), which is committed. A file that the lockfile lists and
   whose bytes still match is not fetched again. `--offline` uses the cache only; `--force` fetches
-  again. Resets and server errors are retried with backoff. A refusal (HTTP 401, 403 or 429, or a
+  again. Resets and server errors are retried with backoff. A host that gives up after its tries
+  (timeout, connection error or HTTP 5xx at each try), or when their time budget runs out
+  ([Monthly refresh](#monthly-refresh)), is not asked again in that run: each source
+  that needs a file of it is unavailable, the fetch goes on with the other sources and logs one
+  error line for each, and `fetch` exits 3 (0 when every source was fetched, 1 on any other fetch
+  error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
+  source, on exit 0 (empty list) and 3; the next run tries the host again. A refusal (HTTP 401, 403 or 429, or a
   web page where data was asked for) stops the run with an error that names the host, with no
   retry. A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
   `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
@@ -68,6 +75,30 @@ builds from the old rows.
   such a row.
   The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
   on their cells: see "Notes on the coverage page" below.
+
+A changed pin, or a source whose host did not answer, blocks only the datasets that read its
+source. `python -m core.fetch.pins COMMITTED CURRENT --report PATH` writes, each time it has read
+the manifest, both lockfiles, the builders and the list of `--unavailable` (also when it exits 1),
+a JSON file: `changed` lists each changed pin
+([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)), with its source,
+the page of the date of last update and the `datasets` of the registered builders that read the
+source (empty when none does). With `--unavailable LIST`, where LIST is the file of `fetch
+--unavailable`, the report also has the key `unavailable`: for each listed source, sorted by
+source, its `host`, `source`, `url` and `datasets`, found in the same way. `blocked` is the sorted
+union of the `datasets` of both keys, so a source that no builder reads blocks nothing. Without
+the option, the report has no key `unavailable`. The check
+logs each changed pin as a `WARNING` line and exits 0 when that is all it finds. A file with no
+committed entry is an `ERROR` line, is not in the report and exits 1 (the changed pins of that run are still logged and written to the report).
+A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest,
+invalid builders, and a list of `--unavailable` that is missing, is not JSON or does not have the
+form that `fetch` writes exit 2 and write no report, because the check cannot tell which datasets
+to block. `build`, `validate`, `publish` and `coverage
+--check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
+with one line, also when the command line names it or one of its tables; when every dataset is
+blocked they do nothing and exit 0. `coverage --check` leaves out the tables of a blocked
+dataset, and `coverage --blocked` without `--check` exits 2. A file that is missing, is not
+JSON, has no key `blocked`, has a value that is not a list of strings or names an unknown
+dataset exits 2, naming the file, before any work.
 
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
 
@@ -165,8 +196,9 @@ of a registered builder.
     A note is static text of the code, not computed from the rows of a build, because the
     documentation build has no built table and lists the notes from the code. A fact of the
     rows goes to a summary of the quality report or to a test. A count measured once on the
-    pinned file and typed into a note is allowed: a changed file fails the check of the pinned
-    files before any publish. `build` refuses a note for a source id that is not in the
+    pinned file and typed into a note is allowed: a changed pin blocks the publish of the
+    datasets that read its source until a pull request pins it, and that pull request reads the
+    note again. `build` refuses a note for a source id that is not in the
     `source_ids` of the builder, and an empty note, with an error that names the table and the
     source id.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
@@ -190,64 +222,175 @@ of a registered builder.
 - A dataset with no registered builder is skipped with a notice, so the command goes on.
 - There is no filter by table: a publish gives every table of the dataset.
 - A publish, the dry run included, also reads the lockfile (`--lock`, `sources.lock.json` by
-  default) and stops with exit code 2 when a pinned file of an input changed after its date of
-  last update was read: the manifest field `last_update.files` holds the SHA-256 of each file
-  that the date was read for, and the publish compares it with the lockfile (with the manifest
-  `sha256` for a manual file) in `core/publish/freshness.py`. Nothing is uploaded. The error
-  names the source, the files and `last_update.url`. What to do after such a stop:
-  [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
+  default) and stops with exit code 2 when the pinned checksums of an input do not match its date
+  of last update: the manifest field `last_update.files` holds the SHA-256 of each file that the
+  date was read for, and the publish compares it with the lockfile (with the manifest `sha256`
+  for a manual file) in `core/publish/freshness.py`. A file that `last_update.series_sha256`
+  names is compared by its series checksum instead
+  ([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)). Nothing is
+  uploaded. The error names the source, the files, the cause for each file and the advice for it
+  (run the fetch again when the lockfile has no series checksum for a file that the date records
+  one for; for any other cause, read the date again at `last_update.url`). What to do after such a
+  stop: [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
+
+## Changed pins and the series checksum
+
+A changed pin is a file whose SHA-256 differs between the committed lockfile and the lockfile that
+a fetch wrote, unless both entries hold the same series checksum (`core/fetch/pins.py`).
+
+A source of kind `archive` reads the series of `access.series` in a file that holds other rows
+too, so a change of those rows changes the SHA-256 of the file and not the lines that the project
+reads. Its files get a series checksum:
+
+- The value is the SHA-256 of the first line of the file (the header) and of each line whose first
+  field (the bytes before the first `;`) is one of `access.series`, in the order of the file, each
+  without its line end (`\r\n` or `\n`) and followed by `\n` (`core/fetch/series.py`). The file is
+  not decoded. The header counts because a value is read by the position of its column, and the
+  header gives the year of each column.
+- The fetch writes it as `series_sha256` in the lockfile entry of each file of a source of kind
+  `archive`, also for a file that it takes from the cache. When the file has no line for a listed
+  series, the fetch writes no value and logs a warning that names the source, the file and the
+  missing series.
+- The pin check: a file whose SHA-256 differs but whose two entries hold the same series checksum
+  gives one `INFO` line and is left out of the report of the pin check, so the issue "Pinned
+  source changed upstream" does not list it; the publish check below still applies. When either
+  entry has no series checksum, the SHA-256 alone decides.
+- The publish (`core/publish/freshness.py`): for a file that `last_update.series_sha256` names, it
+  compares that value with `series_sha256` of the lockfile entry, not `last_update.files` with the
+  SHA-256, and a lockfile entry with no value does not match. A mismatch stops the publish, and the
+  error gives the cause and the advice for each file
+  ([After a "Data refresh failed" issue](refresh_failed.md#step-publish)).
+- A builder of a source of kind `archive` reads only the header and the lines of `access.series`,
+  because a change of the other lines can pass both checks: a builder that read them could publish
+  data whose date nobody read again.
 
 ## Monthly refresh
 
-The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month
-and by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a
-file: read it on its [page in the Actions
-tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has two jobs.
+The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and
+by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a file: read
+it on its [page in the Actions
+tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml). It has three
+jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed).
 The job `test` has no secret: it installs the runtime dependencies only, fetches with
 `--skip-manual`, checks the pinned files and saves `data/raw` in the Actions cache, under a key made
 of the run id and the run attempt. Only then does it install the development dependencies and run
 `pytest` on the files that it fetched: a cache cannot change after its save, so a development tool
-cannot write into it. No job of this workflow or of `hf-publish-check.yml` restores a cache of packages
-(`enable-cache: false` for `setup-uv`), because CI shares that cache and runs the development tools. The job
-`refresh` runs only after `test` passes: it restores that cache, then runs `fetch` and the pin check
-again, runs `build`, `validate` and `publish` for all four datasets, then the coverage check, with the
-runtime dependencies only. Each source is downloaded once per run attempt: `fetch` keeps a restored file whose bytes
-match the lockfile and downloads a file that is missing or differs, so a cache that is missing or
-not restored costs a download and never stops the run. A re-run of only the job `refresh` finds no
-cache for its new attempt, so it downloads the sources again. The key has no fallback key, so a
-run never reads the files of an earlier run: such files would hide an upstream change from the pin
-check. The runner has no copy of a file downloaded by hand, so the fetch skips each source of
-kind `manual` with a notice that names it; its rows come from the committed rows, and the tests
-that read such a file are skipped. The workflow only reads the
-repository (`contents: read`, `issues: write`); it never commits. A green run means every
-remote source was fetched, no pinned file changed, the tests passed, the tables were built and
-validated, and `publish` gave each dataset its tables, and the committed coverage summaries match the built
-tables; a dataset with no registered builder is
-skipped with a notice. The tests run on each run of the workflow, not on each pull request,
-because CI has no raw cache.
+cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the
+fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of
+`hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
+CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
+passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
+and `publish` for all four datasets, then the coverage check, with the runtime dependencies only.
+The pin check writes the report of the changed pins and of the unavailable sources (`--report
+"$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check read it with
+`--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read
+its source (see the paragraph on a host that did not answer, below). Each source is downloaded once per run attempt:
+`fetch` keeps a restored file whose bytes match the lockfile and downloads a file that is missing or
+differs, so a cache that is missing or not restored costs a download and never stops the run. A
+re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the sources
+again. The key has no fallback key, so a run never reads the files of an earlier run: such files
+would hide an upstream change from the pin check. The runner has no copy of a file downloaded by
+hand, so the fetch skips each source of kind `manual` with a notice that names it; its rows come
+from the committed rows, and the tests that read such a file are skipped. A test that reads a raw
+file also skips when the SHA-256 of that file is not one of `last_update.files` of its source (the
+file changed upstream and `last_update` does not record it yet), or when the file or the
+`last_update` is missing; `pytest -rs` gives the source and the file. The workflow only reads the
+repository (`contents: read`, `issues: write`); it never commits. A green run means every remote
+source was fetched, no pin changed, the tests passed, the tables were built and validated, and
+`publish` gave each dataset its tables, and the committed coverage summaries match the built tables;
+a dataset with no registered builder is skipped with a notice. A changed pin does not turn the job
+`refresh` red, but it turns the run red: see the step `upstream` below. The tests run on each run of
+the workflow, not on each pull request, because CI has no raw cache.
 
-The check compares the lockfile that the fetch wrote with the committed one
-(`python -m core.fetch.pins`). When a pinned file changed upstream, or a source has no committed
-entry, the run publishes nothing and fails with the source and the file. What to do then:
-[After a "Data refresh failed" issue](refresh_failed.md#step-pins).
+The check compares the lockfile that the fetch wrote with the committed one (`python -m
+core.fetch.pins`) and reports each changed pin
+([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)). A source with no
+committed entry fails the step `pins`: the run publishes nothing and fails with the source and the
+file. What to do then: [After a "Data refresh failed" issue](refresh_failed.md#step-pins). A
+changed pin is not a failure of the step: see the next paragraphs.
 
-The last step of `refresh`, `coverage`, runs `python -m core coverage --check` on the tables that
+The step `upstream` of the job `refresh` reads the report of the pin check. It
+runs after the coverage check, also when `build`, `validate` or `publish` failed, because the
+change upstream is true in any case, and not when `pins` failed or did not run. When the report
+lists no changed file, it does nothing. Otherwise it writes the output `message` of the job
+(the number of changed files and the blocked datasets), adds a table to the summary of the job
+(one row for each changed file: source, file, blocked datasets, page of the date of last update),
+and opens the issue "Pinned source changed upstream", with the label `upstream-update` (created
+when missing), or comments on the open issue of that title. The body gives, for each file, the
+old and the new SHA-256, the datasets that the run did not publish and the page where the date is
+read; the steps for a person (read the date again, check the file, update `last_update` and the
+entry of `sources.lock.json` in one pull request, then close the issue after the merge); and the
+link of the run. While the issue is open, each run adds a comment. The step fails (and a failure
+opens "Data refresh failed") when the report is missing or invalid, or when a `gh` call fails.
+The job "Pinned source changed upstream" (`upstream-change`) runs when that output is not empty,
+also after a failed `refresh`, and fails on purpose with an error annotation that holds the
+message, so that the run is red and the notice of a failed run is sent; the job `refresh` stays
+green when nothing in it broke. The notice does not tell a changed pin from a broken step: the
+name of the failed job and the issue that the run opened do. A cancelled run reports nothing, and
+the next run reports the change again, because the committed lockfile did not change. When the
+job `test` fails, `refresh` does not run, so the change is reported at the next run that passes
+it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
+issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
+
+A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch`
+passes its time limit (see below). Each fetch of the workflow
+writes its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh`
+makes the step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`,
+a test of a file of an unavailable source skips, because the file is missing. In the job
+`refresh`, the pin check reads the list (`--unavailable`) and blocks the datasets that read a
+listed source, so `build`, `validate` and `publish` skip them and publish the others. A blocked
+dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of
+an unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`)
+runs after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable
+source of the report, with the host, the source and the blocked datasets ("none" when no
+registered builder reads the source), and fails when there is one, so that the run is red and
+opens or comments on "Data refresh failed", which names the host ([After a "Data refresh failed"
+issue](refresh_failed.md#step-unavailable)). A report that is missing or cannot be read fails the
+step too, because the step `pins` passed and wrote one. The workflow writes nothing to the
+repository, so the next run asks the host again and publishes the blocked datasets when the host
+answers and no pin changed. Each job fetches, so a host can answer in one job and not in the
+other. When it answers only in the job `refresh`, its datasets are published although the tests
+of its files skipped in the job `test`; the pin check of `refresh` checks their files as in any
+run. When it answers only in the job `test`, the job `refresh` keeps the file that `test` saved
+in the cache when its bytes match the lockfile, with no request; a file that differs is asked
+again, and its source is then unavailable.
+
+The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that
 the run built, after `publish`: when a refresh changes a row count, the committed summaries of
 the [coverage page](_generated/coverage.md) are stale, and the run fails at this step. The failure leaves the
 publish as it is; the workflow writes no file, and a person commits the
 new summaries in a pull request ([After a "Data refresh failed"
 issue](refresh_failed.md#step-coverage)). The check covers the row counts, not the notes of the page.
 
-A failed step of either job opens the issue "Data refresh failed", which names the step, the host and the
-error line. Each step that fetches, tests, builds, validates, publishes or checks the coverage has its own
-time limit
+A failed step of the job `test` or `refresh` opens the issue "Data refresh failed", which names the
+step, the host and the error line. Each step that fetches, tests, builds, validates, publishes,
+checks the coverage, reports a changed pin or lists the unavailable sources has its own time limit
 (`timeout-minutes`), and the limits of a job add up to less than the limit of the job, so a step
 that hangs fails as a step and opens the issue; a job that GitHub cancels at its own limit opens no
-issue. The issue of a step that passed its limit says so, and gives the last line of its log; if the
-command fails in the seconds after the limit, the issue gives its error line instead. While that
-issue is open, a later failure adds a comment to it. A manual run with
-the input `force_failure` forces a failure to test this. The workflow and `hf-publish-check.yml`
-share the concurrency group `hf-publish`, so two runs never write to the datasets together.
+issue. The step `fetch` of each job has a limit of 25 minutes, so that it ends by itself, with its
+list and exit code 3, when two hosts do not answer. `HttpClient` (`core/fetch/http.py`) gives the
+tries of one URL a time budget: the time of 8 tries that each end at one timeout of 60 seconds, plus
+91 seconds of waits between them, 571 seconds. Each address of a host gets 60 seconds or the time
+left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds or the
+time that was left when it connected. So a host that does not answer, or that accepts a connection
+and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever its number
+of addresses. A host whose tries last longer than one timeout can get fewer than 8 tries: for
+example one with two addresses that do not answer before one that resets the connection, or a file
+whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources
+about 3 minutes, so about 22 minutes in all. A test runs `fetch` on two hosts with four addresses
+each that do not answer, and compares its time with the limit of the step in the workflow. The
+budget does not bound a host that sends its file slowly, because the timeout covers each wait, not
+the whole transfer; and three or more hosts may not answer: the step can then pass its limit, and
+the run publishes nothing. The issue of a step that passed its limit says so, and gives the last
+line of its log; if the command fails in the seconds after the limit, the issue gives its error line
+instead. While that issue is open, a later failure adds a comment to it. A manual run with the input
+`force_failure` forces a failure to test this. A manual run with the input `force_pin_change` sets
+the SHA-256 of the source `plrg-2024-execution` to a value that no file has in the copy of the
+committed lockfile, so that the run shows a changed pin (the dataset `core` is blocked) and opens or
+comments on "Pinned source changed upstream", whose body names the forced source and says that the
+issue does not show whether this source changed upstream (a run without the input shows it), while
+any other source in the list really changed. The workflow and `hf-publish-check.yml` share the
+concurrency group `hf-publish`, so two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in
 the repository ([documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).

@@ -5,10 +5,13 @@
 2. Then run `uv run python -m core fetch <source id>`.
 3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
    `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
-   `sources.lock.json`.
+   `sources.lock.json`. For a source of kind `archive`, also copy `series_sha256` of each file from
+   the lockfile into `last_update.series_sha256`, under the same key; if the fetch warned that a
+   listed series is missing, it wrote no value: check `access.series` and the file first.
 4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
-   the source stops when a pinned file does not match `last_update.files`.
+   the source stops when the pinned checksums of the source do not match `last_update`
+   ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
 
 The data catalogue is generated from the source manifest at each build
 (`core/publish/catalogue.py`, called from `docs/conf.py`): one page per `core/sources/*.yaml`

@@ -14,7 +14,7 @@ from core.tables.execution_plr import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.raw import needs_raw
+from tests.raw import require_pinned
 
 RAW = Path("data/raw")
 NAN = float("nan")
@@ -166,7 +166,6 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
                 ("BA", "AE"): "2313160685",
                 ("BA", "CP"): "2265497740",
             },
-            marks=needs_raw("execution-2019"),
         ),
         pytest.param(
             2020,
@@ -180,13 +179,16 @@ def test_footer_totals_are_checked_against_the_rows_with_a_tolerance_per_cell() 
                 ("BA", "AE"): "2227802466",
                 ("BA", "CP"): "2223846998",
             },
-            marks=needs_raw("execution-2020"),
         ),
     ],
 )
 def test_full_workbooks_give_the_measured_totals_and_pass_the_footer_check(
     year: int, sums: dict
 ) -> None:
+    require_pinned(
+        f"execution-{year}/PLR{year}-Credits_Destination_Nature.xls",
+        f"execution-{year}/PLR{year}-Nomenclature.xls",
+    )
     folder = RAW / f"execution-{year}"
     table, footers = read_credits(folder / f"PLR{year}-Credits_Destination_Nature.xls", "x")
     programmes, missions = read_nomenclature(folder / f"PLR{year}-Nomenclature.xls")

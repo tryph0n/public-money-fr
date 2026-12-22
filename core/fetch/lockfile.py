@@ -24,6 +24,10 @@ class LockedFile:
     sha256: str
     #: Day the bytes were stored (ISO date).
     retrieved_on: str
+    #: Checksum of the selected series of a file of a source of kind `archive` (see
+    #: `core.fetch.series`); None for any other file, or when the file lacks a listed series. The
+    #: JSON has no key for a None value.
+    series_sha256: str | None = None
 
 
 def sha256_of(data: bytes) -> str:
@@ -34,6 +38,10 @@ def sha256_of(data: bytes) -> str:
 def today_iso() -> str:
     """Return today's date as `YYYY-MM-DD`."""
     return datetime.date.today().isoformat()
+
+
+def _as_json(item: LockedFile) -> dict[str, str | int]:
+    return {key: value for key, value in asdict(item).items() if value is not None}
 
 
 class Lockfile:
@@ -78,7 +86,7 @@ class Lockfile:
         data = {
             "version": LOCK_VERSION,
             "sources": {
-                source_id: {key: asdict(item) for key, item in files.items()}
+                source_id: {key: _as_json(item) for key, item in files.items()}
                 for source_id, files in self.entries.items()
             },
         }
