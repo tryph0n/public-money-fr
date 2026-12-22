@@ -143,7 +143,7 @@ stops: [After a "Data refresh failed" issue](https://public-money-fr.readthedocs
 ## Quick start
 <!-- docs/getting_started.md includes from here -->
 
-Prerequisites: git, [uv](https://docs.astral.sh/uv/) and Python 3.12 (`.python-version`, `requires-python`).
+Prerequisites: git, [uv](https://docs.astral.sh/uv/) and Python 3.13 (`.python-version`, `requires-python`).
 
 On a clean clone, each command below exits 0. The last one makes no network call.
 
