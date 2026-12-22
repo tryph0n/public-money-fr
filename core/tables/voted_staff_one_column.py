@@ -201,6 +201,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
             code_fields=[layout.programme_column],
         )
         require_fields(table, where, wanted)
+        table.index = pd.RangeIndex(1, len(table) + 1)
     else:
         table = read_table_by_line(path)
         table.columns = [" ".join(name.split()) for name in table.columns]

@@ -6,6 +6,7 @@ read as text: a code such as `07` or `348-11` is never turned into a number, and
 decides which texts mean a missing value.
 """
 
+import csv
 import gzip
 import io
 import re
@@ -149,10 +150,25 @@ def read_table_by_line(path: Path, *, na_values: tuple[str, ...] = ()) -> pd.Dat
         na_values: As in `read_table`.
 
     Returns:
-        The rows as text, indexed by their line in the file (the header is line 1).
+        The rows as text, indexed by the physical line where their record starts (the header
+        is line 1), also when a quoted cell holds a line break.
+
+    Raises:
+        ValueError: If the records found by the csv reader and by pandas differ in number.
     """
     table = read_table(path, na_values=na_values)
-    table.index = pd.RangeIndex(2, len(table) + 2)
+    text = normalise_line_ends(read_text(path))
+    lines = list(io.StringIO(text, newline="\n"))
+    reader = csv.reader(lines, delimiter=detect_delimiter(lines[0]))
+    starts: list[int] = []
+    previous = 0
+    for cells in reader:
+        if cells:
+            starts.append(previous + 1)
+        previous = reader.line_num
+    if len(starts) != len(table) + 1:
+        raise ValueError(f"{path.name}: cannot give the line of each row")
+    table.index = pd.Index(starts[1:])
     return table[table.fillna("").ne("").any(axis=1)]
 
 

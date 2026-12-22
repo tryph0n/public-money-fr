@@ -239,3 +239,13 @@ def test_a_table_by_line_keeps_the_line_of_each_row_and_drops_the_lines_of_separ
     table = read_table_by_line(path)
     assert table.index.tolist() == [2, 4]
     assert table["a"].tolist() == ["1", "3"]
+
+
+def test_a_table_by_line_gives_the_physical_line_when_the_header_and_a_cell_hold_a_line_break(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "file.csv"
+    path.write_text('a;"b\nc"\n"x\ny";2\n;\n3;4\n', encoding="utf-8")
+    table = read_table_by_line(path)
+    assert table.index.tolist() == [3, 6]
+    assert table.iloc[:, 1].tolist() == ["2", "4"]

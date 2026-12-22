@@ -164,7 +164,7 @@ def test_assemble_loads_the_csv_of_2017_under_its_source_id(tmp_path: Path) -> N
 def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2018(tmp_path: Path) -> None:
     path = tmp_path / RECORDS_FILE
     path.write_text(json.dumps([record(731.0, "Comptes d'affectation spéciale", 5)]))
-    with pytest.raises(StaffFileError, match="^execution-2018-staff: record 0: budget part CAS"):
+    with pytest.raises(StaffFileError, match="^execution-2018-staff: record 1: budget part CAS"):
         assemble({"execution-2018-staff": [path]}, MANIFEST)
 
 

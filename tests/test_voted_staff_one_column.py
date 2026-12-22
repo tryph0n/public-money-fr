@@ -115,7 +115,7 @@ def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_field
 def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2019(tmp_path: Path) -> None:
     path = tmp_path / FILES[2019].file_name
     path.write_text(json.dumps([record_2019("Comptes d'affectation spéciale", "731", 5)]))
-    with pytest.raises(StaffFileError, match="^voted-2019-staff: record 0: budget part CAS"):
+    with pytest.raises(StaffFileError, match="^voted-2019-staff: record 1: budget part CAS"):
         assemble({"voted-2019-staff": [path]}, load_manifest())
 
 
