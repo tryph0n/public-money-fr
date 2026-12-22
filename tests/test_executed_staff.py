@@ -9,7 +9,7 @@ from core.fetch.adapters import RECORDS_FILE
 from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
 from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
-from core.tables.staff_rows import StaffFileError
+from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
 from tests.raw import RAW, require_pinned
@@ -189,3 +189,8 @@ def test_full_files_give_the_rows_and_sums_of_the_raw_files() -> None:
     for key, (count, total) in FULL_FILE_SUMS.items():
         assert grouped.loc[key, "size"] == count
         assert grouped.loc[key, "sum"] == pytest.approx(total)
+
+
+@pytest.mark.parametrize("cell", [1234.567, "1234,567"], ids=["float", "text"])
+def test_an_fte_cell_with_3_decimals_is_read_with_its_3_decimals(cell: object) -> None:
+    assert staff_cell_amount(cell, "x") == Decimal("1234.567")

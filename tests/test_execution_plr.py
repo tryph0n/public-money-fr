@@ -208,6 +208,15 @@ def test_a_bad_amount_names_the_source_the_row_of_the_sheet_and_the_column() -> 
         clean_credits(sheet(ROW_2020, ROW_2020, bad), "execution-2020")
 
 
+@pytest.mark.parametrize("amount", [2824855.801, "2824855,801"], ids=["float", "text"])
+def test_an_amount_with_3_decimals_names_the_source_the_row_of_the_sheet_and_the_column(
+    amount: object,
+) -> None:
+    bad = [*ROW_2020[:10], amount, 1]
+    with pytest.raises(AmountError, match=r"execution-2020: row 4, column 'AE EXEC': amount 2824"):
+        clean_credits(sheet(ROW_2020, ROW_2020, bad), "execution-2020")
+
+
 def test_a_footer_total_with_an_exponent_names_the_row_of_the_sheet_and_the_column() -> None:
     footer = [NAN] * 10 + [752653277855, 1e16]
     with pytest.raises(BudgetRowError, match=r"execution-2020: row 3, column 'CP EXEC'"):

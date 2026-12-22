@@ -10,6 +10,8 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
     budget_part_of_value,
+    exact_cell_amount,
+    exact_euro_cell_amount,
     map_budget_rows,
     map_credit_rows,
     programme_code_of_cell,
@@ -350,3 +352,18 @@ def test_an_unknown_part_names_the_row_when_the_caller_gives_the_noun_of_its_ind
             programme_column="programme",
             row_name="line",
         )
+
+
+@pytest.mark.parametrize("cell", [12.345, "12,345"], ids=["float", "text"])
+def test_a_cell_with_3_decimals_is_read_exactly_by_the_reader_of_numbers_that_are_not_euros(
+    cell: object,
+) -> None:
+    assert exact_cell_amount(cell, "x") == Decimal("12.345")
+
+
+@pytest.mark.parametrize("cell", [12.345, "12,345"], ids=["float", "text"])
+def test_the_workbook_reader_of_euros_refuses_a_cell_with_3_decimals_and_names_it(
+    cell: object,
+) -> None:
+    with pytest.raises(AmountError, match=r"^s: row 5, column 'AE': amount 12.345 has more"):
+        exact_euro_cell_amount(cell, "s: row 5, column 'AE'")

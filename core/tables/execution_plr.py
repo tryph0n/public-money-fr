@@ -18,7 +18,7 @@ from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_value,
-    exact_cell_amount,
+    exact_euro_cell_amount,
     is_empty,
     label_credit_rows,
     map_credit_rows,
@@ -81,7 +81,7 @@ def clean_credits(
     for column in AMOUNTS:
         data[column] = pd.Series(
             [
-                exact_cell_amount(value, _place(source_id, position, column))
+                exact_euro_cell_amount(value, _place(source_id, position, column))
                 for position, value in data[column].items()
             ],
             index=data.index,
@@ -90,7 +90,9 @@ def clean_credits(
     totals = []
     for position, row in footers.iterrows():
         if not any(isinstance(row[c], str) for c in AMOUNTS):
-            ae, cp = (exact_cell_amount(row[c], _place(source_id, position, c)) for c in AMOUNTS)
+            ae, cp = (
+                exact_euro_cell_amount(row[c], _place(source_id, position, c)) for c in AMOUNTS
+            )
             if ae is not None and cp is not None:
                 totals.append((ae, cp))
     return data.set_axis(data.index + SHEET_ROW_OFFSET), totals

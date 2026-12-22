@@ -173,15 +173,21 @@ def test_the_row_check_reports_a_total_or_a_vote_that_differs(
     assert [(d.line, d.column) for d in check_rows(table, "x")] == [(2, name) for name in reported]
 
 
-@pytest.mark.parametrize("column", ["ae ht2 lfi", "ae ( t2 + ht2) lfi"])
+@pytest.mark.parametrize(
+    ("column", "value", "message"),
+    [
+        ("ae ht2 lfi", "4x5", "Not an amount: '4x5'"),
+        ("ae ( t2 + ht2) lfi", "4x5", "Not an amount: '4x5'"),
+        ("ae ht2 lfi", "45,123", "amount 45.123 has more than 2 decimals"),
+    ],
+)
 def test_a_bad_amount_of_the_row_check_names_the_source_the_line_and_the_column(
-    column: str,
+    column: str, value: str, message: str
 ) -> None:
     table = fixture(2021)
-    table.loc[3, column] = "4x5"
-    with pytest.raises(
-        AmountError, match=f"voted-2021: line 3, column '{re.escape(column)}': .*'4x5'"
-    ):
+    table.loc[3, column] = value
+    place = f"voted-2021: line 3, column '{re.escape(column)}': {message}"
+    with pytest.raises(AmountError, match=place):
         parsed(2021, table)
 
 
