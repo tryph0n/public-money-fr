@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import SPACES, is_scientific, parse_amount, scientific_value, to_euros
 from core.sources.manifest import Source
-from core.tables.build import Builder
+from core.tables.build import Builder, naming_file
 
 logger = logging.getLogger(__name__)
 
@@ -129,14 +129,17 @@ CHANGES_2025 = (
 )
 
 
-def _read_amount(text: str, shape: RevenueShape) -> Decimal | None:
-    """Read one amount cell of a file with no level column, as published."""
+def _read_amount(text: str, shape: RevenueShape, where: str) -> Decimal | None:
+    """Read one amount cell of a file with no level column, as published.
+
+    `where` is the place of the cell (line and column), named in the error.
+    """
     cleaned = text.translate(str.maketrans("", "", SPACES))
     if shape.dash_is_gap and cleaned == "-":
         return None
     if is_scientific(cleaned):
         return scientific_value(cleaned)
-    return parse_amount(text)
+    return parse_amount(text, where)
 
 
 def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFrame:
@@ -151,7 +154,8 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
     if `shape.dash_is_gap`. A cell in scientific notation is loaded with the value it shows.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read as text, indexed by the line of each row in the file
+            (`core.parse.decoding.read_table_by_line`).
         shape: The column names, the stage map and the dash rule of the file.
 
     Returns:
@@ -159,7 +163,8 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
 
     Raises:
         AmountError: If an amount cell is not an amount (a lone `-` included unless the shape
-            allows it), or has more than 2 decimals.
+            allows it); the message gives the line and the column. Also if an amount has more
+            than 2 decimals; that message gives the source id.
     """
     execution = table["Ligne_d'execution"].str.strip()
     label = execution.where(execution != "0", table[shape.forecast_column].str.strip())
@@ -174,7 +179,11 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
         }
     )
     return _stack(
-        base, table, shape.stage_columns, shape.source_id, lambda t: _read_amount(t, shape)
+        base,
+        table,
+        shape.stage_columns,
+        shape.source_id,
+        lambda text, where: _read_amount(text, shape, where),
     )
 
 
@@ -183,12 +192,20 @@ def _stack(
     table: pd.DataFrame,
     stage_columns: Mapping[str, str],
     source_id: str,
-    read: Callable[[str], Decimal | None],
+    read: Callable[[str, str], Decimal | None],
 ) -> pd.DataFrame:
-    """Make one row for each non-empty amount of each stage column, and set the column types."""
+    """Make one row for each non-empty amount of each stage column, and set the column types.
+
+    `read` gets the text of a cell and its place (`line N, column 'C'`, the line being the
+    index of the table), and returns the amount or None.
+    """
     parts = []
     for column, stage in stage_columns.items():
-        amounts = table[column].map(read).dropna()
+        amounts = pd.Series(
+            [read(text, f"line {line}, column {column!r}") for line, text in table[column].items()],
+            index=table.index,
+            dtype=object,
+        ).dropna()
         parts.append(
             base.loc[amounts.index].assign(
                 stage=stage,
@@ -218,7 +235,8 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
     loaded. An empty amount cell gives no row.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read as text, indexed by the line of each row in the file
+            (`core.parse.decoding.read_table_by_line`).
         source_id: Manifest id of the file.
 
     Returns:
@@ -226,7 +244,8 @@ def parse_revenue_2024(table: pd.DataFrame, source_id: str = SOURCE_2024) -> pd.
 
     Raises:
         AmountError: If an amount cell is not an exact amount (a scientific notation or a
-            lone `-` included), or has more than 2 decimals.
+            lone `-` included); the message gives the line and the column. Also if an amount has
+            more than 2 decimals; that message gives the source id.
     """
     execution = table["Ligne d'exécution"].str.strip()
     label = execution.where(execution != "", table["Ligne de prévision"].str.strip())
@@ -254,7 +273,9 @@ def _build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd
         (SOURCE_2024, FILE_2024, parse_revenue_2024),
         (SOURCE_2025, FILE_2025, lambda t: parse_revenue_shape(t, SHAPE_2025)),
     ):
-        rows = parse(read_table(_path(files, source_id, name)))
+        path = _path(files, source_id, name)
+        with naming_file(path):
+            rows = parse(read_table_by_line(path))
         logger.info("%s: %s gives %d rows", source_id, name, len(rows))
         frames.append(rows)
     return pd.concat(frames, ignore_index=True)
