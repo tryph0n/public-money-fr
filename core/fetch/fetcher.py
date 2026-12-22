@@ -156,9 +156,9 @@ class Fetcher:
         cached: dict[str, LockedFile] = {}
         if not self.force:
             for key in keys:
-                data = self._cached_bytes(source, key, locked)
-                if data is not None:
-                    cached[key] = self._with_series(source, locked[key], data)
+                found = self._cached_entry(source, key, locked)
+                if found is not None:
+                    cached[key] = found
         missing = [key for key in keys if key not in cached]
         fresh: dict[str, tuple[str, bytes]] = {}
         manual = source.access["kind"] == "manual"
@@ -188,10 +188,10 @@ class Fetcher:
         self.lock.save(self.lock_path)
         return results
 
-    def _cached_bytes(
+    def _cached_entry(
         self, source: Source, key: str, locked: dict[str, LockedFile]
-    ) -> bytes | None:
-        """Return the bytes of a cached file that match the lockfile, or None."""
+    ) -> LockedFile | None:
+        """Return the entry of a cached file whose bytes match the lockfile, or None."""
         entry = locked.get(key)
         if entry is None:
             return None
@@ -208,7 +208,7 @@ class Fetcher:
         if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
             return None
-        return data
+        return self._with_series(source, entry, data)
 
     def _with_series(self, source: Source, entry: LockedFile, data: bytes) -> LockedFile:
         """Give an entry of a source of kind `archive` the checksum of its selected series."""
