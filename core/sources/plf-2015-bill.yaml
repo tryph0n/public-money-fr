@@ -1,0 +1,39 @@
+id: plf-2015-bill
+title: Projet de loi de finances pour 2015 (PLF 2015)
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-pour-2015-plf-2015
+  files:
+    - PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv
+    - PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2015-plf-2015/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2015-plf-2015/attachments
+  where: Header Last-Modified of the two attachments, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-12-22
+  files:
+    PLF 2015 - Dotations du budget général (BG) suivant la nomenclature par nature.csv: c1ac4681abecd201e1a736c6ab8f3aeb682a674691382d8ea6c2c973e6220e2d
+    PLF 2015 - Dotations des CS et CCF suivant la nomenclature par nature.csv: 037d2be19787a4028bc5e85249e82993360b5d06d2762b795511a6dbccb70741
+grain: Bill credits by mission, programme, action and spending category, one file for the budget général and one for the special accounts and the loan accounts (CAS and CCF together)
+years:
+  first: 2015
+  last: 2015
+format: CSV attachments, 2 of the 15 files of the dataset, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - Each file starts with the preamble lines Gestion;2015, Type Budget and a Données line before the header on line 4; the year and the budget part are only there.
+  - The file of the special accounts holds the CAS and the CCF together (Type Budget;Comptes spéciaux et Comptes de concours financiers); only the programme code tells the part.
+  - The columns AELF 2014 and CPLF 2014 give the vote of 2014, not the bill of 2015; AEPLF and CPPLF give the bill.
+  - The file of the budget général by destination of the same dataset holds the total of each action and also its sub-actions (AE sum 556,124,186,944 euros, 145,510,534,870 above the bill); only the files by nature are read, and their sums equal the articles 32 and 34 of the bill.
+  - The files give the mission as a label, with no mission code and no programme label; the header cells have leading spaces and the rows end with empty columns.
+  - Amounts are written with spaces as thousands separators.
+  - The portal date 2018-12-13 is the date of the portal, not of the producer.
+status: verified
+verified_on: 2026-12-22
