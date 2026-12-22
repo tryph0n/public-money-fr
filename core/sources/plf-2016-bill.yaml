@@ -1,0 +1,32 @@
+id: plf-2016-bill
+title: Projet de loi de finances pour 2016 (PLF 2016), budgets annexes (BA) par mission, titre 2 et hors titre 2
+producer: Direction du budget (Ministères économiques et financiers), through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: projet-de-loi-de-finances-pour-2016-plf-2016
+  files:
+    - PLF2016-BA-Msn-T2_HT2.csv
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/projet-de-loi-de-finances-pour-2016-plf-2016/information/
+  read_on: 2026-12-22
+last_update:
+  date: 2019-06-07
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/projet-de-loi-de-finances-pour-2016-plf-2016/attachments
+  where: Header Last-Modified of the attachment, 7 June 2019. The portal field metas.modified of the dataset says 2018-12-13, the date of the portal migration, not the date of the producer; it is not used.
+  read_on: 2026-12-22
+  files:
+    PLF2016-BA-Msn-T2_HT2.csv: efb9c42b7895acffeed1609d86e48a46d8179960d21bf3794b0e211597c54df0
+grain: Bill credits of the annex budgets by mission and programme, with the credits of title 2 and of the other titles
+years:
+  first: 2016
+  last: 2016
+format: CSV attachment, 1 of the 19 files of the dataset, semicolon separated
+encoding: Windows-1252
+generation: G2
+traps:
+  - The file starts with the preamble lines Gestion;2016, Type Budget;Budgets annexes and a Données line before the header on line 4; the year and the budget part are only there.
+  - The columns AE Titre 2, AE Autres titres, CP Titre 2 and CP Autres titres give the bill; Total AE and Total CP are checked against their two columns and not loaded.
+status: verified
+verified_on: 2026-12-22

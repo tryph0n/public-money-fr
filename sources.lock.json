@@ -521,7 +521,29 @@
         "size": 113743
       }
     },
+    "plf-2016-bill": {
+      "PLF2016-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2016-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "efb9c42b7895acffeed1609d86e48a46d8179960d21bf3794b0e211597c54df0",
+        "size": 701
+      }
+    },
+    "plf-2017-bill": {
+      "PLF2017-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2017-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "ffb291e7d1687ac53af6e97c6411c834a24805f8a27e3f453044b505021b1ba1",
+        "size": 686
+      }
+    },
     "plf-2018-bill": {
+      "PLF2018-BA-Msn-T2_HT2.csv": {
+        "path": "PLF2018-BA-Msn-T2_HT2.csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "e7b438a1a5475e90b4c1428de31efecff8398b8a6ae32d896e3d5eaec86856cf",
+        "size": 724
+      },
       "PLF2018-BG-Msn-Nat.csv": {
         "path": "PLF2018-BG-Msn-Nat.csv",
         "retrieved_on": "2026-12-22",
@@ -542,6 +564,12 @@
       }
     },
     "plf-2019-bill": {
+      "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv": {
+        "path": "PLF 2019 budget de l’État suivant titre 2 et hors titre 2 (T2  HT2).csv",
+        "retrieved_on": "2026-12-22",
+        "sha256": "84f1445c29b39f29be823d9a4adf749665f38625b6d17e39e5e8021f2c7d7481",
+        "size": 35661
+      },
       "PLF 2019 budget général par mission sur l’axe nature.csv": {
         "path": "PLF 2019 budget général par mission sur l’axe nature.csv",
         "retrieved_on": "2026-12-22",
