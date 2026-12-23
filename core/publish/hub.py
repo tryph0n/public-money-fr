@@ -1,4 +1,4 @@
-"""Where the datasets live on the Hugging Face Hub: repository ids, page addresses and file paths.
+"""The dataset names, and where they live on the Hugging Face Hub: ids, addresses and paths.
 
 The card, the publish and the check of the repositories all name these places, so they are built
 here and nowhere else. A read at a version tag (`@v<version>`) passes the tag to `hf_path` as
@@ -6,6 +6,7 @@ its revision.
 """
 
 NAMESPACE = "sam-bot"
+DATASET_NAMES = ("core", "finance", "security", "election")
 TABLE_DIR = "data"
 
 

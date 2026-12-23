@@ -13,8 +13,7 @@ from collections.abc import Mapping
 import pandera.pandas as pa
 
 from core.markdown import escape
-from core.publish.hf_check import DATASET_NAMES
-from core.publish.hub import NAMESPACE, dataset_url, repo_id, table_file
+from core.publish.hub import DATASET_NAMES, NAMESPACE, dataset_url, repo_id, table_file
 from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
 
 _TYPE_NAMES = {"string[pyarrow]": "string"}

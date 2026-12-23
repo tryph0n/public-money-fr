@@ -22,7 +22,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from core.fetch.lockfile import Lockfile
-from core.publish.hf_check import DATASET_NAMES
+from core.publish.hub import DATASET_NAMES
 from core.sources.manifest import Source
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,

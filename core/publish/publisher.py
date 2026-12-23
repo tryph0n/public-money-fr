@@ -40,8 +40,8 @@ from core.publish.card_check import check_card
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.errors import PublishStop
 from core.publish.freshness import check_last_update
-from core.publish.hf_check import CARD_PATH, DATASET_NAMES
-from core.publish.hub import TABLE_DIR, table_file
+from core.publish.hf_check import CARD_PATH
+from core.publish.hub import DATASET_NAMES, TABLE_DIR, table_file
 from core.sources.manifest import Source
 from core.tables.writer import TableError, read_metadata
 
