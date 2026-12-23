@@ -73,7 +73,7 @@ def test_a_file_of_2018_gives_the_bill_columns_only_and_no_row_for_an_empty_cell
         pytest.param(
             "l'État;185;",
             "l'État;741;",
-            "plf-2018-bill: programmes ['741'] are not of the part BG",
+            "plf-2018-bill: programmes ['741'] are not of the part BG (line 9)",
             id="programme-of-another-part",
         ),
     ],

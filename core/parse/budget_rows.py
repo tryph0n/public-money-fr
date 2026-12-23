@@ -151,7 +151,7 @@ def budget_part_of_value(value: Any) -> str:
 
 
 def annex_records(
-    table: pd.DataFrame, part_column: str, source_id: str = "", row_name: str | None = None
+    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str | None
 ) -> pd.DataFrame:
     """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
 
@@ -206,8 +206,9 @@ def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: st
 
 
 def lines_of(index: pd.Index, flags: Iterable[bool]) -> str:
-    """Name the lines of the rows that `flags` marks, as `3, 8`, for an index of lines."""
-    return ", ".join(str(line) for line, flag in zip(index, flags, strict=True) if flag)
+    """Name the lines of the rows that `flags` marks, as `3, 8`, once each."""
+    marked = (line for line, flag in zip(index, flags, strict=True) if flag)
+    return ", ".join(map(str, dict.fromkeys(marked)))
 
 
 def budget_part_of_programme(programme_code: str) -> str:
@@ -223,7 +224,7 @@ def budget_part_of_programme(programme_code: str) -> str:
 
 
 def check_programme_codes(
-    table: pd.DataFrame, source_id: str, row_name: str = "record", column: str = "programme"
+    table: pd.DataFrame, source_id: str, *, row_name: str, column: str = "programme"
 ) -> None:
     """Fail on a row whose programme is null, missing or not a three-digit code.
 
@@ -395,7 +396,7 @@ def map_budget_rows(
     programme_label_column: str | None = None,
     mission_code_column: str | None = None,
     mission_label_column: str | None = None,
-    row_name: str = "row",
+    row_name: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a file to `state_budget_lines` rows and the label frame.
 
@@ -523,7 +524,7 @@ def map_annex_rows(
     mission_code_column: str | None,
     mission_label_column: str | None,
     t2_cp_column: str | None = None,
-    row_name: str = "row",
+    row_name: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
@@ -648,8 +649,7 @@ def map_credit_rows(
     if unknown:
         places = ""
         if row_name := kwargs.get("row_name"):
-            rows = dict.fromkeys(row_parts[row_parts.isin(unknown)].index)
-            places = f" ({row_name} {', '.join(map(str, rows))})"
+            places = f" ({row_name} {lines_of(frame.index, row_parts.isin(unknown))})"
         raise BudgetRowError(
             f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}{places}"
         )
@@ -714,8 +714,7 @@ def label_credit_rows(
         if missing:
             places = ""
             if row_name:
-                rows = [p for p, key in zip(table.index, found, strict=True) if key in missing]
-                places = f" ({row_name} {', '.join(map(str, rows))})"
+                places = f" ({row_name} {lines_of(table.index, [key in missing for key in found])})"
             raise BudgetRowError(f"{source_id}: no {name} label for {missing}{places}")
     return table.assign(
         programme_label=[programmes[key] for key in keys["programme"]],

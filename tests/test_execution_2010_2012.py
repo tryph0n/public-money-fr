@@ -105,6 +105,13 @@ def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
         parsed("bg_ae_2011_long.json", 2011, "AE", ("BG",), table)
 
 
+def test_a_category_that_is_not_a_title_names_its_record() -> None:
+    table = read_execution(FIXTURES / "bg_ae_2011_long.json", SOURCE)
+    table.loc[2, "t_categorie"] = "9"
+    with pytest.raises(BudgetRowError, match=r"record 2: t_categorie \['9'\], expected T1"):
+        parsed("bg_ae_2011_long.json", 2011, "AE", ("BG",), table)
+
+
 def test_a_record_that_is_off_its_total_general_makes_the_parser_fail_and_names_it() -> None:
     table = read_execution(FIXTURES / "bg_cp_2010.json", SOURCE).drop(columns="t3")
     with pytest.raises(BudgetRowError, match=r"total_general differs .*first records \[1"):

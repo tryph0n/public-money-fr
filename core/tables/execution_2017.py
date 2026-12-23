@@ -119,7 +119,7 @@ def parse_staff_annex(
         BudgetRowError: If a row has another year or an unknown part.
         AmountError: If an amount cell is not an exact amount.
     """
-    annex = annex_records(table, STAFF_PART_COLUMN, source_id, "line")
+    annex = annex_records(table, STAFF_PART_COLUMN, source_id, row_name="line")
     t2 = _column_starting_with(table, "EXEC T2 (AE=CP)")
     other_ae = _column_starting_with(table, "EXEC AE Hors T2")
     other_cp = _column_starting_with(table, "EXEC CP Hors T2")

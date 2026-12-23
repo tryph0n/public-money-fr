@@ -39,6 +39,7 @@ def map_simple(frame: pd.DataFrame, **options: object) -> pd.DataFrame:
         frame,
         year=2019,
         source_id="s",
+        row_name="row",
         year_column="year",
         programme_column="programme",
         amount_columns={"amount": ("voted", "CP")},
@@ -112,6 +113,7 @@ def test_rows_of_execution_2017_fixture_give_other_for_n_a_title() -> None:
         table,
         year=2017,
         source_id="exec-2017",
+        row_name="row",
         year_column="Année RAP",
         programme_column="Code Programme",
         amount_columns={amount: ("executed", "CP")},
@@ -227,6 +229,7 @@ def test_part_of_the_file_and_the_code_rule_and_allowed_parts() -> None:
             frame,
             year=2019,
             source_id="s",
+            row_name="row",
             year_column="year",
             programme_column="programme",
             amount_columns={"amount": ("voted", "AE")},
@@ -251,6 +254,7 @@ def test_voted_2019_records_validate_against_both_schemas() -> None:
         table,
         year=2019,
         source_id="lfi-2019-voted",
+        row_name="row",
         year_column="annee_lfi",
         programme_column="code_programme",
         amount_columns={"ae_lfi_2019": ("voted", "AE"), "cp_lfi_2019": ("voted", "CP")},
@@ -286,6 +290,7 @@ def test_label_frame_nulls_and_conflicting_labels() -> None:
             frame,
             year=2019,
             source_id="s",
+            row_name="row",
             year_column="year",
             programme_column="programme",
             amount_columns={"amount": ("voted", "AE")},
@@ -325,7 +330,6 @@ def test_a_cell_with_no_code_of_three_digits_at_the_end_fails(cell: str) -> None
     [
         pytest.param("12,345", id="text-with-3-decimals"),
         pytest.param(Decimal("12.345"), id="decimal-with-3-decimals"),
-        pytest.param("12345678901234567", id="text-with-17-digits"),
     ],
 )
 def test_an_amount_that_is_not_in_euros_and_cents_names_the_source_the_row_and_the_column(

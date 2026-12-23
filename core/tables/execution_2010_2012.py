@@ -20,6 +20,7 @@ from core.parse.budget_rows import (
     budget_part_of_programme,
     check_programme_codes,
     is_empty,
+    lines_of,
     map_credit_rows,
 )
 from core.parse.records import read_records
@@ -125,9 +126,13 @@ def long_to_long(table: pd.DataFrame, source_id: str) -> pd.DataFrame:
     Raises:
         BudgetRowError: If a `t_categorie` is not `T` followed by a title.
     """
-    bad = sorted({str(v) for v in table["t_categorie"] if not str(v).startswith("T")})
-    if bad:
-        raise BudgetRowError(f"{source_id}: t_categorie {bad}, expected T1 to T7")
+    flags = [not str(v).startswith("T") for v in table["t_categorie"]]
+    if any(flags):
+        bad = sorted({str(v) for v, flag in zip(table["t_categorie"], flags, strict=True) if flag})
+        raise BudgetRowError(
+            f"{source_id}: record {lines_of(table.index, flags)}: t_categorie {bad}, "
+            "expected T1 to T7"
+        )
     return _flat(
         table.assign(title=table["t_categorie"].astype(str).str[1:], amount=table["valeur"]),
         source_id,
@@ -174,7 +179,7 @@ def parse_execution(
                 f"{len(off)} records, first records {off[:5]}"
             )
         flat = wide_to_long(table, source_id)
-    check_programme_codes(flat, source_id)
+    check_programme_codes(flat, source_id, row_name="record")
     flat = flat.assign(year=year, budget_part=flat["programme"].map(budget_part_of_programme))
     return map_credit_rows(
         flat,

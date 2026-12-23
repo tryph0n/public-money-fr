@@ -118,7 +118,7 @@ def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame
     Raises:
         BudgetRowError: If a record has another year or an unknown part.
     """
-    annex = annex_records(table, "type_de_budget", source_id, "record")
+    annex = annex_records(table, "type_de_budget", source_id, row_name="record")
     return map_annex_rows(
         annex,
         year=YEAR,

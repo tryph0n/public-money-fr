@@ -355,7 +355,7 @@ def parse_nomenclature(path: Path, source: Source) -> tuple[pd.DataFrame, pd.Dat
     missing = [name for name in NOMENCLATURE_COLUMNS if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, "Type de Mission")
+    annex = annex_records(table, "Type de Mission", row_name=None)
     return map_budget_rows(
         annex.assign(year=annex["Phase"].str.removeprefix("PLF ")),
         year=year,
@@ -398,7 +398,7 @@ def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:
     missing = [name for name in wanted if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, PART_COLUMN)
+    annex = annex_records(table, PART_COLUMN, source.id, row_name="line")
     if annex.empty:
         raise BudgetRowError(f"{source.id}: no row of the annex budgets")
     return annex
@@ -428,8 +428,8 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     annex = _read_flat_file(path, source)
-    check_programme_codes(annex, source.id, "line", PROGRAMME_COLUMN)
-    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN, "line")
+    check_programme_codes(annex, source.id, row_name="line", column=PROGRAMME_COLUMN)
+    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN, row_name="line")
     off = lines_off_total(annex, TOTAL_COLUMNS)
     if off:
         raise BudgetRowError(

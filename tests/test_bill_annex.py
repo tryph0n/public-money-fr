@@ -269,6 +269,14 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
         pytest.param(
             "plf-2019-bill",
             FILE_2019,
+            ";Budgets annexes;MIN12",
+            ";Foo;MIN12",
+            r"plf-2019-bill: line 4: Unknown budget part: 'Foo'",
+            id="2019-unknown-part",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
             "PLF 2019;Budgets",
             "PLF 2018;Budgets",
             r"year '2018', expected 2019",

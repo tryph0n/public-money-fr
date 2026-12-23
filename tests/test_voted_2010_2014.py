@@ -145,7 +145,7 @@ def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
 def test_a_record_with_no_title_fails() -> None:
     table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
     table.loc[1, "titre"] = None
-    with pytest.raises(BudgetRowError, match="no titre or categorie"):
+    with pytest.raises(BudgetRowError, match="record 1: no titre or categorie"):
         voted("bg_2011.json", 2011, "BG", table)
 
 

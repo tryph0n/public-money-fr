@@ -237,8 +237,11 @@ def pivot_rows(
             nor `allowed_parts` is given.
     """
     if title_column is not None:
-        for code in pivot.rows[title_column]:
-            pivot_title_group(code)
+        for line, code in pivot.rows[title_column].items():
+            try:
+                pivot_title_group(code)
+            except BudgetRowError as error:
+                raise BudgetRowError(f"{source_id}: line {line}: {error}") from error
     budget_part = pivot.budget_part or part
     if budget_part is None and allowed_parts is None:
         raise BudgetRowError(f"{source_id}: the preamble says All, the parser must pass the part")

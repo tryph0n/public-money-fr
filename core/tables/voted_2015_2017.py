@@ -48,7 +48,7 @@ def _read_voted(path: Path, source: Source) -> PivotFile:
     pivot = read_pivot(path, expected_year(source, source.last_year))
     if pivot.budget_part not in PARTS:
         raise BudgetRowError(f"{path.name}: budget part {pivot.budget_part!r}, expected {PARTS}")
-    check_programmes(pivot.rows, pivot.budget_part, source.id)
+    check_programmes(pivot.rows, pivot.budget_part, source.id, row_name="line")
     return pivot
 
 
