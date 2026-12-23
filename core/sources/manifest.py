@@ -12,14 +12,33 @@ and `last_update.series_sha256` can record the series checksum of a file of a so
 `archive`; a publish stops when the pinned checksums do not match them
 (`core/publish/freshness.py`; the rule: docs/develop.md, section "Changed pins and the series
 checksum").
+
+An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key in
+`ACCESS_OPTIONAL` may be left out):
+
+- `records`: `portal`, `dataset_id`.
+- `attachments`: `portal`, `dataset_id`, `files`.
+- `data_gouv`: `dataset_id`, `files`.
+- `archive`: `download_url`, `member`, `series`.
+- `manual`: `page_url`, `download_url`, `sha256`.
+- `url_file`: one file at a fixed URL, for an answer that is neither an attachment of a portal
+  nor a member of a zip. `download_url` is the URL; `file_name` is the name of the stored file
+  and its key in `sources.lock.json`, a name and not a path, because an API URL gives none;
+  `page_url` is the page for a reader, that the dataset card links; the optional `canonical` is
+  the name of a canonical form (`core.fetch.canonical`), so that the stored file changes only when
+  the data change. The only form is `insee_sdmx`: the SDMX-ML answer of Insee without the
+  `message:ID` and `message:Prepared` elements of its header, which hold the time of the request.
+  A host that answers HTTP 401, 403 or 429 stops `fetch`; a source whose host refuses scripts is
+  `manual`.
 """
 
 import datetime
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
+from core.fetch.canonical import FORMS
 from core.yaml_file import (
     YamlFileError,
     check_keys,
@@ -45,7 +64,11 @@ ACCESS_KINDS: dict[str, tuple[str, ...]] = {
     "data_gouv": ("dataset_id", "files"),
     "archive": ("download_url", "member", "series"),
     "manual": ("page_url", "download_url", "sha256"),
+    "url_file": ("download_url", "file_name", "page_url"),
 }
+
+#: For each kind of access, the keys it may have.
+ACCESS_OPTIONAL: dict[str, tuple[str, ...]] = {"url_file": ("canonical",)}
 
 _FIELDS = (
     "id",
@@ -168,7 +191,7 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
     check_keys(
         {key: item for key, item in access.items() if key != "kind"},
         required,
-        (),
+        ACCESS_OPTIONAL.get(kind, ()),
         "access",
         path,
     )
@@ -177,7 +200,21 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
             check_text_list(access[key], f"access.{key}", path)
         else:
             check_text(access[key], f"access.{key}", path)
+    if kind == "url_file":
+        _url_file(access, path)
     return access
+
+
+def _url_file(access: dict[str, Any], path: Path) -> None:
+    name = access["file_name"]
+    if PurePosixPath(name).name != name or name in (".", ".."):
+        raise ManifestError(f"{path.name}: access.file_name: must be a file name, not a path")
+    if "canonical" in access:
+        form = check_text(access["canonical"], "access.canonical", path)
+        if form not in FORMS:
+            raise ManifestError(
+                f"{path.name}: access.canonical: must be one of {', '.join(FORMS)}, got {form!r}"
+            )
 
 
 def _licence(value: Any, path: Path) -> Licence:

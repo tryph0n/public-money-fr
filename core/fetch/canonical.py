@@ -1,0 +1,48 @@
+"""Canonical forms of a downloaded file, by name.
+
+Some hosts write the time of the request in their answer, so two fetches of the same data give
+two checksums and each fetch would look like a change of the data. A canonical form removes
+what depends on the request and keeps the data, so the SHA-256 of the stored file changes only
+when the data change. A manifest entry of kind `url_file` names its form in `access.canonical`.
+A second host with a time in its answer adds one function here and one name in `FORMS`; no
+caller changes.
+"""
+
+import re
+import xml.etree.ElementTree as ET
+from collections.abc import Callable
+
+from core.fetch.http import FetchError, host_of
+
+_INSEE_HEADER = re.compile(rb"<message:(ID|Prepared)>[^<]*</message:\1>")
+
+
+def insee_sdmx(data: bytes, url: str) -> bytes:
+    """Remove the elements of the header of an Insee SDMX-ML answer that hold the request time.
+
+    `message:ID` ends with the time of the request in milliseconds and `message:Prepared` gives
+    it to the second; the rest of the answer is kept byte for byte.
+
+    Args:
+        data: The SDMX-ML answer.
+        url: Where it came from, for the error message.
+
+    Returns:
+        The answer without the `message:ID` and `message:Prepared` elements of its header.
+
+    Raises:
+        FetchError: If the answer is not XML, or has no `message:ID` element (the header is not
+            the one that this form knows, and the form would remove nothing).
+    """
+    try:
+        ET.fromstring(data)
+    except ET.ParseError as error:
+        raise FetchError(f"{host_of(url)}: the answer is not XML: {url}") from error
+    canonical, removed = _INSEE_HEADER.subn(b"", data)
+    if not removed:
+        raise FetchError(f"{host_of(url)}: no message:ID element in the header: {url}")
+    return canonical
+
+
+#: Each canonical form by the name that a manifest entry gives it.
+FORMS: dict[str, Callable[[bytes, str], bytes]] = {"insee_sdmx": insee_sdmx}

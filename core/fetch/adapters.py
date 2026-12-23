@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
+from core.fetch import canonical
 from core.fetch.http import EmptyBodyError, FetchError, HttpClient, host_of
 from core.fetch.lockfile import sha256_of
 from core.sources.manifest import Source
@@ -104,7 +105,8 @@ def file_keys(source: Source) -> tuple[str, ...]:
     """Return the keys of the files of a source, without any network call.
 
     A key is the name that the manifest gives the file: the title for an attachment or a
-    data.gouv.fr resource, the member for an archive, the file name for a manual file.
+    data.gouv.fr resource, the member for an archive, the file name for a manual file or a file
+    at a URL.
 
     Args:
         source: Any source.
@@ -119,6 +121,8 @@ def file_keys(source: Source) -> tuple[str, ...]:
         return tuple(source.access["files"])
     if kind == "archive":
         return (source.access["member"],)
+    if kind == "url_file":
+        return (source.access["file_name"],)
     return (manual_name(source),)
 
 
@@ -231,6 +235,16 @@ def _archive(source: Source, client: HttpClient) -> dict[str, tuple[str, bytes]]
     return {member: (_safe_name(member, url), data)}
 
 
+def _url_file(source: Source, client: HttpClient) -> dict[str, tuple[str, bytes]]:
+    url = source.access["download_url"]
+    name = source.access["file_name"]
+    data = client.get(url)
+    form = source.access.get("canonical")
+    if form is not None:
+        data = canonical.FORMS[form](data, url)
+    return {name: (_safe_name(name, url), data)}
+
+
 def download(
     source: Source,
     keys: list[str],
@@ -240,7 +254,7 @@ def download(
     """Download some files of a source.
 
     Args:
-        source: A source of kind `records`, `attachments`, `data_gouv` or `archive`.
+        source: A source of kind `records`, `attachments`, `data_gouv`, `archive` or `url_file`.
         keys: The keys to download, taken from `file_keys`.
         client: The HTTP client.
         base_urls: Base URL of a portal by portal name (and of data.gouv.fr by `DATA_GOUV`).
@@ -263,4 +277,6 @@ def download(
         return _data_gouv(source, keys, client, base_urls)
     if kind == "archive":
         return _archive(source, client)
+    if kind == "url_file":
+        return _url_file(source, client)
     raise FetchError(f"{source.id}: kind {kind!r} cannot be downloaded")
