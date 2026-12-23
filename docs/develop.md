@@ -147,13 +147,19 @@ of a registered builder.
   before any upload with exit code 2 and names the file, so a publish gives every table of the
   dataset; other files, for example one added by hand, stay and do not block.
 - The card has, in this order: the YAML metadata, the title with the summary of the dataset,
-  `## Links`, `## Tables`, `## Licence`, the extra statements of the dataset (each under its own
-  heading, if it has any), `## Inputs`, `## Inputs under CC BY 4.0` (only if an input is under
+  `## Links`, `## Tables`, `## Licence`, `## Use the data`, the extra statements of the dataset
+  (each under its own heading, if it has any), `## Inputs`, `## Inputs under CC BY 4.0` (only if an input is under
   it), `## Inputs with no declared licence` (only if an input has none),
   `## Changes made by this project`, `## Glossary` (only if the dataset has entries) and
   `## Contact`.
-  - The display name, the summary, the default table, the glossary and the extra statements of
-    a dataset are in `core/publish/dataset_text.py` (`DATASET_TEXTS`). A dataset with no
+  - `## Use the data` gives a DuckDB block and a pandas block on the default table of the
+    dataset, each with the `hf://datasets/<repo id>/<file>` path of the file that the publish
+    uploads (`core/publish/hub.py` builds it), then sentences on Polars, the `datasets`
+    library and the pin of a commit. A dataset text may give an example query (`example_query`,
+    the query and the sentence that says why it filters, with no path, year or result figure);
+    with none, the DuckDB block reads the first rows of the default table.
+  - The display name, the summary, the default table, the example query, the glossary and the
+    extra statements of a dataset are in `core/publish/dataset_text.py` (`DATASET_TEXTS`). A dataset with no
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table
