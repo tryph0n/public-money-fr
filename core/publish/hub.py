@@ -1,7 +1,8 @@
 """Where the datasets live on the Hugging Face Hub: repository ids, page addresses and file paths.
 
 The card, the publish and the check of the repositories all name these places, so they are built
-here and nowhere else. A version tag of the published data (`@v<version>`) changes `hf_path`.
+here and nowhere else. A read at a version tag (`@v<version>`) passes the tag to `hf_path` as
+its revision.
 """
 
 NAMESPACE = "sam-bot"
@@ -11,6 +12,11 @@ TABLE_DIR = "data"
 def repo_id(dataset: str) -> str:
     """Returns the repository identifier of a dataset, for example `sam-bot/public-money-core`."""
     return f"{NAMESPACE}/public-money-{dataset}"
+
+
+def repo_name(repo_id: str) -> str:
+    """Returns the name of a repository without its namespace, for example `public-money-core`."""
+    return repo_id.split("/", 1)[1]
 
 
 def dataset_url(repo_id: str) -> str:

@@ -1,4 +1,4 @@
-"""The text of each dataset on its card: name, summary, tables, example query, glossary, notes.
+"""The text of each dataset on its card: name, summary, default table, query, glossary, statements.
 
 The Hub search indexes the text of a card, and the card template asks first for a quick summary
 of the dataset, so each dataset has one text here. A dataset gets its text with its first

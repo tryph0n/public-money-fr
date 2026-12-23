@@ -67,7 +67,7 @@ def build_card(repo_id: str) -> str:
     Returns:
         The text of `README.md`: YAML metadata followed by a short description.
     """
-    title = repo_id.split("/", 1)[1]
+    title = hub.repo_name(repo_id)
     return (
         card_header(title) + "\n"
         f"# {title}\n"

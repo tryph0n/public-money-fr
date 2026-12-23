@@ -17,6 +17,7 @@ import yaml
 
 from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
 from core.markdown import escape, year_range
+from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
 from core.publish.hub import dataset_url, hf_path, table_file
@@ -235,8 +236,9 @@ def _use_section(repo_id: str, text: DatasetText) -> list[str]:
             "```",
             "",
             "This needs `pandas`, `pyarrow` and `huggingface_hub`: pandas reads an `hf://` path "
-            'through fsspec. With `dtype_backend="pyarrow"`, the amounts keep their type '
-            "`decimal128(18, 2)`; without it, they come as Python `Decimal` objects.",
+            'through fsspec. With `dtype_backend="pyarrow"`, each column keeps its Parquet type, '
+            "for example an exact amount in `decimal128(18, 2)`; without it, such an amount comes "
+            "as Python `Decimal` objects.",
             "",
             "Polars 1.2.0 or later reads the same path. The `datasets` library loads a table by "
             "its name as the subset (config), and loads "
@@ -365,7 +367,7 @@ def build_card(
             has no date of last update stated by its producer, or a table that uses an input
             under CC BY 4.0 gives no change note for it.
     """
-    repo_name = repo_id.split("/", 1)[1]
+    repo_name = hub.repo_name(repo_id)
     if text is None or not text.summary.strip():
         raise CardError(f"dataset {repo_name} has no summary (core/publish/dataset_text.py)")
     if not text.display_name.strip():

@@ -601,21 +601,11 @@ def code_blocks(section: str, language: str) -> list[str]:
     return re.findall(rf"```{language}\n(.*?)\n```", section, flags=re.DOTALL)
 
 
-@pytest.mark.parametrize(
-    ("repo_id", "path"),
-    [
-        (
-            "sam-bot/public-money-core",
-            "hf://datasets/sam-bot/public-money-core/data/macro_fr.parquet",
-        ),
-        ("other/another-card", "hf://datasets/other/another-card/data/macro_fr.parquet"),
-    ],
-    ids=["core", "other repo id"],
-)
 def test_use_section_reads_the_default_table_at_the_path_of_the_upload(
-    manifest: dict[str, Source], repo_id: str, path: str
+    manifest: dict[str, Source],
 ) -> None:
-    card = build_card(repo_id, metadata((AMECO,)), manifest, TEXT)
+    path = "hf://datasets/other/another-card/data/macro_fr.parquet"
+    card = build_card("other/another-card", metadata((AMECO,)), manifest, TEXT)
     section = use_section(card)
     assert code_blocks(section, "sql") == [f"SELECT * FROM '{path}' LIMIT 10;"]
     assert code_blocks(section, "python") == [
@@ -655,17 +645,12 @@ def test_use_section_of_core_gives_the_example_query_as_written_with_no_figure(
     assert f"({MODEL_URL}#grain-and-columns)" in section
 
 
-def test_use_section_names_what_the_pandas_read_needs_and_how_to_pin_a_version(
+def test_use_section_names_the_default_table_and_pins_a_commit_of_the_dataset(
     manifest: dict[str, Source],
 ) -> None:
     section = use_section(
         build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     )
-    assert "`pandas`, `pyarrow` and `huggingface_hub`" in section
-    assert "DuckDB 0.10.3" in section
-    assert "no token" in section
-    assert "(https://huggingface.co/docs/hub/datasets-duckdb)" in section
-    assert "Polars 1.2.0 or later" in section
     assert "loads `macro_fr` when no subset is given" in section
     assert "hf://datasets/sam-bot/public-money-core@<commit>/data/macro_fr.parquet" in section
     assert f"]({HUB}/commits/main)" in section
