@@ -206,6 +206,9 @@ class Source:
     last_year: int
     format: str
     encoding: str
+    #: `G1` to `G5` for a State budget file of one of the five generations
+    #: (docs/state_budget_model.md); `not applicable` for any other source, such as a RAP
+    #: synthesis workbook, an AMECO series or the State balance sheet. The load takes any text.
     generation: str
     traps: tuple[str, ...]
     status: str
