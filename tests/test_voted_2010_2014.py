@@ -142,10 +142,20 @@ def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
         voted("bg_2011.json", 2011, "BG", table)
 
 
-def test_a_record_with_no_title_fails() -> None:
+@pytest.mark.parametrize(
+    ("drop_fields", "message"),
+    [
+        pytest.param(False, "record 1: no titre or categorie", id="empty-title-of-a-record"),
+        pytest.param(True, "no field titre or categorie in the records", id="no-title-field"),
+    ],
+)
+def test_a_record_with_no_title_fails(drop_fields: bool, message: str) -> None:
     table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
-    table.loc[1, "titre"] = None
-    with pytest.raises(BudgetRowError, match="record 1: no titre or categorie"):
+    if drop_fields:
+        table = table.drop(columns=[c for c in ("titre", "categorie") if c in table.columns])
+    else:
+        table.loc[1, "titre"] = None
+    with pytest.raises(BudgetRowError, match=message):
         voted("bg_2011.json", 2011, "BG", table)
 
 
