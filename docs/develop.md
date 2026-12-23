@@ -184,9 +184,10 @@ of a registered builder.
     defines says the same as that page.
   - Contact: the "Data error" form and the issues page, the same for every dataset. A test
     fails when the form file of the link is not in `.github/ISSUE_TEMPLATE/`.
-  - Tables: file, build date and, for a table in `KEYS` (`core/tables/schemas.py`), what one row
-    is (one row for each combination of its key columns); a table that is not in `KEYS` has no
-    sentence on its rows. The section links the data dictionary page.
+  - Tables: file, build date and, for a table with a key, what one row is (one
+    row for each combination of its key columns). A shared table takes its key from `KEYS`
+    (`core/tables/schemas.py`) and has no sentence if it is not in `KEYS`; a project table takes
+    the key that its file stores, and the card refuses a project table with no key. The section links the data dictionary page.
   - Licence: the tables are under the Licence Ouverte 2.0 (Etalab); a reuser names the dataset
     and the build date of the table; the column "Licence of the input" gives the licence of
     each input, not of the tables; the card is not an official publication of the producers.
