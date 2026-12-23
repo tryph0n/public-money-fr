@@ -82,37 +82,35 @@ builds from the old rows.
   The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
   on their cells: see "Notes on the coverage page" below.
 
-A changed pin, or a source whose host did not answer, blocks only the datasets that read its
-source, and the datasets that read a table of those (see below). `python -m core.fetch.pins COMMITTED CURRENT --report PATH` writes, each time it has read
-the manifest, both lockfiles, the builders and the list of `--unavailable` (also when it exits 1),
-a JSON file: `changed` lists each changed pin
+A changed pin, or a source whose host did not answer, blocks only the datasets that read its source,
+and the datasets that read a table of those (see below). `python -m core.fetch.pins COMMITTED
+CURRENT --report PATH` writes, each time it has read the manifest, both lockfiles, the builders and
+the list of `--unavailable` (also when it exits 1), a JSON file: `changed` lists each changed pin
 ([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)), with its source,
-the page of the date of last update and the `datasets` that the run does not publish because of
-it: those of the registered builders that read the source, and those that read a table of them
-(empty when none does). With `--unavailable LIST`, where LIST is the file of `fetch
---unavailable`, the report also has the key `unavailable`: for each listed source, sorted by
-source, its `host`, `source`, `url` and `datasets`, found in the same way. `blocked` is the sorted
-union of the datasets of the builders that read those sources, without the datasets that only
-read a table of them: the commands find those themselves (below), so that the skip line names
-the table that blocks them. A source that no builder reads blocks nothing. Without
-the option, the report has no key `unavailable`. The check
-logs each changed pin as a `WARNING` line and exits 0 when that is all it finds. A file with no
-committed entry is an `ERROR` line, is not in the report and exits 1 (the changed pins of that run are still logged and written to the report).
-A run first removes an old file at PATH. A lockfile that is missing, an invalid manifest,
-invalid builders, and a list of `--unavailable` that is missing, is not JSON or does not have the
-form that `fetch` writes exit 2 and write no report, because the check cannot tell which datasets
-to block. `build`, `validate`, `publish` and `coverage
---check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
-with one line, also when the command line names it or one of its tables; when every dataset is
-blocked they do nothing and exit 0. A dataset that holds a table that reads a table of a blocked
-dataset (`Builder.reads`, also through another reader) is blocked too, in the same run, from the
-registered builders and not from the report: the line names the table that blocks it
-(`finance: skipped, it reads the table core/macro_fr of the blocked dataset core`), the tables are
-matched by dataset and name, and `build` of the reader alone builds no table of the blocked
-dataset. `coverage --check` leaves out the tables of a blocked
-dataset, and `coverage --blocked` without `--check` exits 2. A file that is missing, is not
-JSON, has no key `blocked`, has a value that is not a list of strings or names an unknown
-dataset exits 2, naming the file, before any work.
+the page of the date of last update and the `datasets` that the run does not publish because of it:
+those of the registered builders that read the source, and those that read a table of them (empty
+when none does). With `--unavailable LIST`, where LIST is the file of `fetch --unavailable`, the
+report also has the key `unavailable`: for each listed source, sorted by source, its `host`,
+`source`, `url` and `datasets`, found in the same way. `blocked` is the sorted union of the datasets
+of the builders that read those sources, without the datasets that only read a table of them: the
+commands find those themselves (below), so that the skip line names the table that blocks them. A
+source that no builder reads blocks nothing. Without the option, the report has no key
+`unavailable`. The check logs each changed pin as a `WARNING` line and exits 0 when that is all it
+finds. A file with no committed entry is an `ERROR` line, is not in the report and exits 1 (the
+changed pins of that run are still logged and written to the report). A run first removes an old
+file at PATH. A lockfile that is missing, an invalid manifest, invalid builders, and a list of
+`--unavailable` that is missing, is not JSON or does not have the form that `fetch` writes exit 2
+and write no report, because the check cannot tell which datasets to block. `build`, `validate`,
+`publish` and `coverage --check` take `--blocked REPORT`, read its key `blocked` only, and skip each
+blocked dataset with one line, also when the command line names it or one of its tables; when every
+dataset is blocked they do nothing and exit 0. A dataset that holds a table that reads a table of a
+blocked dataset (`Builder.reads`, also through another reader) is blocked too, in the same run, from
+the registered builders and not from the report: the line names the table that blocks it (`finance:
+skipped, it reads the table core/macro_fr of the blocked dataset core`), the tables are matched by
+dataset and name, and `build` of the reader alone builds no table of the blocked dataset. `coverage
+--check` leaves out the tables of a blocked dataset, and `coverage --blocked` without `--check`
+exits 2. A file that is missing, is not JSON, has no key `blocked`, has a value that is not a list
+of strings or names an unknown dataset exits 2, naming the file, before any work.
 
 The exit codes of each command are listed on the page [Commands](_generated/cli.md#exit-codes).
 
@@ -361,29 +359,28 @@ job `test` fails, `refresh` does not run, so the change is reported at the next 
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
 
-A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch`
-passes its time limit (see below). Each fetch of the workflow
-writes its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh`
-makes the step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`,
-a test of a file of an unavailable source skips, because the file is missing. In the job
-`refresh`, the pin check reads the list (`--unavailable`) and blocks the datasets that read a
-listed source, so `build`, `validate` and `publish` skip them and the datasets that read a table of them, and
-publish the others. A blocked
-dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of
-an unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`)
-runs after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable
-source of the report, with the host, the source and the blocked datasets ("none" when no
-registered builder reads the source), and fails when there is one, so that the run is red and
-opens or comments on "Data refresh failed", which names the host ([After a "Data refresh failed"
+A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch` passes
+its time limit (see below). Each fetch of the workflow writes its list with `--unavailable
+"$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh` makes the step `fetch` pass on exit 3
+as on 0, and fail on any other exit code. In the job `test`, a test of a file of an unavailable
+source skips, because the file is missing. In the job `refresh`, the pin check reads the list
+(`--unavailable`) and blocks the datasets that read a listed source, so `build`, `validate` and
+`publish` skip them and the datasets that read a table of them, and publish the others. A blocked
+dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of an
+unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`) runs
+after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable source of
+the report, with the host, the source and the blocked datasets ("none" when no registered builder
+reads the source), and fails when there is one, so that the run is red and opens or comments on
+"Data refresh failed", which names the host ([After a "Data refresh failed"
 issue](refresh_failed.md#step-unavailable)). A report that is missing or cannot be read fails the
 step too, because the step `pins` passed and wrote one. The workflow writes nothing to the
 repository, so the next run asks the host again and publishes the blocked datasets when the host
-answers and no pin changed. Each job fetches, so a host can answer in one job and not in the
-other. When it answers only in the job `refresh`, its datasets are published although the tests
-of its files skipped in the job `test`; the pin check of `refresh` checks their files as in any
-run. When it answers only in the job `test`, the job `refresh` keeps the file that `test` saved
-in the cache when its bytes match the lockfile, with no request; a file that differs is asked
-again, and its source is then unavailable.
+answers and no pin changed. Each job fetches, so a host can answer in one job and not in the other.
+When it answers only in the job `refresh`, its datasets are published although the tests of its
+files skipped in the job `test`; the pin check of `refresh` checks their files as in any run. When
+it answers only in the job `test`, the job `refresh` keeps the file that `test` saved in the cache
+when its bytes match the lockfile, with no request; a file that differs is asked again, and its
+source is then unavailable.
 
 The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that the run
 built, after `publish`: when a refresh changes a row count, the committed summaries of the [coverage

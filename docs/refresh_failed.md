@@ -84,12 +84,12 @@ When the step could read the report, its log lists each unavailable source, with
 datasets that it blocks ("none" when no registered builder reads the source), and the issue gives
 the first of them in the line `Error:` and its host in the line `Host:`. The fetch went on without
 those sources, the datasets that read them are blocked, with those that read a table of these
-datasets, and the log of the step `fetch` gives the error of each host. A blocked dataset keeps its last published version, if any, and
-nothing in the repository has to change: run the workflow again when the host answers, or wait for
-the next run on the schedule. When the step could not read the report or passed its time limit,
-the line `Host:` says that the error line names no unavailable source: read the log of the step,
-and the `ERROR` lines of the step `fetch`, one for each unavailable source
-([Pipeline reference](develop.md#monthly-refresh)).
+datasets, and the log of the step `fetch` gives the error of each host. A blocked dataset keeps its
+last published version, if any, and nothing in the repository has to change: run the workflow again
+when the host answers, or wait for the next run on the schedule. When the step could not read the
+report or passed its time limit, the line `Host:` says that the error line names no unavailable
+source: read the log of the step, and the `ERROR` lines of the step `fetch`, one for each
+unavailable source ([Pipeline reference](develop.md#monthly-refresh)).
 
 ## Step: publish
 

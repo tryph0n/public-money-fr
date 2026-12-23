@@ -72,6 +72,6 @@ BUILDER = Builder(
   builder is skipped too, in the same run, by `build`, `validate`, `publish` and
   `coverage --check` (`with_readers`, `core/tables/blocked.py`): a changed or unavailable source
   of any table of `core` keeps each mart that reads a table of `core` unpublished until the pin
-  is updated.
+  is updated, or, for an unavailable source, until a run where its host answers.
 - A builder that reads a table that no builder makes, or tables that read each other, stop each
   command before any work (exit 2), with a message that names the tables.
