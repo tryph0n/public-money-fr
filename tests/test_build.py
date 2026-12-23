@@ -303,14 +303,13 @@ def test_validate_refuses_a_row_of_a_source_that_the_file_does_not_list(
     path = write_file(tmp_path / "finance" / "mart_example.parquet")
     table = pq.read_table(path)
     stored = json.loads(table.schema.metadata[METADATA_KEY])
-    stored["source_ids"] = ["not-the-source-of-the-rows"]
+    stored["source_ids"] = ["ameco-gdp"]
     pq.write_table(table.replace_schema_metadata({METADATA_KEY: json.dumps(stored)}), path)
     problems = validate_build([mart_builder()], ["finance"], manifest, tmp_path)
-    row_problems = [p for p in problems if "rows of sources" in p]
-    assert len(row_problems) == 1
-    assert row_problems[0].startswith(str(path))
-    assert "mart_example" in row_problems[0]
-    assert SOURCE_ID in row_problems[0]
+    assert problems == [
+        f"{path}: table 'mart_example': rows of sources that its source ids do not list: "
+        f"{SOURCE_ID}"
+    ]
 
 
 def test_validate_refuses_a_table_that_breaks_its_schema(
