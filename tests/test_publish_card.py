@@ -304,8 +304,10 @@ def test_card_text_does_not_depend_on_the_order_of_tables_or_notes(
     manifest: dict[str, Source],
 ) -> None:
     text = dataclasses.replace(TEXT, default_table="b_table")
-    one = TableMetadata("a_table", (AMECO, CRPA), "d", COMMIT, {AMECO: "Z note.", CRPA: "A note."})
-    two = TableMetadata("b_table", (AMECO,), "d", COMMIT, {AMECO: "B note."})
+    one = TableMetadata(
+        "a_table", (AMECO, CRPA), "d", COMMIT, {AMECO: "Z note.", CRPA: "A note."}, ("k",)
+    )
+    two = TableMetadata("b_table", (AMECO,), "d", COMMIT, {AMECO: "B note."}, ("k",))
     reversed_one = dataclasses.replace(one, changes={CRPA: "A note.", AMECO: "Z note."})
     first = build_card("sam-bot/public-money-core", [one, two], manifest, text)
     second = build_card("sam-bot/public-money-core", [two, reversed_one], manifest, text)
@@ -333,6 +335,36 @@ def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
         "(https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html)"
         in section
     )
+
+
+def test_a_project_table_says_what_one_row_is_from_the_key_in_its_metadata(
+    manifest: dict[str, Source],
+) -> None:
+    tables = [
+        TableMetadata("macro_fr", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}),
+        TableMetadata(
+            "mart_example", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}, ("year", "code")
+        ),
+    ]
+    card = build_card("sam-bot/public-money-core", tables, manifest, TEXT)
+    section = card.split("## Tables\n", 1)[1].split("\n## ", 1)[0]
+    assert (
+        "| mart_example | data/mart_example.parquet | 2026-11-26 | "
+        "One row for each combination of `year`, `code` |"
+    ) in section
+
+
+def test_a_project_table_with_no_key_makes_the_card_refuse_and_name_it(
+    manifest: dict[str, Source],
+) -> None:
+    tables = [
+        TableMetadata("macro_fr", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}),
+        TableMetadata("mart_example", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}),
+    ]
+    with pytest.raises(
+        CardError, match="mart_example is not a shared table and its file gives no key"
+    ):
+        build_card("sam-bot/public-money-core", tables, manifest, TEXT)
 
 
 def test_card_shows_the_summary_after_the_title_and_each_statement_under_its_heading(

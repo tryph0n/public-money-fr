@@ -171,7 +171,7 @@ Each line names the file that does it and the docs page that gives its rules.
   [`core/parse/records.py`](core/parse/records.py); rules:
   [Methods, Parse](https://public-money-fr.readthedocs.io/en/latest/methods.html#parse).
 - A table is written only after its schema and its key are checked, and the file stores its
-  source ids, change notes, build date and commit. Code:
+  source ids, change notes, build date, commit and key. Code:
   [`core/tables/writer.py`](core/tables/writer.py); rules:
   [Pipeline reference, Write a shared table](https://public-money-fr.readthedocs.io/en/latest/develop.html#write-a-shared-table).
 - A publish never deletes a file, a second publish of the same content makes no commit, and a dry

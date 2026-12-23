@@ -21,7 +21,7 @@ from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
 from core.sources.manifest import LastUpdate, Source, is_not_declared
-from core.tables.schemas import KEYS
+from core.tables.schemas import KEYS, SCHEMAS
 from core.tables.writer import TableMetadata
 
 REPOSITORY_URL = "https://github.com/tryph0n/public-money-fr"
@@ -160,6 +160,18 @@ def _check_changes_of_cc_by(sources: Sequence[Source], tables: Sequence[TableMet
             )
 
 
+def _key_of(item: TableMetadata) -> tuple[str, ...] | None:
+    if item.table in SCHEMAS:
+        return KEYS.get(item.table)
+    if item.key is None:
+        raise CardError(
+            f"table {item.table} is not a shared table and its file gives no key, so the card "
+            "cannot say what one row is; build the table again "
+            "(`uv run python -m core build <table>`)"
+        )
+    return item.key
+
+
 def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     lines = [
         "## Tables",
@@ -168,7 +180,7 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
         "| --- | --- | --- | --- |",
     ]
     for item in ordered:
-        key = KEYS.get(item.table)
+        key = _key_of(item)
         rows = f"One row for each combination of {', '.join(f'`{c}`' for c in key)}" if key else ""
         lines.append(
             f"| {item.table} | {hub.table_file(item.table)} | {item.build_date} | {rows} |"
@@ -364,9 +376,9 @@ def build_card(
 
     Raises:
         CardError: If the dataset has no summary or display name, its default table is not one
-            of the tables, a table names a source id that the manifest does not have, an input
-            has no date of last update stated by its producer, or a table that uses an input
-            under CC BY 4.0 gives no change note for it.
+            of the tables, a project table has no key in its file, a table names a source id that
+            the manifest does not have, an input has no date of last update stated by its producer,
+            or a table that uses an input under CC BY 4.0 gives no change note for it.
     """
     repo_name = hub.repo_name(repo_id)
     if text is None or not text.summary.strip():

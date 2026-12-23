@@ -67,6 +67,7 @@ def test_project_table_round_trips_with_the_types_of_its_schema(tmp_path: Path) 
     metadata = read_metadata(path)
     assert metadata.table == "mart_example"
     assert metadata.source_ids == ("ameco-net-lending",)
+    assert metadata.key == KEY
     types = {field.name: str(field.type) for field in pq.read_schema(path)}
     assert types == {
         "year": "int16",

@@ -323,6 +323,7 @@ def test_write_reads_back_metadata(tmp_path: Path) -> None:
     assert metadata.source_ids == ("a", "b")
     assert metadata.build_date == "2026-11-26"
     assert metadata.commit == COMMIT
+    assert metadata.key == KEYS["state_budget_lines"]
 
 
 def test_change_notes_round_trip(tmp_path: Path) -> None:
