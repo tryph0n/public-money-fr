@@ -17,19 +17,21 @@ With `--report PATH`, the check also writes a JSON file at PATH each time it has
 manifest, both lockfiles, the builders and the list of `--unavailable`, also when it exits 1. The
 file holds the key `changed` (each changed pin: a file whose SHA-256 differs between the two
 lockfiles, except a file whose series checksum is the same in both; with the datasets of the
-builders that read its source) and the key `blocked` (the sorted union of the datasets of the
-changed pins and of the unavailable sources).
+builders that read its source, and those that read a table of those datasets) and the key
+`blocked` (the sorted union of the datasets of the builders that read a changed or an unavailable
+source, not their readers).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
 skip those datasets, and also each dataset that reads a table of a blocked dataset
-(`core.tables.blocked.with_readers`; the report does not list those). A file with no committed entry
-is not in the report: it is an error of the repository. Each run removes an old file at PATH first,
-so a report that exists was written by this run. A lockfile that is missing, an invalid manifest and
-invalid builders give exit 2 and no report.
+(`core.tables.blocked.with_readers`), so that the skip line names the table. A file with no
+committed entry is not in the report: it is an error of the repository. Each run removes an old
+file at PATH first, so a report that exists was written by this run. A lockfile that is missing, an
+invalid manifest and invalid builders give exit 2 and no report.
 
 With `--unavailable LIST`, the check reads the file that `python -m core fetch --unavailable`
 wrote: the sources whose host did not answer. The report then also holds the key `unavailable`:
 for each listed source, sorted by source, its `host`, `source`, `url` and the `datasets` of the
-builders that read it (empty when none does, so such a source blocks nothing). A list that is
+builders that read it and those that read a table of those (empty when none does, so such a
+source blocks nothing). A list that is
 missing, is not JSON or does not have the form of that file gives exit 2 and no report, because
 the check cannot tell which datasets to block. Without the option, the report has no key
 `unavailable` and `blocked` holds the datasets of the changed pins only.
@@ -46,7 +48,7 @@ from pathlib import Path
 from core.fetch.fetcher import UnavailableListError, UnavailableSource, read_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
-from core.tables.blocked import datasets_reading
+from core.tables.blocked import datasets_reading, with_readers
 from core.tables.build import Builder, BuildError, registered_builders
 
 logger = logging.getLogger(__name__)
@@ -147,7 +149,10 @@ def pin_report(
     Returns:
         The report, with `changed` holding one entry for each finding that has a committed entry,
         `unavailable` (unless None was given) one entry for each unavailable source, sorted by
-        source, and `blocked` the sorted union of the datasets of both.
+        source, and `blocked` the sorted union of the datasets of both. The `datasets` of an
+        entry hold the datasets that read its source and those that read a table of those
+        (`with_readers`), the datasets that the run does not publish because of it; `blocked`
+        holds the first kind only, so that a command can name the table that blocks a reader.
     """
     changed: list[dict[str, object]] = []
     blocked: set[str] = set()
@@ -156,8 +161,9 @@ def pin_report(
             continue
         source = manifest.get(finding.source_id)
         update = source.last_update if source is not None else None
-        datasets = datasets_reading(builders, finding.source_id)
-        blocked.update(datasets)
+        direct = datasets_reading(builders, finding.source_id)
+        blocked.update(direct)
+        datasets = sorted(with_readers(builders, direct))
         changed.append(
             {
                 "datasets": datasets,
@@ -173,8 +179,9 @@ def pin_report(
     if unavailable is not None:
         rows: list[dict[str, object]] = []
         for item in sorted(unavailable, key=lambda item: item.source):
-            datasets = datasets_reading(builders, item.source)
-            blocked.update(datasets)
+            direct = datasets_reading(builders, item.source)
+            blocked.update(direct)
+            datasets = sorted(with_readers(builders, direct))
             rows.append(
                 {"datasets": datasets, "host": item.host, "source": item.source, "url": item.url}
             )

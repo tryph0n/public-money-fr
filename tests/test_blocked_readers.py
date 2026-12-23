@@ -1,41 +1,24 @@
-from collections.abc import Mapping
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from core.cli import main
-from core.publish import publisher
-from core.publish.dataset_text import DATASET_TEXTS, DatasetText
-from core.sources.manifest import Source
 from core.tables.blocked import REPORT_REASON, with_readers
-from core.tables.build import Builder, TableRef
-from tests.blocked_support import LOCK, NO_BUILDER, X, Y, changed_lock, mart_builder, run_pins
-from tests.test_project_tables import KEY, mart_frame, mart_schema
+from core.tables.build import TableRef, check_builders
+from tests.blocked_support import (
+    LOCK,
+    NO_BUILDER,
+    X,
+    Y,
+    changed_lock,
+    give_texts,
+    mart_builder,
+    reader,
+    run_pins,
+)
 
 BASE_X = TableRef("core", "base_x")
 READ_BY_FINANCE = TableRef("finance", "mart_r")
-
-
-def reader(table: str, dataset: str, reads: tuple[TableRef, ...]) -> Builder:
-    def build(
-        files: Mapping[str, list[Path]],
-        sources: Mapping[str, Source],
-        tables: Mapping[TableRef, pd.DataFrame],
-        /,
-    ) -> pd.DataFrame:
-        return mart_frame().assign(source_id=X)
-
-    return Builder(
-        table,
-        dataset,
-        (),
-        build,
-        schema=mart_schema(),
-        key=KEY,
-        reads=reads,
-        changes={X: "kept the rows"},
-    )
 
 
 #: `core` holds two tables, `finance` reads the first, `election` reads that reader, and
@@ -50,21 +33,11 @@ BUILDERS = [
 
 
 @pytest.fixture(autouse=True)
-def hub(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse() -> object:
-        raise AssertionError("a Hub client was built")
-
-    for dataset, table in (
-        ("core", "base_x"),
-        ("finance", "mart_r"),
-        ("election", "mart_rr"),
-        ("security", "mart_s"),
-    ):
-        text = DatasetText("A summary of the tables.", display_name=dataset, default_table=table)
-        monkeypatch.setitem(DATASET_TEXTS, dataset, text)
-    monkeypatch.setattr(publisher, "check_card", lambda repo_id, content: None)
-    monkeypatch.setattr(publisher, "HfApi", refuse)
-    monkeypatch.setenv("HF_TOKEN", "test")
+def hub(monkeypatch: pytest.MonkeyPatch, no_hub_client: None) -> None:
+    give_texts(
+        monkeypatch,
+        {"core": "base_x", "finance": "mart_r", "election": "mart_rr", "security": "mart_s"},
+    )
 
 
 @pytest.fixture
@@ -154,27 +127,14 @@ def test_coverage_check_skips_a_dataset_that_reads_a_table_of_a_blocked_dataset(
     assert "core: skipped, it reads the table security/mart_s" in capsys.readouterr().out
 
 
-def test_a_reader_of_a_table_that_no_pin_blocks_is_not_blocked(
-    tmp_path: Path, raw_dir: Path
-) -> None:
-    _, report = run_pins(tmp_path, changed_lock(NO_BUILDER), builders=BUILDERS)
-    folders = ["--raw-dir", str(raw_dir), "--build-dir", str(tmp_path / "build")]
-
-    assert main(["build", *folders, "--blocked", str(report)], BUILDERS) == 0
-    assert built(tmp_path) == [
-        "core/base_x.parquet",
-        "core/base_y.parquet",
-        "election/mart_rr.parquet",
-        "finance/mart_r.parquet",
-    ]
-
-
 def test_a_reader_is_blocked_by_the_dataset_of_the_table_it_reads_not_by_a_table_name() -> None:
     builders = [
+        mart_builder("base_x", "core", X),
         reader("base_x", "security", ()),
         reader("mart_a", "finance", (TableRef("security", "base_x"),)),
         reader("mart_b", "election", (TableRef("core", "base_x"),)),
     ]
+    check_builders(builders)
 
     reasons = with_readers(builders, {"core"})
 

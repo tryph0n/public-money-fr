@@ -141,7 +141,8 @@ def _add_blocked_option(parser: argparse.ArgumentParser, note: str = "") -> None
         type=Path,
         metavar="REPORT",
         help="pin report of `python -m core.fetch.pins --report`: skip each dataset that its key "
-        f"`blocked` lists, with one line; exit 2 before any work if the file cannot be used{note}",
+        "`blocked` lists, and each dataset that reads a table of a skipped dataset, with one "
+        f"line; exit 2 before any work if the file cannot be used{note}",
     )
 
 

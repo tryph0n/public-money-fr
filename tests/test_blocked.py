@@ -5,24 +5,21 @@ from pathlib import Path
 import pytest
 
 from core.cli import main
-from core.publish import publisher
-from core.publish.dataset_text import DATASET_TEXTS, DatasetText
-from tests.blocked_support import BUILDERS, LOCK, NO_BUILDER, X, Y, changed_lock, run_pins
+from tests.blocked_support import (
+    BUILDERS,
+    LOCK,
+    NO_BUILDER,
+    X,
+    Y,
+    changed_lock,
+    give_texts,
+    run_pins,
+)
 
 
 @pytest.fixture(autouse=True)
-def hub(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Texts for the two datasets, and a Hub client that fails when a test builds one."""
-
-    def refuse() -> object:
-        raise AssertionError("a Hub client was built")
-
-    for dataset, table in (("finance", "mart_x"), ("security", "mart_y")):
-        text = DatasetText("A summary of the tables.", display_name=dataset, default_table=table)
-        monkeypatch.setitem(DATASET_TEXTS, dataset, text)
-    monkeypatch.setattr(publisher, "check_card", lambda repo_id, content: None)
-    monkeypatch.setattr(publisher, "HfApi", refuse)
-    monkeypatch.setenv("HF_TOKEN", "test")
+def hub(monkeypatch: pytest.MonkeyPatch, no_hub_client: None) -> None:
+    give_texts(monkeypatch, {"finance": "mart_x", "security": "mart_y"})
 
 
 @pytest.fixture

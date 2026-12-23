@@ -30,6 +30,17 @@ def hub_check_accepts(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(publisher, "check_card", accept_check)
 
 
+def refuse_hub_client() -> object:
+    raise AssertionError("a Hub client was built")
+
+
+@pytest.fixture
+def no_hub_client(monkeypatch: pytest.MonkeyPatch, hub_check_accepts: None) -> None:
+    """Accept the card check, fail when a test builds a Hub client, and give a token."""
+    monkeypatch.setattr(publisher, "HfApi", refuse_hub_client)
+    monkeypatch.setenv("HF_TOKEN", "test")
+
+
 @pytest.fixture
 def test_tables_text(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give `core` a default table that the test tables hold, for tests that publish them."""
