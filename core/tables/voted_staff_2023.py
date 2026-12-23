@@ -61,9 +61,10 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     Raises:
         StaffFileError: If a record has another year, a field is missing, or the bill plus
             the amendments differs from the voted law, or a record has one or two of the three
-            values empty; the message names every such record.
-        BudgetRowError: If a record has an unknown budget part, or a part that is not `BG` or
-            `BA`.
+            values empty, or a part that is not `BG` or `BA`; the message names every such
+            record.
+        BudgetRowError: If a record has an unknown budget part, or a programme code that is
+            not three digits.
         RecordsError: If a number has an exponent or is not exact.
     """
     year = source.last_year

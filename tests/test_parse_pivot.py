@@ -92,6 +92,11 @@ def test_header_cell_with_a_space_is_matched(tmp_path):
     assert read_pivot(path, 2016).rows.columns[-1] == "cplf"
 
 
+def test_a_programme_code_with_spaces_is_stripped_in_the_rows(tmp_path):
+    path = edited(tmp_path, VOTED_2016, b";105;1;Coordination", b"; 105 ;1;Coordination")
+    assert read_pivot(path, 2016).rows["programme"].iloc[0] == "105"
+
+
 def test_total_row_fails(tmp_path):
     path = edited(tmp_path, ANNEX_2016, b"Contr", b"Total 12;;;785;763;0;763;;\r\nContr")
     with pytest.raises(PivotError, match="line 5.*programme"):

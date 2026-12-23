@@ -2,8 +2,9 @@
 
 A parser reads the cells of its file and gives each one to `staff_row`: a cell with no value
 gives no row, a cell with a value must give the expected year and a budget part of the general
-budget or an annex budget, and the programme code goes through `normalise_code`. The stage is
-a parameter, so the voted, the bill, the amendments and the executed staff use the same rules.
+budget or an annex budget, and the programme code goes through `normalise_code` and must have
+three digits. The stage is a parameter, so the voted, the bill, the amendments and the
+executed staff use the same rules.
 """
 
 from collections.abc import Iterable
@@ -12,7 +13,12 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import budget_part_at, exact_cell_amount
+from core.parse.budget_rows import (
+    budget_part_at,
+    check_programme_code,
+    exact_cell_amount,
+    is_empty,
+)
 from core.parse.numbers import normalise_code
 
 PARTS = ("BG", "BA")
@@ -87,7 +93,8 @@ def staff_row(
     Raises:
         StaffFileError: If a cell with a value gives another year or a part that is not `BG`
             or `BA`.
-        BudgetRowError: If the budget of such a cell has an unknown value.
+        BudgetRowError: If the budget of such a cell has an unknown value, or its programme
+            code is not three digits (the message starts with `where`).
     """
     if fte is None:
         return None
@@ -96,10 +103,12 @@ def staff_row(
     part = budget_part_at(budget, where)
     if part not in PARTS:
         raise StaffFileError(f"{where}: budget part {part} with an ETPT value")
+    code = programme if is_empty(programme) else normalise_code(str(programme))
+    check_programme_code(code, where)
     return {
         "year": year,
         "budget_part": part,
-        "programme_code": normalise_code(str(programme)),
+        "programme_code": code,
         "stage": stage,
         "fte": fte,
     }

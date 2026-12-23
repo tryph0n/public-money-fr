@@ -105,6 +105,14 @@ def test_each_non_empty_amount_cell_is_counted_once_for_the_totals_check() -> No
         pytest.param(
             "plf-2013-bill-ba",
             RECORDS,
+            '"total_cp":88953645',
+            '"total_cp":88953646',
+            r"total differs from the sum of its columns in 1 records, first records \[2\]",
+            id="records-total",
+        ),
+        pytest.param(
+            "plf-2013-bill-ba",
+            RECORDS,
             '"ae_titre_2":0',
             '"ae_titre_2":"x"',
             r"ae_titre_2",
@@ -263,7 +271,7 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             FILE_2019,
             "1 506 144 487",
             "1 506 144 488",
-            r"total differs from the sum of its columns in 1 rows, first lines \[6\]",
+            r"total differs from the sum of its columns in 1 lines, first lines \[6\]",
             id="2019-total",
         ),
         pytest.param(

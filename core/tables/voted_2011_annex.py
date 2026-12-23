@@ -14,10 +14,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, is_empty
+from core.parse.budget_rows import BudgetRowError, check_programmes, is_empty
 from core.parse.decoding import read_table_by_line, read_text
 from core.parse.numbers import parse_euro_amount
-from core.tables.annex import check_programmes
 from core.tables.voted_2010_2014 import STAGES, map_runs, previous_year_columns
 
 HEADER_LINE = 4
@@ -214,8 +213,9 @@ def parse_voted_annex_attachment(
 
     Raises:
         BudgetRowError: If the year of the first line is not `year`, a column of the year
-            before is not 2010, a programme code does not start with `6`, a line has an
-            unknown shape, a total differs from its rows, or an amount is not exact.
+            before is not 2010, a programme code is not three digits or does not start with
+            `6`, a line has an unknown shape, a total differs from its rows, or an amount is
+            not exact.
     """
     previous = previous_year_columns(table, year, source_id)
     amounts = [name for pair in STAGES.values() for name in pair] + list(previous)

@@ -21,10 +21,8 @@ import pandas as pd
 from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
-    check_programme_codes,
     empty_cells,
     is_empty,
-    map_annex_rows,
     map_budget_rows,
     non_empty_amount_cells,
 )
@@ -33,8 +31,8 @@ from core.parse.pivot import expected_year, read_pivot
 from core.sources.manifest import Source
 from core.tables.annex import (
     annex_rows,
-    check_programmes,
     lines_off_total,
+    map_annex_step,
     parse_annex_file,
     read_annex_records,
 )
@@ -429,30 +427,19 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     annex = _read_flat_file(path, source)
-    check_programme_codes(annex, source.id, row_name="line", column=PROGRAMME_COLUMN)
-    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN, row_name="line")
-    off = lines_off_total(annex, TOTAL_COLUMNS)
-    if off:
-        raise BudgetRowError(
-            f"{source.id}: total differs from the sum of its columns in {len(off)} rows, "
-            f"first lines {off[:5]}"
-        )
-    year = expected_year(source)
-    rows, labels = map_annex_rows(
+    rows, labels = map_annex_step(
         annex.assign(year=annex[PHASE_COLUMN].str.removeprefix("PLF ")),
-        year=year,
-        stage="bill",
         source_id=source.id,
+        year=expected_year(source),
+        stage="bill",
+        row_name="line",
+        off_total=lambda table: lines_off_total(table, TOTAL_COLUMNS),
         year_column="year",
         programme_column=PROGRAMME_COLUMN,
         part_column=PART_COLUMN,
         t2_column=T2_COLUMN,
         other_ae_column=OTHER_COLUMNS["AE"],
         other_cp_column=OTHER_COLUMNS["CP"],
-        programme_label_column=None,
-        mission_code_column=None,
-        mission_label_column=None,
-        row_name="line",
     )
     return rows, labels.iloc[0:0]
 

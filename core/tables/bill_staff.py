@@ -4,7 +4,7 @@ The datasets of the bills of these years give the staff that the government asks
 file each: the file `PLF 2019 budget de l’État - décompte des emplois équivalent temps plein
 (ETP) par ministère.csv` (by programme, although its title says by ministry),
 `PLF_2020_Emplois.csv`, `PLF_2021_emplois.csv` and `PLF_2022_emplois.csv`. Each file has one
-row for each programme and one column of ETPT, so they use `voted_staff_one_column.parse_staff_file`
+row for each programme and one column of ETPT, so they use `staff_file.parse_staff_file`
 with the stage `bill`. The same datasets give the bill credits of their year, which
 `core.tables.bill_sources` reads for `state_budget_lines` and, for each staff file, lists in
 `skipped`.
@@ -21,13 +21,13 @@ import pandas as pd
 
 from core.sources.manifest import Source
 from core.tables.build import naming_file
+from core.tables.staff_file import StaffFile, parse_staff_file
 from core.tables.staff_rows import (
     empty_value_sentence,
     not_loaded_note,
     one_row_sentence,
     source_kind,
 )
-from core.tables.voted_staff_one_column import StaffFile, parse_staff_file
 
 STAGE = "bill"
 FILES: dict[int, StaffFile] = {

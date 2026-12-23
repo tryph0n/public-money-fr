@@ -235,10 +235,12 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 
 {py:mod}`core.tables.annex` holds the code that the annex budget sources share, for the vote and for
 the bills: `read_annex_records` and `annex_rows` for a records dataset, `parse_annex_file` for a CSV
-file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), the
-checks of each row against its totals, and `check_programmes`, which fails on a programme of another
-budget part. The modules of the vote and of the bills import them from there, and not from one
-another.
+file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), and the
+checks of each row against its totals, with the step of the programme codes, of the totals and of the
+mapping that `annex_rows` and the 2019 bill file share in `map_annex_step`. The modules of the vote and of the bills import them from
+there, and not from one another. `check_programmes`, which fails on a code that is not three digits
+and on a programme of another budget part, is in {py:mod}`core.parse.budget_rows`, next to
+`check_programme_codes`, and every parser that needs it imports it from there.
 
 {py:mod}`core.tables.bill_annex` parses the annex budget (BA) files of the bills of 2013 to 2019:
 the records datasets `plf-2013-bill-ba` and `plf-2014-bill-ba` (generation G1), the file `PLF 2015 -
@@ -528,7 +530,7 @@ says that it gives the ceilings of jobs in ETPT of the State budget after the vo
 Parliament; the table sums to 1,942,308 for the general budget and 11,208 for the annex budgets.
 {py:mod}`core.tables.bill_staff` reads the bill staff file of 2019 to 2022 (`plf-2019-bill` to
 `plf-2022-bill`, one file for each year in the dataset of the bill of the year;
-`core.tables.bill_sources` skips the files of 2019 and 2020, whose datasets also give the credits that it reads). It uses `parse_staff_file` of the module above with the stage
+`core.tables.bill_sources` skips the files of 2019 and 2020, whose datasets also give the credits that it reads). It uses `parse_staff_file` of {py:mod}`core.tables.staff_file` with the stage
 `bill`, so the files have one row for each programme and one column of ETPT (`ETPT PLF 2019`, `etp`,
 `ETPT PLF`, `etpt`); the file of 2019 gives its year in a phase cell (`PLF 2019`). An empty cell gives no row
 and a published 0 gives a row of 0, and the lines of separators only of the files of 2021 and 2022

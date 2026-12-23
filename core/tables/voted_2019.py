@@ -130,7 +130,7 @@ def annex_records_off_total(table: pd.DataFrame) -> list[str]:
 
     A null value counts as 0, because the total fields are given in full.
     """
-    annex = annex_records(table, STAFF_PART_FIELD, row_name=None)
+    annex = annex_records(table, STAFF_PART_FIELD, row_name="record")
     off = []
     for credit, other in STAFF_OTHER.items():
         for _, record in annex.iterrows():

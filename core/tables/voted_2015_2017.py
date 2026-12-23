@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError
+from core.parse.budget_rows import BudgetRowError, check_programmes
 from core.parse.pivot import (
     PARTS,
     VOTED_COLUMNS,
@@ -26,7 +26,6 @@ from core.parse.pivot import (
     rows_off_vote,
 )
 from core.sources.manifest import Source
-from core.tables.annex import check_programmes
 
 CHANGES = (
     "The files give one row for each programme, action and title. Rows are summed to year, "

@@ -6,9 +6,10 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
+from core.tables.staff_file import parse_staff_file
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
-from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
+from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes
 from tests.raw import RAW, require_pinned
 
 HEADER_2018 = (

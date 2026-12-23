@@ -7,10 +7,10 @@ import pytest
 from core.parse.numbers import AmountError
 from core.parse.pivot import PivotError
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_2016_2017 import LAW_CEILING, parse_staff_file
-from core.tables.writer import TableError, write_table
 from tests.raw import RAW, require_pinned
 
 HEADER = (
@@ -229,7 +229,7 @@ def test_full_files_give_the_rows_and_the_sums_of_each_year() -> None:
     assert set(table[table["year"] == 2015]["stage"]) == {"voted"}
 
 
-def test_a_row_with_no_programme_code_is_not_dropped_and_stops_the_write(tmp_path: Path) -> None:
+def test_a_row_with_no_programme_code_stops_the_build_naming_the_record(tmp_path: Path) -> None:
     record = {
         "annee": 2023.0,
         "budget": "BG",
@@ -241,7 +241,7 @@ def test_a_row_with_no_programme_code_is_not_dropped_and_stops_the_write(tmp_pat
     }
     path = tmp_path / "records.json"
     path.write_text(json.dumps([record]), encoding="utf-8")
-    table = assemble({"voted-2023-staff": [path]}, load_manifest())
-    assert len(table) == 3
-    with pytest.raises(TableError):
-        write_table(table, "state_employment", tmp_path / "out.parquet", ["voted-2023-staff"])
+    with pytest.raises(
+        BuildError, match=r"^records\.json: record 1: programme None \(null or missing\)"
+    ):
+        assemble({"voted-2023-staff": [path]}, load_manifest())

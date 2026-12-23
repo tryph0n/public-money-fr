@@ -170,7 +170,7 @@ def budget_part_at(value: Any, where: str) -> str:
 
 
 def annex_records(
-    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str | None
+    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str
 ) -> pd.DataFrame:
     """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
 
@@ -182,14 +182,14 @@ def annex_records(
         part_column: The column that holds the part.
         source_id: The manifest id, named in the error that names a row.
         row_name: The word that names the index of `table` (`record`, `line`) in an error, to
-            give the place of the row; None names no place.
+            give the place of the row.
 
     Returns:
         The rows whose part is `BA`.
 
     Raises:
-        BudgetRowError: If a row has a part that is not in the list; the message names it, and
-            with `row_name` the row.
+        BudgetRowError: If a row has a part that is not in the list; the message names it and
+            the row.
     """
     parts = parts_of_rows(table, part_column, source_id, row_name)
     kept: pd.DataFrame = table[parts == "BA"]
@@ -240,6 +240,25 @@ def budget_part_of_programme(programme_code: str) -> str:
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
 
 
+def check_programme_code(code: Any, where: str) -> None:
+    """Fail on a programme code that is null or not three digits.
+
+    Args:
+        code: The code, in the form that the caller checks.
+        where: The place of the row, which starts the message.
+
+    Raises:
+        BudgetRowError: If the code is null or empty, or is not three digits; the message
+            starts with `where`.
+    """
+    if is_empty(code):
+        raise BudgetRowError(
+            f"{where}: programme {code!r} (null or missing) is not a three-digit code"
+        )
+    if not PROGRAMME_CODE.fullmatch(str(code)):
+        raise BudgetRowError(f"{where}: programme {code!r} is not a three-digit code")
+
+
 def check_programme_codes(
     table: pd.DataFrame, source_id: str, *, row_name: str, column: str = "programme"
 ) -> None:
@@ -260,15 +279,42 @@ def check_programme_codes(
         first = f"{row_name} {table.index[0]}: " if len(table) else ""
         raise BudgetRowError(f"{source_id}: {first}no programme field in any {row_name}")
     for place, code in table[column].items():
-        if is_empty(code):
-            raise BudgetRowError(
-                f"{source_id}: {row_name} {place}: programme {code!r} (null or missing) "
-                "is not a three-digit code"
-            )
-        if not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: {row_name} {place}: programme {code!r} is not a three-digit code"
-            )
+        check_programme_code(code, f"{source_id}: {row_name} {place}")
+
+
+def check_programmes(
+    table: pd.DataFrame,
+    part: str,
+    source_id: str,
+    column: str = "programme",
+    *,
+    row_name: str,
+) -> None:
+    """Fail on a programme code that is null or not three digits, or of another budget part.
+
+    The part rule is rule 2 of the model.
+
+    Args:
+        table: The rows, with the programme codes in `column`.
+        part: The budget part that the codes must belong to.
+        source_id: The manifest id of the file, for the message.
+        column: The column of the programme code.
+        row_name: The word that names the index of `table` (`line`, `record`), for the places
+            of the rows in the message.
+
+    Raises:
+        BudgetRowError: If a code is null, empty or not three digits (the message names the
+            source and the row), or of another part; the message lists them and the places of
+            the rows that hold them.
+    """
+    check_programme_codes(table, source_id, row_name=row_name, column=column)
+    off = table[column].map(lambda code: budget_part_of_programme(code) != part)
+    other = sorted(set(table.loc[off, column]))
+    if other:
+        places = f"{row_name} {lines_of(table.index, off)}"
+        raise BudgetRowError(
+            f"{source_id}: programmes {other} are not of the part {part} ({places})"
+        )
 
 
 def programme_code_of_cell(cell: str) -> str:
@@ -413,7 +459,7 @@ def map_budget_rows(
     programme_label_column: str | None = None,
     mission_code_column: str | None = None,
     mission_label_column: str | None = None,
-    row_name: str | None,
+    row_name: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a file to `state_budget_lines` rows and the label frame.
 
@@ -470,14 +516,21 @@ def map_budget_rows(
         raise BudgetRowError(f"{source_id}: no column {missing}")
     amounts: dict[tuple[Any, ...], Decimal] = {}
     labels: list[dict[str, Any]] = []
-    for position, row in frame.iterrows():
-        where = f"{source_id}: {row_name} {position}"
-        found = _text(row[year_column])
+    for position, cell in frame[year_column].items():
+        found = _text(cell)
         if found != str(year):
-            raise BudgetRowError(f"{where}: year {found!r}, expected {year}")
-        programme = _text(row[programme_column])
-        if not PROGRAMME_CODE.fullmatch(programme):
-            raise BudgetRowError(f"{where}: programme {programme!r} is not a three-digit code")
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {position}: year {found!r}, expected {year}"
+            )
+    programmes = frame[programme_column].map(_text)
+    check_programme_codes(
+        programmes.to_frame(programme_column),
+        source_id,
+        row_name=row_name,
+        column=programme_column,
+    )
+    for (position, row), programme in zip(frame.iterrows(), programmes, strict=True):
+        where = f"{source_id}: {row_name} {position}"
         try:
             if part_column is not None:
                 row_part = budget_part_of_value(row[part_column])
@@ -541,7 +594,7 @@ def map_annex_rows(
     mission_code_column: str | None,
     mission_label_column: str | None,
     t2_cp_column: str | None = None,
-    row_name: str | None,
+    row_name: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
