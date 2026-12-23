@@ -240,6 +240,25 @@ def budget_part_of_programme(programme_code: str) -> str:
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
 
 
+def check_programme_code(code: Any, where: str) -> None:
+    """Fail on a programme code that is null or not three digits.
+
+    Args:
+        code: The code, in the form that the caller checks.
+        where: The place of the row, which starts the message.
+
+    Raises:
+        BudgetRowError: If the code is null or empty, or is not three digits; the message
+            starts with `where`.
+    """
+    if is_empty(code):
+        raise BudgetRowError(
+            f"{where}: programme {code!r} (null or missing) is not a three-digit code"
+        )
+    if not PROGRAMME_CODE.fullmatch(str(code)):
+        raise BudgetRowError(f"{where}: programme {code!r} is not a three-digit code")
+
+
 def check_programme_codes(
     table: pd.DataFrame, source_id: str, *, row_name: str, column: str = "programme"
 ) -> None:
@@ -260,15 +279,7 @@ def check_programme_codes(
         first = f"{row_name} {table.index[0]}: " if len(table) else ""
         raise BudgetRowError(f"{source_id}: {first}no programme field in any {row_name}")
     for place, code in table[column].items():
-        if is_empty(code):
-            raise BudgetRowError(
-                f"{source_id}: {row_name} {place}: programme {code!r} (null or missing) "
-                "is not a three-digit code"
-            )
-        if not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: {row_name} {place}: programme {code!r} is not a three-digit code"
-            )
+        check_programme_code(code, f"{source_id}: {row_name} {place}")
 
 
 def check_programmes(
