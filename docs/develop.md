@@ -101,7 +101,12 @@ form that `fetch` writes exit 2 and write no report, because the check cannot te
 to block. `build`, `validate`, `publish` and `coverage
 --check` take `--blocked REPORT`, read its key `blocked` only, and skip each blocked dataset
 with one line, also when the command line names it or one of its tables; when every dataset is
-blocked they do nothing and exit 0. `coverage --check` leaves out the tables of a blocked
+blocked they do nothing and exit 0. A dataset that holds a table that reads a table of a blocked
+dataset (`Builder.reads`, also through another reader) is blocked too, in the same run, from the
+registered builders and not from the report: the line names the table that blocks it
+(`finance: skipped, it reads the table core/base_x of the blocked dataset core`), the tables are
+matched by dataset and name, and `build` of the reader alone builds no table of the blocked
+dataset. `coverage --check` leaves out the tables of a blocked
 dataset, and `coverage --blocked` without `--check` exits 2. A file that is missing, is not
 JSON, has no key `blocked`, has a value that is not a list of strings or names an unknown
 dataset exits 2, naming the file, before any work.
@@ -205,24 +210,23 @@ or when a counted table or source is not one of a registered builder.
   - For inputs with no declared licence, each distinct basis of reuse (spaces and line breaks
     joined) once, then one line for each input with its id, the date of its last update and
     where it is stated.
-  - Changes: one heading for each table whose metadata has notes (`Builder.changes`, and for a
-    table built from other tables the notes of those tables, `table_sources`), then each distinct note of the table once, on a line of its own, with the ids of the inputs
-    that it applies to. A note is printed escaped, so that the Hub shows the text as the code
-    gives it, except its URLs (`http://` or `https://` in any case, or `www.`, up to the next
-    space, `<` or `>`), which stay as written so that the Hub makes links of them; the same
-    holds for a glossary entry and the notice of an input. A `<` or `>` right after a URL is
-    written as an entity and a `|` inside a URL as `%7C`. A character glued to the end of a URL
-    is not handled: write a space after a URL, or end the note with it (`escape`,
-    `core/markdown.py`, which the generated pages of the docs use too).
-    A CC BY 4.0 input that a table reads with no note for it makes the publish stop.
-    A note is static text of the code, not computed from the rows of a build, because the
-    documentation build has no built table and lists the notes from the code. A fact of the
-    rows goes to a summary of the quality report or to a test. A count measured once on the
-    pinned file and typed into a note is allowed: a changed pin blocks the publish of the
-    datasets that read its source until a pull request pins it, and that pull request reads the
-    note again. `build` refuses a note for a source id that is not in the
-    `source_ids` of the builder or of a table that it reads (`Builder.reads`), and an empty note, with an error that names the table and the
-    source id.
+  - Changes: one heading for each table whose metadata has notes (`Builder.changes`, and for a table
+    built from other tables the notes of those tables, `table_sources`), then each distinct note of
+    the table once, on a line of its own, with the ids of the inputs that it applies to. A note is
+    printed escaped, so that the Hub shows the text as the code gives it, except its URLs (`http://`
+    or `https://` in any case, or `www.`, up to the next space, `<` or `>`), which stay as written
+    so that the Hub makes links of them; the same holds for a glossary entry and the notice of an
+    input. A `<` or `>` right after a URL is written as an entity and a `|` inside a URL as `%7C`. A
+    character glued to the end of a URL is not handled: write a space after a URL, or end the note
+    with it (`escape`, `core/markdown.py`, which the generated pages of the docs use too). A CC BY
+    4.0 input that a table reads with no note for it makes the publish stop. A note is static text
+    of the code, not computed from the rows of a build, because the documentation build has no built
+    table and lists the notes from the code. A fact of the rows goes to a summary of the quality
+    report or to a test. A count measured once on the pinned file and typed into a note is allowed:
+    a changed pin blocks the publish of the datasets that read its source until a pull request pins
+    it, and that pull request reads the note again. `build` refuses a note for a source id that is
+    not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`), and an
+    empty note, with an error that names the table and the source id.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
   content did not change. A file changed by hand but still present is not detected.
@@ -306,7 +310,7 @@ and `publish` for all four datasets, then the coverage check, with the runtime d
 The pin check writes the report of the changed pins and of the unavailable sources (`--report
 "$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check read it with
 `--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read its
-source (see the paragraph on a host that did not answer, below). Each source is downloaded once per
+source, and the datasets that read a table of those (see the paragraph on a host that did not answer, below). Each source is downloaded once per
 run attempt: `fetch` keeps a restored file whose bytes match the lockfile and downloads a file that
 is missing or differs, so a cache that is missing or not restored costs a download and never stops
 the run. A re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the

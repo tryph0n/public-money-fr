@@ -20,10 +20,11 @@ lockfiles, except a file whose series checksum is the same in both; with the dat
 builders that read its source) and the key `blocked` (the sorted union of the datasets of the
 changed pins and of the unavailable sources).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
-skip those datasets. A file with no committed entry is not in the report: it is an error of
-the repository. Each run removes an old file at PATH first, so a report that exists was written by
-this run. A lockfile that is missing, an invalid manifest and invalid builders give exit 2 and no
-report.
+skip those datasets, and also each dataset that reads a table of a blocked dataset
+(`core.tables.blocked.with_readers`; the report does not list those). A file with no committed entry
+is not in the report: it is an error of the repository. Each run removes an old file at PATH first,
+so a report that exists was written by this run. A lockfile that is missing, an invalid manifest and
+invalid builders give exit 2 and no report.
 
 With `--unavailable LIST`, the check reads the file that `python -m core fetch --unavailable`
 wrote: the sources whose host did not answer. The report then also holds the key `unavailable`:
