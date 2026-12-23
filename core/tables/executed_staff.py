@@ -158,7 +158,9 @@ def _load_workbook(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
 
 
 def _load_records(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
-    return parse_staff_file(paths[RECORDS_FILE], RECORDS_2018, source.last_year, source.id)
+    path = paths[RECORDS_FILE]
+    with naming_file(path):
+        return parse_staff_file(path, RECORDS_2018, source.last_year, source.id)
 
 
 LOADERS: dict[int, Callable[[Source, Mapping[str, Path]], pd.DataFrame]] = {

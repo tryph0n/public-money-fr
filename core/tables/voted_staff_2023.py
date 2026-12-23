@@ -15,6 +15,7 @@ import pandas as pd
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables.build import naming_file
 from core.tables.staff_rows import (
     StaffFileError,
     require_fields,
@@ -112,4 +113,6 @@ def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     Returns:
         The rows of `parse_staff_records`.
     """
-    return parse_staff_records(paths[RECORDS_FILE], source)
+    path = paths[RECORDS_FILE]
+    with naming_file(path):
+        return parse_staff_records(path, source)

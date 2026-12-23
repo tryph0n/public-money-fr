@@ -240,12 +240,9 @@ def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
         The rows of `parse_staff_file`.
 
     Raises:
-        BuildError: As `naming_file`, for a file (the message starts with the file name); the
-            errors of the records name the source and the record.
+        BuildError: As `naming_file`, for a file (the message starts with the file name).
     """
     layout = FILES[source.last_year]
     path = paths[layout.file_name]
-    if layout.is_records:
-        return parse_staff_file(path, layout, source.last_year, source.id)
     with naming_file(path):
         return parse_staff_file(path, layout, source.last_year, source.id)
