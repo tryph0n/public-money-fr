@@ -3,8 +3,8 @@ message: If you use this project or its data, please cite it as below.
 title: public-money-fr
 type: software
 abstract: >-
-  Open data projects on French public money. Three projects share one package, core.
-  Each project answers one question: public finance, security means, and the election of 2027.
+  A reproducible pipeline for open data on French public finances. It publishes tables of the
+  French State budget on Hugging Face, with the credits of each programme from 2010 to 2025.
 authors:
   - family-names: Saad
     given-names: Samy
