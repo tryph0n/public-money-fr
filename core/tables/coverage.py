@@ -23,7 +23,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from core.tables.build import Builder, BuildError, table_path, table_sources
+from core.tables.build import Builder, table_path, table_sources
 from core.tables.schemas import (
     BUDGET_PARTS,
     BUDGET_STAGES,
@@ -144,7 +144,10 @@ def stage_matrix(
 def source_ids_of(
     builders: Sequence[Builder], tables: Sequence[CoverageTable]
 ) -> dict[str, tuple[str, ...]]:
-    """Return the source ids that the registered builder of each table reads.
+    """Return the source ids of each table, those of the tables that it reads included.
+
+    The ids are those of its registered builder, then those of the tables that it reads
+    (`table_sources`).
 
     Args:
         builders: The registered builders.
@@ -154,19 +157,13 @@ def source_ids_of(
         The source ids by table name, in the order of the builder.
 
     Raises:
-        CoverageError: If a table has no registered builder, or a builder reads a table that no
-            builder makes.
+        CoverageError: If a table has no registered builder.
     """
     by_table = {builder.table: builder for builder in builders}
     missing = [item.table for item in tables if item.table not in by_table]
     if missing:
         raise CoverageError(f"no registered builder for table {', '.join(map(repr, missing))}")
-    try:
-        return {
-            item.table: table_sources(by_table[item.table], builders).source_ids for item in tables
-        }
-    except BuildError as error:
-        raise CoverageError(str(error)) from error
+    return {item.table: table_sources(by_table[item.table], builders).source_ids for item in tables}
 
 
 def source_matrix(
@@ -182,13 +179,13 @@ def source_matrix(
         source_ids: The source ids that the builder of each table reads, by table name.
 
     Returns:
-        One row for each table and source id of its builder (ids in alphabetical order), then
+        One row for each table and source id of its table (ids in alphabetical order), then
         one column for each year from 2010 to 2025 with its row count; 0 where there is no row,
         so a source that gives no row shows as a line of 0.
 
     Raises:
         CoverageError: If a table is missing from `frames` or from `source_ids`, has a year
-            outside the columns, or has a row of a source id that its builder does not read.
+            outside the columns, or has a row of a source id that is not a source of its table.
     """
     parts = []
     for item in tables:
@@ -198,7 +195,7 @@ def source_matrix(
         unknown = sorted(set(frame["source_id"]) - set(source_ids[item.table]))
         if unknown:
             raise CoverageError(
-                f"table {item.table!r}: rows of source ids that its builder does not read: "
+                f"table {item.table!r}: rows of source ids that are not sources of its table: "
                 f"{', '.join(unknown)}"
             )
         index = pd.MultiIndex.from_arrays(

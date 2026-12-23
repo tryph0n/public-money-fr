@@ -22,6 +22,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from core.fetch.lockfile import Lockfile
+from core.markdown import join_spaces
 from core.publish.hub import DATASET_NAMES
 from core.sources.manifest import Source
 from core.tables.manual import (
@@ -129,8 +130,9 @@ class Builder:
     #: a summary of the quality report or to a test. A count measured once on the pinned file
     #: and typed into a note is allowed: a changed pin blocks the publish of the datasets
     #: that read its source until a pull request pins it, and that pull request reads the note
-    #: again. `write_table` refuses a source id that is not in `source_ids` and
-    #: an empty note.
+    #: again. `write_table` refuses a note for a source id that is not a source of the table
+    #: (`table_sources`: its `source_ids` and those of the tables that it reads), and an empty
+    #: note.
     changes: Mapping[str, str] = field(default_factory=dict)
     #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
     #: builder writes next to its table; None if it writes none.
@@ -303,10 +305,12 @@ def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSourc
     This is the one place that decides them: the metadata of the table (`build_tables`), the
     coverage counts and the page "Coverage and quality" (from the code, with no built table) all
     call it, so that they cannot disagree. A table built from other tables lists its own sources
-    and those of each table that it reads, and the notes of those tables. A source that has
-    several different notes keeps each text, in the order of `reads`, then the note of the
-    builder, because the metadata holds one text for each source; a text that repeats another
-    (spaces and line breaks apart) is kept once.
+    and those of each table that it reads, and the notes of those tables. The notes of a source
+    are joined by a space, because the metadata holds one text for each source: first the note
+    of the builder, with no label, then each note of the tables that it reads, in the order of
+    `reads`, as `From the table <table>: <note>`, so that a note does not read as a statement
+    on this table. A text that repeats another (spaces and line breaks apart) is kept once,
+    with the label of the first.
 
     Args:
         builder: The builder.
@@ -320,29 +324,28 @@ def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSourc
     """
     makers = table_makers(registered)
 
-    def gather(item: Builder) -> tuple[dict[str, None], dict[str, list[str]]]:
+    def gather(item: Builder) -> tuple[dict[str, None], dict[str, list[tuple[str, str]]]]:
         ids = dict.fromkeys(item.source_ids)
-        notes: dict[str, list[str]] = {}
-        parts = [gather(read) for read in builders_read(item, makers)]
-        for read_ids, read_notes in parts:
+        notes = {source_id: [(item.table, text)] for source_id, text in item.changes.items()}
+        for read in builders_read(item, makers):
+            read_ids, read_notes = gather(read)
             ids.update(read_ids)
-            for source_id, texts in read_notes.items():
-                notes.setdefault(source_id, []).extend(texts)
-        for source_id, text in item.changes.items():
-            notes.setdefault(source_id, []).append(text)
-        return ids, {
-            source_id: [
-                text
-                for number, text in enumerate(texts)
-                if " ".join(text.split()) not in {" ".join(t.split()) for t in texts[:number]}
-            ]
-            for source_id, texts in notes.items()
-        }
+            for source_id, found in read_notes.items():
+                notes.setdefault(source_id, []).extend(found)
+        return ids, notes
 
     ids, notes = gather(builder)
-    return TableSources(
-        tuple(ids), {source_id: " ".join(texts) for source_id, texts in notes.items()}
-    )
+    texts: dict[str, str] = {}
+    for source_id, found in notes.items():
+        seen: set[str] = set()
+        kept: list[str] = []
+        for origin, text in found:
+            if join_spaces(text) in seen:
+                continue
+            seen.add(join_spaces(text))
+            kept.append(text if origin == builder.table else f"From the table {origin}: {text}")
+        texts[source_id] = " ".join(kept)
+    return TableSources(tuple(ids), texts)
 
 
 def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> list[Builder]:

@@ -1,8 +1,9 @@
 """Write the page "Coverage and quality" of the documentation.
 
 The page shows the committed row counts of the State budget tables, the notes on their cells and,
-for each registered builder and each source it reads, the producer, the traps of the manifest and
-the change note of the code. The Sphinx build writes it before it reads the sources, so a change
+for each registered builder and each source of its table (those of the tables that it reads
+included), the producer, the traps of the manifest and the change note of the code. The Sphinx
+build writes it before it reads the sources, so a change
 of the summaries, of a note, of a trap or of a builder shows on the page with no edit of the
 documentation, and an entry that a reader could not use stops the build.
 """
@@ -19,6 +20,7 @@ from core.tables.build import (
     Builder,
     BuildError,
     TableSources,
+    build_order,
     load_builders,
     manifest_entry,
     table_sources,
@@ -195,8 +197,8 @@ def _count_section(builder: Builder, counts: Counts, source_ids: Sequence[str]) 
             continue
         if source_id not in source_ids:
             raise CoverageError(
-                f"{SOURCES_FILE}: table {table!r}: source {source_id} is not a source of its "
-                "builder; run the coverage command to write the summary again"
+                f"{SOURCES_FILE}: table {table!r}: source {source_id} is not a source of the "
+                "table; run the coverage command to write the summary again"
             )
         counted.add(source_id)
         rows.append(
@@ -275,9 +277,10 @@ def render_coverage_page(
 
     Raises:
         CoverageError: If no builder is registered, a table of the summaries has no builder, a
-            source of the summary is not one of its builder or a source of a counted builder has
+            source of the summary is not a source of its table or a source of a counted table has
             no row in the summary, a note does not fit the summary, a change note names a source
-            that the builder does not read or is empty, or a source has no entry in the manifest.
+            that is not a source of its table or is empty, a source has no entry in the manifest,
+            a builder reads a table that no builder makes, or tables read each other.
             The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
@@ -287,11 +290,12 @@ def render_coverage_page(
     ordered = _page_order(builders, counted)
     numbers = {note.id: number for number, note in enumerate(notes, start=1)}
     lines = _intro(ordered)
+    try:
+        build_order(builders, builders)
+    except BuildError as error:
+        raise CoverageError(str(error)) from error
     for builder in ordered:
-        try:
-            own = table_sources(builder, builders)
-        except BuildError as error:
-            raise CoverageError(str(error)) from error
+        own = table_sources(builder, builders)
         lines.extend([f"## {builder.table}", ""])
         if builder.table in _SOURCE_PAGES:
             lines.extend([f"The file of each year and stage: {_SOURCE_PAGES[builder.table]}.", ""])

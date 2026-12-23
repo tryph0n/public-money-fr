@@ -9,7 +9,7 @@ from core.fetch.lockfile import LockedFile, Lockfile
 from core.publish.card import build_card
 from core.publish.dataset_text import DatasetText
 from core.sources.manifest import Source, load_manifest
-from core.tables.build import Builder, BuildError, TableRef, build_tables, table_sources
+from core.tables.build import Builder, TableRef, build_tables, table_sources
 from core.tables.coverage import CoverageError, CoverageTable, source_ids_of
 from core.tables.writer import read_metadata
 from tests.test_coverage_page import builder as page_builder
@@ -110,7 +110,7 @@ def test_a_reader_lists_the_sources_of_its_tables_and_keeps_each_note_of_a_share
     metadata = read_metadata(tmp_path / "build" / "finance" / "mart.parquet")
     assert metadata.source_ids == tuple(sorted((CC_BY, RAW)))
     assert metadata.changes == {
-        CC_BY: "Note of a. Note of b. Own note.",
+        CC_BY: "Own note. From the table base_a: Note of a. From the table base_b: Note of b.",
         RAW: "Raw note.",
     }
     card = build_card(
@@ -171,7 +171,7 @@ def test_the_page_lists_the_same_sources_and_notes_as_the_metadata_of_the_reader
         if line.startswith("(coverage-source-mart-")
     ] == list(metadata.source_ids)
     for note in metadata.changes.values():
-        assert f"**Change note** of the code: {note}" in mart
+        assert f"**Change note** of the code: {note.replace('_', chr(92) + '_')}" in mart
 
 
 def test_the_coverage_counts_take_the_sources_of_the_tables_a_reader_reads() -> None:
@@ -180,25 +180,16 @@ def test_the_coverage_counts_take_the_sources_of_the_tables_a_reader_reads() -> 
     assert ids == {"mart": (RAW, CC_BY)}
 
 
-@pytest.mark.parametrize(
-    ("first", "second", "expected"),
-    [
-        ("Same.", "Same.", "Same."),
-        ("Same.", "Same.\n", "Same."),
-        ("One.", "Two.", "One. Two."),
-    ],
-    ids=["identical", "spaces-apart", "different"],
-)
-def test_a_note_that_repeats_another_note_of_the_source_is_kept_once(
-    first: str, second: str, expected: str
-) -> None:
+def test_a_note_that_repeats_another_note_of_the_source_is_kept_once_with_the_first_origin() -> (
+    None
+):
     builders = [
         maker("mart", "finance", (), (), {}, (BASE_A, BASE_B)),
-        maker("base_a", "core", (CC_BY,), (), {CC_BY: first}),
-        maker("base_b", "core", (CC_BY,), (), {CC_BY: second}),
+        maker("base_a", "core", (CC_BY,), (), {CC_BY: "Same."}),
+        maker("base_b", "core", (CC_BY,), (), {CC_BY: "Same.\n"}),
     ]
 
-    assert table_sources(builders[0], builders).changes == {CC_BY: expected}
+    assert table_sources(builders[0], builders).changes == {CC_BY: "From the table base_a: Same."}
 
 
 def test_the_sources_of_a_table_read_by_a_table_that_is_read_come_through_both() -> None:
@@ -208,14 +199,10 @@ def test_the_sources_of_a_table_read_by_a_table_that_is_read_come_through_both()
         maker("base_b", "core", (CC_BY,), (), {CC_BY: "Deep note."}),
     ]
 
-    assert table_sources(builders[0], builders) == ((RAW, CC_BY), {CC_BY: "Deep note."})
-
-
-def test_the_sources_of_a_table_that_no_builder_makes_stop_with_the_tables_named() -> None:
-    reader = maker("mart", "finance", (), (), {}, (BASE_A,))
-
-    with pytest.raises(BuildError, match="table 'mart' reads table 'base_a' of core"):
-        table_sources(reader, [reader])
+    assert table_sources(builders[0], builders) == (
+        (RAW, CC_BY),
+        {CC_BY: "From the table base_b: Deep note."},
+    )
 
 
 def test_the_page_stops_with_the_tables_named_when_a_reader_reads_a_table_no_builder_makes() -> (
@@ -225,3 +212,13 @@ def test_the_page_stops_with_the_tables_named_when_a_reader_reads_a_table_no_bui
 
     with pytest.raises(CoverageError, match="table 'mart' reads table 'base_a' of core"):
         render(builders=[page_builder("lines", "a", "b"), page_builder("staff", "a"), reader])
+
+
+def test_the_page_stops_with_the_tables_named_when_tables_read_each_other() -> None:
+    first = maker("first", "core", (), (), {}, (TableRef("core", "second"),))
+    second = maker("second", "core", (), (), {}, (TableRef("core", "first"),))
+
+    with pytest.raises(CoverageError, match="core/first -> core/second -> core/first"):
+        render(
+            builders=[page_builder("lines", "a", "b"), page_builder("staff", "a"), first, second]
+        )
