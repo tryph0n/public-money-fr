@@ -179,6 +179,10 @@ def ministry_totals(table: pd.DataFrame, source_id: str) -> dict[tuple[str, str,
 
     Returns:
         The totals for each `(part, credit type, group)`.
+
+    Raises:
+        BudgetRowError: A record has a budget part that is not known; the message names the
+            source and the record.
     """
     records = table[~table["annee_rap"].isin(NOT_A_PROGRAMME)]
     parts = parts_of_rows(records, "type_de_budget_hors_budgets_annexes", source_id, "record")
@@ -212,16 +216,18 @@ def check_totals(
         and credit type; the total fields of the staff dataset are checked record by record
         (expected 0, found the number of records that differ).
     """
+    ministry_id = "execution-2018-min"
+    staff_id = "execution-2018-staff"
     ministry = ministry_totals(
         read_records(
-            raw_dir / "execution-2018-min" / "records.json",
-            "execution-2018-min",
+            raw_dir / ministry_id / "records.json",
+            ministry_id,
             amount_fields=MINISTRY_AMOUNTS,
             code_fields=("code_programme",),
         ),
-        "execution-2018-min",
+        ministry_id,
     )
-    staff_table = read_staff(raw_dir / "execution-2018-staff" / "records.json", "staff")
+    staff_table = read_staff(raw_dir / staff_id / "records.json", staff_id)
     staff = staff_totals(staff_table)
     out = []
     for (part, credit), rows in loaded.items():
