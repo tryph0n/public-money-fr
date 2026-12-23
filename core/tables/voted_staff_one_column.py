@@ -26,6 +26,7 @@ from core.parse.decoding import read_table_by_line
 from core.parse.numbers import parse_amount
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables.build import naming_file
 from core.tables.staff_rows import (
     StaffFileError,
     empty_value_sentence,
@@ -182,8 +183,8 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
             the general or an annex budget. The message names the source and the line of a file
             or the record.
         BudgetRowError: If the budget column of such a row has an unknown value.
-        AmountError: If a cell is not an exact amount (the message names the source and the
-            line).
+        AmountError: If a cell is not an exact amount (the message names the source, the line
+            and the column).
         RecordsError: If a field of the records has an exponent or is not an exact amount.
     """
     where = source_id
@@ -219,7 +220,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
             _cell_year(row[layout.year_column], layout),
             row[layout.budget_column],
             row[layout.programme_column],
-            _etpt(row[layout.etpt_column], here),
+            _etpt(row[layout.etpt_column], f"{here}, column {layout.etpt_column!r}"),
         )
         if parsed is not None and not PROGRAMME_CODE.fullmatch(parsed["programme_code"]):
             raise StaffFileError(
@@ -238,6 +239,14 @@ def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
 
     Returns:
         The rows of `parse_staff_file`.
+
+    Raises:
+        BuildError: As `naming_file`, for a file (the message starts with the file name); the
+            errors of the records name the source and the record.
     """
     layout = FILES[source.last_year]
-    return parse_staff_file(paths[layout.file_name], layout, source.last_year, source.id)
+    path = paths[layout.file_name]
+    if layout.is_records:
+        return parse_staff_file(path, layout, source.last_year, source.id)
+    with naming_file(path):
+        return parse_staff_file(path, layout, source.last_year, source.id)

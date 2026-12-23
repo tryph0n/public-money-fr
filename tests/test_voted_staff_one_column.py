@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
 from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
@@ -146,6 +147,24 @@ def test_a_special_account_with_an_etpt_value_fails(tmp_path: Path) -> None:
 def test_a_row_of_another_year_fails(tmp_path: Path) -> None:
     with pytest.raises(StaffFileError, match="expected 2021"):
         parse(tmp_path, 2021, FILE_2021.replace("2021;LFI;BA", "2020;LFI;BA"))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "line", "message"),
+    [
+        ("8 068", "8x068", 2, "column 'ETPT LFI 2021': Not an amount"),
+        ("2021;LFI;BA", "2020;LFI;BA", 5, "year 2020, expected 2021"),
+        ("2021;LFI;BA", "2021;LFI;XX", 5, "XX"),
+    ],
+    ids=["bad ETPT cell", "another year", "unknown budget part"],
+)
+def test_an_error_of_a_row_of_a_csv_file_names_the_file_the_line_and_the_column(
+    tmp_path: Path, old: str, new: str, line: int, message: str
+) -> None:
+    path = tmp_path / FILES[2021].file_name
+    path.write_bytes(FILE_2021.replace(old, new).encode("cp1252"))
+    with pytest.raises(BuildError, match=rf"^{path.name}: voted-2021: line {line}.*{message}"):
+        assemble({"voted-2021": [path]}, load_manifest())
 
 
 def test_missing_etpt_column_fails(tmp_path: Path) -> None:

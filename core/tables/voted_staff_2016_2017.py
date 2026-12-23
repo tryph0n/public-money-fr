@@ -16,9 +16,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.numbers import normalise_code, parse_amount
+from core.parse.budget_rows import exact_cell_amount
+from core.parse.numbers import normalise_code
 from core.parse.pivot import PivotError, PivotFile, expected_year, read_pivot, year_before_column
 from core.sources.manifest import Source
+from core.tables.build import naming_file
 from core.tables.staff_rows import StaffFileError, vote_problem
 
 PARTS = ("BG", "BA")
@@ -74,11 +76,17 @@ def changes(year: int) -> str:
     )
 
 
+def _place(pivot: PivotFile, line: object, column: str) -> str:
+    """Name the file, the line and the column of a cell, for the errors."""
+    return f"{pivot.name}: line {line}, column {column!r}"
+
+
 def _year_before_rows(pivot: PivotFile, source: Source, part: str) -> pd.DataFrame:
     """Read the column `ETPLF <year before>` as the voted staff of the year before."""
     year_before = source.last_year - 1
     expected_year(source, year_before)
-    cells = pivot.rows[year_before_column(pivot, "etplf", source.last_year)]
+    column = year_before_column(pivot, "etplf", source.last_year)
+    cells = pivot.rows[column]
     loaded = cells.notna()
     return pd.DataFrame(
         {
@@ -86,7 +94,10 @@ def _year_before_rows(pivot: PivotFile, source: Source, part: str) -> pd.DataFra
             "budget_part": part,
             "programme_code": pivot.rows.loc[loaded, "programme"].map(normalise_code),
             "stage": "voted",
-            "fte": cells[loaded].map(parse_amount),
+            "fte": [
+                exact_cell_amount(cell, _place(pivot, line, column))
+                for line, cell in cells[loaded].items()
+            ],
         }
     ).reset_index(drop=True)
 
@@ -113,9 +124,11 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
             `part`, a column of `STAGE_COLUMNS` is missing, a column name comes twice, or the
             column of the year before is missing or of another year (the message names the
             file and the columns found).
-        AmountError: If a cell is not an exact amount.
+        AmountError: If a cell is not an exact amount; the message names the file, the line
+            and the column.
         StaffFileError: If the bill plus the amendments differs from the vote in a row, or one
-            or two of the three values are empty; the message names every such row.
+            or two of the three values are empty; the message names the line in the file of
+            every such row.
     """
     pivot = read_pivot(path, expected_year(source, source.last_year), drop_totals=True)
     if pivot.budget_part != part:
@@ -123,18 +136,26 @@ def parse_staff_file(path: Path, source: Source, part: str) -> pd.DataFrame:
     missing = [name for name in STAGE_COLUMNS if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"{path.name}: no column {missing} in the header")
-    amounts = pivot.rows[list(STAGE_COLUMNS)].map(
-        lambda cell: None if pd.isna(cell) else parse_amount(cell)
+    amounts = pd.DataFrame(
+        {
+            column: [
+                exact_cell_amount(cell, _place(pivot, line, column))
+                for line, cell in pivot.rows[column].items()
+            ]
+            for column in STAGE_COLUMNS
+        },
+        index=pivot.rows.index,
+        dtype=object,
     )
     problems = [
         problem
-        for position, programme in enumerate(pivot.rows["programme"], start=1)
-        if (
-            problem := vote_problem(
-                f"{path.name}: data row {position}, total rows not counted (programme {programme})",
-                *amounts.iloc[position - 1],
-            )
+        for line, programme, votes in zip(
+            pivot.rows.index,
+            pivot.rows["programme"],
+            amounts.itertuples(index=False, name=None),
+            strict=True,
         )
+        if (problem := vote_problem(f"{path.name}: line {line} (programme {programme})", *votes))
     ]
     if problems:
         raise StaffFileError("; ".join(problems))
@@ -169,12 +190,9 @@ def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     Returns:
         The rows of `parse_staff_file` for the budget général and the annex budgets.
     """
-    return pd.concat(
-        [
-            parse_staff_file(
-                paths[FILE_NAME.format(year=source.last_year, part=part)], source, part
-            )
-            for part in PARTS
-        ],
-        ignore_index=True,
-    )
+    frames = []
+    for part in PARTS:
+        path = paths[FILE_NAME.format(year=source.last_year, part=part)]
+        with naming_file(path):
+            frames.append(parse_staff_file(path, source, part))
+    return pd.concat(frames, ignore_index=True)

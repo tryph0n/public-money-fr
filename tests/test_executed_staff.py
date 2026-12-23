@@ -7,7 +7,9 @@ import pytest
 
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.budget_rows import BudgetRowError
+from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError
 from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
 from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
@@ -143,6 +145,51 @@ def test_workbook_row_that_cannot_be_loaded_as_published_fails(
 ) -> None:
     with pytest.raises(error, match=message):
         parse_sheet(sheet(row), "PLR.xls", 2019)
+
+
+@pytest.mark.parametrize(
+    ("rows", "error", "message"),
+    [
+        pytest.param(
+            [
+                (2019, "PLR", "BG", "01", "AA", "105", 5.0),
+                (2019, "PLR", "BG", "01", "AA", "106", "5x"),
+            ],
+            AmountError,
+            "^PLR.xls: row 3, column 'ETPT EXEC': Not an amount",
+            id="bad text ETPT cell",
+        ),
+        pytest.param(
+            [(2018, "PLR", "BG", "01", "AA", "105", 5.0)],
+            StaffFileError,
+            "^PLR.xls: row 2: year 2018, expected 2019",
+            id="another year",
+        ),
+        pytest.param(
+            [(2019, "PLR", "XX", "01", "AA", "105", 5.0)],
+            BudgetRowError,
+            "^PLR.xls: row 2: .*XX",
+            id="unknown budget part",
+        ),
+    ],
+)
+def test_an_error_of_a_row_of_a_workbook_names_the_file_the_row_and_the_column(
+    rows: list, error: type, message: str
+) -> None:
+    with pytest.raises(error, match=message):
+        parse_sheet(sheet(*rows), "PLR.xls", 2019)
+
+
+def test_a_bad_etpt_cell_of_the_csv_of_2017_names_the_file_the_line_and_the_column(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / CSV_2017.file_name
+    path.write_bytes(FILE_2017.replace("7 803", "7x803").encode("cp1252"))
+    with pytest.raises(
+        BuildError,
+        match=rf"^{path.name}: execution-2017: line 5, column 'EXEC ETPT 2017 RAP 2017': Not an",
+    ):
+        assemble({"execution-2017": [path]}, MANIFEST)
 
 
 def test_workbook_without_the_executed_column_fails() -> None:
