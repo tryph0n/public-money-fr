@@ -19,7 +19,8 @@ its data change. A file that a host does not serve to a script (kind
 ## Parse
 
 {py:mod}`core.parse.decoding` reads a delimited text file in UTF-16, UTF-8 or Windows-1252
-(gzip-compressed or not), with a `;` or `,` delimiter and preamble lines before the header, and
+(gzip-compressed or not), or in the encoding that its caller gives (ISO-8859-1 for the AMECO
+files), with a `;` or `,` delimiter and preamble lines before the header, and
 normalises its line ends. It keeps every cell as text, so a code such as `07` never becomes a
 number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
@@ -655,7 +656,8 @@ joins the table adds its function, its source ids and its change notes there. Th
 Commission (`ameco-net-lending`, `ameco-gross-debt` and `ameco-gdp`, not DBnomics, whose ODbL
 share-alike term conflicts with the Licence Ouverte 2.0). It reads the header line and the lines of
 the series of `access.series` only (`core.fetch.series.series_lines`), the lines that the series
-checksum of the entry covers. Each series is read in national currency (`FRA.1.0.0.0.<code>`,
+checksum of the entry covers, and decodes them as ISO-8859-1, the encoding of the files. Each
+series is read in national currency (`FRA.1.0.0.0.<code>`,
 Mrd EURO-FRF before 1999, Mrd EUR from then on), multiplied by one billion to give the unit `eur`,
 and as a share of GDP (`FRA.1.0.319.0.<code>`, unit `pct_gdp`). The national-currency series gives
 the gross debt from 1977 (the Mrd EUR series of `UDGG` starts in 1995), and differs before 1999
@@ -673,8 +675,8 @@ the place.
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
   the table before it writes the file; it writes no file for a table that breaks them.
-- `validate` reads the written files back and checks them against the schemas, the builders and
-  the manifest.
+- `validate` reads the written files back and checks them against the schemas, the builders,
+  the manifest, and the sources of the rows against the source ids of the file.
 - `coverage --check` compares the row counts of the built State budget tables, by year, stage
   and budget part and by year and source, with the summaries committed in `docs/coverage/`, and
   exits 1 when a count differs; the monthly refresh runs it after the publish. The page

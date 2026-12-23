@@ -113,6 +113,9 @@ CHANGES: dict[str, str] = {
 def read_series(path: Path, codes: list[str], where: str) -> dict[str, dict[int, Decimal]]:
     """Read the lines of the listed series of an AMECO text file, and no other line.
 
+    The lines are decoded as ISO-8859-1, the encoding that the manifest gives for the files,
+    so that every byte decodes. A year cell that is `NA` once its spaces are removed is missing.
+
     Args:
         path: The text file of one chapter.
         codes: The series ids that the manifest entry lists in `access.series`.
@@ -128,7 +131,7 @@ def read_series(path: Path, codes: list[str], where: str) -> dict[str, dict[int,
     lines, missing = series_lines(path.read_bytes(), codes)
     if missing:
         raise ValueError(f"{where}: no line for the series {', '.join(missing)}")
-    table = read_table(b"\n".join(lines), na_values=(MISSING,))
+    table = read_table(b"\n".join(lines), na_values=(MISSING,), encoding="iso-8859-1")
     years = {int(name): name for name in table.columns if _YEAR.match(str(name))}
     values: dict[str, dict[int, Decimal]] = {}
     for _, row in table.iterrows():
@@ -136,7 +139,7 @@ def read_series(path: Path, codes: list[str], where: str) -> dict[str, dict[int,
         series: dict[int, Decimal] = {}
         for year, column in years.items():
             cell = row[column]
-            if isinstance(cell, str):
+            if isinstance(cell, str) and cell.strip() != MISSING:
                 amount = parse_amount(cell, f"{where}: {code}, {year}")
                 if amount is not None:
                     series[year] = amount

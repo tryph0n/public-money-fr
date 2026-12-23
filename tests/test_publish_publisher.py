@@ -17,7 +17,7 @@ from core.publish.dataset_text import DATASET_TEXTS
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import write_table
-from tests.conftest import accept_check, refuse_check
+from tests.conftest import accept_check, refuse_check, refuse_hub_client
 from tests.publish_support import AMECO, COMMIT, DAY, LOCK, NOTE, write_macro
 from tests.test_tables import good_frames
 
@@ -258,11 +258,8 @@ def test_dry_run_prints_files_and_card_and_makes_no_network_call(
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    def refuse(**kwargs: object) -> object:
-        raise AssertionError("a Hub client was built")
-
     monkeypatch.delenv("HF_TOKEN", raising=False)
-    monkeypatch.setattr(publisher, "HfApi", refuse)
+    monkeypatch.setattr(publisher, "HfApi", refuse_hub_client)
     monkeypatch.setattr(publisher, "check_card", refuse_check)
     path = write_macro(tmp_path / "a.parquet")
     upload = publisher.prepare("core", [path], manifest)
@@ -279,11 +276,8 @@ def test_dry_run_prints_files_and_card_and_makes_no_network_call(
 def test_real_run_without_token_builds_no_client(
     tmp_path: Path, manifest: dict[str, Source], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def refuse(**kwargs: object) -> object:
-        raise AssertionError("a Hub client was built")
-
     monkeypatch.delenv("HF_TOKEN", raising=False)
-    monkeypatch.setattr(publisher, "HfApi", refuse)
+    monkeypatch.setattr(publisher, "HfApi", refuse_hub_client)
     path = write_macro(tmp_path / "a.parquet")
     assert publisher.run("core", [path], manifest, LOCK, dry_run=False) == 1
 

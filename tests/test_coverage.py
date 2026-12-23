@@ -29,11 +29,11 @@ TABLES = (
 SOURCE_IDS = {"lines": ("a", "b", "z"), "staff": ("c",)}
 
 
-def stub_builder(table: str, source_ids: tuple[str, ...]) -> Builder:
+def stub_builder(table: str, source_ids: tuple[str, ...], dataset: str = "core") -> Builder:
     def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
         raise AssertionError("never run")
 
-    return Builder(table, "core", source_ids, build)
+    return Builder(table, dataset, source_ids, build)
 
 
 def frame(*rows: tuple[int, str, str, str]) -> pd.DataFrame:
@@ -101,6 +101,23 @@ def test_source_ids_come_from_the_registered_builder_of_each_table() -> None:
     assert source_ids_of(builders, TABLES[:1]) == {"lines": ("a", "b")}
     with pytest.raises(CoverageError, match="no registered builder for table 'staff'"):
         source_ids_of(builders, TABLES)
+
+
+@pytest.mark.parametrize("core_first", [True, False], ids=["core-first", "core-last"])
+def test_source_ids_come_from_the_builder_of_the_dataset_of_the_table(core_first: bool) -> None:
+    core = stub_builder("lines", ("core-source",))
+    other = stub_builder("lines", ("other-source",), dataset="finance")
+    builders = [core, other] if core_first else [other, core]
+
+    assert source_ids_of(builders, TABLES[:1]) == {"lines": ("core-source",)}
+
+
+def test_a_table_of_a_dataset_with_no_builder_of_that_name_is_refused() -> None:
+    builders = [stub_builder("lines", ("core-source",))]
+    elsewhere = [CoverageTable("lines", "security", TABLES[0].stages)]
+
+    with pytest.raises(CoverageError, match="no registered builder for table 'lines' of security"):
+        source_ids_of(builders, elsewhere)
 
 
 @pytest.mark.parametrize(

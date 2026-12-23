@@ -23,7 +23,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from core.tables.build import Builder, table_path, table_sources
+from core.tables.build import Builder, TableRef, table_makers, table_path, table_sources
 from core.tables.schemas import (
     BUDGET_PARTS,
     BUDGET_STAGES,
@@ -157,13 +157,20 @@ def source_ids_of(
         The source ids by table name, in the order of the builder.
 
     Raises:
-        CoverageError: If a table has no registered builder.
+        CoverageError: If a table has no registered builder in its dataset.
     """
-    by_table = {builder.table: builder for builder in builders}
-    missing = [item.table for item in tables if item.table not in by_table]
+    makers = table_makers(builders)
+    missing = [
+        f"{item.table!r} of {item.dataset}"
+        for item in tables
+        if TableRef(item.dataset, item.table) not in makers
+    ]
     if missing:
-        raise CoverageError(f"no registered builder for table {', '.join(map(repr, missing))}")
-    return {item.table: table_sources(by_table[item.table], builders).source_ids for item in tables}
+        raise CoverageError(f"no registered builder for table {', '.join(missing)}")
+    return {
+        item.table: table_sources(makers[TableRef(item.dataset, item.table)], builders).source_ids
+        for item in tables
+    }
 
 
 def source_matrix(

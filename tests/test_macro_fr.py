@@ -42,6 +42,22 @@ def test_only_the_listed_lines_are_read_and_na_gives_no_year(tmp_path: Path) -> 
     }
 
 
+def test_a_byte_that_windows_1252_lacks_is_read(tmp_path: Path) -> None:
+    path = tmp_path / "a.txt"
+    path.write_bytes(f"{HEADER}\r\nFRA.1;France;x;t\x81;unit;1;2;3;4;".encode("iso-8859-1"))
+    assert read_series(path, ["FRA.1"], "src") == {
+        "FRA.1": {2024: Decimal(1), 2025: Decimal(2), 2026: Decimal(3), 2027: Decimal(4)}
+    }
+
+
+def test_a_year_cell_of_na_padded_with_spaces_gives_no_year(tmp_path: Path) -> None:
+    path = tmp_path / "a.txt"
+    path.write_bytes(f"{HEADER}\r\nFRA.1;France;x;title;unit;1;2;3;NA      ;".encode("iso-8859-1"))
+    assert read_series(path, ["FRA.1"], "src") == {
+        "FRA.1": {2024: Decimal(1), 2025: Decimal(2), 2026: Decimal(3)}
+    }
+
+
 @pytest.mark.parametrize(
     ("lines", "message"),
     [
