@@ -75,7 +75,10 @@ builds from the old rows.
   back (missing, empty, other columns, a cell that is not a count, a duplicate row) also gives
   exit 1, with the file named, and the other file is still checked. Exit 2 means that the built
   tables cannot be counted: a table file is missing or is not Parquet (the file is named), a
-  table has no registered builder, or a row has a year outside `YEARS`, a stage or budget part
+  table has no registered builder in its dataset (the message names both), two counted tables
+  have one name (the summaries and the notes key a table by its name, so the counted tables need
+  distinct names; the message names the table and both datasets, and the command writes no file),
+  or a row has a year outside `YEARS`, a stage or budget part
   that the schema does not list, or a source id that is not a source of its table. A table is
   added to the summaries with one line in `COVERAGE_TABLES` (`core/tables/coverage.py`); a year
   after 2025 is added in `YEARS`, with the source that brings it, because the command stops on
@@ -147,7 +150,13 @@ the cell, when a note is on a cell that is not in the summary or its `has_rows` 
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
 when no builder is registered, when a change note is empty or names a source that is neither a
 source of its builder nor of a table that it reads, when a source has no entry in the manifest,
-or when a counted table or source is not one of a registered builder.
+or when a counted table or source is not one of a registered builder. It also stops on a table of
+the summaries that is not a counted table (`COVERAGE_TABLES`), because the page cannot know its
+dataset, and on two counted tables of one name, as the command `coverage` does. The page names each
+table `<dataset>/<table>` in its heading and in the list of the intro, and builds the anchors of a
+section from the dataset too (`coverage-table-<dataset>-<table>`,
+`coverage-source-<dataset>-<table>-<source id>`). A registered builder whose table has the name of a
+counted table of another dataset gets its own section, without the counts.
 
 ## Publishing
 
