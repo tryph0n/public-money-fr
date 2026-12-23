@@ -422,8 +422,8 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
         BudgetRowError: If a column is missing (the message names it and the file), the file
             has no row of the annex budgets, a row is of another year, has a programme code that
             is not three digits or not of an annex budget, an unknown budget part, or a total
-            that differs from the sum of its two columns (the message names the file and the
-            lines).
+            that differs from the sum of its two columns (the message names the source id and
+            the lines; the build adds the file name).
         AmountError: If a cell is not an exact amount (the message names the line and the
             column).
     """
