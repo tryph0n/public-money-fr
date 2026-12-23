@@ -176,9 +176,8 @@ def parse_annex(
 
     Raises:
         BudgetRowError: If a column is missing, a code is missing or ambiguous (the message
-            names the lines), a part is not
-            one that the annex holds, `Categorie` disagrees with the code rule, or a title is
-            unknown.
+            names the lines), a part is not one that the annex holds, `Categorie` disagrees
+            with the code rule, or a title is unknown.
         AmountError: If an amount is not exact and not in scientific notation.
     """
     stages = {c: s for c, s in STAGES.items() if s != "voted" or year >= VOTED_FROM}
