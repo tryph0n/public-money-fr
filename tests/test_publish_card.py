@@ -712,3 +712,17 @@ def test_use_section_names_the_default_table_and_pins_a_commit_of_the_dataset(
     assert "loads `macro_fr` when no subset is given" in section
     assert "hf://datasets/sam-bot/public-money-core@<commit>/data/macro_fr.parquet" in section
     assert f"]({HUB}/commits/main)" in section
+
+
+def test_input_of_kind_url_file_links_the_page_of_its_entry(manifest: dict[str, Source]) -> None:
+    page = "https://www.insee.fr/fr/statistiques/serie/001711531"
+    access = {
+        "kind": "url_file",
+        "download_url": "https://bdm.insee.fr/series/sdmx/data/DEMO?lastNObservations=1",
+        "file_name": "demo.xml",
+        "page_url": page,
+    }
+    patched = {**manifest, AMECO: dataclasses.replace(manifest[AMECO], access=access)}
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), patched, TEXT)
+    assert f"[{patched[AMECO].title}]({page})" in card
+    assert "sdmx/data/DEMO" not in card
