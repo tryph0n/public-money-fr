@@ -93,8 +93,7 @@ def source_page(source: Source) -> str:
 
     Returns:
         The page of the dataset on its portal, the page of a manual file or of a file at a URL,
-        or the download
-        URL of an archive.
+        or the download URL of an archive.
     """
     access = source.access
     if access["kind"] in ("manual", "url_file"):
