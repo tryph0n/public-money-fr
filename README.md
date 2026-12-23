@@ -214,12 +214,11 @@ The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a 
 files and the tests, saves the downloaded files in the Actions cache, then restores them for a
 second `fetch` that downloads only a file that is missing or differs, `build`, `validate`, `publish`
 and a check of the coverage summaries. It skips only the datasets that read a changed pin or a
-source whose host did not answer: it reports a changed pin in its own issue, and a host that did
-not answer makes the run fail after the publish (before it, with nothing published, when the fetch
-passes its time limit). It is set to run on the first day of each month and by hand.
-Details: section
-[Monthly refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh)
-of the docs.
+source whose host did not answer, and the datasets that read a table of those: it reports a changed
+pin in its own issue, and a host that did not answer makes the run fail after the publish (before
+it, with nothing published, when the fetch passes its time limit). It is set to run on the first day
+of each month and by hand. Details: section [Monthly
+refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo

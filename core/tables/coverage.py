@@ -4,11 +4,11 @@ The summaries show, for each year from 2010 to 2025, which stages and budget par
 have rows, and which source gives each year. They are CSV files in a wide layout (one column for
 each year) that a documentation page can render, because the documentation build has no built
 table. They hold counts only: a cell with no row is 0, so a hole is visible, also for a source
-that its builder reads and that gives no row. To count the rows of another table, add one
+of the table that gives no row. To count the rows of another table, add one
 `CoverageTable` to `COVERAGE_TABLES`; to count a year after 2025, add it to `YEARS` (a row of
 another year stops the command).
 
-`write_summaries` writes the files from the built tables and the source ids of the builders;
+`write_summaries` writes the files from the built tables and the source ids of the tables;
 `check_summaries` compares them with the built tables and names each key or cell that differs.
 `read_summaries` reads the committed files back, for the check and for a page that shows them.
 """
@@ -23,7 +23,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from core.tables.build import Builder, table_path
+from core.tables.build import Builder, table_path, table_sources
 from core.tables.schemas import (
     BUDGET_PARTS,
     BUDGET_STAGES,
@@ -144,7 +144,10 @@ def stage_matrix(
 def source_ids_of(
     builders: Sequence[Builder], tables: Sequence[CoverageTable]
 ) -> dict[str, tuple[str, ...]]:
-    """Return the source ids that the registered builder of each table reads.
+    """Return the source ids of each table, those of the tables that it reads included.
+
+    The ids are those of its registered builder, then those of the tables that it reads
+    (`table_sources`).
 
     Args:
         builders: The registered builders.
@@ -160,7 +163,7 @@ def source_ids_of(
     missing = [item.table for item in tables if item.table not in by_table]
     if missing:
         raise CoverageError(f"no registered builder for table {', '.join(map(repr, missing))}")
-    return {item.table: by_table[item.table].source_ids for item in tables}
+    return {item.table: table_sources(by_table[item.table], builders).source_ids for item in tables}
 
 
 def source_matrix(
@@ -173,16 +176,16 @@ def source_matrix(
     Args:
         frames: The built tables by name, with the columns `year` and `source_id`.
         tables: The tables to count, in the order of the result.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
 
     Returns:
-        One row for each table and source id of its builder (ids in alphabetical order), then
+        One row for each table and source id of its table (ids in alphabetical order), then
         one column for each year from 2010 to 2025 with its row count; 0 where there is no row,
         so a source that gives no row shows as a line of 0.
 
     Raises:
         CoverageError: If a table is missing from `frames` or from `source_ids`, has a year
-            outside the columns, or has a row of a source id that its builder does not read.
+            outside the columns, or has a row of a source id that is not a source of its table.
     """
     parts = []
     for item in tables:
@@ -192,7 +195,7 @@ def source_matrix(
         unknown = sorted(set(frame["source_id"]) - set(source_ids[item.table]))
         if unknown:
             raise CoverageError(
-                f"table {item.table!r}: rows of source ids that its builder does not read: "
+                f"table {item.table!r}: rows of source ids that are not sources of its table: "
                 f"{', '.join(unknown)}"
             )
         index = pd.MultiIndex.from_arrays(
@@ -229,7 +232,7 @@ def write_summaries(
     Args:
         frames: The built tables by name.
         tables: The tables to count.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
         output_dir: The folder of the summaries; created if missing.
 
     Returns:
@@ -353,7 +356,7 @@ def check_summaries(
     Args:
         frames: The built tables by name.
         tables: The tables to count.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
         output_dir: The folder of the committed summaries.
         ignored: Tables left out of the check, because the run did not build them (the pin
             report blocked their dataset): their rows of the committed files are not compared.

@@ -10,7 +10,17 @@ from core.fetch.fetcher import UnavailableSource, write_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import main, pin_findings
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from tests.blocked_support import LOCK, NO_BUILDER, X, Y, changed_lock, mart_builder, run_pins
+from core.tables.build import TableRef
+from tests.blocked_support import (
+    LOCK,
+    NO_BUILDER,
+    X,
+    Y,
+    changed_lock,
+    mart_builder,
+    reader,
+    run_pins,
+)
 from tests.publish_support import relocked
 
 SOURCE_ID = "ameco-net-lending"
@@ -138,6 +148,29 @@ def test_the_report_lists_a_changed_file_with_the_datasets_that_read_its_source(
     assert change["old_sha256"] == LOCK.entries[X]["AMECO16.TXT"].sha256
     assert change["page"].startswith("https://")
     assert "changed upstream" in change["message"]
+
+
+@pytest.mark.parametrize("unavailable", [False, True], ids=["changed", "unavailable"])
+def test_an_entry_lists_the_datasets_that_read_a_table_of_the_blocked_dataset_and_blocked_does_not(
+    tmp_path: Path, unavailable: bool
+) -> None:
+    builders = [
+        mart_builder("base_x", "core", X),
+        reader("mart_r", "finance", (TableRef("core", "base_x"),)),
+        reader("mart_rr", "election", (TableRef("finance", "mart_r"),)),
+        mart_builder("mart_y", "security", Y),
+    ]
+    if unavailable:
+        listing = tmp_path / "unavailable.json"
+        write_unavailable(listing, [UnavailableSource("host", X, "https://host/x")])
+        _, report = run_pins(tmp_path, LOCK, builders=builders, unavailable=listing)
+    else:
+        _, report = run_pins(tmp_path, changed_lock(X), builders=builders)
+
+    data = json.loads(report.read_text(encoding="utf-8"))
+    [entry] = data["unavailable" if unavailable else "changed"]
+    assert entry["datasets"] == ["core", "election", "finance"]
+    assert data["blocked"] == ["core"]
 
 
 def test_a_changed_source_that_no_builder_reads_has_no_dataset_and_blocks_nothing(

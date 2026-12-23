@@ -19,3 +19,59 @@ The file stores the key, and the dataset card reads it from there: the row of th
 the section Tables says one row for each combination of the key columns, in the order of the
 key, as for a shared table. A project table whose file gives no key makes `build_card` raise
 `CardError` that names the table; build the table again with `uv run python -m core build`.
+
+## Read a table of the same build
+
+A mart reads a shared table through the frame that `build` gives it, not through the raw files
+again: two parsers of one file could disagree. The builder names the tables that it reads in
+`Builder.reads`, each as `TableRef(dataset, table)`, and its function gets their frames as the
+last argument, by `TableRef`:
+
+```python
+from core.tables.build import Builder, TableRef
+
+MACRO = TableRef("core", "macro_fr")
+
+
+def build_forecast_errors(files, sources, tables):
+    macro = tables[MACRO]
+    return compute_errors(macro, files["my-forecast-source"][0])
+
+
+BUILDER = Builder(
+    "forecast_errors",
+    "finance",
+    ("my-forecast-source",),
+    build_forecast_errors,
+    schema=SCHEMA,
+    key=("year", "code"),
+    reads=(MACRO,),
+)
+```
+
+- A builder cannot set both `reads` and `lists_folder`; `check_builders` refuses it.
+- `source_ids` lists the sources that the builder reads from raw files. It gets no raw file for
+  the sources of a table that it reads.
+- `build` runs a table that is read before each reader, whatever the order of the builders. When
+  it runs the reader alone (`build finance`), it builds the tables that the reader reads too,
+  before it, so that no file from an earlier build is read.
+- The frame is read back from the file that the build wrote, and each reader gets a copy: a
+  change in one reader changes nothing for the next.
+- The metadata of the table lists its own source ids and those of each table that it reads, and
+  the change notes of those tables, because the card and the page "Coverage and quality" credit
+  every source of the rows. The builder can add a note for such a source. The metadata keeps the
+  note of the builder with no label, and each note of a table that it reads as
+  `From the table <dataset>/<table>: <note>`, so that a note does not read as a statement on
+  the new table. When one source has several notes, the texts are joined by a space: the note
+  of the builder first, then those of the tables that it reads, in the order of `reads`; a text
+  that repeats another is kept once, with the label of the first. The page "Coverage and
+  quality" lists the same source ids and notes from the code (`table_sources`,
+  `core/tables/build.py`, which the build and the page both call). The rows may carry a
+  `source_id` of a table that is read.
+- When the pin report blocks the dataset of a table that the builder reads, the dataset of the
+  builder is skipped too, in the same run, by `build`, `validate`, `publish` and
+  `coverage --check` (`with_readers`, `core/tables/blocked.py`): a changed or unavailable source
+  of any table of `core` keeps each mart that reads a table of `core` unpublished until the pin
+  is updated, or, for an unavailable source, until a run where its host answers.
+- A builder that reads a table that no builder makes, or tables that read each other, stop each
+  command before any work (exit 2), with a message that names the tables.

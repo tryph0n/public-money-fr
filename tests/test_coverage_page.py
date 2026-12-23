@@ -153,7 +153,7 @@ def test_markup_in_a_note_a_trap_or_a_change_note_shows_as_text() -> None:
         ),
         pytest.param(
             {"builders": [builder("lines", "a"), builder("staff", "a")]},
-            "table 'lines': source b is not a source of its builder",
+            "table 'lines': source b is not a source of the table",
             id="counted-source-that-the-builder-does-not-read",
         ),
         pytest.param(

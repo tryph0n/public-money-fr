@@ -1,10 +1,11 @@
 """Write the page "Coverage and quality" of the documentation.
 
 The page shows the committed row counts of the State budget tables, the notes on their cells and,
-for each registered builder and each source it reads, the producer, the traps of the manifest and
-the change note of the code. The Sphinx build writes it before it reads the sources, so a change
-of the summaries, of a note, of a trap or of a builder shows on the page with no edit of the
-documentation, and an entry that a reader could not use stops the build.
+for each registered builder and each source of its table (those of the tables that it reads
+included), the producer, the traps of the manifest and the change note of the code. The Sphinx
+build writes it before it reads the sources, so a change of the summaries, of a note, of a trap
+or of a builder shows on the page with no edit of the documentation, and an entry that a reader
+could not use stops the build.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -15,7 +16,15 @@ import pandas as pd
 from core.markdown import escape, year_range
 from core.publish.hub import DATASET_NAMES, dataset_url, repo_id
 from core.sources.manifest import Source, load_manifest
-from core.tables.build import Builder, BuildError, load_builders, manifest_entry
+from core.tables.build import (
+    Builder,
+    BuildError,
+    TableSources,
+    build_order,
+    load_builders,
+    manifest_entry,
+    table_sources,
+)
 from core.tables.coverage import (
     DEFAULT_COVERAGE_DIR,
     SOURCES_FILE,
@@ -179,23 +188,23 @@ def _stage_section(
     return lines
 
 
-def _count_section(builder: Builder, counts: Counts) -> list[str]:
+def _count_section(builder: Builder, counts: Counts, source_ids: Sequence[str]) -> list[str]:
     """Give the counts by source of a table."""
     rows = []
     counted = set()
     for (table, source_id), years in counts.items():
         if table != builder.table:
             continue
-        if source_id not in builder.source_ids:
+        if source_id not in source_ids:
             raise CoverageError(
-                f"{SOURCES_FILE}: table {table!r}: source {source_id} is not a source of its "
-                "builder; run the coverage command to write the summary again"
+                f"{SOURCES_FILE}: table {table!r}: source {source_id} is not a source of the "
+                "table; run the coverage command to write the summary again"
             )
         counted.add(source_id)
         rows.append(
             [f"[{source_id}](#{_source_target(table, source_id)})", *map(str, years.values())]
         )
-    uncounted = sorted(set(builder.source_ids) - counted)
+    uncounted = sorted(set(source_ids) - counted)
     if uncounted:
         raise CoverageError(
             f"{SOURCES_FILE}: table {builder.table!r}: source {uncounted[0]} has no row in the "
@@ -232,11 +241,13 @@ def _source_lines(table: str, source: Source, change: str | None) -> list[str]:
     ]
 
 
-def _source_section(builder: Builder, manifest: Mapping[str, Source]) -> list[str]:
-    """Give each source of a builder, in the order of the source ids."""
+def _source_section(
+    builder: Builder, manifest: Mapping[str, Source], own: TableSources
+) -> list[str]:
+    """Give each source of a table, those of the tables that it reads included, by source id."""
     try:
-        changes = check_changes(builder.table, builder.source_ids, builder.changes)
-        sources = [manifest_entry(builder, item, manifest) for item in sorted(builder.source_ids)]
+        changes = check_changes(builder.table, own.source_ids, own.changes)
+        sources = [manifest_entry(builder, item, manifest) for item in sorted(own.source_ids)]
     except (BuildError, TableError) as error:
         raise CoverageError(str(error)) from error
     lines = ["### Sources: traps and change notes", ""]
@@ -266,9 +277,10 @@ def render_coverage_page(
 
     Raises:
         CoverageError: If no builder is registered, a table of the summaries has no builder, a
-            source of the summary is not one of its builder or a source of a counted builder has
+            source of the summary is not a source of its table or a source of a counted table has
             no row in the summary, a note does not fit the summary, a change note names a source
-            that the builder does not read or is empty, or a source has no entry in the manifest.
+            that is not a source of its table or is empty, a source has no entry in the manifest,
+            a builder reads a table that no builder makes, or tables read each other.
             The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
@@ -278,16 +290,21 @@ def render_coverage_page(
     ordered = _page_order(builders, counted)
     numbers = {note.id: number for number, note in enumerate(notes, start=1)}
     lines = _intro(ordered)
+    try:
+        build_order(builders, builders)
+    except BuildError as error:
+        raise CoverageError(str(error)) from error
     for builder in ordered:
+        own = table_sources(builder, builders)
         lines.extend([f"## {builder.table}", ""])
         if builder.table in _SOURCE_PAGES:
             lines.extend([f"The file of each year and stage: {_SOURCE_PAGES[builder.table]}.", ""])
         if builder.table in counted:
             lines.extend(_stage_section(builder.table, stages, numbers, notes, by_cell))
-            lines.extend(_count_section(builder, sources))
+            lines.extend(_count_section(builder, sources, own.source_ids))
         else:
             lines.extend(["The committed summaries do not count the rows of this table.", ""])
-        lines.extend(_source_section(builder, manifest))
+        lines.extend(_source_section(builder, manifest, own))
     return "\n".join(lines)
 
 

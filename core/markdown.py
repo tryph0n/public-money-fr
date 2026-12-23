@@ -42,7 +42,7 @@ def escape(text: str) -> str:
     Returns:
         The text, escaped, with no line break.
     """
-    normal = " ".join(text.split())
+    normal = join_spaces(text)
     parts: list[str] = []
     end = 0
     for match in _URL.finditer(normal):
@@ -54,6 +54,14 @@ def escape(text: str) -> str:
             end += 1
     parts.append(_MARKUP.sub(r"\\\1", normal[end:]))
     return _LIST_MARKER.sub(r"\1\\", "".join(parts))
+
+
+def join_spaces(text: str) -> str:
+    """Return a text on one line, with single spaces and no space at its ends.
+
+    Each run of whitespace (spaces, tabs, line breaks) becomes one space.
+    """
+    return " ".join(text.split())
 
 
 def year_range(first_year: int, last_year: int) -> str:

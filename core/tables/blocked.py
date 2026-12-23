@@ -3,10 +3,11 @@
 The pin check (`core.fetch.pins`) writes a JSON report with the key `blocked`: the datasets that
 hold a table whose builder reads a source that changed upstream or that the fetch found
 unavailable. `build`, `validate`, `publish` and `coverage --check` read that key with
-`--blocked REPORT` and skip those datasets.
+`--blocked REPORT` and skip those datasets. A dataset that holds a table that reads a table of a
+blocked dataset (`Builder.reads`, also through another reader) is blocked too (`with_readers`).
 """
 
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -77,17 +78,54 @@ def read_blocked(path: Path) -> frozenset[str]:
     return frozenset(load_report(path)["blocked"])
 
 
-def without_blocked(datasets: Sequence[str], blocked: Collection[str]) -> list[str]:
+REPORT_REASON = "the pin report blocks it"
+
+
+def with_readers(builders: Sequence[Builder], blocked: Collection[str]) -> dict[str, str]:
+    """Add the datasets that read a table of a blocked dataset, until no more is added.
+
+    The pin report blocks a whole dataset, and a table built from a table of a blocked dataset
+    would hold rows that no check saw, so its dataset is blocked in the same run. The tables are
+    taken as `TableRef` (dataset and table), not by name: two datasets can hold the same name.
+
+    Args:
+        builders: The registered builders.
+        blocked: The datasets that the pin report blocks.
+
+    Returns:
+        Each blocked dataset with its reason, which is `REPORT_REASON` for those of the report,
+        else the table that blocks it (`it reads the table <dataset>/<table> of the blocked
+        dataset <dataset>`).
+    """
+    reasons = dict.fromkeys(blocked, REPORT_REASON)
+    changed = True
+    while changed:
+        changed = False
+        for builder in builders:
+            if builder.dataset in reasons:
+                continue
+            for read in builder.reads:
+                if read.dataset in reasons:
+                    reasons[builder.dataset] = (
+                        f"it reads the table {read.dataset}/{read.table} "
+                        f"of the blocked dataset {read.dataset}"
+                    )
+                    changed = True
+                    break
+    return reasons
+
+
+def without_blocked(datasets: Sequence[str], blocked: Mapping[str, str]) -> list[str]:
     """Drop the blocked datasets, with one printed line for each.
 
     Args:
         datasets: The datasets that a command would work on.
-        blocked: The blocked datasets.
+        blocked: The blocked datasets with the reason of each (`with_readers`).
 
     Returns:
         The datasets that are not blocked, in the same order.
     """
     for dataset in datasets:
         if dataset in blocked:
-            print(f"{dataset}: skipped, the pin report blocks it")
+            print(f"{dataset}: skipped, {blocked[dataset]}")
     return [dataset for dataset in datasets if dataset not in blocked]

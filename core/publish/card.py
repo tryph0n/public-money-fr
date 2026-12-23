@@ -16,7 +16,7 @@ from itertools import groupby
 import yaml
 
 from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
-from core.markdown import escape, year_range
+from core.markdown import escape, join_spaces, year_range
 from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
@@ -117,10 +117,6 @@ def licence_label(source: Source) -> str:
     return NO_LICENCE if is_not_declared(source.licence.name) else source.licence.name
 
 
-def _normal(text: str) -> str:
-    return " ".join(text.split())
-
-
 def group_changes(
     tables: Sequence[TableMetadata],
 ) -> dict[str, list[tuple[str, tuple[str, ...]]]]:
@@ -138,7 +134,7 @@ def group_changes(
     for item in sorted(tables, key=lambda table: table.table):
         by_text: dict[str, set[str]] = {}
         for source_id, note in item.changes.items():
-            by_text.setdefault(_normal(note), set()).add(source_id)
+            by_text.setdefault(join_spaces(note), set()).add(source_id)
         if by_text:
             grouped[item.table] = [(text, tuple(sorted(by_text[text]))) for text in sorted(by_text)]
     return grouped
@@ -294,9 +290,9 @@ def _no_licence_section(dated: Sequence[tuple[Source, LastUpdate]]) -> list[str]
         return []
     lines = ["## Inputs with no declared licence", ""]
     ordered = sorted(
-        undeclared, key=lambda pair: (_normal(pair[0].licence.basis or ""), pair[0].id)
+        undeclared, key=lambda pair: (join_spaces(pair[0].licence.basis or ""), pair[0].id)
     )
-    for basis, group in groupby(ordered, key=lambda pair: _normal(pair[0].licence.basis or "")):
+    for basis, group in groupby(ordered, key=lambda pair: join_spaces(pair[0].licence.basis or "")):
         lines.extend([f"{NO_LICENCE} by the producer. Basis of the reuse: {escape(basis)}", ""])
         for source, last_update in group:
             lines.append(

@@ -91,7 +91,7 @@ def test_a_row_of_a_source_that_the_builder_does_not_read_is_an_error() -> None:
     frames = small_frames()
     frames["staff"] = frame((2020, "BG", "voted", "q"))
 
-    with pytest.raises(CoverageError, match="table 'staff'.*does not read: q"):
+    with pytest.raises(CoverageError, match="table 'staff'.*not sources of its table: q"):
         source_matrix(frames, TABLES, SOURCE_IDS)
 
 

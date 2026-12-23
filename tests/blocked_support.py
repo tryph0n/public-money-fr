@@ -4,12 +4,14 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from core.fetch import pins
 from core.fetch.fetcher import DEFAULT_LOCK_PATH
 from core.fetch.lockfile import LockedFile, Lockfile
+from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import Source
-from core.tables.build import Builder
+from core.tables.build import Builder, TableRef
 from tests.test_project_tables import KEY, mart_frame, mart_schema
 
 X = "ameco-net-lending"
@@ -32,6 +34,27 @@ def mart_builder(table: str, dataset: str, source_id: str) -> Builder:
         schema=mart_schema(),
         key=KEY,
         changes={source_id: "kept the rows"},
+    )
+
+
+def reader(table: str, dataset: str, reads: tuple[TableRef, ...]) -> Builder:
+    def build(
+        files: Mapping[str, list[Path]],
+        sources: Mapping[str, Source],
+        tables: Mapping[TableRef, pd.DataFrame],
+        /,
+    ) -> pd.DataFrame:
+        return mart_frame().assign(source_id=X)
+
+    return Builder(
+        table,
+        dataset,
+        (),
+        build,
+        schema=mart_schema(),
+        key=KEY,
+        reads=reads,
+        changes={X: "kept the rows"},
     )
 
 
@@ -62,3 +85,10 @@ def run_pins(
         BUILDERS if builders is None else builders,
     )
     return code, report
+
+
+def give_texts(monkeypatch: pytest.MonkeyPatch, default_tables: Mapping[str, str]) -> None:
+    """Give each dataset a text whose default table is the one that the mapping names."""
+    for dataset, table in default_tables.items():
+        text = DatasetText("A summary of the tables.", display_name=dataset, default_table=table)
+        monkeypatch.setitem(DATASET_TEXTS, dataset, text)
