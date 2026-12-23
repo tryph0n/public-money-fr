@@ -26,7 +26,7 @@ from core.tables import (
     voted_staff_one_column,
     voted_staff_records,
 )
-from core.tables.build import Builder, naming_file
+from core.tables.build import Builder
 from core.tables.manual import ManualFrame, read_rows, rows_file_name
 
 logger = logging.getLogger(__name__)
@@ -57,9 +57,7 @@ def load_committed(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     Returns:
         The rows of the file `state_employment.jsonl`, with the columns of the table.
     """
-    path = paths[rows_file_name(TABLE)]
-    with naming_file(path):
-        return read_rows(path, TABLE)
+    return read_rows(paths[rows_file_name(TABLE)], TABLE)
 
 
 SOURCES: dict[str, StaffSource] = {

@@ -72,6 +72,19 @@ def test_columns_map_to_stages_and_the_year_before_gives_voted_and_empty_cells_g
     assert set(rows["budget_part"]) == {"BG"}
 
 
+def test_an_etpt_cell_with_3_decimals_is_read_exactly_in_each_column_read(tmp_path: Path) -> None:
+    row = "Action extérieure;105;1;1101;Titulaires;732,125;732,125;0;732,125"
+    bg = BG_2016.replace("Action extérieure;105;1;1101;Titulaires;732;732;0;732", row)
+    path = write_files(tmp_path, bg=bg)["voted-2016"][0]
+    rows = parse_staff_file(path, load_manifest()["voted-2016"], "BG")
+    one = rows[(rows["programme_code"] == "105") & (rows["fte"] == 732.125)]
+    assert sorted(zip(one["year"], one["stage"], strict=True)) == [
+        (2015, "voted"),
+        (2016, "bill"),
+        (2016, "voted"),
+    ]
+
+
 def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("Titulaires;5;5;0;5", "Titulaires;;5;0;5"))
     rows = parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")

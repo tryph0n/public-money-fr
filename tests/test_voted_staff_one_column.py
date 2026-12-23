@@ -83,6 +83,12 @@ def found(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
             {("BG", "105"): 8068.0, ("BG", "127"): 0.0, ("BA", "613"): 10985.5},
             id="2020 shape: padded BG, decimal comma, 0 gives a row, empty cell gives no row",
         ),
+        pytest.param(
+            2021,
+            FILE_2021.replace("8 068", "8 068,125"),
+            {("BG", "105"): 8068.125, ("BG", "127"): 0.0, ("BA", "613"): 10985.5},
+            id="an ETPT cell with 3 decimals is kept, it is not euros",
+        ),
     ],
 )
 def test_etpt_column_gives_voted_by_budget_part_and_credit_columns_give_no_row(
