@@ -7,7 +7,7 @@ import pytest
 from core.cli import main
 from core.sources.manifest import Source
 from core.tables.build import Builder
-from core.tables.coverage import COVERAGE_TABLES, CoverageError, load_frames
+from core.tables.coverage import COVERAGE_TABLES, CoverageError, CoverageTable, load_frames
 
 
 def stub_builders() -> list[Builder]:
@@ -84,7 +84,31 @@ def test_a_table_with_no_registered_builder_stops_the_command(
     )
 
     assert code == 2
-    assert "no registered builder for table 'state_employment'" in caplog.text
+    assert "no registered builder for table 'state_employment' of core" in caplog.text
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("argv", [["coverage"], ["coverage", "--check"]], ids=["write", "check"])
+def test_two_counted_tables_of_one_name_stop_the_command_before_any_file_is_written(
+    argv: list[str],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build = build_folder(tmp_path / "build", tuple(item.table for item in COVERAGE_TABLES))
+    twin = CoverageTable("state_employment", "finance", ("voted",))
+    monkeypatch.setattr("core.cli.COVERAGE_TABLES", (*COVERAGE_TABLES, twin))
+
+    code = main(
+        [*argv, "--build-dir", str(build), "--coverage-dir", str(tmp_path / "out")],
+        stub_builders(),
+    )
+
+    assert code == 2
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == [
+        "two counted tables are named 'state_employment', of core and of finance; "
+        "the summaries key the tables by name, so each name needs one counted table"
+    ]
     assert not (tmp_path / "out").exists()
 
 

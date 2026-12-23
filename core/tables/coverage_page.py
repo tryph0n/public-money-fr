@@ -19,6 +19,7 @@ from core.sources.manifest import Source, load_manifest
 from core.tables.build import (
     Builder,
     BuildError,
+    TableRef,
     TableSources,
     build_order,
     load_builders,
@@ -26,11 +27,15 @@ from core.tables.build import (
     table_sources,
 )
 from core.tables.coverage import (
+    COVERAGE_TABLES,
     DEFAULT_COVERAGE_DIR,
     SOURCES_FILE,
     STAGES_FILE,
     YEARS,
     CoverageError,
+    CoverageTable,
+    check_distinct_names,
+    counted_builders,
     counts_by_key,
     read_summaries,
 )
@@ -46,8 +51,8 @@ from core.tables.writer import TableError, check_changes
 
 #: The page that gives the file of each year and stage of a table, from the folder of this page.
 _SOURCE_PAGES = {
-    "state_revenue_lines": "[Revenue sources](../revenue_sources.md)",
-    "state_employment": "[Staff sources](../staff_sources.md)",
+    TableRef("core", "state_revenue_lines"): "[Revenue sources](../revenue_sources.md)",
+    TableRef("core", "state_employment"): "[Staff sources](../staff_sources.md)",
 }
 
 #: The counts of a summary by its key columns, then by year (`counts_by_key`).
@@ -58,32 +63,54 @@ def _note_target(note: CellNote) -> str:
     return f"coverage-note-{note.id}"
 
 
-def _source_target(table: str, source_id: str) -> str:
-    return f"coverage-source-{table}-{source_id}"
+def _source_target(ref: TableRef, source_id: str) -> str:
+    return f"coverage-source-{ref.dataset}-{ref.table}-{source_id}"
+
+
+def _table_target(ref: TableRef) -> str:
+    return f"coverage-table-{ref.dataset}-{ref.table}"
+
+
+def _table_name(ref: TableRef) -> str:
+    return f"{ref.dataset}/{ref.table}"
 
 
 def _dataset_link(dataset: str) -> str:
     return f"[{repo_id(dataset)}]({dataset_url(repo_id(dataset))})"
 
 
-def _page_order(builders: Sequence[Builder], counted: Iterable[str]) -> list[Builder]:
-    """Give the builders of the counted tables, in the order of the summary, then the others."""
+def _page_order(
+    builders: Sequence[Builder], tables: Sequence[CoverageTable], counted: Iterable[str]
+) -> tuple[list[Builder], set[TableRef]]:
+    """Give the builders in page order, and the refs of the counted tables.
+
+    The builders of the counted tables come first, in the order of the summary, then the others.
+
+    A table of the summaries is looked up by its name in `tables`, which gives its dataset, and
+    a builder of another dataset with the same name stays among the others.
+    """
     if not builders:
         raise CoverageError(
             "no table builder is registered; install the project, so that its entry points exist"
         )
-    by_table = {builder.table: builder for builder in builders}
-    first = list(dict.fromkeys(counted))
-    missing = [table for table in first if table not in by_table]
-    if missing:
-        raise CoverageError(f"no registered builder for table {', '.join(map(repr, missing))}")
-    return [by_table[table] for table in first] + [
-        builder for builder in builders if builder.table not in first
-    ]
+    check_distinct_names(tables)
+    by_name = {item.table: item for item in tables}
+    first = [by_name[table] for table in dict.fromkeys(counted) if table in by_name]
+    unknown = [table for table in dict.fromkeys(counted) if table not in by_name]
+    if unknown:
+        raise CoverageError(
+            f"table {', '.join(map(repr, unknown))} of the summaries is not a counted table; "
+            "run the coverage command to write the summaries again"
+        )
+    found = counted_builders(builders, first)
+    ordered = [*found.values(), *(builder for builder in builders if builder.ref not in found)]
+    return ordered, set(found)
 
 
 def _intro(builders: Sequence[Builder]) -> list[str]:
-    tables = ", ".join(f"[{builder.table}](#{builder.table})" for builder in builders)
+    tables = ", ".join(
+        f"[{_table_name(builder.ref)}](#{_table_target(builder.ref)})" for builder in builders
+    )
     cards = ", ".join(_dataset_link(dataset) for dataset in DATASET_NAMES)
     return [
         "# Coverage and quality",
@@ -202,7 +229,7 @@ def _count_section(builder: Builder, counts: Counts, source_ids: Sequence[str]) 
             )
         counted.add(source_id)
         rows.append(
-            [f"[{source_id}](#{_source_target(table, source_id)})", *map(str, years.values())]
+            [f"[{source_id}](#{_source_target(builder.ref, source_id)})", *map(str, years.values())]
         )
     uncounted = sorted(set(source_ids) - counted)
     if uncounted:
@@ -219,12 +246,12 @@ def _count_section(builder: Builder, counts: Counts, source_ids: Sequence[str]) 
     ]
 
 
-def _source_lines(table: str, source: Source, change: str | None) -> list[str]:
+def _source_lines(ref: TableRef, source: Source, change: str | None) -> list[str]:
     """Give the block of a source: its producer, then its traps and change note, folded."""
     traps = f"{len(source.traps)} trap{'s' if len(source.traps) > 1 else ''}"
     summary = f"{traps}, no change note" if change is None else f"{traps} and the change note"
     return [
-        f"({_source_target(table, source.id)})=",
+        f"({_source_target(ref, source.id)})=",
         "",
         f"[{source.id}](catalogue/{source.id}.md). Producer: {escape(source.producer)}.",
         "",
@@ -252,7 +279,7 @@ def _source_section(
         raise CoverageError(str(error)) from error
     lines = ["### Sources: traps and change notes", ""]
     for source in sources:
-        lines.extend(_source_lines(builder.table, source, changes.get(source.id)))
+        lines.extend(_source_lines(builder.ref, source, changes.get(source.id)))
     return lines
 
 
@@ -261,6 +288,7 @@ def render_coverage_page(
     notes: Sequence[CellNote],
     builders: Sequence[Builder],
     manifest: Mapping[str, Source],
+    tables: Sequence[CoverageTable] = COVERAGE_TABLES,
 ) -> str:
     """Render the Markdown text of the page.
 
@@ -269,25 +297,27 @@ def render_coverage_page(
         notes: The notes on the cells of the summary by stage.
         builders: The registered builders.
         manifest: The sources by id.
+        tables: The counted tables, which give the dataset of each table of the summaries.
 
     Returns:
         The text of the page, with an introduction on how to read it, then one section for each
-        table. The tables of the summaries come first, with their counts and the notes on them.
-        Each section ends with the sources of the table.
+        builder, titled `<dataset>/<table>`. The tables of the summaries come first, with their
+        counts and the notes on them. Each section ends with the sources of the table.
 
     Raises:
-        CoverageError: If no builder is registered, a table of the summaries has no builder, a
-            source of the summary is not a source of its table or a source of a counted table has
-            no row in the summary, a note does not fit the summary, a change note names a source
-            that is not a source of its table or is empty, a source has no entry in the manifest,
-            a builder reads a table that no builder makes, or tables read each other.
-            The message names the note, or the table and the source.
+        CoverageError: If no builder is registered, a table of the summaries is not a counted
+            table, two counted tables have one name, a counted table has no builder in its
+            dataset, a source of the summary is not a source of its table or a source of a
+            counted table has no row in the summary, a note does not fit the summary, a change
+            note names a source that is not a source of its table or is empty, a source has no
+            entry in the manifest, a builder reads a table that no builder makes, or tables read
+            each other. The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
     sources = counts_by_key(summaries[SOURCES_FILE])
     by_cell = notes_by_cell(notes, summaries[STAGES_FILE])
     counted = [table for table, *_ in stages]
-    ordered = _page_order(builders, counted)
+    ordered, counted_refs = _page_order(builders, tables, counted)
     numbers = {note.id: number for number, note in enumerate(notes, start=1)}
     lines = _intro(ordered)
     try:
@@ -296,10 +326,10 @@ def render_coverage_page(
         raise CoverageError(str(error)) from error
     for builder in ordered:
         own = table_sources(builder, builders)
-        lines.extend([f"## {builder.table}", ""])
-        if builder.table in _SOURCE_PAGES:
-            lines.extend([f"The file of each year and stage: {_SOURCE_PAGES[builder.table]}.", ""])
-        if builder.table in counted:
+        lines.extend([f"({_table_target(builder.ref)})=", "", f"## {_table_name(builder.ref)}", ""])
+        if builder.ref in _SOURCE_PAGES:
+            lines.extend([f"The file of each year and stage: {_SOURCE_PAGES[builder.ref]}.", ""])
+        if builder.ref in counted_refs:
             lines.extend(_stage_section(builder.table, stages, numbers, notes, by_cell))
             lines.extend(_count_section(builder, sources, own.source_ids))
         else:

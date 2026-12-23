@@ -28,12 +28,20 @@ CHOICE = CellNote(
 )
 
 
+COLUMNS = ["year", "budget_part", "stage", "source_id"]
+
+
 def never_run(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
     raise AssertionError("the page builds no table")
 
 
-def builder(table: str, *source_ids: str, changes: Mapping[str, str] | None = None) -> Builder:
-    return Builder(table, "core", source_ids, never_run, changes=changes or {})
+def builder(
+    table: str,
+    *source_ids: str,
+    changes: Mapping[str, str] | None = None,
+    dataset: str = "core",
+) -> Builder:
+    return Builder(table, dataset, source_ids, never_run, changes=changes or {})
 
 
 def source(source_id: str, producer: str = "Office", trap: str = "A trap.") -> Source:
@@ -43,10 +51,9 @@ def source(source_id: str, producer: str = "Office", trap: str = "A trap.") -> S
 
 def render(**changes: Any) -> str:
     """Render the page of the tables `lines` (sources a and b) and `staff` (source a)."""
-    columns = ["year", "budget_part", "stage", "source_id"]
     frames = {
-        "lines": pd.DataFrame([(2010, "BG", "voted", "a")] * 3, columns=columns),
-        "staff": pd.DataFrame([(2010, "BG", "voted", "a")], columns=columns),
+        "lines": pd.DataFrame([(2010, "BG", "voted", "a")] * 3, columns=COLUMNS),
+        "staff": pd.DataFrame([(2010, "BG", "voted", "a")], columns=COLUMNS),
     }
     ids = {"lines": ("a", "b"), "staff": ("a",)}
     inputs = {
@@ -57,12 +64,13 @@ def render(**changes: Any) -> str:
         "notes": [],
         "builders": [builder("lines", "a", "b"), builder("staff", "a")],
         "manifest": {"a": source("a"), "b": source("b")},
+        "tables": TABLES,
     }
     return render_coverage_page(**{**inputs, **changes})
 
 
-def section(page: str, table: str) -> str:
-    return page.split(f"\n## {table}\n")[1].split("\n## ")[0]
+def section(page: str, table: str, dataset: str = "core") -> str:
+    return page.split(f"\n## {dataset}/{table}\n")[1].split("\n## ")[0]
 
 
 def test_a_note_shows_beside_its_cell_and_under_its_table_with_its_origin() -> None:
@@ -87,9 +95,9 @@ def test_a_trap_and_a_change_note_show_under_their_table_and_source_with_the_pro
         manifest={"a": source("a", "Treasury", "Two shapes."), "b": source("b", "Court", "Late.")},
     )
 
-    first, second = section(page, "lines").split("(coverage-source-lines-b)=")
-    assert "| [a](#coverage-source-lines-a) | 3 | 0 |" in first
-    assert "(coverage-source-lines-a)=\n\n[a](catalogue/a.md). Producer: Treasury." in first
+    first, second = section(page, "lines").split("(coverage-source-core-lines-b)=")
+    assert "| [a](#coverage-source-core-lines-a) | 3 | 0 |" in first
+    assert "(coverage-source-core-lines-a)=\n\n[a](catalogue/a.md). Producer: Treasury." in first
     assert "- Two shapes." in first
     assert "**Change note** of the code: Summed by programme." in first
     assert "Producer: Court." in second
@@ -104,9 +112,44 @@ def test_a_builder_whose_table_is_not_counted_is_listed_after_the_counted_tables
     )
 
     titles = [line for line in page.splitlines() if line.startswith("## ")]
-    assert titles == ["## lines", "## staff", "## labels"]
+    assert titles == ["## core/lines", "## core/staff", "## core/labels"]
     assert "do not count the rows of this table" in section(page, "labels")
-    assert "(coverage-source-labels-b)=" in section(page, "labels")
+    assert "(coverage-source-core-labels-b)=" in section(page, "labels")
+
+
+@pytest.mark.parametrize("counted_first", [True, False], ids=["counted-first", "counted-last"])
+def test_a_builder_of_another_dataset_with_the_name_of_a_counted_table_gets_its_own_section(
+    counted_first: bool,
+) -> None:
+    table = CoverageTable("state_employment", "core", ("voted",))
+    frames = {"state_employment": pd.DataFrame([(2010, "BG", "voted", "a")], columns=COLUMNS)}
+    counted = builder("state_employment", "a")
+    other = builder("state_employment", "a", dataset="finance")
+
+    page = render_coverage_page(
+        {
+            STAGES_FILE: stage_matrix(frames, (table,)),
+            SOURCES_FILE: source_matrix(frames, (table,), {"state_employment": ("a",)}),
+        },
+        [],
+        [counted, other] if counted_first else [other, counted],
+        {"a": source("a")},
+        (table,),
+    )
+
+    titles = [line for line in page.splitlines() if line.startswith("## ")]
+    assert titles == ["## core/state_employment", "## finance/state_employment"]
+    core_section = section(page, "state_employment")
+    other_section = section(page, "state_employment", "finance")
+    assert "| `voted` | BG | 1 |" in core_section
+    assert "[Staff sources](../staff_sources.md)" in core_section
+    assert "The committed summaries do not count the rows of this table." in other_section
+    assert "Rows by stage" not in other_section
+    assert "staff_sources" not in other_section
+    targets = [line for line in page.splitlines() if line.startswith("(") and line.endswith(")=")]
+    assert len(targets) == len(set(targets))
+    assert "(coverage-source-core-state_employment-a)=" in core_section
+    assert "(coverage-source-finance-state_employment-a)=" in other_section
 
 
 def test_markup_in_a_note_a_trap_or_a_change_note_shows_as_text() -> None:
@@ -148,8 +191,18 @@ def test_markup_in_a_note_a_trap_or_a_change_note_shows_as_text() -> None:
         ),
         pytest.param(
             {"builders": [builder("lines", "a", "b")]},
-            "no registered builder for table 'staff'",
-            id="counted-table-with-no-builder",
+            "no registered builder for table 'staff' of core",
+            id="counted-table-with-no-builder-in-its-dataset",
+        ),
+        pytest.param(
+            {"tables": TABLES[:1]},
+            "table 'staff' of the summaries is not a counted table",
+            id="summary-table-that-is-not-counted",
+        ),
+        pytest.param(
+            {"tables": (*TABLES, CoverageTable("lines", "finance", ("voted",)))},
+            "two counted tables are named 'lines', of core and of finance",
+            id="two-counted-tables-of-one-name",
         ),
         pytest.param(
             {"builders": [builder("lines", "a"), builder("staff", "a")]},
@@ -177,4 +230,4 @@ def test_the_page_of_the_committed_files_has_a_section_for_each_registered_build
     page = coverage_page()
 
     titles = {line.removeprefix("## ") for line in page.splitlines() if line.startswith("## ")}
-    assert titles == {item.table for item in load_builders()}
+    assert titles == {f"{item.dataset}/{item.table}" for item in load_builders()}

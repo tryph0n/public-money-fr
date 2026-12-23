@@ -162,11 +162,12 @@ tables that the run built. The script reads the exit code that `run-logged.sh` w
   that pull request merges; running the workflow again before then changes nothing.
 - Exit code 2: the check could not compare, so a summary is not stale for this reason. The error
   line names one of these faults: a built table that is missing or not readable, a table with no
-  builder, a built table with a row that the summaries cannot count (a year outside the range, a
-  stage or a budget part that the schema does not list, a source id that the builder does not
-  read), table builders that cannot be loaded or checked, or a file of the pins report that is
-  not valid. Read the log of the step, fix that fault, and run the workflow again; for a table
-  that is missing or not readable, build the tables as above first.
+  builder, two counted tables of one name (`COVERAGE_TABLES`, a fault of the code), a built table
+  with a row that the summaries cannot count (a year outside the range, a stage or a budget part
+  that the schema does not list, a source id that the builder does not read), table builders that
+  cannot be loaded or checked, or a file of the pins report that is not valid. Read the log of the
+  step, fix that fault, and run the workflow again; for a table that is missing or not readable,
+  build the tables as above first.
 - Exit code 1 and no error line (the log ends with a traceback): the check crashed. The summaries
   may be right: read the log of the step.
 - The step passes its time limit (2 minutes): the summaries were not checked. Read the log of the

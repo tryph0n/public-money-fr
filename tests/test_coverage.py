@@ -99,7 +99,7 @@ def test_source_ids_come_from_the_registered_builder_of_each_table() -> None:
     builders = [stub_builder("lines", ("a", "b")), stub_builder("other", ("x",))]
 
     assert source_ids_of(builders, TABLES[:1]) == {"lines": ("a", "b")}
-    with pytest.raises(CoverageError, match="no registered builder for table 'staff'"):
+    with pytest.raises(CoverageError, match="no registered builder for table 'staff' of core"):
         source_ids_of(builders, TABLES)
 
 
