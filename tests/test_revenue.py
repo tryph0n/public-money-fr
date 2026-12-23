@@ -164,10 +164,26 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
 
 
 @pytest.mark.parametrize(
-    ("source_id", "name", "header", "row", "line", "column"),
+    ("source_id", "name", "header", "row", "line", "column", "value"),
     [
-        (SOURCE_2023, FILE_2023, HEADER_2023, "Prélèvements;S;3101 - A;0;x1;0;0;5\n", 3, "LFI"),
-        (SOURCE_2023, FILE_2023, HEADER_2023, "Prélèvements;S;3101 - A;0;1,234;0;0;5\n", 3, "LFI"),
+        (
+            SOURCE_2023,
+            FILE_2023,
+            HEADER_2023,
+            "Prélèvements;S;3101 - A;0;x1;0;0;5\n",
+            3,
+            "LFI",
+            "x1",
+        ),
+        (
+            SOURCE_2023,
+            FILE_2023,
+            HEADER_2023,
+            "Prélèvements;S;3101 - A;0;1,234;0;0;5\n",
+            3,
+            "LFI",
+            "1.234",
+        ),
         (
             SOURCE_2024,
             FILE_2024,
@@ -175,6 +191,7 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
             "3,Recettes fiscales,S,3101 - A,3101 - A,0,0,0,x1,0\n",
             3,
             "Total des recouvrements",
+            "x1",
         ),
         (
             SOURCE_2024,
@@ -183,6 +200,7 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
             '3,Recettes fiscales,S,3101 - A,3101 - A,0,0,0,"7,555",0\n',
             3,
             "Total des recouvrements",
+            "7.555",
         ),
         (
             SOURCE_2025,
@@ -191,12 +209,20 @@ def test_the_builder_declares_the_change_notes_and_gives_the_rows() -> None:
             "Recettes fiscales;S;3101 - A;310101 - B;x1\n",
             3,
             "Total_des_recouvrements",
+            "x1",
         ),
     ],
     ids=["2023", "2023-three-decimals", "2024", "2024-three-decimals", "2025"],
 )
 def test_a_bad_amount_stops_the_build_and_names_the_file_the_line_and_the_column(
-    tmp_path: Path, source_id: str, name: str, header: str, row: str, line: int, column: str
+    tmp_path: Path,
+    source_id: str,
+    name: str,
+    header: str,
+    row: str,
+    line: int,
+    column: str,
+    value: str,
 ) -> None:
     ok = {SOURCE_2023: FIXTURE_2023, SOURCE_2024: FIXTURE, SOURCE_2025: FIXTURE_2025}
     files = {key: [path] for key, path in ok.items()}
@@ -204,5 +230,5 @@ def test_a_bad_amount_stops_the_build_and_names_the_file_the_line_and_the_column
     bad.write_text(header + "\n" + row, encoding="utf-8")
     files[source_id] = [bad]
     (builder,) = builders()
-    with pytest.raises(ValueError, match=f"^{name}: line {line}, column '{column}': "):
+    with pytest.raises(ValueError, match=f"^{name}: line {line}, column '{column}': .*{value}"):
         builder.build(files, {})
