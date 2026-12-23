@@ -17,8 +17,8 @@ reuse in a publication.
 
 Published: the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
-Hugging Face holds six tables of the French State, four of its budget, one of its accounts and one of the
-macro-economic series of France:
+Hugging Face holds six tables: four of the French State budget, one of the accounts of the State and one of
+the macro-economic series of France (general government and GDP):
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
