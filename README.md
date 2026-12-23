@@ -110,7 +110,8 @@ answer:
   `nomenclature` on `year` and `programme_code` for the `programme_label`, the `mission_label` and
   the `mission_family`; the page
   [Programme and mission changes](https://public-money-fr.readthedocs.io/en/latest/nomenclature_changes.html)
-  lists the programmes created, removed or renamed from one year to the next.
+  lists, from one year to the next, the programmes that appear or disappear and those whose
+  mission label, mission family or budget part changes.
 - How many jobs did Parliament authorise for a programme, and how many did it use? In
   `state_employment`, `fte` (full-time equivalents worked, not euros) at the `stage` `voted` and
   at the `stage` `executed`, for one `year` and `programme_code`; the table holds both stages for
@@ -149,7 +150,7 @@ EOF
 ```
 
 Each refresh can change the values, so this README quotes none. The section "Use the data" of the
-dataset card gives the same read with DuckDB, and how to read a fixed version of a table.
+dataset card gives a query with DuckDB, and how to read a fixed version of a table.
 
 ## What the pipeline guarantees
 

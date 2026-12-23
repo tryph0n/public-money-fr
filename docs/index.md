@@ -22,7 +22,8 @@ Where to start:
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
   State budget tables hold, why the other cells are empty, and the traps of each source. The
   [State budget model](state_budget_model.md) gives the rules that turn the budget files into
-  these tables. The page [Programme and mission changes](nomenclature_changes.md) lists the
+  the budget lines and the nomenclature, and the stages of the staff table. The page
+  [Programme and mission changes](nomenclature_changes.md) lists the
   changes of the programmes and missions from one year to the next, and the pages
   [Revenue sources](revenue_sources.md) and [Staff sources](staff_sources.md) give the file of each
   year and stage of the revenue and staff tables, or why there is none.
