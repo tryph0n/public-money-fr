@@ -49,7 +49,7 @@ BUILDER = Builder(
 )
 ```
 
-- With `lists_folder` set, the folder of lists comes before the frames.
+- A builder cannot set both `reads` and `lists_folder`; `check_builders` refuses it.
 - `source_ids` lists the sources that the builder reads from raw files. It gets no raw file for
   the sources of a table that it reads.
 - `build` runs a table that is read before each reader, whatever the order of the builders. When
@@ -57,5 +57,5 @@ BUILDER = Builder(
   before it, so that no file from an earlier build is read.
 - The frame is read back from the file that the build wrote, and each reader gets a copy: a
   change in one reader changes nothing for the next.
-- A builder that reads a table that no builder makes, or tables that read each other, stop the
-  build with a message that names the tables.
+- A builder that reads a table that no builder makes, or tables that read each other, stop each
+  command before any work (exit 2), with a message that names the tables.
