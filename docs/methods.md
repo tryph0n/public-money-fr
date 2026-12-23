@@ -30,8 +30,9 @@ amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
 rows and the label frame, by rules 1 to 3 of the State budget model, and fails on a missing
 column, on a programme code that is not three digits and on an amount that is not a number,
-with the source, and the row and the column for the last two. The loaders of the three tables
-that read source files (`state_budget_lines`, `state_employment` and `state_revenue_lines`) read
+with the source, and the row and the column for the last two. The loaders of the four tables
+that read source files (`state_budget_lines`, `state_employment`, `state_revenue_lines` and
+`state_balance_sheet`) read
 each file inside `naming_file` ({py:mod}`core.tables.build`), which adds the name of the file to an
 error that does not give it. The place of a bad cell is the one that the reader finds in the file:
 the line, counted from 1, for a text file (also after a blank line or a quoted line break), the
@@ -625,6 +626,24 @@ the file of 2022 equals column (5) of the file of 2021 for 49 of the 50 programm
 equals column (5) of the file before for 49, 49 and 48 programmes (the other cases: programme 214 in
 2023, programmes 206 and 215 in 2025). The rows are committed
 (`core/sources/rows/<source>/state_employment.jsonl`), so a build needs no raw file.
+
+{py:mod}`core.tables.state_balance_sheet` reads the sheets `Bilan` and `Compte de résultat` of the
+workbook `2006-2024 Bilan, CDR, solde.xlsx` (`state-balance-sheet`, engine `calamine`) into
+`state_balance_sheet`. It finds the year columns from their headers (`31/12/2024 publié net`,
+`2024 publié`), because the two sheets do not put a year in the same column. The header of each
+sheet says "En millions d'euros", but some year columns are in euros. `UNITS` gives the unit of
+each year column of each sheet (millions for 2006 to 2017 in both sheets, and for 2023 in `Bilan`),
+and a year with no unit stops the build. Each amount is converted to euros and rounded to the cent
+(`core.parse.numbers.workbook_cents`); an empty cell gives no row, and the extra spaces of the
+labels are removed. A balance sheet line gets the section `assets`, `liabilities` or
+`net_position` from its place against `TOTAL ACTIF (I)` and `TOTAL PASSIF (hors situation nette)
+(II)`. An income statement line gets the group label of column B, carried down; a line given in
+column B only gets none. The build stops when a total line (a label that starts with `Total` or
+`TOTAL`, the net position and the result of the year) moves by a factor above 100 or below 0.01
+between two neighbouring years, which is a unit error. It also stops when the net position of a
+year differs from the total assets minus the total liabilities by more than one million euros.
+`uv run python -m core.tables.state_balance_sheet --table <state_balance_sheet.parquet>` prints
+the three totals of each year.
 
 ## Check
 
