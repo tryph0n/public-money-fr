@@ -207,7 +207,8 @@ flowchart LR
 3. `build` runs the table builders of the entry point group `public_money_fr.builders`
    (`pyproject.toml`) and writes Parquet tables in `data/build/<dataset>/`. For a source
    downloaded by hand, a builder reads the rows that `extract` writes and that are committed.
-4. `validate` checks the tables against their schemas, the builders and the manifest.
+4. `validate` checks the tables against their schemas, the builders and the manifest, and the
+   sources of the rows against the source ids of each file.
 5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
 
 The workflow `.github/workflows/data-refresh.yml` runs `fetch --skip-manual`, a check of the pinned
