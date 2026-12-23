@@ -142,7 +142,7 @@ def test_2023_gives_no_voted_row_and_reads_amounts_with_spaces() -> None:
             f"{AIRPORTS};{T2};" + ";".join(["0"] * 13),
             "voted",
         ),
-        (BACEA_AE, f"123- Police;{T2};" + ";".join(["0"] * 14), "not an annex budget"),
+        (BACEA_AE, f"123- Police;{T2};" + ";".join(["0"] * 14), "not of the part BA"),
         (BACEA_AE, f"{AIRPORTS};Titre 10 - Autres;" + ";".join(["0"] * 14), "Unknown title"),
         (
             BACEA_AE.replace("Programme;", ""),
@@ -273,6 +273,7 @@ def test_a_bad_amount_and_a_wrong_programme_name_the_line_after_a_blank_line_or_
     path.write_text(text.replace("613-", "523-"), encoding="utf-8")
     table, _ = read_file(path, source)
     with pytest.raises(
-        BudgetRowError, match=rf"{SOURCE}: line 2, {line}: programme .* is not an annex budget"
+        BudgetRowError,
+        match=rf"{SOURCE}: programmes .* are not of the part BA \(line 2, {line}\)",
     ):
         parse_ba(table, credit=credit, year=2024, source_id=SOURCE)

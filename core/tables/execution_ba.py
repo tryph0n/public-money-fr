@@ -18,8 +18,7 @@ import pandas as pd
 from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
-    budget_part_of_programme,
-    lines_of,
+    check_programmes,
     map_budget_rows,
 )
 from core.parse.numbers import parse_amount
@@ -109,6 +108,20 @@ _RECYCLING = "Recyclage_d'AE"
 _PROGRAMME = re.compile(r"^(\d{3})\s*-\s*")
 _TITLE = re.compile(r"^Titre\s+(\d+)\b")
 
+
+def is_title_row(programme: str, title: str) -> bool:
+    """Tell a row of a programme and a title from a memo line.
+
+    Args:
+        programme: The cell of the column `Programme` (`<3 digits> - <label>`).
+        title: The cell of the column `Libelle` (`Titre <number>` ...).
+
+    Returns:
+        `True` if the programme cell starts with a code and the title cell with `Titre`.
+    """
+    return bool(_PROGRAMME.match(programme) and _TITLE.match(title))
+
+
 CHANGES = (
     "The annex budget files BACEA-Dev_AEN, BACEA-Dev_CPN, BAPOIA-Synt_AE and BAPOIA-Synt_CP "
     "give one row for each year, programme, title group, stage and credit type, for the part "
@@ -186,7 +199,7 @@ def _title_rows(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame, list
         if len(found) != 1:
             raise BudgetRowError(f"{source_id}: {len(found)} columns give {stage}, expected one")
     is_title = [
-        bool(_PROGRAMME.match(programme) and _TITLE.match(title))
+        is_title_row(programme, title)
         for programme, title in zip(table["Programme"], table["Libelle"], strict=True)
     ]
     kept = table[is_title]
@@ -217,9 +230,6 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
     """
     kept, skipped = _title_rows(table, source_id)
     codes = [_PROGRAMME.match(cell).group(1) for cell in kept["Programme"]]  # type: ignore[union-attr]
-    if other := sorted({c for c in codes if budget_part_of_programme(c) != "BA"}):
-        lines = lines_of(kept.index, [code in other for code in codes])
-        raise BudgetRowError(f"{source_id}: line {lines}: programme {other} is not an annex budget")
     columns = {
         column: (stage, credit)
         for column, stage in STAGES.items()
@@ -231,6 +241,7 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
         title=[_TITLE.match(cell).group(1) for cell in kept["Libelle"]],  # type: ignore[union-attr]
         programme_label=[_PROGRAMME.sub("", cell).strip() for cell in kept["Programme"]],
     )
+    check_programmes(frame, "BA", source_id, row_name="line")
     rows, labels = map_budget_rows(
         frame,
         year=year,
