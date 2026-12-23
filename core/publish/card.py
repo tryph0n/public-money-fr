@@ -92,11 +92,11 @@ def source_page(source: Source) -> str:
         source: The manifest entry.
 
     Returns:
-        The page of the dataset on its portal, the page of a manual file, or the download
-        URL of an archive.
+        The page of the dataset on its portal, the page of a manual file or of a file at a URL,
+        or the download URL of an archive.
     """
     access = source.access
-    if access["kind"] == "manual":
+    if access["kind"] in ("manual", "url_file"):
         return str(access["page_url"])
     if access["kind"] == "archive":
         return str(access["download_url"])

@@ -383,3 +383,47 @@ def test_licence_notice_loads_and_may_be_absent(tmp_path: Path) -> None:
     assert load_source(write(tmp_path)).licence.notice is None
     licence = {**VALID["licence"], "notice": "© Someone, 2026"}  # type: ignore[dict-item]
     assert load_source(write(tmp_path, licence=licence)).licence.notice == "© Someone, 2026"
+
+
+URL_FILE = {
+    "kind": "url_file",
+    "download_url": "https://bdm.insee.fr/series/sdmx/data/DEMO?lastNObservations=1",
+    "file_name": "demo.xml",
+    "page_url": "https://www.insee.fr/fr/statistiques/serie/001",
+}
+
+
+def test_url_file_access_loads_with_and_without_a_canonical_form(tmp_path: Path) -> None:
+    assert load_source(write(tmp_path, access=URL_FILE)).access == URL_FILE
+    with_form = {**URL_FILE, "canonical": "insee_sdmx"}
+    assert load_source(write(tmp_path, access=with_form)).access["canonical"] == "insee_sdmx"
+
+
+@pytest.mark.parametrize(
+    ("access", "error"),
+    [
+        (
+            {k: v for k, v in URL_FILE.items() if k != "file_name"},
+            r"^demo\.yaml: access\.file_name: missing",
+        ),
+        ({**URL_FILE, "sha256": "ab" * 32}, r"^demo\.yaml: access\.sha256: unknown field"),
+        ({**URL_FILE, "file_name": "a/b.xml"}, r"^demo\.yaml: access\.file_name: must be a file"),
+        (
+            {**URL_FILE, "canonical": "insee"},
+            r"^demo\.yaml: access\.canonical: must be one of .*got 'insee'",
+        ),
+        ({**URL_FILE, "canonical": ""}, r"^demo\.yaml: access\.canonical"),
+    ],
+    ids=["no file name", "unknown key", "path as name", "unknown form", "empty form"],
+)
+def test_url_file_access_with_a_bad_key_stops_the_load(
+    tmp_path: Path, access: dict[str, object], error: str
+) -> None:
+    with pytest.raises(ManifestError, match=error):
+        load_source(write(tmp_path, access=access))
+
+
+def test_canonical_key_is_unknown_for_another_kind(tmp_path: Path) -> None:
+    access = {**VALID["access"], "canonical": "insee_sdmx"}  # type: ignore[dict-item]
+    with pytest.raises(ManifestError, match=r"^demo\.yaml: access\.canonical: unknown field"):
+        load_source(write(tmp_path, access=access))
