@@ -168,11 +168,11 @@ def test_the_page_lists_the_same_sources_and_notes_as_the_metadata_of_the_reader
         manifest={**manifest, "a": source("a"), "b": source("b")},
     )
 
-    mart = section(page, "mart")
+    mart = section(page, "mart", "finance")
     assert [
-        line.split("(coverage-source-mart-")[1].rstrip(")=")
+        line.split("(coverage-source-finance-mart-")[1].rstrip(")=")
         for line in mart.splitlines()
-        if line.startswith("(coverage-source-mart-")
+        if line.startswith("(coverage-source-finance-mart-")
     ] == list(metadata.source_ids)
     for note in metadata.changes.values():
         assert f"**Change note** of the code: {escape(note)}" in mart

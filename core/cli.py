@@ -65,6 +65,7 @@ from core.tables.coverage import (
     COVERAGE_TABLES,
     DEFAULT_COVERAGE_DIR,
     CoverageError,
+    check_distinct_names,
     check_summaries,
     load_frames,
     source_ids_of,
@@ -347,9 +348,10 @@ def _coverage(
         return 2
     kept = without_blocked(list(dict.fromkeys(item.dataset for item in COVERAGE_TABLES)), blocked)
     tables = tuple(item for item in COVERAGE_TABLES if item.dataset in kept)
-    if not tables:
-        return 0
     try:
+        check_distinct_names(COVERAGE_TABLES)
+        if not tables:
+            return 0
         frames = load_frames(args.build_dir, tables)
         source_ids = source_ids_of(builders, tables)
         if args.check:

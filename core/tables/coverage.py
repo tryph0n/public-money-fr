@@ -54,6 +54,11 @@ class CoverageTable:
     dataset: str
     stages: tuple[str, ...]
 
+    @property
+    def ref(self) -> TableRef:
+        """The dataset and the name of the table."""
+        return TableRef(self.dataset, self.table)
+
 
 COVERAGE_TABLES = (
     CoverageTable("state_budget_lines", "core", BUDGET_STAGES),
@@ -141,6 +146,53 @@ def stage_matrix(
     return pd.concat(parts, ignore_index=True)[[*_STAGE_KEYS, *map(str, YEARS)]]
 
 
+def check_distinct_names(tables: Sequence[CoverageTable]) -> None:
+    """Refuse counted tables of one name, because the summaries and the notes key them by name.
+
+    Args:
+        tables: The tables to count.
+
+    Raises:
+        CoverageError: If two tables have one name; the message names the table and both datasets.
+    """
+    datasets: dict[str, str] = {}
+    for item in tables:
+        if item.table in datasets:
+            raise CoverageError(
+                f"two counted tables are named {item.table!r}, of {datasets[item.table]} and of "
+                f"{item.dataset}; the summaries key the tables by name, so each name needs one "
+                "counted table"
+            )
+        datasets[item.table] = item.dataset
+
+
+def counted_builders(
+    builders: Sequence[Builder], tables: Sequence[CoverageTable]
+) -> dict[TableRef, Builder]:
+    """Return the registered builder of each counted table, by its dataset and its table.
+
+    This is the one place that takes a builder of a counted table and that refuses a table with
+    none, for the command `coverage` and for the page "Coverage and quality".
+
+    Args:
+        builders: The registered builders.
+        tables: The tables to count.
+
+    Returns:
+        The builder of each table, by `TableRef`, in the order of `tables`.
+
+    Raises:
+        CoverageError: If two tables have one name (`check_distinct_names`), or a table has no
+            registered builder in its dataset; the message names the table and the dataset.
+    """
+    check_distinct_names(tables)
+    makers = table_makers(builders)
+    missing = [f"{item.table!r} of {item.dataset}" for item in tables if item.ref not in makers]
+    if missing:
+        raise CoverageError(f"no registered builder for table {', '.join(missing)}")
+    return {item.ref: makers[item.ref] for item in tables}
+
+
 def source_ids_of(
     builders: Sequence[Builder], tables: Sequence[CoverageTable]
 ) -> dict[str, tuple[str, ...]]:
@@ -157,20 +209,10 @@ def source_ids_of(
         The source ids by table name, in the order of the builder.
 
     Raises:
-        CoverageError: If a table has no registered builder in its dataset.
+        CoverageError: See `counted_builders`.
     """
-    makers = table_makers(builders)
-    missing = [
-        f"{item.table!r} of {item.dataset}"
-        for item in tables
-        if TableRef(item.dataset, item.table) not in makers
-    ]
-    if missing:
-        raise CoverageError(f"no registered builder for table {', '.join(missing)}")
-    return {
-        item.table: table_sources(makers[TableRef(item.dataset, item.table)], builders).source_ids
-        for item in tables
-    }
+    found = counted_builders(builders, tables)
+    return {item.table: table_sources(found[item.ref], builders).source_ids for item in tables}
 
 
 def source_matrix(
