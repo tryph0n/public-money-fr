@@ -14,6 +14,7 @@ from core.parse.numbers import (
     parse_euro_amount,
     scientific_value,
     to_euros,
+    workbook_cents,
 )
 from tests.raw import RAW, require_pinned
 
@@ -211,3 +212,30 @@ def test_a_cell_amount_beyond_euros_and_cents_names_its_place(text: str) -> None
         AmountError, match=r"^s: line 3, column 'a': amount .* more than 2 decimals"
     ):
         parse_euro_amount(text, "s: line 3, column 'a'")
+
+
+@pytest.mark.parametrize(
+    ("value", "scale", "expected"),
+    [
+        (608373092930.0499, Decimal(1), Decimal("608373092930.05")),
+        (28532.93744564, Decimal(1_000_000), Decimal("28532937445.64")),
+        (39398, Decimal(1_000_000), Decimal("39398000000.00")),
+    ],
+    ids=["float-noise-rounded", "millions", "integer-millions"],
+)
+def test_workbook_amount_is_rounded_to_the_cent_after_the_scale(
+    value: float, scale: Decimal, expected: Decimal
+) -> None:
+    assert workbook_cents(value, "cell", scale) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [("12", "is not a number"), (True, "is not a number"), (12.0051, "not an amount")],
+    ids=["text", "bool", "more-than-a-thousandth-from-a-cent"],
+)
+def test_workbook_amount_that_is_no_cent_amount_is_refused_with_its_place(
+    value: object, message: str
+) -> None:
+    with pytest.raises(AmountError, match=f"^cell: .*{message}"):
+        workbook_cents(value, "cell")

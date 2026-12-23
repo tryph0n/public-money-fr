@@ -32,7 +32,7 @@ from typing import Any
 import pandas as pd
 
 from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at, is_empty
-from core.parse.numbers import normalise_code, to_euros
+from core.parse.numbers import AmountError, normalise_code, to_euros, workbook_cents
 from core.parse.workbook import read_sheet
 from core.tables.manual import RowParser
 from core.tables.schemas import LABEL_FRAME
@@ -51,8 +51,6 @@ FIRST_DATA_ROW = 3
 BLOCK_WIDTH = 6
 #: A sum or a total that differs by more than this is a break of the file, in euros.
 TOLERANCE = Decimal(1)
-_CENT = Decimal("0.01")
-_NOISE = Decimal("0.001")
 _HEADER_PREFIXES = ("AE Titre 2", "AE Hors", "AE", "CP Titre 2", "CP Hors", "CP")
 #: For each credit type, the columns of the block: title 2, other titles, total.
 _CREDITS = {"AE": (0, 1, 2), "CP": (3, 4, 5)}
@@ -260,21 +258,13 @@ def executed_block(sheet: pd.DataFrame, year: int) -> int:
 
 
 def _amount(value: Any, where: str) -> Decimal | None:
-    """Read an amount cell as euros and cents.
-
-    The workbook was computed with floats: a cell shows noise after the cents (for example
-    `608373092930.0499`), so a float is rounded to the cent, and refused if it is more than a
-    thousandth of a euro from a cent.
-    """
+    """Read an amount cell as euros and cents (`workbook_cents`); an empty cell gives None."""
     if is_empty(value):
         return None
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise BudgetRowError(f"{where}: {value!r} is not a number")
-    exact = Decimal(repr(value))
-    cents = exact.quantize(_CENT)
-    if abs(exact - cents) > _NOISE:
-        raise BudgetRowError(f"{where}: {value!r} is not an amount in euros and cents")
-    return cents
+    try:
+        return workbook_cents(value, where)
+    except AmountError as error:
+        raise BudgetRowError(str(error)) from error
 
 
 def read_lines(sheet: pd.DataFrame, year: int, source_id: str) -> list[Line]:

@@ -9,6 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 from core.parse.decoding import normalise_line_ends, read_text, record_lines
 
@@ -90,6 +91,38 @@ def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
             )
         values.append(amount.quantize(_CENT))
     return values
+
+
+#: A workbook amount that is more than this far from a cent, in euros, is not an amount.
+_WORKBOOK_NOISE = Decimal("0.001")
+
+
+def workbook_cents(value: Any, where: str, scale: Decimal = Decimal(1)) -> Decimal:
+    """Read a number cell of a workbook as euros and cents.
+
+    The producers computed the workbooks with floats, so a cell shows noise after the cents (for
+    example `608373092930.0499`): the amount is rounded to the cent, and refused if it is more
+    than a thousandth of a euro from a cent.
+
+    Args:
+        value: The cell, as the workbook engine reads it.
+        where: The place of the cell, which starts the message of an error.
+        scale: The factor that gives euros from the unit of the cell (1 000 000 for millions).
+
+    Returns:
+        The amount in euros, with 2 decimals.
+
+    Raises:
+        AmountError: If the cell is not a number, the amount is not a cent amount, or it does
+            not fit an `amount_eur` column.
+    """
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise AmountError(f"{where}: {value!r} is not a number")
+    exact = Decimal(repr(value)) * scale
+    cents = exact.quantize(_CENT)
+    if abs(exact - cents) > _WORKBOOK_NOISE:
+        raise AmountError(f"{where}: {value!r} is not an amount in euros and cents")
+    return to_euros([cents], where)[0]
 
 
 def check_euros(amount: Decimal, where: str) -> Decimal:
