@@ -77,8 +77,8 @@ def test_each_rule_of_the_2024_load() -> None:
     assert set(frame["category"]) == {"Recettes fiscales"}
 
 
-def test_an_amount_with_3_decimals_stops_the_load_and_names_the_source() -> None:
-    with pytest.raises(AmountError, match="plrg-2024-execution.*7.555"):
+def test_an_amount_with_3_decimals_stops_the_load_and_names_the_line_and_the_column() -> None:
+    with pytest.raises(AmountError, match="^line 0, column 'Total des recouvrements': .*7.555"):
         rows_of('1,Recettes fiscales,S,1101 - A,110101 - B,0,0,0,"7,555",0\n')
 
 

@@ -16,7 +16,7 @@ import pandas as pd
 from core.parse.decoding import read_table_by_line
 from core.parse.numbers import (
     SPACES,
-    AmountError,
+    check_euros,
     is_scientific,
     parse_amount,
     scientific_value,
@@ -193,17 +193,10 @@ def parse_revenue_shape(table: pd.DataFrame, shape: RevenueShape) -> pd.DataFram
     )
 
 
-def _euros(
-    read: Callable[[str, str], Decimal | None], text: str, where: str, source_id: str
-) -> Decimal | None:
-    """Read one cell and convert it to euros, so that every error of the cell names its place."""
+def _euros(read: Callable[[str, str], Decimal | None], text: str, where: str) -> Decimal | None:
+    """Read one cell and check it as euros, so that every error of the cell names its place."""
     amount = read(text, where)
-    if amount is None:
-        return None
-    try:
-        return to_euros([amount], source_id)[0]
-    except AmountError as error:
-        raise AmountError(f"{where}: {error}") from error
+    return None if amount is None else check_euros(amount, where)
 
 
 def _stack(
@@ -216,18 +209,20 @@ def _stack(
     """Make one row for each non-empty amount of each stage column, and set the column types.
 
     `read` gets the text of a cell and its place (`line N, column 'C'`, the line being the
-    index of the table), and returns the amount or None.
+    index of the table), and returns the amount or None. Each amount is checked as euros with its
+    place, then stored with 2 decimals.
     """
     parts = []
     for column, stage in stage_columns.items():
         amounts = pd.Series(
             [
-                _euros(read, text, f"line {line}, column {column!r}", source_id)
+                _euros(read, text, f"line {line}, column {column!r}")
                 for line, text in table[column].items()
             ],
             index=table.index,
             dtype=object,
         ).dropna()
+        amounts = pd.Series(to_euros(amounts, source_id), index=amounts.index, dtype=object)
         parts.append(
             base.loc[amounts.index].assign(
                 stage=stage,
