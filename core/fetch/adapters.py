@@ -12,10 +12,10 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from core.fetch import canonical
 from core.fetch.http import EmptyBodyError, FetchError, HttpClient, host_of
 from core.fetch.lockfile import sha256_of
-from core.sources.manifest import Source
+from core.sources import canonical
+from core.sources.manifest import Source, is_file_name
 
 #: Name of the data.gouv.fr API in `base_urls`; the manifest gives no portal for this kind.
 DATA_GOUV = "data.gouv.fr"
@@ -138,7 +138,7 @@ def _json(client: HttpClient, url: str) -> Any:
 
 
 def _safe_name(name: str, url: str) -> str:
-    if not name or PurePosixPath(name).name != name or name in (".", ".."):
+    if not is_file_name(name):
         raise FetchError(f"{host_of(url)}: unsafe file name {name!r} from {url}")
     return name
 
@@ -241,7 +241,10 @@ def _url_file(source: Source, client: HttpClient) -> dict[str, tuple[str, bytes]
     data = client.get(url)
     form = source.access.get("canonical")
     if form is not None:
-        data = canonical.FORMS[form](data, url)
+        try:
+            data = canonical.FORMS[form](data)
+        except canonical.CanonicalFormError as error:
+            raise FetchError(f"{host_of(url)}: {error}: {url}") from error
     return {name: (_safe_name(name, url), data)}
 
 

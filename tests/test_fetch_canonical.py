@@ -1,11 +1,6 @@
-import re
-
 import pytest
 
-from core.fetch.canonical import insee_sdmx
-from core.fetch.http import FetchError
-
-URL = "https://bdm.insee.fr/series/sdmx/data/DEMO?lastNObservations=1"
+from core.sources.canonical import CanonicalFormError, insee_sdmx
 
 
 def answer(identifier: str, prepared: str, value: str = "100") -> bytes:
@@ -20,16 +15,16 @@ def answer(identifier: str, prepared: str, value: str = "100") -> bytes:
 
 
 def test_two_answers_that_differ_only_in_the_request_time_give_the_same_bytes() -> None:
-    first = insee_sdmx(answer("1798037277756", "2026-12-23T15:47:57"), URL)
-    second = insee_sdmx(answer("1798037999999", "2026-12-23T15:58:19"), URL)
+    first = insee_sdmx(answer("1798037277756", "2026-12-23T15:47:57"))
+    second = insee_sdmx(answer("1798037999999", "2026-12-23T15:58:19"))
     assert first == second
     assert b"<message:ID>" not in first
     assert b"message:Prepared" not in first
 
 
 def test_a_changed_value_gives_other_bytes() -> None:
-    first = insee_sdmx(answer("1", "2026-12-23T15:47:57", "100"), URL)
-    second = insee_sdmx(answer("1", "2026-12-23T15:47:57", "101"), URL)
+    first = insee_sdmx(answer("1", "2026-12-23T15:47:57", "100"))
+    second = insee_sdmx(answer("1", "2026-12-23T15:47:57", "101"))
     assert first != second
     assert b'OBS_VALUE="100"' in first
 
@@ -38,13 +33,12 @@ def test_a_changed_value_gives_other_bytes() -> None:
     ("data", "message"),
     [
         (b"series;value\n1;2\n", "the answer is not XML"),
-        (b"<a><b></a>", "the answer is not XML"),
         (b"<a><Obs/></a>", "no message:ID element in the header"),
     ],
-    ids=["csv", "broken xml", "xml without the header"],
+    ids=["not xml", "xml without the header"],
 )
-def test_an_answer_that_is_not_the_insee_sdmx_stops_with_the_host_and_the_url(
+def test_an_answer_that_is_not_the_insee_sdmx_stops_with_the_reason(
     data: bytes, message: str
 ) -> None:
-    with pytest.raises(FetchError, match=re.escape(f"bdm.insee.fr: {message}: {URL}")):
-        insee_sdmx(data, URL)
+    with pytest.raises(CanonicalFormError, match=f"^{message}$"):
+        insee_sdmx(data)

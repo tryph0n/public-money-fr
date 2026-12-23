@@ -25,7 +25,7 @@ An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key 
   nor a member of a zip. `download_url` is the URL; `file_name` is the name of the stored file
   and its key in `sources.lock.json`, a name and not a path, because an API URL gives none;
   `page_url` is the page for a reader, that the dataset card links; the optional `canonical` is
-  the name of a canonical form (`core.fetch.canonical`), so that the stored file changes only when
+  the name of a canonical form (`core.sources.canonical`), so that the stored file changes only when
   the data change. The only form is `insee_sdmx`: the SDMX-ML answer of Insee without the
   `message:ID` and `message:Prepared` elements of its header, which hold the time of the request.
   A host that answers HTTP 401, 403 or 429 stops `fetch`; a source whose host refuses scripts is
@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from core.fetch.canonical import FORMS
+from core.sources.canonical import FORMS
 from core.yaml_file import (
     YamlFileError,
     check_keys,
@@ -96,6 +96,18 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 class ManifestError(ValueError):
     """A manifest file breaks a rule; the message names the file and the field."""
+
+
+def is_file_name(name: str) -> bool:
+    """Tell whether a text is a plain file name, not a path.
+
+    Args:
+        name: The text.
+
+    Returns:
+        True if the text is not empty, has no folder part and is not `.` or `..`.
+    """
+    return bool(name) and PurePosixPath(name).name == name and name not in (".", "..")
 
 
 def is_not_declared(name: str) -> bool:
@@ -207,7 +219,7 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
 
 def _url_file(access: dict[str, Any], path: Path) -> None:
     name = access["file_name"]
-    if PurePosixPath(name).name != name or name in (".", ".."):
+    if not is_file_name(name):
         raise ManifestError(f"{path.name}: access.file_name: must be a file name, not a path")
     if "canonical" in access:
         form = check_text(access["canonical"], "access.canonical", path)

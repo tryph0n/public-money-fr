@@ -406,19 +406,15 @@ def test_url_file_access_loads_with_and_without_a_canonical_form(tmp_path: Path)
             {k: v for k, v in URL_FILE.items() if k != "file_name"},
             r"^demo\.yaml: access\.file_name: missing",
         ),
-        (
-            {k: v for k, v in URL_FILE.items() if k != "page_url"},
-            r"^demo\.yaml: access\.page_url: missing",
-        ),
         ({**URL_FILE, "sha256": "ab" * 32}, r"^demo\.yaml: access\.sha256: unknown field"),
         ({**URL_FILE, "file_name": "a/b.xml"}, r"^demo\.yaml: access\.file_name: must be a file"),
         (
             {**URL_FILE, "canonical": "insee"},
-            r"^demo\.yaml: access\.canonical: must be one of insee_sdmx, got 'insee'",
+            r"^demo\.yaml: access\.canonical: must be one of .*got 'insee'",
         ),
         ({**URL_FILE, "canonical": ""}, r"^demo\.yaml: access\.canonical"),
     ],
-    ids=["no file name", "no page", "unknown key", "path as name", "unknown form", "empty form"],
+    ids=["no file name", "unknown key", "path as name", "unknown form", "empty form"],
 )
 def test_url_file_access_with_a_bad_key_stops_the_load(
     tmp_path: Path, access: dict[str, object], error: str

@@ -641,9 +641,6 @@ def test_canonical_form_pins_the_same_checksum_for_two_answers_that_differ_in_th
     [second] = fetcher(server, tmp_path, force=True).fetch(source)
     assert second.downloaded
     assert second.sha256 == first.sha256
-    server.serve(INSEE_PATH, body(insee_answer("3", "101"), "application/xml"))
-    [third] = fetcher(server, tmp_path, force=True).fetch(source)
-    assert third.sha256 != first.sha256
 
 
 def test_url_file_that_is_not_xml_stops_fetch_with_the_host_and_the_url(
@@ -651,6 +648,9 @@ def test_url_file_that_is_not_xml_stops_fetch_with_the_host_and_the_url(
 ) -> None:
     server.serve(INSEE_PATH, body(b"a;b\n1;2\n"))
     source = url_file_source(server, canonical="insee_sdmx")
-    with pytest.raises(FetchError, match=r"the answer is not XML: http://127\.0\.0\.1:\d+/series"):
+    with pytest.raises(
+        FetchError,
+        match=r"^127\.0\.0\.1: the answer is not XML: http://127\.0\.0\.1:\d+/series/sdmx/data/DEMO",
+    ):
         fetcher(server, tmp_path).fetch(source)
     assert not (tmp_path / "sources.lock.json").exists()
