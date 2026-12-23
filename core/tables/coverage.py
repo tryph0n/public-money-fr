@@ -4,11 +4,11 @@ The summaries show, for each year from 2010 to 2025, which stages and budget par
 have rows, and which source gives each year. They are CSV files in a wide layout (one column for
 each year) that a documentation page can render, because the documentation build has no built
 table. They hold counts only: a cell with no row is 0, so a hole is visible, also for a source
-that its builder reads and that gives no row. To count the rows of another table, add one
+of the table that gives no row. To count the rows of another table, add one
 `CoverageTable` to `COVERAGE_TABLES`; to count a year after 2025, add it to `YEARS` (a row of
 another year stops the command).
 
-`write_summaries` writes the files from the built tables and the source ids of the builders;
+`write_summaries` writes the files from the built tables and the source ids of the tables;
 `check_summaries` compares them with the built tables and names each key or cell that differs.
 `read_summaries` reads the committed files back, for the check and for a page that shows them.
 """
@@ -176,7 +176,7 @@ def source_matrix(
     Args:
         frames: The built tables by name, with the columns `year` and `source_id`.
         tables: The tables to count, in the order of the result.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
 
     Returns:
         One row for each table and source id of its table (ids in alphabetical order), then
@@ -232,7 +232,7 @@ def write_summaries(
     Args:
         frames: The built tables by name.
         tables: The tables to count.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
         output_dir: The folder of the summaries; created if missing.
 
     Returns:
@@ -356,7 +356,7 @@ def check_summaries(
     Args:
         frames: The built tables by name.
         tables: The tables to count.
-        source_ids: The source ids that the builder of each table reads, by table name.
+        source_ids: The source ids of each table (`source_ids_of`), by table name.
         output_dir: The folder of the committed summaries.
         ignored: Tables left out of the check, because the run did not build them (the pin
             report blocked their dataset): their rows of the committed files are not compared.

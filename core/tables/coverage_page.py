@@ -3,9 +3,9 @@
 The page shows the committed row counts of the State budget tables, the notes on their cells and,
 for each registered builder and each source of its table (those of the tables that it reads
 included), the producer, the traps of the manifest and the change note of the code. The Sphinx
-build writes it before it reads the sources, so a change
-of the summaries, of a note, of a trap or of a builder shows on the page with no edit of the
-documentation, and an entry that a reader could not use stops the build.
+build writes it before it reads the sources, so a change of the summaries, of a note, of a trap
+or of a builder shows on the page with no edit of the documentation, and an entry that a reader
+could not use stops the build.
 """
 
 from collections.abc import Iterable, Mapping, Sequence

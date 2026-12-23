@@ -308,9 +308,9 @@ def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSourc
     and those of each table that it reads, and the notes of those tables. The notes of a source
     are joined by a space, because the metadata holds one text for each source: first the note
     of the builder, with no label, then each note of the tables that it reads, in the order of
-    `reads`, as `From the table <table>: <note>`, so that a note does not read as a statement
-    on this table. A text that repeats another (spaces and line breaks apart) is kept once,
-    with the label of the first.
+    `reads`, as `From the table <dataset>/<table>: <note>`, so that a note does not read as a
+    statement on this table. A text that repeats another (spaces and line breaks apart) is kept
+    once, with the label of the first.
 
     Args:
         builder: The builder.
@@ -324,9 +324,9 @@ def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSourc
     """
     makers = table_makers(registered)
 
-    def gather(item: Builder) -> tuple[dict[str, None], dict[str, list[tuple[str, str]]]]:
+    def gather(item: Builder) -> tuple[dict[str, None], dict[str, list[tuple[TableRef, str]]]]:
         ids = dict.fromkeys(item.source_ids)
-        notes = {source_id: [(item.table, text)] for source_id, text in item.changes.items()}
+        notes = {source_id: [(item.ref, text)] for source_id, text in item.changes.items()}
         for read in builders_read(item, makers):
             read_ids, read_notes = gather(read)
             ids.update(read_ids)
@@ -343,7 +343,8 @@ def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSourc
             if join_spaces(text) in seen:
                 continue
             seen.add(join_spaces(text))
-            kept.append(text if origin == builder.table else f"From the table {origin}: {text}")
+            label = f"From the table {origin.dataset}/{origin.table}: "
+            kept.append(text if origin == builder.ref else label + text)
         texts[source_id] = " ".join(kept)
     return TableSources(tuple(ids), texts)
 

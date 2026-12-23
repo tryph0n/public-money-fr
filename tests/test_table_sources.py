@@ -6,6 +6,7 @@ import pandera.pandas as pa
 import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile
+from core.markdown import escape
 from core.publish.card import build_card
 from core.publish.dataset_text import DatasetText
 from core.sources.manifest import Source, load_manifest
@@ -110,7 +111,10 @@ def test_a_reader_lists_the_sources_of_its_tables_and_keeps_each_note_of_a_share
     metadata = read_metadata(tmp_path / "build" / "finance" / "mart.parquet")
     assert metadata.source_ids == tuple(sorted((CC_BY, RAW)))
     assert metadata.changes == {
-        CC_BY: "Own note. From the table base_a: Note of a. From the table base_b: Note of b.",
+        CC_BY: (
+            "Own note. From the table core/base_a: Note of a. "
+            "From the table core/base_b: Note of b."
+        ),
         RAW: "Raw note.",
     }
     card = build_card(
@@ -171,7 +175,7 @@ def test_the_page_lists_the_same_sources_and_notes_as_the_metadata_of_the_reader
         if line.startswith("(coverage-source-mart-")
     ] == list(metadata.source_ids)
     for note in metadata.changes.values():
-        assert f"**Change note** of the code: {note.replace('_', chr(92) + '_')}" in mart
+        assert f"**Change note** of the code: {escape(note)}" in mart
 
 
 def test_the_coverage_counts_take_the_sources_of_the_tables_a_reader_reads() -> None:
@@ -189,7 +193,20 @@ def test_a_note_that_repeats_another_note_of_the_source_is_kept_once_with_the_fi
         maker("base_b", "core", (CC_BY,), (), {CC_BY: "Same.\n"}),
     ]
 
-    assert table_sources(builders[0], builders).changes == {CC_BY: "From the table base_a: Same."}
+    assert table_sources(builders[0], builders).changes == {
+        CC_BY: "From the table core/base_a: Same."
+    }
+
+
+def test_a_note_of_a_table_of_another_dataset_with_the_same_name_gets_its_label() -> None:
+    builders = [
+        maker("base_a", "finance", (), (), {CC_BY: "Own note."}, (BASE_A,)),
+        maker("base_a", "core", (CC_BY,), (), {CC_BY: "Note of a."}),
+    ]
+
+    assert table_sources(builders[0], builders).changes == {
+        CC_BY: "Own note. From the table core/base_a: Note of a."
+    }
 
 
 def test_the_sources_of_a_table_read_by_a_table_that_is_read_come_through_both() -> None:
@@ -201,17 +218,8 @@ def test_the_sources_of_a_table_read_by_a_table_that_is_read_come_through_both()
 
     assert table_sources(builders[0], builders) == (
         (RAW, CC_BY),
-        {CC_BY: "From the table base_b: Deep note."},
+        {CC_BY: "From the table core/base_b: Deep note."},
     )
-
-
-def test_the_page_stops_with_the_tables_named_when_a_reader_reads_a_table_no_builder_makes() -> (
-    None
-):
-    reader = maker("mart", "finance", (), (), {}, (BASE_A,))
-
-    with pytest.raises(CoverageError, match="table 'mart' reads table 'base_a' of core"):
-        render(builders=[page_builder("lines", "a", "b"), page_builder("staff", "a"), reader])
 
 
 def test_the_page_stops_with_the_tables_named_when_tables_read_each_other() -> None:
