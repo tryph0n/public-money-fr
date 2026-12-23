@@ -21,6 +21,7 @@ def copy_with_bad_cell(
     label_column: str,
     shift: str,
     only: tuple[str, str] | None = None,
+    header_line: int = 1,
 ) -> int:
     """Write a copy of `source` whose last chosen row has an amount that is not a number.
 
@@ -35,19 +36,22 @@ def copy_with_bad_cell(
             break in a quoted cell of the first row.
         only: `(column start, value)`: the bad row is the last one whose cell in this column
             starts with this value (for example the annex budgets of a staff file).
+        header_line: The line of the header, counting from 1 (the pivot files have a preamble).
 
     Returns:
         The line in the copy where the bad row starts, counted from 1.
     """
     text = normalise_line_ends(read_text(source))
-    delimiter = detect_delimiter(text.split("\n")[0])
-    records = [(line, cells) for line, cells in record_lines(text) if cells]
-    header = records[0][1]
+    delimiter = detect_delimiter(text.split("\n")[header_line - 1])
+    records = [(line, cells) for line, cells in record_lines(text, header_line) if any(cells)]
+    at_header = next(i for i, (line, _) in enumerate(records) if line == header_line)
+    header = records[at_header][1]
 
-    def column(start: str) -> int:
-        return next(i for i, name in enumerate(header) if name.startswith(start))
+    def column(prefix: str) -> int:
+        return next(i for i, name in enumerate(header) if name.strip().startswith(prefix))
 
-    rows = records[1:]
+    rows = records[at_header + 1 :]
+    first_line, first_cells = rows[0]
     if only is not None:
         rows = [
             (n, cells) for n, cells in rows if cells[column(only[0])].strip().startswith(only[1])
@@ -56,7 +60,6 @@ def copy_with_bad_cell(
     lines = text.split("\n")
     bad_cells[column(amount_column)] = "abc"
     lines[bad_line - 1] = _row_text(bad_cells, delimiter)
-    first_line, first_cells = records[1]
     if shift == "blank-line":
         lines.insert(bad_line - 1, "")
         expected = bad_line + 1

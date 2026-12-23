@@ -223,4 +223,5 @@ def parse_credits(
         programme_label_column="libellé programme",
         mission_code_column="code mission",
         mission_label_column="mission",
+        row_name="line",
     )

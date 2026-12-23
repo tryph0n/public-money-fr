@@ -9,7 +9,7 @@ as a parameter: `voted` for a finance law, `bill` for a bill. The modules of the
 bills import these functions from here and not from one another.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 
@@ -169,18 +169,16 @@ def _cell(value: object, where: str) -> Decimal | None:
     return parse_amount(value, where) if isinstance(value, str) else None
 
 
-def lines_off_total(
-    rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]], lines: Iterable[int]
-) -> list[int]:
+def lines_off_total(rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]]) -> list[int]:
     """List the lines of a file whose total column is not the sum of its two columns.
 
     A total with an empty cell is not compared; an empty cell of a summand counts as 0. Amounts
     are compared exactly.
 
     Args:
-        rows: The rows of the file, as text; the columns of `totals` must be in it.
+        rows: The rows of the file, as text, indexed by their line in the file; the columns of
+            `totals` must be in it.
         totals: For each total column, the two columns that it adds up.
-        lines: The line number in the file of each row of `rows`, in order.
 
     Returns:
         The line numbers of the rows that differ; empty if all add up.
@@ -189,7 +187,7 @@ def lines_off_total(
         AmountError: If a cell is not an exact amount (the message names the line and the column).
     """
     off = []
-    for line, (_, row) in zip(lines, rows.iterrows(), strict=True):
+    for line, (_, row) in zip(rows.index.to_list(), rows.iterrows(), strict=True):
         for total, pair in totals.items():
             expected = _cell(row[total], f"line {line}, column {total!r}")
             if expected is None:
@@ -224,8 +222,7 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
     missing = [name for name in names if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"no column {missing} in the header")
-    first = pivot.header_line + 1
-    return lines_off_total(pivot.rows, TOTALS, range(first, first + len(pivot.rows)))
+    return lines_off_total(pivot.rows, TOTALS)
 
 
 def parse_annex_file(
@@ -259,7 +256,7 @@ def parse_annex_file(
             f"{path.name}: total differs from the sum of its columns on {len(off)} lines, "
             f"first lines {off[:5]}"
         )
-    check_programmes(pivot.rows, PART, source.id)
+    check_programmes(pivot.rows, PART, source.id, row_name="line")
     return map_annex_rows(
         pivot.rows.assign(year=pivot.year, budget_part=PART),
         year=pivot.year,
@@ -275,4 +272,5 @@ def parse_annex_file(
         programme_label_column=None,
         mission_code_column=None,
         mission_label_column="mission",
+        row_name="line",
     )

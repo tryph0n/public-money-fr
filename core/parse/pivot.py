@@ -24,7 +24,7 @@ from core.parse.budget_rows import (
     map_budget_rows,
     title_group_of,
 )
-from core.parse.decoding import normalise_line_ends, read_preamble, read_table, read_text
+from core.parse.decoding import normalise_line_ends, read_preamble, read_table_by_line, read_text
 from core.parse.numbers import find_scientific_cells, parse_amount
 from core.sources.manifest import Source
 from core.tables.schemas import BUDGET_PARTS
@@ -156,16 +156,11 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
     if repeated:
         raise PivotError(f"{name}: column names that come twice in the header: {repeated}")
     above = lines[header_line - 2].split(";")[0].strip().upper() if header_line > 1 else ""
-    rows = read_table(path, header_line=header_line, na_values=("",))
-    rows.index = pd.RangeIndex(header_line + 1, header_line + 1 + len(rows))
+    rows = read_table_by_line(path, header_line=header_line, na_values=("",))
     rows = rows.rename(columns=lambda column: column.strip().casefold())
     rows = rows.loc[:, ~rows.columns.str.startswith("unnamed:")]
     if "programme" not in rows.columns:
         raise PivotError(f"{name}: no column ['programme'] in the header")
-    kept = len(rows)
-    while kept and rows.iloc[kept - 1].isna().all():
-        kept -= 1
-    rows = rows.iloc[:kept]
     is_total = (
         rows["programme"].fillna("").str.strip().eq("")
         & rows["mission"].fillna("").str.strip().str.casefold().str.startswith("total")

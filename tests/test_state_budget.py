@@ -237,3 +237,77 @@ def test_a_loader_reads_a_text_file_by_line(
     paths[name] = tmp_path / name
     with pytest.raises(BuildError, match=rf"^{re.escape(name)}: {source_id}: line {line}, column"):
         LOADERS[source_id](load_manifest()[source_id], paths)
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+_VOTED_2016_BG = ("voted_2015_2017", "LFI2016-BG-Action_Titre.csv")
+_VOTED_2016_OTHER = [
+    ("voted_2015_2017", "LFI2016-CAS-Action_Titre.csv"),
+    ("voted_2015_2017", "LFI2016-CCF-Action_Titre.csv"),
+]
+_VOTED_2016_BA = ("g2_pivot", "LFI2016-T2_HT2-BA-Programme.csv")
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "bad", "amount", "header_line", "others"),
+    [
+        pytest.param(
+            "execution-2014", ("g2_pivot", "PLR2014-Exec-Msn_CP.csv"), "T1", 5, [], id="execution"
+        ),
+        pytest.param(
+            "voted-2016",
+            _VOTED_2016_BG,
+            "AEPLF",
+            4,
+            [*_VOTED_2016_OTHER, _VOTED_2016_BA],
+            id="voted",
+        ),
+        pytest.param(
+            "voted-2016",
+            _VOTED_2016_BA,
+            "AE Titre 2",
+            4,
+            [_VOTED_2016_BG, *_VOTED_2016_OTHER],
+            id="voted-annex",
+        ),
+        pytest.param(
+            "plf-2018-bill",
+            ("bill_2015_2018", "PLF2018-BG-Msn-Nat.csv"),
+            "AEPLF",
+            4,
+            [],
+            id="bill",
+        ),
+        pytest.param(
+            "plf-2016-bill",
+            ("bill_annex", "PLF2016-BA-Msn-T2_HT2.csv"),
+            "AE Titre 2",
+            4,
+            [],
+            id="bill-annex",
+        ),
+    ],
+)
+def test_a_loader_reads_a_pivot_file_by_line(
+    tmp_path: Path,
+    shift: str,
+    source_id: str,
+    bad: tuple[str, str],
+    amount: str,
+    header_line: int,
+    others: list[tuple[str, str]],
+) -> None:
+    name = bad[1]
+    paths = {file: FIXTURES / folder / file for folder, file in [bad, *others]}
+    line = copy_with_bad_cell(
+        paths[name],
+        tmp_path / name,
+        amount_column=amount,
+        label_column="Mission",
+        shift=shift,
+        header_line=header_line,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(ValueError, match=rf"^{re.escape(name)}: .*line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)

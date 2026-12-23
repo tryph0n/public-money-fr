@@ -133,7 +133,7 @@ def test_the_year_is_the_year_of_the_manifest_entry_because_the_file_has_no_year
 def test_an_unknown_budget_part_makes_the_parser_fail() -> None:
     table = fixture(2021)
     table.loc[2, "type mission"] = "XX"
-    with pytest.raises(BudgetRowError, match="Unknown budget part: 'XX'"):
+    with pytest.raises(BudgetRowError, match="voted-2021: line 2: Unknown budget part: 'XX'"):
         parsed(2021, table)
 
 

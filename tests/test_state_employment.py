@@ -72,7 +72,9 @@ def test_columns_map_to_stages_and_the_year_before_gives_voted_and_empty_cells_g
     assert set(rows["budget_part"]) == {"BG"}
 
 
-def test_an_etpt_cell_with_3_decimals_is_read_exactly_in_each_column_read(tmp_path: Path) -> None:
+def test_an_etpt_cell_with_3_decimals_is_read_exactly_in_the_columns_that_give_a_row(
+    tmp_path: Path,
+) -> None:
     row = "Action extérieure;105;1;1101;Titulaires;732,125;732,125;0;732,125"
     bg = BG_2016.replace("Action extérieure;105;1;1101;Titulaires;732;732;0;732", row)
     path = write_files(tmp_path, bg=bg)["voted-2016"][0]
@@ -150,6 +152,31 @@ def test_a_row_where_bill_plus_amendments_is_not_the_vote_stops_the_parser(
     files = write_files(tmp_path, bg=BG_2016.replace("Travail;111;1;1101;Titulaires;5;5;0;5", row))
     where = r"LFI2016-ETP-BG-Programme\.csv: line 9 \(programme 111\)"
     with pytest.raises(StaffFileError, match=f"{where}: .*{message}"):
+        parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param(
+            "\nAction extérieure;105;1;1101;", "\n\nAction extérieure;105;1;1101;", id="blank"
+        ),
+        pytest.param(
+            "\nAction extérieure;105;1;1101;",
+            '\n"Action\nextérieure";105;1;1101;',
+            id="quoted-break",
+        ),
+    ],
+)
+def test_the_vote_check_of_2016_names_the_line_after_a_blank_line_or_a_quoted_break(
+    tmp_path: Path, old: str, new: str
+) -> None:
+    bg = BG_2016.replace(
+        "Travail;111;1;1101;Titulaires;5;5;0;5", "Travail;111;1;1101;Titulaires;5;5;1;5"
+    )
+    files = write_files(tmp_path, bg=bg.replace(old, new, 1))
+    where = r"LFI2016-ETP-BG-Programme\.csv: line 10 \(programme 111\)"
+    with pytest.raises(StaffFileError, match=f"{where}: .*bill 5 plus amendments 1 is not voted 5"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
 
 
