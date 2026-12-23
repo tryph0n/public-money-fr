@@ -26,17 +26,17 @@ class CanonicalFormError(ValueError):
 def insee_sdmx(data: bytes) -> bytes:
     """Remove the elements of the header of an Insee SDMX-ML answer that hold the request time.
 
-    `message:ID` ends with the time of the request in milliseconds and `message:Prepared` gives
+    ``message:ID`` ends with the time of the request in milliseconds and ``message:Prepared`` gives
     it to the second; the rest of the answer is kept byte for byte.
 
     Args:
         data: The SDMX-ML answer.
 
     Returns:
-        The answer without the `message:ID` and `message:Prepared` elements of its header.
+        The answer without the ``message:ID`` and ``message:Prepared`` elements of its header.
 
     Raises:
-        CanonicalFormError: If the answer is not XML, or has no `message:ID` element (the header
+        CanonicalFormError: If the answer is not XML, or has no ``message:ID`` element (the header
             is not the one that this form knows, and the form would remove nothing).
     """
     try:
