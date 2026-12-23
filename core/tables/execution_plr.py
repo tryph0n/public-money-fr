@@ -19,12 +19,11 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_value,
     exact_euro_cell_amount,
-    is_empty,
     label_credit_rows,
     map_credit_rows,
 )
 from core.parse.numbers import normalise_code
-from core.parse.workbook import read_sheet
+from core.parse.workbook import is_empty, read_sheet
 
 STAGE = "executed"
 SHEET = "Credits"

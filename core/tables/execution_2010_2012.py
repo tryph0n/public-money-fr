@@ -19,11 +19,11 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
     check_programme_codes,
-    is_empty,
     lines_of,
     map_credit_rows,
 )
 from core.parse.records import read_records
+from core.parse.workbook import is_empty
 from core.sources.manifest import Source
 
 STAGE = "executed"

@@ -18,8 +18,10 @@ sources are present and pinned (see the paragraph on the skipped tests below), a
 otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
-of the download URL, else the last part of its path); rename or link a file that the browser saved
-under another name.
+of the download URL, else the last part of its path, decoded); rename or link a file that the browser
+saved under another name. That name must be a plain file name: a name with a folder part, an
+absolute name, `..` or an empty name stops the load of the manifest with an error that names the
+YAML file and the name, and `fetch` refuses it with an error that names the source.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
 a change of that file, on a machine that has the file, and before `build`: `build` reads the
 committed rows, not the raw file. If `extract` does not run, `build` stops when the table has no
@@ -444,7 +446,10 @@ allowed values, and the unit of each amount column in its description). `core.ta
 checks a frame against the schema of its table and against the key of that table (a null counts as
 one key value), then writes Parquet with the source ids, the change notes, the build date, the git
 commit and the key of the table in the file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
-which names the column, and no file is written. The `amount_eur` columns hold exact euro
+which names the column, and no file is written. So does a frame whose `source_id` column holds an id
+that is not in the `source_ids` of the call, because the dataset card takes the sources of a table
+from them and checks each one; and a project table with an empty key, because the key says what one
+row is. The `amount_eur` columns hold exact euro
 amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
 with more than 2 decimals and rounds nothing. The other amount columns are `float64`.
 

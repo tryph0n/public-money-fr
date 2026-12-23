@@ -20,6 +20,7 @@ from core.parse.numbers import (
     parse_euro_amount,
     to_euros,
 )
+from core.parse.workbook import is_empty
 from core.tables.schemas import BUDGET_PARTS, PROGRAMME_CODE_PATTERN
 
 BASIS = "budget"
@@ -117,10 +118,6 @@ def find_year_before_column(
 
 class BudgetRowError(ValueError):
     """A row breaks a rule of the State budget model."""
-
-
-def is_empty(value: Any) -> bool:
-    return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
 
 
 def _text(value: Any) -> str:

@@ -18,12 +18,12 @@ import pandas as pd
 from core.parse.budget_rows import (
     BudgetRowError,
     check_programmes,
-    is_empty,
     map_annex_rows,
 )
 from core.parse.numbers import parse_amount
 from core.parse.pivot import PivotError, read_pivot
 from core.parse.records import read_records
+from core.parse.workbook import is_empty
 from core.sources.manifest import Source
 
 PART = "BA"

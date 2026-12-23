@@ -6,7 +6,13 @@ from urllib.parse import urlparse
 import pytest
 import yaml
 
-from core.sources.manifest import MANIFEST_DIR, ManifestError, load_manifest, load_source
+from core.sources.manifest import (
+    MANIFEST_DIR,
+    ManifestError,
+    load_manifest,
+    load_source,
+    manual_file_name,
+)
 
 VALID = {
     "id": "demo",
@@ -432,4 +438,45 @@ def test_url_file_access_with_a_bad_key_stops_the_load(
 def test_canonical_key_is_unknown_for_another_kind(tmp_path: Path) -> None:
     access = {**VALID["access"], "canonical": "insee_sdmx"}  # type: ignore[dict-item]
     with pytest.raises(ManifestError, match=r"^demo\.yaml: access\.canonical: unknown field"):
+        load_source(write(tmp_path, access=access))
+
+
+MANUAL = {
+    "kind": "manual",
+    "page_url": "https://example.org/page",
+    "download_url": "https://example.org/files/16267",
+    "sha256": "ab" * 32,
+}
+
+
+@pytest.mark.parametrize(
+    ("download_url", "name"),
+    [
+        ("https://example.org/doc.pdf?filename=doc_fr.pdf", "doc_fr.pdf"),
+        ("https://example.org/files/16267", "16267"),
+    ],
+    ids=["filename form", "path form"],
+)
+def test_manual_access_with_a_plain_name_loads(
+    tmp_path: Path, download_url: str, name: str
+) -> None:
+    access = {**MANUAL, "download_url": download_url}
+    assert load_source(write(tmp_path, access=access)).access["download_url"] == download_url
+    assert manual_file_name(download_url, "demo.yaml") == name
+
+
+@pytest.mark.parametrize(
+    "download_url",
+    [
+        "https://example.org/doc.pdf?filename=../x",
+        "https://example.org/doc.pdf?filename=/x",
+        "https://example.org/files/..%2Fx",
+    ],
+    ids=["folder part", "absolute", "decoded path form"],
+)
+def test_manual_access_with_a_name_that_is_a_path_stops_the_load(
+    tmp_path: Path, download_url: str
+) -> None:
+    access = {**MANUAL, "download_url": download_url}
+    with pytest.raises(ManifestError, match=r"^demo\.yaml: access\.download_url: the name of"):
         load_source(write(tmp_path, access=access))

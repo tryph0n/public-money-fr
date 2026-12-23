@@ -357,7 +357,7 @@ def two_frame_builders(source: Source, seen: list[Path]) -> list[Builder]:
 
     def other_build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
         seen.extend(files[source.id])
-        return mart_frame()
+        return mart_frame().assign(source_id=source.id)
 
     declaring = mart_builder(source, [])
     declaring = dataclasses.replace(
