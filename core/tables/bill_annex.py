@@ -356,7 +356,7 @@ def parse_nomenclature(path: Path, source: Source) -> tuple[pd.DataFrame, pd.Dat
     missing = [name for name in NOMENCLATURE_COLUMNS if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, "Type de Mission", row_name=None)
+    annex = annex_records(table, "Type de Mission", source.id, row_name="line")
     return map_budget_rows(
         annex.assign(year=annex["Phase"].str.removeprefix("PLF ")),
         year=year,

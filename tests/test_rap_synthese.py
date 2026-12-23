@@ -135,6 +135,11 @@ def test_row_with_no_total_to_rebuild_from_is_refused():
         rows_of(("Programme", "BG", 200, [10, 20, NAN, NAN, NAN, NAN]))
 
 
+def test_row_with_an_unknown_budget_part_is_refused_naming_the_source_and_the_row_of_the_sheet():
+    with pytest.raises(BudgetRowError, match=f"^{SOURCE}: row 4: Unknown budget part: 'Foo'"):
+        rows_of(("Programme", "Foo", 105, [10, 20, 30, 40, 50, 90]))
+
+
 def test_header_of_another_year_is_refused():
     with pytest.raises(BudgetRowError, match="executed block of 2022"):
         parse_sheet(sheet(P613), 2022, "rap-synthese-2022")

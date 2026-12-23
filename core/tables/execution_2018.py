@@ -19,6 +19,7 @@ from core.parse.budget_rows import (
     loaded_total,
     map_annex_rows,
     map_credit_rows,
+    parts_of_rows,
 )
 from core.parse.records import read_records
 
@@ -166,17 +167,21 @@ def staff_rows_off_total(table: pd.DataFrame) -> list[str]:
     return off
 
 
-def ministry_totals(table: pd.DataFrame) -> dict[tuple[str, str, str], Decimal]:
+def ministry_totals(table: pd.DataFrame, source_id: str) -> dict[tuple[str, str, str], Decimal]:
     """Sum the dataset by ministry by part, credit type and title group.
 
     The total record (`annee_rap` is `Total général`) and the empty record (`(vide)`) are
     skipped. The fields of title 2 give `T2` and the other titles give `other`.
 
+    Args:
+        table: The records of the dataset, indexed by their number in the file.
+        source_id: The manifest id, named in the errors.
+
     Returns:
         The totals for each `(part, credit type, group)`.
     """
     records = table[~table["annee_rap"].isin(NOT_A_PROGRAMME)]
-    parts = records["type_de_budget_hors_budgets_annexes"].map(budget_part_of_value)
+    parts = parts_of_rows(records, "type_de_budget_hors_budgets_annexes", source_id, "record")
     out: dict[tuple[str, str, str], Decimal] = {}
     for part in sorted(set(parts)):
         rows = records[parts == part]
@@ -213,7 +218,8 @@ def check_totals(
             "execution-2018-min",
             amount_fields=MINISTRY_AMOUNTS,
             code_fields=("code_programme",),
-        )
+        ),
+        "execution-2018-min",
     )
     staff_table = read_staff(raw_dir / "execution-2018-staff" / "records.json", "staff")
     staff = staff_totals(staff_table)

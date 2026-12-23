@@ -6,7 +6,9 @@ import pandas as pd
 import pytest
 
 from core.parse.budget_rows import BudgetRowError
+from core.parse.records import read_records
 from core.tables.execution_2018 import (
+    MINISTRY_AMOUNTS,
     check_totals,
     ministry_totals,
     parse_mission,
@@ -83,13 +85,25 @@ def test_staff_records_give_the_five_annex_programmes_and_no_row_for_other_parts
 
 def test_the_total_and_the_empty_records_are_skipped_by_the_ministry_check() -> None:
     table = pd.DataFrame(json.loads((FIXTURES / "min.json").read_text(encoding="utf-8")))
-    totals = ministry_totals(table)
+    totals = ministry_totals(table, MIN)
     assert totals[("CCF", "AE", "other")] == 285372563
     assert totals[("BG", "CP", "other")] == 481546 + 57292166
     assert totals[("BG", "AE", "T2")] == 0
     assert set(totals) == {
         (p, c, g) for p in ("BG", "CCF") for c in ("AE", "CP") for g in ("T2", "other")
     }
+
+
+def test_an_unknown_part_in_the_ministry_dataset_names_the_source_and_the_record() -> None:
+    table = read_records(
+        FIXTURES / "min.json",
+        MIN,
+        amount_fields=MINISTRY_AMOUNTS,
+        code_fields=("code_programme",),
+    )
+    table.loc[3, "type_de_budget_hors_budgets_annexes"] = "Foo"
+    with pytest.raises(BudgetRowError, match=r"^execution-2018-min: record 3: .*'Foo'"):
+        ministry_totals(table, MIN)
 
 
 def test_total_fields_of_the_staff_dataset_are_checked_record_by_record() -> None:
