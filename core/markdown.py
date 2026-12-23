@@ -57,7 +57,10 @@ def escape(text: str) -> str:
 
 
 def join_spaces(text: str) -> str:
-    """Return a text with each run of spaces and line breaks replaced by one space."""
+    """Return a text on one line, with single spaces and no space at its ends.
+
+    Each run of whitespace (spaces, tabs, line breaks) becomes one space.
+    """
     return " ".join(text.split())
 
 
