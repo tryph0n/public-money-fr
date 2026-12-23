@@ -277,29 +277,33 @@ def check_programmes(
     source_id: str,
     column: str = "programme",
     *,
-    row_name: str | None,
+    row_name: str,
 ) -> None:
-    """Fail on a programme of another budget part than `part` (rule 2 of the model).
+    """Fail on a programme code that is null or not three digits, or of another budget part.
+
+    The part rule is rule 2 of the model.
 
     Args:
         table: The rows, with the programme codes in `column`.
         part: The budget part that the codes must belong to.
         source_id: The manifest id of the file, for the message.
         column: The column of the programme code.
-        row_name: The word that names the index of `table` (`line`, `record`), to add the
-            places of the rows in the message; None names no place.
+        row_name: The word that names the index of `table` (`line`, `record`), for the places
+            of the rows in the message.
 
     Raises:
         BudgetRowError: If a code is null, empty or not three digits (the message names the
-            source and the row), or of another part; the message lists them, and with
-            `row_name` the places of the rows that hold them.
+            source and the row), or of another part; the message lists them and the places of
+            the rows that hold them.
     """
-    check_programme_codes(table, source_id, row_name=row_name or "row", column=column)
+    check_programme_codes(table, source_id, row_name=row_name, column=column)
     off = table[column].map(lambda code: budget_part_of_programme(code) != part)
     other = sorted(set(table.loc[off, column]))
     if other:
-        places = f" ({row_name} {lines_of(table.index, off)})" if row_name else ""
-        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
+        places = f"{row_name} {lines_of(table.index, off)}"
+        raise BudgetRowError(
+            f"{source_id}: programmes {other} are not of the part {part} ({places})"
+        )
 
 
 def programme_code_of_cell(cell: str) -> str:

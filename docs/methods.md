@@ -235,7 +235,7 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 
 {py:mod}`core.tables.annex` holds the code that the annex budget sources share, for the vote and for
 the bills: `read_annex_records` and `annex_rows` for a records dataset, `parse_annex_file` for a CSV
-file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), the
+file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), and the
 checks of each row against its totals. The modules of the vote and of the bills import them from
 there, and not from one another. `check_programmes`, which fails on a code that is not three digits
 and on a programme of another budget part, is in {py:mod}`core.parse.budget_rows`, next to

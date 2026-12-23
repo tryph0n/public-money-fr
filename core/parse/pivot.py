@@ -70,10 +70,10 @@ class PivotFile:
     credit_type: str | None
     #: The line of the header, counting from 1, for `find_scientific_cells`.
     header_line: int
-    #: The data rows as text, with the column names stripped and in lower case. An empty cell
-    #: is missing. The empty columns at the end of a line and the lines with no cell at the end
-    #: of the file are dropped. The index is the line of each row in the file, from 1, so that
-    #: an error names the line.
+    #: The data rows as text, with the column names stripped and in lower case and the
+    #: programme code stripped. An empty cell is missing. The empty columns at the end of a
+    #: line and the lines with no cell at the end of the file are dropped. The index is the
+    #: line of each row in the file, from 1, so that an error names the line.
     rows: pd.DataFrame
 
 
@@ -161,16 +161,15 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
     rows = rows.loc[:, ~rows.columns.str.startswith("unnamed:")]
     if "programme" not in rows.columns:
         raise PivotError(f"{name}: no column ['programme'] in the header")
+    rows["programme"] = rows["programme"].str.strip()
     is_total = (
-        rows["programme"].fillna("").str.strip().eq("")
+        rows["programme"].fillna("").eq("")
         & rows["mission"].fillna("").str.strip().str.casefold().str.startswith("total")
         if drop_totals
         else pd.Series(False, index=rows.index)
     )
     try:
-        check_programme_codes(
-            rows.loc[~is_total, ["programme"]].fillna("").map(str.strip), name, row_name="line"
-        )
+        check_programme_codes(rows.loc[~is_total, ["programme"]].fillna(""), name, row_name="line")
     except BudgetRowError as error:
         raise PivotError(f"{error} (a total row?)") from error
     return PivotFile(

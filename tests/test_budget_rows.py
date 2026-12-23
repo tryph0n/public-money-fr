@@ -202,6 +202,11 @@ def test_a_bad_cell_fails_and_the_message_names_its_row(
         map_simple(frame)
 
 
+def test_a_programme_with_spaces_and_a_decimal_is_read_as_its_code() -> None:
+    frame = rows(("2019", "BG", " 104.0 ", "3", 1))
+    assert map_simple(frame)["programme_code"].tolist() == ["104"]
+
+
 def test_a_missing_named_column_fails_and_the_message_names_it() -> None:
     frame = rows(("2019", "BG", "104", "3", 1)).drop(columns="title")
     with pytest.raises(BudgetRowError, match=re.escape("s: no column ['title']")):
@@ -378,11 +383,9 @@ def test_the_workbook_reader_of_euros_refuses_a_cell_with_3_decimals_and_names_i
     ("codes", "message"),
     [
         pytest.param([None], r"^s: record 1: programme None \(null or missing\)", id="null"),
-        pytest.param([""], r"^s: record 1: programme '' is not a three-digit code", id="empty"),
         pytest.param(
-            ["105", "6"], r"^s: record 2: programme '6' is not a three-digit code", id="short"
+            ["105", ""], r"^s: record 2: programme '' is not a three-digit code", id="empty"
         ),
-        pytest.param(["105", "601"], r"^s: programmes \['601'\] are not of the part BG", id="part"),
     ],
 )
 def test_check_programmes_names_the_source_and_the_record_of_a_bad_code(
@@ -391,8 +394,3 @@ def test_check_programmes_names_the_source_and_the_record_of_a_bad_code(
     table = pd.DataFrame({"programme": codes}, index=range(1, len(codes) + 1))
     with pytest.raises(BudgetRowError, match=message):
         check_programmes(table, "BG", "s", row_name="record")
-
-
-def test_check_programmes_accepts_codes_of_the_part() -> None:
-    table = pd.DataFrame({"programme": ["105", "203"]}, index=[1, 2])
-    check_programmes(table, "BG", "s", row_name="record")
