@@ -102,10 +102,10 @@ def records_off_annex_total(table: pd.DataFrame) -> list[int]:
         table: The records of an annex dataset read by `read_annex_records`.
 
     Returns:
-        The record numbers (from 1) that have a total and differ.
+        The record numbers (the index of `table`) that have a total and differ.
     """
     off = []
-    for number, (_, row) in enumerate(table.iterrows(), start=1):
+    for number, row in zip(table.index.tolist(), table.to_dict("records"), strict=True):
         for total, columns in ANNEX_TOTALS.items():
             if is_empty(row[total]):
                 continue

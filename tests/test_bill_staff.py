@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from core.sources.manifest import load_manifest
-from core.tables.bill_staff import FILES, SOURCE_IDS, load_staff
+from core.tables.bill_staff import FILES, SOURCE_IDS, changes, load_staff
 from core.tables.build import BuildError
 from core.tables.state_employment import assemble
 from tests.raw import RAW, require_pinned
@@ -105,3 +105,27 @@ def test_full_files_give_the_rows_and_sums_of_the_bill_files() -> None:
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     assert set(table["stage"]) == {"bill"}
     assert {key: (row["size"], row["sum"]) for key, row in grouped.iterrows()} == FULL_FILE_SUMS
+
+
+@pytest.mark.parametrize("phase", ["LFI 2019", "PLF", "PLF 2019 bis"])
+def test_a_phase_cell_that_is_not_plf_and_a_year_stops_the_build_and_names_the_row(
+    tmp_path: Path, phase: str
+) -> None:
+    text = FILE_2019.replace("PLF 2019;Budgets annexes", f"{phase};Budgets annexes")
+    with pytest.raises(BuildError, match=rf"line 4: phase '{phase}', expected PLF and a year"):
+        load(tmp_path, 2019, text)
+
+
+@pytest.mark.parametrize(
+    ("year", "unit"),
+    [
+        (2019, "the column name says ETPT."),
+        (2020, "the column is named etp, not ETPT."),
+        (2021, "the column name says ETPT."),
+        (2022, "the column name says ETPT."),
+    ],
+)
+def test_the_change_note_names_the_staff_column_only_when_it_is_not_called_etpt(
+    year: int, unit: str
+) -> None:
+    assert f"Unit: {unit} The sums" in changes(year)

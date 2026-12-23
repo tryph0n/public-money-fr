@@ -133,6 +133,14 @@ def test_each_non_empty_amount_cell_is_counted_once_for_the_totals_check() -> No
         pytest.param(
             "plf-2015-bill", NOMENCLATURE, ";613;", ";61;", r"'61'", id="nomenclature-programme"
         ),
+        pytest.param(
+            "plf-2015-bill",
+            NOMENCLATURE,
+            "Budgets annexes",
+            "Budgets inconnus",
+            r"plf-2015-bill: line 3: Unknown budget part: 'Budgets inconnus'",
+            id="nomenclature-budget-part",
+        ),
     ],
 )
 def test_a_wrong_annex_file_stops_the_load_and_names_the_file(

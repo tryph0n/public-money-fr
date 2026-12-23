@@ -12,7 +12,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, budget_part_of_value, exact_cell_amount
+from core.parse.budget_rows import budget_part_at, exact_cell_amount
 from core.parse.numbers import normalise_code
 
 PARTS = ("BG", "BA")
@@ -93,10 +93,7 @@ def staff_row(
         return None
     if normalise_code(str(cell_year)) != str(year):
         raise StaffFileError(f"{where}: year {cell_year}, expected {year}")
-    try:
-        part = budget_part_of_value(budget)
-    except BudgetRowError as error:
-        raise BudgetRowError(f"{where}: {error}") from error
+    part = budget_part_at(budget, where)
     if part not in PARTS:
         raise StaffFileError(f"{where}: budget part {part} with an ETPT value")
     return {

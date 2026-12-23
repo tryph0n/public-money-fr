@@ -150,6 +150,25 @@ def budget_part_of_value(value: Any) -> str:
     return BUDGET_PART_VALUES[text]
 
 
+def budget_part_at(value: Any, where: str) -> str:
+    """Map a value of a part column with `budget_part_of_value`, naming the place of a failure.
+
+    Args:
+        value: A label or a code as published.
+        where: The place of the value (`source: row 4`), the start of the message.
+
+    Returns:
+        The budget part.
+
+    Raises:
+        BudgetRowError: If the value is not in the list; the message starts with `where`.
+    """
+    try:
+        return budget_part_of_value(value)
+    except BudgetRowError as error:
+        raise BudgetRowError(f"{where}: {error}") from error
+
+
 def annex_records(
     table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str | None
 ) -> pd.DataFrame:
@@ -196,12 +215,10 @@ def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: st
     """
     if row_name is None:
         return frame[column].map(budget_part_of_value)
-    parts = []
-    for place, value in frame[column].items():
-        try:
-            parts.append(budget_part_of_value(value))
-        except BudgetRowError as error:
-            raise BudgetRowError(f"{source_id}: {row_name} {place}: {error}") from error
+    parts = [
+        budget_part_at(value, f"{source_id}: {row_name} {place}")
+        for place, value in frame[column].items()
+    ]
     return pd.Series(parts, index=frame.index, dtype=object)
 
 
@@ -587,6 +604,11 @@ def map_annex_rows(
     )
 
 
+def empty_cells() -> pd.DataFrame:
+    """Give the frame of bill cells with no cell: the columns `budget_part` and `credit_type`."""
+    return pd.DataFrame({"budget_part": [], "credit_type": []})
+
+
 def non_empty_amount_cells(
     table: pd.DataFrame, parts: pd.Series, amount_columns: Iterable[tuple[str, str]]
 ) -> pd.DataFrame:
@@ -600,7 +622,7 @@ def non_empty_amount_cells(
     Returns:
         A frame with the columns `budget_part` and `credit_type`.
     """
-    found = [pd.DataFrame({"budget_part": [], "credit_type": []})]
+    found = [empty_cells()]
     for column, credit in amount_columns:
         present = table[column].fillna("").str.strip().ne("")
         found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))

@@ -30,6 +30,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
+from core.parse.budget_rows import empty_cells
 from core.sources.manifest import Source
 from core.tables import (
     bill_2015_2018,
@@ -211,10 +212,12 @@ def count_cells(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
 
     Returns:
         A frame with the columns `budget_part` and `credit_type`, one row for each cell.
+
+    Raises:
+        BuildError: As `naming_file`, for a file (the message starts with the file name).
     """
-    counted = [
-        bill_file.cells(path, source) for bill_file, path in _read_files(source, paths).values()
-    ]
-    return pd.concat(
-        [pd.DataFrame({"budget_part": [], "credit_type": []}), *counted], ignore_index=True
-    )
+    counted = []
+    for bill_file, path in _read_files(source, paths).values():
+        with naming_file(path):
+            counted.append(bill_file.cells(path, source))
+    return pd.concat([empty_cells(), *counted], ignore_index=True)

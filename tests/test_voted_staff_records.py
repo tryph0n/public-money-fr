@@ -9,7 +9,12 @@ from core.fetch.adapters import RECORDS_FILE
 from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import assemble
-from core.tables.voted_staff_records import FILES, parse_staff_records
+from core.tables.voted_staff_records import (
+    FILES,
+    parse_staff_records,
+    read_staff_records,
+    staff_rows,
+)
 from tests.raw import RAW, require_pinned
 
 MANIFEST = load_manifest()
@@ -105,6 +110,19 @@ def test_a_record_with_no_programme_and_no_total_mission_stops(tmp_path: Path) -
     path = write(tmp_path, [record(ETPT_FIELDS, None, 1, 0, 1)])
     with pytest.raises(StaffFileError, match="no programme and not a total"):
         parse_staff_records(path, MANIFEST["voted-2014-staff-bg"])
+
+
+def test_a_record_dropped_before_the_rows_step_does_not_shift_the_number_that_an_error_names(
+    tmp_path: Path,
+) -> None:
+    source = MANIFEST["voted-2014-staff-bg"]
+    path = write(
+        tmp_path,
+        [record(ETPT_FIELDS, "143", 1, 0, 1), record(ETPT_FIELDS, None, 1, 0, 1)],
+    )
+    table = read_staff_records(path, source).drop(index=1)
+    with pytest.raises(StaffFileError, match=r"voted-2014-staff-bg: record 2 \(programme None\)"):
+        staff_rows(table, source)
 
 
 def test_a_record_with_the_three_values_empty_gives_no_row_and_one_or_two_empty_stop(

@@ -223,7 +223,7 @@ def test_full_files_give_the_rows_and_sums_of_the_finance_law() -> None:
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     for key, (count, total) in FULL_FILE_SUMS.items():
         assert grouped.loc[key, "size"] == count
-        assert grouped.loc[key, "sum"] == pytest.approx(total)
+        assert grouped.loc[key, "sum"] == pytest.approx(total, abs=0.005)
     by_year = table.groupby("year")["fte"].sum()
     for year, ceiling in LAW_CEILING.items():
         assert abs(by_year[year] - ceiling) <= 0.5 * (grouped.loc[year, "size"].sum())

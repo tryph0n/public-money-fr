@@ -31,7 +31,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_of_value, is_empty
+from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at, is_empty
 from core.parse.numbers import normalise_code, to_euros
 from core.tables.manual import RowParser
 from core.tables.schemas import LABEL_FRAME
@@ -303,7 +303,8 @@ def read_lines(sheet: pd.DataFrame, year: int, source_id: str) -> list[Line]:
         One line for each row after the header rows.
 
     Raises:
-        BudgetRowError: As `executed_block`, or if a row has a kind that is not known.
+        BudgetRowError: As `executed_block`, or if a row has a kind or a budget part that is not
+            known; the message names the source and the row of the sheet.
     """
     start = executed_block(sheet, year)
     lines = []
@@ -315,7 +316,7 @@ def read_lines(sheet: pd.DataFrame, year: int, source_id: str) -> list[Line]:
         lines.append(
             Line(
                 kind,
-                budget_part_of_value(row[1]),
+                budget_part_at(row[1], f"{source_id}: row {position + 1}"),
                 "" if is_empty(row[2]) else normalise_code(str(row[2])),
                 "" if is_empty(row[3]) else str(row[3]).strip(),
                 [

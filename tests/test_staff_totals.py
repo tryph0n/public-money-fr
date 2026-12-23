@@ -19,6 +19,7 @@ import pytest
 from core.fetch.lockfile import Lockfile
 from core.parse.budget_rows import TOLERANCE_PER_CELL
 from core.sources.manifest import load_manifest
+from core.tables import bill_staff
 from core.tables.build import builder_files, declared_manual_frames, load_builders
 from core.tables.state_employment import SOURCES, TABLE
 from tests.raw import LOCK, RAW, downloaded, require_pinned
@@ -146,7 +147,11 @@ def read_figures() -> list[Figure]:
 
 
 def stage_of(source_id: str) -> str:
-    """Give the stage of a source of `state_employment` from its id (`voted-`, `plf-...-bill`)."""
+    """Give the kind of a source of `state_employment` from its id, not the stage of its rows.
+
+    `voted` for an id that starts with `voted`, `bill` for an id that ends with `-bill`, else
+    `executed`. A `voted-*` source also gives rows of the stage `bill`.
+    """
     if source_id.startswith("voted"):
         return "voted"
     return "bill" if source_id.endswith("-bill") else "executed"
@@ -201,6 +206,15 @@ def case_of(figure: Figure) -> pytest.ParameterSet:
     return pytest.param(figure, id=f"{figure.year}-{figure.stage}-{figure.budget_part}")
 
 
+def test_the_ceilings_of_the_bill_change_notes_are_the_figures_of_the_fixture() -> None:
+    figures = {(f.year, f.budget_part): f for f in read_figures() if f.stage == "bill"}
+    for year, (general, annex, article) in bill_staff.CEILINGS.items():
+        assert Decimal(general) == figures[(year, "BG")].amount
+        assert Decimal(annex) == figures[(year, "BA")].amount
+        assert figures[(year, "BG")].article.startswith(f"article {article},")
+        assert figures[(year, "BA")].article.startswith(f"article {article},")
+
+
 def test_every_cited_figure_has_an_expected_result_and_a_source() -> None:
     figures = read_figures()
     assert {(f.year, f.stage, f.budget_part) for f in figures} == set(EXPECTED)
@@ -217,7 +231,10 @@ def test_the_total_of_the_table_matches_the_figure_within_the_tolerance(figure: 
 def test_every_voted_and_executed_total_of_the_table_has_a_figure() -> None:
     require_pinned(*DOWNLOADED)
     rows = loaded_rows(tuple(SOURCES))
-    rows = rows[rows["stage"].isin(("voted", "executed"))]
+    bill_of_a_bill_source = (rows["stage"] == "bill") & rows["source_id"].map(
+        lambda source_id: stage_of(source_id) == "bill"
+    )
+    rows = rows[rows["stage"].isin(("voted", "executed")) | bill_of_a_bill_source]
     keys = set(zip(rows["year"], rows["stage"], rows["budget_part"], strict=True))
     assert keys <= set(EXPECTED)
 

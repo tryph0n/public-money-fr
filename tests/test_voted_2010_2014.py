@@ -164,6 +164,7 @@ def test_a_record_that_is_off_its_vote_makes_the_parser_fail_and_names_it() -> N
     assert records_off_vote(table) == []
     table.loc[3, "cpamt"] += Decimal(1)
     assert records_off_vote(table) == [3]
+    assert records_off_vote(table.drop(index=1)) == [3]
     with pytest.raises(BudgetRowError, match=r"first records \[3\]"):
         voted("bg_2011.json", 2011, "BG", table)
 
@@ -190,6 +191,7 @@ def test_an_annex_record_that_is_off_its_total_fails_and_a_programme_of_another_
     assert records_off_annex_total(table) == []
     table.loc[2, "ae_autres_titres"] += Decimal(1)
     assert records_off_annex_total(table) == [2]
+    assert records_off_annex_total(table.drop(index=1)) == [2]
     with pytest.raises(BudgetRowError, match=r"first records \[2\]"):
         parse_voted_annex(table, source_id=SOURCE, year=2012)
     other = read_voted(FIXTURES / "bg_2014.json", SOURCE)

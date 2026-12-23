@@ -204,15 +204,15 @@ def records_off_total(table: pd.DataFrame) -> list[int]:
         table: The records of a wide dataset read by `read_execution`.
 
     Returns:
-        The record numbers (from 1) that have a `total_general` and differ; none for a dataset
-        with no such column.
+        The record numbers (the index of `table`) that have a `total_general` and differ; none
+        for a dataset with no such column.
     """
     if "total_general" not in table.columns:
         return []
     titles = [name for name in TITLE_COLUMNS if name in table.columns]
     return [
         number
-        for number, (_, row) in enumerate(table.iterrows(), start=1)
+        for number, row in zip(table.index.tolist(), table.to_dict("records"), strict=True)
         if not is_empty(row["total_general"])
         and sum((row[name] for name in titles if not is_empty(row[name])), Decimal(0))
         != row["total_general"]

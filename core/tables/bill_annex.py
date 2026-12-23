@@ -22,6 +22,7 @@ from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
     check_programme_codes,
+    empty_cells,
     is_empty,
     map_annex_rows,
     map_budget_rows,
@@ -355,7 +356,7 @@ def parse_nomenclature(path: Path, source: Source) -> tuple[pd.DataFrame, pd.Dat
     missing = [name for name in NOMENCLATURE_COLUMNS if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, "Type de Mission", row_name=None)
+    annex = annex_records(table, "Type de Mission", source.id, row_name="line")
     return map_budget_rows(
         annex.assign(year=annex["Phase"].str.removeprefix("PLF ")),
         year=year,
@@ -380,7 +381,7 @@ def no_cells(path: Path, source: Source) -> pd.DataFrame:
     Returns:
         An empty frame with the columns `budget_part` and `credit_type`.
     """
-    return pd.DataFrame({"budget_part": [], "credit_type": []})
+    return empty_cells()
 
 
 def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:

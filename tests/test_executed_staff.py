@@ -1,5 +1,4 @@
 import json
-import zipfile
 from decimal import Decimal
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
 from tests.raw import RAW, require_pinned
+from tests.workbook import write_workbook
 
 MANIFEST = load_manifest()
 HEADER_2017 = (
@@ -181,43 +181,6 @@ def test_an_error_of_a_row_of_a_workbook_names_the_file_the_row_and_the_column(
         parse_sheet(sheet(*rows), "PLR.xls", 2019)
 
 
-def write_workbook(path: Path, rows: dict[int, list[str]]) -> None:
-    """Write a one-sheet workbook whose cells are text, each row at the sheet row of its key."""
-    cells = "".join(
-        f'<row r="{number}">'
-        + "".join(
-            f'<c r="{chr(65 + column)}{number}" t="inlineStr"><is><t>{text}</t></is></c>'
-            for column, text in enumerate(row)
-        )
-        + "</row>"
-        for number, row in rows.items()
-    )
-    ns = "http://schemas.openxmlformats.org"
-    ct = "application/vnd.openxmlformats"
-    sheet_ct = f"{ct}-officedocument.spreadsheetml"
-    parts = {
-        "[Content_Types].xml": f'<Types xmlns="{ns}/package/2006/content-types">'
-        f'<Default Extension="rels" ContentType="{ct}-package.relationships+xml"/>'
-        f'<Override PartName="/xl/workbook.xml" ContentType="{sheet_ct}.sheet.main+xml"/>'
-        f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{sheet_ct}.worksheet+xml"/>'
-        "</Types>",
-        "_rels/.rels": f'<Relationships xmlns="{ns}/package/2006/relationships">'
-        '<Relationship Id="rId1" Target="xl/workbook.xml" '
-        f'Type="{ns}/officeDocument/2006/relationships/officeDocument"/></Relationships>',
-        "xl/workbook.xml": f'<workbook xmlns="{ns}/spreadsheetml/2006/main" '
-        f'xmlns:r="{ns}/officeDocument/2006/relationships">'
-        '<sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>',
-        "xl/_rels/workbook.xml.rels": f'<Relationships xmlns="{ns}/package/2006/relationships">'
-        '<Relationship Id="rId1" Target="worksheets/sheet1.xml" '
-        f'Type="{ns}/officeDocument/2006/relationships/worksheet"/></Relationships>',
-        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{ns}/spreadsheetml/2006/main">'
-        f"<sheetData>{cells}</sheetData></worksheet>",
-    }
-    with zipfile.ZipFile(path, "w") as archive:
-        for name, text in parts.items():
-            archive.writestr(name, text)
-
-
 def test_a_blank_row_of_a_workbook_keeps_its_place_in_the_row_that_an_error_names(
     tmp_path: Path,
 ) -> None:
@@ -288,7 +251,7 @@ def test_full_files_give_the_rows_and_sums_of_the_raw_files() -> None:
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     for key, (count, total) in FULL_FILE_SUMS.items():
         assert grouped.loc[key, "size"] == count
-        assert grouped.loc[key, "sum"] == pytest.approx(total)
+        assert grouped.loc[key, "sum"] == pytest.approx(total, abs=0.005)
 
 
 @pytest.mark.parametrize("cell", [1234.567, "1234,567"], ids=["float", "text"])

@@ -139,11 +139,11 @@ def records_off_vote(table: pd.DataFrame) -> list[int]:
         table: The records read by `read_voted`.
 
     Returns:
-        The record numbers (from 1) that differ; a credit type with an empty cell is not
-        compared.
+        The record numbers (the index of `table`) that differ; a credit type with an empty cell
+        is not compared.
     """
     off = []
-    for number, (_, row) in enumerate(table.iterrows(), start=1):
+    for number, row in zip(table.index.tolist(), table.to_dict("records"), strict=True):
         for bill, amendments, voted in zip(*(STAGES[s] for s in STAGES), strict=True):
             cells = (row[bill], row[amendments], row[voted])
             if not any(is_empty(cell) for cell in cells) and cells[0] + cells[1] != cells[2]:

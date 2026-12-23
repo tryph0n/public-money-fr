@@ -38,6 +38,9 @@ from core.tables.staff_rows import (
     staff_row,
 )
 
+#: The word that a phase cell of a layout with `year_in_phase` starts with.
+BILL_PHASE = "PLF"
+
 
 @dataclass(frozen=True)
 class StaffFile:
@@ -157,10 +160,18 @@ def _etpt(cell: Any, where: str) -> Decimal | None:
     return None if pd.isna(cell) else cell
 
 
-def _cell_year(cell: Any, layout: StaffFile) -> Any:
-    """Give the year of a year cell: the cell, or its last word when it holds a phase."""
+def _cell_year(cell: Any, layout: StaffFile, where: str) -> Any:
+    """Give the year of a year cell: the cell, or the year of its phase (`PLF 2019`).
+
+    Raises:
+        StaffFileError: If the layout holds the year in a phase and the cell is not the word
+            `PLF` and a year (the message names `where`).
+    """
     if layout.year_in_phase and isinstance(cell, str):
-        return (cell.split() or [""])[-1]
+        words = cell.split()
+        if len(words) != 2 or words[0] != BILL_PHASE or not words[1].isdigit():
+            raise StaffFileError(f"{where}: phase {cell!r}, expected {BILL_PHASE} and a year")
+        return words[1]
     return cell
 
 
@@ -178,10 +189,10 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
         layout) and `fte` (a `Decimal`). An empty ETPT cell gives no row.
 
     Raises:
-        StaffFileError: If a column or field of the layout is missing, or a row with an ETPT
-            value gives another year, a programme code that is not three digits, or is not of
-            the general or an annex budget. The message names the source and the line of a file
-            or the record.
+        StaffFileError: If a column or field of the layout is missing, a phase cell is not `PLF`
+            and a year (layout with `year_in_phase`), or a row with an ETPT value gives another
+            year, a programme code that is not three digits, or is not of the general or an
+            annex budget. The message names the source and the line of a file or the record.
         BudgetRowError: If the budget column of such a row has an unknown value.
         AmountError: If a cell is not an exact amount (the message names the source, the line
             and the column).
@@ -216,7 +227,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
             here,
             year,
             layout.stage,
-            _cell_year(row[layout.year_column], layout),
+            _cell_year(row[layout.year_column], layout, here),
             row[layout.budget_column],
             row[layout.programme_column],
             _etpt(row[layout.etpt_column], f"{here}, column {layout.etpt_column!r}"),

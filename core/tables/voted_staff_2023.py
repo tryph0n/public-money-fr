@@ -78,7 +78,7 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     require_fields(table, source.id, needed)
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
-    for number, record in enumerate(table.to_dict("records"), start=1):
+    for number, record in zip(table.index, table.to_dict("records"), strict=True):
         where = (
             f"record {number} (programme {record[PROGRAMME_FIELD]}, "
             f"category {record[CATEGORY_FIELD]})"

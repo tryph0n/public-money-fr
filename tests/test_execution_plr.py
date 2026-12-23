@@ -1,4 +1,5 @@
 from decimal import Decimal
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -15,6 +16,7 @@ from core.tables.execution_plr import (
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
 from tests.raw import RAW, require_pinned
+from tests.workbook import write_workbook
 
 NAN = float("nan")
 COLUMNS = [
@@ -206,6 +208,17 @@ def test_a_bad_amount_names_the_source_the_row_of_the_sheet_and_the_column() -> 
     bad = [*ROW_2020[:10], "12x", 1]
     with pytest.raises(AmountError, match=r"execution-2020: row 4, column 'AE EXEC': .*'12x'"):
         clean_credits(sheet(ROW_2020, ROW_2020, bad), "execution-2020")
+
+
+def test_a_blank_row_of_a_workbook_keeps_its_place_in_the_row_that_a_bad_amount_names(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "PLR.xlsx"
+    good = ["2020", "PLR", "BG", "7", "TR", "348", "348-11", "", "31", "3", "5", "6"]
+    bad = [*good[:10], "12x", "1"]
+    write_workbook(path, {1: COLUMNS, 2: good, 4: bad}, sheet_name="Credits")
+    with pytest.raises(AmountError, match=r"^execution-2020: row 4, column 'AE EXEC': .*'12x'"):
+        read_credits(path, "execution-2020")
 
 
 @pytest.mark.parametrize("amount", [2824855.801, "2824855,801"], ids=["float", "text"])

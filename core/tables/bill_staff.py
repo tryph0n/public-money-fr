@@ -111,7 +111,7 @@ def changes(year: int) -> str:
     ceiling, annex, article = CEILINGS[year]
     name = (
         f"the column is named {layout.etpt_column}, not ETPT."
-        if year == 2020
+        if "etpt" not in layout.etpt_column.lower()
         else "the column name says ETPT."
     )
     return _CHANGES.format(
