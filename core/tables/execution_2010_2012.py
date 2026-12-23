@@ -18,12 +18,12 @@ import pandas as pd
 from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
+    check_programme_codes,
     is_empty,
     map_credit_rows,
 )
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.annex import check_programme_codes
 
 STAGE = "executed"
 TITLE_COLUMNS = tuple(f"t{number}" for number in range(1, 8))

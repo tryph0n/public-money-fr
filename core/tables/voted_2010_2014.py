@@ -16,6 +16,7 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
+    check_programme_codes,
     find_year_before_column,
     is_empty,
     map_credit_rows,
@@ -26,7 +27,6 @@ from core.tables.annex import (
     ANNEX_FIELDS,
     ANNEX_TOTALS,
     annex_rows,
-    check_programme_codes,
     check_programmes,
 )
 

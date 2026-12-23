@@ -16,9 +16,9 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
-    PROGRAMME_CODE,
     BudgetRowError,
     budget_part_of_programme,
+    check_programme_codes,
     is_empty,
     map_annex_rows,
 )
@@ -91,28 +91,6 @@ def check_programmes(
     if other:
         places = f" ({row_name} {', '.join(map(str, table.index[off]))})" if row_name else ""
         raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
-
-
-def check_programme_codes(table: pd.DataFrame, source_id: str) -> None:
-    """Fail on a record whose programme is null, missing or not a three-digit code.
-
-    Args:
-        table: The records, indexed by their number (from 1), with the codes in `programme`.
-        source_id: The manifest id of the dataset, for the message.
-
-    Raises:
-        BudgetRowError: If a record has a null programme, a record has no programme field (the
-            column is missing when no record has one), or a code is not three digits; the
-            message names the record.
-    """
-    if "programme" not in table.columns:
-        first = f"record {table.index[0]}: " if len(table) else ""
-        raise BudgetRowError(f"{source_id}: {first}no programme field in any record")
-    for number, code in table["programme"].items():
-        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
-            )
 
 
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:

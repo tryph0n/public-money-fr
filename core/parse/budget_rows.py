@@ -202,6 +202,34 @@ def budget_part_of_programme(programme_code: str) -> str:
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
 
 
+def check_programme_codes(table: pd.DataFrame, source_id: str, row_name: str = "record") -> None:
+    """Fail on a row whose programme is null, missing or not a three-digit code.
+
+    Args:
+        table: The rows, indexed by their place (the record number from 1, or the line), with
+            the codes in `programme`.
+        source_id: The manifest id of the dataset, for the message.
+        row_name: The word that names the index of `table` in the message.
+
+    Raises:
+        BudgetRowError: If a row has a null programme, or a code that is not three digits, or
+            no row has a programme field; the message names the row.
+    """
+    if "programme" not in table.columns:
+        first = f"{row_name} {table.index[0]}: " if len(table) else ""
+        raise BudgetRowError(f"{source_id}: {first}no programme field in any {row_name}")
+    for place, code in table["programme"].items():
+        if is_empty(code):
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {place}: programme {code!r} (null or missing) "
+                "is not a three-digit code"
+            )
+        if not PROGRAMME_CODE.fullmatch(str(code)):
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {place}: programme {code!r} is not a three-digit code"
+            )
+
+
 def programme_code_of_cell(cell: str) -> str:
     """Read the programme code at the end of a `Programme` cell of the annex files.
 

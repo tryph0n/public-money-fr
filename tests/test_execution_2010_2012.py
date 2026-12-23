@@ -164,17 +164,18 @@ def test_full_records_match_the_measured_totals_and_total_general(
 
 
 @pytest.mark.parametrize(
-    ("name", "table_change", "message"),
+    ("name", "record", "column", "value", "message"),
     [
-        ("bg_cp_2010.json", ("pgm", "751"), r"parts \['CAS'\] \(record 2\)"),
-        ("bg_cp_2010.json", ("pgm", None), "record 2: programme nan"),
-        ("bg_ae_2011_long.json", ("programme", "751"), r"parts \['CAS'\] \(record 3\)"),
+        ("bg_cp_2010.json", 2, "pgm", "751", r"parts \['CAS'\] \(record 2\)"),
+        ("bg_cp_2010.json", 2, "pgm", None, r"record 2: programme nan \(null or missing\)"),
+        ("bg_ae_2011_long.json", 3, "programme", "751", r"parts \['CAS'\] \(record 3\)"),
     ],
     ids=["wide-other-part", "wide-null-programme", "long-other-part"],
 )
-def test_a_bad_programme_names_the_record_in_both_shapes(name, table_change, message) -> None:
+def test_a_bad_programme_names_the_record_in_both_shapes(
+    name, record, column, value, message
+) -> None:
     table = read_execution(FIXTURES / name, SOURCE)
-    column, value = table_change
-    table.loc[3 if "long" in name else 2, column] = value
+    table.loc[record, column] = value
     with pytest.raises(BudgetRowError, match=message):
         parsed(name, 2010, "CP", ("BG",), table)
