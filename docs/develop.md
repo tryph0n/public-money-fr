@@ -187,7 +187,8 @@ of a registered builder.
   - Tables: file, build date and, for a table with a key, what one row is (one
     row for each combination of its key columns). A shared table takes its key from `KEYS`
     (`core/tables/schemas.py`) and has no sentence if it is not in `KEYS`; a project table takes
-    the key that its file stores, and the card refuses a project table with no key. The section links the data dictionary page.
+    the key that its file stores, and the card refuses a project table with no key.
+    The section links the data dictionary page.
   - Licence: the tables are under the Licence Ouverte 2.0 (Etalab); a reuser names the dataset
     and the build date of the table; the column "Licence of the input" gives the licence of
     each input, not of the tables; the card is not an official publication of the producers.
@@ -441,8 +442,8 @@ and skips otherwise.
 `core.tables.schemas.SCHEMAS` holds one pandera schema for each shared table (column types,
 allowed values, and the unit of each amount column in its description). `core.tables.writer.write_table`
 checks a frame against the schema of its table and against the key of that table (a null counts as
-one key value), then writes Parquet with the source ids, the build date and the git commit in the
-file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
+one key value), then writes Parquet with the source ids, the change notes, the build date, the git
+commit and the key of the table in the file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
 which names the column, and no file is written. The `amount_eur` columns hold exact euro
 amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
 with more than 2 decimals and rounds nothing. The other amount columns are `float64`.

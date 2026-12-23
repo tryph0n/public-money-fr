@@ -16,4 +16,4 @@ and puts it in `data/<table>.parquet` of the dataset of the project.
 The file stores the key, and the dataset card reads it from there: the row of the table in
 the section Tables says one row for each combination of the key columns, in the order of the
 key, as for a shared table. A project table whose file gives no key makes `build_card` raise
-`CardError` that names the table.
+`CardError` that names the table; build the table again with `uv run python -m core build`.
