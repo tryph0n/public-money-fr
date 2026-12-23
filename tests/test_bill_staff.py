@@ -74,7 +74,7 @@ def test_the_bill_staff_gives_one_row_for_each_filled_cell_in_the_stage_bill(
         ),
         pytest.param(
             FILE_2021.replace("133 787", "n/a"),
-            r"PLF_2021_emplois\.csv: .*line 2: Not an amount: 'n/a'",
+            r"PLF_2021_emplois\.csv: .*line 2, column 'ETPT PLF': Not an amount: 'n/a'",
             id="staff figure that is not a number",
         ),
     ],

@@ -10,7 +10,10 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
     budget_part_of_value,
+    exact_cell_amount,
+    exact_euro_cell_amount,
     map_budget_rows,
+    map_credit_rows,
     programme_code_of_cell,
     title_group_of,
 )
@@ -36,6 +39,7 @@ def map_simple(frame: pd.DataFrame, **options: object) -> pd.DataFrame:
         frame,
         year=2019,
         source_id="s",
+        row_name="row",
         year_column="year",
         programme_column="programme",
         amount_columns={"amount": ("voted", "CP")},
@@ -109,6 +113,7 @@ def test_rows_of_execution_2017_fixture_give_other_for_n_a_title() -> None:
         table,
         year=2017,
         source_id="exec-2017",
+        row_name="row",
         year_column="Année RAP",
         programme_column="Code Programme",
         amount_columns={amount: ("executed", "CP")},
@@ -224,6 +229,7 @@ def test_part_of_the_file_and_the_code_rule_and_allowed_parts() -> None:
             frame,
             year=2019,
             source_id="s",
+            row_name="row",
             year_column="year",
             programme_column="programme",
             amount_columns={"amount": ("voted", "AE")},
@@ -248,6 +254,7 @@ def test_voted_2019_records_validate_against_both_schemas() -> None:
         table,
         year=2019,
         source_id="lfi-2019-voted",
+        row_name="row",
         year_column="annee_lfi",
         programme_column="code_programme",
         amount_columns={"ae_lfi_2019": ("voted", "AE"), "cp_lfi_2019": ("voted", "CP")},
@@ -283,6 +290,7 @@ def test_label_frame_nulls_and_conflicting_labels() -> None:
             frame,
             year=2019,
             source_id="s",
+            row_name="row",
             year_column="year",
             programme_column="programme",
             amount_columns={"amount": ("voted", "AE")},
@@ -315,3 +323,51 @@ def test_programme_code_of_a_cell_is_the_three_digits_at_the_end(cell: str, code
 def test_a_cell_with_no_code_of_three_digits_at_the_end_fails(cell: str) -> None:
     with pytest.raises(BudgetRowError):
         programme_code_of_cell(cell)
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [
+        pytest.param("12,345", id="text-with-3-decimals"),
+        pytest.param(Decimal("12.345"), id="decimal-with-3-decimals"),
+    ],
+)
+def test_an_amount_that_is_not_in_euros_and_cents_names_the_source_the_row_and_the_column(
+    amount: object,
+) -> None:
+    frame = rows(("2019", "BG", "105", "2", "1"), ("2019", "BG", "105", "2", amount))
+    frame.index = pd.Index([4, 9])
+    with pytest.raises(AmountError, match=r"^s: row 9, column 'amount': amount .* decimals"):
+        map_simple(frame)
+
+
+def test_an_unknown_part_names_the_row_when_the_caller_gives_the_noun_of_its_index() -> None:
+    frame = rows(("2019", "BG", "105", "2", "1"), ("2019", "XX", "105", "2", "1"))
+    frame.index = pd.Index([4, 9])
+    with pytest.raises(BudgetRowError, match=r"^s: line 9: Unknown budget part: 'XX'"):
+        map_credit_rows(
+            frame,
+            parts=("BG",),
+            part_column="part",
+            amount_columns={"amount": ("voted", "CP")},
+            year=2019,
+            source_id="s",
+            year_column="year",
+            programme_column="programme",
+            row_name="line",
+        )
+
+
+@pytest.mark.parametrize("cell", [12.345, "12,345"], ids=["float", "text"])
+def test_a_cell_with_3_decimals_is_read_exactly_by_the_reader_of_numbers_that_are_not_euros(
+    cell: object,
+) -> None:
+    assert exact_cell_amount(cell, "x") == Decimal("12.345")
+
+
+@pytest.mark.parametrize("cell", [12.345, "12,345"], ids=["float", "text"])
+def test_the_workbook_reader_of_euros_refuses_a_cell_with_3_decimals_and_names_it(
+    cell: object,
+) -> None:
+    with pytest.raises(AmountError, match=r"^s: row 5, column 'AE': amount 12.345 has more"):
+        exact_euro_cell_amount(cell, "s: row 5, column 'AE'")

@@ -16,13 +16,20 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
+    check_programme_codes,
     find_year_before_column,
     is_empty,
+    lines_of,
     map_credit_rows,
 )
 from core.parse.records import read_records
 from core.sources.manifest import Source
-from core.tables.annex import ANNEX_FIELDS, ANNEX_TOTALS, annex_rows, check_programmes
+from core.tables.annex import (
+    ANNEX_FIELDS,
+    ANNEX_TOTALS,
+    annex_rows,
+    check_programmes,
+)
 
 STAGES = {
     "bill": ("aeplf", "cpplf"),
@@ -151,6 +158,7 @@ def map_runs(
     *,
     source_id: str,
     part: str,
+    row_name: str | None,
     **columns: str | None,
 ) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
     """Map the records of one budget part once for each year and stage that they give.
@@ -164,6 +172,8 @@ def map_runs(
             `(stage, credit type)`.
         source_id: Manifest id of the dataset.
         part: The budget part of the records.
+        row_name: The word that names the index of `flat` in an error (`record` for records
+            indexed by their number, `line` for a file indexed by its line).
         **columns: The other column arguments of `map_credit_rows` (title, category and
             label columns).
 
@@ -181,6 +191,7 @@ def map_runs(
             source_id=source_id,
             year_column="year",
             programme_column="programme",
+            row_name=row_name,
             **columns,
         )
         out.update({(run_year, stage, *key): value for key, value in got.items()})
@@ -208,7 +219,8 @@ def parse_voted(
         label frame (mission label from `mission`, no programme label).
 
     Raises:
-        BudgetRowError: If a programme code is of another part, a record has no title or
+        BudgetRowError: If a programme is null, missing or not three digits, or of another
+            part (the message names the record), a record has no title or
             category, a title is unknown, the column of the year before is not the year
             before, or a record's bill plus amendments is not its vote.
     """
@@ -219,10 +231,16 @@ def parse_voted(
             f"{source_id}: bill plus amendments differs from the vote in {len(off)} records, "
             f"first records {off[:5]}"
         )
-    check_programmes(table, part, source_id)
+    check_programme_codes(table, source_id, row_name="record")
+    check_programmes(table, part, source_id, row_name="record")
     title = "titre" if "titre" in table.columns else "categorie"
-    if title not in table.columns or table[title].map(is_empty).any():
-        raise BudgetRowError(f"{source_id}: a record has no titre or categorie")
+    if title not in table.columns:
+        raise BudgetRowError(f"{source_id}: no field titre or categorie in the records")
+    empty = table[title].map(is_empty)
+    if empty.any():
+        raise BudgetRowError(
+            f"{source_id}: record {lines_of(table.index, empty)}: no titre or categorie"
+        )
     flat = table.assign(budget_part=part)
     runs = [
         (year, stage, {ae: (stage, "AE"), cp: (stage, "CP")}) for stage, (ae, cp) in STAGES.items()
@@ -236,6 +254,7 @@ def parse_voted(
         runs,
         source_id=source_id,
         part=part,
+        row_name="record",
         title_column="titre" if title == "titre" else None,
         category_column="categorie" if title == "categorie" else None,
         mission_label_column="mission",

@@ -11,11 +11,11 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
-    budget_part_of_value,
     label_credit_rows,
     map_credit_rows,
+    parts_of_rows,
 )
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import normalise_code
 
 SOURCE_ID = "voted-2020"
@@ -51,19 +51,25 @@ def read_nomenclature(
         stripped: the label of a category ends with a line break inside quotes.
 
     Raises:
-        BudgetRowError: If a part is unknown, or a part and code has two labels.
+        BudgetRowError: If a part is unknown, or a part and code has two labels; the message
+            names the lines.
     """
-    table = read_table(path)
+    table = read_table_by_line(path)
     out = []
-    for line in ("PGM", "Mission"):
-        found = table[table["Type ligne"] == line]
+    for kind in ("PGM", "Mission"):
+        found = table[table["Type ligne"] == kind]
+        parts = parts_of_rows(found, "Type Budget", source_id, "line")
         labels: dict[tuple[str, str], str] = {}
-        for part, code, label in zip(
-            found["Type Budget"], found["code"], found["Libelle"], strict=True
+        first_lines: dict[tuple[str, str], int] = {}
+        for line, part, code, label in zip(
+            found.index, parts, found["code"], found["Libelle"], strict=True
         ):
-            key = (budget_part_of_value(part), normalise_code(code))
+            key = (part, normalise_code(code))
             if labels.setdefault(key, label.strip()) != label.strip():
-                raise BudgetRowError(f"{source_id}: two {line} labels for {key}")
+                raise BudgetRowError(
+                    f"{source_id}: two {kind} labels for {key} (lines {first_lines[key]}, {line})"
+                )
+            first_lines.setdefault(key, line)
         out.append(labels)
     return out[0], out[1]
 
@@ -83,7 +89,8 @@ def parse_credits(
     amount is kept.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read with `core.parse.decoding.read_table_by_line`, so that the index
+            is the line in the file.
         programmes: The programme labels of `read_nomenclature`.
         missions: The mission labels of `read_nomenclature`.
         source_id: Manifest id of the file.
@@ -105,6 +112,7 @@ def parse_credits(
         mission_column="mission",
         source_id=source_id,
         label_key=lambda part, code: (part, code),
+        row_name="line",
     )
     return map_credit_rows(
         labelled,
@@ -120,4 +128,5 @@ def parse_credits(
         programme_label_column="programme_label",
         mission_code_column="mission",
         mission_label_column="mission_label",
+        row_name="line",
     )

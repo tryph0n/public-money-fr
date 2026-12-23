@@ -19,11 +19,12 @@ from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_programme,
-    budget_part_of_value,
+    lines_of,
     map_budget_rows,
+    parts_of_rows,
     programme_code_of_cell,
 )
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import is_scientific, parse_amount, scientific_value
 from core.sources.manifest import Source
 
@@ -95,7 +96,8 @@ def read_annex(path: Path, source: Source) -> pd.DataFrame:
         source: The manifest entry; its year is the year of the rows.
 
     Returns:
-        The cells as text.
+        The cells as text, indexed by the line in the file where each row starts (see
+        `core.parse.decoding.read_table_by_line`).
 
     Raises:
         BudgetRowError: If the name does not end with the year of the entry.
@@ -103,7 +105,7 @@ def read_annex(path: Path, source: Source) -> pd.DataFrame:
     found = _YEAR_IN_NAME.search(path.name)
     if found is None or int(found.group(1)) != source.last_year:
         raise BudgetRowError(f"{source.id}: the name {path.name!r} does not end with the year")
-    return read_table(path)
+    return read_table_by_line(path)
 
 
 def _programme_cells(table: pd.DataFrame, reference: pd.DataFrame | None) -> list[str]:
@@ -114,7 +116,7 @@ def _programme_cells(table: pd.DataFrame, reference: pd.DataFrame | None) -> lis
     no cell or two cells make it fail.
     """
     cells = []
-    for mission, cell in zip(table["Mission"], table["Programme"], strict=True):
+    for line, mission, cell in zip(table.index, table["Mission"], table["Programme"], strict=True):
         try:
             programme_code_of_cell(cell)
         except BudgetRowError:
@@ -131,7 +133,7 @@ def _programme_cells(table: pd.DataFrame, reference: pd.DataFrame | None) -> lis
                 }
             if len(found) != 1:
                 raise BudgetRowError(
-                    f"{len(found)} cells give the code of {cell!r}, expected one"
+                    f"line {line}: {len(found)} cells give the code of {cell!r}, expected one"
                 ) from None
             cell = found.pop()
         cells.append(cell)
@@ -160,7 +162,7 @@ def parse_annex(
     amount do.
 
     Args:
-        table: The rows read by `read_annex`.
+        table: The rows read by `read_annex`, so that an error names the line of the row.
         annex: 1 for the budget général, 2 for the CAS and the CCF.
         credit: `AE` or `CP`; it gives the names of the opened and executed columns.
         year: The year of the manifest entry.
@@ -173,9 +175,9 @@ def parse_annex(
         (`mission_code` null), and the totals that are not comparable.
 
     Raises:
-        BudgetRowError: If a column is missing, a code is missing or ambiguous, a part is not
-            one that the annex holds, `Categorie` disagrees with the code rule, or a title is
-            unknown.
+        BudgetRowError: If a column is missing, a code is missing or ambiguous (the message
+            names the lines), a part is not one that the annex holds, `Categorie` disagrees
+            with the code rule, or a title is unknown.
         AmountError: If an amount is not exact and not in scientific notation.
     """
     stages = {c: s for c, s in STAGES.items() if s != "voted" or year >= VOTED_FROM}
@@ -188,13 +190,18 @@ def parse_annex(
     by_code = [budget_part_of_programme(code) for code in codes]
     parts = by_code
     if "Categorie" in table.columns:
-        parts = [budget_part_of_value(value) for value in table["Categorie"]]
+        parts = list(parts_of_rows(table, "Categorie", source_id, "line"))
         if parts != by_code:
-            raise BudgetRowError(f"{source_id}: Categorie disagrees with the programme code")
+            lines = lines_of(table.index, [p != c for p, c in zip(parts, by_code, strict=True)])
+            raise BudgetRowError(
+                f"{source_id}: line {lines}: Categorie disagrees with the programme code"
+            )
     if unknown := sorted(set(parts) - set(PARTS[annex])):
-        raise BudgetRowError(f"{source_id}: Annexe{annex} holds the parts {unknown}")
+        lines = lines_of(table.index, [part in unknown for part in parts])
+        raise BudgetRowError(f"{source_id}: line {lines}: Annexe{annex} holds the parts {unknown}")
     if unknown := sorted(set(table["Titre"]) - set(TITLES)):
-        raise BudgetRowError(f"{source_id}: unknown Titre {unknown}")
+        lines = lines_of(table.index, [title in unknown for title in table["Titre"]])
+        raise BudgetRowError(f"{source_id}: line {lines}: unknown Titre {unknown}")
     frame = table.assign(
         year=str(year),
         part=parts,
@@ -223,6 +230,7 @@ def parse_annex(
             title_column="title",
             programme_label_column="programme_label",
             mission_label_column="Mission",
+            row_name="line",
         )
         for part in PARTS[annex]
     }
@@ -240,10 +248,10 @@ def check_opened(table: pd.DataFrame, credit: str) -> Check:
     """Check that the opened credits of each row equal the sum of the five stages and the vote.
 
     The tolerance is 0.50 euro for each cell summed. A row with a cell in scientific notation is
-    not comparable and is listed by its line in the file (the header is line 1).
+    not comparable and is listed by its line in the file.
 
     Args:
-        table: The rows read by `read_annex`.
+        table: The rows read by `read_annex`, indexed by the line in the file.
         credit: `AE` or `CP`.
 
     Returns:
@@ -256,8 +264,10 @@ def check_opened(table: pd.DataFrame, credit: str) -> Check:
     """
     columns = [*STAGES, OPENED[credit]]
     different, off, largest = [], [], Decimal(0)
-    for position, cells in enumerate(zip(*(table[column] for column in columns), strict=True)):
-        where = f"line {position + 2}, {table['Programme'][position].strip()}"
+    for line, cells in zip(
+        table.index, zip(*(table[column] for column in columns), strict=True), strict=True
+    ):
+        where = f"line {line}, {table['Programme'][line].strip()}"
         if any(is_scientific(cell) for cell in cells):
             off.append(where)
             continue

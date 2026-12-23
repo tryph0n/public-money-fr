@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total
+from core.parse.numbers import AmountError
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2011_annex import parse_voted_annex_attachment, read_attachment
 from core.tables.writer import validate_table
@@ -156,3 +157,70 @@ def test_a_file_of_another_year_fails(tmp_path: Path) -> None:
         read_attachment(path, SOURCE, 2011)
     with pytest.raises(BudgetRowError, match="not the year before 2011"):
         parse(SMALL.replace("AELF 2010", "AELF 2009"), tmp_path)
+
+
+BLANK_LINE_BEFORE = "\r\n;;;;02;Action 2;"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "error", "named"),
+    [
+        pytest.param(
+            "1 000;0;1 000;7",
+            "1 000;0;1 0x0;7",
+            AmountError,
+            "line 8, column 'aelf'",
+            id="amount-of-an-action-row",
+        ),
+        pytest.param(
+            "1 000;0;1 000;7",
+            "1 000;0;1 000,123;7",
+            AmountError,
+            "line 8, column 'aelf': amount 1000.123 has more than 2 decimals",
+            id="amount-of-an-action-row-with-3-decimals",
+        ),
+        pytest.param(
+            ";;Total 611;;;;10;1 020;",
+            ";;Total 611;;;;10;1 0x0;",
+            AmountError,
+            "line 9, column 'aeplf'",
+            id="amount-of-a-total-line",
+        ),
+        pytest.param(
+            ";;Total 611;;;;10;",
+            ";;Total 611;;;;11;",
+            BudgetRowError,
+            "line 9: 'Total 611'",
+            id="total-that-differs",
+        ),
+        pytest.param(
+            "Total;;;;;;10;1 020;-5;1 015;7;8;0;12\r\n",
+            "Total;;;;;;10;1 020;-5;1 015;7;8;0;12\r\n91;;612;P;01;A;1;1;1;1;1;1;1;1\r\n",
+            BudgetRowError,
+            "line 12 comes after the Total",
+            id="line-after-the-grand-total",
+        ),
+        pytest.param(
+            "611",
+            "523",
+            BudgetRowError,
+            r"\['523'\] are not of the part BA \(line 5, 8\)",
+            id="programme-of-another-part",
+        ),
+        pytest.param(
+            ";;Total 611;;;;10;1 020;-5;1 015;7;8;0;12\r\n",
+            "",
+            BudgetRowError,
+            "line 9: programme 611 has no Total line",
+            id="group-without-total-line",
+        ),
+    ],
+)
+def test_an_error_of_a_row_names_the_line_in_the_file_after_a_blank_line_and_a_quoted_break(
+    tmp_path: Path, old: str, new: str, error: type[Exception], named: str
+) -> None:
+    text = SMALL.replace(";Action 1;", ';"Action\r\n1";', 1)
+    text = text.replace(";;;;02;Action 2;", BLANK_LINE_BEFORE, 1)
+    assert old in text
+    with pytest.raises(error, match=named):
+        parse(text.replace(old, new), tmp_path)

@@ -15,8 +15,8 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import BudgetRowError, is_empty
-from core.parse.decoding import read_table, read_text
-from core.parse.numbers import parse_amount
+from core.parse.decoding import read_table_by_line, read_text
+from core.parse.numbers import parse_euro_amount
 from core.tables.annex import check_programmes
 from core.tables.voted_2010_2014 import STAGES, map_runs, previous_year_columns
 
@@ -56,8 +56,9 @@ def read_attachment(path: Path, source_id: str, year: int) -> pd.DataFrame:
         year: The finance-law year (`entry_year`).
 
     Returns:
-        A table with the columns `annexe`, `mission`, `programme`, `programme_label`, `action`,
-        `action_label`, and the amount columns in lower case (`aelf_2010`, `aeplf`).
+        A table indexed by the line in the file, with the columns `annexe`, `mission`,
+        `programme`, `programme_label`, `action`, `action_label`, and the amount columns in
+        lower case (`aelf_2010`, `aeplf`).
 
     Raises:
         BudgetRowError: If the first line is not `GESTION` with the year of the entry.
@@ -66,7 +67,7 @@ def read_attachment(path: Path, source_id: str, year: int) -> pd.DataFrame:
     found = _GESTION.match(first.strip())
     if not found or int(found.group(1)) != year:
         raise BudgetRowError(f"{source_id}: first line {first!r}, expected GESTION;{year}")
-    table = read_table(path, header_line=HEADER_LINE)
+    table = read_table_by_line(path, header_line=HEADER_LINE)
     return table.rename(
         columns=lambda name: TEXT_COLUMNS.get(
             name.strip().lower(), name.strip().lower().replace(" ", "_")
@@ -74,8 +75,11 @@ def read_attachment(path: Path, source_id: str, year: int) -> pd.DataFrame:
     )
 
 
-def _sum(rows: list[dict[str, str]], column: str) -> Decimal:
-    cells = (parse_amount(row[column]) for row in rows)
+def _sum(rows: list[dict[str, str]], lines: list[int], column: str, source_id: str) -> Decimal:
+    cells = (
+        parse_euro_amount(row[column], f"{source_id}: line {line}, column {column!r}")
+        for row, line in zip(rows, lines, strict=True)
+    )
     return sum((cell for cell in cells if cell is not None), Decimal(0))
 
 
@@ -83,26 +87,30 @@ def split_rows(table: pd.DataFrame, amounts: list[str], source_id: str) -> pd.Da
     """Keep the rows of the actions, fill their group cells, and check the `Total` lines.
 
     Args:
-        table: The table of `read_attachment`.
+        table: The table of `read_attachment`, indexed by the line in the file.
         amounts: The amount columns.
         source_id: Manifest id of the entry, named in the errors.
 
     Returns:
         The rows of the actions, each with its annex budget, mission label, programme and
-        programme label.
+        programme label, indexed by their line in the file.
 
     Raises:
         BudgetRowError: If a line is neither an action row nor a `Total` line, a `Total`
             line is not that of the group above it or has no rows above it, a group has no
-            `Total` line, a line comes after the grand `Total`, or a total differs from the
-            sum of the rows above it. A total with an empty cell is not compared on that cell.
+            `Total` line (the message names the line that starts the next group), a line comes
+            after the grand `Total`, or a total differs from the sum of the rows above it. A
+            total with an empty cell is not compared on that cell. Each message names the line.
+        AmountError: If an amount of an action row or of a `Total` line is not exact; the
+            message names the line and the column.
     """
     rows: list[dict[str, str]] = []
+    lines: list[int] = []
     group: dict[str, str] = {}
     totals = {"programme": 0, "annexe": 0}
     open_groups = {"programme": False, "annexe": False}
     closed = False
-    for number, record in enumerate(table.to_dict("records"), start=HEADER_LINE + 1):
+    for number, record in zip(table.index, table.to_dict("records"), strict=True):
         cells = {
             str(name): ("" if is_empty(value) else str(value).strip())
             for name, value in record.items()
@@ -113,11 +121,12 @@ def split_rows(table: pd.DataFrame, amounts: list[str], source_id: str) -> pd.Da
         if cells["action"]:
             if (cells["annexe"] or cells["programme"]) and open_groups["programme"]:
                 raise BudgetRowError(
-                    f"{source_id}: programme {group['programme']} has no Total line"
+                    f"{source_id}: line {number}: programme {group['programme']} has no Total line"
                 )
             if cells["annexe"] and open_groups["annexe"]:
                 raise BudgetRowError(
-                    f"{source_id}: annex budget {group['mission']!r} has no Total line"
+                    f"{source_id}: line {number}: annex budget {group['mission']!r} has no "
+                    "Total line"
                 )
             if not (group.get("programme") or cells["programme"]):
                 raise BudgetRowError(f"{source_id}: line {number} has no programme")
@@ -140,6 +149,7 @@ def split_rows(table: pd.DataFrame, amounts: list[str], source_id: str) -> pd.Da
                     **{k: group[k] for k in ("annexe", "mission", "programme", "programme_label")},
                 }
             )
+            lines.append(number)
             continue
         if not label.startswith("Total"):
             raise BudgetRowError(
@@ -149,35 +159,41 @@ def split_rows(table: pd.DataFrame, amounts: list[str], source_id: str) -> pd.Da
             if not open_groups["programme"]:
                 raise BudgetRowError(f"{source_id}: line {number} {label!r} has no rows above it")
             expected = f"Total {group.get('programme')}"
-            checked = rows[totals["programme"] :]
+            first = totals["programme"]
             open_groups["programme"] = False
         elif cells["mission"]:
             if open_groups["programme"]:
                 raise BudgetRowError(
-                    f"{source_id}: programme {group['programme']} has no Total line"
+                    f"{source_id}: line {number}: programme {group['programme']} has no Total line"
                 )
             expected = f"Total {group.get('mission')}"
-            checked = rows[totals["annexe"] :]
+            first = totals["annexe"]
             open_groups["annexe"] = False
         else:
             if open_groups["annexe"]:
                 raise BudgetRowError(
-                    f"{source_id}: annex budget {group['mission']!r} has no Total line"
+                    f"{source_id}: line {number}: annex budget {group['mission']!r} has no "
+                    "Total line"
                 )
-            expected, checked = "Total", rows
+            expected, first = "Total", 0
             closed = True
         if label != expected:
             raise BudgetRowError(f"{source_id}: line {number} {label!r}, expected {expected!r}")
         for column in amounts:
-            total = parse_amount(cells[column])
-            if total is not None and total != _sum(checked, column):
+            total = parse_euro_amount(
+                cells[column], f"{source_id}: line {number}, column {column!r}"
+            )
+            if total is None:
+                continue
+            found = _sum(rows[first:], lines[first:], column, source_id)
+            if total != found:
                 raise BudgetRowError(
-                    f"{source_id}: {label!r} is {total} in {column}, its rows give "
-                    f"{_sum(checked, column)}"
+                    f"{source_id}: line {number}: {label!r} is {total} in {column}, its rows "
+                    f"give {found}"
                 )
     if not closed:
         raise BudgetRowError(f"{source_id}: the file has no Total line at its end")
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, index=pd.Index(lines))
 
 
 def parse_voted_annex_attachment(
@@ -205,7 +221,7 @@ def parse_voted_annex_attachment(
     amounts = [name for pair in STAGES.values() for name in pair] + list(previous)
     rows = split_rows(table, amounts, source_id)
     rows["programme"] = rows["programme"].str.strip()
-    check_programmes(rows, PART, source_id)
+    check_programmes(rows, PART, source_id, row_name="line")
     runs = [
         (year, stage, {ae: (stage, "AE"), cp: (stage, "CP")}) for stage, (ae, cp) in STAGES.items()
     ]
@@ -217,4 +233,5 @@ def parse_voted_annex_attachment(
         part=PART,
         programme_label_column="programme_label",
         mission_label_column="mission",
+        row_name="line",
     )

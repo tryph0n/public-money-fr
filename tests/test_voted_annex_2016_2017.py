@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total
-from core.parse.numbers import find_scientific_cells
+from core.parse.numbers import AmountError, find_scientific_cells
 from core.parse.pivot import PivotError, read_pivot
 from core.sources.manifest import load_manifest
 from core.tables.annex import rows_off_annex_total
@@ -108,6 +108,12 @@ def test_an_empty_cell_gives_no_row_and_a_zero_gives_a_row(tmp_path) -> None:
             b";534 727 439;534 727 440",
             BudgetRowError,
             r"differs .* \[5\]",
+        ),
+        (
+            b";612;0;528 930 269;528 930 269",
+            b";612;0,001;528 930 268,999;528 930 269",
+            AmountError,
+            r"line 5, column 'ae titre 2': .* more than 2 decimals",
         ),
         (b"Budgets annexes", b"Budget g\xe9n\xe9ral", BudgetRowError, "'BG'"),
         (b";612;", b";712;", BudgetRowError, "not of the part BA"),

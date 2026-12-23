@@ -16,6 +16,7 @@ import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
 from core.sources.manifest import Source
+from core.tables.build import naming_file
 from core.tables.execution_2017 import STAFF_FILE
 from core.tables.staff_rows import (
     StaffFileError,
@@ -117,41 +118,49 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
         The rows described in the module docstring.
 
     Raises:
-        StaffFileError: If a column is missing, or as `staff_row`.
+        StaffFileError: If a column is missing, or as `staff_row`; the message names the file
+            and the row of the sheet.
         BudgetRowError: If the budget has an unknown value, or a number has an exponent.
-        AmountError: If a text cell is not an exact amount.
+        AmountError: If a text cell is not an exact amount; the message names the file, the
+            row and the column.
     """
     sheet = sheet.rename(columns=lambda column: " ".join(str(column).split()))
     columns = WORKBOOK_COLUMNS
+    etpt = columns["etpt"]
     missing = [column for column in columns.values() if column not in sheet.columns]
     if missing:
         raise StaffFileError(f"{name}: no column {missing} in the header")
     return staff_frame(
         staff_row(
-            name,
+            f"{name}: row {position}",
             year,
             STAGE,
             row[columns["year"]],
             row[columns["budget"]],
             row[columns["programme"]],
-            staff_cell_amount(row[columns["etpt"]], f"{name}: row {position}"),
+            staff_cell_amount(row[columns["etpt"]], f"{name}: row {position}, column {etpt!r}"),
         )
         for position, (_, row) in enumerate(sheet.iterrows(), start=2)
     )
 
 
 def _load_csv(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
-    return parse_staff_file(paths[CSV_2017.file_name], CSV_2017, source.last_year, source.id)
+    path = paths[CSV_2017.file_name]
+    with naming_file(path):
+        return parse_staff_file(path, CSV_2017, source.last_year, source.id)
 
 
 def _load_workbook(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     name = WORKBOOK_FILES[source.last_year]
-    sheet = pd.read_excel(paths[name], dtype=object, engine="calamine")
-    return parse_sheet(sheet, name, source.last_year)
+    with naming_file(paths[name]):
+        sheet = pd.read_excel(paths[name], dtype=object, engine="calamine")
+        return parse_sheet(sheet, name, source.last_year)
 
 
 def _load_records(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
-    return parse_staff_file(paths[RECORDS_FILE], RECORDS_2018, source.last_year, source.id)
+    path = paths[RECORDS_FILE]
+    with naming_file(path):
+        return parse_staff_file(path, RECORDS_2018, source.last_year, source.id)
 
 
 LOADERS: dict[int, Callable[[Source, Mapping[str, Path]], pd.DataFrame]] = {

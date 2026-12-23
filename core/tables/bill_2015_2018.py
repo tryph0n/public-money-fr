@@ -87,7 +87,7 @@ def parse_bill_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
         allowed: tuple[str, ...] = SPECIAL_ACCOUNTS
     elif pivot.budget_part in PARTS:
         allowed = (pivot.budget_part,)
-        check_programmes(pivot.rows, pivot.budget_part, source.id)
+        check_programmes(pivot.rows, pivot.budget_part, source.id, row_name="line")
     else:
         raise BudgetRowError(f"{path.name}: budget part {pivot.budget_part!r}, expected {PARTS}")
     return pivot_rows(

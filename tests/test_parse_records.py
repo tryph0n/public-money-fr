@@ -40,16 +40,16 @@ def test_voted_2023_shape_gives_code_200_and_exact_amount(tmp_path: Path) -> Non
         amount_fields=("ae_hors_t2_plf_2023",),
         code_fields=("programme", "code_titre"),
     )
-    assert table.loc[0, "programme"] == "200"
-    assert table.loc[0, "code_titre"] == "4"
-    assert table.loc[0, "ae_hors_t2_plf_2023"] == Decimal(679000000)
+    assert table.loc[1, "programme"] == "200"
+    assert table.loc[1, "code_titre"] == "4"
+    assert table.loc[1, "ae_hors_t2_plf_2023"] == Decimal(679000000)
 
 
 def test_text_amount_is_parsed_and_leading_zero_code_is_kept(tmp_path: Path) -> None:
     path = write(tmp_path, '[{"code": "07", "amount": "1 000,5"}]')
     table = read_records(path, "s", amount_fields=("amount",), code_fields=("code",))
-    assert table.loc[0, "code"] == "07"
-    assert table.loc[0, "amount"] == Decimal("1000.5")
+    assert table.loc[1, "code"] == "07"
+    assert table.loc[1, "amount"] == Decimal("1000.5")
 
 
 @pytest.mark.parametrize(

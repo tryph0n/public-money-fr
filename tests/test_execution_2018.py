@@ -53,14 +53,14 @@ def test_mission_records_give_the_three_parts_title_2_and_keep_a_negative_amount
 
 def test_a_record_of_another_year_makes_the_parser_fail() -> None:
     table = read_mission(FIXTURES / "msn.json", MSN)
-    table.loc[0, "annee_rap"] = "2019"
-    with pytest.raises(BudgetRowError, match="year '2019'"):
+    table.loc[2, "annee_rap"] = "2019"
+    with pytest.raises(BudgetRowError, match="record 2: year '2019'"):
         parse_mission(table, MSN)
 
 
 def test_an_annex_budget_in_the_dataset_by_mission_is_refused() -> None:
     table = read_mission(FIXTURES / "msn.json", MSN)
-    table.loc[0, "type_de_budget_hors_budgets_annexes"] = "Budgets annexes"
+    table.loc[1, "type_de_budget_hors_budgets_annexes"] = "Budgets annexes"
     with pytest.raises(ValueError, match=r"\['BA'\]"):
         parse_mission(table, MSN)
 
@@ -95,7 +95,7 @@ def test_the_total_and_the_empty_records_are_skipped_by_the_ministry_check() -> 
 def test_total_fields_of_the_staff_dataset_are_checked_record_by_record() -> None:
     table = read_staff(FIXTURES / "staff.json", STAFF)
     assert staff_rows_off_total(table) == []
-    table.loc[1, "exec_cp_t2_hors_t2_2018_rap_2018"] = Decimal(1)
+    table.loc[2, "exec_cp_t2_hors_t2_2018_rap_2018"] = Decimal(1)
     assert staff_rows_off_total(table) == ["623 CP"]
 
 

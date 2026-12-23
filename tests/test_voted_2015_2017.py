@@ -80,8 +80,8 @@ def test_columns_of_the_year_before_are_found_by_their_year() -> None:
         (b";10 000;1 939 000", b";10 001;1 939 000", BudgetRowError, r"differs .* \[7\]"),
         (b"AELF 2015", b"AELF 2014", PivotError, "not the year before 2016"),
         (b"Budget g\xe9n\xe9ral", b"Budgets annexes", BudgetRowError, "'BA'"),
-        (b";105;1;Coord", b";705;1;Coord", BudgetRowError, "not of the part BG"),
-        (b";6;3 265 000", b";9;3 265 000", BudgetRowError, "'9'"),
+        (b";105;1;Coord", b";705;1;Coord", BudgetRowError, r"not of the part BG \(line 5\)"),
+        (b";6;3 265 000", b";9;3 265 000", BudgetRowError, r"line 7: Unknown title code: '9'"),
     ],
 )
 def test_a_file_that_breaks_a_rule_fails_and_names_the_value(

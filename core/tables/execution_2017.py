@@ -67,7 +67,8 @@ def parse_mission_file(
     Rows of one programme and title group are summed and the stage is `executed`.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read with `core.parse.decoding.read_table_by_line`, so that the index
+            is the line in the file.
         part: `BG`, `CAS` or `CCF`, the part that the file holds.
         credit_type: `AE` or `CP`.
         source_id: Manifest id of the file.
@@ -91,6 +92,7 @@ def parse_mission_file(
         allowed_parts={part},
         title_column="Code Titre",
         category_column="Code Catégorie",
+        row_name="line",
         **_LABELS,
     )
 
@@ -107,7 +109,7 @@ def parse_staff_annex(
     loaded.
 
     Args:
-        table: The file read as text.
+        table: The file read with `core.parse.decoding.read_table_by_line`.
         source_id: Manifest id of the file.
 
     Returns:
@@ -117,7 +119,7 @@ def parse_staff_annex(
         BudgetRowError: If a row has another year or an unknown part.
         AmountError: If an amount cell is not an exact amount.
     """
-    annex = annex_records(table, STAFF_PART_COLUMN)
+    annex = annex_records(table, STAFF_PART_COLUMN, source_id, row_name="line")
     t2 = _column_starting_with(table, "EXEC T2 (AE=CP)")
     other_ae = _column_starting_with(table, "EXEC AE Hors T2")
     other_cp = _column_starting_with(table, "EXEC CP Hors T2")
@@ -132,6 +134,7 @@ def parse_staff_annex(
         t2_column=t2,
         other_ae_column=other_ae,
         other_cp_column=other_cp,
+        row_name="line",
         **_LABELS,
     )
 

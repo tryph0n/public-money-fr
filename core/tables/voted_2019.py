@@ -76,6 +76,7 @@ def parse_credits(
         programme_label_column="programme",
         mission_code_column="code_mission",
         mission_label_column="mission",
+        row_name="record",
     )
 
 
@@ -107,7 +108,7 @@ def parse_staff_annex(
         BudgetRowError: If a record has another year or a part that is not in the list.
     """
     return map_annex_rows(
-        annex_records(table, STAFF_PART_FIELD),
+        annex_records(table, STAFF_PART_FIELD, source_id, row_name="record"),
         year=YEAR,
         stage=STAGE,
         source_id=source_id,
@@ -120,6 +121,7 @@ def parse_staff_annex(
         programme_label_column="programme",
         mission_code_column="code_mission",
         mission_label_column="mission",
+        row_name="record",
     )
 
 
@@ -128,7 +130,7 @@ def annex_records_off_total(table: pd.DataFrame) -> list[str]:
 
     A null value counts as 0, because the total fields are given in full.
     """
-    annex = annex_records(table, STAFF_PART_FIELD)
+    annex = annex_records(table, STAFF_PART_FIELD, row_name=None)
     off = []
     for credit, other in STAFF_OTHER.items():
         for _, record in annex.iterrows():

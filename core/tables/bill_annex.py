@@ -19,9 +19,9 @@ from pathlib import Path
 import pandas as pd
 
 from core.parse.budget_rows import (
-    PROGRAMME_CODE,
     BudgetRowError,
     annex_records,
+    check_programme_codes,
     is_empty,
     map_annex_rows,
     map_budget_rows,
@@ -355,7 +355,7 @@ def parse_nomenclature(path: Path, source: Source) -> tuple[pd.DataFrame, pd.Dat
     missing = [name for name in NOMENCLATURE_COLUMNS if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, "Type de Mission")
+    annex = annex_records(table, "Type de Mission", row_name=None)
     return map_budget_rows(
         annex.assign(year=annex["Phase"].str.removeprefix("PLF ")),
         year=year,
@@ -398,7 +398,7 @@ def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:
     missing = [name for name in wanted if name not in table.columns]
     if missing:
         raise BudgetRowError(f"{source.id}: no column {missing}")
-    annex = annex_records(table, PART_COLUMN)
+    annex = annex_records(table, PART_COLUMN, source.id, row_name="line")
     if annex.empty:
         raise BudgetRowError(f"{source.id}: no row of the annex budgets")
     return annex
@@ -428,13 +428,9 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     annex = _read_flat_file(path, source)
-    for line, code in annex[PROGRAMME_COLUMN].items():
-        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source.id}: line {line}: programme {code!r} is not a three-digit code"
-            )
-    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN)
-    off = lines_off_total(annex, TOTAL_COLUMNS, annex.index)
+    check_programme_codes(annex, source.id, row_name="line", column=PROGRAMME_COLUMN)
+    check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN, row_name="line")
+    off = lines_off_total(annex, TOTAL_COLUMNS)
     if off:
         raise BudgetRowError(
             f"{source.id}: total differs from the sum of its columns in {len(off)} rows, "
@@ -455,6 +451,7 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
         programme_label_column=None,
         mission_code_column=None,
         mission_label_column=None,
+        row_name="line",
     )
     return rows, labels.iloc[0:0]
 

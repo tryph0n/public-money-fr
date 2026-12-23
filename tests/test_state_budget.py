@@ -1,11 +1,22 @@
 import dataclasses
+import re
 from pathlib import Path
 
 import pytest
 
+from core.parse.decoding import read_text
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
-from core.tables.state_budget import CHANGES, EXECUTION_G1, NOTE_613, assemble, builders
+from core.tables.state_budget import (
+    CHANGES,
+    EXECUTION_G1,
+    LOADERS,
+    NOTE_613,
+    assemble,
+    builders,
+)
+from tests.bad_cell import copy_with_bad_cell
+from tests.raw import RAW, require_pinned
 
 EXECUTION = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 VOTED = Path(__file__).parent / "fixtures" / "voted_2010_2014"
@@ -79,3 +90,189 @@ def test_the_note_on_programme_613_names_the_producer_and_the_file_of_its_source
     assert "Direction du budget" in note
     assert any(name in note for name in names)
     assert "programme 613" in note
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "name", "amount", "label", "only"),
+    [
+        pytest.param(
+            "execution-2023",
+            "Annexe1-Etat_CP-2023.csv",
+            "Total_CP_Ouverts",
+            "Mission",
+            None,
+            id="execution-2023-annex-file",
+        ),
+        pytest.param(
+            "execution-2023",
+            "BACEA-Dev_AEN-2023.csv",
+            "Total_des_autorisations",
+            "Libelle",
+            ("Libelle", "Titre"),
+            id="execution-2023-annex-budget-file",
+        ),
+    ],
+)
+def test_a_bad_amount_in_a_real_file_names_the_file_the_line_and_the_column_of_each_loader(
+    tmp_path: Path,
+    shift: str,
+    source_id: str,
+    name: str,
+    amount: str,
+    label: str,
+    only: tuple[str, str] | None,
+) -> None:
+    require_pinned(source_id)
+    folder = RAW / source_id
+    paths = {path.name: path for path in folder.iterdir()}
+    line = copy_with_bad_cell(
+        folder / name,
+        tmp_path / name,
+        amount_column=amount,
+        label_column=label,
+        shift=shift,
+        only=only,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(BuildError, match=rf"^{re.escape(name)}: {source_id}: line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)
+
+
+def _fixture_paths(source_id: str, folder: Path) -> dict[str, Path]:
+    """Give the fixture files that the loader of a source reads, by the name that it looks up."""
+    fixtures = Path(__file__).parent / "fixtures"
+    if source_id == "voted-2018":
+        return {path.name: path for path in (fixtures / "voted_2018").glob("LFI_2018_*.csv")}
+    if source_id == "voted-2020":
+        return {
+            "LFI2020-crédits.csv": fixtures / "voted_2020" / "credits.csv",
+            "LFI2020-Nomenclature.csv": fixtures / "voted_2020" / "nomenclature.csv",
+        }
+    paths = {}
+    for path in (fixtures / "execution_2017").glob("PLR2017-*.csv"):
+        paths[path.name] = path
+        if "_CP-" not in path.name:
+            continue
+        ae = folder / path.name.replace("CP", "AE")
+        ae.write_text(read_text(path).replace("EXEC CP", "EXEC AE"), encoding="utf-8")
+        paths[ae.name] = ae
+    return paths
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "name", "amount", "only"),
+    [
+        pytest.param("execution-2017", "PLR2017-Exec-Msn_CP-BG.csv", "EXEC CP", None, id="mission"),
+        pytest.param(
+            "execution-2017",
+            "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
+            "EXEC T2 (AE=CP)",
+            ("Type de Budget", "Budgets annexes"),
+            id="2017-staff",
+        ),
+        pytest.param(
+            "voted-2018", "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv", "AE LFI 2018", None, id="credits"
+        ),
+        pytest.param(
+            "voted-2018",
+            "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
+            "T2 AE=CP",
+            ("Type de Budget", "Budgets annexes"),
+            id="2018-staff",
+        ),
+        pytest.param("voted-2020", "LFI2020-crédits.csv", "AE LFI 2020", None, id="2020"),
+    ],
+)
+def test_a_loader_reads_a_text_file_by_line(
+    tmp_path: Path, shift: str, source_id: str, name: str, amount: str, only: tuple[str, str] | None
+) -> None:
+    (tmp_path / "ae").mkdir()
+    paths = _fixture_paths(source_id, tmp_path / "ae")
+    label = "loi" if source_id == "voted-2020" else "Mission"
+    line = copy_with_bad_cell(
+        paths[name],
+        tmp_path / name,
+        amount_column=amount,
+        label_column=label,
+        shift=shift,
+        only=only,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(BuildError, match=rf"^{re.escape(name)}: {source_id}: line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)
+
+
+FIXTURES = Path(__file__).parent / "fixtures"
+_VOTED_2016_BG = ("voted_2015_2017", "LFI2016-BG-Action_Titre.csv")
+_VOTED_2016_OTHER = [
+    ("voted_2015_2017", "LFI2016-CAS-Action_Titre.csv"),
+    ("voted_2015_2017", "LFI2016-CCF-Action_Titre.csv"),
+]
+_VOTED_2016_BA = ("g2_pivot", "LFI2016-T2_HT2-BA-Programme.csv")
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "bad", "amount", "header_line", "others"),
+    [
+        pytest.param(
+            "execution-2014", ("g2_pivot", "PLR2014-Exec-Msn_CP.csv"), "T1", 5, [], id="execution"
+        ),
+        pytest.param(
+            "voted-2016",
+            _VOTED_2016_BG,
+            "AEPLF",
+            4,
+            [*_VOTED_2016_OTHER, _VOTED_2016_BA],
+            id="voted",
+        ),
+        pytest.param(
+            "voted-2016",
+            _VOTED_2016_BA,
+            "AE Titre 2",
+            4,
+            [_VOTED_2016_BG, *_VOTED_2016_OTHER],
+            id="voted-annex",
+        ),
+        pytest.param(
+            "plf-2018-bill",
+            ("bill_2015_2018", "PLF2018-BG-Msn-Nat.csv"),
+            "AEPLF",
+            4,
+            [],
+            id="bill",
+        ),
+        pytest.param(
+            "plf-2016-bill",
+            ("bill_annex", "PLF2016-BA-Msn-T2_HT2.csv"),
+            "AE Titre 2",
+            4,
+            [],
+            id="bill-annex",
+        ),
+    ],
+)
+def test_a_loader_reads_a_pivot_file_by_line(
+    tmp_path: Path,
+    shift: str,
+    source_id: str,
+    bad: tuple[str, str],
+    amount: str,
+    header_line: int,
+    others: list[tuple[str, str]],
+) -> None:
+    name = bad[1]
+    paths = {file: FIXTURES / folder / file for folder, file in [bad, *others]}
+    line = copy_with_bad_cell(
+        paths[name],
+        tmp_path / name,
+        amount_column=amount,
+        label_column="Mission",
+        shift=shift,
+        header_line=header_line,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(ValueError, match=rf"^{re.escape(name)}: .*line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)

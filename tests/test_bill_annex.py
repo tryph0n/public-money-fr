@@ -223,7 +223,7 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             FILE_2019,
             ";613;",
             ";61;",
-            r"line \d+: programme '61' is not a three-digit code",
+            r"line 6: programme '61' is not a three-digit code",
             id="2019-programme",
         ),
         pytest.param(
@@ -231,7 +231,7 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             FILE_2019,
             ";613;",
             ";;",
-            r"line \d+: programme nan is not a three-digit code",
+            r"line 6: programme nan \(null or missing\) is not a three-digit code",
             id="2019-programme-empty",
         ),
         pytest.param(
@@ -245,9 +245,17 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
         pytest.param(
             "plf-2019-bill",
             FILE_2019,
+            "1 212 396 147;293 748 340;293 748 340",
+            "1 212 396 147,001;293 748 339,999;293 748 339,999",
+            r"line 6, column 'T2 AE=CP PLF 2019': .* more than 2 decimals",
+            id="2019-three-decimals",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
             "1 506 144 487",
             "1 506 144 488",
-            r"total differs from the sum of its columns in 1 rows, first lines \[\d+\]",
+            r"total differs from the sum of its columns in 1 rows, first lines \[6\]",
             id="2019-total",
         ),
         pytest.param(
@@ -257,6 +265,14 @@ def test_the_title_2_file_of_2019_gives_only_the_rows_of_the_annex_budgets() -> 
             "Budget général",
             r"no row of the annex budgets",
             id="2019-no-annex-row",
+        ),
+        pytest.param(
+            "plf-2019-bill",
+            FILE_2019,
+            ";Budgets annexes;MIN12",
+            ";Foo;MIN12",
+            r"plf-2019-bill: line 4: Unknown budget part: 'Foo'",
+            id="2019-unknown-part",
         ),
         pytest.param(
             "plf-2019-bill",

@@ -4,6 +4,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from core.parse.numbers import AmountError
 from core.parse.pivot import PivotError
 from core.sources.manifest import load_manifest
 from core.tables.staff_rows import StaffFileError
@@ -71,6 +72,21 @@ def test_columns_map_to_stages_and_the_year_before_gives_voted_and_empty_cells_g
     assert set(rows["budget_part"]) == {"BG"}
 
 
+def test_an_etpt_cell_with_3_decimals_is_read_exactly_in_the_columns_that_give_a_row(
+    tmp_path: Path,
+) -> None:
+    row = "Action extérieure;105;1;1101;Titulaires;732,125;732,125;0;732,125"
+    bg = BG_2016.replace("Action extérieure;105;1;1101;Titulaires;732;732;0;732", row)
+    path = write_files(tmp_path, bg=bg)["voted-2016"][0]
+    rows = parse_staff_file(path, load_manifest()["voted-2016"], "BG")
+    one = rows[(rows["programme_code"] == "105") & (rows["fte"] == 732.125)]
+    assert sorted(zip(one["year"], one["stage"], strict=True)) == [
+        (2015, "voted"),
+        (2016, "bill"),
+        (2016, "voted"),
+    ]
+
+
 def test_an_empty_year_before_cell_gives_no_2015_row(tmp_path: Path) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("Titulaires;5;5;0;5", "Titulaires;;5;0;5"))
     rows = parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
@@ -134,9 +150,56 @@ def test_a_row_where_bill_plus_amendments_is_not_the_vote_stops_the_parser(
     tmp_path: Path, row: str, message: str
 ) -> None:
     files = write_files(tmp_path, bg=BG_2016.replace("Travail;111;1;1101;Titulaires;5;5;0;5", row))
-    where = r"LFI2016-ETP-BG-Programme\.csv: data row 4, .* \(programme 111\)"
+    where = r"LFI2016-ETP-BG-Programme\.csv: line 9 \(programme 111\)"
     with pytest.raises(StaffFileError, match=f"{where}: .*{message}"):
         parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param(
+            "\nAction extérieure;105;1;1101;", "\n\nAction extérieure;105;1;1101;", id="blank"
+        ),
+        pytest.param(
+            "\nAction extérieure;105;1;1101;",
+            '\n"Action\nextérieure";105;1;1101;',
+            id="quoted-break",
+        ),
+    ],
+)
+def test_the_vote_check_of_2016_names_the_line_after_a_blank_line_or_a_quoted_break(
+    tmp_path: Path, old: str, new: str
+) -> None:
+    bg = BG_2016.replace(
+        "Travail;111;1;1101;Titulaires;5;5;0;5", "Travail;111;1;1101;Titulaires;5;5;1;5"
+    )
+    files = write_files(tmp_path, bg=bg.replace(old, new, 1))
+    where = r"LFI2016-ETP-BG-Programme\.csv: line 10 \(programme 111\)"
+    with pytest.raises(StaffFileError, match=f"{where}: .*bill 5 plus amendments 1 is not voted 5"):
+        parse_staff_file(files["voted-2016"][0], load_manifest()["voted-2016"], "BG")
+
+
+@pytest.mark.parametrize(
+    ("row", "column"),
+    [
+        ("Action extérieure;105;1;1101;Titulaires;732;7a2;0;732", "etpplf"),
+        ("Action extérieure;105;1;1101;Titulaires;732;732;0x;732", "etpamt"),
+        ("Action extérieure;105;1;1101;Titulaires;732;732;0;7b2", "etplf"),
+        ("Action extérieure;105;1;1101;Titulaires;7c2;732;0;732", "etplf 2015"),
+    ],
+    ids=["bill", "amendments", "vote", "year before"],
+)
+def test_a_bad_etpt_cell_names_the_file_the_line_and_the_column_of_each_column_read(
+    tmp_path: Path, row: str, column: str
+) -> None:
+    bg = BG_2016.replace("Action extérieure;105;1;1101;Titulaires;732;732;0;732", row)
+    files = write_files(tmp_path, bg=bg)
+    with pytest.raises(
+        AmountError,
+        match=rf"^LFI2016-ETP-BG-Programme\.csv: line 5, column '{column}': Not an amount",
+    ):
+        assemble(files, load_manifest())
 
 
 FULL_FILE_SUMS = {

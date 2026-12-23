@@ -13,7 +13,13 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.numbers import normalise_code, parse_amount, to_euros
+from core.parse.numbers import (
+    check_euros,
+    normalise_code,
+    parse_amount,
+    parse_euro_amount,
+    to_euros,
+)
 from core.tables.schemas import BUDGET_PARTS, PROGRAMME_CODE_PATTERN
 
 BASIS = "budget"
@@ -144,7 +150,9 @@ def budget_part_of_value(value: Any) -> str:
     return BUDGET_PART_VALUES[text]
 
 
-def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
+def annex_records(
+    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str | None
+) -> pd.DataFrame:
     """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
 
     The part of every row is mapped first, so a row of an unknown part makes the step fail
@@ -153,14 +161,54 @@ def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
     Args:
         table: The file or records, as read.
         part_column: The column that holds the part.
+        source_id: The manifest id, named in the error that names a row.
+        row_name: The word that names the index of `table` (`record`, `line`) in an error, to
+            give the place of the row; None names no place.
 
     Returns:
         The rows whose part is `BA`.
 
     Raises:
-        BudgetRowError: If a row has a part that is not in the list; the message names it.
+        BudgetRowError: If a row has a part that is not in the list; the message names it, and
+            with `row_name` the row.
     """
-    return table[table[part_column].map(budget_part_of_value) == "BA"]
+    parts = parts_of_rows(table, part_column, source_id, row_name)
+    kept: pd.DataFrame = table[parts == "BA"]
+    return kept
+
+
+def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
+    """Map each cell of a part column with `budget_part_of_value`, naming the row of a failure.
+
+    Args:
+        frame: The rows.
+        column: The column that holds the part.
+        source_id: The manifest id, named in the error.
+        row_name: The word that names the index of `frame` (`record`, `line`); None names no
+            row.
+
+    Returns:
+        The part of each row, with the index of `frame`.
+
+    Raises:
+        BudgetRowError: If a cell is not a known part; with `row_name` the message names the
+            source and the row.
+    """
+    if row_name is None:
+        return frame[column].map(budget_part_of_value)
+    parts = []
+    for place, value in frame[column].items():
+        try:
+            parts.append(budget_part_of_value(value))
+        except BudgetRowError as error:
+            raise BudgetRowError(f"{source_id}: {row_name} {place}: {error}") from error
+    return pd.Series(parts, index=frame.index, dtype=object)
+
+
+def lines_of(index: pd.Index, flags: Iterable[bool]) -> str:
+    """Name the lines of the rows that `flags` marks, as `3, 8`, once each."""
+    marked = (line for line, flag in zip(index, flags, strict=True) if flag)
+    return ", ".join(map(str, dict.fromkeys(marked)))
 
 
 def budget_part_of_programme(programme_code: str) -> str:
@@ -173,6 +221,37 @@ def budget_part_of_programme(programme_code: str) -> str:
         `BA` for a code of 6xx, `CAS` for 7xx, `CCF` for 8xx, `BG` for any other.
     """
     return _PART_OF_FIRST_DIGIT.get(programme_code[:1], "BG")
+
+
+def check_programme_codes(
+    table: pd.DataFrame, source_id: str, *, row_name: str, column: str = "programme"
+) -> None:
+    """Fail on a row whose programme is null, missing or not a three-digit code.
+
+    Args:
+        table: The rows, indexed by their place (the record number from 1, or the line), with
+            the codes in `column`.
+        source_id: The manifest id of the dataset, for the message.
+        row_name: The word that names the index of `table` in the message.
+        column: The column of the programme code.
+
+    Raises:
+        BudgetRowError: If a row has a null programme, or a code that is not three digits, or
+            no row has a programme field; the message names the row.
+    """
+    if column not in table.columns:
+        first = f"{row_name} {table.index[0]}: " if len(table) else ""
+        raise BudgetRowError(f"{source_id}: {first}no programme field in any {row_name}")
+    for place, code in table[column].items():
+        if is_empty(code):
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {place}: programme {code!r} (null or missing) "
+                "is not a three-digit code"
+            )
+        if not PROGRAMME_CODE.fullmatch(str(code)):
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {place}: programme {code!r} is not a three-digit code"
+            )
 
 
 def programme_code_of_cell(cell: str) -> str:
@@ -230,9 +309,9 @@ def _amount(value: Any, where: str) -> Decimal | None:
     if is_empty(value):
         return None
     if isinstance(value, str):
-        return parse_amount(value, where)
+        return parse_euro_amount(value, where)
     if isinstance(value, (Decimal, int)) and not isinstance(value, bool):
-        return Decimal(value)
+        return check_euros(Decimal(value), where)
     raise BudgetRowError(f"{where}: amount that is not exact ({type(value).__name__}): {value!r}")
 
 
@@ -259,6 +338,25 @@ def exact_cell_amount(value: Any, where: str) -> Decimal | None:
     if "e" in text.lower():
         raise BudgetRowError(f"{where}: number with an exponent, not exact: {text}")
     return Decimal(text)
+
+
+def exact_euro_cell_amount(value: Any, where: str) -> Decimal | None:
+    """Read an amount cell of a workbook in euros, exactly.
+
+    Args:
+        value: As in `exact_cell_amount`.
+        where: The place of the cell, named in the error.
+
+    Returns:
+        As `exact_cell_amount`.
+
+    Raises:
+        BudgetRowError: If a number has an exponent.
+        AmountError: If a text is not an exact amount, or an amount has more than 2 decimals or
+            more than 16 digits before the point; the message starts with `where`.
+    """
+    amount = exact_cell_amount(value, where)
+    return None if amount is None else check_euros(amount, where)
 
 
 def _merge_label(old: str | None, new: str | None, key: tuple[Any, ...], column: str) -> str | None:
@@ -298,7 +396,7 @@ def map_budget_rows(
     programme_label_column: str | None = None,
     mission_code_column: str | None = None,
     mission_label_column: str | None = None,
-    row_name: str = "row",
+    row_name: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a file to `state_budget_lines` rows and the label frame.
 
@@ -426,6 +524,7 @@ def map_annex_rows(
     mission_code_column: str | None,
     mission_label_column: str | None,
     t2_cp_column: str | None = None,
+    row_name: str | None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
@@ -449,6 +548,7 @@ def map_annex_rows(
         mission_code_column: The column of the mission code, if any.
         mission_label_column: The column of the mission label, if any.
         t2_cp_column: The column of title 2 in CP, if it is not `t2_column`.
+        row_name: The word that names the index of `annex` in an error, as in `map_budget_rows`.
 
     Returns:
         The budget rows and the label frame.
@@ -477,6 +577,7 @@ def map_annex_rows(
             programme_label_column=programme_label_column,
             mission_code_column=mission_code_column,
             mission_label_column=mission_label_column,
+            row_name=row_name,
         )
         rows.append(got[0])
         labels.append(got[1])
@@ -531,7 +632,8 @@ def map_credit_rows(
         parts: The parts that the file may hold. A row of another part fails.
         part_column: The column of the budget part, as published.
         amount_columns: For each amount column, its `(stage, credit_type)`.
-        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns).
+        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns). With
+            `row_name` given, an unknown part and a part outside `parts` also name their rows.
 
     Returns:
         For each `(part, credit type)`, the budget rows and the label frame.
@@ -542,10 +644,15 @@ def map_credit_rows(
     """
     if part_column not in frame.columns:
         raise BudgetRowError(f"{kwargs['source_id']}: no column {[part_column]}")
-    row_parts = frame[part_column].map(budget_part_of_value)
+    row_parts = parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
     unknown = set(row_parts) - set(parts)
     if unknown:
-        raise BudgetRowError(f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}")
+        places = ""
+        if row_name := kwargs.get("row_name"):
+            places = f" ({row_name} {lines_of(frame.index, row_parts.isin(unknown))})"
+        raise BudgetRowError(
+            f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}{places}"
+        )
     return {
         (part, credit_type): map_budget_rows(
             frame[row_parts == part],
@@ -569,6 +676,7 @@ def label_credit_rows(
     mission_column: str,
     source_id: str,
     label_key: Callable[[str, str], Any] = lambda part, code: code,
+    row_name: str | None = None,
 ) -> pd.DataFrame:
     """Add `programme_label` and `mission_label` to rows that give codes only.
 
@@ -583,14 +691,17 @@ def label_credit_rows(
         label_key: Gives the key of a label from the budget part and the code. The default is
             the code alone; a file whose codes are unique only within a part gives
             `(part, code)`.
+        row_name: The word that names the index of `table` (`row`, `line`) in an error, to
+            give the places of the rows; None names no place.
 
     Returns:
         A copy of `table` with the two label columns.
 
     Raises:
-        BudgetRowError: If a programme or a mission code has no label, or the part is unknown.
+        BudgetRowError: If a programme or a mission code has no label, or the part is unknown;
+            with `row_name` the message names the rows.
     """
-    parts = table[part_column].map(budget_part_of_value)
+    parts = parts_of_rows(table, part_column, source_id, row_name)
     programme_codes = table[programme_column].map(lambda value: normalise_code(str(value)))
     mission_codes = table[mission_column].map(lambda value: str(value).strip())
     keys = {
@@ -601,7 +712,10 @@ def label_credit_rows(
     for name, found in keys.items():
         missing = sorted(set(found) - set(labels[name]))
         if missing:
-            raise BudgetRowError(f"{source_id}: no {name} label for {missing}")
+            places = ""
+            if row_name:
+                places = f" ({row_name} {lines_of(table.index, [key in missing for key in found])})"
+            raise BudgetRowError(f"{source_id}: no {name} label for {missing}{places}")
     return table.assign(
         programme_label=[programmes[key] for key in keys["programme"]],
         mission_label=[missions[key] for key in keys["mission"]],

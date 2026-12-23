@@ -6,7 +6,7 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.parse.decoding import read_table
-from core.parse.numbers import find_scientific_cells
+from core.parse.numbers import AmountError, find_scientific_cells
 from core.sources.manifest import load_manifest
 from core.tables.execution_g5 import (
     VOTED_FROM,
@@ -17,6 +17,7 @@ from core.tables.execution_g5 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.bad_cell import copy_with_bad_cell
 from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "decoding"
@@ -43,7 +44,8 @@ STAGES_2024 = {
 
 
 def csv(header: str, *rows: str) -> pd.DataFrame:
-    return read_table("\n".join([header, *rows]).encode())
+    table = read_table("\n".join([header, *rows]).encode())
+    return table.set_axis(range(2, len(table) + 2))
 
 
 def amounts(rows: pd.DataFrame, **where: str) -> list[Decimal]:
@@ -112,18 +114,21 @@ def test_annexe2_part_comes_from_categorie_or_else_from_the_code() -> None:
         .all()
     )
     wrong = with_categorie.assign(Categorie="Comptes de concours financiers")
-    with pytest.raises(BudgetRowError, match="Categorie disagrees"):
+    with pytest.raises(BudgetRowError, match="line 2: Categorie disagrees"):
         parse_annex(wrong, year=2025, **kwargs)
+    unknown = with_categorie.assign(Categorie=["Comptes de concours financiers", "Foo"])
+    with pytest.raises(BudgetRowError, match="execution-2025: line 3: .*part: 'Foo'"):
+        parse_annex(unknown, year=2025, **kwargs)
 
 
 @pytest.mark.parametrize(
     ("cell", "title", "message"),
     [
-        ("Police - 601", OTHER, "holds the parts"),
-        ("Police - 701", OTHER, "holds the parts"),
-        ("Police - 801", OTHER, "holds the parts"),
-        ("Police - 176", "Titre 3", "unknown Titre"),
-        ("Police", OTHER, "0 cells give the code"),
+        ("Police - 601", OTHER, "line 2: Annexe1 holds the parts"),
+        ("Police - 701", OTHER, "line 2: Annexe1 holds the parts"),
+        ("Police - 801", OTHER, "line 2: Annexe1 holds the parts"),
+        ("Police - 176", "Titre 3", "line 2: unknown Titre"),
+        ("Police", OTHER, "line 2: 0 cells give the code"),
     ],
 )
 def test_annexe1_row_that_breaks_a_rule_fails(cell: str, title: str, message: str) -> None:
@@ -150,7 +155,7 @@ def test_cell_cut_before_its_code_takes_the_code_of_the_one_cp_cell_that_starts_
         [one, one.assign(Programme="Prévention, sécurité sanitaire et offre de so - 380")]
     )
     for reference in (None, one.iloc[1:], two):
-        with pytest.raises(BudgetRowError, match="cells give the code"):
+        with pytest.raises(BudgetRowError, match="line 2: .* cells give the code"):
             parse_annex(ae, reference=reference, **kwargs)
 
 
@@ -175,6 +180,18 @@ def test_opened_check_lists_a_row_above_the_tolerance_of_each_cell_summed() -> N
     assert (check.compared, check.largest) == (2, Decimal(4))
     assert [(item.where, item.difference) for item in check.different] == [
         ("line 3, Deux - 102", Decimal(4))
+    ]
+
+
+def test_opened_check_reads_the_rows_by_their_line_when_the_lines_are_not_contiguous() -> None:
+    table = csv(
+        CP_2024,
+        f"A;Un - 101;{OTHER};10;1;0;0;0;0;11;0;0;0",
+        f"A;Deux - 102;{OTHER};10;1;0;0;0;0;15;0;0;0",
+    ).set_axis([2, 5])
+    check = check_opened(table, "CP")
+    assert [(item.where, item.difference) for item in check.different] == [
+        ("line 5, Deux - 102", Decimal(4))
     ]
 
 
@@ -298,3 +315,21 @@ def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> No
     assert len(missions) == 33
     assert check.largest == Decimal("1.2" if year == 2023 else "0")
     assert len(check.not_comparable) == (4 if year == 2023 else 0)
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+def test_a_bad_amount_names_the_line_and_the_column_after_a_blank_line_or_a_quoted_break(
+    tmp_path: Path, shift: str
+) -> None:
+    name = "Annexe1-Etat_CP-2024.csv"
+    line = copy_with_bad_cell(
+        FIXTURES / name,
+        tmp_path / name,
+        amount_column="Total_CP_Ouverts",
+        label_column="Mission",
+        shift=shift,
+    )
+    source = load_manifest()["plrg-2024-execution"]
+    table = read_annex(tmp_path / name, source)
+    with pytest.raises(AmountError, match=rf"plrg-2024: line {line}, column 'Total_CP_Ouverts'"):
+        parse_annex(table, annex=1, credit="CP", year=2024, source_id="plrg-2024")

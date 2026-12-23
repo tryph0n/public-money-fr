@@ -1,4 +1,5 @@
 import json
+import zipfile
 from decimal import Decimal
 from pathlib import Path
 
@@ -7,9 +8,11 @@ import pytest
 
 from core.fetch.adapters import RECORDS_FILE
 from core.parse.budget_rows import BudgetRowError
+from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError
 from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
-from core.tables.staff_rows import StaffFileError
+from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
 from tests.raw import RAW, require_pinned
@@ -145,6 +148,101 @@ def test_workbook_row_that_cannot_be_loaded_as_published_fails(
         parse_sheet(sheet(row), "PLR.xls", 2019)
 
 
+@pytest.mark.parametrize(
+    ("rows", "error", "message"),
+    [
+        pytest.param(
+            [
+                (2019, "PLR", "BG", "01", "AA", "105", 5.0),
+                (2019, "PLR", "BG", "01", "AA", "106", "5x"),
+            ],
+            AmountError,
+            "^PLR.xls: row 3, column 'ETPT EXEC': Not an amount",
+            id="bad text ETPT cell",
+        ),
+        pytest.param(
+            [(2018, "PLR", "BG", "01", "AA", "105", 5.0)],
+            StaffFileError,
+            "^PLR.xls: row 2: year 2018, expected 2019",
+            id="another year",
+        ),
+        pytest.param(
+            [(2019, "PLR", "XX", "01", "AA", "105", 5.0)],
+            BudgetRowError,
+            "^PLR.xls: row 2: .*XX",
+            id="unknown budget part",
+        ),
+    ],
+)
+def test_an_error_of_a_row_of_a_workbook_names_the_file_the_row_and_the_column(
+    rows: list, error: type, message: str
+) -> None:
+    with pytest.raises(error, match=message):
+        parse_sheet(sheet(*rows), "PLR.xls", 2019)
+
+
+def write_workbook(path: Path, rows: dict[int, list[str]]) -> None:
+    """Write a one-sheet workbook whose cells are text, each row at the sheet row of its key."""
+    cells = "".join(
+        f'<row r="{number}">'
+        + "".join(
+            f'<c r="{chr(65 + column)}{number}" t="inlineStr"><is><t>{text}</t></is></c>'
+            for column, text in enumerate(row)
+        )
+        + "</row>"
+        for number, row in rows.items()
+    )
+    ns = "http://schemas.openxmlformats.org"
+    ct = "application/vnd.openxmlformats"
+    sheet_ct = f"{ct}-officedocument.spreadsheetml"
+    parts = {
+        "[Content_Types].xml": f'<Types xmlns="{ns}/package/2006/content-types">'
+        f'<Default Extension="rels" ContentType="{ct}-package.relationships+xml"/>'
+        f'<Override PartName="/xl/workbook.xml" ContentType="{sheet_ct}.sheet.main+xml"/>'
+        f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{sheet_ct}.worksheet+xml"/>'
+        "</Types>",
+        "_rels/.rels": f'<Relationships xmlns="{ns}/package/2006/relationships">'
+        '<Relationship Id="rId1" Target="xl/workbook.xml" '
+        f'Type="{ns}/officeDocument/2006/relationships/officeDocument"/></Relationships>',
+        "xl/workbook.xml": f'<workbook xmlns="{ns}/spreadsheetml/2006/main" '
+        f'xmlns:r="{ns}/officeDocument/2006/relationships">'
+        '<sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": f'<Relationships xmlns="{ns}/package/2006/relationships">'
+        '<Relationship Id="rId1" Target="worksheets/sheet1.xml" '
+        f'Type="{ns}/officeDocument/2006/relationships/worksheet"/></Relationships>',
+        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{ns}/spreadsheetml/2006/main">'
+        f"<sheetData>{cells}</sheetData></worksheet>",
+    }
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, text in parts.items():
+            archive.writestr(name, text)
+
+
+def test_a_blank_row_of_a_workbook_keeps_its_place_in_the_row_that_an_error_names(
+    tmp_path: Path,
+) -> None:
+    header = list(sheet().columns)
+    path = tmp_path / "PLR.xlsx"
+    good = ["2019", "PLR", "BG", "01", "AA", "105", "5"]
+    bad = ["2019", "PLR", "BG", "01", "AA", "106", "5x"]
+    write_workbook(path, {1: header, 2: good, 4: bad})
+    table = pd.read_excel(path, dtype=object, engine="calamine")
+    with pytest.raises(AmountError, match="^PLR.xlsx: row 4, column 'ETPT EXEC': Not an amount"):
+        parse_sheet(table, path.name, 2019)
+
+
+def test_a_bad_etpt_cell_of_the_csv_of_2017_names_the_file_the_line_and_the_column(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / CSV_2017.file_name
+    path.write_bytes(FILE_2017.replace("7 803", "7x803").encode("cp1252"))
+    with pytest.raises(
+        BuildError,
+        match=rf"^{path.name}: execution-2017: line 5, column 'EXEC ETPT 2017 RAP 2017': Not an",
+    ):
+        assemble({"execution-2017": [path]}, MANIFEST)
+
+
 def test_workbook_without_the_executed_column_fails() -> None:
     with pytest.raises(StaffFileError, match="ETPT EXEC"):
         parse_sheet(sheet().rename(columns={"ETPT EXEC": "ETP EXEC"}), "PLR.xls", 2019)
@@ -164,7 +262,9 @@ def test_assemble_loads_the_csv_of_2017_under_its_source_id(tmp_path: Path) -> N
 def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2018(tmp_path: Path) -> None:
     path = tmp_path / RECORDS_FILE
     path.write_text(json.dumps([record(731.0, "Comptes d'affectation spéciale", 5)]))
-    with pytest.raises(StaffFileError, match="^execution-2018-staff: record 1: budget part CAS"):
+    with pytest.raises(
+        BuildError, match=f"^{RECORDS_FILE}: execution-2018-staff: record 1: budget part CAS"
+    ):
         assemble({"execution-2018-staff": [path]}, MANIFEST)
 
 
@@ -189,3 +289,8 @@ def test_full_files_give_the_rows_and_sums_of_the_raw_files() -> None:
     for key, (count, total) in FULL_FILE_SUMS.items():
         assert grouped.loc[key, "size"] == count
         assert grouped.loc[key, "sum"] == pytest.approx(total)
+
+
+@pytest.mark.parametrize("cell", [1234.567, "1234,567"], ids=["float", "text"])
+def test_an_fte_cell_with_3_decimals_is_read_with_its_3_decimals(cell: object) -> None:
+    assert staff_cell_amount(cell, "x") == Decimal("1234.567")

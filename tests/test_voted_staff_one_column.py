@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import load_manifest
+from core.tables.build import BuildError
 from core.tables.staff_rows import StaffFileError
 from core.tables.state_employment import SOURCES, assemble
 from core.tables.voted_staff_one_column import FILES, LAW_CEILING, changes, parse_staff_file
@@ -82,6 +83,12 @@ def found(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
             {("BG", "105"): 8068.0, ("BG", "127"): 0.0, ("BA", "613"): 10985.5},
             id="2020 shape: padded BG, decimal comma, 0 gives a row, empty cell gives no row",
         ),
+        pytest.param(
+            2021,
+            FILE_2021.replace("8 068", "8 068,125"),
+            {("BG", "105"): 8068.125, ("BG", "127"): 0.0, ("BA", "613"): 10985.5},
+            id="an ETPT cell with 3 decimals is kept, it is not euros",
+        ),
     ],
 )
 def test_etpt_column_gives_voted_by_budget_part_and_credit_columns_give_no_row(
@@ -115,7 +122,9 @@ def test_records_of_2019_give_voted_by_budget_part_empty_values_and_credit_field
 def test_assemble_names_the_source_id_in_the_error_of_the_records_of_2019(tmp_path: Path) -> None:
     path = tmp_path / FILES[2019].file_name
     path.write_text(json.dumps([record_2019("Comptes d'affectation spéciale", "731", 5)]))
-    with pytest.raises(StaffFileError, match="^voted-2019-staff: record 1: budget part CAS"):
+    with pytest.raises(
+        BuildError, match=f"^{path.name}: voted-2019-staff: record 1: budget part CAS"
+    ):
         assemble({"voted-2019-staff": [path]}, load_manifest())
 
 
@@ -146,6 +155,24 @@ def test_a_special_account_with_an_etpt_value_fails(tmp_path: Path) -> None:
 def test_a_row_of_another_year_fails(tmp_path: Path) -> None:
     with pytest.raises(StaffFileError, match="expected 2021"):
         parse(tmp_path, 2021, FILE_2021.replace("2021;LFI;BA", "2020;LFI;BA"))
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "line", "message"),
+    [
+        ("8 068", "8x068", 2, "column 'ETPT LFI 2021': Not an amount"),
+        ("2021;LFI;BA", "2020;LFI;BA", 5, "year 2020, expected 2021"),
+        ("2021;LFI;BA", "2021;LFI;XX", 5, "XX"),
+    ],
+    ids=["bad ETPT cell", "another year", "unknown budget part"],
+)
+def test_an_error_of_a_row_of_a_csv_file_names_the_file_the_line_and_the_column(
+    tmp_path: Path, old: str, new: str, line: int, message: str
+) -> None:
+    path = tmp_path / FILES[2021].file_name
+    path.write_bytes(FILE_2021.replace(old, new).encode("cp1252"))
+    with pytest.raises(BuildError, match=rf"^{path.name}: voted-2021: line {line}.*{message}"):
+        assemble({"voted-2021": [path]}, load_manifest())
 
 
 def test_missing_etpt_column_fails(tmp_path: Path) -> None:

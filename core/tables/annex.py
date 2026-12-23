@@ -9,17 +9,18 @@ as a parameter: `voted` for a finance law, `bill` for a bill. The modules of the
 bills import these functions from here and not from one another.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 
 from core.parse.budget_rows import (
-    PROGRAMME_CODE,
     BudgetRowError,
     budget_part_of_programme,
+    check_programme_codes,
     is_empty,
+    lines_of,
     map_annex_rows,
 )
 from core.parse.numbers import parse_amount
@@ -66,7 +67,12 @@ def read_annex_records(path: Path, source_id: str) -> pd.DataFrame:
 
 
 def check_programmes(
-    table: pd.DataFrame, part: str, source_id: str, column: str = "programme"
+    table: pd.DataFrame,
+    part: str,
+    source_id: str,
+    column: str = "programme",
+    *,
+    row_name: str | None,
 ) -> None:
     """Fail on a programme of another budget part than `part` (rule 2 of the model).
 
@@ -75,13 +81,18 @@ def check_programmes(
         part: The budget part that the codes must belong to.
         source_id: The manifest id of the file, for the message.
         column: The column of the programme code.
+        row_name: The word that names the index of `table` (`line`, `record`), to add the
+            places of the rows in the message; None names no place.
 
     Raises:
-        BudgetRowError: If a code is of another part; the message lists them.
+        BudgetRowError: If a code is of another part; the message lists them, and with
+            `row_name` the places of the rows that hold them.
     """
-    other = sorted({code for code in table[column] if budget_part_of_programme(code) != part})
+    off = table[column].map(lambda code: budget_part_of_programme(code) != part)
+    other = sorted(set(table.loc[off, column]))
     if other:
-        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}")
+        places = f" ({row_name} {lines_of(table.index, off)})" if row_name else ""
+        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
 
 
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:
@@ -126,16 +137,11 @@ def annex_rows(
         no programme label).
 
     Raises:
-        KeyError: If a field is missing from every record.
-        BudgetRowError: If a programme code is empty or not three digits (the message names the
-            record), a programme is not of an annex budget, or a record is not its total.
+        BudgetRowError: If a programme code is null, missing or not three digits (the message
+            names the record), a programme is not of an annex budget, or a record is not its total.
     """
-    for number, code in enumerate(table["programme"], start=1):
-        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
-            )
-    check_programmes(table, "BA", source_id)
+    check_programme_codes(table, source_id, row_name="record")
+    check_programmes(table, "BA", source_id, row_name="record")
     off = records_off_annex_total(table)
     if off:
         raise BudgetRowError(
@@ -157,6 +163,7 @@ def annex_rows(
         programme_label_column=None,
         mission_code_column=None,
         mission_label_column="mission",
+        row_name="record",
     )
 
 
@@ -164,18 +171,16 @@ def _cell(value: object, where: str) -> Decimal | None:
     return parse_amount(value, where) if isinstance(value, str) else None
 
 
-def lines_off_total(
-    rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]], lines: Iterable[int]
-) -> list[int]:
+def lines_off_total(rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]]) -> list[int]:
     """List the lines of a file whose total column is not the sum of its two columns.
 
     A total with an empty cell is not compared; an empty cell of a summand counts as 0. Amounts
     are compared exactly.
 
     Args:
-        rows: The rows of the file, as text; the columns of `totals` must be in it.
+        rows: The rows of the file, as text, indexed by their line in the file; the columns of
+            `totals` must be in it.
         totals: For each total column, the two columns that it adds up.
-        lines: The line number in the file of each row of `rows`, in order.
 
     Returns:
         The line numbers of the rows that differ; empty if all add up.
@@ -184,7 +189,7 @@ def lines_off_total(
         AmountError: If a cell is not an exact amount (the message names the line and the column).
     """
     off = []
-    for line, (_, row) in zip(lines, rows.iterrows(), strict=True):
+    for line, (_, row) in zip(rows.index.to_list(), rows.iterrows(), strict=True):
         for total, pair in totals.items():
             expected = _cell(row[total], f"line {line}, column {total!r}")
             if expected is None:
@@ -219,8 +224,7 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
     missing = [name for name in names if name not in pivot.rows.columns]
     if missing:
         raise PivotError(f"no column {missing} in the header")
-    first = pivot.header_line + 1
-    return lines_off_total(pivot.rows, TOTALS, range(first, first + len(pivot.rows)))
+    return lines_off_total(pivot.rows, TOTALS)
 
 
 def parse_annex_file(
@@ -254,7 +258,7 @@ def parse_annex_file(
             f"{path.name}: total differs from the sum of its columns on {len(off)} lines, "
             f"first lines {off[:5]}"
         )
-    check_programmes(pivot.rows, PART, source.id)
+    check_programmes(pivot.rows, PART, source.id, row_name="line")
     return map_annex_rows(
         pivot.rows.assign(year=pivot.year, budget_part=PART),
         year=pivot.year,
@@ -270,4 +274,5 @@ def parse_annex_file(
         programme_label_column=None,
         mission_code_column=None,
         mission_label_column="mission",
+        row_name="line",
     )

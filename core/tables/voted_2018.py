@@ -70,7 +70,8 @@ def parse_credits(
     empty amount gives no row.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read with `core.parse.decoding.read_table_by_line`, so that the index
+            is the line in the file.
         source_id: Manifest id of the file.
 
     Returns:
@@ -90,6 +91,7 @@ def parse_credits(
         year_column=_COLUMN["year"],
         programme_column=_COLUMN["programme"],
         title_column="Code Titre",
+        row_name="line",
         **_LABELS,
     )
 
@@ -106,7 +108,7 @@ def parse_staff_annex(
     so programmes 612, 614 and 623 have no `T2` row. The ETPT column is not loaded.
 
     Args:
-        table: The file read as text.
+        table: The file read with `core.parse.decoding.read_table_by_line`.
         source_id: Manifest id of the file.
 
     Returns:
@@ -116,7 +118,7 @@ def parse_staff_annex(
         BudgetRowError: If a row has another year or an unknown part.
         AmountError: If an amount cell is not an exact amount.
     """
-    annex = annex_records(table, STAFF_PART_COLUMN)
+    annex = annex_records(table, STAFF_PART_COLUMN, source_id, row_name="line")
     return map_annex_rows(
         annex,
         year=YEAR,
@@ -128,6 +130,7 @@ def parse_staff_annex(
         t2_column=_column(table, STAFF_T2),
         other_ae_column=_column(table, STAFF_OTHER["AE"]),
         other_cp_column=_column(table, STAFF_OTHER["CP"]),
+        row_name="line",
         **_LABELS,
     )
 

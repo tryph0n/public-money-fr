@@ -4,7 +4,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.parse.decoding import read_table
+from core.parse.budget_rows import BudgetRowError
+from core.parse.decoding import read_table, read_table_by_line
 from core.tables.execution_2017 import (
     MISSION_FILE,
     STAFF_FILE,
@@ -30,6 +31,13 @@ def load(name: str, part: str, credit_type: str = "CP") -> tuple[pd.DataFrame, p
 
 def amounts(rows: pd.DataFrame) -> dict[tuple[str, str], float]:
     return {(r.programme_code, r.title_group): r.amount_eur for r in rows.itertuples()}
+
+
+def test_a_row_of_another_year_names_the_line_in_the_file() -> None:
+    table = read_table_by_line(FIXTURES / "PLR2017-Exec-Msn_CP-BG.csv")
+    table.loc[2, "Année RAP"] = "2016"
+    with pytest.raises(BudgetRowError, match="execution-2017: line 2: year '2016'"):
+        parse_mission_file(table, "BG", "CP", "execution-2017")
 
 
 def test_na_title_rows_are_other_and_a_negative_amount_is_kept() -> None:

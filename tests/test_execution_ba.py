@@ -6,6 +6,7 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.parse.decoding import read_table
+from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
 from core.tables.execution_ba import (
     CREDIT_OF_FILE,
@@ -17,6 +18,7 @@ from core.tables.execution_ba import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
+from tests.bad_cell import copy_with_bad_cell
 from tests.raw import RAW, require_pinned
 
 LEGISLATIVE = "Ouverture_d'AE_liee_aux_mesures_legislatives_(LFR/LFG)"
@@ -58,7 +60,8 @@ BACEA_ROWS = (
 
 
 def csv(header: str, *rows: str) -> pd.DataFrame:
-    return read_table("\n".join([header, *rows]).encode())
+    table = read_table("\n".join([header, *rows]).encode())
+    return table.set_axis(range(2, len(table) + 2))
 
 
 def stage_amounts(rows: pd.DataFrame, title_group: str, stage: str) -> list[Decimal]:
@@ -167,6 +170,15 @@ def test_opened_check_lists_a_row_above_the_tolerance() -> None:
     ]
 
 
+def test_opened_check_names_the_line_of_a_row_when_the_lines_are_not_contiguous() -> None:
+    wrong = BACEA_ROWS[0].replace(";1324174565;", ";1324174575;")
+    table = csv(BACEA_AE, BACEA_ROWS[1], wrong).set_axis([2, 5])
+    check = check_opened(table, SOURCE)
+    assert [(item.where[:7], item.difference) for item in check.different] == [
+        ("line 5,", Decimal(10))
+    ]
+
+
 @pytest.mark.parametrize(
     ("name", "credit"),
     [
@@ -236,3 +248,31 @@ def test_full_files_give_the_totals_and_the_checks_of_the_issue(year: int) -> No
         assert totals[credit, "executed"] == Decimal(executed)
         if year == 2023:
             assert tuple(initial[credit].values()) == tuple(map(Decimal, INITIAL_2023[credit]))
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+def test_a_bad_amount_and_a_wrong_programme_name_the_line_after_a_blank_line_or_a_quoted_break(
+    tmp_path: Path, shift: str
+) -> None:
+    path = tmp_path / "BACEA-Dev_AEN-2024.csv"
+    source = load_manifest()["plrg-2024-execution"]
+    original = tmp_path / "original.csv"
+    original.write_text("\n".join([BACEA_AE, *BACEA_ROWS]), encoding="utf-8")
+    line = copy_with_bad_cell(
+        original,
+        path,
+        amount_column="Total_des_autorisations",
+        label_column="Libelle",
+        shift=shift,
+        only=("Libelle", "Titre"),
+    )
+    table, credit = read_file(path, source)
+    with pytest.raises(AmountError, match=rf"{SOURCE}: line {line}, column .Total_des_aut"):
+        parse_ba(table, credit=credit, year=2024, source_id=SOURCE)
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace("613-", "523-"), encoding="utf-8")
+    table, _ = read_file(path, source)
+    with pytest.raises(
+        BudgetRowError, match=rf"{SOURCE}: line 2, {line}: programme .* is not an annex budget"
+    ):
+        parse_ba(table, credit=credit, year=2024, source_id=SOURCE)

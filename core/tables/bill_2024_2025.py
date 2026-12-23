@@ -78,9 +78,8 @@ CHANGES = {
 
 
 def _read(path: Path, source: Source) -> pd.DataFrame:
-    """Read the records, numbered from 1 as in the errors of `read_records`."""
-    records = read_records(path, source.id, amount_fields=AMOUNTS, code_fields=(PROGRAMME_FIELD,))
-    return records.set_axis(pd.RangeIndex(1, len(records) + 1))
+    """Read the records, indexed by their number."""
+    return read_records(path, source.id, amount_fields=AMOUNTS, code_fields=(PROGRAMME_FIELD,))
 
 
 def parse_bill_records(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:

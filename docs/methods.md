@@ -30,9 +30,12 @@ amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
 rows and the label frame, by rules 1 to 3 of the State budget model, and fails on a missing
 column, on a programme code that is not three digits and on an amount that is not a number,
-with the source, and the row and the column for the last two. The loaders of
-`state_budget_lines` read each file inside `naming_file` ({py:mod}`core.tables.build`), which adds
-the name of the file to an error that does not give it.
+with the source, and the row and the column for the last two. The loaders of the three tables
+that read source files (`state_budget_lines`, `state_employment` and `state_revenue_lines`) read
+each file inside `naming_file` ({py:mod}`core.tables.build`), which adds the name of the file to an
+error that does not give it. The place of a bad cell is the one that the reader finds in the file:
+the line, counted from 1, for a text file (also after a blank line or a quoted line break), the
+row of the sheet for a workbook, the record number, counted from 1, for the records of a portal.
 {py:mod}`core.parse.pivot` reads one file of generation G2 (a pivot export with a preamble): the
 year of the line `Gestion` must be the expected year, which is the year of the manifest entry or
 the year that the parser passes when the entry covers more than one year, and the budget part

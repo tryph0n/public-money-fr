@@ -100,8 +100,15 @@ def test_a_programme_of_a_part_that_the_dataset_does_not_hold_fails(
 
 def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
     table = read_execution(FIXTURES / "bg_ae_2011_long.json", SOURCE)
-    table.loc[0, "t_categorie"] = "T9"
+    table.loc[1, "t_categorie"] = "T9"
     with pytest.raises(BudgetRowError, match="'9'"):
+        parsed("bg_ae_2011_long.json", 2011, "AE", ("BG",), table)
+
+
+def test_a_category_that_is_not_a_title_names_its_record() -> None:
+    table = read_execution(FIXTURES / "bg_ae_2011_long.json", SOURCE)
+    table.loc[2, "t_categorie"] = "9"
+    with pytest.raises(BudgetRowError, match=r"record 2: t_categorie \['9'\], expected T1"):
         parsed("bg_ae_2011_long.json", 2011, "AE", ("BG",), table)
 
 
@@ -121,7 +128,7 @@ def test_the_year_is_the_single_year_of_the_manifest_entry() -> None:
 def test_records_off_total_lists_the_records_that_differ() -> None:
     table = read_execution(FIXTURES / "bg_cp_2010.json", SOURCE)
     assert records_off_total(table) == []
-    table.loc[1, "t3"] += Decimal(1)
+    table.loc[2, "t3"] += Decimal(1)
     assert records_off_total(table) == [2]
     assert records_off_total(read_execution(FIXTURES / "cp_2012.json", SOURCE)) == []
 
@@ -161,3 +168,21 @@ def test_full_records_match_the_measured_totals_and_total_general(
     result = parse_execution(table, source_id=source_id, year=year, credit_type=credit, parts=parts)
     assert loaded_total(result[(part, credit)][0]) == Decimal(MEASURED[(source_id, part)])
     assert records_off_total(table) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "record", "column", "value", "message"),
+    [
+        ("bg_cp_2010.json", 2, "pgm", "751", r"parts \['CAS'\] \(record 2\)"),
+        ("bg_cp_2010.json", 2, "pgm", None, r"record 2: programme nan \(null or missing\)"),
+        ("bg_ae_2011_long.json", 3, "programme", "751", r"parts \['CAS'\] \(record 3\)"),
+    ],
+    ids=["wide-other-part", "wide-null-programme", "long-other-part"],
+)
+def test_a_bad_programme_names_the_record_in_both_shapes(
+    name, record, column, value, message
+) -> None:
+    table = read_execution(FIXTURES / name, SOURCE)
+    table.loc[record, column] = value
+    with pytest.raises(BudgetRowError, match=message):
+        parsed(name, 2010, "CP", ("BG",), table)

@@ -57,14 +57,14 @@ def test_records_give_the_three_parts_and_a_null_amount_gives_no_row() -> None:
 
 def test_a_record_of_another_year_makes_the_parser_fail() -> None:
     table = read_credits(FIXTURE)
-    table.loc[0, "annee_lfi"] = "2020"
-    with pytest.raises(BudgetRowError, match="year '2020'"):
+    table.loc[2, "annee_lfi"] = "2020"
+    with pytest.raises(BudgetRowError, match="record 2: year '2020'"):
         parse_credits(table)
 
 
 def test_an_annex_budget_record_is_refused() -> None:
     table = read_credits(FIXTURE)
-    table.loc[0, "type_de_budget_hors_budgets_annexes"] = "Budgets annexes"
+    table.loc[1, "type_de_budget_hors_budgets_annexes"] = "Budgets annexes"
     with pytest.raises(BudgetRowError, match=r"\['BA'\]"):
         parse_credits(table)
 
@@ -132,14 +132,14 @@ def test_staff_part_is_mapped_for_every_record_and_only_ba_gives_rows(part: str,
 def test_staff_record_of_an_unknown_part_makes_the_parser_fail() -> None:
     table = read_staff(STAFF_FIXTURE)
     table.loc[table["code_programme"] == "551", "type_de_budget"] = "Foo"
-    with pytest.raises(BudgetRowError, match="'Foo'"):
+    with pytest.raises(BudgetRowError, match="record 6: .*'Foo'"):
         parse_staff_annex(table)
 
 
 def test_staff_record_of_another_year_makes_the_parser_fail() -> None:
     table = read_staff(STAFF_FIXTURE)
-    table.loc[0, "annee_lfi"] = "2020"
-    with pytest.raises(BudgetRowError, match="year '2020'"):
+    table.loc[2, "annee_lfi"] = "2020"
+    with pytest.raises(BudgetRowError, match="record 2: year '2020'"):
         parse_staff_annex(table)
 
 
