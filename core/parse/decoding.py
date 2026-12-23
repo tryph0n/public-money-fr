@@ -94,17 +94,19 @@ def normalise_line_ends(text: str) -> str:
     return text.replace("\r\n", "\n").replace("\r", " ")
 
 
-def read_text(source: bytes | Path) -> str:
+def read_text(source: bytes | Path, encoding: str | None = None) -> str:
     """Return the decoded text of a file, given its bytes or its path.
 
     Args:
         source: The bytes of the file, or the path to read them from.
+        encoding: The codec of the file; if given, the bytes are decoded with it as they are:
+            no gzip unpacking and no detection.
 
     Returns:
         The decoded text, with its line ends as they are in the file.
     """
     data = source.read_bytes() if isinstance(source, Path) else source
-    return decode(data)[0]
+    return decode(data)[0] if encoding is None else data.decode(encoding)
 
 
 def read_table(
@@ -124,17 +126,13 @@ def read_table(
             and the default list of pandas is off: `#N/A` is a code in a budget file and
             `NA` is a missing value in another. An empty cell is missing only if `""` is
             listed.
-        encoding: The codec of the file; if given, the detection of `decode` is skipped.
+        encoding: The codec of the file; if given, the bytes are decoded with it as they are:
+            no gzip unpacking and no detection.
 
     Returns:
         A table where every cell is text, and the missing values are NaN.
     """
-    if encoding is None:
-        text = read_text(source)
-    else:
-        data = source.read_bytes() if isinstance(source, Path) else source
-        text = data.decode(encoding)
-    text = normalise_line_ends(text)
+    text = normalise_line_ends(read_text(source, encoding))
     lines = text.split("\n")
     delimiter = detect_delimiter(lines[header_line - 1])
     return pd.read_csv(
