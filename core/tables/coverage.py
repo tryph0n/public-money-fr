@@ -160,9 +160,13 @@ def source_ids_of(
         CoverageError: If a table has no registered builder in its dataset.
     """
     makers = table_makers(builders)
-    missing = [item.table for item in tables if TableRef(item.dataset, item.table) not in makers]
+    missing = [
+        f"{item.table!r} of {item.dataset}"
+        for item in tables
+        if TableRef(item.dataset, item.table) not in makers
+    ]
     if missing:
-        raise CoverageError(f"no registered builder for table {', '.join(map(repr, missing))}")
+        raise CoverageError(f"no registered builder for table {', '.join(missing)}")
     return {
         item.table: table_sources(makers[TableRef(item.dataset, item.table)], builders).source_ids
         for item in tables

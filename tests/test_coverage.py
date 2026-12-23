@@ -110,8 +110,13 @@ def test_source_ids_come_from_the_builder_of_the_dataset_of_the_table(core_first
     builders = [core, other] if core_first else [other, core]
 
     assert source_ids_of(builders, TABLES[:1]) == {"lines": ("core-source",)}
-    elsewhere = [CoverageTable("lines", "project", TABLES[0].stages)]
-    with pytest.raises(CoverageError, match="no registered builder for table 'lines'"):
+
+
+def test_a_table_of_a_dataset_with_no_builder_of_that_name_is_refused() -> None:
+    builders = [stub_builder("lines", ("core-source",))]
+    elsewhere = [CoverageTable("lines", "security", TABLES[0].stages)]
+
+    with pytest.raises(CoverageError, match="no registered builder for table 'lines' of security"):
         source_ids_of(builders, elsewhere)
 
 
