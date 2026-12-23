@@ -673,8 +673,8 @@ the place.
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
   the table before it writes the file; it writes no file for a table that breaks them.
-- `validate` reads the written files back and checks them against the schemas, the builders and
-  the manifest.
+- `validate` reads the written files back and checks them against the schemas, the builders,
+  the manifest, and the sources of the rows against the source ids of the file.
 - `coverage --check` compares the row counts of the built State budget tables, by year, stage
   and budget part and by year and source, with the summaries committed in `docs/coverage/`, and
   exits 1 when a count differs; the monthly refresh runs it after the publish. The page

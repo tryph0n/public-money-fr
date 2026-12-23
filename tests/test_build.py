@@ -1,6 +1,7 @@
 import dataclasses
 import hashlib
 import io
+import json
 import logging
 import zipfile
 from collections.abc import Iterator, Mapping
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 import pandera.pandas as pa
+import pyarrow.parquet as pq
 import pytest
 
 from core.cli import main
@@ -18,7 +20,8 @@ from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import Builder, BuildError, check_builders, naming_file, validate_build
-from core.tables.writer import read_metadata, write_table
+from core.tables.writer import METADATA_KEY, read_metadata, write_table
+from tests.conftest import refuse_hub_client
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_project_tables import COMMIT, DAY, KEY, mart_frame, mart_schema
 from tests.test_publish_publisher import FakeApi
@@ -294,6 +297,22 @@ def test_validate_accepts_a_good_build(tmp_path: Path, manifest: dict[str, Sourc
     assert validate_build([mart_builder()], [], manifest, tmp_path) == []
 
 
+def test_validate_refuses_a_row_of_a_source_that_the_file_does_not_list(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    path = write_file(tmp_path / "finance" / "mart_example.parquet")
+    table = pq.read_table(path)
+    stored = json.loads(table.schema.metadata[METADATA_KEY])
+    stored["source_ids"] = ["not-the-source-of-the-rows"]
+    pq.write_table(table.replace_schema_metadata({METADATA_KEY: json.dumps(stored)}), path)
+    problems = validate_build([mart_builder()], ["finance"], manifest, tmp_path)
+    row_problems = [p for p in problems if "rows of sources" in p]
+    assert len(row_problems) == 1
+    assert row_problems[0].startswith(str(path))
+    assert "mart_example" in row_problems[0]
+    assert SOURCE_ID in row_problems[0]
+
+
 def test_validate_refuses_a_table_that_breaks_its_schema(
     tmp_path: Path, manifest: dict[str, Source]
 ) -> None:
@@ -430,13 +449,10 @@ def test_publish_exit_codes_two_for_an_unknown_dataset_and_one_for_a_missing_tok
     monkeypatch: pytest.MonkeyPatch,
     finance_text: None,
 ) -> None:
-    def refuse() -> object:
-        raise AssertionError("a Hub client was built")
-
     builders = [mart_builder()]
     build_all(workspace, tmp_path, builders)
     monkeypatch.delenv("HF_TOKEN", raising=False)
-    monkeypatch.setattr(publisher, "HfApi", refuse)
+    monkeypatch.setattr(publisher, "HfApi", refuse_hub_client)
     options = [*workspace, *publish_options(tmp_path)]
     assert main(["publish", "nowhere", *options], builders) == 2
     assert "nowhere" in caplog.text

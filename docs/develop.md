@@ -55,7 +55,8 @@ builds from the old rows.
   and exits 0. A table that a chosen builder reads (`Builder.reads`) is built too, before it; see
   [Write a project table](project_table.md#read-a-table-of-the-same-build).
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the
-  schemas, the builders and the manifest; each problem is one line that names the file.
+  schemas, the builders and the manifest, and the sources of the rows against the source ids of
+  the file; each problem is one line that names the file.
 - `publish`: see Publishing below.
 - `coverage [--check]` counts the rows of the built tables `state_budget_lines`,
   `state_revenue_lines` and `state_employment` (read from `--build-dir`) and writes two committed

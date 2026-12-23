@@ -32,7 +32,13 @@ from core.tables.manual import (
     check_header,
     rows_path,
 )
-from core.tables.writer import TableError, read_metadata, validate_table, write_table
+from core.tables.writer import (
+    TableError,
+    check_row_sources,
+    read_metadata,
+    validate_table,
+    write_table,
+)
 
 BUILDER_GROUP = "public_money_fr.builders"
 DEFAULT_BUILD_DIR = Path("data/build")
@@ -598,6 +604,7 @@ def _check_file(
         try:
             frame = pq.read_table(path).to_pandas()
             validate_table(frame, metadata.table, schema=builder.schema, key=builder.key)
+            check_row_sources(frame, metadata.table, metadata.source_ids)
         except (TableError, pa.ArrowException, OSError) as error:
             problems.append(f"{path}: {error}")
     for source_id in metadata.source_ids:
