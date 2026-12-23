@@ -9,12 +9,12 @@ never names a project. The shared tables register the same way.
 reads those files back and checks them before a publish.
 """
 
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from pathlib import Path
-from typing import Protocol, cast
+from typing import NamedTuple, Protocol, cast
 
 import pandas as pd
 import pandera.pandas as pandera_pd
@@ -80,6 +80,25 @@ class ListsBuildFunction(Protocol):
     ) -> pd.DataFrame: ...
 
 
+class TableRef(NamedTuple):
+    """A table of the build: the dataset it goes to and its name."""
+
+    dataset: str
+    table: str
+
+
+class ReaderBuildFunction(Protocol):
+    """A function that makes the rows of a table from other tables of the same build."""
+
+    def __call__(
+        self,
+        files: Mapping[str, list[Path]],
+        sources: Mapping[str, Source],
+        tables: Mapping[TableRef, pd.DataFrame],
+        /,
+    ) -> pd.DataFrame: ...
+
+
 @dataclass(frozen=True)
 class Builder:
     """One table, the dataset it goes to, the sources it reads and the function that makes it."""
@@ -92,7 +111,9 @@ class Builder:
     #: manifest entry of each source, taken from the manifest of the build and from no other.
     #: With `lists_folder` set, it also gets that folder of the build folder, where it writes
     #: the lists of its build.
-    build: BuildFunction | ListsBuildFunction
+    #: With `reads` set, it also gets, as its last argument, the frame of each table that it
+    #: reads (after the folder of lists, if `lists_folder` is set).
+    build: BuildFunction | ListsBuildFunction | ReaderBuildFunction
     #: Schema and key of a project table; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
     key: tuple[str, ...] | None = None
@@ -114,6 +135,12 @@ class Builder:
     #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
     #: builder writes next to its table; None if it writes none.
     lists_folder: str | None = None
+    #: The tables of the same build that the builder reads, each as a dataset and a table. The
+    #: builder gets a frame of each, read back from the file that the build wrote, and a copy:
+    #: a change of the frame cannot reach another reader. `build_tables` builds a table that is
+    #: read before each reader, and builds it too when it runs the reader alone. Its `source_ids`
+    #: list only the sources that the builder reads from raw files.
+    reads: tuple[TableRef, ...] = ()
 
 
 def manifest_entry(builder: Builder, source_id: str, manifest: Mapping[str, Source]) -> Source:
@@ -158,8 +185,8 @@ def check_builders(builders: Sequence[Builder]) -> None:
         builders: The registered builders.
 
     Raises:
-        BuildError: If a dataset name is unknown or two builders make the same table of a
-            dataset.
+        BuildError: If a dataset name is unknown, two builders make the same table of a
+            dataset, a builder reads a table that no builder makes, or tables read each other.
     """
     seen: set[tuple[str, str]] = set()
     for builder in builders:
@@ -172,6 +199,7 @@ def check_builders(builders: Sequence[Builder]) -> None:
         if identity in seen:
             raise BuildError(f"two builders make table {builder.table!r} of {builder.dataset}")
         seen.add(identity)
+    build_order(builders, builders)
 
 
 def registered_builders(builders: Sequence[Builder] | None = None) -> list[Builder]:
@@ -215,6 +243,51 @@ def select_builders(builders: Sequence[Builder], names: Sequence[str]) -> list[B
             f"tables: {', '.join(sorted({b.table for b in builders})) or 'none registered'}"
         )
     return [b for b in builders if b.table in names or b.dataset in names]
+
+
+def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> list[Builder]:
+    """Order builders so that each table that is read comes before its readers.
+
+    The tables that the builders read are added, with those that they read in turn, so that a
+    reader never runs on a file left from an earlier build. Otherwise the order of `builders`
+    is kept: a builder comes after the tables that it reads and before the next one of the list.
+
+    Args:
+        builders: The builders to run.
+        registered: All the builders: where the tables that are read come from.
+
+    Returns:
+        The builders to run, the tables that are read included, each once.
+
+    Raises:
+        BuildError: If a builder reads a table that no registered builder makes (the message
+            names both tables), or tables read each other (the message names them in order).
+    """
+    makers = {TableRef(b.dataset, b.table): b for b in registered}
+    ordered: list[Builder] = []
+    done: set[TableRef] = set()
+
+    def visit(builder: Builder, path: tuple[TableRef, ...]) -> None:
+        ref = TableRef(builder.dataset, builder.table)
+        if ref in path:
+            cycle = " -> ".join(f"{r.dataset}/{r.table}" for r in (*path[path.index(ref) :], ref))
+            raise BuildError(f"tables read each other: {cycle}")
+        if ref in done:
+            return
+        for read in builder.reads:
+            maker = makers.get(read)
+            if maker is None:
+                raise BuildError(
+                    f"table {builder.table!r} reads table {read.table!r} of {read.dataset}, "
+                    "which no builder makes"
+                )
+            visit(maker, (*path, ref))
+        done.add(ref)
+        ordered.append(builder)
+
+    for builder in builders:
+        visit(builder, ())
+    return ordered
 
 
 def table_path(build_dir: Path, dataset: str, table: str) -> Path:
@@ -345,7 +418,8 @@ def build_tables(
     temporary file and moved into place, so a failed run leaves no partial file.
 
     Args:
-        builders: The builders to run.
+        builders: The builders to run. A table that they read is built too, before its readers,
+            whatever the order of the list.
         lock: The lockfile that lists the files of the raw cache.
         raw_dir: The raw cache.
         build_dir: The build folder; one sub-folder for each dataset.
@@ -355,16 +429,19 @@ def build_tables(
             reads the files that another one declares. Default: `builders`.
 
     Returns:
-        The files written.
+        The files written, in the order of the builds.
 
     Raises:
-        BuildError: If a source has no entry in the manifest (the message names the table and
-            the source), a source has no file in the raw cache (the message names it and says
-            to run `fetch`), the committed rows of a manual source are missing or come from
-            another file than the one the manifest pins (the message names the source and
-            both checksums), or a builder fails (the message names the table).
+        BuildError: If a builder reads a table that no registered builder makes, or tables read
+            each other (see `build_order`), a source has no entry in the manifest (the message
+            names the table and the source), a source has no file in the raw cache (the message
+            names it and says to run `fetch`), the committed rows of a manual source are
+            missing or come from another file than the one the manifest pins (the message names
+            the source and both checksums), or a builder fails (the message names the table).
     """
-    declared = declared_manual_frames(registered or builders)
+    all_builders = registered or builders
+    builders = build_order(builders, all_builders)
+    declared = declared_manual_frames(all_builders)
     inputs = {
         (builder.dataset, builder.table): builder_files(
             builder, lock, raw_dir, manifest, declared, rows_dir
@@ -372,18 +449,19 @@ def build_tables(
         for builder in builders
     }
     written: list[Path] = []
+    built: dict[TableRef, Path] = {}
     for builder in builders:
         path = table_path(build_dir, builder.dataset, builder.table)
         temporary = path.with_name(path.name + ".part")
         try:
             given = inputs[(builder.dataset, builder.table)]
             entries = {source_id: manifest[source_id] for source_id in builder.source_ids}
-            if builder.lists_folder is None:
-                frame = cast(BuildFunction, builder.build)(given, entries)
-            else:
-                frame = cast(ListsBuildFunction, builder.build)(
-                    given, entries, build_dir / builder.lists_folder
-                )
+            arguments: list[object] = [given, entries]
+            if builder.lists_folder is not None:
+                arguments.append(build_dir / builder.lists_folder)
+            if builder.reads:
+                arguments.append({r: pq.read_table(built[r]).to_pandas() for r in builder.reads})
+            frame = cast(Callable[..., pd.DataFrame], builder.build)(*arguments)
             write_table(
                 frame,
                 builder.table,
@@ -394,6 +472,7 @@ def build_tables(
                 key=builder.key,
             )
             temporary.replace(path)
+            built[TableRef(builder.dataset, builder.table)] = path
         except Exception as error:
             temporary.unlink(missing_ok=True)
             raise BuildError(f"table {builder.table!r}: {error}") from error
