@@ -151,10 +151,19 @@ def test_actions_of_a_programme_are_summed_and_voted_label_is_null():
     )
 
 
-def test_a_bad_amount_names_the_line_of_the_file_and_the_column(tmp_path):
-    path = edited(tmp_path, ANNEX_2016, b"528 930 269;0", b"-;0")
+@pytest.mark.parametrize(
+    ("empty_rows", "line"),
+    [(b"", 5), (b";;;;;;;;\r\n", 6)],
+    ids=["no-empty-row", "empty-row-before"],
+)
+def test_a_bad_amount_names_the_line_of_the_file_and_the_column(tmp_path, empty_rows, line):
+    first_row = b"Contr\xf4le et exploitation a\xe9riens;23;612"
+    path = edited(tmp_path, ANNEX_2016, first_row, empty_rows + first_row)
+    path = edited(tmp_path, path, b"528 930 269;0", b"-;0")
     pivot = read_pivot(path, 2016)
-    with pytest.raises(AmountError, match="^s: line 5, column 'total ae': Not an amount: '-'"):
+    with pytest.raises(
+        AmountError, match=f"^s: line {line}, column 'total ae': Not an amount: '-'"
+    ):
         pivot_rows(pivot, source_id="s", amount_columns={"total ae": ("voted", "AE")})
 
 
