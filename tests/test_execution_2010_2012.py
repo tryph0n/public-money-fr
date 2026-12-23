@@ -130,6 +130,7 @@ def test_records_off_total_lists_the_records_that_differ() -> None:
     assert records_off_total(table) == []
     table.loc[2, "t3"] += Decimal(1)
     assert records_off_total(table) == [2]
+    assert records_off_total(table.drop(index=1)) == [2]
     assert records_off_total(read_execution(FIXTURES / "cp_2012.json", SOURCE)) == []
 
 

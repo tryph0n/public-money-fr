@@ -312,7 +312,7 @@ def staff_rows(table: pd.DataFrame, source: Source) -> pd.DataFrame:
     fields = layout.family.stage_fields()
     rows: list[dict[str, Any] | None] = []
     problems: list[str] = []
-    for number, record in enumerate(table.to_dict("records"), start=1):
+    for number, record in zip(table.index, table.to_dict("records"), strict=True):
         programme = _value(record[PROGRAMME_FIELD])
         where = f"{source.id}: record {number} (programme {programme})"
         if programme is None:
