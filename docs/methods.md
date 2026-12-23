@@ -632,6 +632,11 @@ equals column (5) of the file before for 49, 49 and 48 programmes (the other cas
   the table before it writes the file; it writes no file for a table that breaks them.
 - `validate` reads the written files back and checks them against the schemas, the builders and
   the manifest.
+- `coverage --check` compares the row counts of the built State budget tables, by year, stage
+  and budget part and by year and source, with the summaries committed in `docs/coverage/`, and
+  exits 1 when a count differs; the monthly refresh runs it after the publish. The page
+  [Coverage and quality](_generated/coverage.md) shows these counts, says why an empty cell is
+  empty, and gives the traps and the change notes of each source.
 - `publish` stops before any upload when the pinned checksum of a file of an input is not the one
   that was recorded with its date of last update ([Changed pins and the series
   checksum](develop.md#changed-pins-and-the-series-checksum) says which checksum counts). The

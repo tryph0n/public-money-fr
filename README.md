@@ -1,6 +1,7 @@
 # public-money-fr
 
-A reproducible pipeline for open data on French public finances.
+A reproducible pipeline for open data on French public finances. It publishes tables of the
+French State budget on Hugging Face, with the credits of each programme from 2010 to 2025.
 
 [![CI](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tryph0n/public-money-fr/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://app.readthedocs.org/projects/public-money-fr/badge/?version=latest)](https://public-money-fr.readthedocs.io/en/latest/)
@@ -14,6 +15,33 @@ reuse in a publication.
 
 ## Status
 
+Published: the dataset
+[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
+Hugging Face holds four tables of the French State budget:
+
+| Table | One row | Years, and years of each stage |
+| --- | --- | --- |
+| `state_budget_lines` | the credits, in euros, of one year, budget part, programme, title group, stage and credit type | 2010 to 2025: `voted` and `executed` 2010 to 2025; `bill` 2011 to 2025; `amendments` 2011 to 2014, 2016, 2017 and 2021 to 2023; the stages between the vote and the execution (`amending_laws`, `carried_over`, `regulatory_moves`, `funds_attached`, `asymmetric_fungibility` and `opened`) 2023 to 2025 |
+| `state_revenue_lines` | the revenue, in euros, of the general budget for one year, line and stage | 2023 to 2025: `voted` and `amending_laws` 2023 and 2024; `collected` 2024; `collected_gross` 2023 to 2025 |
+| `state_employment` | the staff, in full-time equivalents worked (ETPT), of one year, programme and stage | 2011 to 2025: `voted` 2011 to 2023; `bill` 2011 to 2014, 2016, 2017 and 2019 to 2023; `amendments` 2011 to 2014, 2016, 2017 and 2023; `executed` 2017 to 2025 |
+| `nomenclature` | the labels of one programme and of its mission, and its mission family, for one year | 2010 to 2025 |
+
+A stage does not hold every budget part in each of its years. Before you use the figures, read the
+page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
+it gives the rows of each year, stage and budget part, says why an empty cell is empty, and
+lists the traps and the changes made by the project for each source.
+
+2021 and 2022: no open-data portal publishes the executed State budget of these two years by
+programme. Their `executed` credits and staff come from the RAP synthesis workbooks of
+budget.gouv.fr, `RAP_synthese_2021.xls` and `RAP2022_synthese_chiffres.xls` (rapports annuels de
+performances, sheets `Crédits` and `Emplois`). The site does not serve these files to scripts, so
+they are downloaded by hand, and the rows read from them are committed in `core/sources/rows/`,
+where `build` reads them. In the 2021 file, the title cells of five annex budget programmes (612,
+613, 614, 623 and 624) do not add up to their total; their other titles are rebuilt as the total
+less title 2, and the dataset card gives the change. The stages `bill`, `amendments` and `voted`
+of 2021 and 2022 come from the open data of the finance laws and of the bills, listed in the
+[data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
+
 Built on `main`:
 
 - Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, `nomenclature-page`, which
@@ -24,17 +52,19 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the tables `state_revenue_lines`, `state_budget_lines`,
-  `state_employment` (voted staff of 2011 to 2023, bill staff of 2011 to 2014, 2016, 2017 and 2019 to 2023, amendments of 2011 to 2014, 2016, 2017 and 2023, executed staff of 2017 to 2025) and `nomenclature` (dataset `core`) in `data/build/core/`, and the lists of the nomenclature build
-  in `data/build/nomenclature/`, which `nomenclature-page` reads. Each pull request that adds or removes a table updates this line.
+- Tables: `uv run python -m core build` writes the four tables above (dataset `core`) in
+  `data/build/core/`, and the lists of the nomenclature build in `data/build/nomenclature/`, which
+  `nomenclature-page` reads. Each pull request that adds or removes a table, or changes the years
+  of one, updates this line and the table above.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
-- Application: <https://public-money-fr.onrender.com>. Its pages are in French and show no data
-  yet. It is a free Render instance: it sleeps after 15 minutes without a visit and takes about a
-  minute to wake. `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI
-  checks of that commit pass.
+- Application: <https://public-money-fr.onrender.com>. Its pages are in French and do not show the
+  tables yet; the page "À propos des données" links to the files of the dataset. It is a free
+  Render instance: it sleeps after 15 minutes without a visit and takes about a minute to wake.
+  `render.yaml` sets when it deploys: a commit of `main` deploys only after the CI checks of that
+  commit pass.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, write a project table, report a data error); explanation
@@ -62,7 +92,65 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read the tables with DuckDB and
   pandas. `sam-bot` is the Hugging Face account
   of the author.
-- Application: <https://public-money-fr.onrender.com>. Its pages show no data yet.
+- Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
+- Application: <https://public-money-fr.onrender.com>. Its pages do not show the tables yet.
+
+## Use the tables
+
+The [data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html)
+gives the columns of each table and their units, and the
+[State budget model](https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html)
+defines the stages and the title groups of `state_budget_lines`. Three questions that the tables
+answer:
+
+- How do the credits that Parliament voted for a programme compare with what the State spent?
+  In `state_budget_lines`, take the rows of one `programme_code` and one `credit_type` (`AE`,
+  commitment credits, or `CP`, payment credits) at the `stage` `voted` and at the `stage`
+  `executed`: the sum of `amount_eur` over `title_group` gives the two amounts of each `year`. Join
+  `nomenclature` on `year` and `programme_code` for the `programme_label`, the `mission_label` and
+  the `mission_family`; the page
+  [Programme and mission changes](https://public-money-fr.readthedocs.io/en/latest/nomenclature_changes.html)
+  lists, from one year to the next, the programmes that appear or disappear and those whose
+  mission label, mission family or budget part changes.
+- How many jobs did Parliament authorise for a programme, and how many did it use? In
+  `state_employment`, `fte` (full-time equivalents worked, not euros) at the `stage` `voted` and
+  at the `stage` `executed`, for one `year` and `programme_code`; the table holds both stages for
+  2017 to 2023. The page
+  [Staff sources](https://public-money-fr.readthedocs.io/en/latest/staff_sources.html) gives the
+  file of each year and stage.
+- How does the revenue that the finance law for 2024 expected compare with what the State
+  collected? In `state_revenue_lines`, the rows of `year` 2024 at the `stage` `voted` and at the
+  `stage` `collected` give one `amount_eur` for each `line_label` (its code in `line_code`) and
+  `hierarchy_level`. The file of 2024 gives the collected amount only at the levels 3 (the
+  sections, such as `16 - Taxe sur la valeur ajoutée (total)`) and 4 (the four categories, such
+  as `Recettes fiscales (total)`); its rows of the other levels hold 0. Compare one level at a
+  time: the levels restate the same revenue, so a sum across levels counts it more than once. The
+  page
+  [Revenue sources](https://public-money-fr.readthedocs.io/en/latest/revenue_sources.html) says
+  why the other years have no `collected` stage, and why the voted tax revenue of 2024 is above
+  the finance law.
+
+From the folder of a clone (see [Quick start](#quick-start)), this command reads
+`state_budget_lines` from the dataset and prints, for each year, the payment credits of the
+general budget that the finance law voted and that the State spent, in euros. A public dataset
+needs no Hugging Face account and no token.
+
+```sh
+uv run python - <<'EOF'
+import pandas as pd
+
+lines = pd.read_parquet(
+    "hf://datasets/sam-bot/public-money-core/data/state_budget_lines.parquet",
+    dtype_backend="pyarrow",
+)
+general_cp = lines[(lines["budget_part"] == "BG") & (lines["credit_type"] == "CP")]
+totals = general_cp.groupby(["year", "stage"])["amount_eur"].sum().unstack("stage")
+print(totals[["voted", "executed"]])
+EOF
+```
+
+Each refresh can change the values, so this README quotes none. The section "Use the data" of the
+dataset card gives a query with DuckDB, and how to read a fixed version of a table.
 
 ## What the pipeline guarantees
 

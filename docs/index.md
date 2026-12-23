@@ -14,11 +14,19 @@ Where to start:
 
 - To reuse the data: the [data catalogue](catalogue.md) gives the producer, licence and date of
   last update of each source. The dataset, on Hugging Face in the `sam-bot` namespace:
-  [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). Its page shows
-  the card, a viewer of the tables, and how to read the tables with DuckDB and pandas.
+  [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). It holds the
+  tables of the French State budget: the budget lines, the revenue lines, the staff of each
+  programme and the nomenclature of the programmes. Its page shows the card, a viewer of the
+  tables, and how to read the tables with DuckDB and pandas.
   The [data dictionary](_generated/data_dictionary.md) gives the columns of each table. The page
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
-  State budget tables hold, why the other cells are empty, and the traps of each source.
+  State budget tables hold, why the other cells are empty, and the traps of each source. The
+  [State budget model](state_budget_model.md) gives the rules that turn the budget files into
+  the budget lines and the nomenclature, and the stages of the staff table. The page
+  [Programme and mission changes](nomenclature_changes.md) lists the
+  changes of the programmes and missions from one year to the next, and the pages
+  [Revenue sources](revenue_sources.md) and [Staff sources](staff_sources.md) give the file of each
+  year and stage of the revenue and staff tables, or why there is none.
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md).
@@ -27,8 +35,8 @@ Where to start:
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the application: <https://public-money-fr.onrender.com>. Its pages are in French and
-  show no data yet. It runs on a free instance: after 15 minutes without a visit, the first page
-  takes about a minute to load.
+  do not show the tables yet. It runs on a free instance: after 15 minutes without a visit, the
+  first page takes about a minute to load.
 
 Links of the project:
 
