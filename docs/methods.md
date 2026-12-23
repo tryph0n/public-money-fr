@@ -9,7 +9,10 @@ Each source has one file in the source manifest (`core/sources/`), and the
 [data catalogue](catalogue.md) lists them. `fetch` downloads the files of each source into
 `data/raw/<source id>/` and pins the size and the SHA-256 of each file in `sources.lock.json`,
 which is committed. A records export of a portal is stored in a fixed order, so its SHA-256
-changes only when its records change. A file that a host does not serve to a script (kind
+changes only when its records change. A file at a URL (kind `url_file`) whose answer holds the
+time of the request is stored without that time (for an Insee SDMX answer, without the
+`message:ID` and `message:Prepared` elements of its header), so its SHA-256 changes only when
+its data change. A file that a host does not serve to a script (kind
 `manual`) is downloaded by hand and checked against the SHA-256 of the manifest. The page
 [Pipeline reference](develop.md#fetch-the-sources), section "Fetch the sources", gives the details.
 

@@ -1,7 +1,10 @@
 # Add a source
 
 1. Write one YAML file in `core/sources/`, with `last_update: null` until its files are fetched.
-   The API page of {py:mod}`core.sources.manifest` gives the rules of its fields.
+   The API page of {py:mod}`core.sources.manifest` gives the rules of its fields. A file at a
+   fixed URL that is neither a portal attachment nor a zip member (an API answer) has the access
+   kind `url_file`; if its answer holds the time of the request, name a canonical form in
+   `access.canonical`, so that two fetches of unchanged data give one checksum.
 2. Then run `uv run python -m core fetch <source id>`.
 3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
    `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in

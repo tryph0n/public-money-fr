@@ -589,3 +589,68 @@ def test_a_file_of_another_kind_gets_no_series_checksum(server: FakeServer, tmp_
     fetcher(server, tmp_path).fetch(sources["lfi-2019-voted"])
     entry = json.loads((tmp_path / "sources.lock.json").read_text())["sources"]["lfi-2019-voted"]
     assert "series_sha256" not in entry["records"]
+
+
+INSEE_PATH = "/series/sdmx/data/DEMO?lastNObservations=1"
+
+
+def insee_answer(identifier: str, value: str = "100") -> bytes:
+    return (
+        '<?xml version="1.0"?><message:S xmlns:message="urn:m"><message:Header>'
+        f"<message:ID>DEMO_{identifier}</message:ID><message:Prepared>t{identifier}"
+        f'</message:Prepared></message:Header><Obs OBS_VALUE="{value}"/></message:S>'
+    ).encode()
+
+
+def url_file_source(server: FakeServer, **access: object) -> Source:
+    base = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
+    return dataclasses.replace(
+        base,
+        id="demo-url-file",
+        access={
+            "kind": "url_file",
+            "download_url": f"{server.url}{INSEE_PATH}",
+            "file_name": "demo.xml",
+            "page_url": "https://www.insee.fr/fr/statistiques/serie/001",
+            **access,
+        },
+    )
+
+
+def test_fetch_stores_a_url_file_under_its_key_and_pins_it(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    server.serve(INSEE_PATH, body(insee_answer("1"), "application/xml"))
+    source = url_file_source(server)
+    assert file_keys(source) == ("demo.xml",)
+    [item] = fetcher(server, tmp_path).fetch(source)
+    assert item.path == tmp_path / "raw" / "demo-url-file" / "demo.xml"
+    assert item.path.read_bytes() == insee_answer("1")
+    assert item.sha256 == sha256_of(insee_answer("1"))
+    lock = json.loads((tmp_path / "sources.lock.json").read_text())
+    assert lock["sources"]["demo-url-file"]["demo.xml"]["sha256"] == item.sha256
+
+
+def test_canonical_form_pins_the_same_checksum_for_two_answers_that_differ_in_the_time(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = url_file_source(server, canonical="insee_sdmx")
+    server.serve(INSEE_PATH, body(insee_answer("1"), "application/xml"))
+    [first] = fetcher(server, tmp_path).fetch(source)
+    server.serve(INSEE_PATH, body(insee_answer("2"), "application/xml"))
+    [second] = fetcher(server, tmp_path, force=True).fetch(source)
+    assert second.downloaded
+    assert second.sha256 == first.sha256
+
+
+def test_url_file_that_is_not_xml_stops_fetch_with_the_host_and_the_url(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    server.serve(INSEE_PATH, body(b"a;b\n1;2\n"))
+    source = url_file_source(server, canonical="insee_sdmx")
+    with pytest.raises(
+        FetchError,
+        match=r"^127\.0\.0\.1: the answer is not XML: http://127\.0\.0\.1:\d+/series/sdmx/data/DEMO",
+    ):
+        fetcher(server, tmp_path).fetch(source)
+    assert not (tmp_path / "sources.lock.json").exists()

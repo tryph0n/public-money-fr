@@ -60,6 +60,7 @@ add_source
 refresh_failed
 enable_schedule
 extract_rows
+typed_rows
 project_table
 Report a data error <https://github.com/tryph0n/public-money-fr/issues/new?template=data-error.yml>
 ```
