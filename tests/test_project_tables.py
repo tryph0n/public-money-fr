@@ -131,3 +131,12 @@ def test_schema_and_key_must_come_together() -> None:
         validate_table(mart_frame(), "mart_example", schema=mart_schema())
     with pytest.raises(TableError, match="key columns not in the schema: nope"):
         validate_table(mart_frame(), "mart_example", schema=mart_schema(), key=("nope",))
+
+
+def test_empty_key_is_refused_with_the_table_name(tmp_path: Path) -> None:
+    path = tmp_path / "mart.parquet"
+    with pytest.raises(TableError, match=r"table 'mart_example'.*at least one column"):
+        validate_table(mart_frame(), "mart_example", schema=mart_schema(), key=())
+    with pytest.raises(TableError, match=r"table 'mart_example'.*at least one column"):
+        write_table(mart_frame(), "mart_example", path, ["a"], schema=mart_schema(), key=())
+    assert not path.exists()

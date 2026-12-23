@@ -29,9 +29,8 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import is_empty
 from core.parse.numbers import workbook_cents
-from core.parse.workbook import read_sheet
+from core.parse.workbook import is_empty, read_sheet
 from core.sources.manifest import Source
 from core.tables.build import Builder, BuildError, naming_file
 
@@ -176,8 +175,10 @@ def parse_statement(frame: pd.DataFrame, statement: str) -> pd.DataFrame:
 
     Raises:
         BuildError: If the year headers or the label columns are not found, a year has no unit
-            in `UNITS`, a cell is not an amount, or the lines of the balance sheet have no
-            total assets followed by total liabilities.
+            in `UNITS`, or the lines of the balance sheet have no total assets followed by
+            total liabilities.
+        AmountError: If a cell of a year column is not an amount. A build still gets a
+            `BuildError` that names the file (`naming_file`).
     """
     sheet = SHEETS[statement]
     header, years = _year_columns(frame, sheet)

@@ -5,6 +5,9 @@
    fixed URL that is neither a portal attachment nor a zip member (an API answer) has the access
    kind `url_file`; if its answer holds the time of the request, name a canonical form in
    `access.canonical`, so that two fetches of unchanged data give one checksum.
+   Write `generation` as `G1` to `G5` for a State budget file of one of the five generations
+   ([State budget model](state_budget_model.md)), and `not applicable` for any other source, such
+   as a RAP synthesis workbook, an AMECO series or the State balance sheet; the load takes any text.
 2. Then run `uv run python -m core fetch <source id>`.
 3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
    `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in

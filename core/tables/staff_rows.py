@@ -17,9 +17,9 @@ from core.parse.budget_rows import (
     budget_part_at,
     check_programme_code,
     exact_cell_amount,
-    is_empty,
 )
 from core.parse.numbers import normalise_code
+from core.parse.workbook import is_empty
 
 PARTS = ("BG", "BA")
 COLUMNS = ["year", "budget_part", "programme_code", "stage", "fte"]

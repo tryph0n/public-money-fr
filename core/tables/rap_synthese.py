@@ -31,9 +31,9 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at, is_empty
+from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at
 from core.parse.numbers import AmountError, normalise_code, to_euros, workbook_cents
-from core.parse.workbook import read_sheet
+from core.parse.workbook import is_empty, read_sheet
 from core.tables.manual import RowParser
 from core.tables.schemas import LABEL_FRAME
 from core.tables.staff_rows import StaffFileError, staff_cell_amount, staff_frame, staff_row

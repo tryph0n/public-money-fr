@@ -18,11 +18,11 @@ from core.parse.budget_rows import (
     BudgetRowError,
     check_programmes,
     find_year_before_column,
-    is_empty,
     lines_of,
     map_credit_rows,
 )
 from core.parse.records import read_records
+from core.parse.workbook import is_empty
 from core.sources.manifest import Source
 from core.tables.annex import (
     ANNEX_FIELDS,
