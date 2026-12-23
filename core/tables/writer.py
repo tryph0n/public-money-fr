@@ -12,7 +12,7 @@ import json
 import logging
 import subprocess
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +51,7 @@ class TableMetadata:
 
     The fields are the table name, the manifest ids of the source files (sorted, without
     duplicates), the build date (ISO 8601), the git commit of the code that built it, and
-    the change notes.
+    the change notes and the key of the table (none for a shared table that has no key).
     """
 
     table: str
@@ -60,6 +60,8 @@ class TableMetadata:
     commit: str
     #: What the code that built the table changed in the data of a source, by source id.
     changes: Mapping[str, str] = field(default_factory=dict)
+    #: Columns of the key of the table, in the order of the key; one row for each combination.
+    key: tuple[str, ...] | None = None
 
 
 def current_commit() -> str:
@@ -286,7 +288,9 @@ def write_table(
         commit=commit or current_commit(),
         changes=notes,
     )
-    arrow = _to_arrow(frame, table, _resolve(table, schema, key)[0])
+    resolved_schema, resolved_key = _resolve(table, schema, key)
+    metadata = replace(metadata, key=resolved_key)
+    arrow = _to_arrow(frame, table, resolved_schema)
     stored = {
         METADATA_KEY: json.dumps(
             {
@@ -295,6 +299,7 @@ def write_table(
                 "build_date": metadata.build_date,
                 "commit": metadata.commit,
                 "changes": notes,
+                "key": list(resolved_key) if resolved_key is not None else None,
             }
         ).encode()
     }
@@ -330,4 +335,5 @@ def read_metadata(path: Path) -> TableMetadata:
         build_date=data["build_date"],
         commit=data["commit"],
         changes=data.get("changes", {}),
+        key=tuple(data["key"]) if data.get("key") is not None else None,
     )
