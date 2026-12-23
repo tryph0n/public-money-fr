@@ -138,8 +138,8 @@ Type a dataset id as the word right after `dataset` or `datasets`: `tests/test_c
 After a change of the summaries, read the notes again. The docs build stops, and names the note and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
-when no builder is registered, when a change note is empty or names a source that its builder, or a table that
-it reads, does not read, when a source has no entry in the manifest, or when a counted table or source is not one
+when no builder is registered, when a change note is empty or names a source that is neither a source of its
+builder nor of a table that it reads, when a source has no entry in the manifest, or when a counted table or source is not one
 of a registered builder.
 
 ## Publishing
@@ -205,7 +205,8 @@ of a registered builder.
   - For inputs with no declared licence, each distinct basis of reuse (spaces and line breaks
     joined) once, then one line for each input with its id, the date of its last update and
     where it is stated.
-  - Changes: one heading for each table that declares notes (`Builder.changes`, by source id),
+  - Changes: one heading for each table whose metadata has notes (`Builder.changes`, and for a table built
+    from other tables the notes of those tables, `table_sources`),
     then each distinct note of the table once, on a line of its own, with the ids of the inputs
     that it applies to. A note is printed escaped, so that the Hub shows the text as the code
     gives it, except its URLs (`http://` or `https://` in any case, or `www.`, up to the next

@@ -60,8 +60,10 @@ BUILDER = Builder(
 - The metadata of the table lists its own source ids and those of each table that it reads, and
   the change notes of those tables, because the card and the page "Coverage and quality" credit
   every source of the rows. The builder can add a note for such a source. When several notes
-  exist for one source, the metadata keeps each text, in the order of `reads`, then the note of
-  the builder, joined by a space; a text that repeats another is kept once. The page "Coverage
+  exist for one source, the metadata keeps each text, joined by a space: the note of the
+  builder first, with no label, then each note of the tables that it reads, in the order of
+  `reads`, as `From the table <table>: <note>`, so that a note does not read as a statement on
+  the new table. A text that repeats another is kept once, with the label of the first. The page "Coverage
   and quality" lists the same source ids and notes from the code (`table_sources`,
   `core/tables/build.py`, which the build and the page both call). The rows may carry a
   `source_id` of a table that is read.
