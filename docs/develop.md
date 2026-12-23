@@ -159,12 +159,10 @@ or when a counted table or source is not one of a registered builder.
 - Before the first upload, a publish (the dry run too) runs the check of `validate`
   (`validate_build`, `core/tables/build.py`) on each dataset that it would send: the datasets of
   the command that the pin report does not block and that have a registered builder. A table file
-  that `validate` refuses (a repeated key, rows of a source that the file does not list, a table
-  that no builder of the dataset makes, a registered table with no file, a source with no date of
-  last update) stops the whole publish with exit code 2: the command logs an `ERROR` line that says
-  that nothing was uploaded for any dataset, then one `ERROR` line for each problem, and uploads
-  nothing, also for the datasets whose files pass, because a dataset can read the tables of
-  another one. The step `validate` of the workflow stays, so that the issue of a failed run names
+  that `validate` refuses (see `validate` above) stops the whole publish with exit code 2: the
+  command logs an `ERROR` line that says that nothing was uploaded for any dataset, then one
+  `ERROR` line for each problem, and uploads nothing, also for the datasets whose files pass,
+  because a dataset can read the tables of another one. The step `validate` of the workflow stays, so that the issue of a failed run names
   the step that failed.
 - If the dataset holds a table file (`data/*.parquet`) that the publish does not hold, it stops
   before any upload with exit code 2 and names the file, so a publish gives every table of the
