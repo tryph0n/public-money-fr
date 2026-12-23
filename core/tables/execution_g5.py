@@ -19,8 +19,9 @@ from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_programme,
-    budget_part_of_value,
+    lines_of,
     map_budget_rows,
+    parts_of_rows,
     programme_code_of_cell,
 )
 from core.parse.decoding import read_table_by_line
@@ -139,11 +140,6 @@ def _programme_cells(table: pd.DataFrame, reference: pd.DataFrame | None) -> lis
     return cells
 
 
-def _lines(table: pd.DataFrame, flags: list[bool]) -> str:
-    """Name the lines of the rows that `flags` marks, as `3, 8`."""
-    return ", ".join(str(line) for line, flag in zip(table.index, flags, strict=True) if flag)
-
-
 def _published(text: str) -> str | Decimal:
     """Read a cell in scientific notation as the number that it writes (`1,37322E+11`)."""
     return scientific_value(text) if is_scientific(text) else text
@@ -179,8 +175,8 @@ def parse_annex(
         (`mission_code` null), and the totals that are not comparable.
 
     Raises:
-        BudgetRowError: If a column is missing, a code is missing or ambiguous (the message names
-            the lines), a part is not
+        BudgetRowError: If a column is missing, a code is missing or ambiguous (the message
+            names the lines), a part is not
             one that the annex holds, `Categorie` disagrees with the code rule, or a title is
             unknown.
         AmountError: If an amount is not exact and not in scientific notation.
@@ -195,17 +191,17 @@ def parse_annex(
     by_code = [budget_part_of_programme(code) for code in codes]
     parts = by_code
     if "Categorie" in table.columns:
-        parts = [budget_part_of_value(value) for value in table["Categorie"]]
+        parts = list(parts_of_rows(table, "Categorie", source_id, "line"))
         if parts != by_code:
-            lines = _lines(table, [p != c for p, c in zip(parts, by_code, strict=True)])
+            lines = lines_of(table.index, [p != c for p, c in zip(parts, by_code, strict=True)])
             raise BudgetRowError(
                 f"{source_id}: line {lines}: Categorie disagrees with the programme code"
             )
     if unknown := sorted(set(parts) - set(PARTS[annex])):
-        lines = _lines(table, [part in unknown for part in parts])
+        lines = lines_of(table.index, [part in unknown for part in parts])
         raise BudgetRowError(f"{source_id}: line {lines}: Annexe{annex} holds the parts {unknown}")
     if unknown := sorted(set(table["Titre"]) - set(TITLES)):
-        lines = _lines(table, [title in unknown for title in table["Titre"]])
+        lines = lines_of(table.index, [title in unknown for title in table["Titre"]])
         raise BudgetRowError(f"{source_id}: line {lines}: unknown Titre {unknown}")
     frame = table.assign(
         year=str(year),

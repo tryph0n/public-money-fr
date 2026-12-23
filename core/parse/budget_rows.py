@@ -172,13 +172,28 @@ def annex_records(
         BudgetRowError: If a row has a part that is not in the list; the message names it, and
             with `row_name` the row.
     """
-    parts = _parts_of_rows(table, part_column, source_id, row_name)
+    parts = parts_of_rows(table, part_column, source_id, row_name)
     kept: pd.DataFrame = table[parts == "BA"]
     return kept
 
 
-def _parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
-    """Map each cell of a part column with `budget_part_of_value`, naming the row of a failure."""
+def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
+    """Map each cell of a part column with `budget_part_of_value`, naming the row of a failure.
+
+    Args:
+        frame: The rows.
+        column: The column that holds the part.
+        source_id: The manifest id, named in the error.
+        row_name: The word that names the index of `frame` (`record`, `line`); None names no
+            row.
+
+    Returns:
+        The part of each row, with the index of `frame`.
+
+    Raises:
+        BudgetRowError: If a cell is not a known part; with `row_name` the message names the
+            source and the row.
+    """
     if row_name is None:
         return frame[column].map(budget_part_of_value)
     parts = []
@@ -188,6 +203,11 @@ def _parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: s
         except BudgetRowError as error:
             raise BudgetRowError(f"{source_id}: {row_name} {place}: {error}") from error
     return pd.Series(parts, index=frame.index, dtype=object)
+
+
+def lines_of(index: pd.Index, flags: Iterable[bool]) -> str:
+    """Name the lines of the rows that `flags` marks, as `3, 8`, for an index of lines."""
+    return ", ".join(str(line) for line, flag in zip(index, flags, strict=True) if flag)
 
 
 def budget_part_of_programme(programme_code: str) -> str:
@@ -620,7 +640,7 @@ def map_credit_rows(
     """
     if part_column not in frame.columns:
         raise BudgetRowError(f"{kwargs['source_id']}: no column {[part_column]}")
-    row_parts = _parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
+    row_parts = parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
     unknown = set(row_parts) - set(parts)
     if unknown:
         places = ""
@@ -678,7 +698,7 @@ def label_credit_rows(
         BudgetRowError: If a programme or a mission code has no label, or the part is unknown;
             with `row_name` the message names the rows.
     """
-    parts = _parts_of_rows(table, part_column, source_id, row_name)
+    parts = parts_of_rows(table, part_column, source_id, row_name)
     programme_codes = table[programme_column].map(lambda value: normalise_code(str(value)))
     mission_codes = table[mission_column].map(lambda value: str(value).strip())
     keys = {

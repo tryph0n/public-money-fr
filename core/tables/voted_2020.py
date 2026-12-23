@@ -11,11 +11,11 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
-    budget_part_of_value,
     label_credit_rows,
     map_credit_rows,
+    parts_of_rows,
 )
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.parse.numbers import normalise_code
 
 SOURCE_ID = "voted-2020"
@@ -51,19 +51,25 @@ def read_nomenclature(
         stripped: the label of a category ends with a line break inside quotes.
 
     Raises:
-        BudgetRowError: If a part is unknown, or a part and code has two labels.
+        BudgetRowError: If a part is unknown, or a part and code has two labels; the message
+            names the lines.
     """
-    table = read_table(path)
+    table = read_table_by_line(path)
     out = []
-    for line in ("PGM", "Mission"):
-        found = table[table["Type ligne"] == line]
+    for kind in ("PGM", "Mission"):
+        found = table[table["Type ligne"] == kind]
+        parts = parts_of_rows(found, "Type Budget", source_id, "line")
         labels: dict[tuple[str, str], str] = {}
-        for part, code, label in zip(
-            found["Type Budget"], found["code"], found["Libelle"], strict=True
+        first_lines: dict[tuple[str, str], int] = {}
+        for line, part, code, label in zip(
+            found.index, parts, found["code"], found["Libelle"], strict=True
         ):
-            key = (budget_part_of_value(part), normalise_code(code))
+            key = (part, normalise_code(code))
             if labels.setdefault(key, label.strip()) != label.strip():
-                raise BudgetRowError(f"{source_id}: two {line} labels for {key}")
+                raise BudgetRowError(
+                    f"{source_id}: two {kind} labels for {key} (lines {first_lines[key]}, {line})"
+                )
+            first_lines.setdefault(key, line)
         out.append(labels)
     return out[0], out[1]
 

@@ -65,16 +65,16 @@ def test_credits_give_the_three_parts_title_2_and_no_row_for_an_empty_cell() -> 
 
 
 def test_a_row_of_another_year_makes_the_parser_fail() -> None:
-    table = read_table(FIXTURES / CREDITS_FILE)
-    table.loc[0, "Année LFI"] = "2019"
-    with pytest.raises(BudgetRowError, match="year '2019'"):
+    table = read_table_by_line(FIXTURES / CREDITS_FILE)
+    table.loc[2, "Année LFI"] = "2019"
+    with pytest.raises(BudgetRowError, match="voted-2018: line 2: year '2019'"):
         parse_credits(table)
 
 
 def test_an_annex_budget_in_the_credits_file_is_refused() -> None:
-    table = read_table(FIXTURES / CREDITS_FILE)
-    table.loc[0, "Type de Budget (Hors Budgets annexes)"] = "Budgets annexes"
-    with pytest.raises(BudgetRowError, match=r"\['BA'\]"):
+    table = read_table_by_line(FIXTURES / CREDITS_FILE)
+    table.loc[2, "Type de Budget (Hors Budgets annexes)"] = "Budgets annexes"
+    with pytest.raises(BudgetRowError, match=r"\['BA'\] .*line 2"):
         parse_credits(table)
 
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from core.parse.decoding import read_text
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
 from core.tables.state_budget import (
@@ -162,6 +163,71 @@ def test_a_bad_amount_in_a_real_file_names_the_file_the_line_and_the_column_of_e
     paths = {path.name: path for path in folder.iterdir()}
     line = copy_with_bad_cell(
         folder / name,
+        tmp_path / name,
+        amount_column=amount,
+        label_column=label,
+        shift=shift,
+        only=only,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(BuildError, match=rf"^{re.escape(name)}: {source_id}: line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)
+
+
+def _fixture_paths(source_id: str, folder: Path) -> dict[str, Path]:
+    """Give the fixture files that the loader of a source reads, by the name that it looks up."""
+    fixtures = Path(__file__).parent / "fixtures"
+    if source_id == "voted-2018":
+        return {path.name: path for path in (fixtures / "voted_2018").glob("LFI_2018_*.csv")}
+    if source_id == "voted-2020":
+        return {
+            "LFI2020-crédits.csv": fixtures / "voted_2020" / "credits.csv",
+            "LFI2020-Nomenclature.csv": fixtures / "voted_2020" / "nomenclature.csv",
+        }
+    paths = {}
+    for path in (fixtures / "execution_2017").glob("PLR2017-*.csv"):
+        paths[path.name] = path
+        if "_CP-" not in path.name:
+            continue
+        ae = folder / path.name.replace("CP", "AE")
+        ae.write_text(read_text(path).replace("EXEC CP", "EXEC AE"), encoding="utf-8")
+        paths[ae.name] = ae
+    return paths
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "name", "amount", "only"),
+    [
+        pytest.param("execution-2017", "PLR2017-Exec-Msn_CP-BG.csv", "EXEC CP", None, id="mission"),
+        pytest.param(
+            "execution-2017",
+            "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
+            "EXEC T2 (AE=CP)",
+            ("Type de Budget", "Budgets annexes"),
+            id="2017-staff",
+        ),
+        pytest.param(
+            "voted-2018", "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv", "AE LFI 2018", None, id="credits"
+        ),
+        pytest.param(
+            "voted-2018",
+            "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
+            "T2 AE=CP",
+            ("Type de Budget", "Budgets annexes"),
+            id="2018-staff",
+        ),
+        pytest.param("voted-2020", "LFI2020-crédits.csv", "AE LFI 2020", None, id="2020"),
+    ],
+)
+def test_a_loader_reads_a_text_file_by_line(
+    tmp_path: Path, shift: str, source_id: str, name: str, amount: str, only: tuple[str, str] | None
+) -> None:
+    (tmp_path / "ae").mkdir()
+    paths = _fixture_paths(source_id, tmp_path / "ae")
+    label = "loi" if source_id == "voted-2020" else "Mission"
+    line = copy_with_bad_cell(
+        paths[name],
         tmp_path / name,
         amount_column=amount,
         label_column=label,

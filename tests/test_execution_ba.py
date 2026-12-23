@@ -170,6 +170,15 @@ def test_opened_check_lists_a_row_above_the_tolerance() -> None:
     ]
 
 
+def test_opened_check_names_the_line_of_a_row_when_the_lines_are_not_contiguous() -> None:
+    wrong = BACEA_ROWS[0].replace(";1324174565;", ";1324174575;")
+    table = csv(BACEA_AE, BACEA_ROWS[1], wrong).set_axis([2, 5])
+    check = check_opened(table, SOURCE)
+    assert [(item.where[:7], item.difference) for item in check.different] == [
+        ("line 5,", Decimal(10))
+    ]
+
+
 @pytest.mark.parametrize(
     ("name", "credit"),
     [

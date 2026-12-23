@@ -119,10 +119,33 @@ def test_annex_rows_with_no_title_and_no_category_are_unsplit_and_a_negative_amo
 def test_a_row_that_breaks_a_rule_makes_the_parser_fail(
     column: str, value: str, message: str
 ) -> None:
-    table = read_table(FIXTURES / "credits.csv")
-    table.loc[0, column] = value
-    with pytest.raises(BudgetRowError, match=message):
+    table = read_table_by_line(FIXTURES / "credits.csv")
+    table.loc[2, column] = value
+    with pytest.raises(BudgetRowError, match=message) as error:
         fixture_parsed(table)
+    assert "line 2" in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        pytest.param(("BG;AA;", "ZZ;AA;"), "voted-2020: line 2: .*'ZZ'", id="unknown-part"),
+        pytest.param(
+            ("Mission;BA;XC;Contr", "Mission;BG;AA;Contr"),
+            r"two Mission labels for \('BG', 'AA'\) \(lines 2, 3\)",
+            id="two-labels",
+        ),
+    ],
+)
+def test_a_nomenclature_line_that_breaks_a_rule_names_the_line(
+    tmp_path: Path, change: tuple[str, str], message: str
+) -> None:
+    text = (FIXTURES / "nomenclature.csv").read_bytes().decode("cp1252")
+    assert change[0] in text
+    path = tmp_path / "nomenclature.csv"
+    path.write_text(text.replace(*change, 1), encoding="utf-8")
+    with pytest.raises(BudgetRowError, match=message):
+        read_nomenclature(path, "voted-2020")
 
 
 def test_full_files_give_the_measured_totals_and_stay_within_the_tolerance_of_the_law() -> None:

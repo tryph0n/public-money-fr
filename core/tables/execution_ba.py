@@ -19,6 +19,7 @@ from core.parse.budget_rows import (
     TOLERANCE_PER_CELL,
     BudgetRowError,
     budget_part_of_programme,
+    lines_of,
     map_budget_rows,
 )
 from core.parse.numbers import parse_amount
@@ -217,10 +218,8 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
     kept, skipped = _title_rows(table, source_id)
     codes = [_PROGRAMME.match(cell).group(1) for cell in kept["Programme"]]  # type: ignore[union-attr]
     if other := sorted({c for c in codes if budget_part_of_programme(c) != "BA"}):
-        lines = [str(line) for line, code in zip(kept.index, codes, strict=True) if code in other]
-        raise BudgetRowError(
-            f"{source_id}: line {', '.join(lines)}: programme {other} is not an annex budget"
-        )
+        lines = lines_of(kept.index, [code in other for code in codes])
+        raise BudgetRowError(f"{source_id}: line {lines}: programme {other} is not an annex budget")
     columns = {
         column: (stage, credit)
         for column, stage in STAGES.items()
@@ -297,13 +296,13 @@ def check_opened(table: pd.DataFrame, source_id: str) -> Check:
     parts = [c for c in kept.columns if STAGES.get(c) in _OPENED_PARTS or c == _RECYCLING]
     (total,) = (c for c in kept.columns if STAGES.get(c) == "opened")
     different, largest = [], Decimal(0)
-    for position in kept.index:
-        cells = [parse_amount(kept[column][position]) for column in parts]
+    for line in kept.index:
+        cells = [parse_amount(kept[column][line]) for column in parts]
         summed = [amount for amount in cells if amount is not None]
-        opened = parse_amount(kept[total][position]) or Decimal(0)
+        opened = parse_amount(kept[total][line]) or Decimal(0)
         gap = opened - sum(summed, Decimal(0))
         largest = max(largest, abs(gap))
         if abs(gap) > TOLERANCE_PER_CELL * len(summed):
-            where = f"line {position}, {kept['Programme'][position]}, {kept['Libelle'][position]}"
+            where = f"line {line}, {kept['Programme'][line]}, {kept['Libelle'][line]}"
             different.append(RowDifference(where, gap))
     return Check(len(kept), largest, different, [])

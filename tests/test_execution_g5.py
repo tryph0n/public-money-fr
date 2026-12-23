@@ -116,6 +116,9 @@ def test_annexe2_part_comes_from_categorie_or_else_from_the_code() -> None:
     wrong = with_categorie.assign(Categorie="Comptes de concours financiers")
     with pytest.raises(BudgetRowError, match="line 2: Categorie disagrees"):
         parse_annex(wrong, year=2025, **kwargs)
+    unknown = with_categorie.assign(Categorie=["Comptes de concours financiers", "Foo"])
+    with pytest.raises(BudgetRowError, match="execution-2025: line 3: .*part: 'Foo'"):
+        parse_annex(unknown, year=2025, **kwargs)
 
 
 @pytest.mark.parametrize(
@@ -177,6 +180,18 @@ def test_opened_check_lists_a_row_above_the_tolerance_of_each_cell_summed() -> N
     assert (check.compared, check.largest) == (2, Decimal(4))
     assert [(item.where, item.difference) for item in check.different] == [
         ("line 3, Deux - 102", Decimal(4))
+    ]
+
+
+def test_opened_check_reads_the_rows_by_their_line_when_the_lines_are_not_contiguous() -> None:
+    table = csv(
+        CP_2024,
+        f"A;Un - 101;{OTHER};10;1;0;0;0;0;11;0;0;0",
+        f"A;Deux - 102;{OTHER};10;1;0;0;0;0;15;0;0;0",
+    ).set_axis([2, 5])
+    check = check_opened(table, "CP")
+    assert [(item.where, item.difference) for item in check.different] == [
+        ("line 5, Deux - 102", Decimal(4))
     ]
 
 
