@@ -21,11 +21,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import HfApi
 
+from core.publish import hub
 from core.publish.card import REPOSITORY_URL, card_header
 
 logger = logging.getLogger(__name__)
 
-NAMESPACE = "sam-bot"
 DATASET_NAMES = ("core", "finance", "security", "election")
 CARD_PATH = "README.md"
 TEST_FILE_PATH = "_ci_check/test.parquet"
@@ -53,19 +53,9 @@ class HubApi(Protocol):
     ) -> object: ...
 
 
-def repo_id(dataset: str) -> str:
-    """Returns the repository identifier of a dataset, for example `sam-bot/public-money-core`."""
-    return f"{NAMESPACE}/public-money-{dataset}"
-
-
-def dataset_url(repo_id: str) -> str:
-    """Returns the address of the page of a dataset on the Hub, which shows its card."""
-    return f"https://huggingface.co/datasets/{repo_id}"
-
-
 def repo_ids() -> list[str]:
     """Returns the repository identifiers of the four datasets."""
-    return [repo_id(name) for name in DATASET_NAMES]
+    return [hub.repo_id(name) for name in DATASET_NAMES]
 
 
 def build_card(repo_id: str) -> str:

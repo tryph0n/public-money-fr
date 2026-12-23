@@ -34,20 +34,20 @@ import pyarrow.parquet as pq
 from huggingface_hub import CommitOperationAdd, HfApi
 
 from core.fetch.lockfile import Lockfile
-from core.publish import hf_check
+from core.publish import hub
 from core.publish.card import build_card
 from core.publish.card_check import check_card
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.errors import PublishStop
 from core.publish.freshness import check_last_update
 from core.publish.hf_check import CARD_PATH, DATASET_NAMES
+from core.publish.hub import TABLE_DIR, table_file
 from core.sources.manifest import Source
 from core.tables.writer import TableError, read_metadata
 
 logger = logging.getLogger(__name__)
 
 HASH_PATH = "content.sha256"
-TABLE_DIR = "data"
 
 
 class PublishError(PublishStop):
@@ -100,7 +100,7 @@ def repo_id_of(dataset: str) -> str:
     """
     if dataset not in DATASET_NAMES:
         raise PublishError(f"unknown dataset {dataset!r}; known: {', '.join(DATASET_NAMES)}")
-    return hf_check.repo_id(dataset)
+    return hub.repo_id(dataset)
 
 
 def _count(number: int, noun: str) -> str:
@@ -150,20 +150,18 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
     names = sorted(item.table for item in metadata)
     if len(set(names)) != len(names):
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
-    name = repo_id.split("/", 1)[1]
     text = DATASET_TEXTS.get(dataset)
-    hub_url = hf_check.dataset_url(repo_id)
     digest = hashlib.sha256()
     stable = [replace(item, build_date="", commit="") for item in metadata]
-    digest.update(build_card(name, stable, manifest, text, hub_url).encode())
+    digest.update(build_card(repo_id, stable, manifest, text).encode())
     for item, path in sorted(zip(metadata, paths, strict=True), key=lambda pair: pair[0].table):
         digest.update(f"{item.table}:{_data_hash(path)}\n".encode())
     content_hash = digest.hexdigest()
     files = {
-        f"{TABLE_DIR}/{item.table}.parquet": path.read_bytes()
+        table_file(item.table): path.read_bytes()
         for item, path in zip(metadata, paths, strict=True)
     }
-    files[CARD_PATH] = build_card(name, metadata, manifest, text, hub_url).encode()
+    files[CARD_PATH] = build_card(repo_id, metadata, manifest, text).encode()
     files[HASH_PATH] = (content_hash + "\n").encode()
     source_ids = tuple(sorted({i for item in metadata for i in item.source_ids}))
     return Upload(

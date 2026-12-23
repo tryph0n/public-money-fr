@@ -13,7 +13,8 @@ from collections.abc import Mapping
 import pandera.pandas as pa
 
 from core.markdown import escape
-from core.publish.hf_check import DATASET_NAMES, NAMESPACE, dataset_url, repo_id
+from core.publish.hf_check import DATASET_NAMES
+from core.publish.hub import NAMESPACE, dataset_url, repo_id, table_file
 from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
 
 _TYPE_NAMES = {"string[pyarrow]": "string"}
@@ -67,7 +68,7 @@ def _table_section(name: str, schema: pa.DataFrameSchema, key: tuple[str, ...] |
     lines = [
         f"## {name}",
         "",
-        f"File of the table in a dataset: {_code(f'data/{name}.parquet')}.",
+        f"File of the table in a dataset: {_code(table_file(name))}.",
         "",
         "| Column | Type | Null | Description | Checks |",
         "| --- | --- | --- | --- | --- |",

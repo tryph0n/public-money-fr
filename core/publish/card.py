@@ -1,8 +1,10 @@
 """Generate the dataset card of a Hugging Face dataset from the source manifest.
 
-The card gives the summary of the dataset, its tables, the licence of the tables, the inputs
-they come from with their producers, licences and the date of their last update that the
-producer states, and the build date. It also carries what the licences ask for: for an input
+The card gives the summary of the dataset, its tables, the licence of the tables, how to read the
+tables with DuckDB and pandas (the section Use the data, with an example query that the dataset
+text may give), the inputs they come from with their producers, licences and the date of their
+last update that the producer states, and the build date. It also carries what the licences ask
+for: for an input
 under CC BY 4.0, the credit, the notice of the licensor and the link to the material; for an
 input with no declared licence, the basis of its reuse and the date of its last update; and
 the change notes that the code of each table stores in the table, once for each table.
@@ -17,6 +19,7 @@ from core.fetch.adapters import DATA_GOUV, DEFAULT_BASE_URLS
 from core.markdown import escape, year_range
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
+from core.publish.hub import dataset_url, hf_path, table_file
 from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
 from core.tables.writer import TableMetadata
@@ -61,7 +64,7 @@ def card_header(
     }
     if tables:
         configs: list[dict[str, object]] = [
-            {"config_name": table, "data_files": f"data/{table}.parquet"} for table in tables
+            {"config_name": table, "data_files": table_file(table)} for table in tables
         ]
         for config in configs:
             if config["config_name"] == default_table:
@@ -167,7 +170,7 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     for item in ordered:
         key = KEYS.get(item.table)
         rows = f"One row for each combination of {', '.join(f'`{c}`' for c in key)}" if key else ""
-        lines.append(f"| {item.table} | data/{item.table}.parquet | {item.build_date} | {rows} |")
+        lines.append(f"| {item.table} | {table_file(item.table)} | {item.build_date} | {rows} |")
     lines.extend(
         [
             "",
@@ -192,6 +195,61 @@ def _licence_section(repo_name: str, hub: str) -> list[str]:
         "This card is not an official publication of the producers of the inputs.",
         "",
     ]
+
+
+def _use_section(repo_id: str, text: DatasetText) -> list[str]:
+    path = hf_path(repo_id, table_file(text.default_table))
+    pinned = hf_path(repo_id, table_file(text.default_table), "<commit>")
+    query = text.example_query
+    sql = f"SELECT * FROM '{path}' LIMIT 10;"
+    if query:
+        sql = f"WITH lines AS (\n    SELECT * FROM '{path}'\n)\n{query.sql}"
+    lines = [
+        "## Use the data",
+        "",
+        f"The examples read the default table, `{text.default_table}`. Each table has its own "
+        "file, so read one file at a time: a path with `*` mixes tables that have different "
+        "columns.",
+        "",
+        "With DuckDB, one query answers a question about a table with no download:",
+        "",
+        "```sql",
+        sql,
+        "```",
+        "",
+    ]
+    if query:
+        lines.extend([query.note.strip(), ""])
+    lines.extend(
+        [
+            "The `hf://` path works from DuckDB 0.10.3. A public dataset needs no Hugging Face "
+            "account and no token; the page [DuckDB on the Hub]"
+            "(https://huggingface.co/docs/hub/datasets-duckdb) gives more.",
+            "",
+            "With pandas:",
+            "",
+            "```python",
+            "import pandas as pd",
+            "",
+            f'df = pd.read_parquet("{path}", dtype_backend="pyarrow")',
+            "```",
+            "",
+            "This needs `pandas`, `pyarrow` and `huggingface_hub`: pandas reads an `hf://` path "
+            'through fsspec. With `dtype_backend="pyarrow"`, the amounts keep their type '
+            "`decimal128(18, 2)`; without it, they come as Python `Decimal` objects.",
+            "",
+            "Polars 1.2.0 or later reads the same path. The `datasets` library loads a table by "
+            "its name as the subset (config), and loads "
+            f'`{text.default_table}` when no subset is given; the "Use this dataset" button '
+            "of this page gives that code.",
+            "",
+            "The branch `main` changes at each refresh. To read a fixed version, put "
+            f"`@<commit>` after the dataset name in the path (`{pinned}`) and pick the commit in "
+            f"the [commit history]({dataset_url(repo_id)}/commits/main) of the dataset.",
+            "",
+        ]
+    )
+    return lines
 
 
 def _cc_by_section(sources: Sequence[Source], changed: Mapping[str, list[str]]) -> list[str]:
@@ -280,27 +338,26 @@ def _changes_section(grouped: Mapping[str, list[tuple[str, tuple[str, ...]]]]) -
 
 
 def build_card(
-    repo_name: str,
+    repo_id: str,
     tables: Sequence[TableMetadata],
     manifest: Mapping[str, Source],
     text: DatasetText | None,
-    hub_url: str,
 ) -> str:
     """Build the dataset card.
 
     Args:
-        repo_name: Name of the dataset on the Hub, for example `public-money-core`.
+        repo_id: Repository that the publish uploads to, `<namespace>/public-money-<dataset>`; the
+            name of the dataset, the link to its page and the `hf://` paths come from it.
         tables: What each published table says about itself.
         manifest: The sources by id.
-        text: The display name, summary, default table, glossary and extra statements of the
-            dataset.
-        hub_url: Address of the dataset on the Hub, for the link of the Licence section.
+        text: The display name, summary, default table, example query, glossary and extra
+            statements of the dataset.
 
     Returns:
         The text of `README.md`: YAML metadata, the summary, the links, the tables, the licence
-        of the tables, the inputs with their licences and the date of their last update, what
-        the licences of the inputs ask for, the change notes of each table, the glossary and
-        the contact.
+        of the tables, the section Use the data (DuckDB and pandas), the extra statements, the
+        inputs with their licences and the date of their last update, what the licences of the
+        inputs ask for, the change notes of each table, the glossary and the contact.
 
     Raises:
         CardError: If the dataset has no summary or display name, its default table is not one
@@ -308,6 +365,7 @@ def build_card(
             has no date of last update stated by its producer, or a table that uses an input
             under CC BY 4.0 gives no change note for it.
     """
+    repo_name = repo_id.split("/", 1)[1]
     if text is None or not text.summary.strip():
         raise CardError(f"dataset {repo_name} has no summary (core/publish/dataset_text.py)")
     if not text.display_name.strip():
@@ -345,7 +403,8 @@ def build_card(
         "",
         *_links_section(),
         *_tables_section(ordered),
-        *_licence_section(repo_name, hub_url),
+        *_licence_section(repo_name, dataset_url(repo_id)),
+        *_use_section(repo_id, text),
     ]
     for statement in text.statements:
         lines.extend([f"## {statement.heading}", "", statement.text.strip(), ""])
