@@ -63,7 +63,9 @@ builds from the old rows.
   source that gives no row shows as a line of 0). The summaries are committed because the
   documentation build has no built table; run `coverage` after a `build` that changes the row
   counts and commit them, and update the years table of `README.md` to match
-  `rows_by_stage.csv`: `tests/test_readme_years.py` fails when its years of a table or of a stage differ. With `--check`, nothing is written: the command exits 1 and names each
+  `rows_by_stage.csv`: `tests/test_readme_years.py` fails when the years of a table or of a
+  stage in the README differ from the file. With `--check`, nothing is written: the command
+  exits 1 and names each
   row that is on one side only, and each cell (table, stage and budget part or source id, year)
   where a committed summary differs from the built tables; a committed file that cannot be read
   back (missing, empty, other columns, a cell that is not a count, a duplicate row) also gives

@@ -27,7 +27,7 @@ def parse_readme_years(readme: str) -> dict[str, tuple[set[int], dict[str, set[i
     for line in lines[start:]:
         if not line.startswith("|"):
             break
-        name, _, cell = (part.strip() for part in line.strip("|").split("|"))
+        name, _, cell = (part.strip() for part in line.strip("|").split("|", 2))
         table = name.strip("`")
         head, _, rest = cell.partition(":")
         stages: dict[str, set[int]] = {}
@@ -87,7 +87,10 @@ lines,voted,BG,3,3,0
 
 
 def readme(cell: str) -> str:
-    return f"{HEADER}\n| --- | --- | --- |\n| `lines` | one | {cell} |\n"
+    return (
+        f"{HEADER}\n| --- | --- | --- |\n| `lines` | one | {cell} |\n"
+        "| `nomenclature` | one | 2010: `bill` 2010 | with a pipe |\n"
+    )
 
 
 def test_years_parse_ranges_and_lists_alike():
