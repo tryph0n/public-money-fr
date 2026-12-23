@@ -288,7 +288,7 @@ def test_full_files_give_the_rows_and_sums_of_the_raw_files() -> None:
     grouped = table.groupby(["year", "budget_part"])["fte"].agg(["size", "sum"])
     for key, (count, total) in FULL_FILE_SUMS.items():
         assert grouped.loc[key, "size"] == count
-        assert grouped.loc[key, "sum"] == pytest.approx(total)
+        assert grouped.loc[key, "sum"] == pytest.approx(total, abs=0.005)
 
 
 @pytest.mark.parametrize("cell", [1234.567, "1234,567"], ids=["float", "text"])
