@@ -33,6 +33,7 @@ import pandas as pd
 
 from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at, is_empty
 from core.parse.numbers import normalise_code, to_euros
+from core.parse.workbook import read_sheet
 from core.tables.manual import RowParser
 from core.tables.schemas import LABEL_FRAME
 from core.tables.staff_rows import StaffFileError, staff_cell_amount, staff_frame, staff_row
@@ -201,21 +202,6 @@ CHANGES = {
 }
 CHANGES["rap-synthese-2021"] = f"{_REBUILT_2021} {CHANGES['rap-synthese-2021']}"
 EMPLOYMENT_CHANGES = {source_id: source.staff_note for source_id, source in SOURCES.items()}
-
-
-def _read_sheet(path: Path, sheet: str) -> pd.DataFrame:
-    """Read a sheet of a workbook as the cells that the engine gives, with no header.
-
-    The raw file has no `.xls` extension in the cache, so the engine is named.
-
-    Args:
-        path: The workbook.
-        sheet: The name of the sheet.
-
-    Returns:
-        The cells, header rows included, as objects.
-    """
-    return pd.read_excel(path, sheet_name=sheet, header=None, dtype=object, engine="calamine")
 
 
 @dataclass
@@ -533,7 +519,7 @@ def parser(source_id: str) -> RowParser:
 
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
-        return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[0]
+        return parse_sheet(read_sheet(path, SHEET, header=None), YEARS[source_id], source_id)[0]
 
     return parse
 
@@ -550,7 +536,7 @@ def label_parser(source_id: str) -> RowParser:
 
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
-        return parse_sheet(_read_sheet(path, SHEET), YEARS[source_id], source_id)[1]
+        return parse_sheet(read_sheet(path, SHEET, header=None), YEARS[source_id], source_id)[1]
 
     return parse
 
@@ -629,7 +615,7 @@ def employment_parser(source_id: str) -> RowParser:
 
     def parse(files: list[Path]) -> pd.DataFrame:
         [path] = files
-        sheet = _read_sheet(path, EMPLOYMENT_SHEET)
+        sheet = read_sheet(path, EMPLOYMENT_SHEET, header=None)
         return parse_employment_sheet(sheet, STAFF_YEARS[source_id], source_id)
 
     return parse

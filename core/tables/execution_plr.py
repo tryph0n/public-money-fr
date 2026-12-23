@@ -24,6 +24,7 @@ from core.parse.budget_rows import (
     map_credit_rows,
 )
 from core.parse.numbers import normalise_code
+from core.parse.workbook import read_sheet
 
 STAGE = "executed"
 SHEET = "Credits"
@@ -51,7 +52,7 @@ def _place(source_id: str, position: Any, column: str) -> str:
 
 def read_credits(path: Path, source_id: str) -> tuple[pd.DataFrame, list[tuple[Decimal, Decimal]]]:
     """Read the sheet `Credits` of a credits workbook; see `clean_credits`."""
-    sheet = pd.read_excel(path, sheet_name=SHEET, dtype=object, engine="calamine")
+    sheet = read_sheet(path, SHEET)
     return clean_credits(sheet, source_id)
 
 
@@ -108,7 +109,7 @@ def read_nomenclature(path: Path) -> tuple[dict[str, str], dict[str, str]]:
     Returns:
         The label of each programme code (`PGM` lines) and of each mission code (`MSN` lines).
     """
-    sheet = pd.read_excel(path, dtype=object, engine="calamine")
+    sheet = read_sheet(path)
     sheet.columns = [str(name).strip() for name in sheet.columns]
     kind = sheet["Type ligne"].str.strip()
     out = []
