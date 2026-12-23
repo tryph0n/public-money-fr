@@ -18,7 +18,8 @@ command fails in those seconds, the issue reports a failure of the step with its
 the limit. The issue does not know the cause: read the log. For `fetch`, hosts that did not
 answer are a likely cause (the limit holds two such hosts, and three or more can pass it,
 [Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
-line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not.
+line of the log when that line is a retry of the fetch. For `publish`, some datasets may be uploaded and others not, except after the check of the table
+files (see "Step: publish"), which uploads nothing.
 
 ## Step: fetch
 
@@ -93,8 +94,17 @@ unavailable source ([Pipeline reference](develop.md#monthly-refresh)).
 
 ## Step: publish
 
-The issue picks its advice from the first error line of the log, as for the step `pins`. Three
+The issue picks its advice from the first error line of the log, as for the step `pins`. Four
 cases:
+
+- A line that says `nothing was uploaded for any dataset`: before the first upload, the command
+  ran the checks of `validate` on the table files of each dataset that it would send, and a file
+  fails them. Nothing was uploaded, for no dataset. The lines after it in the log name each file
+  and its problem: a repeated key, rows of a source that the file does not list, a table that no
+  builder of its dataset makes (delete the file), a registered table with no file, or a source
+  with no date of last update in the manifest. Fix the cause in a pull request, then run the
+  workflow again. The step `validate` runs the same check just before, so this case shows only
+  when a file changes between the two steps or when a later change of the workflow drops that step.
 
 - A line `ERROR HF_TOKEN is not set`: the step has no token, so no dataset was uploaded. Check
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
@@ -133,8 +143,8 @@ stops one dataset and a later dataset then fails for another reason (the missing
 error with a traceback), the advice names the first stop alone. Read the whole log of the step
 before you act.
 
-A new check of the project that stops a dataset belongs to the first two cases only if its
-exception subclasses `PublishStop` (`core/publish/errors.py`); a test of the script lists the
+A new check of the project that stops one dataset belongs to the case of the other `ERROR` lines
+only if its exception subclasses `PublishStop` (`core/publish/errors.py`); a test of the script lists the
 subclasses and fails for one with no case.
 
 ## Step: coverage
