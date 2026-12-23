@@ -121,7 +121,8 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
     Raises:
         StaffFileError: If a column is missing, or as `staff_row`; the message names the file
             and the row of the sheet.
-        BudgetRowError: If the budget has an unknown value, or a number has an exponent.
+        BudgetRowError: If the budget has an unknown value, a programme code is not three
+            digits, or a number has an exponent.
         AmountError: If a text cell is not an exact amount; the message names the file, the
             row and the column.
     """

@@ -563,7 +563,7 @@ def parse_employment_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> pd
             once, does not hold the year of the file in the third one, or a `Programme` row
             has no code.
         BudgetRowError: If a row has a kind that is not known, a budget part that is not
-            known, or a value with an exponent.
+            known, a programme code that is not three digits, or a value with an exponent.
     """
     sheet = sheet.map(_without_nul)
     names = [" ".join(str(value).split()) for value in sheet.iloc[1]]

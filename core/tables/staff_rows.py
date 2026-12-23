@@ -13,7 +13,12 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import budget_part_at, check_programme_code, exact_cell_amount
+from core.parse.budget_rows import (
+    budget_part_at,
+    check_programme_code,
+    exact_cell_amount,
+    is_empty,
+)
 from core.parse.numbers import normalise_code
 
 PARTS = ("BG", "BA")
@@ -98,7 +103,7 @@ def staff_row(
     part = budget_part_at(budget, where)
     if part not in PARTS:
         raise StaffFileError(f"{where}: budget part {part} with an ETPT value")
-    code = normalise_code(str(programme))
+    code = programme if is_empty(programme) else normalise_code(str(programme))
     check_programme_code(code, where)
     return {
         "year": year,

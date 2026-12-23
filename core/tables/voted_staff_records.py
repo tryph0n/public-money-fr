@@ -307,6 +307,8 @@ def staff_rows(table: pd.DataFrame, source: Source) -> pd.DataFrame:
         StaffFileError: If a record with no programme is not a total, or the bill plus the
             amendments differs from the voted law or one or two of the three values are empty;
             the message names the source and every such record with its programme.
+        BudgetRowError: If a record has a programme code that is not three digits; the message
+            names the source and the record.
     """
     layout = FILES[source.id]
     fields = layout.family.stage_fields()
@@ -345,6 +347,8 @@ def parse_staff_records(path: Path, source: Source) -> pd.DataFrame:
     Raises:
         StaffFileError: As `read_staff_records` and `staff_rows`, and if the layout has totals
             and a sum of the rows differs from one of them; the message gives both numbers.
+        BudgetRowError: If a record has a programme code that is not three digits; the message
+            names the source and the record.
         RecordsError: If a number has an exponent or is not exact.
     """
     rows = staff_rows(read_staff_records(path, source), source)
