@@ -112,7 +112,7 @@ class Builder:
     #: With `lists_folder` set, it also gets that folder of the build folder, where it writes
     #: the lists of its build.
     #: With `reads` set, it also gets, as its last argument, the frame of each table that it
-    #: reads (after the folder of lists, if `lists_folder` is set).
+    #: reads. `reads` and `lists_folder` cannot both be set: `check_builders` refuses it.
     build: BuildFunction | ListsBuildFunction | ReaderBuildFunction
     #: Schema and key of a project table; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
@@ -141,6 +141,11 @@ class Builder:
     #: read before each reader, and builds it too when it runs the reader alone. Its `source_ids`
     #: list only the sources that the builder reads from raw files.
     reads: tuple[TableRef, ...] = ()
+
+    @property
+    def ref(self) -> TableRef:
+        """The identity of the table of this builder."""
+        return TableRef(self.dataset, self.table)
 
 
 def manifest_entry(builder: Builder, source_id: str, manifest: Mapping[str, Source]) -> Source:
@@ -186,16 +191,22 @@ def check_builders(builders: Sequence[Builder]) -> None:
 
     Raises:
         BuildError: If a dataset name is unknown, two builders make the same table of a
-            dataset, a builder reads a table that no builder makes, or tables read each other.
+            dataset, a builder reads a table that no builder makes, tables read each other, or a
+            builder sets both `reads` and `lists_folder`.
     """
-    seen: set[tuple[str, str]] = set()
+    seen: set[TableRef] = set()
     for builder in builders:
         if builder.dataset not in DATASET_NAMES:
             raise BuildError(
                 f"table {builder.table!r}: unknown dataset {builder.dataset!r}; "
                 f"known: {', '.join(DATASET_NAMES)}"
             )
-        identity = (builder.dataset, builder.table)
+        if builder.reads and builder.lists_folder is not None:
+            raise BuildError(
+                f"table {builder.table!r}: a builder that reads tables cannot also write a "
+                "folder of lists"
+            )
+        identity = builder.ref
         if identity in seen:
             raise BuildError(f"two builders make table {builder.table!r} of {builder.dataset}")
         seen.add(identity)
@@ -263,12 +274,12 @@ def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> l
         BuildError: If a builder reads a table that no registered builder makes (the message
             names both tables), or tables read each other (the message names them in order).
     """
-    makers = {TableRef(b.dataset, b.table): b for b in registered}
+    makers = {b.ref: b for b in registered}
     ordered: list[Builder] = []
     done: set[TableRef] = set()
 
     def visit(builder: Builder, path: tuple[TableRef, ...]) -> None:
-        ref = TableRef(builder.dataset, builder.table)
+        ref = builder.ref
         if ref in path:
             cycle = " -> ".join(f"{r.dataset}/{r.table}" for r in (*path[path.index(ref) :], ref))
             raise BuildError(f"tables read each other: {cycle}")
@@ -443,9 +454,7 @@ def build_tables(
     builders = build_order(builders, all_builders)
     declared = declared_manual_frames(all_builders)
     inputs = {
-        (builder.dataset, builder.table): builder_files(
-            builder, lock, raw_dir, manifest, declared, rows_dir
-        )
+        builder.ref: builder_files(builder, lock, raw_dir, manifest, declared, rows_dir)
         for builder in builders
     }
     written: list[Path] = []
@@ -454,7 +463,7 @@ def build_tables(
         path = table_path(build_dir, builder.dataset, builder.table)
         temporary = path.with_name(path.name + ".part")
         try:
-            given = inputs[(builder.dataset, builder.table)]
+            given = inputs[builder.ref]
             entries = {source_id: manifest[source_id] for source_id in builder.source_ids}
             arguments: list[object] = [given, entries]
             if builder.lists_folder is not None:
@@ -472,7 +481,7 @@ def build_tables(
                 key=builder.key,
             )
             temporary.replace(path)
-            built[TableRef(builder.dataset, builder.table)] = path
+            built[builder.ref] = path
         except Exception as error:
             temporary.unlink(missing_ok=True)
             raise BuildError(f"table {builder.table!r}: {error}") from error

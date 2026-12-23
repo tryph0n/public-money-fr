@@ -1,3 +1,4 @@
+import dataclasses
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -5,6 +6,7 @@ import pandas as pd
 import pandera.pandas as pa
 import pytest
 
+from core.cli import main
 from core.fetch.lockfile import Lockfile
 from core.sources.manifest import Source
 from core.tables.build import Builder, BuildError, TableRef, build_tables, check_builders
@@ -84,13 +86,31 @@ def test_a_reader_cannot_change_the_table_that_the_next_reader_gets(tmp_path: Pa
     assert pd.read_parquet(tmp_path / "core" / "base.parquet")["total"].tolist() == [10.0]
 
 
-def test_a_reader_run_alone_builds_the_tables_it_reads_too(tmp_path: Path) -> None:
-    seen: list[Mapping[TableRef, pd.DataFrame]] = []
-    base, reader = base_builder(), reader_builder(seen)
+def test_build_of_a_reader_alone_builds_the_tables_it_reads_too(tmp_path: Path) -> None:
+    reader, base = reader_builder([]), base_builder()
+    build = tmp_path / "build"
+    options = [
+        "--build-dir",
+        str(build),
+        "--raw-dir",
+        str(tmp_path / "raw"),
+        "--lock",
+        str(tmp_path / "lock.json"),
+    ]
 
-    written = run([reader], tmp_path, registered=[reader, base])
+    assert main(["build", "finance", *options], [reader, base]) == 0
 
-    assert [path.name for path in written] == ["base.parquet", "mart.parquet"]
+    assert sorted(p.relative_to(build).as_posix() for p in build.rglob("*.parquet")) == [
+        "core/base.parquet",
+        "finance/mart.parquet",
+    ]
+
+
+def test_a_builder_that_reads_tables_and_writes_lists_is_refused(tmp_path: Path) -> None:
+    both = dataclasses.replace(reader_builder([]), lists_folder="lists")
+
+    with pytest.raises(BuildError, match="table 'mart'.*folder of lists"):
+        check_builders([both, base_builder()])
 
 
 def test_a_table_that_no_builder_makes_stops_the_build_and_names_both_tables(
