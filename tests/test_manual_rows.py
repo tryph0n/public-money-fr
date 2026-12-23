@@ -208,7 +208,7 @@ def test_a_link_at_the_expected_name_is_read_when_valid_and_named_in_the_error_w
 
 
 def registered_manual_frames() -> list[ManualFrame]:
-    return [frame for b in load_builders() for frame in b.manual_frames]
+    return [f for b in load_builders() for f in b.manual_frames if f.typed_file is None]
 
 
 @pytest.mark.parametrize(

@@ -97,8 +97,9 @@ class Builder:
     schema: pandera_pd.DataFrameSchema | None = None
     key: tuple[str, ...] | None = None
     #: The committed files of the manual sources that this builder declares; `extract` runs
-    #: each parser. A builder gets every file declared for a source that it reads, also those
-    #: of another builder: one source gives the rows of a table and the labels of another.
+    #: each parser or reads each typed file. A builder gets every file declared for a source that
+    #: it reads, also those of another builder: one source gives the rows of a table and the
+    #: labels of another.
     manual_frames: tuple[ManualFrame, ...] = ()
     #: What the code of the builder changes in the data of each source, by source id; empty
     #: if it changes nothing. The card of a CC BY 4.0 source prints the note. A note is static

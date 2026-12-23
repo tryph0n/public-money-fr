@@ -1,5 +1,7 @@
 # Extract the rows of a manual source
 
+For values typed by hand from a document, see [Type the rows of a pinned document](typed_rows.md).
+
 The section [Committed rows of manual sources](develop.md#committed-rows-of-manual-sources) of
 the Pipeline reference says what these rows are, their format and how `build` reads them.
 
