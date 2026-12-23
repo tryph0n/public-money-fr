@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
+from core.parse.workbook import read_sheet
 from core.sources.manifest import Source
 from core.tables.build import naming_file
 from core.tables.execution_2017 import STAFF_FILE
@@ -153,7 +154,7 @@ def _load_csv(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
 def _load_workbook(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
     name = WORKBOOK_FILES[source.last_year]
     with naming_file(paths[name]):
-        sheet = pd.read_excel(paths[name], dtype=object, engine="calamine")
+        sheet = read_sheet(paths[name])
         return parse_sheet(sheet, name, source.last_year)
 
 

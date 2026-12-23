@@ -136,6 +136,8 @@ def test_row_with_no_total_to_rebuild_from_is_refused():
 
 
 def test_row_with_an_unknown_budget_part_is_refused_naming_the_source_and_the_row_of_the_sheet():
+    # Row 4 is the Mission row that `sheet` adds after the three header rows, because the part
+    # has no Mission row; the programme row of the test is row 5.
     with pytest.raises(BudgetRowError, match=f"^{SOURCE}: row 4: Unknown budget part: 'Foo'"):
         rows_of(("Programme", "Foo", 105, [10, 20, 30, 40, 50, 90]))
 

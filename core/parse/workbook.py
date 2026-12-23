@@ -1,0 +1,24 @@
+"""Read a sheet of a workbook as the cells that the engine gives."""
+
+from pathlib import Path
+
+import pandas as pd
+
+
+def read_sheet(path: Path, sheet: str | int = 0, *, header: int | None = 0) -> pd.DataFrame:
+    """Read a sheet of a workbook, every cell as an object.
+
+    A blank row of the sheet stays an empty row of the frame, so the position of a row is its
+    row in the sheet (less the header rows): the parsers rely on it to name the row of an
+    error. The raw files of some sources have no `.xls` extension in the cache, so the engine
+    is named and not guessed from the extension.
+
+    Args:
+        path: The workbook.
+        sheet: The name or the position of the sheet; the first sheet by default.
+        header: The row that holds the column names, or `None` to keep every row as data.
+
+    Returns:
+        The cells of the sheet as objects.
+    """
+    return pd.read_excel(path, sheet_name=sheet, header=header, dtype=object, engine="calamine")

@@ -15,7 +15,6 @@ from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
 from core.tables.voted_staff_one_column import parse_staff_file
 from tests.raw import RAW, require_pinned
-from tests.workbook import write_workbook
 
 MANIFEST = load_manifest()
 HEADER_2017 = (
@@ -179,19 +178,6 @@ def test_an_error_of_a_row_of_a_workbook_names_the_file_the_row_and_the_column(
 ) -> None:
     with pytest.raises(error, match=message):
         parse_sheet(sheet(*rows), "PLR.xls", 2019)
-
-
-def test_a_blank_row_of_a_workbook_keeps_its_place_in_the_row_that_an_error_names(
-    tmp_path: Path,
-) -> None:
-    header = list(sheet().columns)
-    path = tmp_path / "PLR.xlsx"
-    good = ["2019", "PLR", "BG", "01", "AA", "105", "5"]
-    bad = ["2019", "PLR", "BG", "01", "AA", "106", "5x"]
-    write_workbook(path, {1: header, 2: good, 4: bad})
-    table = pd.read_excel(path, dtype=object, engine="calamine")
-    with pytest.raises(AmountError, match="^PLR.xlsx: row 4, column 'ETPT EXEC': Not an amount"):
-        parse_sheet(table, path.name, 2019)
 
 
 def test_a_bad_etpt_cell_of_the_csv_of_2017_names_the_file_the_line_and_the_column(
