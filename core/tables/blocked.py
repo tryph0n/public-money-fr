@@ -93,9 +93,9 @@ def with_readers(builders: Sequence[Builder], blocked: Collection[str]) -> dict[
         blocked: The datasets that the pin report blocks.
 
     Returns:
-        Each blocked dataset with the reason: `REPORT_REASON` for those of the report, else the
-        table that blocks it (`it reads the table <dataset>/<table> of the blocked dataset
-        <dataset>`).
+        Each blocked dataset with its reason, which is `REPORT_REASON` for those of the report,
+        else the table that blocks it (`it reads the table <dataset>/<table> of the blocked
+        dataset <dataset>`).
     """
     reasons = dict.fromkeys(blocked, REPORT_REASON)
     changed = True

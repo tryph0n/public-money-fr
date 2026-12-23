@@ -34,7 +34,7 @@ builders that read it and those that read a table of those (empty when none does
 source blocks nothing). A list that is
 missing, is not JSON or does not have the form of that file gives exit 2 and no report, because
 the check cannot tell which datasets to block. Without the option, the report has no key
-`unavailable` and `blocked` holds the datasets of the changed pins only.
+`unavailable` and `blocked` holds only the datasets that read the source of a changed pin.
 """
 
 import argparse
@@ -149,10 +149,10 @@ def pin_report(
     Returns:
         The report, with `changed` holding one entry for each finding that has a committed entry,
         `unavailable` (unless None was given) one entry for each unavailable source, sorted by
-        source, and `blocked` the sorted union of the datasets of both. The `datasets` of an
-        entry hold the datasets that read its source and those that read a table of those
-        (`with_readers`), the datasets that the run does not publish because of it; `blocked`
-        holds the first kind only, so that a command can name the table that blocks a reader.
+        source, and `blocked` the sorted union of the datasets that read the source of an entry
+        (`datasets_reading`). The `datasets` of an entry also hold the datasets that read a table
+        of those (`with_readers`): the datasets that the run does not publish because of it.
+        `blocked` leaves those out, so that a command can name the table that blocks a reader.
     """
     changed: list[dict[str, object]] = []
     blocked: set[str] = set()
