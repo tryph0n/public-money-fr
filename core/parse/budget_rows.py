@@ -271,6 +271,37 @@ def check_programme_codes(
             )
 
 
+def check_programmes(
+    table: pd.DataFrame,
+    part: str,
+    source_id: str,
+    column: str = "programme",
+    *,
+    row_name: str | None,
+) -> None:
+    """Fail on a programme of another budget part than `part` (rule 2 of the model).
+
+    Args:
+        table: The rows, with the programme codes in `column`.
+        part: The budget part that the codes must belong to.
+        source_id: The manifest id of the file, for the message.
+        column: The column of the programme code.
+        row_name: The word that names the index of `table` (`line`, `record`), to add the
+            places of the rows in the message; None names no place.
+
+    Raises:
+        BudgetRowError: If a code is null, empty or not three digits (the message names the
+            source and the row), or of another part; the message lists them, and with
+            `row_name` the places of the rows that hold them.
+    """
+    check_programme_codes(table, source_id, row_name=row_name or "row", column=column)
+    off = table[column].map(lambda code: budget_part_of_programme(code) != part)
+    other = sorted(set(table.loc[off, column]))
+    if other:
+        places = f" ({row_name} {lines_of(table.index, off)})" if row_name else ""
+        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
+
+
 def programme_code_of_cell(cell: str) -> str:
     """Read the programme code at the end of a `Programme` cell of the annex files.
 
@@ -470,14 +501,21 @@ def map_budget_rows(
         raise BudgetRowError(f"{source_id}: no column {missing}")
     amounts: dict[tuple[Any, ...], Decimal] = {}
     labels: list[dict[str, Any]] = []
-    for position, row in frame.iterrows():
-        where = f"{source_id}: {row_name} {position}"
-        found = _text(row[year_column])
+    for position, cell in frame[year_column].items():
+        found = _text(cell)
         if found != str(year):
-            raise BudgetRowError(f"{where}: year {found!r}, expected {year}")
-        programme = _text(row[programme_column])
-        if not PROGRAMME_CODE.fullmatch(programme):
-            raise BudgetRowError(f"{where}: programme {programme!r} is not a three-digit code")
+            raise BudgetRowError(
+                f"{source_id}: {row_name} {position}: year {found!r}, expected {year}"
+            )
+    programmes = frame[programme_column].map(_text)
+    check_programme_codes(
+        programmes.to_frame(programme_column),
+        source_id,
+        row_name=str(row_name),
+        column=programme_column,
+    )
+    for (position, row), programme in zip(frame.iterrows(), programmes, strict=True):
+        where = f"{source_id}: {row_name} {position}"
         try:
             if part_column is not None:
                 row_part = budget_part_of_value(row[part_column])

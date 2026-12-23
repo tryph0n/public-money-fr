@@ -16,7 +16,7 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
-    check_programme_codes,
+    check_programmes,
     find_year_before_column,
     is_empty,
     lines_of,
@@ -28,7 +28,6 @@ from core.tables.annex import (
     ANNEX_FIELDS,
     ANNEX_TOTALS,
     annex_rows,
-    check_programmes,
 )
 
 STAGES = {
@@ -231,7 +230,6 @@ def parse_voted(
             f"{source_id}: bill plus amendments differs from the vote in {len(off)} records, "
             f"first records {off[:5]}"
         )
-    check_programme_codes(table, source_id, row_name="record")
     check_programmes(table, part, source_id, row_name="record")
     title = "titre" if "titre" in table.columns else "categorie"
     if title not in table.columns:

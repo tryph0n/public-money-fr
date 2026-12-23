@@ -18,8 +18,8 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BUDGET_PART_VALUES,
-    PROGRAMME_CODE,
     BudgetRowError,
+    check_programme_codes,
     find_year_before_column,
     map_budget_rows,
     title_group_of,
@@ -167,11 +167,12 @@ def read_pivot(path: Path, year: int, *, drop_totals: bool = False) -> PivotFile
         if drop_totals
         else pd.Series(False, index=rows.index)
     )
-    for line, code, total in zip(rows.index, rows["programme"].fillna(""), is_total, strict=True):
-        if not total and not PROGRAMME_CODE.fullmatch(code.strip()):
-            raise PivotError(
-                f"{name}: line {line}: programme {code!r} is not a three-digit code (a total row?)"
-            )
+    try:
+        check_programme_codes(
+            rows.loc[~is_total, ["programme"]].fillna("").map(str.strip), name, row_name="line"
+        )
+    except BudgetRowError as error:
+        raise PivotError(f"{error} (a total row?)") from error
     return PivotFile(
         name=name,
         year=preamble.year,

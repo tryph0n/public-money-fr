@@ -17,10 +17,8 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
-    budget_part_of_programme,
-    check_programme_codes,
+    check_programmes,
     is_empty,
-    lines_of,
     map_annex_rows,
 )
 from core.parse.numbers import parse_amount
@@ -64,35 +62,6 @@ def read_annex_records(path: Path, source_id: str) -> pd.DataFrame:
         amount_fields=(*ANNEX_FIELDS, *ANNEX_TOTALS),
         code_fields=("programme",),
     )
-
-
-def check_programmes(
-    table: pd.DataFrame,
-    part: str,
-    source_id: str,
-    column: str = "programme",
-    *,
-    row_name: str | None,
-) -> None:
-    """Fail on a programme of another budget part than `part` (rule 2 of the model).
-
-    Args:
-        table: The rows, with the programme codes in `column`.
-        part: The budget part that the codes must belong to.
-        source_id: The manifest id of the file, for the message.
-        column: The column of the programme code.
-        row_name: The word that names the index of `table` (`line`, `record`), to add the
-            places of the rows in the message; None names no place.
-
-    Raises:
-        BudgetRowError: If a code is of another part; the message lists them, and with
-            `row_name` the places of the rows that hold them.
-    """
-    off = table[column].map(lambda code: budget_part_of_programme(code) != part)
-    other = sorted(set(table.loc[off, column]))
-    if other:
-        places = f" ({row_name} {lines_of(table.index, off)})" if row_name else ""
-        raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
 
 
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:
@@ -140,7 +109,6 @@ def annex_rows(
         BudgetRowError: If a programme code is null, missing or not three digits (the message
             names the record), a programme is not of an annex budget, or a record is not its total.
     """
-    check_programme_codes(table, source_id, row_name="record")
     check_programmes(table, "BA", source_id, row_name="record")
     off = records_off_annex_total(table)
     if off:

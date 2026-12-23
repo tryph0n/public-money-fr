@@ -21,7 +21,7 @@ import pandas as pd
 from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
-    check_programme_codes,
+    check_programmes,
     empty_cells,
     is_empty,
     map_annex_rows,
@@ -33,7 +33,6 @@ from core.parse.pivot import expected_year, read_pivot
 from core.sources.manifest import Source
 from core.tables.annex import (
     annex_rows,
-    check_programmes,
     lines_off_total,
     parse_annex_file,
     read_annex_records,
@@ -429,7 +428,6 @@ def parse_flat_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFr
             column).
     """
     annex = _read_flat_file(path, source)
-    check_programme_codes(annex, source.id, row_name="line", column=PROGRAMME_COLUMN)
     check_programmes(annex, "BA", source.id, PROGRAMME_COLUMN, row_name="line")
     off = lines_off_total(annex, TOTAL_COLUMNS)
     if off:

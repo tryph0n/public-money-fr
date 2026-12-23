@@ -10,6 +10,7 @@ from core.parse.budget_rows import (
     BudgetRowError,
     budget_part_of_programme,
     budget_part_of_value,
+    check_programmes,
     exact_cell_amount,
     exact_euro_cell_amount,
     map_budget_rows,
@@ -371,3 +372,27 @@ def test_the_workbook_reader_of_euros_refuses_a_cell_with_3_decimals_and_names_i
 ) -> None:
     with pytest.raises(AmountError, match=r"^s: row 5, column 'AE': amount 12.345 has more"):
         exact_euro_cell_amount(cell, "s: row 5, column 'AE'")
+
+
+@pytest.mark.parametrize(
+    ("codes", "message"),
+    [
+        pytest.param([None], r"^s: record 1: programme None \(null or missing\)", id="null"),
+        pytest.param([""], r"^s: record 1: programme '' is not a three-digit code", id="empty"),
+        pytest.param(
+            ["105", "6"], r"^s: record 2: programme '6' is not a three-digit code", id="short"
+        ),
+        pytest.param(["105", "601"], r"^s: programmes \['601'\] are not of the part BG", id="part"),
+    ],
+)
+def test_check_programmes_names_the_source_and_the_record_of_a_bad_code(
+    codes: list[str | None], message: str
+) -> None:
+    table = pd.DataFrame({"programme": codes}, index=range(1, len(codes) + 1))
+    with pytest.raises(BudgetRowError, match=message):
+        check_programmes(table, "BG", "s", row_name="record")
+
+
+def test_check_programmes_accepts_codes_of_the_part() -> None:
+    table = pd.DataFrame({"programme": ["105", "203"]}, index=[1, 2])
+    check_programmes(table, "BG", "s", row_name="record")
