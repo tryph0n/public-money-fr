@@ -150,7 +150,7 @@ def test_the_report_lists_a_changed_file_with_the_datasets_that_read_its_source(
     assert "changed upstream" in change["message"]
 
 
-@pytest.mark.parametrize("unavailable", [False, True])
+@pytest.mark.parametrize("unavailable", [False, True], ids=["changed", "unavailable"])
 def test_an_entry_lists_the_datasets_that_read_a_table_of_the_blocked_dataset_and_blocked_does_not(
     tmp_path: Path, unavailable: bool
 ) -> None:
