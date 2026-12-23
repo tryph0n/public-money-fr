@@ -242,6 +242,7 @@ def test_a_row_with_no_programme_code_stops_the_build_naming_the_record(tmp_path
     path = tmp_path / "records.json"
     path.write_text(json.dumps([record]), encoding="utf-8")
     with pytest.raises(
-        BuildError, match=r"^records\.json: record 1: programme None \(null or missing\)"
+        BuildError,
+        match=r"^records\.json: voted-2023-staff: record 1: programme None \(null or missing\)",
     ):
         assemble({"voted-2023-staff": [path]}, load_manifest())
