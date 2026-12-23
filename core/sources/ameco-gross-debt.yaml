@@ -1,0 +1,43 @@
+id: ameco-gross-debt
+title: "Gross public debt (Maastricht): general government :- Based on ESA 2010, and linked series with former definitions"
+producer: European Commission, DG Economic and Financial Affairs (AMECO), read from the Commission
+access:
+  kind: archive
+  download_url: https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco18.zip
+  member: AMECO18.TXT
+  series:
+    - FRA.1.0.0.0.UDGG
+    - FRA.1.0.319.0.UDGG
+    - FRA.1.0.0.0.UDGGL
+    - FRA.1.0.319.0.UDGGL
+licence:
+  name: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  url: https://commission.europa.eu/legal-notice_en
+  read_on: 2026-12-23
+  notice: '© European Union, 1995-2026. Disclaimer: see the section "Disclaimer" of https://commission.europa.eu/legal-notice_en.'
+last_update:
+  date: 2026-11-30
+  url: https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en
+  where: 'The AMECO database page lists the "Ameco Online correction note 30/11/2026", the latest change that the Commission states for the AMECO files; the download page shows 24 November 2026 for "AMECO - All zipped TXT files"'
+  read_on: 2026-12-23
+  files:
+    "AMECO18.TXT": 5b7b6ab660e6e6fa7c539718c1d70fa9583a4d78b354e3a664532846825df437
+  series_sha256:
+    "AMECO18.TXT": 7869c5eeef679e8617d38d4872badbc3f4a6b28ad754415fafdfbe2eb5761cb1
+grain: One annual series per unit for France (national currency in Mrd EURO-FRF, Mrd EUR, percentage of GDP at current prices) for two definitions of the gross debt (UDGG and the linked series UDGGL), one row per series
+years:
+  first: 1977
+  last: 2028
+format: Zip of the chapter Gross Public Debt, one semicolon-separated text file (AMECO18.TXT), one column per year
+encoding: ISO-8859-1 with CRLF line ends
+generation: not applicable
+traps:
+  - Years after the last closed year are forecasts and must be flagged.
+  - 'Each code has several series, one per unit, and they start in different years: on 23 December 2026 UDGG gave France in national currency (Mrd EURO-FRF) from 1977 and in Mrd EUR and as a share of GDP from 1995; UDGGL (linked series) gave the three units from 1977. Select the series code explicitly.'
+  - 'Before 1999 the national-currency series (euro-denominated francs at the fixed rate) and the Mrd EUR series (converted at ECU rates) differ, for example UDGG in 1997: 799.3788 against 793.02332. The project reads the national-currency series for amounts, so that the debt starts in 1977.'
+  - 'The AMECO page says "The main data source is Eurostat (the Statistical Office of the European Commission), complemented, where necessary, by other appropriate national and international sources". The legal notice says "content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence" and, for content not owned by the EU, "you may need to seek permission directly from the rightholders". The notice names no AMECO file, so CC BY 4.0 is the licence the Commission states for its own content; whether it reaches data that comes from Eurostat or other sources is not settled by the notice.'
+  - AMECO is read from the Commission, not through DBnomics, because DBnomics distributes its aggregated datasets under the ODbL (share-alike) and the project publishes under Licence Ouverte 2.0 (decision of the owner, 26 November 2026).
+  - The chapter zip is replaced at each AMECO update (the file on 23 December 2026 was last modified on 24 November 2026); store the retrieval date with the data.
+  - At each AMECO update the chapter zip changes, so the SHA-256 of AMECO18.TXT changes; the checks compare the series checksum (series_sha256, the header and the four series of access.series), so a change of other rows blocks nothing and needs no new date. When a line of the header or of these series changes, read last_update again on the AMECO database page, which lists the release and correction notes, and copy the new series_sha256 from the lockfile.
+status: verified
+verified_on: 2026-12-23

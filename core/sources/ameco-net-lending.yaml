@@ -1,5 +1,5 @@
 id: ameco-net-lending
-title: "Net lending (+) or net borrowing (-): general government :- Excessive deficit procedure (Including one-off proceeds relative to the allocation of mobile phone licences (UMTS))"
+title: "Net lending (+) or net borrowing (-), net lending excluding interest and interest paid: general government :- ESA 2010 and Excessive deficit procedure"
 producer: European Commission, DG Economic and Financial Affairs (AMECO), read from the Commission
 access:
   kind: archive
@@ -7,8 +7,11 @@ access:
   member: AMECO16.TXT
   series:
     - FRA.1.0.0.0.UBLGE
-    - FRA.1.0.99.0.UBLGE
     - FRA.1.0.319.0.UBLGE
+    - FRA.1.0.0.0.UBLGI
+    - FRA.1.0.319.0.UBLGI
+    - FRA.1.0.0.0.UYIGE
+    - FRA.1.0.319.0.UYIGE
 licence:
   name: Creative Commons Attribution 4.0 International (CC BY 4.0)
   url: https://commission.europa.eu/legal-notice_en
@@ -18,12 +21,12 @@ last_update:
   date: 2026-11-30
   url: https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en
   where: 'The AMECO database page lists the "Ameco Online correction note 30/11/2026", the latest change that the Commission states for the AMECO files; the download page still shows 24 November 2026 for "AMECO - All zipped TXT files"'
-  read_on: 2026-12-02
+  read_on: 2026-12-23
   files:
     "AMECO16.TXT": 05b573ab39e86c5771dca539924608d0bc639292520e645d5e45e275c9d1132e
   series_sha256:
-    "AMECO16.TXT": d562cc2a92614c4800dabb9ad3151daa7d74a9a1d3c4dc12343a53cb94398270
-grain: One annual series per unit for France (national currency, Mrd EUR, percentage of GDP at current prices), one row per series
+    "AMECO16.TXT": 91522b843cb38eb5005555210d2a48b01644d773ec315b2804d440e3d195d898
+grain: One annual series per unit for France (national currency in Mrd EURO-FRF or percentage of GDP at current prices) for net lending, net lending excluding interest and interest paid, one row per series
 years:
   first: 1960
   last: 2028
@@ -33,10 +36,11 @@ generation: not applicable
 traps:
   - Years after the last closed year are forecasts and must be flagged.
   - Each code has several series, one per unit; select the series code explicitly.
+  - "Before 1999 the national-currency series (euro-denominated francs at the fixed rate) and the Mrd EUR series (converted at ECU rates) differ, for example UBLGE in 1997: -47.8653 against -47.48144; the percentage of GDP is the same on both bases. The project reads the national-currency series for amounts, so that the primary balance and the interest start in 1978."
   - 'The AMECO page says "The main data source is Eurostat (the Statistical Office of the European Commission), complemented, where necessary, by other appropriate national and international sources". The legal notice says "content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence" and, for content not owned by the EU, "you may need to seek permission directly from the rightholders". The notice names no AMECO file, so CC BY 4.0 is the licence the Commission states for its own content; whether it reaches data that comes from Eurostat or other sources is not settled by the notice.'
   - AMECO is read from the Commission, not through DBnomics, because DBnomics distributes its aggregated datasets under the ODbL (share-alike) and the project publishes under Licence Ouverte 2.0 (decision of the owner, 26 November 2026).
   - In the Redisstat SDMX API (agency ECFIN) the AMECO series are in the dataflows AMECO_CHAPTERxx-yy; this one is in AMECO_CHAPTER16-04 (columns REF_AREA, ITEM, UNIT), which serves France UBLGE in the three units 0, 99 and 319, from 1960 to 2028. The dataflows FDMS_* (for example FDMS_UBLGE, columns INDICATOR, GEO, UNIT, unit 319 only) are a different dataset, not AMECO.
   - The chapter zip is replaced at each AMECO update (the file on 26 November 2026 was last modified on 24 November 2026); store the retrieval date with the data.
-  - At each AMECO update the chapter zip changes, so the SHA-256 of AMECO16.TXT changes; the checks compare the series checksum (series_sha256, the header and the three series of access.series), so a change of other rows blocks nothing and needs no new date. When a line of the header or of these series changes, read last_update again on the AMECO database page, which lists the release and correction notes, and copy the new series_sha256 from the lockfile; the download page kept its date after the correction note of 30 November 2026.
+  - At each AMECO update the chapter zip changes, so the SHA-256 of AMECO16.TXT changes; the checks compare the series checksum (series_sha256, the header and the six series of access.series), so a change of other rows blocks nothing and needs no new date. When a line of the header or of these series changes, read last_update again on the AMECO database page, which lists the release and correction notes, and copy the new series_sha256 from the lockfile; the download page kept its date after the correction note of 30 November 2026.
 status: verified
-verified_on: 2026-11-26
+verified_on: 2026-12-23
