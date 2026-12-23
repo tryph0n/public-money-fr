@@ -51,7 +51,7 @@ from core.publish.errors import PublishStop
 from core.publish.hub import DATASET_NAMES
 from core.publish.publisher import run
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
-from core.tables.blocked import BlockedReportError, read_blocked, without_blocked
+from core.tables.blocked import BlockedReportError, read_blocked, with_readers, without_blocked
 from core.tables.build import (
     DEFAULT_BUILD_DIR,
     Builder,
@@ -247,7 +247,7 @@ def _build(
     args: argparse.Namespace,
     builders: Sequence[Builder],
     manifest: Mapping[str, Source],
-    blocked: frozenset[str],
+    blocked: Mapping[str, str],
 ) -> int:
     """Run the `build` command."""
     try:
@@ -338,7 +338,7 @@ def _nomenclature_page(args: argparse.Namespace) -> int:
 
 
 def _coverage(
-    args: argparse.Namespace, builders: Sequence[Builder], blocked: frozenset[str]
+    args: argparse.Namespace, builders: Sequence[Builder], blocked: Mapping[str, str]
 ) -> int:
     """Run the `coverage` command."""
     if args.blocked is not None and not args.check:
@@ -376,7 +376,7 @@ def _validate(
     args: argparse.Namespace,
     builders: Sequence[Builder],
     manifest: Mapping[str, Source],
-    blocked: frozenset[str],
+    blocked: Mapping[str, str],
 ) -> int:
     """Run the `validate` command."""
     datasets = without_blocked(args.datasets or list(DATASET_NAMES), blocked)
@@ -398,7 +398,7 @@ def _publish(
     args: argparse.Namespace,
     builders: Sequence[Builder],
     manifest: Mapping[str, Source],
-    blocked: frozenset[str],
+    blocked: Mapping[str, str],
 ) -> int:
     """Run the `publish` command: one call for each dataset, with all its built tables."""
     unknown = [name for name in args.datasets if name not in DATASET_NAMES]
@@ -455,7 +455,11 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         return _nomenclature_page(args)
     if args.command == "coverage":
         registered = _register(builders)
-        return 2 if registered is None else _coverage(args, registered, blocked)
+        return (
+            2
+            if registered is None
+            else _coverage(args, registered, with_readers(registered, blocked))
+        )
     try:
         manifest = load_manifest(args.manifest_dir)
     except ManifestError as error:
@@ -465,13 +469,14 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
         registered = _register(builders)
         if registered is None:
             return 2
+        blocking = with_readers(registered, blocked)
         if args.command == "build":
-            return _build(args, registered, manifest, blocked)
+            return _build(args, registered, manifest, blocking)
         if args.command == "extract":
             return _extract(args, registered, manifest)
         if args.command == "validate":
-            return _validate(args, registered, manifest, blocked)
-        return _publish(args, registered, manifest, blocked)
+            return _validate(args, registered, manifest, blocking)
+        return _publish(args, registered, manifest, blocking)
     unknown = [source_id for source_id in args.source_ids if source_id not in manifest]
     if unknown:
         logger.error("unknown source id: %s", ", ".join(unknown))
