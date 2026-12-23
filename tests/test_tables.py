@@ -92,6 +92,7 @@ def good_frames() -> dict[str, pd.DataFrame]:
             {
                 "year": pd.array([2022, 2022], dtype="int16"),
                 "statement": ["balance_sheet", "income_statement"],
+                "section": ["assets", None],
                 "line_label": ["l", "l"],
                 "amount_eur": euros("1.00", "2"),
                 "source_id": ["a", "a"],
@@ -428,7 +429,7 @@ EXPECTED_KEYS = {
     "state_revenue_lines": ["year", "budget_part", "hierarchy_level", "line_label", "stage"],
     "state_employment": ["year", "programme_code", "stage"],
     "state_monthly": ["year", "month", "category", "sub_category", "line_label"],
-    "state_balance_sheet": ["year", "statement", "line_label"],
+    "state_balance_sheet": ["year", "statement", "section", "line_label"],
     "performance_indicators": ["year", "programme_code", "indicator_code", "sub_indicator_code"],
     "macro_fr": ["year", "month", "indicator", "sector", "unit", "source_id"],
     "fiscal_commitments": ["document", "document_date", "target_year", "indicator"],

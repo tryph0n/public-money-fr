@@ -288,7 +288,13 @@ STATE_BALANCE_SHEET = _schema(
             "Statement: balance_sheet or income_statement.",
             allowed=("balance_sheet", "income_statement"),
         ),
-        "line_label": _text("Line label as published."),
+        "section": _text(
+            "Part of the statement that the line belongs to: assets, liabilities or "
+            "net_position for the balance sheet; for the income statement, the label of the "
+            "group of the line, null for a line that the producer gives with no group.",
+            nullable=True,
+        ),
+        "line_label": _text("Line label as published, with the extra spaces removed."),
         "amount_eur": _euros_amount(_EUROS),
         "source_id": _source_id(),
     },
@@ -425,7 +431,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "state_revenue_lines": ("year", "budget_part", "hierarchy_level", "line_label", "stage"),
     "state_employment": ("year", "programme_code", "stage"),
     "state_monthly": ("year", "month", "category", "sub_category", "line_label"),
-    "state_balance_sheet": ("year", "statement", "line_label"),
+    "state_balance_sheet": ("year", "statement", "section", "line_label"),
     "performance_indicators": (
         "year",
         "programme_code",

@@ -1,0 +1,40 @@
+id: state-balance-sheet
+title: Balances des comptes de l'État, workbook 2006-2024 Bilan, CDR, solde
+producer: DGFiP, through data.economie.gouv.fr
+access:
+  kind: attachments
+  portal: data.economie.gouv.fr
+  dataset_id: balances_des_comptes_etat
+  files:
+    - 2006-2024 Bilan, CDR, solde.xlsx
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://data.economie.gouv.fr/explore/dataset/balances_des_comptes_etat/information/
+  read_on: 2026-12-23
+last_update:
+  date: 2025-05-05
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/balances_des_comptes_etat/attachments/2006_2024_bilan_cdr_solde_xlsx
+  where: Header Last-Modified of the pinned attachment, 5 May 2025 (10:10:56 GMT)
+  read_on: 2026-12-23
+  files:
+    2006-2024 Bilan, CDR, solde.xlsx: 0f9567ec0096b1573479b138db0661bfc7f552fdb05c5fc35e6fd4f7e1de3c1e
+grain: Balance sheet (sheet Bilan) and income statement (sheet Compte de résultat) of the State, one row per line and one column per year
+years:
+  first: 2006
+  last: 2024
+format: XLSX attachment, two sheets read (Bilan and Compte de résultat), one column per year
+encoding: not applicable (workbook)
+generation: not applicable
+traps:
+- >-
+  The dataset holds several attachments; only the workbook '2006-2024 Bilan, CDR, solde.xlsx' is pinned. The name holds its last year, so a new yearly file with another name stops the fetch with no attachment titled that name, and this entry then needs the new name. The same dataset also holds a records export, which this entry does not read.
+- >-
+  The units are mixed by year column, although the header of each sheet says "En millions d'euros". Bilan: 2024, 2022 to 2018 are in euros (42736601628.03 for Immobilisations incorporelles in 2024) and 2023 and 2017 to 2006 in millions of euros (39398 in 2023). Compte de résultat: 2024 to 2018 are in euros (2023 included) and 2017 to 2006 in millions. A reader who trusts the header reads the columns in euros as millions, a million times too large; the build converts each column with the unit table of core/tables/state_balance_sheet.py and refuses a total line that moves by a factor above 100 or below 0.01 between two neighbouring years.
+- >-
+  The sheets do not put the same year in the same column: Bilan has its labels in column B and 2024 in column C; Compte de résultat has the group label in column B (on the first row of the group only), the line label in column C and 2024 in column D. The year headers read 31/12/2024 publié net in Bilan and 2024 publié in Compte de résultat, some with spaces at the end.
+- >-
+  Labels repeat within a sheet and a year: TRÉSORERIE, Total trésorerie and COMPTES DE RÉGULARISATION are on the asset side and on the liability side of Bilan, and in Compte de résultat Reprises sur provisions et sur dépréciations is in three groups; so the key of the table needs the section.
+- >-
+  Headings have no value (ACTIF IMMOBILISÉ, DETTES FINANCIÈRES). The column 2023 of Bilan is in whole millions of euros, so the build accepts a gap of up to one million euros between the net position and the total assets minus the total liabilities; in the pinned file they agree to the cent in every year.
+status: verified
+verified_on: 2026-12-23
