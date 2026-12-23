@@ -5,8 +5,9 @@ Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
 - 1: a source could not be fetched for another reason than a host that does not answer (see 3)
-  or a refusal (see 4), a builder failed, an extraction was refused (raw file missing or changed,
-  rows that break the schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only;
+  or a refusal (see 4), a builder failed, an extraction was refused (raw file missing or
+  changed, a typed file that records another SHA-256 or has a row with no page or article, rows
+  that break the schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only;
   the dry run needs no token), or `coverage --check` finds a committed summary that differs from
   the built tables or cannot be read back (a missing or empty file, other columns, a cell that is
   not a count, a duplicate row); each line names the file and the row or cell.
@@ -185,7 +186,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_blocked_option(build)
     extract = commands.add_parser(
         "extract",
-        help="write the committed rows of manual sources from their raw files",
+        help="write the committed rows of manual sources from their raw files or typed files",
     )
     extract.add_argument("targets", nargs="*", help="table names; all manual tables if omitted")
     _add_path_options(extract, "--manual-dir", "--rows-dir", "--manifest-dir")

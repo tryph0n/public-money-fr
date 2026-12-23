@@ -416,7 +416,8 @@ A run that does not start opens no issue. How to turn the schedule on again:
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
 project parser of such a file runs on the machine of the owner, and its rows are committed in
 `core/sources/rows/<source id>/<name>.jsonl`: a header line (source id, name, SHA-256 of the
-raw file) and one JSON line for each row. The name is the table, or `label_frame` for the
+raw file, and for typed rows `place_column`, the column of the page or the article, which `build`
+refuses empty) and one JSON line for each row. The name is the table, or `label_frame` for the
 labels of the programmes (the nomenclature reads them). A parser is registered in a
 `ManualFrame` of `Builder.manual_frames`, and `build` gives a builder every file that any
 builder declares for a source that it reads.
