@@ -10,12 +10,12 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import parse_qs, quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from core.fetch.http import EmptyBodyError, FetchError, HttpClient, host_of
 from core.fetch.lockfile import sha256_of
 from core.sources import canonical
-from core.sources.manifest import Source, is_file_name
+from core.sources.manifest import Source, is_file_name, manual_file_name
 
 #: Name of the data.gouv.fr API in `base_urls`; the manifest gives no portal for this kind.
 DATA_GOUV = "data.gouv.fr"
@@ -37,10 +37,11 @@ def manual_name(source: Source) -> str:
 
     Returns:
         The `filename` parameter of the download URL, else the last part of its path.
+
+    Raises:
+        ManifestError: If that name is not a plain file name. The message names the source.
     """
-    parts = urlsplit(source.access["download_url"])
-    names = parse_qs(parts.query).get("filename")
-    return names[0] if names else unquote(PurePosixPath(parts.path).name)
+    return manual_file_name(source.access["download_url"], f"source {source.id}")
 
 
 class ManualFileError(FetchError):

@@ -18,8 +18,10 @@ sources are present and pinned (see the paragraph on the skipped tests below), a
 otherwise. On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
-of the download URL, else the last part of its path); rename or link a file that the browser saved
-under another name.
+of the download URL, else the last part of its path, decoded); rename or link a file that the browser
+saved under another name. That name must be a plain file name: a name with a folder part, an
+absolute name, `..` or an empty name stops the load of the manifest with an error that names the
+YAML file and the name, and `fetch` refuses it with an error that names the source.
 `extract` runs only after a parser of a file of kind `manual` is registered or changed, or after
 a change of that file, on a machine that has the file, and before `build`: `build` reads the
 committed rows, not the raw file. If `extract` does not run, `build` stops when the table has no

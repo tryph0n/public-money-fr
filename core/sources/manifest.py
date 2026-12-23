@@ -20,7 +20,9 @@ An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key 
 - `attachments`: `portal`, `dataset_id`, `files`.
 - `data_gouv`: `dataset_id`, `files`.
 - `archive`: `download_url`, `member`, `series`.
-- `manual`: `page_url`, `download_url`, `sha256`.
+- `manual`: `page_url`, `download_url`, `sha256`. The name of the file placed by hand is the
+  `filename` parameter of `download_url`, else the decoded last part of its path; it must be a
+  plain file name (`is_file_name`), and the load refuses another.
 - `url_file`: one file at a fixed URL, for an answer that is neither an attachment of a portal
   nor a member of a zip. `download_url` is the URL; `file_name` is the name of the stored file
   and its key in `sources.lock.json`, a name and not a path, because an API URL gives none;
@@ -37,6 +39,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from core.sources.canonical import FORMS
 from core.yaml_file import (
@@ -162,6 +165,31 @@ class LastUpdate:
     series_sha256: dict[str, str] = field(default_factory=dict)
 
 
+def manual_file_name(download_url: str, where: str) -> str:
+    """Return the file name of a file placed by hand, and refuse a name that is not a file name.
+
+    Args:
+        download_url: The `download_url` of a source of kind `manual`.
+        where: What the error names: the manifest file, or the source.
+
+    Returns:
+        The `filename` parameter of the URL, else the decoded last part of its path.
+
+    Raises:
+        ManifestError: If that name is not a plain file name (`is_file_name`): empty, with a
+            folder part, absolute, `.` or `..`. The message names `where` and the name.
+    """
+    parts = urlsplit(download_url)
+    names = parse_qs(parts.query).get("filename")
+    name = names[0] if names else unquote(PurePosixPath(parts.path).name)
+    if not is_file_name(name):
+        raise ManifestError(
+            f"{where}: access.download_url: the name of the file {name!r} must be a file name, "
+            "not a path"
+        )
+    return name
+
+
 @dataclass(frozen=True)
 class Source:
     """One entry of the manifest."""
@@ -214,6 +242,8 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
             check_text(access[key], f"access.{key}", path)
     if kind == "url_file":
         _url_file(access, path)
+    if kind == "manual":
+        manual_file_name(access["download_url"], path.name)
     return access
 
 

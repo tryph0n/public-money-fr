@@ -14,7 +14,7 @@ from core.fetch.adapters import DATA_GOUV, file_keys, manual_name
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
 from core.fetch.lockfile import sha256_of
-from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
+from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from tests.fake_server import Behaviour, FakeServer, body, running_server
 
 PORTAL = "data.economie.gouv.fr"
@@ -654,3 +654,18 @@ def test_url_file_that_is_not_xml_stops_fetch_with_the_host_and_the_url(
     ):
         fetcher(server, tmp_path).fetch(source)
     assert not (tmp_path / "sources.lock.json").exists()
+
+
+@pytest.mark.parametrize(
+    "download_url",
+    ["https://example.org/doc.pdf?filename=../x", "https://example.org/files/..%2Fx"],
+    ids=["filename form", "decoded path form"],
+)
+def test_manual_name_that_is_a_path_is_refused_before_any_file_is_touched(
+    server: FakeServer, tmp_path: Path, download_url: str
+) -> None:
+    source = load_manifest(MANIFEST_DIR)[MANUAL_ID]
+    source = dataclasses.replace(source, access={**source.access, "download_url": download_url})
+    with pytest.raises(ManifestError, match=rf"source {MANUAL_ID}.*'\.\./x'"):
+        fetcher(server, tmp_path).fetch(source)
+    assert not (tmp_path / "raw").exists()
