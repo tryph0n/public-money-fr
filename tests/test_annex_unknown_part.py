@@ -41,10 +41,3 @@ def test_an_unknown_part_makes_the_annex_step_fail_and_names_it(
     table.loc[first, part_column] = "Foo"
     with pytest.raises(BudgetRowError, match=f"{noun} {first}: .*'Foo'"):
         parse(table)
-
-
-def test_an_unknown_part_in_the_2018_staff_records_names_the_record() -> None:
-    table, parse, part_column, _ = _execution_2018()
-    table.loc[2, part_column] = "Foo"
-    with pytest.raises(BudgetRowError, match="record 2: Unknown budget part: 'Foo'"):
-        parse(table)
