@@ -419,11 +419,14 @@ A run that does not start opens no issue. How to turn the schedule on again:
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
 project parser of such a file runs on the machine of the owner, and its rows are committed in
 `core/sources/rows/<source id>/<name>.jsonl`: a header line (source id, name, SHA-256 of the
-raw file) and one JSON line for each row. The name is the table, or `label_frame` for the
+raw file, and for typed rows `place_column`, the column of the page or the article, which `build`
+refuses empty) and one JSON line for each row. The name is the table, or `label_frame` for the
 labels of the programmes (the nomenclature reads them). A parser is registered in a
 `ManualFrame` of `Builder.manual_frames`, and `build` gives a builder every file that any
 builder declares for a source that it reads.
-How to write the committed rows: [Extract the rows of a manual source](extract_rows.md).
+How to write the committed rows: [Extract the rows of a manual source](extract_rows.md). Values
+that exist only in a document are typed by hand in a CSV file of the repository, and `extract` writes
+their committed rows with no copy of the document: [Type the rows of a pinned document](typed_rows.md).
 
 `build` gives the builder these files in place of the raw file, also on a machine that has the raw
 file, and the builder reads it with `core.tables.manual.read_rows` (types checked against the
