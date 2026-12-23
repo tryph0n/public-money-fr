@@ -99,3 +99,14 @@ def test_build_then_the_page_with_the_default_folders_gives_the_page(
         "`uv run python -m core build nomenclature`, then "
         "`uv run python -m core nomenclature-page`, and commit docs/nomenclature_changes.md"
     )
+
+
+@pytest.mark.parametrize("source_id", sorted(nomenclature_builder.MISSION_LISTS))
+def test_the_change_note_of_a_mission_list_says_it_takes_only_the_mission_code(
+    source_id: str,
+) -> None:
+    (builder,) = nomenclature_builder.builders()
+    note = builder.changes[source_id]
+    assert "takes from this source" in note
+    assert "only the mission code. A code is taken only where" in note
+    assert "bill also gives" not in note

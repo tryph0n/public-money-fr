@@ -65,9 +65,7 @@ NOTE_CODES = (
     "differ from the finance law and a code of another mission would be wrong."
 )
 #: What the table takes from a mission list, in `NOTE_CODES`.
-TAKEN_FROM_LIST = (
-    "only the mission code (a bill also gives the mission label, which fills a null one)"
-)
+TAKEN_FROM_LIST = "only the mission code"
 #: What the table takes from a bill of `MISSION_BILLS`, in `NOTE_CODES`.
 TAKEN_FROM_BILL = (
     "the mission code, and the mission label that fills a null one; the amounts of the source "
