@@ -1,0 +1,163 @@
+import dataclasses
+from decimal import Decimal
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from core.sources.manifest import Source, load_manifest
+from core.tables.macro_fr import CHANGES, SOURCE_IDS, assemble, builders
+from core.tables.macro_fr_ameco import (
+    GDP_ID,
+    GROSS_DEBT_ID,
+    NET_LENDING_ID,
+    read_series,
+    real_growth,
+)
+from core.tables.macro_fr_rows import Row, frame_of
+from core.tables.schemas import KEYS, SCHEMAS
+from tests.raw import RAW, require_pinned
+
+HEADER = "CODE;COUNTRY;SUB-CHAPTER;TITLE;UNIT;2024;2025;2026;2027;"
+YEARS = [2024, 2025, 2026, 2027]
+
+
+def write_file(path: Path, lines: dict[str, str]) -> Path:
+    """Write an AMECO text file as the Commission does: ISO-8859-1, CRLF, trailing spaces."""
+    text = "\r\n".join(
+        [HEADER, *(f"{code};France;x;title ;unit;{cells};" for code, cells in lines.items())]
+    )
+    path.write_bytes(text.encode("iso-8859-1"))
+    return path
+
+
+def test_only_the_listed_lines_are_read_and_na_gives_no_year(tmp_path: Path) -> None:
+    path = write_file(
+        tmp_path / "a.txt",
+        {"FRA.1": "1.5;NA;-3;4", "DEU.1": "x;y;z;w", "FRA.2": "7;8;9;10"},
+    )
+    assert read_series(path, ["FRA.1", "FRA.2"], "src") == {
+        "FRA.1": {2024: Decimal("1.5"), 2026: Decimal("-3"), 2027: Decimal("4")},
+        "FRA.2": {2024: Decimal(7), 2025: Decimal(8), 2026: Decimal(9), 2027: Decimal(10)},
+    }
+
+
+@pytest.mark.parametrize(
+    ("lines", "message"),
+    [
+        ({"FRA.1": "1;x;3;4"}, "src: FRA.1, 2025.*Not an amount"),
+        ({"FRA.2": "1;2;3;4"}, "src: no line for the series FRA.1"),
+    ],
+    ids=["a cell that is not a number", "a listed series with no line"],
+)
+def test_a_bad_cell_or_a_missing_series_stops_with_the_source_and_the_place(
+    tmp_path: Path, lines: dict[str, str], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        read_series(write_file(tmp_path / "a.txt", lines), ["FRA.1"], "src")
+
+
+def test_growth_is_the_level_over_the_level_of_the_year_before_in_per_cent() -> None:
+    levels = {2020: Decimal(100), 2021: Decimal(105), 2022: Decimal("94.5"), 2024: Decimal(100)}
+    assert real_growth(levels) == {2021: Decimal(5), 2022: Decimal(-10)}
+
+
+def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, Source]]:
+    manifest = load_manifest()
+    sources = {source_id: manifest[source_id] for source_id in SOURCE_IDS}
+    files = {}
+    for source_id, source in sources.items():
+        cells = {code: "2;4;6;8" for code in source.access["series"]}
+        if source_id == GDP_ID:
+            cells["FRA.1.1.0.0.OVGD"] = "100;110;99;99"
+        files[source_id] = [write_file(tmp_path / f"{source_id}.txt", cells)]
+    return files, sources
+
+
+def test_rows_have_the_unit_sector_scale_and_forecast_flag_of_their_series(tmp_path: Path) -> None:
+    files, sources = synthetic_inputs(tmp_path)
+    frame = assemble(files, sources)
+    got = {
+        (row.indicator, row.unit, row.year): (row.sector, row.value, row.is_forecast)
+        for row in frame.itertuples()
+    }
+    assert got[("net_lending", "eur", 2025)] == ("S13", 4e9, False)
+    assert got[("net_lending", "pct_gdp", 2026)] == ("S13", 6.0, True)
+    assert got[("gross_debt_linked", "eur", 2024)] == ("S13", 2e9, False)
+    gdp_sector, gdp_value, gdp_forecast = got[("gdp", "eur", 2027)]
+    assert pd.isna(gdp_sector)
+    assert (gdp_value, gdp_forecast) == (8e9, True)
+    assert got[("real_growth", "pct", 2025)][1] == pytest.approx(10.0)
+    assert got[("real_growth", "pct", 2026)][1] == pytest.approx(-10.0)
+    assert ("real_growth", "pct", 2024) not in got
+    assert frame["month"].isna().all()
+    SCHEMAS["macro_fr"].validate(frame)
+    assert not frame.duplicated(list(KEYS["macro_fr"])).any()
+
+
+def test_the_forecast_years_follow_the_date_of_last_update_of_each_entry(tmp_path: Path) -> None:
+    files, sources = synthetic_inputs(tmp_path)
+    older = dataclasses.replace(
+        sources[GROSS_DEBT_ID].last_update,
+        date=sources[GROSS_DEBT_ID].last_update.date.replace(year=2025),
+    )
+    sources[GROSS_DEBT_ID] = dataclasses.replace(sources[GROSS_DEBT_ID], last_update=older)
+    frame = assemble(files, sources)
+    first_forecast = frame[frame["is_forecast"]].groupby("source_id")["year"].min().to_dict()
+    assert first_forecast == {GDP_ID: 2026, GROSS_DEBT_ID: 2025, NET_LENDING_ID: 2026}
+
+
+def test_a_series_that_the_manifest_entry_does_not_list_stops_the_build(tmp_path: Path) -> None:
+    files, sources = synthetic_inputs(tmp_path)
+    access = dict(sources[GDP_ID].access, series=["FRA.1.0.0.0.UVGD"])
+    sources[GDP_ID] = dataclasses.replace(sources[GDP_ID], access=access)
+    with pytest.raises(ValueError, match="ameco-gdp: access.series does not list FRA.1.1.0.0.OVGD"):
+        assemble(files, sources)
+
+
+def test_the_one_builder_of_the_table_declares_a_note_for_each_source() -> None:
+    (builder,) = builders()
+    assert (builder.table, builder.dataset) == ("macro_fr", "core")
+    assert set(builder.changes) == set(builder.source_ids) == set(CHANGES)
+
+
+def test_the_pinned_files_give_the_series_of_the_ticket_from_their_first_year() -> None:
+    require_pinned(*SOURCE_IDS)
+    manifest = load_manifest()
+    files = {
+        source_id: [RAW / source_id / manifest[source_id].access["member"]]
+        for source_id in SOURCE_IDS
+    }
+    frame = assemble(files, manifest)
+    SCHEMAS["macro_fr"].validate(frame)
+    assert not frame.duplicated(list(KEYS["macro_fr"])).any()
+    firsts = frame.groupby(["indicator", "unit"])["year"].min().to_dict()
+    assert firsts == {
+        ("net_lending", "eur"): 1960,
+        ("net_lending", "pct_gdp"): 1960,
+        ("primary_balance", "eur"): 1978,
+        ("primary_balance", "pct_gdp"): 1978,
+        ("interest_expenditure", "eur"): 1978,
+        ("interest_expenditure", "pct_gdp"): 1978,
+        ("gross_debt", "eur"): 1977,
+        ("gross_debt", "pct_gdp"): 1995,
+        ("gross_debt_linked", "eur"): 1977,
+        ("gross_debt_linked", "pct_gdp"): 1977,
+        ("gdp", "eur"): 1960,
+        ("real_growth", "pct"): 1961,
+    }
+    growth = frame[frame["indicator"] == "real_growth"].set_index("year")["value"]
+    assert growth[1961] == pytest.approx(4.946425, abs=1e-6)
+    assert growth[1962] == pytest.approx(6.856265, abs=1e-6)
+    assert sorted(frame[frame["is_forecast"]]["year"].unique()) == [2026, 2027, 2028]
+
+
+def test_a_monthly_row_and_a_yearly_row_make_one_frame_of_the_schema() -> None:
+    frame = frame_of(
+        [
+            Row(2020, None, "gdp", None, 1.0, "eur", False, "a"),
+            Row(2020, 3, "x", "S13", 2.0, "pct", False, "b"),
+        ]
+    )
+    assert frame["month"].tolist() == [pd.NA, 3]
+    SCHEMAS["macro_fr"].validate(frame)

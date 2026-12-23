@@ -1,0 +1,42 @@
+id: ameco-gdp
+title: "Gross domestic product at current prices and at 2020 reference levels (constant prices)"
+producer: European Commission, DG Economic and Financial Affairs (AMECO), read from the Commission
+access:
+  kind: archive
+  download_url: https://ec.europa.eu/economy_finance/db_indicators/ameco/documents/ameco6.zip
+  member: AMECO6.TXT
+  series:
+    - FRA.1.0.0.0.UVGD
+    - FRA.1.1.0.0.OVGD
+licence:
+  name: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  url: https://commission.europa.eu/legal-notice_en
+  read_on: 2026-12-23
+  notice: '© European Union, 1995-2026. Disclaimer: see the section "Disclaimer" of https://commission.europa.eu/legal-notice_en.'
+last_update:
+  date: 2026-11-30
+  url: https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en
+  where: 'The AMECO database page lists the "Ameco Online correction note 30/11/2026", the latest change that the Commission states for the AMECO files; the download page shows 24 November 2026 for "AMECO - All zipped TXT files"'
+  read_on: 2026-12-23
+  files:
+    "AMECO6.TXT": c3dfc7fd79b6f29569f9054fca552b04d6df080c41b98bf01ccea3a75a9cb4be
+  series_sha256:
+    "AMECO6.TXT": a8210560839bc83dda40b9f1c15ef5a5b69db77dd3c3a87e7ee154320fbf34de
+grain: One annual series for France in national currency, Mrd EURO-FRF, for GDP at current prices (UVGD) and for GDP at 2020 reference levels (OVGD), one row per series
+years:
+  first: 1960
+  last: 2028
+format: Zip of the chapter Domestic Product, one semicolon-separated text file (AMECO6.TXT), one column per year
+encoding: ISO-8859-1 with CRLF line ends
+generation: not applicable
+traps:
+  - Years after the last closed year are forecasts and must be flagged.
+  - 'Each code has several series, one per unit, and the ids differ: UVGD in national currency is FRA.1.0.0.0.UVGD (Mrd EURO-FRF) and in Mrd EUR FRA.1.0.99.0.UVGD; OVGD (GDP at 2020 reference levels) is FRA.1.1.0.0.OVGD in Mrd EURO-FRF. Select the series code explicitly.'
+  - 'AMECO gives no growth rate of real GDP for France in this file, only the level OVGD at constant prices: the growth is computed from two years of the level.'
+  - 'Before 1999 the national-currency series (euro-denominated francs at the fixed rate) and the Mrd EUR series (converted at ECU rates) differ, for example UVGD in 1997: 1289.6692 against 1279.32665. The project reads the national-currency series.'
+  - 'The AMECO page says "The main data source is Eurostat (the Statistical Office of the European Commission), complemented, where necessary, by other appropriate national and international sources". The legal notice says "content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence" and, for content not owned by the EU, "you may need to seek permission directly from the rightholders". The notice names no AMECO file, so CC BY 4.0 is the licence the Commission states for its own content; whether it reaches data that comes from Eurostat or other sources is not settled by the notice.'
+  - AMECO is read from the Commission, not through DBnomics, because DBnomics distributes its aggregated datasets under the ODbL (share-alike) and the project publishes under Licence Ouverte 2.0 (decision of the owner, 26 November 2026).
+  - The chapter zip is replaced at each AMECO update (the file on 23 December 2026 was last modified on 24 November 2026); store the retrieval date with the data.
+  - At each AMECO update the chapter zip changes, so the SHA-256 of AMECO6.TXT changes; the checks compare the series checksum (series_sha256, the header and the two series of access.series), so a change of other rows blocks nothing and needs no new date. When a line of the header or of these series changes, read last_update again on the AMECO database page, which lists the release and correction notes, and copy the new series_sha256 from the lockfile.
+status: verified
+verified_on: 2026-12-23

@@ -284,12 +284,18 @@ def test_archive_access_needs_its_keys(tmp_path: Path) -> None:
     assert source.access["series"] == ["S1"]
 
 
-def test_shipped_ameco_is_read_from_the_commission() -> None:
-    source = load_manifest(MANIFEST_DIR)["ameco-net-lending"]
+@pytest.mark.parametrize("source_id", ["ameco-net-lending", "ameco-gross-debt", "ameco-gdp"])
+def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -> None:
+    source = load_manifest(MANIFEST_DIR)[source_id]
     assert source.access["kind"] == "archive"
     assert source.access["download_url"].startswith("https://ec.europa.eu/")
     assert "dbnomics" not in source.access["download_url"].lower()
-    assert [code.split(".")[-1] for code in source.access["series"]] == ["UBLGE"] * 3
+    assert all(code.startswith("FRA.") for code in source.access["series"])
+    assert "CC BY 4.0" in source.licence.name
+    assert source.licence.url == "https://commission.europa.eu/legal-notice_en"
+    assert source.licence.notice is not None
+    assert source.last_update is not None
+    assert set(source.last_update.series_sha256) == set(source.last_update.files)
 
 
 def test_shipped_stability_programme_has_no_declared_licence() -> None:

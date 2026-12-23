@@ -17,7 +17,8 @@ reuse in a publication.
 
 Published: the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
-Hugging Face holds five tables of the French State, four of its budget and one of its accounts:
+Hugging Face holds six tables: four of the French State budget, one of the accounts of the State and one of
+the macro-economic series of France (general government and GDP):
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
@@ -26,6 +27,7 @@ Hugging Face holds five tables of the French State, four of its budget and one o
 | `state_employment` | the staff, in full-time equivalents worked (ETPT), of one year, programme and stage | 2011 to 2025: `voted` 2011 to 2023; `bill` 2011 to 2014, 2016, 2017 and 2019 to 2023; `amendments` 2011 to 2014, 2016, 2017 and 2023; `executed` 2017 to 2025 |
 | `nomenclature` | the labels of one programme and of its mission, and its mission family, for one year | 2010 to 2025 |
 | `state_balance_sheet` | the amount, in euros, of one line of the balance sheet or of the income statement of the State, for one year and section | 2006 to 2024 |
+| `macro_fr` | the value of one macro-economic series of France (balance, primary balance, interest and debt of general government, GDP, growth of real GDP), in euros, per cent of GDP or per cent, for one year, indicator, sector and unit | 1960 to 2028 (2026 to 2028 are forecasts) |
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
@@ -53,7 +55,7 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the five tables above (dataset `core`) in
+- Tables: `uv run python -m core build` writes the six tables above (dataset `core`) in
   `data/build/core/`, and the lists of the nomenclature build in `data/build/nomenclature/`, which
   `nomenclature-page` reads. Each pull request that adds or removes a table, or changes the years
   of one, updates this line and the table above.
