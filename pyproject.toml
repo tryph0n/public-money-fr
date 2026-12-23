@@ -38,6 +38,7 @@ core = "core.tables.revenue:builders"
 state_budget = "core.tables.state_budget:builders"
 state_employment = "core.tables.state_employment:builders"
 nomenclature = "core.tables.nomenclature_builder:builders"
+state_balance_sheet = "core.tables.state_balance_sheet:builders"
 
 [build-system]
 requires = ["hatchling"]
