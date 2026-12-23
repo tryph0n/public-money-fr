@@ -9,7 +9,7 @@ as a parameter: `voted` for a finance law, `bill` for a bill. The modules of the
 bills import these functions from here and not from one another.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from decimal import Decimal
 from pathlib import Path
 
@@ -109,18 +109,13 @@ def annex_rows(
         BudgetRowError: If a programme code is null, missing or not three digits (the message
             names the record), a programme is not of an annex budget, or a record is not its total.
     """
-    check_programmes(table, "BA", source_id, row_name="record")
-    off = records_off_annex_total(table)
-    if off:
-        raise BudgetRowError(
-            f"{source_id}: total differs from the sum of its columns in {len(off)} records, "
-            f"first records {off[:5]}"
-        )
-    return map_annex_rows(
+    return map_annex_step(
         table.assign(year=year, budget_part="BA"),
+        source_id=source_id,
         year=year,
         stage=stage,
-        source_id=source_id,
+        row_name="record",
+        off_total=records_off_annex_total,
         year_column="year",
         programme_column="programme",
         part_column="budget_part",
@@ -128,10 +123,80 @@ def annex_rows(
         t2_cp_column="cp_titre_2",
         other_ae_column="ae_autres_titres",
         other_cp_column="cp_autres_titres",
+        mission_label_column="mission",
+    )
+
+
+def map_annex_step(
+    table: pd.DataFrame,
+    *,
+    source_id: str,
+    year: int,
+    stage: str,
+    row_name: str,
+    off_total: Callable[[pd.DataFrame], list[int]],
+    year_column: str,
+    programme_column: str,
+    part_column: str,
+    t2_column: str,
+    other_ae_column: str,
+    other_cp_column: str,
+    t2_cp_column: str | None = None,
+    mission_label_column: str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Check the annex rows of a file and map them to `state_budget_lines` rows.
+
+    The steps are, in this order: the programme codes (three digits, of an annex budget), each
+    row against its totals, then `map_annex_rows`. The records dataset and the 2019 bill file
+    differ only by their column names and by the noun of a row.
+
+    Args:
+        table: The annex rows, with the year and the part columns.
+        source_id: Manifest id of the file.
+        year: The year of the manifest entry.
+        stage: The stage that the amounts give.
+        row_name: The word that names the index of `table` in an error (`record`, `line`).
+        off_total: Gives the index labels of the rows whose total is not the sum of its columns.
+        year_column: The column that holds the year of each row.
+        programme_column: The column of the programme code.
+        part_column: The column of the budget part.
+        t2_column: The column of title 2 (in AE and CP, or in AE only).
+        other_ae_column: The column of the other titles in AE.
+        other_cp_column: The column of the other titles in CP.
+        t2_cp_column: The column of title 2 in CP, if it is not `t2_column`.
+        mission_label_column: The column of the mission label, if any.
+
+    Returns:
+        The budget rows and the label frame (no programme label).
+
+    Raises:
+        BudgetRowError: If a programme code is null or not three digits, a programme is not of
+            an annex budget, or a row is not its total; the message names the file and the rows.
+        AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
+    """
+    check_programmes(table, PART, source_id, programme_column, row_name=row_name)
+    off = off_total(table)
+    if off:
+        raise BudgetRowError(
+            f"{source_id}: total differs from the sum of its columns in {len(off)} {row_name}s, "
+            f"first {row_name}s {off[:5]}"
+        )
+    return map_annex_rows(
+        table,
+        year=year,
+        stage=stage,
+        source_id=source_id,
+        year_column=year_column,
+        programme_column=programme_column,
+        part_column=part_column,
+        t2_column=t2_column,
+        t2_cp_column=t2_cp_column,
+        other_ae_column=other_ae_column,
+        other_cp_column=other_cp_column,
         programme_label_column=None,
         mission_code_column=None,
-        mission_label_column="mission",
-        row_name="record",
+        mission_label_column=mission_label_column,
+        row_name=row_name,
     )
 
 
