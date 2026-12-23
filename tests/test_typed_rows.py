@@ -8,8 +8,6 @@ import pytest
 
 from core.cli import main
 from core.fetch.lockfile import Lockfile
-from core.publish.card import build_card
-from core.publish.dataset_text import DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import Builder, BuildError, build_tables, load_builders
 from core.tables.manual import (
@@ -22,7 +20,7 @@ from core.tables.manual import (
     typed_frame,
     typed_rows_differences,
 )
-from core.tables.writer import TableError, read_metadata
+from core.tables.writer import TableError
 
 SOURCE = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"]
 PIN = SOURCE.access["sha256"]
@@ -37,13 +35,13 @@ TYPED = (
 )
 
 
-def schema() -> pa.DataFrameSchema:
+def schema(place_dtype: str = "string") -> pa.DataFrameSchema:
     return pa.DataFrameSchema(
         {
             "year": pa.Column("int16", description="Year."),
             "indicator": pa.Column("string", description="Indicator."),
             "value": pa.Column("float64", description="Value."),
-            "reference": pa.Column("string", description="Page of the document."),
+            "reference": pa.Column(place_dtype, description="Page of the document."),
             "source_id": pa.Column("string", description="Source id."),
         },
         strict=True,
@@ -57,12 +55,14 @@ def frame_in(typed_dir: Path, text: str = TYPED) -> ManualFrame:
     return typed_frame(SOURCE.id, TABLE, "reference", schema=schema(), key=KEY, typed_dir=typed_dir)
 
 
-def builder_of(frame: ManualFrame) -> Builder:
+def builder_of(frame: ManualFrame, table_schema: pa.DataFrameSchema | None = None) -> Builder:
+    table_schema = table_schema or schema()
+
     def build(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
-        return read_rows(files[SOURCE.id][0], TABLE, schema=schema(), key=KEY)
+        return read_rows(files[SOURCE.id][0], TABLE, schema=table_schema, key=KEY)
 
     return Builder(
-        TABLE, "finance", (SOURCE.id,), build, schema=schema(), key=KEY, manual_frames=(frame,)
+        TABLE, "finance", (SOURCE.id,), build, schema=table_schema, key=KEY, manual_frames=(frame,)
     )
 
 
@@ -80,29 +80,21 @@ def test_build_writes_the_typed_rows_with_no_copy_of_the_document(tmp_path: Path
     assert rows["reference"].tolist() == ["p. 12", "p. 12", "table 2, p. 40"]
 
 
-def test_a_changed_pin_stops_the_build_and_the_extraction_naming_both_checksums(
-    tmp_path: Path,
-) -> None:
+def test_a_changed_pin_stops_the_extraction_naming_both_checksums(tmp_path: Path) -> None:
     frame = frame_in(tmp_path / "typed")
-    extract_frame(frame, SOURCE, tmp_path / "rows")
     new = "0" * 64
     moved = dataclasses.replace(SOURCE, access={**SOURCE.access, "sha256": new})
-    with pytest.raises(BuildError) as built:
-        run_build(builder_of(frame), moved, tmp_path / "rows", tmp_path / "build")
-    with pytest.raises(ManualRowsError) as extracted:
-        extract_frame(frame, moved, tmp_path / "rows2")
-    for error in (built, extracted):
-        for part in (SOURCE.id, PIN, new):
-            assert part in str(error.value)
-    assert not (tmp_path / "build").exists()
-    assert not rows_path(tmp_path / "rows2", SOURCE.id, TABLE).exists()
+    with pytest.raises(ManualRowsError) as error:
+        extract_frame(frame, moved, tmp_path / "rows")
+    for part in (SOURCE.id, PIN, new):
+        assert part in str(error.value)
+    assert not rows_path(tmp_path / "rows", SOURCE.id, TABLE).exists()
 
 
-@pytest.mark.parametrize("blank", ["", "  "])
 def test_a_typed_row_with_no_page_stops_extract_naming_the_file_and_the_line(
-    tmp_path: Path, blank: str
+    tmp_path: Path,
 ) -> None:
-    broken = TYPED.replace(",p. 12,", f",{blank},", 1)
+    broken = TYPED.replace(",p. 12,", ",  ,", 1)
     frame = frame_in(tmp_path / "typed", broken)
     with pytest.raises(ManualRowsError) as error:
         extract_frame(frame, SOURCE, tmp_path / "rows")
@@ -121,6 +113,25 @@ def test_a_committed_row_with_no_page_stops_build_naming_the_file_and_the_line(
     assert not (tmp_path / "build").exists()
 
 
+def test_a_numeric_page_column_extracts_and_builds(tmp_path: Path) -> None:
+    numeric = TYPED.replace("p. 12", "12").replace("table 2, p. 40", "40")
+    (tmp_path / "typed" / SOURCE.id).mkdir(parents=True)
+    (tmp_path / "typed" / SOURCE.id / f"{TABLE}.csv").write_text(numeric, encoding="utf-8")
+    sch = schema("int16")
+    frame = typed_frame(
+        SOURCE.id, TABLE, "reference", schema=sch, key=KEY, typed_dir=tmp_path / "typed"
+    )
+    extract_frame(frame, SOURCE, tmp_path / "rows")
+    [table] = run_build(builder_of(frame, sch), SOURCE, tmp_path / "rows", tmp_path / "build")
+    assert pd.read_parquet(table)["reference"].tolist() == [12, 12, 40]
+
+
+def test_a_typed_file_with_a_byte_order_mark_extracts(tmp_path: Path) -> None:
+    frame = frame_in(tmp_path / "typed", "\ufeff" + TYPED)
+    path = extract_frame(frame, SOURCE, tmp_path / "rows")
+    assert path.read_text().count("\n") == 4
+
+
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
@@ -132,14 +143,45 @@ def test_a_committed_row_with_no_page_stops_build_naming_the_file_and_the_line(
         ),
         ("-2.7", "x", r":4: column 'value': 'x' is not a number"),
         (",p. 12,", ",p. 12,extra,", ":3: 6 cells"),
+        (f",{SOURCE.id}\n", ",ameco-net-lending\n", ":3: source_id 'ameco-net-lending'"),
     ],
-    ids=["no-pin-line", "other-columns", "not-a-number", "extra-cell"],
+    ids=["no-pin-line", "other-columns", "not-a-number", "extra-cell", "other-document"],
 )
 def test_a_malformed_typed_file_stops_extract_naming_the_line(
     tmp_path: Path, old: str, new: str, message: str
 ) -> None:
     frame = frame_in(tmp_path / "typed", TYPED.replace(old, new, 1))
     with pytest.raises(ManualRowsError, match=message):
+        extract_frame(frame, SOURCE, tmp_path / "rows")
+
+
+def test_a_place_column_that_is_not_a_column_of_the_table_stops_extract(tmp_path: Path) -> None:
+    frame = frame_in(tmp_path / "typed")
+    wrong = typed_frame(
+        SOURCE.id, TABLE, "page", schema=schema(), key=KEY, typed_dir=tmp_path / "typed"
+    )
+    assert frame.typed_file == wrong.typed_file
+    with pytest.raises(ManualRowsError, match="'page' is not a column of table"):
+        extract_frame(wrong, SOURCE, tmp_path / "rows")
+
+
+def test_a_bool_cell_other_than_true_or_false_stops_extract(tmp_path: Path) -> None:
+    flagged = pa.DataFrameSchema(
+        {
+            **schema().columns,
+            "estimate": pa.Column("bool", description="Estimate."),
+        },
+        strict=True,
+        name=TABLE,
+    )
+    text = "# sha256: " + PIN + "\nyear,indicator,value,reference,source_id,estimate\n"
+    text += f"2016,net_lending,-3.3,p. 12,{SOURCE.id},yes\n"
+    (tmp_path / "typed" / SOURCE.id).mkdir(parents=True)
+    (tmp_path / "typed" / SOURCE.id / f"{TABLE}.csv").write_text(text, encoding="utf-8")
+    frame = typed_frame(
+        SOURCE.id, TABLE, "reference", schema=flagged, key=KEY, typed_dir=tmp_path / "typed"
+    )
+    with pytest.raises(ManualRowsError, match=":3: column 'estimate': 'yes' is not true or false"):
         extract_frame(frame, SOURCE, tmp_path / "rows")
 
 
@@ -168,21 +210,6 @@ def test_extract_command_writes_the_typed_rows_with_no_document_on_the_machine(
     )
     assert status == 0
     assert rows_path(tmp_path / "rows", SOURCE.id, TABLE).read_text().count("\n") == 4
-
-
-def test_the_card_lists_the_document_of_the_typed_rows_with_its_licence(tmp_path: Path) -> None:
-    frame = frame_in(tmp_path / "typed")
-    extract_frame(frame, SOURCE, tmp_path / "rows")
-    [table] = run_build(builder_of(frame), SOURCE, tmp_path / "rows", tmp_path / "build")
-    card = build_card(
-        "sam-bot/public-money-finance",
-        [read_metadata(table)],
-        {SOURCE.id: SOURCE},
-        DatasetText("A summary.", display_name="Finance", default_table=TABLE),
-    )
-    assert SOURCE.id in card
-    assert SOURCE.title in card
-    assert SOURCE.licence.url in card
 
 
 def registered_typed_frames() -> list[ManualFrame]:

@@ -6,8 +6,9 @@ no copy of it. The project parser of that file runs on the machine of the owner,
 request commits. The build reads that file with `read_rows` and never the raw file.
 
 File format: the first line is a header with the source id, the table name and the SHA-256 of
-the raw file; each other line is one row, an object whose keys follow the column order of the
-parser frame. Dates are ISO strings. The text is UTF-8, so accents stay readable. The
+the raw file (for typed rows also `place_column`, the column of the page or the article, which
+`build` refuses empty); each other line is one row, an object whose keys follow the column
+order of the parser frame. Dates are ISO strings. The text is UTF-8, so accents stay readable. The
 writer is deterministic (same rows, same bytes). A float is written with the shortest
 text that reads back as the same number; an exact decimal (an `amount_eur` cell) is written
 as a JSON number with its exact text, for example `2824855.80`. The reader gives every JSON
@@ -54,7 +55,11 @@ RowParser = Callable[[list[Path]], pd.DataFrame]
 
 @dataclass(frozen=True)
 class ManualFrame:
-    """One committed file of a manual source: a frame that a parser gives from the raw file."""
+    """One committed file of a manual source.
+
+    It is a frame that a parser gives from the raw file, or that a typed file gives
+    (`typed_frame`).
+    """
 
     source_id: str
     #: The name of the file and of the `table` field of its header: the table of the rows, or
@@ -185,15 +190,24 @@ def check_header(path: Path, source: Source, table: str, extract: str | None = N
         _check_places(path, place, rows)
 
 
+def _place_is_missing(value: object) -> bool:
+    """Return whether a page or article cell is empty: null, or text with no character."""
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _no_place_message(where: str, column: str) -> str:
+    return (
+        f"{where}: no page or article in column {column!r}; a typed value needs the place "
+        "where the document prints it"
+    )
+
+
 def _check_places(path: Path, column: str, rows: list[dict[str, Any]]) -> None:
     """Refuse a typed row with no page or article, naming the file and the line."""
     for number, row in enumerate(rows, start=2):
         value = row.get(column)
-        if not isinstance(value, str) or not value.strip():
-            raise ManualRowsError(
-                f"{path}:{number}: no page or article in column {column!r}; a typed value "
-                "needs the place where the document prints it"
-            )
+        if _place_is_missing(value):
+            raise ManualRowsError(_no_place_message(f"{path}:{number}", column))
 
 
 _EUROS_DTYPE = "Decimal(18, 2)"
@@ -329,6 +343,7 @@ def read_typed(
     path: Path,
     table: str,
     place_column: str,
+    source_id: str,
     *,
     schema: pandera_pd.DataFrameSchema | None = None,
     key: tuple[str, ...] | None = None,
@@ -339,6 +354,7 @@ def read_typed(
         path: The typed file.
         table: Name of the table.
         place_column: The column that holds the page or the article of each value.
+        source_id: Id of the source that pins the document; a `source_id` cell must equal it.
         schema: Schema of a project table; omit it for a shared table.
         key: Key of a project table.
 
@@ -347,13 +363,14 @@ def read_typed(
 
     Raises:
         ManualRowsError: If the file cannot be read, has no SHA-256 line, has other columns than
-            the table, has a cell that does not convert, or has a row with an empty
-            `place_column`; the message names the file and the line.
+            the table, has a cell that does not convert, has a row with an empty
+            `place_column`, or has a `source_id` cell other than `source_id`; the message names the
+            file and the line.
         TableError: If the rows break the schema or the key.
     """
     columns = (schema or SCHEMAS[table]).columns
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
     except OSError as error:
         raise ManualRowsError(f"{path}: cannot be read as typed rows: {error}") from error
     pin = _TYPED_PIN.match(lines[0]) if lines else None
@@ -371,10 +388,12 @@ def read_typed(
         if len(cells) != len(names):
             raise ManualRowsError(f"{path}:{number}: {len(cells)} cells, {len(names)} expected")
         row = dict(zip(names, cells, strict=True))
-        if not row[place_column].strip():
+        if _place_is_missing(row[place_column]):
+            raise ManualRowsError(_no_place_message(f"{path}:{number}", place_column))
+        if "source_id" in row and row["source_id"] != source_id:
             raise ManualRowsError(
-                f"{path}:{number}: no page or article in column {place_column!r}; a typed "
-                "value needs the place where the document prints it"
+                f"{path}:{number}: source_id {row['source_id']!r} is not the document of the "
+                f"file, {source_id!r}"
             )
         where = f"{path}:{number}: column "
         typed = {
@@ -412,7 +431,7 @@ def typed_frame(
     return ManualFrame(
         source_id,
         name,
-        lambda _files: read_typed(path, name, place_column, schema=schema, key=key)[1],
+        lambda _files: read_typed(path, name, place_column, source_id, schema=schema, key=key)[1],
         schema,
         key,
         typed_file=path,
@@ -431,7 +450,12 @@ def typed_rows_text(frame: ManualFrame, source: Source) -> str:
     if frame.typed_file is None or frame.place_column is None:
         raise ValueError(f"frame {frame.name} of {frame.source_id} is not a typed frame")
     pinned, rows = read_typed(
-        frame.typed_file, frame.name, frame.place_column, schema=frame.schema, key=frame.key
+        frame.typed_file,
+        frame.name,
+        frame.place_column,
+        frame.source_id,
+        schema=frame.schema,
+        key=frame.key,
     )
     expected = source.access["sha256"]
     if pinned != expected:
