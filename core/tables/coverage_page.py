@@ -81,8 +81,10 @@ def _dataset_link(dataset: str) -> str:
 
 def _page_order(
     builders: Sequence[Builder], tables: Sequence[CoverageTable], counted: Iterable[str]
-) -> list[Builder]:
-    """Give the builders of the counted tables, in the order of the summary, then the others.
+) -> tuple[list[Builder], set[TableRef]]:
+    """Give the builders in page order, and the refs of the counted tables.
+
+    The builders of the counted tables come first, in the order of the summary, then the others.
 
     A table of the summaries is looked up by its name in `tables`, which gives its dataset, and
     a builder of another dataset with the same name stays among the others.
@@ -101,7 +103,8 @@ def _page_order(
             "run the coverage command to write the summaries again"
         )
     found = counted_builders(builders, first)
-    return [*found.values(), *(builder for builder in builders if builder.ref not in found)]
+    ordered = [*found.values(), *(builder for builder in builders if builder.ref not in found)]
+    return ordered, set(found)
 
 
 def _intro(builders: Sequence[Builder]) -> list[str]:
@@ -299,25 +302,22 @@ def render_coverage_page(
     Returns:
         The text of the page, with an introduction on how to read it, then one section for each
         builder, titled `<dataset>/<table>`. The tables of the summaries come first, with their
-        counts and the notes on them.
-        Each section ends with the sources of the table.
+        counts and the notes on them. Each section ends with the sources of the table.
 
     Raises:
         CoverageError: If no builder is registered, a table of the summaries is not a counted
             table, two counted tables have one name, a counted table has no builder in its
-            dataset, a
-            source of the summary is not a source of its table or a source of a counted table has
-            no row in the summary, a note does not fit the summary, a change note names a source
-            that is not a source of its table or is empty, a source has no entry in the manifest,
-            a builder reads a table that no builder makes, or tables read each other.
-            The message names the note, or the table and the source.
+            dataset, a source of the summary is not a source of its table or a source of a
+            counted table has no row in the summary, a note does not fit the summary, a change
+            note names a source that is not a source of its table or is empty, a source has no
+            entry in the manifest, a builder reads a table that no builder makes, or tables read
+            each other. The message names the note, or the table and the source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
     sources = counts_by_key(summaries[SOURCES_FILE])
     by_cell = notes_by_cell(notes, summaries[STAGES_FILE])
     counted = [table for table, *_ in stages]
-    ordered = _page_order(builders, tables, counted)
-    counted_refs = {item.ref for item in tables if item.table in counted}
+    ordered, counted_refs = _page_order(builders, tables, counted)
     numbers = {note.id: number for number, note in enumerate(notes, start=1)}
     lines = _intro(ordered)
     try:
@@ -327,7 +327,7 @@ def render_coverage_page(
     for builder in ordered:
         own = table_sources(builder, builders)
         lines.extend([f"({_table_target(builder.ref)})=", "", f"## {_table_name(builder.ref)}", ""])
-        if builder.ref in counted_refs and builder.ref in _SOURCE_PAGES:
+        if builder.ref in _SOURCE_PAGES:
             lines.extend([f"The file of each year and stage: {_SOURCE_PAGES[builder.ref]}.", ""])
         if builder.ref in counted_refs:
             lines.extend(_stage_section(builder.table, stages, numbers, notes, by_cell))

@@ -19,12 +19,13 @@ Exit codes:
   `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
   codes has no note (the message names the year and the programmes). Also 2 for `coverage` when
   a table file is missing or unreadable (the message names the file), a table has no registered
-  builder, or the built tables hold a row that the summaries cannot count (a year outside
-  `YEARS`, a stage or budget part that the schema does not list, a source id that the builder
-  does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when the file of
-  `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is not a list
-  of strings, or names an unknown dataset (the message names the file; nothing is built,
-  checked or uploaded), and for `coverage --blocked` without `--check`.
+  builder in its dataset, two counted tables have one name (the message names the table and both
+  datasets; nothing is written), or the built tables hold a row that the summaries cannot count
+  (a year outside `YEARS`, a stage or budget part that the schema does not list, a source id
+  that the builder does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when
+  the file of `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is
+  not a list of strings, or names an unknown dataset (the message names the file; nothing is
+  built, checked or uploaded), and for `coverage --blocked` without `--check`.
 - 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
   source (listed in the file of `--unavailable`). Any other fetch error exits 1, except a refusal.
 - 4: `fetch` only: a host refused the request (HTTP 401, 403 or 429, or a web page where data was

@@ -51,10 +51,9 @@ def source(source_id: str, producer: str = "Office", trap: str = "A trap.") -> S
 
 def render(**changes: Any) -> str:
     """Render the page of the tables `lines` (sources a and b) and `staff` (source a)."""
-    columns = COLUMNS
     frames = {
-        "lines": pd.DataFrame([(2010, "BG", "voted", "a")] * 3, columns=columns),
-        "staff": pd.DataFrame([(2010, "BG", "voted", "a")], columns=columns),
+        "lines": pd.DataFrame([(2010, "BG", "voted", "a")] * 3, columns=COLUMNS),
+        "staff": pd.DataFrame([(2010, "BG", "voted", "a")], columns=COLUMNS),
     }
     ids = {"lines": ("a", "b"), "staff": ("a",)}
     inputs = {
