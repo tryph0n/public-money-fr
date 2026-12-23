@@ -20,7 +20,6 @@ from core.markdown import escape, year_range
 from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
-from core.publish.hub import dataset_url, hf_path, table_file
 from core.sources.manifest import LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS
 from core.tables.writer import TableMetadata
@@ -65,7 +64,7 @@ def card_header(
     }
     if tables:
         configs: list[dict[str, object]] = [
-            {"config_name": table, "data_files": table_file(table)} for table in tables
+            {"config_name": table, "data_files": hub.table_file(table)} for table in tables
         ]
         for config in configs:
             if config["config_name"] == default_table:
@@ -171,7 +170,9 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     for item in ordered:
         key = KEYS.get(item.table)
         rows = f"One row for each combination of {', '.join(f'`{c}`' for c in key)}" if key else ""
-        lines.append(f"| {item.table} | {table_file(item.table)} | {item.build_date} | {rows} |")
+        lines.append(
+            f"| {item.table} | {hub.table_file(item.table)} | {item.build_date} | {rows} |"
+        )
     lines.extend(
         [
             "",
@@ -182,12 +183,12 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     return lines
 
 
-def _licence_section(repo_name: str, hub: str) -> list[str]:
+def _licence_section(repo_name: str, url: str) -> list[str]:
     return [
         "## Licence",
         "",
         f"The tables of this dataset are under the [Licence Ouverte 2.0 (Etalab)]({LICENCE_URL}). "
-        f"A reuser names this dataset, [{repo_name}]({hub}), as the source, and the build date "
+        f"A reuser names this dataset, [{repo_name}]({url}), as the source, and the build date "
         'of the table (column "Built on" of Tables).',
         "",
         'The column "Licence of the input" of Inputs gives the licence of each input, not the '
@@ -199,8 +200,8 @@ def _licence_section(repo_name: str, hub: str) -> list[str]:
 
 
 def _use_section(repo_id: str, text: DatasetText) -> list[str]:
-    path = hf_path(repo_id, table_file(text.default_table))
-    pinned = hf_path(repo_id, table_file(text.default_table), "<commit>")
+    path = hub.hf_path(repo_id, hub.table_file(text.default_table))
+    pinned = hub.hf_path(repo_id, hub.table_file(text.default_table), "<commit>")
     query = text.example_query
     sql = f"SELECT * FROM '{path}' LIMIT 10;"
     if query:
@@ -247,7 +248,7 @@ def _use_section(repo_id: str, text: DatasetText) -> list[str]:
             "",
             "The branch `main` changes at each refresh. To read a fixed version, put "
             f"`@<commit>` after the dataset name in the path (`{pinned}`) and pick the commit in "
-            f"the [commit history]({dataset_url(repo_id)}/commits/main) of the dataset.",
+            f"the [commit history]({hub.dataset_url(repo_id)}/commits/main) of the dataset.",
             "",
         ]
     )
@@ -405,7 +406,7 @@ def build_card(
         "",
         *_links_section(),
         *_tables_section(ordered),
-        *_licence_section(repo_name, dataset_url(repo_id)),
+        *_licence_section(repo_name, hub.dataset_url(repo_id)),
         *_use_section(repo_id, text),
     ]
     for statement in text.statements:
