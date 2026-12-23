@@ -135,13 +135,18 @@ case "$route" in
     ;;
   publish)
     # The command logs `ERROR <message>` for the token and for each check of the project that
-    # stops a dataset before its upload (`PublishStop`); an error of the upload or of the
-    # network check of the card ends with a traceback, which has no `ERROR` line. Pick the
-    # advice from the first error line alone.
+    # stops a dataset before its upload (`PublishStop`), and for the check of `validate` that
+    # runs before the first upload (`PUBLISH_REFUSED` of `core/cli.py`: nothing is uploaded for
+    # any dataset); an error of the upload or of the network check of the card ends with a
+    # traceback, which has no `ERROR` line. Pick the advice from the first error line alone.
     case "$error_line" in
       "ERROR HF_TOKEN is not set")
         host="none, the secret HF_TOKEN is not set"
         advice="The step has no Hugging Face token, so no dataset was uploaded. Check the secret HF_TOKEN of the GitHub environment huggingface, then run the workflow again."
+        ;;
+      *"nothing was uploaded for any dataset"*)
+        host="none, the table files fail the checks of validate"
+        advice="Nothing was published. The table files that the run built fail the checks of validate: the line above says that the publish stopped, and the lines after it in the log of the step name each file and its problem. Fix the cause in a pull request, then run the workflow again."
         ;;
       "ERROR "*)
         host="none, a check of the project stopped the publish"

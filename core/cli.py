@@ -395,6 +395,12 @@ def _validate(
     return 2 if problems else 0
 
 
+PUBLISH_REFUSED = (
+    "a table file of %s fails the checks of validate (one line below for each problem), "
+    "so nothing was uploaded for any dataset"
+)
+
+
 def _publish(
     args: argparse.Namespace,
     builders: Sequence[Builder],
@@ -411,8 +417,17 @@ def _publish(
         return 2
     lock = Lockfile.load(args.lock)
     code = 0
-    for dataset in without_blocked(args.datasets or list(DATASET_NAMES), blocked):
-        if not any(builder.dataset == dataset for builder in builders):
+    named = without_blocked(args.datasets or list(DATASET_NAMES), blocked)
+    to_send = [d for d in named if any(builder.dataset == d for builder in builders)]
+    if to_send:
+        problems = validate_build(builders, to_send, manifest, args.build_dir)
+        if problems:
+            logger.error(PUBLISH_REFUSED, ", ".join(to_send))
+            for problem in problems:
+                logger.error("%s", problem)
+            return 2
+    for dataset in named:
+        if dataset not in to_send:
             print(f"{dataset}: no builder registered, skipped")
             continue
         paths = sorted((args.build_dir / dataset).glob("*.parquet"))

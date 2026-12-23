@@ -13,7 +13,7 @@ import pytest
 import yaml
 from huggingface_hub.errors import HfHubHTTPError
 
-from core.cli import REFUSAL_EXIT_CODE
+from core.cli import PUBLISH_REFUSED, REFUSAL_EXIT_CODE
 from core.cli import main as cli_main
 from core.fetch.fetcher import UnavailableSource, write_unavailable
 from core.fetch.http import FetchError, HttpClient
@@ -876,6 +876,16 @@ def test_the_advice_of_a_publish_failure_fits_each_check_that_stops_a_dataset(
     assert "token" not in advice.lower()
     assert "Nothing was published" not in advice
     assert "may have been uploaded" in advice
+
+
+def test_the_advice_of_the_check_of_validate_before_the_upload_says_that_nothing_was_published(
+    tmp_path: Path,
+) -> None:
+    advice = publish_advice(tmp_path, "ERROR " + PUBLISH_REFUSED % "core, finance")
+    assert "Nothing was published" in advice
+    assert "may have been uploaded" not in advice
+    assert "token" not in advice.lower()
+    assert "pull request" in advice
 
 
 @pytest.mark.usefixtures("test_tables_text")
