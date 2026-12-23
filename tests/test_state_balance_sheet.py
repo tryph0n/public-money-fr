@@ -1,9 +1,11 @@
+import re
 from decimal import Decimal
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
 from core.tables.schemas import KEYS, SCHEMAS
@@ -93,6 +95,7 @@ def test_income_statement_carries_the_group_down_and_gives_none_to_a_row_with_on
             [NAN, "CHARGES", "Dotations  ", 3.0, 2.0],
             [NAN, NAN, "Reprises", 1.0, NAN],
             [NAN, "TOTAL DES CHARGES (V)", NAN, 4.0, 2.0],
+            [NAN, NAN, "Divers", 7.0, NAN],
             [NAN, "PRODUITS", "Reprises", 5.0, 6.0],
         ]
     )
@@ -105,6 +108,7 @@ def test_income_statement_carries_the_group_down_and_gives_none_to_a_row_with_on
         (2024, "CHARGES", "Dotations"): Decimal("3.00"),
         (2023, "CHARGES", "Dotations"): Decimal("2.00"),
         (2024, "CHARGES", "Reprises"): Decimal("1.00"),
+        (2024, None, "Divers"): Decimal("7.00"),
         (2024, None, "TOTAL DES CHARGES (V)"): Decimal("4.00"),
         (2023, None, "TOTAL DES CHARGES (V)"): Decimal("2.00"),
         (2024, "PRODUITS", "Reprises"): Decimal("5.00"),
@@ -125,8 +129,8 @@ def test_amounts_convert_to_euros_by_unit(value: float, unit: str, expected: str
     assert to_euros_amount(value, unit, "cell") == Decimal(expected)
 
 
-def test_a_text_cell_in_a_year_column_is_refused() -> None:
-    with pytest.raises(BuildError, match="cell"):
+def test_a_text_cell_in_a_year_column_is_refused_with_its_place() -> None:
+    with pytest.raises(AmountError, match="cell: 'n/a' is not a number"):
         to_euros_amount("n/a", "euros", "cell")
 
 
@@ -138,25 +142,50 @@ def total(year: int, label: str, amount: str, section: str | None = "assets") ->
     return (year, BALANCE_SHEET, section, label, Decimal(amount))
 
 
-def test_a_total_line_that_moves_by_more_than_100_stops_the_build_and_names_line_and_years() -> (
-    None
-):
-    rows = rows_of(
-        total(2022, "Total actif immobilisé", "1000000000.00"),
-        total(2023, "Total actif immobilisé", "1000.00"),
-    )
-    with pytest.raises(BuildError, match=r"'Total actif immobilisé'.*2022 and 2023"):
+@pytest.mark.parametrize(
+    ("label", "section", "before", "after", "years"),
+    [
+        ("Total actif immobilisé", "assets", "1000.00", "100000.01", "2022 and 2023"),
+        ("Total actif immobilisé", "assets", "1000000000.00", "1000.00", "2022 and 2023"),
+        (
+            "SITUATION NETTE (III = I - II)",
+            "net_position",
+            "-1000000000.00",
+            "-1000.00",
+            "2022 and 2023",
+        ),
+    ],
+    ids=["up", "down", "net-position-line-is-a-total"],
+)
+def test_a_total_line_that_moves_by_more_than_100_either_way_stops_the_build_and_names_it(
+    label: str, section: str, before: str, after: str, years: str
+) -> None:
+    rows = rows_of(total(2022, label, before, section), total(2023, label, after, section))
+    with pytest.raises(BuildError, match=rf"'{re.escape(label)}'.*{years}"):
         check_total_jumps(rows)
 
 
-def test_total_lines_within_the_limits_and_detail_lines_are_not_refused() -> None:
-    rows = rows_of(
-        total(2022, "Total actif immobilisé", "1000.00"),
-        total(2023, "Total actif immobilisé", "100000.00"),
-        total(2022, "Fonds bancaires", "-6900000.00"),
-        total(2023, "Fonds bancaires", "11500000000.00"),
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("1000.00", "100000.00"), ("100000.00", "1000.00")],
+    ids=["exactly-x100", "exactly-x0.01"],
+)
+def test_a_total_line_that_moves_by_exactly_100_is_not_refused(before: str, after: str) -> None:
+    check_total_jumps(
+        rows_of(
+            total(2022, "Total actif immobilisé", before),
+            total(2023, "Total actif immobilisé", after),
+        )
     )
-    check_total_jumps(rows)
+
+
+def test_a_detail_line_that_moves_by_more_than_100_is_not_compared() -> None:
+    check_total_jumps(
+        rows_of(
+            total(2022, "Fonds bancaires", "-6900000.00"),
+            total(2023, "Fonds bancaires", "11500000000.00"),
+        )
+    )
 
 
 def test_the_same_total_label_in_two_sections_is_compared_within_its_section() -> None:
@@ -183,6 +212,12 @@ def test_net_position_off_by_more_than_a_million_euros_stops_the_build_and_names
     check_net_position(rows_of(*good))
     with pytest.raises(BuildError, match="balance sheet 2023"):
         check_net_position(rows_of(*good, *bad))
+
+
+def test_a_year_with_no_net_position_line_is_refused_and_named() -> None:
+    rows = rows_of(*balance(2022, "100000000.00", "300000000.00", "-200000000.00")[:2])
+    with pytest.raises(BuildError, match="balance sheet 2022: 0 line"):
+        check_net_position(rows)
 
 
 def test_net_position_off_by_exactly_a_million_euros_passes() -> None:

@@ -29,7 +29,8 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.numbers import to_euros
+from core.parse.budget_rows import is_empty
+from core.parse.numbers import workbook_cents
 from core.parse.workbook import read_sheet
 from core.sources.manifest import Source
 from core.tables.build import Builder, BuildError, naming_file
@@ -45,8 +46,8 @@ BALANCE_SHEET = "balance_sheet"
 INCOME_STATEMENT = "income_statement"
 #: The sheet of each statement.
 SHEETS = {BALANCE_SHEET: "Bilan", INCOME_STATEMENT: "Compte de résultat"}
-#: The number of label columns of each sheet: the line label, and for the income statement the
-#: group label before it.
+#: The number of label columns of each sheet. The balance sheet has the line label only, and
+#: the income statement has the group label before the line label.
 LABEL_COLUMNS = {BALANCE_SHEET: 1, INCOME_STATEMENT: 2}
 
 EUROS = "euros"
@@ -67,8 +68,8 @@ UNITS: dict[str, dict[int, str]] = {
 #: A total line moves between two neighbouring years by a factor above this, or below its
 #: inverse, only when a unit is wrong.
 MAX_JUMP = Decimal(100)
-#: Net position and total assets minus total liabilities may differ by this much, in euros: the
-#: producer rounds the totals of the older years to the million.
+#: Net position and total assets minus total liabilities may differ by this much, in euros,
+#: because the producer gives the balance sheet of 2023 in whole millions of euros.
 BALANCE_TOLERANCE = Decimal(1_000_000)
 
 _YEAR_HEADER = re.compile(r"^\s*(?:31/12/)?(\d{4})\b")
@@ -102,23 +103,17 @@ def to_euros_amount(value: Any, unit: str, where: str) -> Decimal:
         where: The place of the cell, which starts the message of an error.
 
     Returns:
-        The amount in euros, rounded to the cent (the rounding removes the noise of the binary
-        number, at most a cent for an amount in millions with 8 decimals).
+        The amount in euros, rounded to the cent (`workbook_cents`).
 
     Raises:
-        BuildError: If the cell is not a number, or the amount does not fit the column.
+        AmountError: If the cell is not a number or not an amount in cents; `naming_file` adds
+            the name of the file in `assemble`.
     """
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise BuildError(f"{where}: {value!r} is not a number")
-    amount = (Decimal(repr(value)) * _FACTOR[unit]).quantize(Decimal("0.01"))
-    try:
-        return to_euros([amount], where)[0]
-    except ValueError as error:
-        raise BuildError(str(error)) from error
+    return workbook_cents(value, where, _FACTOR[unit])
 
 
 def _label(cell: Any, where: str) -> str | None:
-    if cell is None or (isinstance(cell, float) and pd.isna(cell)):
+    if is_empty(cell):
         return None
     if not isinstance(cell, str):
         raise BuildError(f"{where}: {cell!r} is not a text")
@@ -181,7 +176,7 @@ def parse_statement(frame: pd.DataFrame, statement: str) -> pd.DataFrame:
 
     Raises:
         BuildError: If the year headers or the label columns are not found, a year has no unit
-            in `UNITS`, a cell is not a number, or the lines of the balance sheet have no
+            in `UNITS`, a cell is not an amount, or the lines of the balance sheet have no
             total assets followed by total liabilities.
     """
     sheet = SHEETS[statement]
@@ -223,7 +218,7 @@ def parse_statement(frame: pd.DataFrame, statement: str) -> pd.DataFrame:
     for row, label, section in lines:
         for year, column in years.items():
             cell = body.at[row, column]
-            if cell is None or (isinstance(cell, float) and pd.isna(cell)):
+            if is_empty(cell):
                 continue
             where = f"sheet {sheet!r}, row {row + 1}, year {year}"
             rows.append(
