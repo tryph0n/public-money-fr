@@ -52,7 +52,8 @@ builds from the old rows.
   `data/build/<dataset>/<table>.parquet` (`--build-dir`); for the table `nomenclature` it also
   writes the lists of the build to `data/build/nomenclature/`, which `nomenclature-page` reads. A project registers builders through the
   entry point group `public_money_fr.builders`; with none registered, the command does nothing
-  and exits 0.
+  and exits 0. A table that a chosen builder reads (`Builder.reads`) is built too, before it; see
+  [Write a project table](project_table.md#read-a-table-of-the-same-build).
 - `validate [dataset ...]` reads the files of the build folders back and checks them against the
   schemas, the builders and the manifest; each problem is one line that names the file.
 - `publish`: see Publishing below.

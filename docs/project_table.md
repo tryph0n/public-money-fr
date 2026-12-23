@@ -19,3 +19,43 @@ The file stores the key, and the dataset card reads it from there: the row of th
 the section Tables says one row for each combination of the key columns, in the order of the
 key, as for a shared table. A project table whose file gives no key makes `build_card` raise
 `CardError` that names the table; build the table again with `uv run python -m core build`.
+
+## Read a table of the same build
+
+A mart reads a shared table through the frame that `build` gives it, not through the raw files
+again: two parsers of one file could disagree. The builder names the tables that it reads in
+`Builder.reads`, each as `TableRef(dataset, table)`, and its function gets their frames as the
+last argument, by `TableRef`:
+
+```python
+from core.tables.build import Builder, TableRef
+
+MACRO = TableRef("core", "macro_fr")
+
+
+def build_forecast_errors(files, sources, tables):
+    macro = tables[MACRO]
+    return compute_errors(macro, files["my-forecast-source"][0])
+
+
+BUILDER = Builder(
+    "forecast_errors",
+    "finance",
+    ("my-forecast-source",),
+    build_forecast_errors,
+    schema=SCHEMA,
+    key=("year", "code"),
+    reads=(MACRO,),
+)
+```
+
+- With `lists_folder` set, the folder of lists comes before the frames.
+- `source_ids` lists the sources that the builder reads from raw files. It gets no raw file for
+  the sources of a table that it reads.
+- `build` runs a table that is read before each reader, whatever the order of the builders. When
+  it runs the reader alone (`build finance`), it builds the tables that the reader reads too,
+  before it, so that no file from an earlier build is read.
+- The frame is read back from the file that the build wrote, and each reader gets a copy: a
+  change in one reader changes nothing for the next.
+- A builder that reads a table that no builder makes, or tables that read each other, stop the
+  build with a message that names the tables.
