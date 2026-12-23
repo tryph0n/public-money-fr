@@ -72,7 +72,7 @@ def test_title_columns_add_up_to_the_totals_and_the_file_holds_no_scientific_cel
     year: int,
 ) -> None:
     pivot = read_pivot(FILES[year], year)
-    assert rows_off_annex_total(pivot) == []
+    assert rows_off_annex_total(pivot.rows) == []
     assert find_scientific_cells(FILES[year], header_line=pivot.header_line) == []
 
 

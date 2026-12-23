@@ -308,7 +308,8 @@ def parse_file(path: Path, source: Source) -> tuple[pd.DataFrame, pd.DataFrame]:
             unknown, an amount is in scientific notation, or a programme code is not three
             digits (the message names the file and the line).
         BudgetRowError: If the preamble part is not `BA`, a programme is not of an annex
-            budget, or a row is not its total (the message names the file and the lines).
+            budget, or a row is not its total (the message names the source id and the lines;
+            the build adds the file name).
         AmountError: If a cell is not an exact amount.
     """
     rows, labels = parse_annex_file(path, source, year=expected_year(source), stage="bill")
