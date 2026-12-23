@@ -3,7 +3,10 @@ import re
 import pytest
 
 from core.sources.manifest import load_manifest
+from core.tables.bill_2024_2025 import DATASETS
+from core.tables.bill_sources import SOURCES
 from core.tables.build import registered_builders
+from core.tables.nomenclature_builder import MISSION_LISTS
 
 #: The datasets that the notes name and the project does not fetch, so no manifest entry holds
 #: them: two of the voted staff of 2013 by ministry and the attachment dataset of the PLF 2012.
@@ -60,3 +63,20 @@ def test_each_dataset_id_that_a_change_note_types_is_one_of_the_manifest() -> No
         if dataset_id not in known | NOT_FETCHED
     ]
     assert not broken
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        MISSION_LISTS,
+        DATASETS,
+        {s: bill.mission_dataset for s, bill in SOURCES.items() if bill.mission_dataset},
+    ],
+    ids=["MISSION_LISTS", "DATASETS", "mission_dataset"],
+)
+def test_each_dataset_id_that_the_code_types_is_the_one_of_its_own_source(
+    typed: dict[str, str],
+) -> None:
+    manifest = load_manifest()
+    assert typed
+    assert {source_id: manifest[source_id].access["dataset_id"] for source_id in typed} == typed
