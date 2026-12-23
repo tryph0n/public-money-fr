@@ -15,7 +15,7 @@ Where to start:
 - To reuse the data: the [data catalogue](catalogue.md) gives the producer, licence and date of
   last update of each source. The dataset, on Hugging Face in the `sam-bot` namespace:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). Its page shows
-  the card and a viewer of the tables.
+  the card, a viewer of the tables, and how to read the tables with DuckDB and pandas.
   The [data dictionary](_generated/data_dictionary.md) gives the columns of each table. The page
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
   State budget tables hold, why the other cells are empty, and the traps of each source.

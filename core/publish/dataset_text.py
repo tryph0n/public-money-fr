@@ -1,4 +1,4 @@
-"""The text of each dataset on its card: name, summary, default table, glossary and statements.
+"""The text of each dataset on its card: name, summary, default table, query, glossary, statements.
 
 The Hub search indexes the text of a card, and the card template asks first for a quick summary
 of the dataset, so each dataset has one text here. A dataset gets its text with its first
@@ -27,6 +27,19 @@ class GlossaryEntry:
 
 
 @dataclass(frozen=True)
+class ExampleQuery:
+    """A DuckDB query that the section Use the data of a card shows."""
+
+    #: The query, from `SELECT`, that reads the default table as `lines`. It holds no path: the
+    #: card prints it after a `WITH lines AS (...)` clause that names the path once. No year, no
+    #: count and no result figure, because a refresh that adds a year would make them false.
+    sql: str
+    #: One sentence of Markdown, printed under the query, that says why it filters and groups as
+    #: it does.
+    note: str
+
+
+@dataclass(frozen=True)
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
@@ -34,7 +47,8 @@ class DatasetText:
     #: range and no count, because a build that adds a year would make them false; the Inputs
     #: table of the card gives the years.
     summary: str
-    #: Each statement is printed under its own heading, after the section Licence.
+    #: Each statement is printed under its own heading, after the sections Licence and Use the
+    #: data.
     statements: tuple[Statement, ...] = ()
     #: Name for readers, in English, that is not the slug. It must not suggest an official
     #: publication, because the Licence Ouverte 2.0 forbids a credit that gives the reuse an
@@ -49,6 +63,9 @@ class DatasetText:
     #: A line that ends the glossary, for example a link to the page that defines the terms in
     #: full. Markdown, printed as given.
     glossary_footer: str = ""
+    #: The DuckDB query of the section Use the data, on the default table. None gives a plain
+    #: read of the first rows of the default table, so a dataset needs no new card code.
+    example_query: ExampleQuery | None = None
 
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
@@ -140,6 +157,25 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         glossary_footer=(
             f"The page [State budget model]({MODEL_URL}) defines the columns and their values "
             "in full."
+        ),
+        example_query=ExampleQuery(
+            sql=(
+                "SELECT stage, sum(amount_eur) AS total_eur\n"
+                "FROM lines\n"
+                "WHERE credit_type = 'CP' AND budget_part = 'BG'"
+                " AND year = (SELECT max(year) FROM lines)\n"
+                "GROUP BY stage\n"
+                "ORDER BY stage;"
+            ),
+            note=(
+                "The query keeps one credit type and one budget part and groups by stage, "
+                "because commitment credits (AE) and payment credits (CP) are two rows, the four "
+                "budget parts are kept apart, and the stages overlap (`voted` is the bill plus "
+                "the amendments, and `opened` holds `voted`), so a sum across them counts the "
+                "same credits more than once. The section "
+                f"[Grain and columns]({MODEL_URL}#grain-and-columns) of the State budget model "
+                "gives the rules."
+            ),
         ),
     ),
 }

@@ -59,7 +59,8 @@ Not built yet:
 - Data catalogue, with the producer, licence and date of last update of each source: <https://public-money-fr.readthedocs.io/en/latest/catalogue.html>.
 - Data dictionary, with the columns of each table: <https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html>.
 - Dataset: the page of [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core)
-  on Hugging Face shows its card and a viewer of its tables. `sam-bot` is the Hugging Face account
+  on Hugging Face shows its card, a viewer of its tables, and how to read the tables with DuckDB and
+  pandas. `sam-bot` is the Hugging Face account
   of the author.
 - Application: <https://public-money-fr.onrender.com>. Its pages show no data yet.
 

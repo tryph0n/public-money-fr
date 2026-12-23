@@ -82,7 +82,7 @@ def test_card_metadata_has_the_licence_and_one_config_per_table(
 
 
 def test_card_lists_inputs_producers_licences_and_build_date(manifest: dict[str, Source]) -> None:
-    card = build_card("public-money-core", metadata((AMECO, CRPA, LFI)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO, CRPA, LFI)), manifest, TEXT)
     for source_id in (AMECO, CRPA, LFI):
         source = manifest[source_id]
         assert source.id in card
@@ -98,7 +98,7 @@ def test_card_lists_inputs_producers_licences_and_build_date(manifest: dict[str,
 def test_card_gives_the_last_update_that_the_producer_states(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((AMECO, CRPA, LFI)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO, CRPA, LFI)), manifest, TEXT)
     for source_id in (AMECO, CRPA, LFI):
         last_update = manifest[source_id].last_update
         assert last_update is not None
@@ -117,11 +117,13 @@ def test_card_gives_the_last_update_that_the_producer_states(
 def test_card_refuses_an_input_with_no_date_of_last_update(manifest: dict[str, Source]) -> None:
     undated = {**manifest, AMECO: dataclasses.replace(manifest[AMECO], last_update=None)}
     with pytest.raises(CardError, match=rf"no date of last update.*: {AMECO}$"):
-        build_card("public-money-core", metadata((AMECO,)), undated, TEXT, HUB)
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), undated, TEXT)
 
 
 def test_card_gives_the_attachment_date_of_the_plrg_input(manifest: dict[str, Source]) -> None:
-    card = build_card("public-money-core", metadata(("plrg-2024-execution",)), manifest, TEXT, HUB)
+    card = build_card(
+        "sam-bot/public-money-core", metadata(("plrg-2024-execution",)), manifest, TEXT
+    )
     assert "[2025-04-29](https://data.economie.gouv.fr/api/explore/v2.1/" in card
     assert "2024-04-17" not in card
 
@@ -129,7 +131,7 @@ def test_card_gives_the_attachment_date_of_the_plrg_input(manifest: dict[str, So
 def test_card_for_a_cc_by_input_gives_the_material_and_the_builder_notes(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((AMECO,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     source = manifest[AMECO]
     block = card.split("## Inputs under CC BY 4.0\n", 1)[1].split("\n## ", 1)[0]
     assert "- Credit: European Commission, DG Economic and Financial Affairs" in block
@@ -148,20 +150,20 @@ def test_cc_by_block_has_no_notice_line_when_the_entry_gives_none(
 ) -> None:
     licence = dataclasses.replace(manifest[AMECO].licence, notice=None)
     bare = {**manifest, AMECO: dataclasses.replace(manifest[AMECO], licence=licence)}
-    card = build_card("public-money-core", metadata((AMECO,)), bare, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), bare, TEXT)
     assert "- Credit: European Commission" in card
     assert "Notice of the licensor" not in card
 
 
 def test_card_refuses_a_cc_by_input_without_a_change_note(manifest: dict[str, Source]) -> None:
     with pytest.raises(CardError, match=r"no change note for it: macro_fr$"):
-        build_card("public-money-core", metadata((AMECO,), changes={}), manifest, TEXT, HUB)
+        build_card("sam-bot/public-money-core", metadata((AMECO,), changes={}), manifest, TEXT)
 
 
 def test_card_for_an_input_with_no_licence_gives_its_basis_and_no_changes_section(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
     assert "Basis of the reuse: Articles L321-1 and L322-1" in card
     assert "No licence declared" in card
     assert "notspecified" not in card
@@ -183,7 +185,7 @@ def test_inputs_with_the_same_basis_share_it_and_a_different_basis_stands_apart(
         "voted-2020": undeclared(manifest["voted-2020"], "Article L322-1."),
     }
     card = build_card(
-        "public-money-core", metadata((CRPA, LFI, PLR2015, "voted-2020")), changed, TEXT, HUB
+        "sam-bot/public-money-core", metadata((CRPA, LFI, PLR2015, "voted-2020")), changed, TEXT
     )
     section = card.split("## Inputs with no declared licence\n", 1)[1].split("\n## ", 1)[0]
     lines = section.splitlines()
@@ -204,14 +206,14 @@ def test_inputs_with_the_same_basis_share_it_and_a_different_basis_stands_apart(
 
 
 def test_card_lists_only_the_inputs_of_its_tables(manifest: dict[str, Source]) -> None:
-    card = build_card("public-money-core", metadata((AMECO,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     assert CRPA not in card
     assert "L322-1" not in card
 
 
 def test_card_refuses_a_source_that_the_manifest_lacks(manifest: dict[str, Source]) -> None:
     with pytest.raises(CardError, match="nope"):
-        build_card("public-money-core", metadata(("nope",)), manifest, TEXT, HUB)
+        build_card("sam-bot/public-money-core", metadata(("nope",)), manifest, TEXT)
 
 
 PLR2015 = "plr-2015-execution"
@@ -236,7 +238,7 @@ def test_input_row_links_the_page_of_the_source_and_the_licence(
     manifest: dict[str, Source], source_id: str, page: str
 ) -> None:
     source = manifest[source_id]
-    card = build_card("public-money-core", metadata((source_id,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((source_id,)), manifest, TEXT)
     row = next(
         line for line in card.splitlines() if line.startswith("| [") and f"({source_id}) |" in line
     )
@@ -257,7 +259,7 @@ def test_each_distinct_note_of_core_is_on_a_line_of_its_own_once_under_its_table
     manifest: dict[str, Source],
 ) -> None:
     tables = core_tables()
-    card = build_card("public-money-core", tables, manifest, DATASET_TEXTS["core"], HUB)
+    card = build_card("sam-bot/public-money-core", tables, manifest, DATASET_TEXTS["core"])
     assert "## Notices on the inputs" not in card
     changes = card.split("## Changes made by this project\n", 1)[1]
     lines = changes.splitlines()
@@ -278,7 +280,7 @@ def test_a_note_of_several_inputs_is_printed_once_with_the_sorted_ids(
     tables = [
         TableMetadata("macro_fr", (CRPA, AMECO), "2026-11-26", COMMIT, {CRPA: note, AMECO: note})
     ]
-    card = build_card("public-money-core", tables, manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", tables, manifest, TEXT)
     changes = card.split("## Changes made by this project\n", 1)[1].split("## Contact\n", 1)[0]
     assert changes == f"\n### macro_fr\n\nInputs: {AMECO}, {CRPA}\n\n- One note for both.\n\n"
 
@@ -287,7 +289,9 @@ def test_a_note_is_escaped_so_that_the_hub_shows_the_text_as_given(
     manifest: dict[str, Source],
 ) -> None:
     note = "Keeps <programme> and **bold** with_underscore, #1 & `code` | cell [x]"
-    card = build_card("public-money-core", metadata((AMECO,), {AMECO: note}), manifest, TEXT, HUB)
+    card = build_card(
+        "sam-bot/public-money-core", metadata((AMECO,), {AMECO: note}), manifest, TEXT
+    )
     assert (
         r"- Keeps \<programme\> and \*\*bold\*\* with\_underscore, \#1 \& \`code\` \| cell \[x\]"
         in card.splitlines()
@@ -301,8 +305,8 @@ def test_card_text_does_not_depend_on_the_order_of_tables_or_notes(
     one = TableMetadata("a_table", (AMECO, CRPA), "d", COMMIT, {AMECO: "Z note.", CRPA: "A note."})
     two = TableMetadata("b_table", (AMECO,), "d", COMMIT, {AMECO: "B note."})
     reversed_one = dataclasses.replace(one, changes={CRPA: "A note.", AMECO: "Z note."})
-    first = build_card("public-money-core", [one, two], manifest, text, HUB)
-    second = build_card("public-money-core", [two, reversed_one], manifest, text, HUB)
+    first = build_card("sam-bot/public-money-core", [one, two], manifest, text)
+    second = build_card("sam-bot/public-money-core", [two, reversed_one], manifest, text)
     assert first == second
 
 
@@ -314,7 +318,7 @@ def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
         TableMetadata("legislative_texts", (LFI,), "2026-11-26", COMMIT),
     ]
     text = dataclasses.replace(TEXT, default_table="state_budget_lines")
-    card = build_card("public-money-core", tables, manifest, text, HUB)
+    card = build_card("sam-bot/public-money-core", tables, manifest, text)
     section = card.split("## Tables\n", 1)[1].split("\n## ", 1)[0]
     rows = {line.split(" | ")[0]: line for line in section.splitlines() if line.startswith("| ")}
     assert rows["| state_budget_lines"].endswith(
@@ -332,13 +336,13 @@ def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
 def test_card_shows_the_summary_after_the_title_and_each_statement_under_its_heading(
     manifest: dict[str, Source],
 ) -> None:
-    plain = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    plain = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
     assert plain.split("\n# Test card\n\n", 1)[1].startswith("A summary.\n")
     assert "Personal data" not in plain
     text = dataclasses.replace(
         TEXT, statements=(Statement("Personal data", "Names of candidates."),)
     )
-    card = build_card("public-money-core", metadata((CRPA,)), manifest, text, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, text)
     assert "\n## Personal data\n\nNames of candidates.\n" in card
 
 
@@ -355,7 +359,7 @@ def test_card_refuses_a_dataset_with_no_summary_or_display_name(
     manifest: dict[str, Source], text: DatasetText | None, missing: str
 ) -> None:
     with pytest.raises(CardError, match=rf"public-money-finance has {missing}"):
-        build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
+        build_card("sam-bot/public-money-finance", metadata((CRPA,)), manifest, text)
 
 
 @pytest.mark.parametrize("default", ["", "other_table"], ids=["none", "not a table of the card"])
@@ -364,7 +368,7 @@ def test_card_refuses_a_default_table_that_is_not_one_of_its_tables(
 ) -> None:
     text = dataclasses.replace(TEXT, default_table=default)
     with pytest.raises(CardError, match=rf"public-money-finance.*{default!r}.*macro_fr"):
-        build_card("public-money-finance", metadata((CRPA,)), manifest, text, HUB)
+        build_card("sam-bot/public-money-finance", metadata((CRPA,)), manifest, text)
 
 
 def test_every_dataset_of_a_builder_has_a_display_name_and_a_default_table_it_writes() -> None:
@@ -427,7 +431,7 @@ def test_core_summary_names_each_producer_and_site_of_the_inputs_of_core(
 def test_licence_section_names_the_dataset_licence_and_what_a_reuser_names(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
     section = card.split("## Licence\n", 1)[1].split("\n## ", 1)[0]
     assert (
         "[Licence Ouverte 2.0 (Etalab)](https://github.com/etalab/licence-ouverte/blob/master/LO.md)"
@@ -445,12 +449,13 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
         statements=(Statement("Personal data", "Names."),),
         glossary=(GlossaryEntry("AE", "a term"),),
     )
-    card = build_card("public-money-core", metadata((AMECO, CRPA)), manifest, text, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO, CRPA)), manifest, text)
     headings = [line for line in card.splitlines() if line.startswith("## ")]
     assert headings == [
         "## Links",
         "## Tables",
         "## Licence",
+        "## Use the data",
         "## Personal data",
         "## Inputs",
         "## Inputs under CC BY 4.0",
@@ -464,7 +469,7 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
 def test_card_links_the_repository_the_docs_and_the_catalogue_after_the_summary(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
     assert "Source code and documentation" not in card
     assert "Source code:" not in card
     after_summary = card.split("\nA summary.\n\n", 1)[1]
@@ -480,7 +485,7 @@ def test_card_links_the_repository_the_docs_and_the_catalogue_after_the_summary(
 def test_card_ends_with_the_contact_section_for_the_data_error_form_and_the_issues(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((AMECO,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     contact = card.rsplit("\n## ", 1)[1]
     assert contact.startswith("Contact\n")
     assert (
@@ -520,19 +525,22 @@ def test_docs_page_check_finds_a_source_file_for_a_page_and_none_for_a_renamed_p
 def test_the_docs_links_of_the_card_the_texts_and_the_notes_name_pages_of_docs() -> None:
     texts = [CATALOGUE_URL, *(n for b in load_builders() for n in b.changes.values())]
     for text in DATASET_TEXTS.values():
+        if text.example_query:
+            texts.extend([text.example_query.sql, text.example_query.note])
         texts.extend([text.summary, text.glossary_footer])
         texts.extend(statement.text for statement in text.statements)
         texts.extend(entry.meaning for entry in text.glossary)
     urls = [u for text in texts for u in re.findall(rf"{re.escape(DOCS_URL)}[^\s<>)]*", text)]
     assert CATALOGUE_URL in urls
     assert MODEL_URL in urls
+    assert f"{MODEL_URL}#grain-and-columns" in urls
     assert [u for u in urls if not docs_page_exists(u)] == []
 
 
 def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", core_tables(), manifest, DATASET_TEXTS["core"], HUB)
+    card = build_card("sam-bot/public-money-core", core_tables(), manifest, DATASET_TEXTS["core"])
     section = card.split("\n## Glossary\n", 1)[1].split("\n## Contact\n", 1)[0]
     terms = [line.split("**")[1] for line in section.splitlines() if line.startswith("- **")]
     assert terms == [
@@ -570,16 +578,79 @@ def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
 def test_card_has_no_glossary_heading_when_the_text_has_no_entry(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", metadata((CRPA,)), manifest, TEXT, HUB)
+    card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
     assert "Glossary" not in card
 
 
 def test_the_note_of_nomenclature_gives_the_url_of_the_model_page_and_the_card_keeps_it_bare(
     manifest: dict[str, Source],
 ) -> None:
-    card = build_card("public-money-core", core_tables(), manifest, DATASET_TEXTS["core"], HUB)
+    card = build_card("sam-bot/public-money-core", core_tables(), manifest, DATASET_TEXTS["core"])
     url = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
     changes = card.split("## Changes made by this project\n", 1)[1]
     assert any(
         line.startswith("- ") and line.endswith(f"page: {url}") for line in changes.splitlines()
     )
+
+
+def use_section(card: str) -> str:
+    return card.split("## Use the data\n", 1)[1].split("\n## ", 1)[0]
+
+
+def code_blocks(section: str, language: str) -> list[str]:
+    return re.findall(rf"```{language}\n(.*?)\n```", section, flags=re.DOTALL)
+
+
+def test_use_section_reads_the_default_table_at_the_path_of_the_upload(
+    manifest: dict[str, Source],
+) -> None:
+    path = "hf://datasets/other/another-card/data/macro_fr.parquet"
+    card = build_card("other/another-card", metadata((AMECO,)), manifest, TEXT)
+    section = use_section(card)
+    assert code_blocks(section, "sql") == [f"SELECT * FROM '{path}' LIMIT 10;"]
+    assert code_blocks(section, "python") == [
+        f'import pandas as pd\n\ndf = pd.read_parquet("{path}", dtype_backend="pyarrow")'
+    ]
+    assert all("*" not in found for found in re.findall(r"hf://\S+", section))
+
+
+@pytest.mark.usefixtures("test_tables_text")
+def test_the_card_that_prepare_uploads_reads_the_table_it_uploads(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    paths = [write_macro(tmp_path / "a.parquet")]
+    upload = publisher.prepare("core", paths, manifest)
+    card = upload.files["README.md"].decode()
+    path = "hf://datasets/sam-bot/public-money-core/data/macro_fr.parquet"
+    assert path in code_blocks(use_section(card), "python")[0]
+    assert "data/macro_fr.parquet" in upload.files
+
+
+def test_use_section_of_core_gives_the_example_query_as_written_with_no_figure(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("sam-bot/public-money-core", core_tables(), manifest, DATASET_TEXTS["core"])
+    section = use_section(card)
+    path = "hf://datasets/sam-bot/public-money-core/data/state_budget_lines.parquet"
+    assert code_blocks(section, "sql") == [
+        f"WITH lines AS (\n    SELECT * FROM '{path}'\n)\n"
+        "SELECT stage, sum(amount_eur) AS total_eur\n"
+        "FROM lines\n"
+        "WHERE credit_type = 'CP' AND budget_part = 'BG' AND year = (SELECT max(year) FROM lines)\n"
+        "GROUP BY stage\n"
+        "ORDER BY stage;"
+    ]
+    assert "\\" not in section
+    assert not re.search(r"\d{4}", section.replace("0.10.3", "").replace("1.2.0", ""))
+    assert f"({MODEL_URL}#grain-and-columns)" in section
+
+
+def test_use_section_names_the_default_table_and_pins_a_commit_of_the_dataset(
+    manifest: dict[str, Source],
+) -> None:
+    section = use_section(
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
+    )
+    assert "loads `macro_fr` when no subset is given" in section
+    assert "hf://datasets/sam-bot/public-money-core@<commit>/data/macro_fr.parquet" in section
+    assert f"]({HUB}/commits/main)" in section
