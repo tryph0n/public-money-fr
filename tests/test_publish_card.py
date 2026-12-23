@@ -488,6 +488,7 @@ def test_core_summary_names_each_producer_and_site_of_the_inputs_of_core(
         "DGFiP": "Direction générale des finances publiques",
         "Direction du budget": "Direction du budget",
         "Ministères économiques et financiers": "Ministères économiques et financiers",
+        "European Commission": "European Commission",
     }
     sources = {s for b in load_builders() if b.dataset == "core" for s in b.source_ids}
     assert {b.table for b in load_builders() if b.dataset == "core"} >= {"state_employment"}

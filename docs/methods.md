@@ -648,6 +648,26 @@ year differs from the total assets minus the total liabilities by more than one 
 `uv run python -m core.tables.state_balance_sheet --table <state_balance_sheet.parquet>` prints
 the three totals of each year.
 
+{py:mod}`core.tables.macro_fr` is the one builder of `macro_fr`, because the build refuses two
+builders of one table in one dataset: it has one function for each source, and each source that
+joins the table adds its function, its source ids and its change notes there. The AMECO function,
+{py:func}`core.tables.macro_fr_ameco.ameco_rows`, reads three chapter zips of the European
+Commission (`ameco-net-lending`, `ameco-gross-debt` and `ameco-gdp`, not DBnomics, whose ODbL
+share-alike term conflicts with the Licence Ouverte 2.0). It reads the header line and the lines of
+the series of `access.series` only (`core.fetch.series.series_lines`), the lines that the series
+checksum of the entry covers. Each series is read in national currency (`FRA.1.0.0.0.<code>`,
+Mrd EURO-FRF before 1999, Mrd EUR from then on), multiplied by one billion to give the unit `eur`,
+and as a share of GDP (`FRA.1.0.319.0.<code>`, unit `pct_gdp`). The national-currency series gives
+every series its first year (gross debt 1977, primary balance and interest 1978), and differs
+before 1999 from the Mrd EUR series, which converts at ECU rates. `net_lending` (`UBLGE`),
+`primary_balance` (`UBLGI`), `interest_expenditure` (`UYIGE`), `gross_debt` (`UDGG`) and
+`gross_debt_linked` (`UDGGL`) have the sector `S13`; `gdp` (`UVGD`) and `real_growth` have no
+sector. `real_growth` is computed: the level of GDP at 2020 reference levels (`OVGD`) over the
+level of the year before, minus one, in per cent, from 1961. `is_forecast` is true from the year of
+`last_update.date` of the entry of the series. A year that AMECO marks `NA` gives no row, and a
+listed series with no line, or a cell that is not a number, stops the build with the source and
+the place.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
