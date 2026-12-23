@@ -69,7 +69,7 @@ from core.tables.coverage import (
     source_ids_of,
     write_summaries,
 )
-from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_rows
+from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_frame
 from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 from core.tables.writer import TableError
@@ -307,14 +307,8 @@ def _extract(
     try:
         for builder in chosen:
             for frame in builder.manual_frames:
-                path = extract_rows(
-                    frame.parse,
-                    manifest[frame.source_id],
-                    frame.name,
-                    args.rows_dir,
-                    args.manual_dir,
-                    schema=frame.schema,
-                    key=frame.key,
+                path = extract_frame(
+                    frame, manifest[frame.source_id], args.rows_dir, args.manual_dir
                 )
                 print(f"extracted {path}")
     except (ManualRowsError, TableError) as error:

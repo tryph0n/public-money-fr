@@ -12,12 +12,21 @@ writer is deterministic (same rows, same bytes). A float is written with the sho
 text that reads back as the same number; an exact decimal (an `amount_eur` cell) is written
 as a JSON number with its exact text, for example `2824855.80`. The reader gives every JSON
 number with decimals as a `Decimal`.
+
+Typed rows: the values of a source that only exist in a document (a PDF) are typed by hand in a
+CSV file of the repository, `core/sources/typed/<source id>/<name>.csv`. Its first line is
+`# sha256: <64 hex digits>`, the SHA-256 of the document that the values were read from; then
+come a header line with the columns of the table and one line for each row. A column of the
+table holds the page or the article of each value (`place_column`), and an empty cell there is an
+error. `extract` turns the file into the committed rows above, with no copy of the document.
 """
 
+import csv
 import datetime
 import json
 import logging
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -36,6 +45,8 @@ from core.tables.writer import TableError, validate_table
 logger = logging.getLogger(__name__)
 
 DEFAULT_ROWS_DIR = Path(__file__).parents[1] / "sources" / "rows"
+DEFAULT_TYPED_DIR = Path(__file__).parents[1] / "sources" / "typed"
+_TYPED_PIN = re.compile(r"^# sha256: ([0-9a-f]{64})$")
 
 # A parser of a manual source gets its raw files and returns the rows of one table.
 RowParser = Callable[[list[Path]], pd.DataFrame]
@@ -53,6 +64,10 @@ class ManualFrame:
     #: Schema and key of a project table or of a frame; both None for a shared table.
     schema: pandera_pd.DataFrameSchema | None = None
     key: tuple[str, ...] | None = None
+    #: The CSV file of typed rows, for a frame whose values are typed by hand (`typed_frame`).
+    typed_file: Path | None = None
+    #: The column of a typed frame that holds the page or the article of each value.
+    place_column: str | None = None
 
 
 class ManualRowsError(ValueError):
@@ -87,7 +102,13 @@ def _json(value: object) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def render_rows(frame: pd.DataFrame, source_id: str, table: str, sha256: str) -> str:
+def render_rows(
+    frame: pd.DataFrame,
+    source_id: str,
+    table: str,
+    sha256: str,
+    place_column: str | None = None,
+) -> str:
     """Return the text of a committed file.
 
     Args:
@@ -95,13 +116,16 @@ def render_rows(frame: pd.DataFrame, source_id: str, table: str, sha256: str) ->
         source_id: Id of the manual source.
         table: Name of the table.
         sha256: SHA-256 of the raw file that the rows come from.
+        place_column: For typed rows, the column that holds the page or the article; the header
+            names it, so that `check_header` refuses a row with none.
 
     Returns:
         A header line and one line for each row, each ending with a newline.
     """
-    lines = [
-        json.dumps({"source_id": source_id, "table": table, "sha256": sha256}, ensure_ascii=False)
-    ]
+    header = {"source_id": source_id, "table": table, "sha256": sha256}
+    if place_column:
+        header["place_column"] = place_column
+    lines = [json.dumps(header, ensure_ascii=False)]
     columns = list(frame.columns)
     for values in frame.itertuples(index=False, name=None):
         cells = (
@@ -144,7 +168,7 @@ def check_header(path: Path, source: Source, table: str, extract: str | None = N
             f"source {source.id}: no committed rows for table {table!r} at {path}; "
             f"run extract {extract or table}"
         )
-    header, _ = _read_lines(path)
+    header, rows = _read_lines(path)
     if header.get("source_id") != source.id or header.get("table") != table:
         raise ManualRowsError(
             f"{path}: header names source {header.get('source_id')!r} and table "
@@ -156,6 +180,20 @@ def check_header(path: Path, source: Source, table: str, extract: str | None = N
             f"source {source.id}: committed rows {path} come from a file with SHA-256 "
             f"{header.get('sha256')}, the manifest pins {expected}; extract the rows again"
         )
+    place = header.get("place_column")
+    if place:
+        _check_places(path, place, rows)
+
+
+def _check_places(path: Path, column: str, rows: list[dict[str, Any]]) -> None:
+    """Refuse a typed row with no page or article, naming the file and the line."""
+    for number, row in enumerate(rows, start=2):
+        value = row.get(column)
+        if not isinstance(value, str) or not value.strip():
+            raise ManualRowsError(
+                f"{path}:{number}: no page or article in column {column!r}; a typed value "
+                "needs the place where the document prints it"
+            )
 
 
 _EUROS_DTYPE = "Decimal(18, 2)"
@@ -233,15 +271,26 @@ def read_rows(
         TableError: If the rows break the schema or the key; the message names the source
             and the file.
     """
-    columns = (schema or SCHEMAS[table]).columns
     header, rows = _read_lines(path)
     if header.get("table") != table:
         raise ManualRowsError(
             f"{path}: the file is for table {header.get('table')!r}, not {table!r}"
         )
     origin = f"source {header.get('source_id')}: {path}"
+    return _frame(list(enumerate(rows, start=2)), table, schema, key, origin)
+
+
+def _frame(
+    rows: list[tuple[int, dict[str, Any]]],
+    table: str,
+    schema: pandera_pd.DataFrameSchema | None,
+    key: tuple[str, ...] | None,
+    origin: str,
+) -> pd.DataFrame:
+    """Return the checked frame of rows given with their line numbers."""
+    columns = (schema or SCHEMAS[table]).columns
     data: dict[str, list[object]] = {name: [] for name in columns}
-    for number, row in enumerate(rows, start=2):
+    for number, row in rows:
         if set(row) != set(columns):
             raise ManualRowsError(
                 f"{origin}:{number}: columns {sorted(row)} differ from those of table {table!r}"
@@ -256,6 +305,181 @@ def read_rows(
         return validate_table(frame, table, schema=schema, key=key)
     except TableError as error:
         raise TableError(f"{origin}: {error}") from error
+
+
+def _typed_value(text: str, dtype: str, where: str) -> object:
+    """Return the value that a cell of a typed file gives; an empty cell is null."""
+    if text == "":
+        return None
+    try:
+        if dtype in _INT_RANGES:
+            return int(text)
+        if dtype in ("float64", _EUROS_DTYPE):
+            return Decimal(text)
+    except (ArithmeticError, ValueError):
+        raise ManualRowsError(f"{where}: {text!r} is not a number") from None
+    if dtype == "bool":
+        if text not in ("true", "false"):
+            raise ManualRowsError(f"{where}: {text!r} is not true or false")
+        return text == "true"
+    return text
+
+
+def read_typed(
+    path: Path,
+    table: str,
+    place_column: str,
+    *,
+    schema: pandera_pd.DataFrameSchema | None = None,
+    key: tuple[str, ...] | None = None,
+) -> tuple[str, pd.DataFrame]:
+    """Read a CSV file of typed rows and check it against the schema of the table.
+
+    Args:
+        path: The typed file.
+        table: Name of the table.
+        place_column: The column that holds the page or the article of each value.
+        schema: Schema of a project table; omit it for a shared table.
+        key: Key of a project table.
+
+    Returns:
+        The SHA-256 of the document that the file records, and the rows.
+
+    Raises:
+        ManualRowsError: If the file cannot be read, has no SHA-256 line, has other columns than
+            the table, has a cell that does not convert, or has a row with an empty
+            `place_column`; the message names the file and the line.
+        TableError: If the rows break the schema or the key.
+    """
+    columns = (schema or SCHEMAS[table]).columns
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        raise ManualRowsError(f"{path}: cannot be read as typed rows: {error}") from error
+    pin = _TYPED_PIN.match(lines[0]) if lines else None
+    if pin is None:
+        raise ManualRowsError(f"{path}:1: the first line must be '# sha256: <64 hex digits>'")
+    reader = csv.reader(lines[1:])
+    names = next(reader, None)
+    if names is None or sorted(names) != sorted(columns):
+        raise ManualRowsError(f"{path}:2: the columns {names} differ from those of table {table!r}")
+    if place_column not in columns:
+        raise ManualRowsError(f"{path}: {place_column!r} is not a column of table {table!r}")
+    rows: list[tuple[int, dict[str, Any]]] = []
+    for cells in reader:
+        number = reader.line_num + 1
+        if len(cells) != len(names):
+            raise ManualRowsError(f"{path}:{number}: {len(cells)} cells, {len(names)} expected")
+        row = dict(zip(names, cells, strict=True))
+        if not row[place_column].strip():
+            raise ManualRowsError(
+                f"{path}:{number}: no page or article in column {place_column!r}; a typed "
+                "value needs the place where the document prints it"
+            )
+        where = f"{path}:{number}: column "
+        typed = {
+            name: _typed_value(cell, str(columns[name].dtype), where + repr(name))
+            for name, cell in row.items()
+        }
+        rows.append((number, typed))
+    return pin[1], _frame(rows, table, schema, key, f"{path}")
+
+
+def typed_frame(
+    source_id: str,
+    name: str,
+    place_column: str,
+    *,
+    schema: pandera_pd.DataFrameSchema | None = None,
+    key: tuple[str, ...] | None = None,
+    typed_dir: Path = DEFAULT_TYPED_DIR,
+) -> ManualFrame:
+    """Declare the committed rows of a manual source that are typed by hand.
+
+    Args:
+        source_id: Id of the manual source that pins the document.
+        name: The table, as for any `ManualFrame`; the typed file is
+            `<typed_dir>/<source_id>/<name>.csv`.
+        place_column: The column of the table that holds the page or the article.
+        schema: Schema of a project table; omit it for a shared table.
+        key: Key of a project table.
+        typed_dir: The folder of the typed files.
+
+    Returns:
+        A frame that `extract` writes from the typed file, with no copy of the document.
+    """
+    path = typed_dir / source_id / f"{name}.csv"
+    return ManualFrame(
+        source_id,
+        name,
+        lambda _files: read_typed(path, name, place_column, schema=schema, key=key)[1],
+        schema,
+        key,
+        typed_file=path,
+        place_column=place_column,
+    )
+
+
+def typed_rows_text(frame: ManualFrame, source: Source) -> str:
+    """Return the text of the committed file that the typed file of a frame gives.
+
+    Raises:
+        ManualRowsError: As `read_typed`, or if the typed file records another SHA-256 than the
+            one that the manifest pins; the message names the source and both checksums.
+        TableError: If the rows break the schema or the key.
+    """
+    if frame.typed_file is None or frame.place_column is None:
+        raise ValueError(f"frame {frame.name} of {frame.source_id} is not a typed frame")
+    pinned, rows = read_typed(
+        frame.typed_file, frame.name, frame.place_column, schema=frame.schema, key=frame.key
+    )
+    expected = source.access["sha256"]
+    if pinned != expected:
+        raise ManualRowsError(
+            f"source {source.id}: typed rows {frame.typed_file} were read from a file with "
+            f"SHA-256 {pinned}, the manifest pins {expected}; read the values again in the "
+            "new file and record its SHA-256"
+        )
+    return render_rows(rows, source.id, frame.name, pinned, frame.place_column)
+
+
+def extract_frame(
+    frame: ManualFrame, source: Source, rows_dir: Path, manual_dir: Path = DEFAULT_MANUAL_DIR
+) -> Path:
+    """Write the committed file of a frame: from its typed file, else from the raw file."""
+    if frame.typed_file is None:
+        return extract_rows(
+            frame.parse,
+            source,
+            frame.name,
+            rows_dir,
+            manual_dir,
+            schema=frame.schema,
+            key=frame.key,
+        )
+    text = typed_rows_text(frame, source)
+    path = rows_path(rows_dir, source.id, frame.name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    logger.info("%s: wrote typed rows to %s", source.id, path)
+    return path
+
+
+def typed_rows_differences(frame: ManualFrame, source: Source, rows_dir: Path) -> list[str]:
+    """Compare the committed file of a typed frame with what its typed file gives.
+
+    Returns:
+        One line for each problem; empty if the committed file is the extraction of the typed
+        file.
+
+    Raises:
+        ManualRowsError: As `typed_rows_text` and `check_header`.
+    """
+    path = rows_path(rows_dir, source.id, frame.name)
+    check_header(path, source, frame.name)
+    if path.read_text(encoding="utf-8") != typed_rows_text(frame, source):
+        return [f"{path} differs from {frame.typed_file}; run extract {frame.name}"]
+    return []
 
 
 def raw_files(source: Source, manual_dir: Path) -> list[Path] | None:
