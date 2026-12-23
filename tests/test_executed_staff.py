@@ -11,9 +11,9 @@ from core.parse.numbers import AmountError
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
 from core.tables.executed_staff import CSV_2017, RECORDS_2018, parse_sheet
+from core.tables.staff_file import parse_staff_file
 from core.tables.staff_rows import StaffFileError, staff_cell_amount
 from core.tables.state_employment import assemble
-from core.tables.voted_staff_one_column import parse_staff_file
 from tests.raw import RAW, require_pinned
 
 MANIFEST = load_manifest()

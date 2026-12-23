@@ -4,7 +4,7 @@ The settlement law (PLR) data of these years gives the executed staff in three s
 file of 2017 (`PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv`, which also holds the credits), the
 records export of 2018 (its credit fields are read by the credit tables, not here) and the
 workbooks `PLR2019-emplois.xls` and `PLR2020-emplois.xls`. The CSV file and the records reuse
-`voted_staff_one_column.parse_staff_file` with their stage set to `executed`. Every shape
+`staff_file.parse_staff_file` with their stage set to `executed`. Every shape
 returns the rows with the columns `year`, `budget_part`, `programme_code`, `stage`
 (`executed`), and `fte` (a `Decimal`); an empty cell gives no row.
 """
@@ -19,6 +19,7 @@ from core.parse.workbook import read_sheet
 from core.sources.manifest import Source
 from core.tables.build import naming_file
 from core.tables.execution_2017 import STAFF_FILE
+from core.tables.staff_file import StaffFile, parse_staff_file
 from core.tables.staff_rows import (
     StaffFileError,
     empty_value_sentence,
@@ -29,7 +30,6 @@ from core.tables.staff_rows import (
     staff_frame,
     staff_row,
 )
-from core.tables.voted_staff_one_column import StaffFile, parse_staff_file
 
 STAGE = "executed"
 CSV_2017 = StaffFile(

@@ -1,72 +1,32 @@
-"""Parser of the staff files with one row for each programme and one column of ETPT.
+"""Sources of the voted staff files with one row for each programme and one column of ETPT.
 
 The files of 2018 (`LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv`, which also holds the
 credits of title 2 and of the other titles) and of 2020 to 2022 (`LFI<year>-Emplois.csv`) give
 the ETPT of the voted law in one column. The records of 2019 (`voted-2019-staff`, the export of
 a dataset of the Direction du budget) give it in one field with the same meaning, and the same
-fields as the columns of the 2018 file, so they use the same row rules: the layout names
+fields as the columns of the 2018 file, so they use the same layout: the layout names
 `records.json` as its file. `FILES` holds the names of the columns of each year as data, so a
-year with the same shape adds one entry. The credit columns of the 2018 file and the credit
-fields of the records of 2019 are read by the parsers of the credits, not here. The layout names
-the stage, so the executed file of 2017 and the executed records of 2018
-(`core.tables.executed_staff`) use the same parser.
+year with the same shape adds one entry. `core.tables.staff_file` parses them. The credit
+columns of the 2018 file and the credit fields of the records of 2019 are read by the parsers
+of the credits, not here. The layout names the stage, so the bill and the executed staff use
+the same parser.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
-from decimal import Decimal
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
-from core.parse.budget_rows import PROGRAMME_CODE
-from core.parse.decoding import read_table_by_line
-from core.parse.numbers import parse_amount
-from core.parse.records import read_records
 from core.sources.manifest import Source
 from core.tables.build import naming_file
+from core.tables.staff_file import StaffFile, parse_staff_file
 from core.tables.staff_rows import (
-    StaffFileError,
     empty_value_sentence,
     not_loaded_note,
     one_row_sentence,
-    require_fields,
     source_kind,
-    staff_frame,
-    staff_row,
 )
-
-#: The word that a phase cell of a layout with `year_in_phase` starts with.
-BILL_PHASE = "PLF"
-
-
-@dataclass(frozen=True)
-class StaffFile:
-    """The layout of one staff file.
-
-    Column names are compared with each run of whitespace joined into one space and none at
-    the ends, because the 2018 file has a leading space (` AE HORS T2 LFI 2018`) and the header
-    cells of the executed file of 2017 hold line breaks.
-    """
-
-    file_name: str
-    year_column: str
-    budget_column: str
-    programme_column: str
-    etpt_column: str
-    #: The columns that the file holds and that are not loaded, for the change note.
-    not_loaded: str
-    stage: str = "voted"
-    #: Whether the year cell holds a phase and the year (`PLF 2019`): the year is its last word.
-    year_in_phase: bool = False
-
-    @property
-    def is_records(self) -> bool:
-        """Whether the file is the `records.json` export of a portal, with fields as columns."""
-        return self.file_name == RECORDS_FILE
-
 
 FILES: dict[int, StaffFile] = {
     2018: StaffFile(
@@ -151,93 +111,6 @@ def changes(year: int) -> str:
         unit=unit,
         limit=SOURCE_LIMITS.get(year, ""),
     )
-
-
-def _etpt(cell: Any, where: str) -> Decimal | None:
-    """Give the ETPT of a cell of a file (text) or of a field of the records (`Decimal` or null)."""
-    if isinstance(cell, str):
-        return parse_amount(cell, where)
-    return None if pd.isna(cell) else cell
-
-
-def _cell_year(cell: Any, layout: StaffFile, where: str) -> Any:
-    """Give the year of a year cell: the cell, or the year of its phase (`PLF 2019`).
-
-    Raises:
-        StaffFileError: If the layout holds the year in a phase and the cell is not the word
-            `PLF` and a year (the message names `where`).
-    """
-    if layout.year_in_phase and isinstance(cell, str):
-        words = cell.split()
-        if len(words) != 2 or words[0] != BILL_PHASE or not words[1].isdigit():
-            raise StaffFileError(f"{where}: phase {cell!r}, expected {BILL_PHASE} and a year")
-        return words[1]
-    return cell
-
-
-def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -> pd.DataFrame:
-    """Parse one staff file, or the records of a source, with one column or field of ETPT.
-
-    Args:
-        path: The file, or the `records.json` of a layout that names it.
-        layout: Its layout.
-        year: The finance-law year that the year column must give.
-        source_id: The manifest id, named in the errors.
-
-    Returns:
-        The rows with the columns `year`, `budget_part`, `programme_code`, `stage` (that of the
-        layout) and `fte` (a `Decimal`). An empty ETPT cell gives no row.
-
-    Raises:
-        StaffFileError: If a column or field of the layout is missing, a phase cell is not `PLF`
-            and a year (layout with `year_in_phase`), or a row with an ETPT value gives another
-            year, a programme code that is not three digits, or is not of the general or an
-            annex budget. The message names the source and the line of a file or the record.
-        BudgetRowError: If the budget column of such a row has an unknown value.
-        AmountError: If a cell is not an exact amount (the message names the source, the line
-            and the column).
-        RecordsError: If a field of the records has an exponent or is not an exact amount.
-    """
-    where = source_id
-    wanted = [
-        layout.year_column,
-        layout.budget_column,
-        layout.programme_column,
-        layout.etpt_column,
-    ]
-    if layout.is_records:
-        table = read_records(
-            path,
-            where,
-            amount_fields=[layout.etpt_column],
-            code_fields=[layout.programme_column],
-        )
-        require_fields(table, where, wanted)
-    else:
-        table = read_table_by_line(path)
-        table.columns = [" ".join(name.split()) for name in table.columns]
-        missing = [name for name in wanted if name not in table.columns]
-        if missing:
-            raise StaffFileError(f"{where}: no column {missing} in the header")
-    place = "record" if layout.is_records else "line"
-    rows = []
-    for position, row in table.iterrows():
-        here = f"{where}: {place} {position}"
-        parsed = staff_row(
-            here,
-            year,
-            layout.stage,
-            _cell_year(row[layout.year_column], layout, here),
-            row[layout.budget_column],
-            row[layout.programme_column],
-            _etpt(row[layout.etpt_column], f"{here}, column {layout.etpt_column!r}"),
-        )
-        if parsed is not None and not PROGRAMME_CODE.fullmatch(parsed["programme_code"]):
-            raise StaffFileError(
-                f"{here}: programme {parsed['programme_code']!r} is not a three-digit code"
-            )
-        rows.append(parsed)
-    return staff_frame(rows)
 
 
 def load_staff(source: Source, paths: Mapping[str, Path]) -> pd.DataFrame:
