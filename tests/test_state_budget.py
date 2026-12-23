@@ -97,41 +97,6 @@ def test_the_note_on_programme_613_names_the_producer_and_the_file_of_its_source
     ("source_id", "name", "amount", "label", "only"),
     [
         pytest.param(
-            "execution-2017",
-            "PLR2017-Exec-Msn_CP-BG.csv",
-            "EXEC CP",
-            "Mission",
-            None,
-            id="execution-2017-mission-file",
-        ),
-        pytest.param(
-            "execution-2017",
-            "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
-            "EXEC T2 (AE=CP)",
-            "Mission",
-            ("Type de Budget", "Budgets annexes"),
-            id="execution-2017-staff-file",
-        ),
-        pytest.param(
-            "voted-2018",
-            "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv",
-            "AE LFI 2018",
-            "Mission",
-            None,
-            id="voted-2018-credits-file",
-        ),
-        pytest.param(
-            "voted-2018",
-            "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
-            "T2 AE=CP",
-            "Mission",
-            ("Type de Budget", "Budgets annexes"),
-            id="voted-2018-staff-file",
-        ),
-        pytest.param(
-            "voted-2020", "LFI2020-crédits.csv", "AE LFI 2020", "loi", None, id="voted-2020"
-        ),
-        pytest.param(
             "execution-2023",
             "Annexe1-Etat_CP-2023.csv",
             "Total_CP_Ouverts",

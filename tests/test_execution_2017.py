@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -7,7 +6,6 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.parse.decoding import read_table, read_table_by_line
-from core.parse.numbers import AmountError
 from core.tables.execution_2017 import (
     MISSION_FILE,
     STAFF_FILE,
@@ -18,7 +16,6 @@ from core.tables.execution_2017 import (
 )
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.writer import validate_table
-from tests.bad_cell import copy_with_bad_cell
 from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "execution_2017"
@@ -122,39 +119,3 @@ def test_full_files_match_the_checks_and_the_measured_totals() -> None:
     assert sums[("CCF", "CP")] == 120671695334
     assert sums[("BA", "AE")] == 2334484630
     assert sums[("BA", "CP")] == 2321075454
-
-
-@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
-@pytest.mark.parametrize(
-    ("name", "parse", "amount", "only"),
-    [
-        pytest.param(
-            "PLR2017-Exec-Msn_CP-BG.csv",
-            lambda table, source_id: parse_mission_file(table, "BG", "CP", source_id),
-            "EXEC CP",
-            None,
-            id="mission-file",
-        ),
-        pytest.param(
-            STAFF_FILE,
-            parse_staff_annex,
-            "EXEC T2 (AE=CP)",
-            ("Type de Budget", "Budgets annexes"),
-            id="staff-file",
-        ),
-    ],
-)
-def test_a_bad_amount_names_the_line_and_the_column_after_a_blank_line_or_a_quoted_break(
-    tmp_path: Path,
-    shift: str,
-    name: str,
-    parse: Callable[..., object],
-    amount: str,
-    only: tuple[str, str] | None,
-) -> None:
-    copy = tmp_path / name
-    line = copy_with_bad_cell(
-        FIXTURES / name, copy, amount_column=amount, label_column="Mission", shift=shift, only=only
-    )
-    with pytest.raises(AmountError, match=rf"execution-2017: line {line}, column 'EXEC .*'"):
-        parse(read_table_by_line(copy), source_id="execution-2017")

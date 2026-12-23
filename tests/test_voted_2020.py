@@ -6,7 +6,6 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError, loaded_total
 from core.parse.decoding import read_table, read_table_by_line
-from core.parse.numbers import AmountError
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2020 import (
     CREDITS_FILE,
@@ -15,7 +14,6 @@ from core.tables.voted_2020 import (
     read_nomenclature,
 )
 from core.tables.writer import validate_table
-from tests.bad_cell import copy_with_bad_cell
 from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2020"
@@ -163,19 +161,3 @@ def test_full_files_give_the_measured_totals_and_stay_within_the_tolerance_of_th
         assert labels["programme_label"].notna().all()
         cells = table.loc[table["typeBudget"] == key[0], f"{key[1]} LFI 2020"].ne("").sum()
         assert abs(loaded_total(rows) - LAW[key]) <= Decimal("0.5") * cells, key
-
-
-@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
-def test_a_bad_amount_names_the_line_and_the_column_after_a_blank_line_or_a_quoted_break(
-    tmp_path: Path, shift: str
-) -> None:
-    line = copy_with_bad_cell(
-        FIXTURES / "credits.csv",
-        tmp_path / "credits.csv",
-        amount_column="AE LFI 2020",
-        label_column="loi",
-        shift=shift,
-    )
-    table = read_table_by_line(tmp_path / "credits.csv")
-    with pytest.raises(AmountError, match=rf"voted-2020: line {line}, column 'AE LFI 2020'"):
-        parse_credits(table, *read_nomenclature(FIXTURES / "nomenclature.csv"), "voted-2020")

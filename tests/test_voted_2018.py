@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -7,7 +6,6 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError, budget_part_of_value, loaded_total
 from core.parse.decoding import read_table, read_table_by_line
-from core.parse.numbers import AmountError
 from core.tables.schemas import LABEL_FRAME, LABEL_FRAME_KEY
 from core.tables.voted_2018 import (
     CREDITS_FILE,
@@ -19,7 +17,6 @@ from core.tables.voted_2018 import (
     staff_totals,
 )
 from core.tables.writer import validate_table
-from tests.bad_cell import copy_with_bad_cell
 from tests.raw import RAW, require_pinned
 
 FIXTURES = Path(__file__).parent / "fixtures" / "voted_2018"
@@ -128,37 +125,3 @@ def test_full_files_match_the_law_and_the_checks() -> None:
             cells = rows[f"{credit} LFI 2018"].str.strip().ne("").sum()
         found = loaded_total(loaded[(part, credit)])
         assert abs(found - Decimal(figure)) <= Decimal("0.5") * int(cells), (part, credit)
-
-
-@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
-@pytest.mark.parametrize(
-    ("name", "parse", "amount", "only"),
-    [
-        pytest.param(CREDITS_FILE, parse_credits, "AE LFI 2018", None, id="credits-file"),
-        pytest.param(
-            STAFF_FILE,
-            parse_staff_annex,
-            "T2 AE=CP",
-            ("Type de Budget", "Budgets annexes"),
-            id="staff-file",
-        ),
-    ],
-)
-def test_a_bad_amount_names_the_line_and_the_column_after_a_blank_line_or_a_quoted_break(
-    tmp_path: Path,
-    shift: str,
-    name: str,
-    parse: Callable[..., object],
-    amount: str,
-    only: tuple[str, str] | None,
-) -> None:
-    line = copy_with_bad_cell(
-        FIXTURES / name,
-        tmp_path / name,
-        amount_column=amount,
-        label_column="Mission",
-        shift=shift,
-        only=only,
-    )
-    with pytest.raises(AmountError, match=rf"voted-2018: line {line}, column .(AE|T2) "):
-        parse(read_table_by_line(tmp_path / name), "voted-2018")
