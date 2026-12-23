@@ -139,7 +139,8 @@ class Builder:
     #: builder gets a frame of each, read back from the file that the build wrote, and a copy:
     #: a change of the frame cannot reach another reader. `build_tables` builds a table that is
     #: read before each reader, and builds it too when it runs the reader alone. Its `source_ids`
-    #: list only the sources that the builder reads from raw files.
+    #: list only the sources that the builder reads from raw files; `table_sources` adds those of
+    #: the tables that it reads, for the metadata and the page "Coverage and quality".
     reads: tuple[TableRef, ...] = ()
 
     @property
@@ -256,6 +257,94 @@ def select_builders(builders: Sequence[Builder], names: Sequence[str]) -> list[B
     return [b for b in builders if b.table in names or b.dataset in names]
 
 
+def table_makers(registered: Sequence[Builder]) -> dict[TableRef, Builder]:
+    """Return the builder of each table, by `Builder.ref`."""
+    return {builder.ref: builder for builder in registered}
+
+
+def builders_read(builder: Builder, makers: Mapping[TableRef, Builder]) -> list[Builder]:
+    """Return the builders of the tables that a builder reads, in the order of `reads`.
+
+    Args:
+        builder: The reader.
+        makers: The result of `table_makers`.
+
+    Returns:
+        The builder of each table in `builder.reads`.
+
+    Raises:
+        BuildError: If no builder makes one of the tables; the message names both tables.
+    """
+    found: list[Builder] = []
+    for read in builder.reads:
+        maker = makers.get(read)
+        if maker is None:
+            raise BuildError(
+                f"table {builder.table!r} reads table {read.table!r} of {read.dataset}, "
+                "which no builder makes"
+            )
+        found.append(maker)
+    return found
+
+
+class TableSources(NamedTuple):
+    """The sources of a table and what the code changes in their data."""
+
+    #: The ids of the sources that the builder reads from raw files, then those that come only
+    #: from the tables that it reads, with no repeat.
+    source_ids: tuple[str, ...]
+    #: One note for each source that has one; see `table_sources`.
+    changes: dict[str, str]
+
+
+def table_sources(builder: Builder, registered: Sequence[Builder]) -> TableSources:
+    """Return the source ids and the change notes of the table of a builder.
+
+    This is the one place that decides them: the metadata of the table (`build_tables`), the
+    coverage counts and the page "Coverage and quality" (from the code, with no built table) all
+    call it, so that they cannot disagree. A table built from other tables lists its own sources
+    and those of each table that it reads, and the notes of those tables. A source that has
+    several different notes keeps each text, in the order of `reads`, then the note of the
+    builder, because the metadata holds one text for each source; a text that repeats another
+    (spaces and line breaks apart) is kept once.
+
+    Args:
+        builder: The builder.
+        registered: All the builders: where the tables that are read come from.
+
+    Returns:
+        The source ids and the notes of the table.
+
+    Raises:
+        BuildError: If a builder reads a table that no registered builder makes.
+    """
+    makers = table_makers(registered)
+
+    def gather(item: Builder) -> tuple[dict[str, None], dict[str, list[str]]]:
+        ids = dict.fromkeys(item.source_ids)
+        notes: dict[str, list[str]] = {}
+        parts = [gather(read) for read in builders_read(item, makers)]
+        for read_ids, read_notes in parts:
+            ids.update(read_ids)
+            for source_id, texts in read_notes.items():
+                notes.setdefault(source_id, []).extend(texts)
+        for source_id, text in item.changes.items():
+            notes.setdefault(source_id, []).append(text)
+        return ids, {
+            source_id: [
+                text
+                for number, text in enumerate(texts)
+                if " ".join(text.split()) not in {" ".join(t.split()) for t in texts[:number]}
+            ]
+            for source_id, texts in notes.items()
+        }
+
+    ids, notes = gather(builder)
+    return TableSources(
+        tuple(ids), {source_id: " ".join(texts) for source_id, texts in notes.items()}
+    )
+
+
 def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> list[Builder]:
     """Order builders so that each table that is read comes before its readers.
 
@@ -274,7 +363,7 @@ def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> l
         BuildError: If a builder reads a table that no registered builder makes (the message
             names both tables), or tables read each other (the message names them in order).
     """
-    makers = {b.ref: b for b in registered}
+    makers = table_makers(registered)
     ordered: list[Builder] = []
     done: set[TableRef] = set()
 
@@ -285,13 +374,7 @@ def build_order(builders: Sequence[Builder], registered: Sequence[Builder]) -> l
             raise BuildError(f"tables read each other: {cycle}")
         if ref in done:
             return
-        for read in builder.reads:
-            maker = makers.get(read)
-            if maker is None:
-                raise BuildError(
-                    f"table {builder.table!r} reads table {read.table!r} of {read.dataset}, "
-                    "which no builder makes"
-                )
+        for maker in builders_read(builder, makers):
             visit(maker, (*path, ref))
         done.add(ref)
         ordered.append(builder)
@@ -471,12 +554,13 @@ def build_tables(
             if builder.reads:
                 arguments.append({r: pq.read_table(built[r]).to_pandas() for r in builder.reads})
             frame = cast(Callable[..., pd.DataFrame], builder.build)(*arguments)
+            sources_of_table = table_sources(builder, all_builders)
             write_table(
                 frame,
                 builder.table,
                 temporary,
-                list(builder.source_ids),
-                changes=builder.changes,
+                list(sources_of_table.source_ids),
+                changes=sources_of_table.changes,
                 schema=builder.schema,
                 key=builder.key,
             )
