@@ -54,7 +54,7 @@ lines with no cell at the end of the file (the bill files of 2018 end with the l
   `LFI2017-ETP-BA-Ministere.csv`). The staff files of 2016 and 2017 have a total row for each
   mission, with an empty programme and a mission cell that starts with `Total`: their parser,
   {py:mod}`core.tables.voted_staff_2016_2017`, calls `read_pivot` with `drop_totals=True`, which
-  drops these rows. Any other row with no three-digit code still fails.
+  drops these rows. Any other row with no three-digit code still fails; a row with no cell at all is dropped.
 - A column name that comes twice in the header fails with the file and the names, because
   `pandas` would rename the second one and no later check would see it.
 - An empty cell gives no row and a published `0` gives a row of 0. An amount in scientific
