@@ -1,11 +1,21 @@
 import dataclasses
+import re
 from pathlib import Path
 
 import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.build import BuildError
-from core.tables.state_budget import CHANGES, EXECUTION_G1, NOTE_613, assemble, builders
+from core.tables.state_budget import (
+    CHANGES,
+    EXECUTION_G1,
+    LOADERS,
+    NOTE_613,
+    assemble,
+    builders,
+)
+from tests.bad_cell import copy_with_bad_cell
+from tests.raw import RAW, require_pinned
 
 EXECUTION = Path(__file__).parent / "fixtures" / "execution_2010_2012"
 VOTED = Path(__file__).parent / "fixtures" / "voted_2010_2014"
@@ -79,3 +89,85 @@ def test_the_note_on_programme_613_names_the_producer_and_the_file_of_its_source
     assert "Direction du budget" in note
     assert any(name in note for name in names)
     assert "programme 613" in note
+
+
+@pytest.mark.parametrize("shift", ["blank-line", "quoted-break"])
+@pytest.mark.parametrize(
+    ("source_id", "name", "amount", "label", "only"),
+    [
+        pytest.param(
+            "execution-2017",
+            "PLR2017-Exec-Msn_CP-BG.csv",
+            "EXEC CP",
+            "Mission",
+            None,
+            id="execution-2017-mission-file",
+        ),
+        pytest.param(
+            "execution-2017",
+            "PLR2017-Exec-Min_T2_HT2_ETPT-BG_BA.csv",
+            "EXEC T2 (AE=CP)",
+            "Mission",
+            ("Type de Budget", "Budgets annexes"),
+            id="execution-2017-staff-file",
+        ),
+        pytest.param(
+            "voted-2018",
+            "LFI_2018_ACT_CAT_TIT_BG_CAS_CCF.csv",
+            "AE LFI 2018",
+            "Mission",
+            None,
+            id="voted-2018-credits-file",
+        ),
+        pytest.param(
+            "voted-2018",
+            "LFI_2018_T2_HT2-ETPT-BG_CAS_CCF_BA_PROG_MIN.csv",
+            "T2 AE=CP",
+            "Mission",
+            ("Type de Budget", "Budgets annexes"),
+            id="voted-2018-staff-file",
+        ),
+        pytest.param(
+            "voted-2020", "LFI2020-crédits.csv", "AE LFI 2020", "loi", None, id="voted-2020"
+        ),
+        pytest.param(
+            "execution-2023",
+            "Annexe1-Etat_CP-2023.csv",
+            "Total_CP_Ouverts",
+            "Mission",
+            None,
+            id="execution-2023-annex-file",
+        ),
+        pytest.param(
+            "execution-2023",
+            "BACEA-Dev_AEN-2023.csv",
+            "Total_des_autorisations",
+            "Libelle",
+            ("Libelle", "Titre"),
+            id="execution-2023-annex-budget-file",
+        ),
+    ],
+)
+def test_a_bad_amount_in_a_real_file_names_the_file_the_line_and_the_column_of_each_loader(
+    tmp_path: Path,
+    shift: str,
+    source_id: str,
+    name: str,
+    amount: str,
+    label: str,
+    only: tuple[str, str] | None,
+) -> None:
+    require_pinned(source_id)
+    folder = RAW / source_id
+    paths = {path.name: path for path in folder.iterdir()}
+    line = copy_with_bad_cell(
+        folder / name,
+        tmp_path / name,
+        amount_column=amount,
+        label_column=label,
+        shift=shift,
+        only=only,
+    )
+    paths[name] = tmp_path / name
+    with pytest.raises(BuildError, match=rf"^{re.escape(name)}: {source_id}: line {line}, column"):
+        LOADERS[source_id](load_manifest()[source_id], paths)

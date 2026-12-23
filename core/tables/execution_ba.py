@@ -157,7 +157,8 @@ def read_file(path: Path, source: Source) -> tuple[pd.DataFrame, str]:
         source: The manifest entry; its year is the year of the rows.
 
     Returns:
-        The cells as text and the credit type of the file.
+        The cells as text, indexed by the line in the file where each row starts, and the credit
+        type of the file.
 
     Raises:
         BudgetRowError: If the name is not that of an annex budget file or does not end with
@@ -216,7 +217,10 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
     kept, skipped = _title_rows(table, source_id)
     codes = [_PROGRAMME.match(cell).group(1) for cell in kept["Programme"]]  # type: ignore[union-attr]
     if other := sorted({c for c in codes if budget_part_of_programme(c) != "BA"}):
-        raise BudgetRowError(f"{source_id}: programme {other} is not an annex budget")
+        lines = [str(line) for line, code in zip(kept.index, codes, strict=True) if code in other]
+        raise BudgetRowError(
+            f"{source_id}: line {', '.join(lines)}: programme {other} is not an annex budget"
+        )
     columns = {
         column: (stage, credit)
         for column, stage in STAGES.items()
@@ -239,6 +243,7 @@ def parse_ba(table: pd.DataFrame, *, credit: str, year: int, source_id: str) -> 
         allowed_parts={"BA"},
         title_column="title",
         programme_label_column="programme_label",
+        row_name="line",
     )
     return Parsed(rows, labels, skipped)
 
@@ -299,8 +304,6 @@ def check_opened(table: pd.DataFrame, source_id: str) -> Check:
         gap = opened - sum(summed, Decimal(0))
         largest = max(largest, abs(gap))
         if abs(gap) > TOLERANCE_PER_CELL * len(summed):
-            where = (
-                f"line {position + 2}, {kept['Programme'][position]}, {kept['Libelle'][position]}"
-            )
+            where = f"line {position}, {kept['Programme'][position]}, {kept['Libelle'][position]}"
             different.append(RowDifference(where, gap))
     return Check(len(kept), largest, different, [])

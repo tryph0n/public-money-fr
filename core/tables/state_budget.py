@@ -16,7 +16,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.decoding import read_table
+from core.parse.decoding import read_table_by_line
 from core.sources.manifest import Source
 from core.tables import (
     bill_sources,
@@ -151,11 +151,11 @@ def _execution_2017(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
         for part in _PARTS:
             path = paths[exec_2017.MISSION_FILE.format(credit=credit, part=part)]
             with naming_file(path):
-                table = read_table(path)
+                table = read_table_by_line(path)
                 out += _parsed(exec_2017.parse_mission_file(table, part, credit, source.id))
     path = paths[exec_2017.STAFF_FILE]
     with naming_file(path):
-        staff = read_table(path)
+        staff = read_table_by_line(path)
         return [*out, *_parsed(exec_2017.parse_staff_annex(staff, source.id))]
 
 
@@ -223,10 +223,10 @@ def _voted_g2(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
 def _voted_2018(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
     path = paths[voted_2018.CREDITS_FILE]
     with naming_file(path):
-        credits = voted_2018.parse_credits(read_table(path), source.id)
+        credits = voted_2018.parse_credits(read_table_by_line(path), source.id)
     path = paths[voted_2018.STAFF_FILE]
     with naming_file(path):
-        staff = voted_2018.parse_staff_annex(read_table(path), source.id)
+        staff = voted_2018.parse_staff_annex(read_table_by_line(path), source.id)
     return [*_parsed(credits), *_parsed(staff)]
 
 
@@ -236,7 +236,7 @@ def _voted_2020(source: Source, paths: Mapping[str, Path]) -> list[Parsed]:
         programmes, missions = voted_2020.read_nomenclature(path, source.id)
     path = paths[voted_2020.CREDITS_FILE]
     with naming_file(path):
-        table = read_table(path)
+        table = read_table_by_line(path)
         return _parsed(voted_2020.parse_credits(table, programmes, missions, source.id))
 
 

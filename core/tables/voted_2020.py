@@ -83,7 +83,8 @@ def parse_credits(
     amount is kept.
 
     Args:
-        table: The file read as text (`core.parse.decoding.read_table`).
+        table: The file read with `core.parse.decoding.read_table_by_line`, so that the index
+            is the line in the file.
         programmes: The programme labels of `read_nomenclature`.
         missions: The mission labels of `read_nomenclature`.
         source_id: Manifest id of the file.
@@ -105,6 +106,7 @@ def parse_credits(
         mission_column="mission",
         source_id=source_id,
         label_key=lambda part, code: (part, code),
+        row_name="line",
     )
     return map_credit_rows(
         labelled,
@@ -120,4 +122,5 @@ def parse_credits(
         programme_label_column="programme_label",
         mission_code_column="mission",
         mission_label_column="mission_label",
+        row_name="line",
     )
