@@ -16,7 +16,7 @@ from core.publish.card_check import CardRejectedError, check_card
 from core.publish.dataset_text import DATASET_TEXTS
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
-from core.tables.writer import write_table
+from core.tables.writer import read_metadata, write_table
 from tests.conftest import accept_check, refuse_check, refuse_hub_client
 from tests.publish_support import AMECO, COMMIT, DAY, LOCK, NOTE, write_macro
 from tests.test_tables import good_frames
@@ -75,18 +75,25 @@ class FakeApi:
         return None
 
 
-def run_cli(tmp_path: Path, paths: Sequence[Path], *extra: str) -> int:
-    """Run `publish core` on a build folder that holds copies of the given table files."""
+def unused(files: object, sources: object) -> pd.DataFrame:
+    raise AssertionError("publish does not build")
+
+
+def run_cli(
+    tmp_path: Path,
+    paths: Sequence[Path],
+    *extra: str,
+    builders: Sequence[Builder] = (Builder("macro_fr", "core", (AMECO,), unused),),
+) -> int:
+    """Run `publish core` on a build folder that holds copies of the given table files.
+
+    Each copy is named after its table, as `build` names it, so that `validate` reads it.
+    """
     folder = tmp_path / "build" / "core"
     folder.mkdir(parents=True, exist_ok=True)
     for path in paths:
-        (folder / path.name).write_bytes(path.read_bytes())
-
-    def unused(files: object, sources: object) -> pd.DataFrame:
-        raise AssertionError("publish does not build")
-
-    builder = Builder("macro_fr", "core", (AMECO,), unused)
-    return main(["publish", "core", "--build-dir", str(tmp_path / "build"), *extra], [builder])
+        (folder / f"{read_metadata(path).table}.parquet").write_bytes(path.read_bytes())
+    return main(["publish", "core", "--build-dir", str(tmp_path / "build"), *extra], list(builders))
 
 
 def upload_of(tmp_path: Path, manifest: dict[str, Source], *names: str) -> publisher.Upload:
@@ -314,7 +321,11 @@ def test_a_project_table_is_published_next_to_a_shared_table(
     assert "data/mart_example.parquet" in upload.files
     assert "data/macro_fr.parquet" in upload.files
     monkeypatch.delenv("HF_TOKEN", raising=False)
-    assert run_cli(tmp_path, [mart, macro], "--dry-run") == 0
+    builders = [
+        Builder("macro_fr", "core", (AMECO,), unused),
+        Builder("mart_example", "core", (AMECO,), unused, schema=schema, key=("year",)),
+    ]
+    assert run_cli(tmp_path, [mart, macro], "--dry-run", builders=builders) == 0
     assert "  data/mart_example.parquet (" in capsys.readouterr().out
 
 
@@ -340,7 +351,7 @@ def test_missing_file_is_refused_with_its_path(
     with pytest.raises(publisher.PublishError, match=r"no such file: .*none\.parquet"):
         publisher.prepare("core", [missing], manifest)
     assert run_cli(tmp_path, [], "--dry-run") == 2
-    assert "no table to publish" in caplog.text
+    assert "macro_fr.parquet: missing; build table 'macro_fr'" in caplog.text
 
 
 def test_unknown_dataset_and_duplicate_tables_are_refused(
