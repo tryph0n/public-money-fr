@@ -75,9 +75,10 @@ def serve_manifest(
                 )
         elif kind == "archive":
             server.serve(
-                "/ameco.zip", body(make_zip(access["member"], b"FRA;1;2\n"), "application/zip")
+                f"/{source_id}.zip",
+                body(make_zip(access["member"], b"FRA;1;2\n"), "application/zip"),
             )
-            access["download_url"] = f"{server.url}/ameco.zip"
+            access["download_url"] = f"{server.url}/{source_id}.zip"
         else:
             name = manual_name(source)
             (manual_dir / "docs").mkdir(parents=True, exist_ok=True)
@@ -215,17 +216,17 @@ def test_attachment_by_title_must_exist(server: FakeServer, tmp_path: Path) -> N
 def test_refusal_names_the_host_and_stops(server: FakeServer, tmp_path: Path) -> None:
     sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
     source = sources["ameco-net-lending"]
-    server.serve("/ameco.zip", body(b"denied", "text/plain", 403))
+    server.serve("/ameco-net-lending.zip", body(b"denied", "text/plain", 403))
     with pytest.raises(RefusalError, match="127.0.0.1"):
         fetcher(server, tmp_path).fetch(source)
-    assert server.hits["/ameco.zip"] == 1
+    assert server.hits["/ameco-net-lending.zip"] == 1
     assert not (tmp_path / "sources.lock.json").exists()
 
 
 def test_archive_member_missing(server: FakeServer, tmp_path: Path) -> None:
     sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
     source = sources["ameco-net-lending"]
-    server.serve("/ameco.zip", body(make_zip("OTHER.TXT", b"x"), "application/zip"))
+    server.serve("/ameco-net-lending.zip", body(make_zip("OTHER.TXT", b"x"), "application/zip"))
     with pytest.raises(FetchError, match="AMECO16.TXT"):
         fetcher(server, tmp_path).fetch(source)
 

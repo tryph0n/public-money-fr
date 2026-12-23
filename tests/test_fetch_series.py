@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of
-from core.fetch.series import series_checksum
+from core.fetch.series import series_checksum, series_lines
 
 SERIES = ["FRA.1", "FRA.2"]
 LF = b"Country;2024;2025\nFRA.1;1;2\nDEU.1;5;6\nFRA.2;3;4\nDEU.2;7;8\n"
@@ -70,3 +70,11 @@ def test_an_entry_with_no_series_checksum_has_no_key_and_one_with_it_has_the_key
     loaded = Lockfile.load(path)
     assert loaded.entries["s"]["plain"].series_sha256 is None
     assert loaded.entries["s"]["series"].series_sha256 == "b" * 64
+
+
+def test_the_lines_are_the_header_and_the_listed_series_in_file_order_with_no_line_end() -> None:
+    data = LF.replace(b"\n", b"\r\n")
+    assert series_lines(data, ["FRA.2", "FRA.1", "FRA.9"]) == (
+        [b"Country;2024;2025", b"FRA.1;1;2", b"FRA.2;3;4"],
+        ["FRA.9"],
+    )

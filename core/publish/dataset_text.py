@@ -78,13 +78,17 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "budget (bill, voted, amending laws, executed and the stages between them), the "
             "revenue lines, the nomenclature of missions and programmes that names them, and "
             "the State staff of each programme (table state_employment), and the balance sheet "
-            "and the income statement of the State (table state_balance_sheet). The values "
+            "and the income statement of the State (table state_balance_sheet), and the "
+            "macro-economic series of France (table macro_fr: the balance, interest, debt and "
+            "GDP of general government and the growth of real GDP). The values "
             "of the budget lines, the revenue lines and the balance sheet are amounts in "
             "euros; the values of the staff table are jobs in full-time equivalent worked "
-            "(ETPT), not euros. The producers are the Direction du budget and the "
+            "(ETPT), not euros; each row of macro_fr gives its unit in the column unit. The "
+            "producers are the Direction du budget and the "
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
-            "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand)."
+            "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand); the producer of "
+            "macro_fr is the European Commission (AMECO, read from ec.europa.eu)."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",

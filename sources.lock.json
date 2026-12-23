@@ -1,10 +1,28 @@
 {
   "sources": {
+    "ameco-gdp": {
+      "AMECO6.TXT": {
+        "path": "AMECO6.TXT",
+        "retrieved_on": "2026-12-23",
+        "series_sha256": "a8210560839bc83dda40b9f1c15ef5a5b69db77dd3c3a87e7ee154320fbf34de",
+        "sha256": "c3dfc7fd79b6f29569f9054fca552b04d6df080c41b98bf01ccea3a75a9cb4be",
+        "size": 3741314
+      }
+    },
+    "ameco-gross-debt": {
+      "AMECO18.TXT": {
+        "path": "AMECO18.TXT",
+        "retrieved_on": "2026-12-23",
+        "series_sha256": "7869c5eeef679e8617d38d4872badbc3f4a6b28ad754415fafdfbe2eb5761cb1",
+        "sha256": "5b7b6ab660e6e6fa7c539718c1d70fa9583a4d78b354e3a664532846825df437",
+        "size": 661040
+      }
+    },
     "ameco-net-lending": {
       "AMECO16.TXT": {
         "path": "AMECO16.TXT",
         "retrieved_on": "2026-12-02",
-        "series_sha256": "d562cc2a92614c4800dabb9ad3151daa7d74a9a1d3c4dc12343a53cb94398270",
+        "series_sha256": "91522b843cb38eb5005555210d2a48b01644d773ec315b2804d440e3d195d898",
         "sha256": "05b573ab39e86c5771dca539924608d0bc639292520e645d5e45e275c9d1132e",
         "size": 7356605
       }
