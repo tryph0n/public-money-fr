@@ -6,7 +6,6 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import Source, load_manifest
-from core.tables.build import BuildError
 from core.tables.macro_fr import CHANGES, SOURCE_IDS, assemble, builders
 from core.tables.macro_fr_ameco import (
     GDP_ID,
@@ -15,6 +14,7 @@ from core.tables.macro_fr_ameco import (
     read_series,
     real_growth,
 )
+from core.tables.macro_fr_rows import Row, frame_of
 from core.tables.schemas import KEYS, SCHEMAS
 from tests.raw import RAW, require_pinned
 
@@ -111,7 +111,7 @@ def test_a_series_that_the_manifest_entry_does_not_list_stops_the_build(tmp_path
     files, sources = synthetic_inputs(tmp_path)
     access = dict(sources[GDP_ID].access, series=["FRA.1.0.0.0.UVGD"])
     sources[GDP_ID] = dataclasses.replace(sources[GDP_ID], access=access)
-    with pytest.raises(BuildError, match="ameco-gdp: access.series does not list FRA.1.1.0.0.OVGD"):
+    with pytest.raises(ValueError, match="ameco-gdp: access.series does not list FRA.1.1.0.0.OVGD"):
         assemble(files, sources)
 
 
@@ -150,3 +150,14 @@ def test_the_pinned_files_give_the_series_of_the_ticket_from_their_first_year() 
     assert growth[1961] == pytest.approx(4.946425, abs=1e-6)
     assert growth[1962] == pytest.approx(6.856265, abs=1e-6)
     assert sorted(frame[frame["is_forecast"]]["year"].unique()) == [2026, 2027, 2028]
+
+
+def test_a_monthly_row_and_a_yearly_row_make_one_frame_of_the_schema() -> None:
+    frame = frame_of(
+        [
+            Row(2020, None, "gdp", None, 1.0, "eur", False, "a"),
+            Row(2020, 3, "x", "S13", 2.0, "pct", False, "b"),
+        ]
+    )
+    assert frame["month"].tolist() == [pd.NA, 3]
+    SCHEMAS["macro_fr"].validate(frame)

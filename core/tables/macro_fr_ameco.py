@@ -23,14 +23,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
-from typing import NamedTuple
-
-import pandas as pd
 
 from core.fetch.series import series_lines
 from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
+from core.tables.macro_fr_rows import Row
 
 NET_LENDING_ID = "ameco-net-lending"
 GROSS_DEBT_ID = "ameco-gross-debt"
@@ -45,18 +43,6 @@ _PERCENT = Decimal(100)
 #: The level of GDP at 2020 reference levels, from which `real_growth` is computed.
 REAL_GDP_CODE = "FRA.1.1.0.0.OVGD"
 _YEAR = re.compile(r"^\d{4}$")
-
-
-class Row(NamedTuple):
-    """One row of `macro_fr`, with no month: the columns of the table in their order."""
-
-    year: int
-    indicator: str
-    sector: str | None
-    value: float
-    unit: str
-    is_forecast: bool
-    source_id: str
 
 
 @dataclass(frozen=True)
@@ -136,8 +122,8 @@ def read_series(path: Path, codes: list[str], where: str) -> dict[str, dict[int,
         For each series id, the value of each year; a year that the file marks `NA` is left out.
 
     Raises:
-        ValueError: If a listed series has no line, a cell is not a number, or a year has no
-            column; the message starts with `where`.
+        ValueError: If a listed series has no line or a cell is not a number; the message starts
+            with `where`. A cell that is `NA` or empty is left out.
     """
     lines, missing = series_lines(path.read_bytes(), codes)
     if missing:
@@ -162,6 +148,7 @@ def _rows(series: Series, values: Mapping[int, Decimal], first_forecast: int) ->
     return [
         Row(
             year,
+            None,
             series.indicator,
             series.sector,
             float(value * series.factor),
@@ -189,7 +176,7 @@ def real_growth(levels: Mapping[int, Decimal]) -> dict[int, Decimal]:
     }
 
 
-def ameco_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+def ameco_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> list[Row]:
     """Make the AMECO rows of `macro_fr` from the three AMECO files.
 
     Args:
@@ -197,8 +184,7 @@ def ameco_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -
         sources: The manifest entry of each source, by source id.
 
     Returns:
-        The columns of `macro_fr` as plain Python types, in the order of the columns of the
-        table, with no `month`.
+        The rows of `macro_fr` for the three files, all with no month.
 
     Raises:
         ValueError: If a listed series has no line, a cell is not a number, or an entry has no
@@ -222,10 +208,9 @@ def ameco_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -
         for series in wanted:
             rows += _rows(series, values[series.code], first_forecast)
         if source_id == GDP_ID:
-            growth = _rows(
+            rows += _rows(
                 Series(GDP_ID, REAL_GDP_CODE, "real_growth", None, "pct"),
                 real_growth(values[REAL_GDP_CODE]),
                 first_forecast,
             )
-            rows += growth
-    return pd.DataFrame(rows, columns=list(Row._fields))
+    return rows
