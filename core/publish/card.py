@@ -166,7 +166,8 @@ def _key_of(item: TableMetadata) -> tuple[str, ...] | None:
     if item.key is None:
         raise CardError(
             f"table {item.table} is not a shared table and its file gives no key, so the card "
-            "cannot say what one row is"
+            "cannot say what one row is; build the table again "
+            "(`uv run python -m core build <table>`)"
         )
     return item.key
 

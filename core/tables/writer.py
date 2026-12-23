@@ -1,7 +1,7 @@
 """Write a table to Parquet after it passes its schema.
 
 `write_table` validates the frame against the schema of the table, checks the key, and
-stores the source ids, the change notes, the build date and the commit in the file.
+stores the source ids, the change notes, the build date, the commit and the key in the file.
 A shared table takes its schema and key from `core.tables.schemas`; a project table passes
 its own schema and key, under a name that no shared table has.
 `read_metadata` reads them back without loading the rows.
@@ -12,7 +12,7 @@ import json
 import logging
 import subprocess
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -50,8 +50,8 @@ class TableMetadata:
     """What a written table says about itself.
 
     The fields are the table name, the manifest ids of the source files (sorted, without
-    duplicates), the build date (ISO 8601), the git commit of the code that built it, and
-    the change notes and the key of the table (none for a shared table that has no key).
+    duplicates), the build date (ISO 8601), the git commit of the code that built it, the
+    change notes, and the key of the table (None for a shared table that has no key).
     """
 
     table: str
@@ -281,15 +281,15 @@ def write_table(
     """
     validate_table(frame, table, schema=schema, key=key)
     notes = check_changes(table, source_ids, changes or {})
+    resolved_schema, resolved_key = _resolve(table, schema, key)
     metadata = TableMetadata(
         table=table,
         source_ids=tuple(sorted(set(source_ids))),
         build_date=(build_date or datetime.date.today()).isoformat(),
         commit=commit or current_commit(),
         changes=notes,
+        key=resolved_key,
     )
-    resolved_schema, resolved_key = _resolve(table, schema, key)
-    metadata = replace(metadata, key=resolved_key)
     arrow = _to_arrow(frame, table, resolved_schema)
     stored = {
         METADATA_KEY: json.dumps(
@@ -299,7 +299,7 @@ def write_table(
                 "build_date": metadata.build_date,
                 "commit": metadata.commit,
                 "changes": notes,
-                "key": list(resolved_key) if resolved_key is not None else None,
+                "key": list(metadata.key) if metadata.key is not None else None,
             }
         ).encode()
     }

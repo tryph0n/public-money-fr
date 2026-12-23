@@ -361,7 +361,9 @@ def test_a_project_table_with_no_key_makes_the_card_refuse_and_name_it(
         TableMetadata("macro_fr", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}),
         TableMetadata("mart_example", (AMECO,), "2026-11-26", COMMIT, {AMECO: NOTE}),
     ]
-    with pytest.raises(CardError, match="mart_example"):
+    with pytest.raises(
+        CardError, match="mart_example is not a shared table and its file gives no key"
+    ):
         build_card("sam-bot/public-money-core", tables, manifest, TEXT)
 
 

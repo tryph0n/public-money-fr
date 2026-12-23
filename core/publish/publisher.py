@@ -134,8 +134,7 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         PublishError: If the dataset is unknown, no file is given, a file does not exist, a
             file is not a Parquet file written by `write_table` (the message is the one of the
             `TableError` of the reader), or two files hold the same table.
-        CardError: If the dataset has no text or the card cannot state what the licences of the
-            inputs ask for.
+        CardError: If `build_card` refuses the tables or the dataset text (see its Raises).
     """
     repo_id = repo_id_of(dataset)
     if not paths:
@@ -296,7 +295,7 @@ def run(
         PublishError: If the dataset is unknown, a file is missing or is not a Parquet file
             written by `write_table`, two files hold the same table, or the dataset holds a
             table that the files do not hold.
-        CardError: If the card cannot state what the licences of the inputs ask for.
+        CardError: If `build_card` refuses the tables or the dataset text (see its Raises).
         StaleDateError: If the pinned checksums of an input do not match its date of last update.
         CardRejectedError: If the Hub rejects the YAML of the card (real run only).
     """

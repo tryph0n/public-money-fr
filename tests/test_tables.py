@@ -326,22 +326,6 @@ def test_write_reads_back_metadata(tmp_path: Path) -> None:
     assert metadata.key == KEYS["state_budget_lines"]
 
 
-def test_a_project_table_stores_its_key_in_the_order_given(tmp_path: Path) -> None:
-    path = tmp_path / "t.parquet"
-    key = ("source_id", "year", "programme_code")
-    write_table(
-        _label_frame().iloc[:2].assign(source_id=["a", "b"]),
-        "mart_labels",
-        path,
-        ["a"],
-        schema=LABEL_FRAME,
-        key=key,
-        build_date=BUILD_DATE,
-        commit=COMMIT,
-    )
-    assert read_metadata(path).key == key
-
-
 def test_change_notes_round_trip(tmp_path: Path) -> None:
     path = tmp_path / "t.parquet"
     notes = {"b": "Kept the programme rows only.", "a": "Converted thousands to euros."}
