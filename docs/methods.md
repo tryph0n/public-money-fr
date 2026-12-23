@@ -655,8 +655,9 @@ joins the table adds its function, its source ids and its change notes there. Th
 {py:func}`core.tables.macro_fr_ameco.ameco_rows`, reads three chapter zips of the European
 Commission (`ameco-net-lending`, `ameco-gross-debt` and `ameco-gdp`, not DBnomics, whose ODbL
 share-alike term conflicts with the Licence Ouverte 2.0). It reads the header line and the lines of
-the series of `access.series` only (`core.fetch.series.series_lines`), decoded as ISO-8859-1, the encoding of the files, the lines that the series
-checksum of the entry covers. Each series is read in national currency (`FRA.1.0.0.0.<code>`,
+the series of `access.series` only (`core.fetch.series.series_lines`), the lines that the series
+checksum of the entry covers, and decodes them as ISO-8859-1, the encoding of the files. Each
+series is read in national currency (`FRA.1.0.0.0.<code>`,
 Mrd EURO-FRF before 1999, Mrd EUR from then on), multiplied by one billion to give the unit `eur`,
 and as a share of GDP (`FRA.1.0.319.0.<code>`, unit `pct_gdp`). The national-currency series gives
 the gross debt from 1977 (the Mrd EUR series of `UDGG` starts in 1995), and differs before 1999
