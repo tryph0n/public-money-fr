@@ -47,7 +47,7 @@ from core.fetch.fetcher import (
 from core.fetch.http import FetchError, RefusalError
 from core.fetch.lockfile import Lockfile
 from core.publish.errors import PublishStop
-from core.publish.hf_check import DATASET_NAMES
+from core.publish.hub import DATASET_NAMES
 from core.publish.publisher import run
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import BlockedReportError, read_blocked, without_blocked

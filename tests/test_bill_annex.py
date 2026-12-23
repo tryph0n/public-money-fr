@@ -125,6 +125,15 @@ def test_each_non_empty_amount_cell_is_counted_once_for_the_totals_check() -> No
         pytest.param(
             "plf-2015-bill",
             FILE,
+            "564 856 959;0;547",
+            "564 856 960;0;547",
+            r"plf-2015-bill: total differs from the sum of its columns in 1 lines, "
+            r"first lines \[5\]",
+            id="file-total",
+        ),
+        pytest.param(
+            "plf-2015-bill",
+            FILE,
             "564 856 959;564",
             "564 856 959 EUR;564",
             r"line 5, column 'ae autres titres': Not an amount",

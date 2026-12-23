@@ -237,7 +237,10 @@ of a registered dataset is added to the manifest entry if the entry does not lis
 the bills: `read_annex_records` and `annex_rows` for a records dataset, `parse_annex_file` for a CSV
 file with a preamble (both `annex_rows` and `parse_annex_file` take the stage as a parameter), and the
 checks of each row against its totals, with the step of the programme codes, of the totals and of the
-mapping that `annex_rows` and the 2019 bill file share in `map_annex_step`. The modules of the vote and of the bills import them from
+mapping that every annex file shares in `map_annex_step` (`annex_rows`, the 2019 bill file and
+`parse_annex_file`, which reads the preamble and then calls it): a file with two faults gives the programme
+error first, and the message of a bad total names the source id and the lines, to which the build adds the
+file name. The modules of the vote and of the bills import them from
 there, and not from one another. `check_programmes`, which fails on a code that is not three digits
 and on a programme of another budget part, is in {py:mod}`core.parse.budget_rows`, next to
 `check_programme_codes`, and every parser that needs it imports it from there.
@@ -334,8 +337,8 @@ programme; `AE Titre 2` and `CP Titre 2` give `T2`, `AE Autres titres` and `CP A
 The column `Ministère` is not loaded. The year is the finance-law year, the last year of the
 entry, the preamble must say it and the part `Budgets annexes`, so a file of another year or part
 fails. The parser checks that `Total AE` and `Total CP` equal the sum of the two columns on each
-row and fails on a difference, naming the file and the lines; an empty cell gives no row and a 0
-gives a row of 0. The files hold no amount in scientific notation. The sums equal état C of the
+row and fails on a difference, naming the source id and the lines (after the check of the programmes, as for every annex file); an
+empty cell gives no row and a 0 gives a row of 0. The files hold no amount in scientific notation. The sums equal état C of the
 finance laws (text n° 865 for 2017, 2,322,828,315 euros in AE and 2,312,473,315 in CP) except in
 2016 (text n° 648: 2,303,164,320 and 2,297,181,534): the file is 160,000,000 euros above the law in
 AE and in CP, all in programme 613 (1,697,046,987 and 1,696,626,130 against 1,537,046,987 and

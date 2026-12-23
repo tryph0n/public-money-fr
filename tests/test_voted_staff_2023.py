@@ -82,8 +82,8 @@ def test_every_record_that_fails_the_vote_check_is_named_in_one_error(tmp_path: 
     with pytest.raises(StaffFileError) as error:
         parse_staff_records(path, SOURCE)
     message = str(error.value)
-    assert "record 2 (programme 113, category 1300" in message
-    assert "record 3 (programme 114, category 1400" in message
+    assert f"{SOURCE.id}: record 2 (programme 113, category 1300" in message
+    assert f"{SOURCE.id}: record 3 (programme 114, category 1400" in message
     assert "record 1 " not in message
     assert "record 4 " not in message
 

@@ -1,5 +1,6 @@
 import dataclasses
 import re
+import unicodedata
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -20,6 +21,7 @@ from core.publish.dataset_text import (
     DATASET_TEXTS,
     MODEL_URL,
     DatasetText,
+    ExampleQuery,
     GlossaryEntry,
     Statement,
 )
@@ -389,6 +391,47 @@ def test_core_summary_gives_no_year_range_and_no_count() -> None:
     assert not re.search(r"\d", summary)
 
 
+def query_rule_breaks(query: ExampleQuery) -> list[str]:
+    breaks = []
+    if not query.sql.startswith("SELECT"):
+        breaks.append("sql does not start at SELECT")
+    if "hf://" in query.sql or ".parquet" in query.sql:
+        breaks.append("sql holds a path")
+    if re.search(r"\d", query.sql):
+        breaks.append("sql holds a digit")
+    if re.search(r"\d", re.sub(r"\]\([^)]*\)", "]", query.note)):
+        breaks.append("note holds a digit outside its links")
+    return breaks
+
+
+@pytest.mark.parametrize(
+    ("sql", "note", "breaks"),
+    [
+        ("SELECT a FROM lines;", "Groups by stage. See [model](https://x/y2.html#a1).", []),
+        (
+            "WITH t AS (SELECT 1) SELECT * FROM t;",
+            "",
+            ["sql does not start at SELECT", "sql holds a digit"],
+        ),
+        ("SELECT * FROM 'hf://datasets/x/y';", "", ["sql holds a path"]),
+        ("SELECT * FROM 'a.parquet';", "", ["sql holds a path"]),
+        ("SELECT a FROM lines WHERE year = 2024;", "", ["sql holds a digit"]),
+        ("SELECT a FROM lines;", "Gives 3 stages.", ["note holds a digit outside its links"]),
+    ],
+    ids=["clean", "not a select", "hf path", "parquet path", "year", "figure in the note"],
+)
+def test_example_query_rules_catch_a_path_a_figure_and_a_query_that_is_not_a_select(
+    sql: str, note: str, breaks: list[str]
+) -> None:
+    assert query_rule_breaks(ExampleQuery(sql=sql, note=note)) == breaks
+
+
+def test_the_example_query_of_each_dataset_text_follows_the_rules_of_example_query() -> None:
+    queries = {n: t.example_query for n, t in DATASET_TEXTS.items() if t.example_query}
+    assert "core" in queries
+    assert {n: query_rule_breaks(q) for n, q in queries.items()} == {n: [] for n in queries}
+
+
 def test_core_summary_names_the_staff_table_and_gives_its_unit_apart_from_the_euros() -> None:
     summary = DATASET_TEXTS["core"].summary
     assert "state_employment" in summary
@@ -500,10 +543,24 @@ def test_the_form_that_the_contact_links_is_in_the_issue_templates() -> None:
     assert (ROOT / ".github" / "ISSUE_TEMPLATE" / link.group(1)).is_file()
 
 
+def heading_ids(source: str) -> set[str]:
+    """The ids that Sphinx gives the headings of a Markdown page (docutils rule, no docutils)."""
+    ids = set()
+    for heading in re.findall(r"^#{1,6} (.+)$", source, flags=re.MULTILINE):
+        folded = unicodedata.normalize("NFKD", heading.lower()).encode("ascii", "ignore").decode()
+        ids.add(re.sub(r"[^a-z0-9]+", "-", folded).lstrip("-0123456789").strip("-"))
+    return ids
+
+
 def docs_page_exists(url: str) -> bool:
-    page = url.removeprefix(DOCS_URL).split("#", 1)[0]
+    page, _, anchor = url.removeprefix(DOCS_URL).partition("#")
     stem = page.removesuffix(".html")
-    return page == "" or any((ROOT / "docs" / f"{stem}{ext}").is_file() for ext in (".md", ".rst"))
+    if page == "":
+        return True
+    if anchor:
+        source = ROOT / "docs" / f"{stem}.md"
+        return source.is_file() and anchor in heading_ids(source.read_text())
+    return any((ROOT / "docs" / f"{stem}{ext}").is_file() for ext in (".md", ".rst"))
 
 
 @pytest.mark.parametrize(
@@ -511,12 +568,13 @@ def docs_page_exists(url: str) -> bool:
     [
         (CATALOGUE_URL, True),
         (DOCS_URL, True),
-        (f"{DOCS_URL}state_budget_model.html#grain", True),
+        (f"{DOCS_URL}state_budget_model.html#grain-and-columns", True),
+        (f"{DOCS_URL}state_budget_model.html#grain", False),
         (f"{DOCS_URL}renamed_page.html", False),
     ],
-    ids=["catalogue", "root", "page with anchor", "page with no source"],
+    ids=["catalogue", "root", "page with anchor", "page without the anchor", "page with no source"],
 )
-def test_docs_page_check_finds_a_source_file_for_a_page_and_none_for_a_renamed_page(
+def test_docs_page_check_finds_a_source_file_and_an_anchor_for_a_page_and_none_for_a_renamed_one(
     url: str, exists: bool
 ) -> None:
     assert docs_page_exists(url) is exists

@@ -22,7 +22,7 @@ from core.parse.budget_rows import (
     map_annex_rows,
 )
 from core.parse.numbers import parse_amount
-from core.parse.pivot import PivotError, PivotFile, read_pivot
+from core.parse.pivot import PivotError, read_pivot
 from core.parse.records import read_records
 from core.sources.manifest import Source
 
@@ -147,8 +147,11 @@ def map_annex_step(
     """Check the annex rows of a file and map them to `state_budget_lines` rows.
 
     The steps are, in this order: the programme codes (three digits, of an annex budget), each
-    row against its totals, then `map_annex_rows`. The records dataset and the 2019 bill file
-    differ only by their column names and by the noun of a row.
+    row against its totals, then `map_annex_rows`. Every annex file goes through them: the
+    records dataset, the 2019 bill file and the files with a preamble (`parse_annex_file`)
+    differ only by their column names and by the noun of a row, so a file with two faults
+    gives the programme error first. The message of a bad total starts with the source id and
+    names the number and the places of the rows.
 
     Args:
         table: The annex rows, with the year and the part columns.
@@ -171,7 +174,8 @@ def map_annex_step(
 
     Raises:
         BudgetRowError: If a programme code is null or not three digits, a programme is not of
-            an annex budget, or a row is not its total; the message names the file and the rows.
+            an annex budget, or a row is not its total; the message names the source id and the rows
+            (the build adds the file name).
         AmountError: If a text amount is not an exact amount, or has more than 2 decimals.
     """
     check_programmes(table, PART, source_id, programme_column, row_name=row_name)
@@ -237,14 +241,14 @@ def lines_off_total(rows: pd.DataFrame, totals: Mapping[str, tuple[str, str]]) -
     return off
 
 
-def rows_off_annex_total(pivot: PivotFile) -> list[int]:
+def rows_off_annex_total(rows: pd.DataFrame) -> list[int]:
     """List the lines whose `Total AE` or `Total CP` is not the sum of its two columns.
 
     A total with an empty cell is not compared; an empty cell of a summand counts as 0. Amounts
     are compared exactly.
 
     Args:
-        pivot: The annex budget file as read by `read_pivot`.
+        rows: The rows of an annex budget file, as `read_pivot` gives them.
 
     Returns:
         The line numbers of the file, from 1, of the rows that differ; empty if all add up.
@@ -254,10 +258,10 @@ def rows_off_annex_total(pivot: PivotFile) -> list[int]:
         AmountError: If a cell is not an exact amount (the message names the line and the column).
     """
     names = [name for total, pair in TOTALS.items() for name in (total, *pair)]
-    missing = [name for name in names if name not in pivot.rows.columns]
+    missing = [name for name in names if name not in rows.columns]
     if missing:
         raise PivotError(f"no column {missing} in the header")
-    return lines_off_total(pivot.rows, TOTALS)
+    return lines_off_total(rows, TOTALS)
 
 
 def parse_annex_file(
@@ -278,25 +282,22 @@ def parse_annex_file(
         PivotError: As `read_pivot` (wrong year, unknown part, amount in scientific notation),
             or a column is missing.
         BudgetRowError: If the preamble part is not `BA`, a programme is not of an annex
-            budget, or a row's `Total AE` or `Total CP` is not the sum of its columns (the
-            message names the file and the lines).
+            budget, or a row's `Total AE` or `Total CP` is not the sum of its columns. The
+            steps after the preamble are those of `map_annex_step`: the message of a bad
+            programme or total names the source id and the lines; the build adds the file
+            name.
         AmountError: If a cell is not an exact amount.
     """
     pivot = read_pivot(path, year)
     if pivot.budget_part != PART:
         raise BudgetRowError(f"{path.name}: budget part {pivot.budget_part!r}, expected {PART!r}")
-    off = rows_off_annex_total(pivot)
-    if off:
-        raise BudgetRowError(
-            f"{path.name}: total differs from the sum of its columns on {len(off)} lines, "
-            f"first lines {off[:5]}"
-        )
-    check_programmes(pivot.rows, PART, source.id, row_name="line")
-    return map_annex_rows(
+    return map_annex_step(
         pivot.rows.assign(year=pivot.year, budget_part=PART),
+        source_id=source.id,
         year=pivot.year,
         stage=stage,
-        source_id=source.id,
+        row_name="line",
+        off_total=rows_off_annex_total,
         year_column="year",
         programme_column="programme",
         part_column="budget_part",
@@ -304,8 +305,5 @@ def parse_annex_file(
         t2_cp_column="cp titre 2",
         other_ae_column="ae autres titres",
         other_cp_column="cp autres titres",
-        programme_label_column=None,
-        mission_code_column=None,
         mission_label_column="mission",
-        row_name="line",
     )

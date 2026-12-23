@@ -196,25 +196,22 @@ def annex_records(
     return kept
 
 
-def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
+def parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str) -> Any:
     """Map each cell of a part column with `budget_part_of_value`, naming the row of a failure.
 
     Args:
         frame: The rows.
         column: The column that holds the part.
         source_id: The manifest id, named in the error.
-        row_name: The word that names the index of `frame` (`record`, `line`); None names no
-            row.
+        row_name: The word that names the index of `frame` (`record`, `line`).
 
     Returns:
         The part of each row, with the index of `frame`.
 
     Raises:
-        BudgetRowError: If a cell is not a known part; with `row_name` the message names the
-            source and the row.
+        BudgetRowError: If a cell is not a known part; the message names the source and the
+            row.
     """
-    if row_name is None:
-        return frame[column].map(budget_part_of_value)
     parts = [
         budget_part_at(value, f"{source_id}: {row_name} {place}")
         for place, value in frame[column].items()
@@ -695,6 +692,7 @@ def map_credit_rows(
     parts: Collection[str],
     part_column: str,
     amount_columns: Mapping[str, tuple[str, str]],
+    row_name: str,
     **kwargs: Any,
 ) -> dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame]]:
     """Map a file that holds several budget parts to rows, for each part and credit type.
@@ -707,8 +705,9 @@ def map_credit_rows(
         parts: The parts that the file may hold. A row of another part fails.
         part_column: The column of the budget part, as published.
         amount_columns: For each amount column, its `(stage, credit_type)`.
-        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns). With
-            `row_name` given, an unknown part and a part outside `parts` also name their rows.
+        row_name: The word that names the index of `frame` in an error, as in
+            `map_budget_rows`; an unknown part and a part outside `parts` name their rows.
+        **kwargs: The other arguments of `map_budget_rows` (year, source id, columns).
 
     Returns:
         For each `(part, credit type)`, the budget rows and the label frame.
@@ -719,12 +718,10 @@ def map_credit_rows(
     """
     if part_column not in frame.columns:
         raise BudgetRowError(f"{kwargs['source_id']}: no column {[part_column]}")
-    row_parts = parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
+    row_parts = parts_of_rows(frame, part_column, kwargs["source_id"], row_name)
     unknown = set(row_parts) - set(parts)
     if unknown:
-        places = ""
-        if row_name := kwargs.get("row_name"):
-            places = f" ({row_name} {lines_of(frame.index, row_parts.isin(unknown))})"
+        places = f" ({row_name} {lines_of(frame.index, row_parts.isin(unknown))})"
         raise BudgetRowError(
             f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}{places}"
         )
@@ -734,6 +731,7 @@ def map_credit_rows(
             amount_columns={column: (stage, credit_type)},
             part_column=part_column,
             allowed_parts={part},
+            row_name=row_name,
             **kwargs,
         )
         for part in parts
@@ -751,7 +749,7 @@ def label_credit_rows(
     mission_column: str,
     source_id: str,
     label_key: Callable[[str, str], Any] = lambda part, code: code,
-    row_name: str | None = None,
+    row_name: str,
 ) -> pd.DataFrame:
     """Add `programme_label` and `mission_label` to rows that give codes only.
 
@@ -767,14 +765,14 @@ def label_credit_rows(
             the code alone; a file whose codes are unique only within a part gives
             `(part, code)`.
         row_name: The word that names the index of `table` (`row`, `line`) in an error, to
-            give the places of the rows; None names no place.
+            give the places of the rows.
 
     Returns:
         A copy of `table` with the two label columns.
 
     Raises:
         BudgetRowError: If a programme or a mission code has no label, or the part is unknown;
-            with `row_name` the message names the rows.
+            the message names the rows.
     """
     parts = parts_of_rows(table, part_column, source_id, row_name)
     programme_codes = table[programme_column].map(lambda value: normalise_code(str(value)))
@@ -787,9 +785,7 @@ def label_credit_rows(
     for name, found in keys.items():
         missing = sorted(set(found) - set(labels[name]))
         if missing:
-            places = ""
-            if row_name:
-                places = f" ({row_name} {lines_of(table.index, [key in missing for key in found])})"
+            places = f" ({row_name} {lines_of(table.index, [key in missing for key in found])})"
             raise BudgetRowError(f"{source_id}: no {name} label for {missing}{places}")
     return table.assign(
         programme_label=[programmes[key] for key in keys["programme"]],
@@ -802,6 +798,7 @@ def map_title_credit_columns(
     *,
     columns: Mapping[str, tuple[str, str, str]],
     year: int,
+    row_name: str,
     **kwargs: Any,
 ) -> dict[tuple[str, str], tuple[pd.DataFrame, pd.DataFrame]]:
     """Map a file whose amount columns each name a stage, a credit type and a title group.
@@ -816,6 +813,7 @@ def map_title_credit_columns(
         columns: For each amount column, its `(stage, credit_type, title)`, the title being the
             code `2` for the T2 column or `1` for the column of the other titles.
         year: The year of the manifest entry.
+        row_name: The word that names the index of `frame` in an error, as in `map_credit_rows`.
         **kwargs: The other arguments of `map_credit_rows` (`parts`, `part_column`, source id
             and the programme and label columns).
 
@@ -834,6 +832,7 @@ def map_title_credit_columns(
             year=year,
             year_column="year",
             title_column="title",
+            row_name=row_name,
             **kwargs,
         )
         for key, pair in parsed.items():

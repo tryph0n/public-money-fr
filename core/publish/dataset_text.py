@@ -32,7 +32,8 @@ class ExampleQuery:
 
     #: The query, from `SELECT`, that reads the default table as `lines`. It holds no path: the
     #: card prints it after a `WITH lines AS (...)` clause that names the path once. No year, no
-    #: count and no result figure, because a refresh that adds a year would make them false.
+    #: count and no result figure, because a refresh that adds a year would make them false: so
+    #: no digit in the query, and none in the note outside its links.
     sql: str
     #: One sentence of Markdown, printed under the query, that says why it filters and groups as
     #: it does.

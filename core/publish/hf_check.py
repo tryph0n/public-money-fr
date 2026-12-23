@@ -26,7 +26,6 @@ from core.publish.card import REPOSITORY_URL, card_header
 
 logger = logging.getLogger(__name__)
 
-DATASET_NAMES = ("core", "finance", "security", "election")
 CARD_PATH = "README.md"
 TEST_FILE_PATH = "_ci_check/test.parquet"
 
@@ -55,7 +54,7 @@ class HubApi(Protocol):
 
 def repo_ids() -> list[str]:
     """Returns the repository identifiers of the four datasets."""
-    return [hub.repo_id(name) for name in DATASET_NAMES]
+    return [hub.repo_id(name) for name in hub.DATASET_NAMES]
 
 
 def build_card(repo_id: str) -> str:

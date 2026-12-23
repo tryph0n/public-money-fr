@@ -42,8 +42,6 @@ _ANNEX = re.compile(r"^Annexe(?P<annex>[12])-Etat_(?P<credit>AE|CP)-\d{4}\.csv$"
 _ANNEX_BUDGET = re.compile(
     r"^(?P<name>BACEA-Dev_AEN|BACEA-Dev_CPN|BAPOIA-Synt_AE|BAPOIA-Synt_CP)-\d{4}\.csv$"
 )
-_PROGRAMME = re.compile(r"^(\d{3})\s*-\s*")
-_TITLE = re.compile(r"^Titre\s+(\d+)\b")
 
 
 class Total(NamedTuple):
@@ -149,7 +147,7 @@ def total_of_cell(name: str, year: int, row: dict[str, str], column: str) -> Tot
         credit = execution_ba.CREDIT_OF_FILE[budget["name"]]
         stage = execution_ba.STAGES.get(column)
         voted_from = execution_ba.VOTED_FROM
-        if not (_PROGRAMME.match(row["Programme"]) and _TITLE.match(row["Libelle"])):
+        if not execution_ba.is_title_row(row["Programme"], row["Libelle"]):
             return None
         part = "BA"
     else:

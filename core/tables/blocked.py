@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core.json_file import JsonFileError, is_str_list, read_object
-from core.publish.hf_check import DATASET_NAMES
+from core.publish.hub import DATASET_NAMES
 from core.tables.build import Builder
 
 

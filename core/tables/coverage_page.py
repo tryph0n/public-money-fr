@@ -13,8 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.markdown import escape, year_range
-from core.publish.hf_check import DATASET_NAMES
-from core.publish.hub import dataset_url, repo_id
+from core.publish.hub import DATASET_NAMES, dataset_url, repo_id
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder, BuildError, load_builders, manifest_entry
 from core.tables.coverage import (
