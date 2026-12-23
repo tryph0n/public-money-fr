@@ -135,6 +135,11 @@ def _resolve(
         raise TableError(f"table {table!r} is a shared table; a project table needs another name")
     if key is None:
         raise TableError(f"table {table!r}: a project table needs a key")
+    if not key:
+        raise TableError(
+            f"table {table!r}: the key of a project table needs at least one column; "
+            "the key says what one row is"
+        )
     unknown = [name for name in key if name not in schema.columns]
     if unknown:
         raise TableError(f"table {table!r}: key columns not in the schema: {', '.join(unknown)}")
@@ -162,8 +167,8 @@ def validate_table(
 
     Raises:
         TableError: If the table is unknown, a project table takes the name of a shared
-            table or has no key, a column breaks the schema, or the key has duplicates. A
-            null counts as one key value.
+            table or has no key (or an empty one), a column breaks the schema, or the key has
+            duplicates. A null counts as one key value.
     """
     schema, key = _resolve(table, schema, key)
     try:
@@ -239,6 +244,27 @@ def check_changes(
     return notes
 
 
+def check_row_sources(frame: pd.DataFrame, table: str, source_ids: Collection[str]) -> None:
+    """Refuse rows of a source that `source_ids` does not list.
+
+    Args:
+        frame: The rows of the table; a frame with no `source_id` column passes.
+        table: Name of the table, for the message.
+        source_ids: Manifest ids of the sources of the table.
+
+    Raises:
+        TableError: If the `source_id` column holds an id that is not in `source_ids`. The
+            message names the table and each such id.
+    """
+    if "source_id" not in frame.columns:
+        return
+    stray = sorted({str(value) for value in frame["source_id"].dropna()} - set(source_ids))
+    if stray:
+        raise TableError(
+            f"table {table!r}: rows of sources that its source ids do not list: {', '.join(stray)}"
+        )
+
+
 def write_table(
     frame: pd.DataFrame,
     table: str,
@@ -274,12 +300,14 @@ def write_table(
 
     Raises:
         TableError: If the frame breaks the contract of the table, the project table takes
-            the name of a shared table or has no key, a column has a type that the writer
-            cannot convert to Arrow, or a change note is empty or names a source that is
-            not in `source_ids`.
+            the name of a shared table or has no key (or an empty one), a column has a type
+            that the writer cannot convert to Arrow, the `source_id` column holds an id that
+            is not in `source_ids`, or a change note is empty or names a source that is not
+            in `source_ids`.
         RuntimeError: If `commit` is omitted and git cannot give it.
     """
     validate_table(frame, table, schema=schema, key=key)
+    check_row_sources(frame, table, source_ids)
     notes = check_changes(table, source_ids, changes or {})
     resolved_schema, resolved_key = _resolve(table, schema, key)
     metadata = TableMetadata(

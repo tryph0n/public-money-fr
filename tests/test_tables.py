@@ -724,3 +724,12 @@ def test_an_amount_with_more_than_2_decimals_is_refused_and_no_file_is_written(
     with pytest.raises(TableError, match="amount_eur"):
         write_table(frame, "state_revenue_lines", path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
     assert not path.exists()
+
+
+def test_rows_of_an_unlisted_source_write_no_file(tmp_path: Path) -> None:
+    path = tmp_path / "t.parquet"
+    frame = good_frames()["state_budget_lines"]
+    frame.loc[1, "source_id"] = "other"
+    with pytest.raises(TableError, match=r"'state_budget_lines'.*do not list: other"):
+        write_table(frame, "state_budget_lines", path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
+    assert not path.exists()

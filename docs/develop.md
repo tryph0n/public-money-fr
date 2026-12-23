@@ -444,7 +444,10 @@ allowed values, and the unit of each amount column in its description). `core.ta
 checks a frame against the schema of its table and against the key of that table (a null counts as
 one key value), then writes Parquet with the source ids, the change notes, the build date, the git
 commit and the key of the table in the file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
-which names the column, and no file is written. The `amount_eur` columns hold exact euro
+which names the column, and no file is written. So does a frame whose `source_id` column holds an id
+that is not in the `source_ids` of the call, because the dataset card takes the sources of a table
+from them and checks each one; and a project table with an empty key, because the key says what one
+row is. The `amount_eur` columns hold exact euro
 amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
 with more than 2 decimals and rounds nothing. The other amount columns are `float64`.
 
