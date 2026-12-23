@@ -587,6 +587,11 @@ def map_annex_rows(
     )
 
 
+def empty_cells() -> pd.DataFrame:
+    """Give the frame of bill cells with no cell: the columns `budget_part` and `credit_type`."""
+    return pd.DataFrame({"budget_part": [], "credit_type": []})
+
+
 def non_empty_amount_cells(
     table: pd.DataFrame, parts: pd.Series, amount_columns: Iterable[tuple[str, str]]
 ) -> pd.DataFrame:
@@ -600,7 +605,7 @@ def non_empty_amount_cells(
     Returns:
         A frame with the columns `budget_part` and `credit_type`.
     """
-    found = [pd.DataFrame({"budget_part": [], "credit_type": []})]
+    found = [empty_cells()]
     for column, credit in amount_columns:
         present = table[column].fillna("").str.strip().ne("")
         found.append(pd.DataFrame({"budget_part": parts[present], "credit_type": credit}))

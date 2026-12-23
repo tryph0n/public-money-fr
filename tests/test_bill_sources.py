@@ -72,3 +72,11 @@ def test_a_bad_amount_stops_the_load_and_names_the_file_the_line_and_the_column(
     source = load_manifest()["plf-2018-bill"]
     with pytest.raises(BuildError, match=r"^PLF2018-BG-Msn-Nat\.csv: .*line 6, column 'aeplf'"):
         load(source, {path.name: path})
+
+
+def test_a_bad_file_of_the_cell_count_is_named_as_the_load_names_it(tmp_path: Path) -> None:
+    source = load_manifest()["plf-2024-bill"]
+    path = tmp_path / "records.json"
+    path.write_text('[{"mission": "1"}]')
+    with pytest.raises(BuildError, match=r"^records\.json: "):
+        count_cells(source, {"records.json": path})

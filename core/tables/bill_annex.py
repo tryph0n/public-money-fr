@@ -22,6 +22,7 @@ from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
     check_programme_codes,
+    empty_cells,
     is_empty,
     map_annex_rows,
     map_budget_rows,
@@ -380,7 +381,7 @@ def no_cells(path: Path, source: Source) -> pd.DataFrame:
     Returns:
         An empty frame with the columns `budget_part` and `credit_type`.
     """
-    return pd.DataFrame({"budget_part": [], "credit_type": []})
+    return empty_cells()
 
 
 def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:
