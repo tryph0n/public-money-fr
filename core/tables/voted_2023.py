@@ -16,7 +16,6 @@ import pandas as pd
 
 from core.parse.budget_rows import (
     BudgetRowError,
-    is_empty,
     loaded_total,
     map_title_credit_columns,
     programme_code_of_cell,
@@ -24,6 +23,7 @@ from core.parse.budget_rows import (
 from core.parse.decoding import read_table
 from core.parse.numbers import find_scientific_cells, is_scientific, parse_amount
 from core.parse.records import read_records
+from core.parse.workbook import is_empty
 from core.sources.manifest import Source
 
 PARTS = ("BG", "CAS", "CCF", "BA")

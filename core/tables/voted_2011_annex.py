@@ -14,9 +14,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.parse.budget_rows import BudgetRowError, check_programmes, is_empty
+from core.parse.budget_rows import BudgetRowError, check_programmes
 from core.parse.decoding import read_table_by_line, read_text
 from core.parse.numbers import parse_euro_amount
+from core.parse.workbook import is_empty
 from core.tables.voted_2010_2014 import STAGES, map_runs, previous_year_columns
 
 HEADER_LINE = 4

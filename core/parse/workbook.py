@@ -1,6 +1,7 @@
-"""Read a sheet of a workbook as the cells that the engine gives."""
+"""Read a sheet of a workbook as the cells that the engine gives, and tell a missing cell."""
 
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -22,3 +23,15 @@ def read_sheet(path: Path, sheet: str | int = 0, *, header: int | None = 0) -> p
         The cells of the sheet as objects.
     """
     return pd.read_excel(path, sheet_name=sheet, header=header, dtype=object, engine="calamine")
+
+
+def is_empty(value: Any) -> bool:
+    """Tell whether a cell is missing.
+
+    Args:
+        value: A cell as `read_sheet` gives it.
+
+    Returns:
+        True for `None` and for a pandas null that is not a text; an empty text is a cell.
+    """
+    return value is None or (not isinstance(value, str) and bool(pd.isna(value)))

@@ -29,9 +29,8 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.budget_rows import is_empty
 from core.parse.numbers import workbook_cents
-from core.parse.workbook import read_sheet
+from core.parse.workbook import is_empty, read_sheet
 from core.sources.manifest import Source
 from core.tables.build import Builder, BuildError, naming_file
 

@@ -22,12 +22,12 @@ from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
     empty_cells,
-    is_empty,
     map_budget_rows,
     non_empty_amount_cells,
 )
 from core.parse.decoding import read_table_by_line
 from core.parse.pivot import expected_year, read_pivot
+from core.parse.workbook import is_empty
 from core.sources.manifest import Source
 from core.tables.annex import (
     annex_rows,
