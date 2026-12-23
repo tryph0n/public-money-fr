@@ -150,7 +150,9 @@ def budget_part_of_value(value: Any) -> str:
     return BUDGET_PART_VALUES[text]
 
 
-def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
+def annex_records(
+    table: pd.DataFrame, part_column: str, source_id: str = "", row_name: str | None = None
+) -> pd.DataFrame:
     """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
 
     The part of every row is mapped first, so a row of an unknown part makes the step fail
@@ -159,14 +161,20 @@ def annex_records(table: pd.DataFrame, part_column: str) -> pd.DataFrame:
     Args:
         table: The file or records, as read.
         part_column: The column that holds the part.
+        source_id: The manifest id, named in the error that names a row.
+        row_name: The word that names the index of `table` (`record`, `line`) in an error, to
+            give the place of the row; None names no place.
 
     Returns:
         The rows whose part is `BA`.
 
     Raises:
-        BudgetRowError: If a row has a part that is not in the list; the message names it.
+        BudgetRowError: If a row has a part that is not in the list; the message names it, and
+            with `row_name` the row.
     """
-    return table[table[part_column].map(budget_part_of_value) == "BA"]
+    parts = _parts_of_rows(table, part_column, source_id, row_name)
+    kept: pd.DataFrame = table[parts == "BA"]
+    return kept
 
 
 def _parts_of_rows(frame: pd.DataFrame, column: str, source_id: str, row_name: str | None) -> Any:
@@ -464,6 +472,7 @@ def map_annex_rows(
     mission_code_column: str | None,
     mission_label_column: str | None,
     t2_cp_column: str | None = None,
+    row_name: str = "row",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
@@ -487,6 +496,7 @@ def map_annex_rows(
         mission_code_column: The column of the mission code, if any.
         mission_label_column: The column of the mission label, if any.
         t2_cp_column: The column of title 2 in CP, if it is not `t2_column`.
+        row_name: The word that names the index of `annex` in an error, as in `map_budget_rows`.
 
     Returns:
         The budget rows and the label frame.
@@ -515,6 +525,7 @@ def map_annex_rows(
             programme_label_column=programme_label_column,
             mission_code_column=mission_code_column,
             mission_label_column=mission_label_column,
+            row_name=row_name,
         )
         rows.append(got[0])
         labels.append(got[1])
@@ -570,7 +581,7 @@ def map_credit_rows(
         part_column: The column of the budget part, as published.
         amount_columns: For each amount column, its `(stage, credit_type)`.
         **kwargs: The other arguments of `map_budget_rows` (year, source id, columns). With
-            `row_name` given, an unknown part also names that row.
+            `row_name` given, an unknown part and a part outside `parts` also name their rows.
 
     Returns:
         For each `(part, credit type)`, the budget rows and the label frame.
@@ -584,7 +595,13 @@ def map_credit_rows(
     row_parts = _parts_of_rows(frame, part_column, kwargs["source_id"], kwargs.get("row_name"))
     unknown = set(row_parts) - set(parts)
     if unknown:
-        raise BudgetRowError(f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}")
+        places = ""
+        if row_name := kwargs.get("row_name"):
+            rows = dict.fromkeys(row_parts[row_parts.isin(unknown)].index)
+            places = f" ({row_name} {', '.join(map(str, rows))})"
+        raise BudgetRowError(
+            f"{kwargs['source_id']}: the file holds the parts {sorted(unknown)}{places}"
+        )
     return {
         (part, credit_type): map_budget_rows(
             frame[row_parts == part],

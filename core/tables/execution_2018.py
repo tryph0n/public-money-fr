@@ -94,6 +94,7 @@ def parse_mission(
         year_column="annee_rap",
         programme_column="code_programme",
         title_column="code_titre",
+        row_name="record",
         **_LABELS,
     )
 
@@ -117,7 +118,7 @@ def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame
     Raises:
         BudgetRowError: If a record has another year or an unknown part.
     """
-    annex = annex_records(table, "type_de_budget")
+    annex = annex_records(table, "type_de_budget", source_id, "record")
     return map_annex_rows(
         annex,
         year=YEAR,
@@ -129,6 +130,7 @@ def parse_staff_annex(table: pd.DataFrame, source_id: str) -> tuple[pd.DataFrame
         t2_column=STAFF_T2,
         other_ae_column=STAFF_OTHER["AE"],
         other_cp_column=STAFF_OTHER["CP"],
+        row_name="record",
         **_LABELS,
     )
 

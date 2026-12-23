@@ -23,6 +23,7 @@ from core.parse.budget_rows import (
 )
 from core.parse.records import read_records
 from core.sources.manifest import Source
+from core.tables.annex import check_programme_codes
 
 STAGE = "executed"
 TITLE_COLUMNS = tuple(f"t{number}" for number in range(1, 8))
@@ -89,7 +90,8 @@ def _flat(frame: pd.DataFrame, source_id: str) -> pd.DataFrame:
                 _column(frame, _PROGRAMME_LABEL_COLUMNS, source_id)
             ].to_numpy(),
             "mission_label": frame["mission"].to_numpy() if "mission" in frame.columns else None,
-        }
+        },
+        index=frame.index,
     )
 
 
@@ -103,7 +105,8 @@ def wide_to_long(table: pd.DataFrame, source_id: str) -> pd.DataFrame:
 
     Returns:
         The columns `programme`, `programme_label`, `mission_label`, `title` (`1` to `7`) and
-        `amount`; an empty cell stays empty.
+        `amount`; an empty cell stays empty. The index is the record number of each row, so a
+        record appears once for each title.
     """
     titles = [name for name in TITLE_COLUMNS if name in table.columns]
     long = table.melt(
@@ -111,6 +114,7 @@ def wide_to_long(table: pd.DataFrame, source_id: str) -> pd.DataFrame:
         value_vars=titles,
         var_name="title",
         value_name="amount",
+        ignore_index=False,
     )
     return _flat(long.assign(title=long["title"].str[1:]), source_id)
 
@@ -156,7 +160,8 @@ def parse_execution(
         For each `(part, credit type)`, the rows of `state_budget_lines` and the label frame.
 
     Raises:
-        BudgetRowError: If a programme code belongs to a part outside `parts`, a title is
+        BudgetRowError: If a programme is null, missing or not three digits (the message names
+            the record), a programme code belongs to a part outside `parts`, a title is
             unknown, or a wide record has a `total_general` that is not the sum of its titles.
     """
     if "t_categorie" in table.columns:
@@ -169,6 +174,7 @@ def parse_execution(
                 f"{len(off)} records, first records {off[:5]}"
             )
         flat = wide_to_long(table, source_id)
+    check_programme_codes(flat, source_id)
     flat = flat.assign(year=year, budget_part=flat["programme"].map(budget_part_of_programme))
     return map_credit_rows(
         flat,
@@ -182,6 +188,7 @@ def parse_execution(
         title_column="title",
         programme_label_column="programme_label",
         mission_label_column="mission_label",
+        row_name="record",
     )
 
 

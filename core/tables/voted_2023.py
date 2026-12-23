@@ -175,6 +175,7 @@ def parse_credits(
         programme_label_column="libelle_programme",
         mission_code_column="code_mission",
         mission_label_column="mission",
+        row_name="record",
     )
 
 

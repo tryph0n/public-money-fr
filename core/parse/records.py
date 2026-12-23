@@ -60,8 +60,9 @@ def read_records(
             `normalise_code`, so `200.0` gives `200` and `07` stays `07`; a null stays null.
 
     Returns:
-        One row for each record, in file order, with the fields as published. Every other
-        field keeps its JSON value, and a JSON number there is a `Decimal`.
+        One row for each record, in file order, indexed by the record number (from 1, as in the
+        errors), with the fields as published. Every other field keeps its JSON value, and a
+        JSON number there is a `Decimal`.
 
     Raises:
         RecordsError: If a number has an exponent (at any depth of a field), an amount is not an
@@ -89,4 +90,4 @@ def read_records(
                 value = normalise_code(str(value))
             row[field] = value
         rows.append(row)
-    return pd.DataFrame(rows, dtype=object)
+    return pd.DataFrame(rows, dtype=object, index=pd.RangeIndex(1, len(rows) + 1))

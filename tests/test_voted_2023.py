@@ -159,8 +159,9 @@ def test_field_names_of_another_year_make_the_parser_fail(tmp_path: Path, year: 
 
 
 def test_an_unknown_part_makes_the_parser_fail(tmp_path: Path) -> None:
-    with pytest.raises(BudgetRowError, match="Unknown budget part: 'XX'"):
-        parse_credits(read(tmp_path, [record(type_mission="XX")]), SOURCE)
+    records = [record(), record(type_mission="XX")]
+    with pytest.raises(BudgetRowError, match="record 2: Unknown budget part: 'XX'"):
+        parse_credits(read(tmp_path, records), SOURCE)
 
 
 def test_the_reader_gives_the_programme_as_text_and_the_amounts_exact(tmp_path: Path) -> None:

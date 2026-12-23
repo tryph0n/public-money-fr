@@ -137,14 +137,14 @@ def test_a_programme_of_another_part_fails() -> None:
 
 def test_an_unknown_title_makes_the_parser_fail_and_names_it() -> None:
     table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
-    table.loc[0, "titre"] = "9"
-    with pytest.raises(BudgetRowError, match="'9'"):
+    table.loc[4, "titre"] = "9"
+    with pytest.raises(BudgetRowError, match="record 4: .*'9'"):
         voted("bg_2011.json", 2011, "BG", table)
 
 
 def test_a_record_with_no_title_fails() -> None:
     table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
-    table.loc[0, "titre"] = None
+    table.loc[1, "titre"] = None
     with pytest.raises(BudgetRowError, match="no titre or categorie"):
         voted("bg_2011.json", 2011, "BG", table)
 
@@ -152,7 +152,7 @@ def test_a_record_with_no_title_fails() -> None:
 def test_a_record_that_is_off_its_vote_makes_the_parser_fail_and_names_it() -> None:
     table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
     assert records_off_vote(table) == []
-    table.loc[2, "cpamt"] += Decimal(1)
+    table.loc[3, "cpamt"] += Decimal(1)
     assert records_off_vote(table) == [3]
     with pytest.raises(BudgetRowError, match=r"first records \[3\]"):
         voted("bg_2011.json", 2011, "BG", table)
@@ -178,7 +178,7 @@ def test_an_annex_record_that_is_off_its_total_fails_and_a_programme_of_another_
 ):
     table = read_voted(FIXTURES / "ba_2012.json", SOURCE)
     assert records_off_annex_total(table) == []
-    table.loc[1, "ae_autres_titres"] += Decimal(1)
+    table.loc[2, "ae_autres_titres"] += Decimal(1)
     assert records_off_annex_total(table) == [2]
     with pytest.raises(BudgetRowError, match=r"first records \[2\]"):
         parse_voted_annex(table, source_id=SOURCE, year=2012)
@@ -263,3 +263,28 @@ def test_the_columns_of_the_year_before_add_up_to_the_vote_of_the_year_before(ye
     for credit, column in (("AE", f"aelf_{year - 1}"), ("CP", f"cplf_{year - 1}")):
         rows = before[(year - 1, "voted", "BG", credit)][0]
         assert sum(table[column], Decimal(0)) == loaded_total(rows)
+
+
+@pytest.mark.parametrize(
+    ("programme", "message"),
+    [(None, "record 3: programme None"), ("30", "record 3: programme '30'")],
+    ids=["null", "short-code"],
+)
+def test_a_record_with_a_null_or_short_programme_names_the_record(programme, message) -> None:
+    table = read_voted(FIXTURES / "bg_2011.json", SOURCE)
+    table.loc[3, "programme"] = programme
+    with pytest.raises(BudgetRowError, match=message):
+        voted("bg_2011.json", 2011, "BG", table)
+
+
+def test_records_with_no_programme_field_name_the_first_record() -> None:
+    table = read_voted(FIXTURES / "bg_2011.json", SOURCE).drop(columns="programme")
+    with pytest.raises(BudgetRowError, match="record 1: no programme field"):
+        voted("bg_2011.json", 2011, "BG", table)
+
+
+def test_an_annex_programme_of_another_part_names_the_record() -> None:
+    table = read_voted(FIXTURES / "ba_2012.json", SOURCE)
+    table.loc[2, "programme"] = "751"
+    with pytest.raises(BudgetRowError, match=r"\['751'\] are not of the part BA \(record 2\)"):
+        parse_voted_annex(table, source_id=SOURCE, year=2012)

@@ -93,6 +93,28 @@ def check_programmes(
         raise BudgetRowError(f"{source_id}: programmes {other} are not of the part {part}{places}")
 
 
+def check_programme_codes(table: pd.DataFrame, source_id: str) -> None:
+    """Fail on a record whose programme is null, missing or not a three-digit code.
+
+    Args:
+        table: The records, indexed by their number (from 1), with the codes in `programme`.
+        source_id: The manifest id of the dataset, for the message.
+
+    Raises:
+        BudgetRowError: If a record has a null programme, a record has no programme field (the
+            column is missing when no record has one), or a code is not three digits; the
+            message names the record.
+    """
+    if "programme" not in table.columns:
+        first = f"record {table.index[0]}: " if len(table) else ""
+        raise BudgetRowError(f"{source_id}: {first}no programme field in any record")
+    for number, code in table["programme"].items():
+        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
+            raise BudgetRowError(
+                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
+            )
+
+
 def records_off_annex_total(table: pd.DataFrame) -> list[int]:
     """List the annex records whose `total_ae` or `total_cp` is not the sum of its columns.
 
@@ -135,16 +157,11 @@ def annex_rows(
         no programme label).
 
     Raises:
-        KeyError: If a field is missing from every record.
-        BudgetRowError: If a programme code is empty or not three digits (the message names the
-            record), a programme is not of an annex budget, or a record is not its total.
+        BudgetRowError: If a programme code is null, missing or not three digits (the message
+            names the record), a programme is not of an annex budget, or a record is not its total.
     """
-    for number, code in enumerate(table["programme"], start=1):
-        if is_empty(code) or not PROGRAMME_CODE.fullmatch(str(code)):
-            raise BudgetRowError(
-                f"{source_id}: record {number}: programme {code!r} is not a three-digit code"
-            )
-    check_programmes(table, "BA", source_id)
+    check_programme_codes(table, source_id)
+    check_programmes(table, "BA", source_id, row_name="record")
     off = records_off_annex_total(table)
     if off:
         raise BudgetRowError(
@@ -166,6 +183,7 @@ def annex_rows(
         programme_label_column=None,
         mission_code_column=None,
         mission_label_column="mission",
+        row_name="record",
     )
 
 
