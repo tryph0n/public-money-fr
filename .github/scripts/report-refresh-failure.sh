@@ -161,7 +161,8 @@ case "$route" in
   coverage)
     host="none, a local check failed"
     # `coverage --check` exits with 2 when it cannot compare (a built table that is missing or
-    # not readable, a table with no builder, a row that the summaries cannot count, builders that
+    # not readable, a table with no builder, two counted tables of one name (`COVERAGE_TABLES`, a
+    # fault of the code), a row that the summaries cannot count, builders that
     # cannot be loaded or checked, a bad --blocked file), and with 1 when a committed summary is
     # stale, missing or not readable. A crash of Python also exits with 1 but logs no ERROR line.
     exit_code="$(cat "${LOG_DIR:-}/$FAILED_STEP.exit" 2>/dev/null || true)"
@@ -176,7 +177,7 @@ case "$route" in
     esac
     case "$kind" in
       compare)
-        advice="$published The check could not compare the summaries with the built tables: the line above is the first fault (a built table that is missing or not readable, a table with no builder, a row that the summaries cannot count, table builders that cannot be loaded or checked, or a bad file of the pins report). Read the log of the step, fix that fault, then run the workflow again; the section \"Step: coverage\" of docs/refresh_failed.md gives the details."
+        advice="$published The check could not compare the summaries with the built tables: the line above is the first fault (a built table that is missing or not readable, a table with no builder, two counted tables of one name (\`COVERAGE_TABLES\`, a fault of the code), a row that the summaries cannot count, table builders that cannot be loaded or checked, or a bad file of the pins report). Read the log of the step, fix that fault, then run the workflow again; the section \"Step: coverage\" of docs/refresh_failed.md gives the details."
         ;;
       stale)
         advice="$published The committed coverage summaries differ from the built tables, or a summary file is missing or not readable (the line above is the first fault, the log lists them all). Build the tables with \`uv run python -m core build\`, write the summaries with \`uv run python -m core coverage\`, and open a pull request with the new files in docs/coverage; the section \"Step: coverage\" of docs/refresh_failed.md gives the details. The next run fails the same way until that pull request merges."

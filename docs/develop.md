@@ -107,7 +107,8 @@ file at PATH. A lockfile that is missing, an invalid manifest, invalid builders,
 and write no report, because the check cannot tell which datasets to block. `build`, `validate`,
 `publish` and `coverage --check` take `--blocked REPORT`, read its key `blocked` only, and skip each
 blocked dataset with one line, also when the command line names it or one of its tables; when every
-dataset is blocked they do nothing and exit 0. A dataset that holds a table that reads a table of a
+dataset is blocked they do nothing and exit 0 (a fault of the code, such as invalid builders or two
+counted tables of one name, still exits 2). A dataset that holds a table that reads a table of a
 blocked dataset (`Builder.reads`, also through another reader) is blocked too, in the same run, from
 the registered builders and not from the report: the line names the table that blocks it (`finance:
 skipped, it reads the table core/macro_fr of the blocked dataset core`), the tables are matched by
