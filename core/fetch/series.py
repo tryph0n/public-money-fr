@@ -17,23 +17,20 @@ from core.fetch.lockfile import sha256_of
 SEPARATOR = b";"
 
 
-def series_checksum(data: bytes, series: Sequence[str]) -> tuple[str | None, list[str]]:
-    r"""Return the SHA-256 of the header and the lines of the listed series of a file.
+def series_lines(data: bytes, series: Sequence[str]) -> tuple[list[bytes], list[str]]:
+    r"""Return the header and the lines of the listed series of a file, as the checksum takes them.
 
-    The lines are taken in the order of the file: the first line (the header), then each line
-    whose first field (the bytes before the first `;`) is one of `series`. Each line is taken
-    without its line end (`\r\n` or `\n`) and followed by `\n`, so that the line ends of the
-    host do not count. The file is never decoded, because its encoding is the business of the
-    reader, not of the checksum. The header is part of the value because a value is read by the
-    position of its column, and the header gives the year of each column.
+    A builder that reads such a file reads these lines and no others, so that the data it
+    publishes are the data that the checksum covers.
 
     Args:
         data: The bytes of the file.
         series: The codes of the selected series.
 
     Returns:
-        The checksum and the codes that no line has. The checksum is None when a code is
-        missing; the fetch then writes no series checksum for the file.
+        The first line (the header), then each line whose first field (the bytes before the
+        first `;`) is one of `series`, in the order of the file, each without its line end
+        (`\r\n` or `\n`); and the codes that no line has.
     """
     wanted = {code.encode("utf-8") for code in series}
     found: set[bytes] = set()
@@ -47,6 +44,26 @@ def series_checksum(data: bytes, series: Sequence[str]) -> tuple[str | None, lis
             found.add(code)
             selected.append(line)
     missing = [code for code in series if code.encode("utf-8") not in found]
+    return selected, missing
+
+
+def series_checksum(data: bytes, series: Sequence[str]) -> tuple[str | None, list[str]]:
+    r"""Return the SHA-256 of the header and the lines of the listed series of a file.
+
+    The lines are those of `series_lines`, each followed by `\n`, so that the line ends of the
+    host do not count. The file is never decoded, because its encoding is the business of the
+    reader, not of the checksum. The header is part of the value because a value is read by the
+    position of its column, and the header gives the year of each column.
+
+    Args:
+        data: The bytes of the file.
+        series: The codes of the selected series.
+
+    Returns:
+        The checksum and the codes that no line has. The checksum is None when a code is
+        missing; the fetch then writes no series checksum for the file.
+    """
+    selected, missing = series_lines(data, series)
     if missing:
         return None, missing
     return sha256_of(b"".join(line + b"\n" for line in selected)), []
