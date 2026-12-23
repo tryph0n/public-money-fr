@@ -68,5 +68,10 @@ BUILDER = Builder(
   quality" lists the same source ids and notes from the code (`table_sources`,
   `core/tables/build.py`, which the build and the page both call). The rows may carry a
   `source_id` of a table that is read.
+- When the pin report blocks the dataset of a table that the builder reads, the dataset of the
+  builder is skipped too, in the same run, by `build`, `validate`, `publish` and
+  `coverage --check` (`with_readers`, `core/tables/blocked.py`): a changed or unavailable source
+  of any table of `core` keeps each mart that reads a table of `core` unpublished until the pin
+  is updated.
 - A builder that reads a table that no builder makes, or tables that read each other, stop each
   command before any work (exit 2), with a message that names the tables.

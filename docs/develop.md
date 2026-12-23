@@ -83,15 +83,18 @@ builds from the old rows.
   on their cells: see "Notes on the coverage page" below.
 
 A changed pin, or a source whose host did not answer, blocks only the datasets that read its
-source. `python -m core.fetch.pins COMMITTED CURRENT --report PATH` writes, each time it has read
+source, and the datasets that read a table of those (see below). `python -m core.fetch.pins COMMITTED CURRENT --report PATH` writes, each time it has read
 the manifest, both lockfiles, the builders and the list of `--unavailable` (also when it exits 1),
 a JSON file: `changed` lists each changed pin
 ([Changed pins and the series checksum](#changed-pins-and-the-series-checksum)), with its source,
-the page of the date of last update and the `datasets` of the registered builders that read the
-source (empty when none does). With `--unavailable LIST`, where LIST is the file of `fetch
+the page of the date of last update and the `datasets` that the run does not publish because of
+it: those of the registered builders that read the source, and those that read a table of them
+(empty when none does). With `--unavailable LIST`, where LIST is the file of `fetch
 --unavailable`, the report also has the key `unavailable`: for each listed source, sorted by
 source, its `host`, `source`, `url` and `datasets`, found in the same way. `blocked` is the sorted
-union of the `datasets` of both keys, so a source that no builder reads blocks nothing. Without
+union of the datasets of the builders that read those sources, without the datasets that only
+read a table of them: the commands find those themselves (below), so that the skip line names
+the table that blocks them. A source that no builder reads blocks nothing. Without
 the option, the report has no key `unavailable`. The check
 logs each changed pin as a `WARNING` line and exits 0 when that is all it finds. A file with no
 committed entry is an `ERROR` line, is not in the report and exits 1 (the changed pins of that run are still logged and written to the report).
@@ -104,7 +107,7 @@ with one line, also when the command line names it or one of its tables; when ev
 blocked they do nothing and exit 0. A dataset that holds a table that reads a table of a blocked
 dataset (`Builder.reads`, also through another reader) is blocked too, in the same run, from the
 registered builders and not from the report: the line names the table that blocks it
-(`finance: skipped, it reads the table core/base_x of the blocked dataset core`), the tables are
+(`finance: skipped, it reads the table core/macro_fr of the blocked dataset core`), the tables are
 matched by dataset and name, and `build` of the reader alone builds no table of the blocked
 dataset. `coverage --check` leaves out the tables of a blocked
 dataset, and `coverage --blocked` without `--check` exits 2. A file that is missing, is not
@@ -364,7 +367,8 @@ writes its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow
 makes the step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`,
 a test of a file of an unavailable source skips, because the file is missing. In the job
 `refresh`, the pin check reads the list (`--unavailable`) and blocks the datasets that read a
-listed source, so `build`, `validate` and `publish` skip them and publish the others. A blocked
+listed source, so `build`, `validate` and `publish` skip them and the datasets that read a table of them, and
+publish the others. A blocked
 dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of
 an unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`)
 runs after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable
