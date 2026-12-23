@@ -803,6 +803,14 @@
         "size": 791973
       }
     },
+    "state-balance-sheet": {
+      "2006-2024 Bilan, CDR, solde.xlsx": {
+        "path": "2006-2024 Bilan, CDR, solde.xlsx",
+        "retrieved_on": "2026-12-23",
+        "sha256": "0f9567ec0096b1573479b138db0661bfc7f552fdb05c5fc35e6fd4f7e1de3c1e",
+        "size": 92411
+      }
+    },
     "voted-2011-ba": {
       "Loi de finances initiale 2011,budgets annexes .csv": {
         "path": "Loi de finances initiale 2011,budgets annexes .csv",
