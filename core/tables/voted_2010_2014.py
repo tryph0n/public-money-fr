@@ -157,7 +157,7 @@ def map_runs(
     *,
     source_id: str,
     part: str,
-    row_name: str | None,
+    row_name: str,
     **columns: str | None,
 ) -> dict[tuple[int, str, str, str], tuple[pd.DataFrame, pd.DataFrame]]:
     """Map the records of one budget part once for each year and stage that they give.

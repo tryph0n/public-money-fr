@@ -170,7 +170,7 @@ def budget_part_at(value: Any, where: str) -> str:
 
 
 def annex_records(
-    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str | None
+    table: pd.DataFrame, part_column: str, source_id: str = "", *, row_name: str
 ) -> pd.DataFrame:
     """Keep the rows of the annex budgets (`BA`) of a file that gives the part of every row.
 
@@ -182,14 +182,14 @@ def annex_records(
         part_column: The column that holds the part.
         source_id: The manifest id, named in the error that names a row.
         row_name: The word that names the index of `table` (`record`, `line`) in an error, to
-            give the place of the row; None names no place.
+            give the place of the row.
 
     Returns:
         The rows whose part is `BA`.
 
     Raises:
-        BudgetRowError: If a row has a part that is not in the list; the message names it, and
-            with `row_name` the row.
+        BudgetRowError: If a row has a part that is not in the list; the message names it and
+            the row.
     """
     parts = parts_of_rows(table, part_column, source_id, row_name)
     kept: pd.DataFrame = table[parts == "BA"]
@@ -448,7 +448,7 @@ def map_budget_rows(
     programme_label_column: str | None = None,
     mission_code_column: str | None = None,
     mission_label_column: str | None = None,
-    row_name: str | None,
+    row_name: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the rows of a file to `state_budget_lines` rows and the label frame.
 
@@ -515,7 +515,7 @@ def map_budget_rows(
     check_programme_codes(
         programmes.to_frame(programme_column),
         source_id,
-        row_name=str(row_name),
+        row_name=row_name,
         column=programme_column,
     )
     for (position, row), programme in zip(frame.iterrows(), programmes, strict=True):
@@ -583,7 +583,7 @@ def map_annex_rows(
     mission_code_column: str | None,
     mission_label_column: str | None,
     t2_cp_column: str | None = None,
-    row_name: str | None,
+    row_name: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Map the annex budget rows of a file that has one wide record for each programme.
 
