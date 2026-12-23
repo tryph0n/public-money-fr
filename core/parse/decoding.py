@@ -112,6 +112,7 @@ def read_table(
     *,
     header_line: int = 1,
     na_values: tuple[str, ...] = (),
+    encoding: str | None = None,
 ) -> pd.DataFrame:
     """Read a delimited file as a table of text.
 
@@ -123,11 +124,17 @@ def read_table(
             and the default list of pandas is off: `#N/A` is a code in a budget file and
             `NA` is a missing value in another. An empty cell is missing only if `""` is
             listed.
+        encoding: The codec of the file; if given, the detection of `decode` is skipped.
 
     Returns:
         A table where every cell is text, and the missing values are NaN.
     """
-    text = normalise_line_ends(read_text(source))
+    if encoding is None:
+        text = read_text(source)
+    else:
+        data = source.read_bytes() if isinstance(source, Path) else source
+        text = data.decode(encoding)
+    text = normalise_line_ends(text)
     lines = text.split("\n")
     delimiter = detect_delimiter(lines[header_line - 1])
     return pd.read_csv(
