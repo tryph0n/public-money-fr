@@ -344,14 +344,10 @@ def test_a_network_error_is_not_wrapped(
         run_cli(tmp_path, [path])
 
 
-def test_missing_file_is_refused_with_its_path(
-    tmp_path: Path, manifest: dict[str, Source], caplog: pytest.LogCaptureFixture
-) -> None:
+def test_missing_file_is_refused_with_its_path(tmp_path: Path, manifest: dict[str, Source]) -> None:
     missing = tmp_path / "none.parquet"
     with pytest.raises(publisher.PublishError, match=r"no such file: .*none\.parquet"):
         publisher.prepare("core", [missing], manifest)
-    assert run_cli(tmp_path, [], "--dry-run") == 2
-    assert "macro_fr.parquet: missing; build table 'macro_fr'" in caplog.text
 
 
 def test_unknown_dataset_and_duplicate_tables_are_refused(

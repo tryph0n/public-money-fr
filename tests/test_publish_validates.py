@@ -5,7 +5,7 @@ from pathlib import Path
 import pyarrow.parquet as pq
 import pytest
 
-from core.cli import main
+from core.cli import PUBLISH_REFUSED, main
 from core.publish import publisher
 from core.tables.build import Builder
 from tests.publish_support import AMECO, write_macro
@@ -56,6 +56,7 @@ def test_a_file_with_a_repeated_key_stops_a_real_publish_before_any_upload(
     repeat_first_row(bad)
     with caplog.at_level(logging.ERROR):
         assert publish(tmp_path, [MACRO], "core") == 2
+    assert errors(caplog)[0] == PUBLISH_REFUSED % "core"
     assert [line for line in errors(caplog) if str(bad) in line and REPEATED_KEY in line]
     assert api.calls == []
 

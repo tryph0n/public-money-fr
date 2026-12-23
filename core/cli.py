@@ -396,7 +396,8 @@ def _validate(
 
 
 PUBLISH_REFUSED = (
-    "the table files of %s fail the checks of validate, so nothing was uploaded for any dataset"
+    "a table file of %s fails the checks of validate (one line below for each problem), "
+    "so nothing was uploaded for any dataset"
 )
 
 
