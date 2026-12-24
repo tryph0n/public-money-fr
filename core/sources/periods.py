@@ -2,12 +2,12 @@
 
 A file read by periods holds one value for each period (a month or a quarter) and gets a new
 period at each update. A manifest entry names the form of such a file and the last period that a
-person read, `through`. The form reads the file and gives the labels and the value of each period
-up to `through`; the checksum hashes a fixed text of that result, so a later period changes the
-SHA-256 of the file but not this checksum, and a changed value of a period up to `through`
-changes both. The checksum and a builder take the periods from the same function, `read`, so
-that they cannot disagree on which periods are read, and a builder reads no period after
-`through`.
+person read, `through`. The form reads the file and gives the labels, the value of each period up
+to `through` and, for an SDMX answer, the attributes of each observation. The checksum hashes a
+fixed text of that result, so a later period changes the SHA-256 of the file but not this
+checksum, and a changed value of a period up to `through` changes both. The checksum and a
+builder take the periods from the same function, `read`, so that they cannot disagree on which
+periods are read, and a builder reads no period after `through`.
 
 A further format adds one form and one name in `FORMS`; no caller changes. The module imports
 nothing of the project, so the manifest can ask the form of a file whether its `through` is one
@@ -29,6 +29,9 @@ class PeriodFormError(ValueError):
     """A form cannot read a file, or `through` is not a period of it; the message says why."""
 
 
+Flags = tuple[tuple[str, str], ...]
+
+
 @dataclass(frozen=True)
 class PeriodRow:
     """One line of a file read by periods."""
@@ -40,9 +43,9 @@ class PeriodRow:
     #: periods); it is not the same as an observation with an empty value, which is `""`.
     values: tuple[str | None, ...]
     #: The attributes of each observation that the project keeps next to its value (a status, a
-    #: quality), as text, in the order of `periods`; empty when the form has none. They are part
-    #: of the checksum, so a change of status of a period read counts as a change.
-    flags: tuple[str, ...] = ()
+    #: quality) as (name, value) pairs sorted by name, in the order of `periods`; empty when the
+    #: form has none. They are part of the checksum, so a change of one of them counts as a change.
+    flags: tuple[Flags, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -92,9 +95,9 @@ class PeriodForm:
 
 
 def _fixed_text(periods: tuple[str, ...], row: PeriodRow) -> str:
-    flags: tuple[str, ...] = row.flags or ("",) * len(periods)
+    flags: tuple[Flags, ...] = row.flags or ((),) * len(periods)
     cells = sorted(zip(periods, row.values, flags, strict=True), key=lambda cell: cell[0])
-    entries = [[p, v, f] if row.flags else [p, v] for p, v, f in cells]
+    entries = [[p, v, [list(pair) for pair in f]] if row.flags else [p, v] for p, v, f in cells]
     return json.dumps([list(row.labels), entries], ensure_ascii=False, separators=(",", ":"))
 
 
@@ -210,7 +213,7 @@ INSEE_LEFT_OUT = {
     "OBS_REV": "marks only the observations that the last release revised, so it moves at the "
     "next release with no change of a value, and a revised value already changes the checksum",
 }
-INSEE_OBS_KEPT = ("OBS_STATUS", "OBS_QUAL", "OBS_TYPE")
+INSEE_NOT_FLAGS = ("TIME_PERIOD", "OBS_VALUE")
 _QUARTER = re.compile(r"([0-9]{4})-Q[1-4]")
 EUROSTAT_LEFT_OUT = {
     "LAST UPDATE": "the date of the export of a row; it moves at each update with no change of "
@@ -229,13 +232,16 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-Cells = dict[str, tuple[str, str]]
+Cells = dict[str, tuple[str, Flags]]
 
 
 def _gather(through: str, series: list[tuple[tuple[str, ...], Cells]]) -> PeriodsRead:
     """Put lines that cover different periods on one list of periods, up to `through`.
 
-    A line with no observation for a period of the list has `None` there.
+    A line with no observation for a period of the list has `None` there. A line with no
+    observation up to `through` is left out: none of its values is read, and a later change still
+    shows, because the line appears or goes. Every row has flags, also when none has an
+    attribute, so that whether a row has flags never depends on the periods after `through`.
     """
     periods = sorted({p for _, cells in series for p in cells if p <= through})
     if through not in periods:
@@ -244,11 +250,10 @@ def _gather(through: str, series: list[tuple[tuple[str, ...], Cells]]) -> Period
         PeriodRow(
             labels=labels,
             values=tuple(cells[p][0] if p in cells else None for p in periods),
-            flags=tuple(cells[p][1] if p in cells else "" for p in periods)
-            if any(cells[p][1] for p in cells)
-            else (),
+            flags=tuple(cells[p][1] if p in cells else () for p in periods),
         )
         for labels, cells in series
+        if any(p in cells for p in periods)
     )
     return PeriodsRead(periods=tuple(periods), rows=rows)
 
@@ -258,10 +263,11 @@ def insee_sdmx_periods(data: bytes, through: str) -> PeriodsRead:
 
     A line is a `Series`: its labels are its attributes, `NAME=value` in the order of the names,
     without `LAST_UPDATE`. A period is the `TIME_PERIOD` of an `Obs` (`2026-10` or `2026-Q3`),
-    its value is `OBS_VALUE` as text and its flags are `OBS_STATUS`, `OBS_QUAL` and `OBS_TYPE`;
-    `OBS_REV` is left out. The answer lists the observations from the newest one, and the order
-    of the file is not kept. A series with no observation for a period of another series has
-    `None` there. Every `Obs` is checked, also after `through`.
+    its value is `OBS_VALUE` as text and its flags are its other attributes, `(name, value)`
+    sorted by name, without `OBS_REV`. The answer lists the observations from the newest one, and
+    the order of the file is not kept. A series with no observation for a period of another
+    series has `None` there, and a series with no observation up to `through` is left out. Every
+    `Obs` is checked, also after `through`.
 
     Args:
         data: The bytes of the answer.
@@ -280,8 +286,8 @@ def insee_sdmx_periods(data: bytes, through: str) -> PeriodsRead:
     quarterly = "Q" in through
     try:
         root = ET.fromstring(data)
-    except ET.ParseError as error:
-        raise PeriodFormError("the answer is not SDMX-ML (not XML)") from error
+    except (ET.ParseError, LookupError, ValueError) as error:
+        raise PeriodFormError(f"the answer is not SDMX-ML (not readable XML: {error})") from error
     series_elements = [e for e in root.iter() if _local(e.tag) == "Series"]
     if not series_elements:
         raise PeriodFormError("the answer is not SDMX-ML: it has no Series")
@@ -308,7 +314,13 @@ def insee_sdmx_periods(data: bytes, through: str) -> PeriodsRead:
                 raise PeriodFormError(f"the period {period} is not of the frequency of {through}")
             if period in cells:
                 raise PeriodFormError(f"a series has two observations of the period {period}")
-            flags = ",".join(f"{name}={obs.attrib.get(name, '')}" for name in INSEE_OBS_KEPT)
+            flags = tuple(
+                sorted(
+                    (name, value)
+                    for name, value in obs.attrib.items()
+                    if name not in INSEE_NOT_FLAGS and name not in INSEE_LEFT_OUT
+                )
+            )
             cells[period] = (obs.attrib.get("OBS_VALUE", ""), flags)
         series.append((labels, cells))
     return _gather(through, series)
@@ -320,7 +332,8 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
     One row is one period of one series. The period is the column `TIME_PERIOD` and the value is
     `OBS_VALUE` as text. The columns `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS` are the flags of
     the observation; `LAST UPDATE` is left out; every other column names the series, so its
-    labels are `NAME=value` in the order of the header.
+    labels are `NAME=value` in the order of the header. A column of the observation that is not
+    in this list would split the series, which blocks (fail closed).
 
     Args:
         data: The bytes of the answer, UTF-8.
@@ -340,10 +353,13 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise PeriodFormError("the answer does not decode as UTF-8") from error
-    reader = csv.reader(io.StringIO(text, newline=""))
-    header = next(reader, None)
-    if header is None:
+    try:
+        records = list(csv.reader(io.StringIO(text, newline="")))
+    except csv.Error as error:
+        raise PeriodFormError(f"the answer is not CSV: {error}") from error
+    if not records:
         raise PeriodFormError("the answer has no header")
+    header, records = records[0], records[1:]
     for name in ("TIME_PERIOD", "OBS_VALUE"):
         if name not in header:
             raise PeriodFormError(f"the answer has no column {name}")
@@ -352,10 +368,6 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
     label_columns = [i for i, name in enumerate(header) if name not in not_labels]
     flag_columns = [i for i, name in enumerate(header) if name in EUROSTAT_OBS_COLUMNS]
     by_series: dict[tuple[str, ...], Cells] = {}
-    try:
-        records = list(reader)
-    except csv.Error as error:
-        raise PeriodFormError(f"the answer is not CSV: {error}") from error
     for number, cells in enumerate(records, start=2):
         if not cells:
             continue
@@ -366,7 +378,7 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
         period = cells[period_at]
         check_month(period)
         labels = tuple(f"{header[i]}={cells[i]}" for i in label_columns)
-        flags = ",".join(f"{header[i]}={cells[i]}" for i in flag_columns)
+        flags = tuple(sorted((header[i], cells[i]) for i in flag_columns))
         series_cells = by_series.setdefault(labels, {})
         if period in series_cells:
             raise PeriodFormError(f"line {number}: a series has two rows of the period {period}")
