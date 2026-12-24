@@ -226,7 +226,7 @@ on the first day of each month and by hand. Details: section [Monthly
 refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
+huggingface-hub, Jinja2 and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
 for the docs.
 
 ## Publishing
@@ -260,6 +260,10 @@ under another name.
 
 Run the application locally: `uv run streamlit run app/Home.py`, then open
 <http://localhost:8501>. This command does not exit: it serves the application until it is stopped.
+
+Build the static site: `uv run python -m web.build`, which writes the five pages into `data/site/`
+(git-ignored); open `data/site/index.html` in a browser. The Streamlit application above stays until
+the site is deployed.
 <!-- docs/getting_started.md includes up to here -->
 
 ## The three questions

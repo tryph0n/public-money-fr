@@ -37,6 +37,7 @@ docs gives the steps.
 | Path | Content |
 | --- | --- |
 | `app/` | the Streamlit application: `Home.py` and `pages/` |
+| `web/` | the static site: one module per page in `web/pages/`, the writer `web/writer.py`, and the build `uv run python -m web.build` (writes `data/site/`) |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
