@@ -279,10 +279,30 @@ STATE_MONTHLY = _schema(
 LEGISLATIVE_TEXTS = _schema(
     "legislative_texts",
     {
-        "year": _year(),
+        "year": _year("Year of the budget."),
+        "legislative_text": _text(
+            "Text as published: LFI (the initial finance law of the year), Dernière LFR/LFG (the "
+            "last amending finance law or end-of-year finance law of the year, which gives only 8 "
+            "lines) or Exécution (the execution of the year, which is not a text).",
+            allowed=("LFI", "Dernière LFR/LFG", "Exécution"),
+        ),
+        "hierarchy_level": _small_int(
+            "Hierarchy level as published (0 to 4, from the first level column). The level of a "
+            "line can differ from one text to another and from state_monthly, so a sum adds "
+            "lines of one text and one level only.",
+            low=0,
+            high=127,
+        ),
+        "category": _text("Category as published, with the extra spaces removed."),
+        "sub_category": _text("Sub-category as published, with the extra spaces removed."),
+        "line_label": _text("Line label as published, with the extra spaces removed."),
+        "amount_eur": _euros_amount(
+            "Amount in euros (not thousands or billions) for the whole year, as published and "
+            "rounded to the cent; may be negative. A line with no value for a text and a year "
+            "has no row."
+        ),
         "source_id": _source_id(),
     },
-    strict=False,
 )
 
 STATE_BALANCE_SHEET = _schema(
@@ -444,6 +464,7 @@ KEYS: dict[str, tuple[str, ...]] = {
     "state_revenue_lines": ("year", "budget_part", "hierarchy_level", "line_label", "stage"),
     "state_employment": ("year", "programme_code", "stage"),
     "state_monthly": ("year", "month", "category", "sub_category", "line_label"),
+    "legislative_texts": ("year", "legislative_text", "category", "sub_category", "line_label"),
     "state_balance_sheet": ("year", "statement", "section", "line_label"),
     "performance_indicators": (
         "year",

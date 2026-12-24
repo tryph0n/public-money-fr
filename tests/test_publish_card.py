@@ -317,10 +317,7 @@ def test_card_text_does_not_depend_on_the_order_of_tables_or_notes(
 def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
     manifest: dict[str, Source],
 ) -> None:
-    tables = [
-        TableMetadata("state_budget_lines", (LFI,), "2026-11-26", COMMIT),
-        TableMetadata("legislative_texts", (LFI,), "2026-11-26", COMMIT),
-    ]
+    tables = [TableMetadata("state_budget_lines", (LFI,), "2026-11-26", COMMIT)]
     text = dataclasses.replace(TEXT, default_table="state_budget_lines")
     card = build_card("sam-bot/public-money-core", tables, manifest, text)
     section = card.split("## Tables\n", 1)[1].split("\n## ", 1)[0]
@@ -329,7 +326,6 @@ def test_tables_section_gives_the_key_of_a_table_in_keys_and_no_input_ids(
         "| One row for each combination of `year`, `budget_part`, `programme_code`, "
         "`title_group`, `stage`, `credit_type` |"
     )
-    assert rows["| legislative_texts"].endswith("| 2026-11-26 |  |")
     assert LFI not in section
     assert (
         "(https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html)"
