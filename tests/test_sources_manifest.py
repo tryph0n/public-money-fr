@@ -298,9 +298,17 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
     assert set(source.last_update.series_sha256) == set(source.last_update.files)
 
 
-@pytest.mark.parametrize("year", [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024])
-def test_shipped_stability_programme_has_no_declared_licence(year: int) -> None:
-    licence = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"].licence
+@pytest.mark.parametrize(
+    "source_id",
+    [
+        *(f"stability-programme-france-{year}" for year in range(2016, 2025)),
+        "medium-term-plan-france-2024",
+        "progress-report-france-2025",
+        "progress-report-france-2026",
+    ],
+)
+def test_shipped_stability_programme_has_no_declared_licence(source_id: str) -> None:
+    licence = load_manifest(MANIFEST_DIR)[source_id].licence
     assert licence.name == "notspecified"
     assert licence.basis is not None
     assert "L321-1" in licence.basis
@@ -355,6 +363,9 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "stability-programme-france-2022": (datetime.date(2022, 7, 29), "Articles/2022/07/29"),
         "stability-programme-france-2023": (datetime.date(2023, 4, 26), "Articles/2023/04/26"),
         "stability-programme-france-2024": (datetime.date(2024, 4, 17), "Articles/2024/04/17"),
+        "medium-term-plan-france-2024": (datetime.date(2024, 10, 23), "Articles/2024/10/23"),
+        "progress-report-france-2025": (datetime.date(2025, 4, 16), "Articles/2025/04/16"),
+        "progress-report-france-2026": (datetime.date(2026, 4, 22), "Articles/2026/04/22"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update

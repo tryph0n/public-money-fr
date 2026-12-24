@@ -1,0 +1,75 @@
+id: medium-term-plan-france-2024
+title: Plan budgétaire et structurel à moyen terme 2025-2029
+producer: French government, published by the Direction générale du Trésor
+access:
+  kind: manual
+  page_url: https://web.archive.org/web/20261116195554id_/https://www.tresor.economie.gouv.fr/Articles/0a792c43-0e8b-47f2-b8dc-048d8a1bf497/files/2b82dc6d-a2a8-479f-aae2-0efc329cd113
+  download_url: https://web.archive.org/web/20261116195554id_/https://www.tresor.economie.gouv.fr/Articles/0a792c43-0e8b-47f2-b8dc-048d8a1bf497/files/2b82dc6d-a2a8-479f-aae2-0efc329cd113
+  sha256: 7f47da0edcffd12c15974e59513e395fb59e2da620859a8f7e1906f78463dd2e
+licence:
+  name: notspecified
+  url: https://www.economie.gouv.fr/mentions-legales
+  read_on: 2026-12-24
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted.
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2024-10-23
+  url: https://web.archive.org/web/20241108071455/https://www.tresor.economie.gouv.fr/Articles/2024/10/23/publication-du-plan-budgetaire-et-structurel-a-moyen-terme-psmt-pour-2025-2029
+  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 23 octobre 2024"'
+  read_on: 2026-12-24
+  files:
+    2b82dc6d-a2a8-479f-aae2-0efc329cd113: 7f47da0edcffd12c15974e59513e395fb59e2da620859a8f7e1906f78463dd2e
+grain: PDF of 219 pages with the multi-year trajectory, the public balance, debt and expenditure tables
+years:
+  first: 2024
+  last: 2024
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The Trésor URL https://www.tresor.economie.gouv.fr/Articles/0a792c43-0e8b-47f2-b8dc-048d8a1bf497/files/2b82dc6d-a2a8-479f-aae2-0efc329cd113
+  gives HTTP 403 to a script and HTTP 404 in a browser on 24 December 2026. The pinned file is the raw
+  copy of that URL that the Internet Archive kept on 16 November 2026 (the download_url); its SHA-1 equals
+  the digest that the Archive gives for that capture, checked on 24 December 2026.
+- Local copy in data/manual/stability-programmes/PSMT-2025.pdf. fetch looks for the name that the download_url
+  gives (2b82dc6d-a2a8-479f-aae2-0efc329cd113), so a link of that name next to the saved file is needed
+  (ln -s 'PSMT-2025.pdf' 2b82dc6d-a2a8-479f-aae2-0efc329cd113); last_update.files uses that name too.
+- 'Almost no text layer (27.6 MB of page images): the values are read from the page images, so pdftotext
+  gives no table. The PDF page number equals the number printed on the page.'
+- 'Legal notices, read on 24 December 2026. The notice of www.economie.gouv.fr (https://www.economie.gouv.fr/mentions-legales),
+  where the Trésor URLs now redirect, says: "Sauf mention explicite de propriété intellectuelle détenue
+  par des tiers, les contenus de ce site sont proposés sous licence ouverte Etalab 2.0." No sentence of
+  it names documents or PDF files, and the files are no longer on that site. The older notice of the Trésor
+  site, as the Internet Archive kept it on 10 July 2026 (https://web.archive.org/web/20260710141231/https://www.tresor.economie.gouv.fr/Institutionnel/mentions-legales),
+  says: "La réutilisation non commerciale, et notamment pédagogique, est autorisée à la condition de respecter
+  l’intégrité des informations et de n’en altérer ni le sens, ni la portée, ni l’application et d’en préciser
+  l’origine et la date de publication.", "Le téléchargement de document PDF n’est autorisé qu''à des fins
+  personnelles ou associatives.", "Les informations ne peuvent être utilisées à des fins commerciales
+  ou promotionnelles sans l’autorisation expresse et l’obtention d’une licence de réutilisation des informations
+  publiques.", "Est considérée comme réutilisation à des fins commerciales ou promotionnelles l’élaboration,
+  à partir des informations publiques, d’un produit ou d’un service destiné à être mis à disposition de
+  tiers, à titre gratuit ou onéreux." and "Toute reprise de contenus du site doit avoir obtenu l’autorisation
+  du directeur de la publication". Its copy of 17 June 2019 (https://web.archive.org/web/20190617084141/https://www.tresor.economie.gouv.fr/Institutionnel/mentions-legales)
+  adds: "En revanche il n’est pas autorisé la mise en ligne de documents téléchargés sur d’autres sites
+  Internet." Law, read on 24 December 2026 in the copies of Légifrance that the Internet Archive keeps
+  (Légifrance gives HTTP 403 to a script; copies of January and February 2025, so a later change does
+  not show). Article L321-1 (https://web.archive.org/web/20250219234717/https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000031366350/LEGISCTA000032255212/)
+  lets any person reuse public information for other purposes than the public service mission, on the
+  limits and conditions of the title. Article L322-1 (https://web.archive.org/web/20250123111809/https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000031366350/LEGISCTA000032255218/)
+  asks that the information is not altered, that its meaning is not distorted and that its sources and
+  the date of its last update are named. Article L323-1 says that a reuse may be given under a licence;
+  article L323-2 (https://web.archive.org/web/20250124122956/https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000031366350/LEGISCTA000032255228/)
+  limits the conditions of a free reuse to those of general interest and proportionate, and asks that
+  a licence be one of the list fixed by decree or one that the State approved. Article D. 323-2-1 lists
+  two licences: the Licence Ouverte and the Open Database License. The list of data.gouv.fr (https://www.data.gouv.fr/pages/legal/licences,
+  read on 24 December 2026) gives the same two licences and no approved licence of the ministry or of
+  the Trésor. So a condition of the Trésor notice that is not such a licence does not bind the reuse of
+  the figures. The project puts online only figures read from the file, never the file: the publish uploads
+  only the Parquet tables, the card and a content hash (prepare in core/publish/publisher.py), and git
+  ignores data/ (.gitignore).'
+status: verified
+verified_on: 2026-12-24

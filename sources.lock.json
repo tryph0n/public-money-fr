@@ -481,6 +481,14 @@
         "size": 1344342
       }
     },
+    "medium-term-plan-france-2024": {
+      "2b82dc6d-a2a8-479f-aae2-0efc329cd113": {
+        "path": "2b82dc6d-a2a8-479f-aae2-0efc329cd113",
+        "retrieved_on": "2026-12-24",
+        "sha256": "7f47da0edcffd12c15974e59513e395fb59e2da620859a8f7e1906f78463dd2e",
+        "size": 27626433
+      }
+    },
     "nomenclature-2011": {
       "records": {
         "path": "records.json",
@@ -763,6 +771,22 @@
         "retrieved_on": "2026-12-03",
         "sha256": "8c1c82297527c283c085671a87592f72ab60cb888e50e27011834120668a158c",
         "size": 1934
+      }
+    },
+    "progress-report-france-2025": {
+      "10caa42b-c3c8-44ca-8a6e-9847f4f55b34": {
+        "path": "10caa42b-c3c8-44ca-8a6e-9847f4f55b34",
+        "retrieved_on": "2026-12-24",
+        "sha256": "6051ebbf4088f00baea5ed424866ffa3b2f5caedc7b94be73e32194a0b407f06",
+        "size": 1386789
+      }
+    },
+    "progress-report-france-2026": {
+      "1d29351b-0187-4837-a3cd-e4ea7b0e4ce1": {
+        "path": "1d29351b-0187-4837-a3cd-e4ea7b0e4ce1",
+        "retrieved_on": "2026-12-24",
+        "sha256": "6effc63fb9ead9b461a015c66f90b618403260ab0d5995401d91d0c8f98ecda9",
+        "size": 1609369
       }
     },
     "rap-synthese-2021": {
