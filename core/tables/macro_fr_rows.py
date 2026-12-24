@@ -54,6 +54,26 @@ def frame_of(rows: Iterable[Row]) -> pd.DataFrame:
     return frame
 
 
+def period_amount(cell: str, where: str) -> Decimal:
+    """Parse the cell of one period of a series read by periods.
+
+    Args:
+        cell: The text of the observation.
+        where: The place of the cell (source id and period), which starts the message of an error.
+
+    Returns:
+        The exact amount.
+
+    Raises:
+        BuildError: If the cell is empty; the message starts with `where`. `parse_amount` raises
+            `AmountError` for a text that is not a number.
+    """
+    amount = parse_amount(cell, where)
+    if amount is None:
+        raise BuildError(f"{where}: the value is empty")
+    return amount
+
+
 def monthly_rows(
     read: PeriodsRead,
     line: PeriodRow,
@@ -86,10 +106,7 @@ def monthly_rows(
     for period, cell in zip(read.periods, line.values, strict=True):
         if cell is None:
             continue
-        where = f"{source_id}: {period}"
-        amount = parse_amount(cell, where)
-        if amount is None:
-            raise BuildError(f"{where}: the value is empty")
+        amount = period_amount(cell, f"{source_id}: {period}")
         year, month = period.split("-")
         rows.append(
             Row(

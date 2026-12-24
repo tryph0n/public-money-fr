@@ -495,9 +495,9 @@
       "insee-state-debt.xml": {
         "path": "insee-state-debt.xml",
         "retrieved_on": "2026-12-24",
-        "series_sha256": "14bd3e958d27ec5eaf9069395097e85bb79e2b06266ffaf37e697a49ab3401eb",
-        "sha256": "739bf3fd5bd24f2b5e255572c426a911abe596c707094a0c681d72084ed4ae8f",
-        "size": 21228
+        "series_sha256": "c9d16820539120258d5222d4a1d0ac8fc605eb7ec76d305fd820cb2055c6a694",
+        "sha256": "0f9a7ee1edbe6023af0ae8c6cb6c47c308b961015d5d7ef675bc252c0cf0df79",
+        "size": 21208
       }
     },
     "lfi-2019-voted": {

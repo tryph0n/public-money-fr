@@ -733,14 +733,16 @@ after `through` gives no row. The allowed values of `sector` are `SECTORS` in `c
 `S13`, `S1311`, `S1313`, `S1314`, `state` and null.
 
 The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
-the series `001711531` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
+the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
 by Insee), the entry `insee-state-debt`, in the same way as the net debt: the URL names the key of
 that one series, the answer is stored in its canonical form and read through `insee_sdmx_periods` up
 to `last_update.through`. `state_debt` has the sector `state`, unit `eur` and `is_forecast` false,
 one row for each month from January 2009. The series is in millions of euros (`UNIT_MULT` 6) and
 the table in euros: October 2026 is 2,921,147 in the answer and 2.921147e12 in the table. The
-series `001739081` of the same dataflow holds the same months and values, and the series in
-foreign currencies is 0, so the build reads `001711531`, whose title names its unit.
+series `001739081` is the total of the negotiable debt; `001711531` is its part in euros and
+`001719708` its part in foreign currencies, 0 in every month, so the three have `UNIT_MULT` 6 and
+the total equals the part in euros today. The build reads the total, which keeps a later debt in
+foreign currencies.
 {py:func}`core.tables.macro_fr_eurostat.long_term_rate_rows` reads the entry
 `eurostat-long-term-rate`, the SDMX-CSV answer for France of the Eurostat dataset `irt_lt_mcby_m`
 (the monthly long-term government bond yield of the Maastricht criterion), through

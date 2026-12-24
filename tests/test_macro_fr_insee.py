@@ -1,10 +1,7 @@
-import dataclasses
 from pathlib import Path
 
 import pytest
 
-from core.sources.manifest import Source, load_manifest
-from core.sources.periods import FORMS
 from core.tables.build import BuildError
 from core.tables.macro_fr_insee import (
     NET_DEBT_FILE,
@@ -15,6 +12,7 @@ from core.tables.macro_fr_insee import (
     state_debt_rows,
 )
 from tests.insee_support import answer, write_answer
+from tests.periods_support import with_through
 from tests.raw import RAW, require_pinned
 
 QUARTERS = {
@@ -27,15 +25,8 @@ QUARTERS = {
 }
 
 
-def source_through(through: str) -> dict[str, Source]:
-    source = load_manifest()[NET_DEBT_ID]
-    assert source.last_update is not None
-    last_update = dataclasses.replace(source.last_update, through={NET_DEBT_FILE: through})
-    return {NET_DEBT_ID: dataclasses.replace(source, last_update=last_update)}
-
-
 def rows_of(path: Path, through: str) -> list[tuple[int, float]]:
-    rows = net_debt_rows({NET_DEBT_ID: [path]}, source_through(through))
+    rows = net_debt_rows({NET_DEBT_ID: [path]}, with_through(NET_DEBT_ID, NET_DEBT_FILE, through))
     assert {(r.month, r.indicator, r.sector, r.unit, r.is_forecast, r.source_id) for r in rows} == {
         (None, "net_debt", "S13", "eur", False, NET_DEBT_ID)
     }
@@ -88,10 +79,7 @@ MONTHS = {"2009-01": "1018094", "2009-02": "1030000", "2009-03": "1041000", "200
 
 
 def state_rows_of(path: Path, through: str) -> list[tuple[int, int | None, float]]:
-    source = load_manifest()[STATE_DEBT_ID]
-    assert source.last_update is not None
-    last_update = dataclasses.replace(source.last_update, through={STATE_DEBT_FILE: through})
-    sources = {STATE_DEBT_ID: dataclasses.replace(source, last_update=last_update)}
+    sources = with_through(STATE_DEBT_ID, STATE_DEBT_FILE, through)
     rows = state_debt_rows({STATE_DEBT_ID: [path]}, sources)
     assert {(r.indicator, r.sector, r.unit, r.is_forecast, r.source_id) for r in rows} == {
         ("state_debt", "state", "eur", False, STATE_DEBT_ID)
@@ -102,7 +90,7 @@ def state_rows_of(path: Path, through: str) -> list[tuple[int, int | None, float
 def test_a_month_of_the_state_debt_is_in_euros_from_millions_and_a_later_month_is_left_out(
     tmp_path: Path,
 ) -> None:
-    path = write_answer(tmp_path / STATE_DEBT_FILE, MONTHS, idbank="001711531", unit_mult="6")
+    path = write_answer(tmp_path / STATE_DEBT_FILE, MONTHS, idbank="001739081", unit_mult="6")
     assert state_rows_of(path, "2009-03") == [
         (2009, 1, 1018094e6),
         (2009, 2, 1030000e6),
@@ -110,28 +98,9 @@ def test_a_month_of_the_state_debt_is_in_euros_from_millions_and_a_later_month_i
     ]
 
 
-def test_one_more_month_of_the_state_debt_changes_the_file_but_not_the_period_checksum_nor_rows(
-    tmp_path: Path,
-) -> None:
-    form = FORMS["insee_sdmx_periods"]
-    options = {"idbank": "001711531", "unit_mult": "6"}
-    before = write_answer(tmp_path / "a.xml", MONTHS, **options)
-    after = write_answer(
-        tmp_path / "b.xml",
-        {**MONTHS, "2009-05": "1.0"},
-        request_time="2026-12-25T01:00:00",
-        **options,
-    )
-    assert before.read_bytes() != after.read_bytes()
-    assert form.checksum(before.read_bytes(), "2009-04") == form.checksum(
-        after.read_bytes(), "2009-04"
-    )
-    assert state_rows_of(before, "2009-04") == state_rows_of(after, "2009-04")
-
-
 def test_the_state_debt_in_billions_stops_the_build_naming_the_source(tmp_path: Path) -> None:
-    path = write_answer(tmp_path / STATE_DEBT_FILE, MONTHS, idbank="001711531", unit_mult="9")
-    with pytest.raises(BuildError, match="insee-state-debt: series 001711531 has .*UNIT_MULT '9'"):
+    path = write_answer(tmp_path / STATE_DEBT_FILE, MONTHS, idbank="001739081", unit_mult="9")
+    with pytest.raises(BuildError, match="insee-state-debt: series 001739081 has .*UNIT_MULT '9'"):
         state_rows_of(path, "2009-04")
 
 

@@ -2,7 +2,7 @@
 
 The manifest entry `insee-net-debt` is one quarterly series of the dataflow `DETTE-TRIM-APU-2020`
 (base 2020), `IDBANK` 010777611, in billions of euros. The entry `insee-state-debt` is one monthly
-series of the dataflow `DETTE-NEGOCIABLE-ETAT`, `IDBANK` 001711531, in millions of euros.
+series of the dataflow `DETTE-NEGOCIABLE-ETAT`, `IDBANK` 001739081, in millions of euros.
 `insee_series` reads one series of an Insee SDMX answer by its `IDBANK` and checks its unit. Each
 answer is read through the form `insee_sdmx_periods` of `core.sources.periods` up to
 `last_update.through` of its entry, so a period that Insee adds after `through` changes no row.
@@ -15,11 +15,17 @@ row for each month.
 from collections.abc import Mapping
 from pathlib import Path
 
-from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
 from core.sources.periods import PeriodRow, PeriodsRead
 from core.tables.build import BuildError, read_through
-from core.tables.macro_fr_rows import BILLION, GENERAL_GOVERNMENT, MILLION, Row, monthly_rows
+from core.tables.macro_fr_rows import (
+    BILLION,
+    GENERAL_GOVERNMENT,
+    MILLION,
+    Row,
+    monthly_rows,
+    period_amount,
+)
 
 NET_DEBT_ID = "insee-net-debt"
 STATE_DEBT_ID = "insee-state-debt"
@@ -27,10 +33,10 @@ INSEE_IDS = (NET_DEBT_ID, STATE_DEBT_ID)
 NET_DEBT_FILE = "insee-net-debt.xml"
 STATE_DEBT_FILE = "insee-state-debt.xml"
 NET_DEBT_IDBANK = "010777611"
-#: The total outstanding negotiable debt of the State in euros (`INDICATEUR` DNTE_E). The series
-#: 001739081 (`DNTE`) holds the same 214 months and values, and the series in foreign currencies
-#: is 0 in every month.
-STATE_DEBT_IDBANK = "001711531"
+#: The total outstanding negotiable debt of the State (`INDICATEUR` DNTE). Its part in euros
+#: (001711531, DNTE_E) holds the same 214 months and values today, because its part in foreign
+#: currencies (001719708, DNTE_D) is 0 in every month; the total keeps a later foreign debt.
+STATE_DEBT_IDBANK = "001739081"
 
 #: The unit of the amounts of the series, and the power of ten of each series (billions, millions).
 UNIT_MEASURE = "EUROS"
@@ -50,7 +56,7 @@ CHANGES: dict[str, str] = {
     STATE_DEBT_ID: (
         "One series is selected from the monthly series of the Agence France Trésor that Insee "
         "redistributes (dataflow DETTE-NEGOCIABLE-ETAT): the outstanding negotiable debt of the "
-        "State, total, in euros (series 001711531), published in millions of euros. Each amount "
+        "State, total (series 001739081), published in millions of euros. Each amount "
         "is multiplied by one million to give euros. One row is written for each month from "
         "January 2009 up to the last month that a person read (last_update.through of the "
         "entry)."
@@ -112,9 +118,7 @@ def net_debt_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]
         if not period.endswith(_LAST_QUARTER) or cell is None:
             continue
         where = f"{NET_DEBT_ID}: series {NET_DEBT_IDBANK}, {period}"
-        amount = parse_amount(cell, where)
-        if amount is None:
-            raise BuildError(f"{where}: the value is empty")
+        amount = period_amount(cell, where)
         rows.append(
             Row(
                 int(period[:4]),
@@ -142,7 +146,7 @@ def state_debt_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Sourc
 
     Raises:
         BuildError: If the entry names no form or no `through` for the file, the answer breaks
-            its form, has no series 001711531 or another unit, or a month is empty or not a
+            its form, has no series 001739081 or another unit, or a month is empty or not a
             number; the message names the source.
     """
     source = sources[STATE_DEBT_ID]

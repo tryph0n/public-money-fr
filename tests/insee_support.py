@@ -1,4 +1,4 @@
-"""A synthetic Insee SDMX answer of the net debt series, for the tests of `macro_fr`."""
+"""A synthetic Insee SDMX answer of one series, quarterly or monthly, for `macro_fr` tests."""
 
 from pathlib import Path
 
@@ -6,17 +6,17 @@ IDBANK = "010777611"
 
 
 def answer(
-    quarters: dict[str, str],
+    periods: dict[str, str],
     *,
     idbank: str = IDBANK,
     unit_measure: str = "EUROS",
     unit_mult: str = "9",
     request_time: str = "2026-12-24T22:17:19",
 ) -> bytes:
-    """Write an answer with one series, the quarters newest first as Insee lists them."""
+    """Write an answer with one series, the periods newest first as Insee lists them."""
     obs = "".join(
         f'<Obs TIME_PERIOD="{period}" OBS_VALUE="{value}" OBS_STATUS="A" OBS_QUAL="DEF"/>'
-        for period, value in sorted(quarters.items(), reverse=True)
+        for period, value in sorted(periods.items(), reverse=True)
     )
     return (
         "<?xml version='1.0' encoding='UTF-8'?>"
@@ -29,6 +29,6 @@ def answer(
     ).encode()
 
 
-def write_answer(path: Path, quarters: dict[str, str], **options: str) -> Path:
-    path.write_bytes(answer(quarters, **options))
+def write_answer(path: Path, periods: dict[str, str], **options: str) -> Path:
+    path.write_bytes(answer(periods, **options))
     return path

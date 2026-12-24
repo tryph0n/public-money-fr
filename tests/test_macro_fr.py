@@ -21,6 +21,7 @@ from core.tables.macro_fr_rows import Row, frame_of
 from core.tables.schemas import KEYS, SCHEMAS
 from tests.eurostat_support import write_answer as write_rate
 from tests.insee_support import write_answer
+from tests.periods_support import with_through
 from tests.raw import RAW, require_pinned
 
 HEADER = "CODE;COUNTRY;SUB-CHAPTER;TITLE;UNIT;2024;2025;2026;2027;"
@@ -83,6 +84,14 @@ def test_growth_is_the_level_over_the_level_of_the_year_before_in_per_cent() -> 
     assert real_growth(levels) == {2021: Decimal(5), 2022: Decimal(-10)}
 
 
+#: The last period read of each source read by periods, fixed so that a routine pin changes no test.
+PINNED_THROUGH = (
+    (NET_DEBT_ID, NET_DEBT_FILE, "2026-Q3"),
+    (STATE_DEBT_ID, STATE_DEBT_FILE, "2026-10"),
+    (RATE_ID, RATE_FILE, "2026-11"),
+)
+
+
 def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, Source]]:
     manifest = load_manifest()
     sources = {source_id: manifest[source_id] for source_id in SOURCE_IDS}
@@ -97,9 +106,11 @@ def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, S
     files[NET_DEBT_ID] = [write_answer(tmp_path / NET_DEBT_FILE, quarters)]
     months = {"2026-09": "2.0", "2026-10": "3.0", "2026-11": "4.0"}
     files[STATE_DEBT_ID] = [
-        write_answer(tmp_path / STATE_DEBT_FILE, months, idbank="001711531", unit_mult="6")
+        write_answer(tmp_path / STATE_DEBT_FILE, months, idbank="001739081", unit_mult="6")
     ]
     files[RATE_ID] = [write_rate(tmp_path / RATE_FILE, {"2026-10": "4.89", "2026-11": "4.81"})]
+    for source_id, file_key, through in PINNED_THROUGH:
+        sources.update(with_through(source_id, file_key, through))
     return files, sources
 
 
