@@ -698,8 +698,8 @@ of the programme: the column of the year before is an outturn or an estimate, wh
 so a programme has no row for it; the file of the Commission differs, it also gives that year. The
 programme of April 2020 covers 2020 only, and its `N/A` cells for later years give no row. A fraction
 that the document prints as a symbol is a decimal (`1¾` is 1.75). `document` is the title of the
-manifest entry, and `document_date` the first day of the month of the programme (July 2022 for
-that programme).
+manifest entry, and `document_date` the first day of the month of the programme (2022-07-01 for
+the programme of July 2022).
 
 ## Check
 
