@@ -11,9 +11,10 @@ from core.fetch.adapters import DATA_GOUV
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import HttpClient
 from core.fetch.lockfile import Lockfile, sha256_of
-from core.fetch.pins import pin_findings
+from core.fetch.pins import pin_findings, pin_report
 from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import ManifestError, Source, file_periods, listed_file_keys, load_source
+from tests.blocked_support import mart_builder
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_periods import BASE, FORM, MONTHS, ROWS, build, row
 from tests.test_sources_manifest import VALID, write
@@ -223,7 +224,13 @@ def test_pin_check_and_freshness_pass_with_a_later_month(
     current = lock_of(server, tmp_path / "b", source, LONGER)
     caplog.set_level(logging.INFO)
 
-    assert pin_findings(committed, current, {"demo": source}) == []
+    (finding,) = pin_findings(committed, current, {"demo": source})
+    assert finding.later_through == THROUGH
+    report = pin_report([finding], {"demo": source}, [mart_builder("t", "finance", "demo")])
+    assert report["blocked"] == [] and report["changed"] == []
+    (later,) = report["later_periods"]  # type: ignore[misc]
+    assert (later["source"], later["file"], later["through"]) == ("demo", KEY, THROUGH)
+    assert later["page"] == source.last_update.url  # type: ignore[union-attr]
 
     (line,) = [r.getMessage() for r in caplog.records if r.name.endswith("pins")]
     assert "periods up to 2026-10 (form smb_month_columns)" in line
@@ -240,6 +247,7 @@ def test_a_changed_amount_up_to_through_is_a_changed_pin_and_stops_the_publish(
 
     (finding,) = pin_findings(committed, current, {"demo": source})
     assert (finding.source_id, finding.key) == ("demo", KEY)
+    assert finding.later_through is None
     with pytest.raises(StaleDateError) as raised:
         check_last_update(["demo"], {"demo": source}, current)
     message = str(raised.value)
