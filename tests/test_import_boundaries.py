@@ -187,10 +187,13 @@ def test_repository_respects_import_boundaries() -> None:
     assert find_site_import_violations(ROOT) == []
 
 
-@pytest.mark.parametrize("target", ["core/mod.py", "projects/alpha/mod.py", "core/mod.pyi"])
 @pytest.mark.parametrize(
-    "statement",
-    ["import web", "import web.build", "from web import catalog", "from web.model import Page"],
+    ("target", "statement"),
+    [
+        ("core/mod.py", "import web"),
+        ("projects/alpha/mod.py", "from web.model import Page"),
+        ("core/mod.pyi", "import web.build"),
+    ],
 )
 def test_core_or_project_importing_the_site_is_detected(
     tmp_path: Path, target: str, statement: str

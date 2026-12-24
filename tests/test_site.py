@@ -1,10 +1,13 @@
+import json
 import re
+import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
 
-from tests.test_import_boundaries import ROOT, imported_modules
+from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
@@ -30,16 +33,16 @@ EXPECTED_PATHS = [
     "election-2027.html",
     "a-propos-des-donnees.html",
 ]
-FORBIDDEN_IN_PAGE_MODULES = (
+FORBIDDEN_LOADED_BY_A_PAGE = [
     "web.writer",
     "jinja2",
     "huggingface_hub",
-    "urllib",
-    "http",
-    "socket",
     "requests",
     "httpx",
-)
+    "socket",
+    "http.client",
+    "urllib.request",
+]
 PAGE_MODULES_DIR = ROOT / "web" / "pages"
 
 
@@ -131,7 +134,8 @@ def test_page_loads_nothing_from_another_host(site: Path, path: str) -> None:
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_page_has_no_lfi_in_its_visible_text(site: Path, path: str) -> None:
-    assert not LFI.search(" ".join(read(site, path).text))
+    page = read(site, path)
+    assert not LFI.search(" ".join([page.title, *page.text]))
 
 
 def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
@@ -144,7 +148,8 @@ def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:
-    text = " ".join(read(site, "election-2027.html").text)
+    page = read(site, "election-2027.html")
+    text = " ".join([page.title, *page.text])
     assert not [name for name in NAMES_FORBIDDEN_ON_ELECTION_PAGE if name in text]
 
 
@@ -160,47 +165,53 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
     assert html.count("&lt;script&gt;") == 5
 
 
-def find_seam_violations(directory: Path, root: Path) -> list[str]:
-    return [
-        f"{path.name}:{line} imports {dotted}"
-        for path in sorted(directory.glob("*.py"))
-        if path.name != "__init__.py"
-        for line, dotted in imported_modules(path, root)
-        if any(
-            dotted == name or dotted.startswith(f"{name}.") for name in FORBIDDEN_IN_PAGE_MODULES
-        )
-    ]
+def forbidden_loaded_by(module: str, extra_path: Path) -> list[str]:
+    """Import `module` in a fresh interpreter; return the forbidden modules it loaded."""
+    code = (
+        "import importlib, json, sys\n"
+        f"sys.path[:0] = [{str(ROOT)!r}, {str(extra_path)!r}]\n"
+        f"importlib.import_module({module!r})\n"
+        f"print(json.dumps([m for m in {FORBIDDEN_LOADED_BY_A_PAGE!r} if m in sys.modules]))\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True
+    )
+    loaded: list[str] = json.loads(result.stdout)
+    return loaded
 
 
-def test_page_modules_import_neither_the_writer_nor_the_network() -> None:
-    assert list(PAGE_MODULES_DIR.glob("*.py"))
-    assert find_seam_violations(PAGE_MODULES_DIR, ROOT) == []
+PAGE_MODULES = [
+    f"web.pages.{path.stem}"
+    for path in sorted(PAGE_MODULES_DIR.glob("*.py"))
+    if path.stem != "__init__"
+]
+
+
+@pytest.mark.parametrize("module", PAGE_MODULES)
+def test_page_module_loads_neither_the_writer_nor_a_network_module(
+    module: str, tmp_path: Path
+) -> None:
+    assert forbidden_loaded_by(module, tmp_path) == []
 
 
 @pytest.mark.parametrize(
-    "statement",
+    ("statement", "loaded"),
     [
-        "from web.writer import render_page",
-        "import web.writer",
-        "from web import writer",
-        "import jinja2",
-        "from jinja2 import Environment",
-        "import huggingface_hub",
-        "from huggingface_hub import hf_hub_download",
-        "import urllib.request",
-        "from http import client",
-        "import socket",
-        "import requests",
-        "import httpx",
+        ("from web.writer import render_page", "web.writer"),
+        ("from web.build import main", "web.writer"),
+        ("from core.fetch.http import HttpClient", "urllib.request"),
+        ("import jinja2", "jinja2"),
+        ("import huggingface_hub", "huggingface_hub"),
     ],
+    ids=["writer", "writer-through-build", "network-through-core", "template-engine", "hub"],
 )
-def test_a_page_module_importing_the_writer_or_the_network_is_detected(
-    tmp_path: Path, statement: str
+def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
+    tmp_path: Path, statement: str, loaded: str
 ) -> None:
-    (tmp_path / "page.py").write_text(statement + "\n")
-    assert len(find_seam_violations(tmp_path, tmp_path)) >= 1
+    (tmp_path / "scratch_page.py").write_text(statement + "\n")
+    assert loaded in forbidden_loaded_by("scratch_page", tmp_path)
 
 
-def test_a_page_module_importing_the_model_is_not_flagged(tmp_path: Path) -> None:
-    (tmp_path / "page.py").write_text("from web.model import Page\nimport httpx2\n")
-    assert find_seam_violations(tmp_path, tmp_path) == []
+def test_a_page_module_that_loads_only_the_model_is_not_flagged(tmp_path: Path) -> None:
+    (tmp_path / "scratch_page.py").write_text("from web.model import Page\n")
+    assert forbidden_loaded_by("scratch_page", tmp_path) == []

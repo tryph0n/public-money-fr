@@ -16,6 +16,8 @@ PACKAGES = [
     "projects.public_finance",
     "projects.security_means",
     "projects.election_2027",
+    "web",
+    "web.pages",
 ]
 
 MODULES = ["core.cli"]
