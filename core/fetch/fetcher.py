@@ -6,6 +6,7 @@ not serve (kind `manual`) is placed by hand and checked against the checksum of 
 """
 
 import dataclasses
+import enum
 import json
 import logging
 from collections.abc import Callable, Iterable
@@ -26,6 +27,14 @@ DEFAULT_MANUAL_DIR = Path("data/manual")
 DEFAULT_LOCK_PATH = Path("sources.lock.json")
 
 
+class Origin(enum.StrEnum):
+    """Where a file of one `fetch` run came from."""
+
+    DOWNLOADED = "downloaded"
+    COPIED = "copied"
+    CACHED = "cached"
+
+
 @dataclass(frozen=True)
 class FetchedFile:
     """One file of the raw cache."""
@@ -35,8 +44,8 @@ class FetchedFile:
     path: Path
     size: int
     sha256: str
-    #: True if this run stored the file; false if the cache already had it.
-    downloaded: bool
+    #: Downloaded or copied from the manual folder by this run (stored), or already in the cache.
+    origin: Origin
 
 
 @dataclass(frozen=True)
@@ -231,16 +240,16 @@ class Fetcher:
                 name, data = fresh[key]
                 entry, path = self._store(source, key, name, data, locked.get(key))
                 entry = self._with_series(source, entry, data)
-                downloaded = True
+                origin = Origin.DOWNLOADED
             elif manual and key in missing:
                 entry, path = self._register_manual(source, key, locked.get(key))
-                downloaded = False
+                origin = Origin.COPIED
             else:
                 entry = cached[key]
                 path = self.raw_dir / source.id / entry.path
-                downloaded = False
+                origin = Origin.CACHED
             entries[key] = entry
-            results.append(FetchedFile(source.id, key, path, entry.size, entry.sha256, downloaded))
+            results.append(FetchedFile(source.id, key, path, entry.size, entry.sha256, origin))
         self.lock.entries[source.id] = entries
         self.lock.save(self.lock_path)
         return results

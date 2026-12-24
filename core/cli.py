@@ -36,6 +36,7 @@ import argparse
 import functools
 import logging
 import sys
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -43,7 +44,9 @@ from core.fetch.fetcher import (
     DEFAULT_LOCK_PATH,
     DEFAULT_MANUAL_DIR,
     DEFAULT_RAW_DIR,
+    FetchedFile,
     Fetcher,
+    Origin,
     write_unavailable,
 )
 from core.fetch.http import FetchError, RefusalError
@@ -451,6 +454,16 @@ def _register(builders: Sequence[Builder] | None) -> list[Builder] | None:
         return None
 
 
+def fetch_summary(files: Sequence[FetchedFile]) -> str:
+    """Return the summary line of `fetch`: each file counted once, by where it came from."""
+    counts = Counter(item.origin for item in files)
+    return (
+        f"{len(files)} files, {counts[Origin.DOWNLOADED]} downloaded, "
+        f"{counts[Origin.COPIED]} copied from the manual folder, "
+        f"{counts[Origin.CACHED]} already in the cache"
+    )
+
+
 def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None = None) -> int:
     """Run the command line.
 
@@ -519,8 +532,7 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     except FetchError as error:
         logger.error("%s", error)
         return 1
-    stored = sum(item.downloaded for item in files)
-    print(f"{len(files)} files, {stored} stored, {len(files) - stored} from the cache")
+    print(fetch_summary(files))
     if args.unavailable is not None:
         write_unavailable(args.unavailable, fetcher.unavailable)
     return 3 if fetcher.unavailable else 0
