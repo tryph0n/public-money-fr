@@ -707,12 +707,15 @@ and April 2026 (`progress-report-france-2025` and `-2026`) replace the stability
 have `commitment_type` `medium_term_plan`, and the same rules: rows from the year of the document
 (2024 for the plan, 2025 and 2026 for the reports; the year before is an outturn), `net_lending`
 negative for a deficit, `gross_debt` as Maastricht debt (not the row "hors soutien"), `reference`
-the PDF page counted from 1 and the table. The plan is images only, so its values were read on
-page images. They add two indicators in `pct`, of the growth of net primary expenditure (primary
-expenditure net of discretionary revenue measures, one-off measures and the cyclical part of
-unemployment benefits, in value at current prices): `net_primary_expenditure_growth`, the path that
-the document plans, and `net_primary_expenditure_growth_council`, the path that the Council of the
-EU recommended on 21 January 2025, where the document gives it. The cumulated growth is not
+the PDF page counted from 1 and the table. The plan has almost no text layer (it is page images), so
+its values were read on page images. They add two indicators in `pct`, of the growth of net primary expenditure: the growth
+in value, from one year to the next, of the nationally financed public expenditure (expenditure
+net of interest, of discretionary revenue measures, of expenditure on EU programmes fully matched
+by EU funds, of national co-financing of EU-funded programmes, of the cyclical part of
+unemployment benefits and of one-off and temporary measures on expenditure and revenue; plan
+p. 116, report of 2025 p. 97). `net_primary_expenditure_growth` is the path that the document
+plans, and `net_primary_expenditure_growth_council` is the path that the Council of the EU
+recommended on 21 January 2025, where the document gives it. The cumulated growth is not
 typed. Where each value is read:
 
 | Document | `net_lending`, `gross_debt` | `real_growth` | `net_primary_expenditure_growth` | `..._council` |

@@ -83,10 +83,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "GDP of general government and the growth of real GDP), and the targets of the "
             "stability programmes for France and of the medium-term plan "
             "and its progress reports (table fiscal_commitments: the deficit, the debt, the growth "
-            "and, from the medium-term plan, the growth of net primary expenditure that each "
-            "document "
-            "planned, by target year). The values "
-            "of the budget lines, the revenue lines and the balance sheet are amounts in "
+            "and, from the medium-term plan, the growth of net primary expenditure, as each "
+            "document planned or recommended it, by target year). The values of the budget lines, "
+            "the revenue lines and the balance sheet are amounts in "
             "euros; the values of the staff table are jobs in full-time equivalent worked "
             "(ETPT), not euros; each row of macro_fr gives its unit in the column unit. The "
             "producers are the Direction du budget and the "
@@ -99,10 +98,8 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "progress reports are typed by hand from the documents of the French government, which "
             "budget.gouv.fr and commission.europa.eu publish, and whose copies of the Direction "
             "générale du Trésor are read from web.archive.org. A vintage of the Commission file "
-            "also "
-            "gives the year "
-            "before it, an estimate and not a target; a typed document, programme or plan, "
-            "starts at its own year."
+            "also gives the year before it, an estimate and not a target; a typed document "
+            "(programme, plan or report) starts at its own year."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",
