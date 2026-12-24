@@ -42,7 +42,8 @@ The check of the pinned files fails when a source has no committed entry, and th
 the source and the file ([Pipeline reference](develop.md#monthly-refresh)). Nothing changed
 upstream: the lockfile of the repository is incomplete, or the manifest has no `last_update` for
 the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
-pull request; the next run publishes.
+pull request; after the merge, run the workflow by hand ("Run workflow") to publish at
+once, else the next scheduled run publishes.
 
 A changed pin does not fail this step: it has its own issue below
 ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says what
@@ -67,7 +68,7 @@ manifest (the date, and the new SHA-256 of each changed file in `last_update.fil
 entry of `sources.lock.json` in one pull request (if the source has no `last_update`, fill it).
 No run starts at the merge: to publish the blocked datasets at once, start the workflow
 `data-refresh` by hand ("Run workflow") after the merge; else the next scheduled run publishes
-them, unless another pinned file that they read changed in between. For a file read by periods
+them, unless a pinned file that they read, the same or another, changed in between. For a file read by periods
 ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a
 changed pin means that the periods read up to `last_update.through` changed (a value, a label or
 a line), or that the fetch could not read the file by its form (its warning says why). After the
@@ -122,7 +123,7 @@ cases:
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
 - Any other line that starts with `ERROR`: a check of the project stopped the publish of a
   dataset before its upload, with exit code 2. The token played no part. The error names what to
-  fix, and the fix goes in a pull request; the next run publishes. The command goes on with the
+  fix, and the fix goes in a pull request; then run the workflow again (no run starts at the merge). The command goes on with the
   next dataset after such a stop, so other datasets may have been uploaded: the log of the step
   lists each stop. The checks are:
   - Two files for one table, or a table that the dataset holds and the publish does not.
