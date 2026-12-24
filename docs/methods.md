@@ -725,12 +725,12 @@ changes the pin). The answer holds the time of the request, so the fetch stores 
 form (`insee_sdmx`), and it is read through the form `insee_sdmx_periods` up to
 `last_update.through`. {py:func}`core.tables.macro_fr_insee.insee_series` finds a series by its
 `IDBANK` and stops the build when its `UNIT_MEASURE` is not `EUROS` or its `UNIT_MULT` is not the
-one that the caller gives (9 for billions here), so that another Insee series can use it. `net_debt` has the sector `S13`, unit `eur`
-(the amount in billions times one billion), no month and `is_forecast` false, one row for each year
-from 1995: the value of the fourth quarter, the stock at 31 December (2025: 3242.8 billion euros,
-3.2428e12 in the table). A year whose fourth quarter is after `through` gives no row. The allowed
-values of `sector` are `SECTORS` in `core.tables.schemas`: `S13`, `S1311`, `S1313`, `S1314`,
-`state` and null.
+one that the caller gives (9 for billions here), so that another Insee series can use it. `net_debt`
+has the sector `S13`, unit `eur` (the amount in billions times one billion), no month and
+`is_forecast` false, one row for each year from 1995: the value of the fourth quarter, the stock at
+31 December (2025: 3242.8 billion euros, 3.2428e12 in the table). A year whose fourth quarter is
+after `through` gives no row. The allowed values of `sector` are `SECTORS` in `core.tables.schemas`:
+`S13`, `S1311`, `S1313`, `S1314`, `state` and null.
 
 {py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
 shape as `macro_fr`: one function for each source, joined by `assemble`. The first,

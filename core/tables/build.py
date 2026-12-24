@@ -82,7 +82,7 @@ def read_through(source: Source, key: str, path: Path) -> PeriodsRead:
         path: The local file.
 
     Returns:
-        What the form read: the labels and the periods up to `last_update.through`.
+        The labels and the periods that the form read, up to `last_update.through`.
 
     Raises:
         BuildError: If the entry gives no form or no `through` for the key, or the file breaks
