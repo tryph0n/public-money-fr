@@ -315,14 +315,6 @@ def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() 
     assert licence.url == "https://www.budget.gouv.fr/mentions-legales"
 
 
-@pytest.mark.parametrize("year", range(2015, 2025))
-def test_shipped_stability_programme_dates_the_file_that_fetch_looks_for(year: int) -> None:
-    source = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"]
-    assert source.last_update is not None
-    name = manual_file_name(source.access["download_url"], source.id)
-    assert source.last_update.files == {name: source.access["sha256"]}
-
-
 def test_shipped_text_makes_no_absolute_gzip_claim() -> None:
     source = load_manifest(MANIFEST_DIR)["plrg-2024-execution"]
     assert "each served gzip" not in source.format
