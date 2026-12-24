@@ -9,7 +9,7 @@ French State budget on Hugging Face, with the credits of each programme from 201
 <!-- docs/index.md includes from here -->
 Pre-release: no release yet (version 1.0 is planned in
 [milestone M5 Release](https://github.com/tryph0n/public-money-fr/milestones)). The tables, their
-columns and the application can change from one commit to the next. The data is not yet ready for
+columns and the site can change from one commit to the next. The data is not yet ready for
 reuse in a publication.
 <!-- docs/index.md includes up to here -->
 
@@ -66,11 +66,10 @@ Built on `main`:
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
-- Application: <https://public-money-fr.onrender.com>. Its pages are in French and do not show the
-  tables yet; the page "À propos des données" links to the files of the dataset. It is a free
-  Render instance: it sleeps after 15 minutes without a visit and takes about a minute to wake.
-  Its automatic deploys are off, so a commit of `main` no longer changes it; the static site on
-  GitHub Pages will replace it.
+- Site: <https://tryph0n.github.io/public-money-fr/>. A static site on GitHub Pages, in French. Its
+  pages do not show the tables yet; the page "À propos des données" links to the files of the
+  dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
+  `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, write a project table, report a data error); explanation
@@ -99,7 +98,7 @@ Not built yet:
   pandas. `sam-bot` is the Hugging Face account
   of the author.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Application: <https://public-money-fr.onrender.com>. Its pages do not show the tables yet.
+- Site: <https://tryph0n.github.io/public-money-fr/>. Its pages do not show the tables yet.
 
 ## Use the tables
 
@@ -226,7 +225,7 @@ on the first day of each month and by hand. Details: section [Monthly
 refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub, Jinja2 and Streamlit; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
+huggingface-hub, and Jinja2; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
 for the docs.
 
 ## Publishing
@@ -258,12 +257,9 @@ hand: its access kind in the manifest is `manual`) has its file in `data/manual/
 of the download URL, else the last part of its path); rename or link a file that the browser saved
 under another name.
 
-Run the application locally: `uv run streamlit run app/Home.py`, then open
-<http://localhost:8501>. This command does not exit: it serves the application until it is stopped.
-
 Build the static site: `uv run python -m web.build`, which writes the five pages into `data/site/`
-(git-ignored); open `data/site/index.html` in a browser. The Streamlit application above stays until
-the site is deployed.
+(git-ignored). Preview it: `uv run python -m http.server -d data/site`, then open
+<http://localhost:8000>. The server does not exit: it serves the site until it is stopped.
 <!-- docs/getting_started.md includes up to here -->
 
 ## The three questions
