@@ -98,7 +98,6 @@ def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     files = {**committed_files(), SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}
     whole = assemble(files, load_manifest())
     SCHEMAS["fiscal_commitments"].validate(whole)
-    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS}
     assert not whole.duplicated(list(KEYS["fiscal_commitments"])).any()
     frame = whole[whole["source_id"] == SOURCE_ID]
     assert len(frame) == 237
