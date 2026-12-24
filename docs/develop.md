@@ -325,6 +325,13 @@ read, for each file key:
   has that period is known at the fetch, which then warns. The load refuses a
   `through` for a file that names no form. A file of the same entry that names no form is checked
   by its SHA-256, as before.
+- The other forms are `insee_sdmx_periods` (an Insee SDMX-ML answer, by month `2026-10` or by
+  quarter `2026-Q3`) and `eurostat_sdmx_csv_periods` (a Eurostat SDMX-CSV answer, by month). Each
+  leaves out the fields that move at each update with no change of a value (`LAST_UPDATE` and
+  `OBS_REV` of Insee, `LAST UPDATE` of Eurostat; the `left_out` field of the form gives each with
+  its reason). The URL of such a file asks for all periods or for a fixed `startPeriod`, never
+  `lastNObservations`, whose window moves at each update. A series with no observation for a
+  period that another series has reads as no value for it.
 - The checksum is the SHA-256 of the labels and of the periods up to `through`, as text and in a
   fixed order (by line, then by period), so another order of the same values is not a change.
   The fetch writes it as `series_sha256` in the lockfile entry, also for a file taken from the
