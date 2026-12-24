@@ -41,6 +41,7 @@ nomenclature = "core.tables.nomenclature_builder:builders"
 state_balance_sheet = "core.tables.state_balance_sheet:builders"
 macro_fr = "core.tables.macro_fr:builders"
 fiscal_commitments = "core.tables.fiscal_commitments:builders"
+state_monthly = "core.tables.state_monthly:builders"
 
 [build-system]
 requires = ["hatchling"]
