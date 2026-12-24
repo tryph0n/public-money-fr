@@ -255,7 +255,8 @@ counted table of another dataset gets its own section, without the counts.
   the YAML check of the Hub (`core/publish/card_check.py`; it sends no token). If the Hub
   rejects the YAML (HTTP 400), the publish of that dataset stops with exit code 2 and logs an
   `ERROR` line that names the dataset and holds the message of the Hub, the command goes on
-  with the next dataset, and the next run publishes after a fix of the card in a pull request
+  with the next dataset, and, after a fix of the card in a pull request, a run started by hand or
+  the next scheduled run publishes it
   ([After a "Data refresh failed" issue](refresh_failed.md#step-publish)). The check reads the
   YAML only, not the body, and a value outside the Hub lists gives a warning that does not stop
   the publish. A timeout, a network error or another HTTP error of the check is not caught and
@@ -311,6 +312,51 @@ reads. Its files get a series checksum:
   because a change of the other lines can pass both checks: a builder that read them could publish
   data whose date nobody read again.
 
+### A file read by periods
+
+A file that holds one value for each period (a month or a quarter) gets a new period at each
+update, so its SHA-256 changes while the periods that a person read do not. A source of kind
+`attachments` or `url_file` names the form of such a file, and the last period that a person
+read, for each file key:
+
+- `access.periods` maps a file key to the name of a form of `core/sources/periods.py` (for
+  example `smb_month_columns`, the State budget files of the monthly situation); an unknown name
+  stops the load. `last_update.through` maps the same key to the last period read, and the form
+  of the file checks that it is a period of that form (`2026-10` for a month); whether the file
+  has that period is known at the fetch, which then warns. The load refuses a
+  `through` for a file that names no form. A file of the same entry that names no form is checked
+  by its SHA-256, as before.
+- The other forms are `insee_sdmx_periods` (an Insee SDMX-ML answer, by month `2026-10` or by
+  quarter `2026-Q3`) and `eurostat_sdmx_csv_periods` (a Eurostat SDMX-CSV answer, by month). A
+  form keeps every attribute or column of the answer and leaves out only the fields that move at
+  each update with no change of a value (`LAST_UPDATE` and `OBS_REV` of Insee, `LAST UPDATE` of
+  Eurostat; the `left_out` field of the form gives each with its reason). So a changed unit or a
+  changed status of a period read is a change. An observation column of a Eurostat answer that
+  the form does not know (it knows `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS`) reads as a label
+  of the series: when it appears, the checksum changes and the pin check blocks, and a value that
+  differs from one period to another splits the series. A series with no observation for a
+  period that another series has reads as no value for it, and a series with no observation up
+  to `through` is left out (it holds no data read for the pinned periods; a later change still
+  shows, because the series appears or goes).
+- The URL of such a file asks for all periods or for a fixed `startPeriod`, never
+  `lastNObservations`, whose window moves at each update.
+- The checksum is the SHA-256 of the labels and of the periods up to `through` (and, for an SDMX
+  answer, of the attributes kept of each observation), as text and in a fixed order (by line,
+  then by period), so another order of the same values is not a change.
+  The fetch writes it as `series_sha256` in the lockfile entry, also for a file taken from the
+  cache, and `last_update.series_sha256` holds the value that a person read. The pin check and
+  the publish compare it as they compare a series checksum, and their messages name the form and
+  `through` instead of `access.series`.
+- A later period changes the SHA-256 of the file but not this value, so it blocks nothing. A
+  changed value of a period up to `through` changes it and blocks, because the date of last
+  update that a person read no longer holds for it.
+- Fail closed: when `through` is not set, the form cannot read the file, or the file has no
+  period `through`, the fetch writes no value and logs a warning that names the source, the file
+  and the reason. The pin check then compares the SHA-256 alone, and the publish stops while
+  `last_update.series_sha256` names the file.
+- A builder of such a file reads its periods through the form (`PeriodForm.read`), with the same
+  `through`, and no period after it, because nobody read the date of last update of a later one.
+
 ## Monthly refresh
 
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and
@@ -359,15 +405,21 @@ changed pin is not a failure of the step: see the next paragraphs.
 The step `upstream` of the job `refresh` reads the report of the pin check. It
 runs after the coverage check, also when `build`, `validate` or `publish` failed, because the
 change upstream is true in any case, and not when `pins` failed or did not run. When the report
-lists no changed file, it does nothing. Otherwise it writes the output `message` of the job
+lists no changed file and nothing in `later_periods`, it does nothing; when it lists only files
+in `later_periods`, it only adds their lines to the summary of the job (see the paragraph on a
+file read by periods, below). Otherwise it writes the output `message` of the job
 (the number of changed files and the blocked datasets), adds a table to the summary of the job
 (one row for each changed file: source, file, blocked datasets, page of the date of last update),
 and opens the issue "Pinned source changed upstream", with the label `upstream-update` (created
 when missing), or comments on the open issue of that title. The body gives, for each file, the
 old and the new SHA-256, the datasets that the run did not publish and the page where the date is
-read; the steps for a person (read the date again, check the file, update `last_update` and the
-entry of `sources.lock.json` in one pull request, then close the issue after the merge); and the
-link of the run. While the issue is open, each run adds a comment. The step fails (and a failure
+read; the steps for a person (read the date again, fetch the new file with `--force` and check it,
+update `last_update` and the entry of `sources.lock.json` in one pull request, after the merge start
+the workflow by hand to publish the blocked datasets at once, as the workflow has only the triggers
+`schedule` and `workflow_dispatch`, else the next scheduled run publishes them unless a pinned file
+that they read, the same or another, changed in between, then close the issue); and the link of the
+run.
+While the issue is open, each run adds a comment. The step fails (and a failure
 opens "Data refresh failed") when the report is missing or invalid, or when a `gh` call fails.
 The job "Pinned source changed upstream" (`upstream-change`) runs when that output is not empty,
 also after a failed `refresh`, and fails on purpose with an error annotation that holds the
@@ -378,6 +430,23 @@ the next run reports the change again, because the committed lockfile did not ch
 job `test` fails, `refresh` does not run, so the change is reported at the next run that passes
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
+
+A file read by periods ([Changed pins and the series
+checksum](#changed-pins-and-the-series-checksum)) whose SHA-256 changed while its period checksum
+did not gives no changed pin: the pin check logs an `INFO` line and lists the file in the key
+`later_periods` of the report. The step `upstream` then adds one line to the summary of the job
+(source, file, `through`), under "Pinned file changed after the periods read". Such a file sets no
+output `message` and opens no issue, so when no other pin changed, the job `upstream-change` does
+not run: nothing needs to be done at once. The line means that the file changed after `through` (a
+later period) or in a field that its form leaves out of the checksum (such as `LAST_UPDATE`), so
+that the tables of the file stop at `through` until a person pins later periods. To pin them, read
+the date of last update at the page of the source and check the new periods, then follow the steps
+of a changed pin of a file read by periods ([After a "Data refresh failed"
+issue](refresh_failed.md#a-changed-pin-the-issue-pinned-source-changed-upstream)): a forced fetch of
+the source, the new date and SHA-256 in `last_update`, the new `through`, a second fetch, and the
+new `series_sha256`, in one pull request with the lockfile, when the data are worth the work. Until
+then the run publishes as before. A file of a source of kind `archive` whose series checksum did not
+change gives no line, because its builder reads all the lines that the checksum covers.
 
 A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch` passes
 its time limit (see below). Each fetch of the workflow writes its list with `--unavailable

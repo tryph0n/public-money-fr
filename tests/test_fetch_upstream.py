@@ -53,6 +53,7 @@ def test_a_changed_file_gives_a_message_a_summary_row_and_a_body_with_the_values
     assert "Datasets that this run did not publish: finance" in body
     assert f"read the date of last update at {page.url}" in body
     assert f"Run: {RUN_URL}" in body
+    assert "core fetch --force" in body
     assert "forced" not in body
 
 
@@ -127,10 +128,16 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         '{"changed": []}',
         '{"blocked": []}',
         '{"blocked": [], "changed": [{"source": "a"}]}',
+        '{"blocked": [], "changed": ["x"]}',
         '{"blocked": [], "changed": [{"source": 1, "file": "f", "old_sha256": "a", '
         '"new_sha256": "b", "datasets": [], "page": null}]}',
         '{"blocked": [], "changed": [{"source": "s", "file": "f", "old_sha256": "a", '
         '"new_sha256": "b", "datasets": "core", "page": null}]}',
+        '{"blocked": [], "changed": []}',
+        '{"blocked": [], "changed": [], "later_periods": ["x"]}',
+        '{"blocked": [], "changed": [], "later_periods": [{"source": "s"}]}',
+        '{"blocked": [], "changed": [], "later_periods": [{"source": "s", "file": "f", '
+        '"through": 1, "page": null}]}',
     ],
     ids=[
         "missing file",
@@ -138,8 +145,13 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         "no key blocked",
         "no key changed",
         "entry without fields",
+        "changed entry that is no object",
         "field that is no text",
         "datasets that is no list",
+        "no key later_periods",
+        "later_periods entry that is no object",
+        "later_periods entry without fields",
+        "later_periods field that is no text",
     ],
 )
 def test_a_missing_or_invalid_report_exits_2_and_writes_nothing(
@@ -153,6 +165,68 @@ def test_a_missing_or_invalid_report_exits_2_and_writes_nothing(
     assert run_upstream(report, out) == 2
 
     assert not out.exists()
+
+
+LATER = {
+    "file": "a.csv",
+    "new_sha256": "b" * 64,
+    "old_sha256": "a" * 64,
+    "page": "https://example.test/page",
+    "source": X,
+    "through": "2026-10",
+}
+
+
+def test_a_report_with_only_a_file_changed_after_its_periods_writes_the_summary_line_alone(
+    tmp_path: Path,
+) -> None:
+    report = tmp_path / "report.json"
+    report.write_text(
+        json.dumps({"blocked": [], "changed": [], "later_periods": [LATER]}), encoding="utf-8"
+    )
+    out = tmp_path / "out"
+
+    assert run_upstream(report, out) == 0
+
+    assert sorted(path.name for path in out.iterdir()) == ["summary.md"]
+    lines = [
+        line
+        for line in (out / "summary.md").read_text(encoding="utf-8").splitlines()
+        if line.startswith("- ")
+    ]
+    assert len(lines) == 1
+    assert f"`{X}`" in lines[0] and "`a.csv`" in lines[0] and "`2026-10`" in lines[0]
+    assert "after `2026-10`" in lines[0] and "LAST_UPDATE" in lines[0]
+    assert "https://example.test/page" in lines[0]
+
+
+def test_a_changed_file_and_a_file_changed_after_its_periods_give_the_message_and_both_summaries(
+    tmp_path: Path,
+) -> None:
+    _, report = run_pins(tmp_path, changed_lock(X))
+    data = json.loads(report.read_text(encoding="utf-8"))
+    data["later_periods"] = [LATER]
+    report.write_text(json.dumps(data), encoding="utf-8")
+    out = tmp_path / "out"
+
+    assert run_upstream(report, out) == 0
+
+    assert (out / "message").read_text(encoding="utf-8").startswith("1 pinned file changed")
+    summary = (out / "summary.md").read_text(encoding="utf-8")
+    assert "### Pinned source changed upstream" in summary
+    assert "### Pinned file changed after the periods read" in summary
+    assert "after `2026-10`" in summary
+
+
+def test_the_issue_body_says_how_the_blocked_datasets_get_published(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+
+    run_upstream(report_of(tmp_path, changed_lock(X)), out)
+
+    body = (out / "body.md").read_text(encoding="utf-8")
+    assert "next run publishes the blocked datasets" not in body
+    assert 'start the workflow `data-refresh` by hand ("Run workflow")' in body
+    assert "next scheduled run publishes them" in body
 
 
 def test_the_forced_source_is_in_the_manifest_and_a_registered_builder_reads_it() -> None:

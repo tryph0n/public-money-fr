@@ -237,7 +237,7 @@ def test_a_changed_file_with_the_same_series_checksum_blocks_nothing_and_logs_on
     assert [level for level, _ in lines] == ["INFO"]
     assert X in lines[0][1] and "AMECO16.TXT" in lines[0][1]
     report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
-    assert report == {"blocked": [], "changed": []}
+    assert report == {"blocked": [], "changed": [], "later_periods": []}
 
 
 def test_a_changed_series_checksum_is_in_the_report(tmp_path: Path) -> None:

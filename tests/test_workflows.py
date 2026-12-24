@@ -554,7 +554,8 @@ def test_the_advice_of_a_pins_failure_fits_each_pin_check_message(
     assert must_not_say not in advice
     assert GENERIC_ADVICE not in advice
     assert "Nothing was published." in advice
-    assert "The next run publishes after the pull request merges." in advice
+    assert "After the pull request merges, run the workflow by hand to publish at once" in advice
+    assert "else the next scheduled run publishes." in advice
 
 
 def test_the_advice_of_a_pins_failure_with_an_unknown_line_gives_no_step(tmp_path: Path) -> None:

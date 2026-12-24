@@ -42,7 +42,8 @@ The check of the pinned files fails when a source has no committed entry, and th
 the source and the file ([Pipeline reference](develop.md#monthly-refresh)). Nothing changed
 upstream: the lockfile of the repository is incomplete, or the manifest has no `last_update` for
 the source (the error says so). Add the entry (and fill `last_update` if the error says to) in a
-pull request; the next run publishes.
+pull request; after the merge, run the workflow by hand ("Run workflow") to publish at
+once, else the next scheduled run publishes.
 
 A changed pin does not fail this step: it has its own issue below
 ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum) says what
@@ -60,12 +61,24 @@ that the run did not publish ("none" when no registered builder reads the source
 where the date of last update is read. The datasets that no changed pin and no unavailable source
 blocks were built and published, unless a step of the run failed.
 
-To go on: read the date of last update again at the page, check the new file, then update
-`last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
-source has no `last_update`, fill it); the next run publishes the blocked datasets. Close the
-issue after the merge: only a person knows that the date was read. When you pin a changed file
-again, also read the change notes (`Builder.changes`) of the builders that read its source: a
-count typed into a note was measured on the old file.
+To go on: read the date of last update again at the page, run `uv run python -m core fetch --force
+<source id>` (without `--force` the fetch keeps a cached file that matches the lockfile, so you
+would pin the old file), check the new file, and update `last_update` in the manifest (the date, and
+the new SHA-256 of each changed file in `last_update.files`) and the entry of `sources.lock.json` in
+one pull request (if the source has no `last_update`, fill it).
+No run starts at the merge: to publish the blocked datasets at once, start the workflow
+`data-refresh` by hand ("Run workflow") after the merge; else the next scheduled run publishes
+them, unless a pinned file that they read, the same or another, changed in between. For a file read
+by periods ([Changed pins and the series
+checksum](develop.md#changed-pins-and-the-series-checksum)), a changed pin means that the periods
+read up to `last_update.through` changed (a value, a label or
+a line), or that the fetch could not read the file by its form (its warning says why). After the
+forced fetch, set `through` to the last period that you read, run the fetch again (the cache
+gives the new file, and the checksum covers the new `through`), and copy the new `series_sha256`
+of the lockfile into `last_update.series_sha256`, in the same pull request.
+Close the issue after the merge: only a person knows that the date was read. When you pin a
+changed file again, also read the change notes (`Builder.changes`) of the builders that read its
+source: a count typed into a note was measured on the old file.
 
 If the run has no such issue, the step `upstream` failed. "Data refresh failed" names the first
 failed step of the job, so it names `upstream` only when no earlier step failed. The next
@@ -111,9 +124,9 @@ cases:
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
 - Any other line that starts with `ERROR`: a check of the project stopped the publish of a
   dataset before its upload, with exit code 2. The token played no part. The error names what to
-  fix, and the fix goes in a pull request; the next run publishes. The command goes on with the
-  next dataset after such a stop, so other datasets may have been uploaded: the log of the step
-  lists each stop. The checks are:
+  fix, and the fix goes in a pull request; then run the workflow again (no run starts at the merge).
+  The command goes on with the next dataset after such a stop, so other datasets may have been
+  uploaded: the log of the step lists each stop. The checks are:
   - Two files for one table, or a table that the dataset holds and the publish does not.
   - A stale date of last update: the pinned checksums of an input do not match its date (a file
     is new or gone, or its checksum does not match;
@@ -121,12 +134,14 @@ cases:
     which checksum counts), and the error names the source, the files and the cause of each
     ([Pipeline reference](develop.md#publishing)). When the error says that the
     lockfile has no series checksum for a file, nothing shows yet whether its selected series
-    changed: run `fetch` for the source so that the lockfile gets it, and commit the lockfile. If
-    the fetch warns that a listed series is missing from the file, it writes no value: check
-    `access.series` and the file first. Otherwise the next publish passes or gives one of the
+    (or, for a file read by periods, its periods up to `last_update.through`) changed: run `fetch`
+    for the source so that the lockfile gets it, and commit the lockfile. If the fetch warns that
+    a listed series is missing from the file, it writes no value: check `access.series` and the
+    file first; if it warns that it writes no period checksum, check `access.periods`,
+    `last_update.through` and the file. Otherwise the next publish passes or gives one of the
     other causes. For any other cause, read the date again at `last_update.url`, update
-    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` when
-    the source has one), and commit it with the new lockfile in one pull request.
+    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` and
+    `through` when the source has them), and commit it with the new lockfile in one pull request.
   - A card that cannot state a licence, or a text of a dataset with no summary or display name,
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in

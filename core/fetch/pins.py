@@ -5,8 +5,11 @@ itself finds nothing, so the check compares it with the lockfile committed to th
 `python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
 date of last update is read, when a pin changed or has no committed entry. A source with
 no `last_update` in the manifest gets the step to fill it instead of a page. A file whose
-SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`) did not is
-no change: the check logs an `INFO` line and the file is not in the report; an entry with no
+SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`, or the
+period checksum of a file read by periods, `core.sources.periods`) did not is
+no change: the check logs an `INFO` line and blocks nothing. A file of a source of kind `archive`
+is then not in the report; a file read by periods is listed in the key `later_periods`, so that
+the summary of the run tells a person that its tables stop at `through`. An entry with no
 series checksum on one side is compared by the SHA-256 of the file. A changed pin is
 logged as a `WARNING` line and does not fail the check: a person only has to read a date again,
 and the datasets that read the source are blocked (see `--report`). A file with no committed
@@ -17,7 +20,9 @@ With `--report PATH`, the check also writes a JSON file at PATH each time it has
 manifest, both lockfiles, the builders and the list of `--unavailable`, also when it exits 1. The
 file holds the key `changed` (each changed pin: a file whose SHA-256 differs between the two
 lockfiles, except a file whose series checksum is the same in both; with the datasets of the
-builders that read its source, and those that read a table of those datasets) and the key
+builders that read its source, and those that read a table of those datasets), the key
+`later_periods` (a file read by periods whose SHA-256 changed and whose period checksum did not:
+source, file, `through`, both SHA-256 and page; it blocks nothing) and the key
 `blocked` (the sorted union of the datasets of the builders that read a changed or an unavailable
 source, not their readers).
 `build`, `validate`, `publish` and `coverage --check` read `blocked` with `--blocked PATH` and
@@ -47,7 +52,13 @@ from pathlib import Path
 
 from core.fetch.fetcher import UnavailableListError, UnavailableSource, read_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
-from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
+from core.sources.manifest import (
+    MANIFEST_DIR,
+    ManifestError,
+    Source,
+    file_periods,
+    load_manifest,
+)
 from core.tables.blocked import datasets_reading, with_readers
 from core.tables.build import Builder, BuildError, registered_builders
 
@@ -61,7 +72,7 @@ _FILL_LAST_UPDATE = (
 
 @dataclass(frozen=True)
 class PinFinding:
-    """A changed pin, or a file with no committed entry."""
+    """A changed pin, a file with no committed entry, or a later-periods signal."""
 
     source_id: str
     key: str
@@ -69,6 +80,9 @@ class PinFinding:
     #: SHA-256 of the committed lockfile; None for a file with no committed entry.
     old_sha256: str | None
     new_sha256: str
+    #: `through` of a file read by periods whose SHA-256 changed but whose period checksum did
+    #: not: a signal for the summary, not a changed pin; None for any other finding.
+    later_through: str | None = None
 
 
 def _same_series(old: LockedFile, new: LockedFile) -> bool:
@@ -79,7 +93,7 @@ def _same_series(old: LockedFile, new: LockedFile) -> bool:
 def pin_findings(
     committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
 ) -> list[PinFinding]:
-    """List the changed pins and the files with no committed entry.
+    """List the changed pins, the files with no committed entry and the later-periods signals.
 
     Args:
         committed: The lockfile on `main`.
@@ -88,7 +102,8 @@ def pin_findings(
 
     Returns:
         One finding for each changed file or file with no committed entry, sorted by source and
-        file; empty if none.
+        file; empty if none. A file read by periods whose SHA-256 changed and whose period
+        checksum did not is a finding with `later_through` set: `pin_report` lists it apart.
     """
     findings: list[PinFinding] = []
     for source_id, files in sorted(current.entries.items()):
@@ -108,13 +123,19 @@ def pin_findings(
                 findings.append(PinFinding(source_id, key, head + action, None, entry.sha256))
             elif old.sha256 != entry.sha256:
                 if _same_series(old, entry):
-                    logger.info(
-                        "%s: %s changed upstream but its selected series did not "
-                        "(series checksum %s); nothing is blocked",
-                        source_id,
-                        key,
-                        entry.series_sha256,
+                    periods = file_periods(source, key) if source is not None else None
+                    covers = "selected series" if periods is None else periods.covers
+                    text = (
+                        f"{source_id}: {key} changed upstream but its {covers} did not "
+                        f"(series checksum {entry.series_sha256}); nothing is blocked"
                     )
+                    logger.info("%s", text)
+                    if periods is not None and periods.through is not None:
+                        findings.append(
+                            PinFinding(
+                                source_id, key, text, old.sha256, entry.sha256, periods.through
+                            )
+                        )
                     continue
                 head = (
                     f"{source_id}: {key} changed upstream (SHA-256 {old.sha256} became "
@@ -153,14 +174,30 @@ def pin_report(
         (`datasets_reading`). The `datasets` of an entry also hold the datasets that read a table
         of those (`with_readers`): the datasets that the run does not publish because of it.
         `blocked` leaves those out, so that a command can name the table that blocks a reader.
+        A finding of a file read by periods whose period checksum did not change goes in
+        `later_periods` (source, file, `through`, both SHA-256, page), blocks nothing and is not
+        in `changed`.
     """
     changed: list[dict[str, object]] = []
     blocked: set[str] = set()
+    later: list[dict[str, object]] = []
     for finding in findings:
         if finding.old_sha256 is None:
             continue
         source = manifest.get(finding.source_id)
         update = source.last_update if source is not None else None
+        if finding.later_through is not None:
+            later.append(
+                {
+                    "file": finding.key,
+                    "new_sha256": finding.new_sha256,
+                    "old_sha256": finding.old_sha256,
+                    "page": update.url if update is not None else None,
+                    "source": finding.source_id,
+                    "through": finding.later_through,
+                }
+            )
+            continue
         direct = datasets_reading(builders, finding.source_id)
         blocked.update(direct)
         datasets = sorted(with_readers(builders, direct))
@@ -175,7 +212,7 @@ def pin_report(
                 "source": finding.source_id,
             }
         )
-    report: dict[str, object] = {"changed": changed}
+    report: dict[str, object] = {"changed": changed, "later_periods": later}
     if unavailable is not None:
         rows: list[dict[str, object]] = []
         for item in sorted(unavailable, key=lambda item: item.source):
@@ -250,9 +287,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
     for finding in findings:
         if finding.old_sha256 is None:
             logger.error("%s", finding.message)
-        else:
+        elif finding.later_through is None:
             logger.warning("%s", finding.message)
-    if not findings:
+    if not any(finding.later_through is None for finding in findings):
         print("no changed pin")
     return 1 if any(finding.old_sha256 is None for finding in findings) else 0
 

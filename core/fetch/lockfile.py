@@ -25,8 +25,9 @@ class LockedFile:
     #: Day the bytes were stored (ISO date).
     retrieved_on: str
     #: Checksum of the selected series of a file of a source of kind `archive` (see
-    #: `core.fetch.series`); None for any other file, or when the file lacks a listed series. The
-    #: JSON has no key for a None value.
+    #: `core.fetch.series`), or of the periods read of a file that names a form (see
+    #: `core.sources.periods`); None for any other file, or when the file lacks a listed series or
+    #: the form cannot read it. The JSON has no key for a None value.
     series_sha256: str | None = None
 
 
