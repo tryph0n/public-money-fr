@@ -95,7 +95,8 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "read from economy-finance.ec.europa.eu); the later programmes are typed by hand "
             "from the documents of the French government, which budget.gouv.fr and "
             "commission.europa.eu publish, and whose copies of the Direction générale du Trésor "
-            "are read from web.archive.org."
+            "are read from web.archive.org. A vintage of the Commission file also gives the year "
+            "before it, an estimate and not a target; a typed programme starts at its own year."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",
