@@ -298,7 +298,7 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
     assert set(source.last_update.series_sha256) == set(source.last_update.files)
 
 
-@pytest.mark.parametrize("year", [2016, 2017])
+@pytest.mark.parametrize("year", [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024])
 def test_shipped_stability_programme_has_no_declared_licence(year: int) -> None:
     licence = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"].licence
     assert licence.name == "notspecified"
@@ -315,7 +315,7 @@ def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() 
     assert licence.url == "https://www.budget.gouv.fr/mentions-legales"
 
 
-@pytest.mark.parametrize("year", [2015, 2016, 2017])
+@pytest.mark.parametrize("year", range(2015, 2025))
 def test_shipped_stability_programme_dates_the_file_that_fetch_looks_for(year: int) -> None:
     source = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"]
     assert source.last_update is not None
@@ -356,6 +356,13 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "stability-programme-france-2015": (datetime.date(2015, 4, 15), "info.gouv.fr"),
         "stability-programme-france-2016": (datetime.date(2016, 4, 13), "commission.europa.eu"),
         "stability-programme-france-2017": (datetime.date(2017, 4, 12), "Articles/2017/04/12"),
+        "stability-programme-france-2018": (datetime.date(2018, 4, 13), "Articles/2018/04/12"),
+        "stability-programme-france-2019": (datetime.date(2019, 4, 10), "Articles/2019/04/10"),
+        "stability-programme-france-2020": (datetime.date(2020, 4, 15), "web.archive.org"),
+        "stability-programme-france-2021": (datetime.date(2021, 4, 14), "Articles/2021/04/14"),
+        "stability-programme-france-2022": (datetime.date(2022, 7, 29), "Articles/2022/07/29"),
+        "stability-programme-france-2023": (datetime.date(2023, 4, 26), "Articles/2023/04/26"),
+        "stability-programme-france-2024": (datetime.date(2024, 4, 17), "Articles/2024/04/17"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update

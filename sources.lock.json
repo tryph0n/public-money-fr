@@ -845,6 +845,62 @@
         "size": 1581443
       }
     },
+    "stability-programme-france-2018": {
+      "284aae07-0543-44ae-bcef-9e9a87f74a11": {
+        "path": "284aae07-0543-44ae-bcef-9e9a87f74a11",
+        "retrieved_on": "2026-12-24",
+        "sha256": "7c25f39cee0a38445b278902fc92abf35ec5f852f6ad2628f6b1fe2e6d1e9995",
+        "size": 2168250
+      }
+    },
+    "stability-programme-france-2019": {
+      "7ca4e709-7e3e-40fd-a19a-6c25ab7f8016": {
+        "path": "7ca4e709-7e3e-40fd-a19a-6c25ab7f8016",
+        "retrieved_on": "2026-12-24",
+        "sha256": "ddb8e8eb5f7c70ff48ddeed7d9efaa6a30c74da1f7d4b43fd635f0cf7385119d",
+        "size": 2134939
+      }
+    },
+    "stability-programme-france-2020": {
+      "4018c382-5915-48bd-b1dd-5295d2131c5d": {
+        "path": "4018c382-5915-48bd-b1dd-5295d2131c5d",
+        "retrieved_on": "2026-12-24",
+        "sha256": "01ded5168f0a414ff8fb59a28b5d3c479916fd3113e7e36b0580364b60bae171",
+        "size": 335795
+      }
+    },
+    "stability-programme-france-2021": {
+      "74a7f4e0-57e3-48f5-acad-67b87c06e3b1": {
+        "path": "74a7f4e0-57e3-48f5-acad-67b87c06e3b1",
+        "retrieved_on": "2026-12-24",
+        "sha256": "4852de9a5763fc24635258864043e3ccd2d6ab945f28e289ea4ef04dd38a7865",
+        "size": 1353283
+      }
+    },
+    "stability-programme-france-2022": {
+      "ca47c6df-97c7-464c-a4d5-01318852fe18": {
+        "path": "ca47c6df-97c7-464c-a4d5-01318852fe18",
+        "retrieved_on": "2026-12-24",
+        "sha256": "08fbf3e73ebc1bcfe6158b3566d098fb4b1b8734bf60395e334ccf14ba259965",
+        "size": 2112099
+      }
+    },
+    "stability-programme-france-2023": {
+      "e0a4e751-1c77-4497-b7d3-a36d89ad52a4": {
+        "path": "e0a4e751-1c77-4497-b7d3-a36d89ad52a4",
+        "retrieved_on": "2026-12-24",
+        "sha256": "88f93f524387dba9517f879325e1bbc12f7d43f07ddb359a5ae490b2ab7327e8",
+        "size": 2395229
+      }
+    },
+    "stability-programme-france-2024": {
+      "98cdd058-3ad5-4897-906e-9a3ed62102d0": {
+        "path": "98cdd058-3ad5-4897-906e-9a3ed62102d0",
+        "retrieved_on": "2026-12-24",
+        "sha256": "9647b8156036bfd98b201a94faf429d51ec67a3ef6d3793c64a8078a0f121779",
+        "size": 1439877
+      }
+    },
     "state-balance-sheet": {
       "2006-2024 Bilan, CDR, solde.xlsx": {
         "path": "2006-2024 Bilan, CDR, solde.xlsx",
