@@ -13,11 +13,11 @@ access:
     Serie longue SMB_DGFiP_2024-xx.csv: smb_month_columns
 licence:
   name: Licence Ouverte v2.0 (Etalab)
-  url: https://data.economie.gouv.fr/explore/dataset/situations-mensuelles-budgetaires-series-longues/information/
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/situations-mensuelles-budgetaires-series-longues
   read_on: 2026-12-24
 last_update:
   date: 2026-12-09
-  url: https://data.economie.gouv.fr/explore/dataset/situations-mensuelles-budgetaires-series-longues/information/
+  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/situations-mensuelles-budgetaires-series-longues
   where: Field metas.modified of the dataset (API catalog), 9 December 2026 (16:22 UTC)
   read_on: 2026-12-24
   files:
@@ -47,5 +47,9 @@ traps:
   The amounts are cumulative from January (December is the total of the year) and in euros (1137842143 for Dotation des pouvoirs publics in January 2024; the notice states neither). The file writes a decimal comma, and 96 amounts have 4 to 7 decimals (82 in the 2013 to 2023 file, 14 in the 2024 file on 24 December 2026, such as -80820222556,9801 for Solde budgétaire on 31/07/2013); the build rounds each to the cent.
 - >-
   Each file has two level columns, 'Niveau hiérarchique' (0 to 4) and 'Niveau hiérarchique de la ligne' ('Nul' or 'Sous-total de niveau N'), which give the same level; the table keeps the number. Some labels end with spaces (the line 'Charges de la dette de l’Etat' ends with two), which the build removes. The dataset also holds the notice (a PDF) and two files of totals by legislative text, which this entry does not read.
+- >-
+  The producer publishes a total that is not the sum of its parts: in September 2026, Total recettes nettes du budget général is 219136720375.64 in the file, while the sum of Total recettes fiscales (250469070389.07) and Total recettes non fiscales (19528914988.11) is 269997985377.18, a gap of 50861265001.54 (the August value of the total is 224863110362.91, and Solde budgétaire agrees with the parts, not with the total). The table keeps the published value. Every other month and every other total of the files equals the sum of its parts to the cent.
+- >-
+  The series has two breaks that the notice names. Since 2023 the net totals of the general budget are net of the State tax refunds only, where before 2023 they were also net of the local tax refunds; and since the 2017 settlement law the balance includes the balance of the annex budgets. A comparison of 2022 with 2023 crosses the first break.
 status: verified
 verified_on: 2026-12-24
