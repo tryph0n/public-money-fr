@@ -43,7 +43,7 @@ def insee_sdmx(data: bytes) -> bytes:
     try:
         ET.fromstring(data)
     except (ET.ParseError, LookupError, ValueError) as error:
-        raise CanonicalFormError("the answer is not XML") from error
+        raise CanonicalFormError(f"the answer is not readable XML: {error}") from error
     canonical, removed = _INSEE_HEADER.subn(b"", data)
     if not removed:
         raise CanonicalFormError("no message:ID element in the header")
