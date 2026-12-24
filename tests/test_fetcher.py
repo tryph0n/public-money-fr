@@ -79,6 +79,9 @@ def serve_manifest(
                 body(make_zip(access["member"], b"FRA;1;2\n"), "application/zip"),
             )
             access["download_url"] = f"{server.url}/{source_id}.zip"
+        elif kind == "url_file":
+            server.serve(f"/{source_id}.file", body(b"content of the file"))
+            access["download_url"] = f"{server.url}/{source_id}.file"
         else:
             name = manual_name(source)
             (manual_dir / "docs").mkdir(parents=True, exist_ok=True)
@@ -99,7 +102,9 @@ def fetcher(server: FakeServer, tmp_path: Path, **options: object) -> Fetcher:
     )
 
 
-def test_five_manifest_entries_twice_download_once(server: FakeServer, tmp_path: Path) -> None:
+def test_manifest_entries_of_each_kind_twice_download_once(
+    server: FakeServer, tmp_path: Path
+) -> None:
     sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
     assert {s.access["kind"] for s in sources.values()} == {
         "records",
@@ -107,6 +112,7 @@ def test_five_manifest_entries_twice_download_once(server: FakeServer, tmp_path:
         "data_gouv",
         "archive",
         "manual",
+        "url_file",
     }
     first = fetcher(server, tmp_path).fetch_all(sources.values())
     hits_after_first = dict(server.hits)

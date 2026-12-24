@@ -813,6 +813,14 @@
         "size": 2167259
       }
     },
+    "scp-database": {
+      "scp_database.xlsx": {
+        "path": "scp_database.xlsx",
+        "retrieved_on": "2026-12-24",
+        "sha256": "0dcaad5fb9bfed63def53ccd8a0c1208e0253e21095c987c246d2a1683b91f54",
+        "size": 511691
+      }
+    },
     "stability-programme-france-2016": {
       "european-semester-stability-programme_france_2016_fr.pdf": {
         "path": "european-semester-stability-programme_france_2016_fr.pdf",
