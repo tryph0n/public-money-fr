@@ -134,8 +134,13 @@ def read_changes(data: Mapping[str, Any], path: Path) -> list[Change]:
             source, file = entry["source"], entry["file"]
             old_sha256, new_sha256 = entry["old_sha256"], entry["new_sha256"]
             datasets, page = entry["datasets"], entry["page"]
-        except (KeyError, TypeError) as error:
+        except KeyError as error:
             raise BlockedReportError(f"{path}: an entry of 'changed' lacks {error}") from error
+        except TypeError as error:
+            raise BlockedReportError(
+                f"{path}: an entry of 'changed' is not an object with the fields source, file, "
+                "old_sha256, new_sha256, datasets and page"
+            ) from error
         if not all(isinstance(text, str) for text in (source, file, old_sha256, new_sha256)):
             raise BlockedReportError(f"{path}: an entry of 'changed' has a field that is no text")
         if not is_str_list(datasets):
@@ -239,9 +244,14 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
         "To go on:",
         "",
         "1. Read the date of last update again at the page of the source.",
-        "2. Check the new file.",
-        "3. Update `last_update` in the manifest and the entry of `sources.lock.json` in one pull "
-        "request.",
+        "2. Fetch the new file: `uv run python -m core fetch --force <source id>` (without "
+        "`--force` the fetch keeps a cached file that matches the lockfile, so you would check and "
+        "pin the old file). Check the new file.",
+        "3. Update `last_update` in the manifest (the date, and the new SHA-256 of each changed "
+        "file in `last_update.files`) and commit the entry of `sources.lock.json` that the fetch "
+        "wrote, in one pull request. For a file read by periods, also set `through`, fetch again "
+        'and copy the new `series_sha256`: the section "A changed pin" of docs/refresh_failed.md '
+        "gives the steps.",
         "4. After the merge, publish the blocked datasets at once: start the workflow "
         '`data-refresh` by hand ("Run workflow"). No run starts at the merge, so otherwise the '
         "next scheduled run publishes them, unless a pinned file that they read, the same or "

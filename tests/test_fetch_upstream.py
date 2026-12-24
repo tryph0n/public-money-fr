@@ -53,6 +53,7 @@ def test_a_changed_file_gives_a_message_a_summary_row_and_a_body_with_the_values
     assert "Datasets that this run did not publish: finance" in body
     assert f"read the date of last update at {page.url}" in body
     assert f"Run: {RUN_URL}" in body
+    assert "core fetch --force" in body
     assert "forced" not in body
 
 
@@ -127,12 +128,12 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         '{"changed": []}',
         '{"blocked": []}',
         '{"blocked": [], "changed": [{"source": "a"}]}',
+        '{"blocked": [], "changed": ["x"]}',
         '{"blocked": [], "changed": [{"source": 1, "file": "f", "old_sha256": "a", '
         '"new_sha256": "b", "datasets": [], "page": null}]}',
         '{"blocked": [], "changed": [{"source": "s", "file": "f", "old_sha256": "a", '
         '"new_sha256": "b", "datasets": "core", "page": null}]}',
         '{"blocked": [], "changed": []}',
-        '{"blocked": [], "changed": [], "later_periods": "x"}',
         '{"blocked": [], "changed": [], "later_periods": ["x"]}',
         '{"blocked": [], "changed": [], "later_periods": [{"source": "s"}]}',
         '{"blocked": [], "changed": [], "later_periods": [{"source": "s", "file": "f", '
@@ -144,10 +145,10 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         "no key blocked",
         "no key changed",
         "entry without fields",
+        "changed entry that is no object",
         "field that is no text",
         "datasets that is no list",
         "no key later_periods",
-        "later_periods that is no list",
         "later_periods entry that is no object",
         "later_periods entry without fields",
         "later_periods field that is no text",

@@ -31,11 +31,7 @@ def lock(sha: str, retrieved_on: str = "2026-11-26") -> Lockfile:
 
 
 def messages(committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]) -> list[str]:
-    return [
-        finding.message
-        for finding in pin_findings(committed, current, manifest)
-        if finding.later_through is None
-    ]
+    return [finding.message for finding in pin_findings(committed, current, manifest)]
 
 
 def test_unchanged_lockfile_passes_even_with_another_retrieval_date() -> None:
