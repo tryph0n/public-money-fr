@@ -277,10 +277,10 @@ def insee_sdmx_periods(data: bytes, through: str) -> PeriodsRead:
         The lines and their periods from the first one to `through`, oldest first.
 
     Raises:
-        PeriodFormError: If `through` is not a month or a quarter, the answer is not XML, has no
-            `Series`, an `Obs` has no `TIME_PERIOD` or one that is not a period of the frequency
-            of `through`, a series has two observations of one period or two series have the
-            same attributes, or no observation is of the period `through`.
+        PeriodFormError: If `through` is not a month or a quarter, the answer is not readable
+            XML, has no `Series`, an `Obs` has no `TIME_PERIOD` or one that is not a period of
+            the frequency of `through`, a series has two observations of one period or two series
+            have the same attributes, or no observation is of the period `through`.
     """
     check_month_or_quarter(through)
     quarterly = "Q" in through
@@ -332,8 +332,10 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
     One row is one period of one series. The period is the column `TIME_PERIOD` and the value is
     `OBS_VALUE` as text. The columns `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS` are the flags of
     the observation; `LAST UPDATE` is left out; every other column names the series, so its
-    labels are `NAME=value` in the order of the header. A column of the observation that is not
-    in this list would split the series, which blocks (fail closed).
+    labels are `NAME=value` in the order of the header. A column that is not in this list reads
+    as a label of the series: a new one changes the checksum (fail closed), and a value that
+    differs from one period to another splits the series. A header with two columns of one name
+    is refused, because a change of the second would not show.
 
     Args:
         data: The bytes of the answer, UTF-8.
@@ -360,6 +362,8 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
     if not records:
         raise PeriodFormError("the answer has no header")
     header, records = records[0], records[1:]
+    if len(set(header)) != len(header):
+        raise PeriodFormError("the header has two columns of one name")
     for name in ("TIME_PERIOD", "OBS_VALUE"):
         if name not in header:
             raise PeriodFormError(f"the answer has no column {name}")

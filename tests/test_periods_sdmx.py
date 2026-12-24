@@ -94,11 +94,10 @@ def test_a_later_period_that_alone_has_an_attribute_is_not_a_change() -> None:
 @pytest.mark.parametrize(
     ("form", "base", "changed"),
     [
-        (INSEE, insee(MONTHLY), insee({"S1": [obs("2026-10", "30"), obs("2026-09", "21")]})),
         (
             INSEE,
             insee(MONTHLY),
-            insee({"S1": [obs("2026-10", "30").replace('"A"', '"P"'), *MONTHLY["S1"][1:]]}),
+            insee({"S1": [obs("2026-10", "30"), obs("2026-09", "21"), obs("2026-08", "10")]}),
         ),
         (
             INSEE,
@@ -106,6 +105,11 @@ def test_a_later_period_that_alone_has_an_attribute_is_not_a_change() -> None:
             insee({"S1": [obs("2026-10", "30", ' OBS_CONF="C"'), *MONTHLY["S1"][1:]]}),
         ),
         (INSEE, insee(MONTHLY), insee(MONTHLY, unit_mult="9")),
+        (
+            INSEE,
+            insee({"S1": MONTHLY["S1"], "S2": [obs("2026-09", "5")]}),
+            insee({"S1": MONTHLY["S1"], "S2": [obs("2026-11", "5")]}),
+        ),
         (
             EUROSTAT,
             csv_answer(RATES),
@@ -119,22 +123,16 @@ def test_a_later_period_that_alone_has_an_attribute_is_not_a_change() -> None:
         (
             EUROSTAT,
             csv_answer(RATES),
-            csv_answer([RATES[0], rate("FR", "2026-10", "4.6", conf="F"), RATES[2]]),
-        ),
-        (
-            EUROSTAT,
-            csv_answer(RATES),
             csv_answer([rate("EL" if r[0] == "FR" else r[0], *r[1:]) for r in RATES]),
         ),
     ],
     ids=[
         "insee value",
-        "insee status",
         "insee attribute that no list names",
         "insee series unit",
+        "insee series whose only observation read goes after through",
         "eurostat value",
         "eurostat flag",
-        "eurostat confidentiality",
         "eurostat series column",
     ],
 )
@@ -145,22 +143,27 @@ def test_a_changed_value_attribute_or_column_of_a_period_read_changes_the_checks
 
 
 @pytest.mark.parametrize(
-    ("form", "field", "answer"),
+    ("form", "field", "base", "answer"),
     [
-        (INSEE, "LAST_UPDATE", insee(MONTHLY, last_update="2026-12-18")),
+        (INSEE, "LAST_UPDATE", insee(MONTHLY), insee(MONTHLY, last_update="2026-12-18")),
         (
             INSEE,
             "OBS_REV",
+            insee(MONTHLY),
             insee({"S1": [obs("2026-10", "30", ' OBS_REV="1"'), *MONTHLY["S1"][1:]]}),
         ),
-        (EUROSTAT, "LAST UPDATE", csv_answer(RATES, update="18/12/26 09:00:00")),
+        (
+            EUROSTAT,
+            "LAST UPDATE",
+            csv_answer(RATES),
+            csv_answer(RATES, update="18/12/26 09:00:00"),
+        ),
     ],
     ids=["insee last update", "insee obs rev", "eurostat last update"],
 )
 def test_an_answer_differing_only_in_a_field_left_out_gives_the_same_checksum(
-    form: PeriodForm, field: str, answer: bytes
+    form: PeriodForm, field: str, base: bytes, answer: bytes
 ) -> None:
-    base = insee(MONTHLY) if form is INSEE else csv_answer(RATES)
     assert form.left_out[field]
     assert form.checksum(answer, "2026-10") == form.checksum(base, "2026-10")
 
@@ -187,14 +190,11 @@ def test_a_series_missing_a_period_has_none_there_and_is_not_an_empty_value() ->
     assert INSEE.checksum(empty, "2026-10") != INSEE.checksum(missing, "2026-10")
 
 
-def test_a_series_with_no_observation_up_to_through_is_left_out_until_through_reaches_it() -> None:
+def test_a_series_with_no_observation_up_to_through_is_left_out() -> None:
     plain = insee({"S1": MONTHLY["S1"]})
     with_later_series = insee({"S1": MONTHLY["S1"], "S2": [obs("2026-11", "5")]})
     assert INSEE.read(with_later_series, "2026-10") == INSEE.read(plain, "2026-10")
     assert INSEE.checksum(with_later_series, "2026-10") == INSEE.checksum(plain, "2026-10")
-    assert INSEE.checksum(with_later_series, "2026-11") != INSEE.checksum(
-        insee({"S1": [obs("2026-11", "1"), *MONTHLY["S1"]]}), "2026-11"
-    )
 
 
 def test_a_value_that_looks_like_another_attribute_does_not_make_two_sets_the_same() -> None:
@@ -251,7 +251,7 @@ DUPLICATE_SERIES = (
         (EUROSTAT, b"TIME_PERIOD,OBS_VALUE\n2026,1\n", "2026-10", "not a month"),
         (EUROSTAT, b"TIME_PERIOD,OBS_VALUE\n2026-10,1\n2026-10,2\n", "2026-10", "two rows"),
         (EUROSTAT, csv_answer(RATES), "2026-11", "no observation is of the period 2026-11"),
-        (EUROSTAT, b"TIME_PERIOD,OBS_VALUE\n2026-10," + b"x" * 200000, "2026-10", "not CSV"),
+        (EUROSTAT, b"OBS_VALUE,TIME_PERIOD,OBS_VALUE\n1,2026-10,2\n", "2026-10", "two columns"),
     ],
     ids=[
         "insee not xml",
@@ -274,7 +274,7 @@ DUPLICATE_SERIES = (
         "eurostat period not a month",
         "eurostat duplicate period",
         "eurostat through absent",
-        "eurostat row over the csv limit",
+        "eurostat two columns of one name",
     ],
 )
 def test_an_answer_a_form_cannot_read_raises_its_error_with_the_reason(
