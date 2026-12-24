@@ -486,6 +486,7 @@ def test_core_summary_names_each_producer_and_site_of_the_inputs_of_core(
         "Ministères économiques et financiers": "Ministères économiques et financiers",
         "European Commission": "European Commission",
         "Insee": "Insee",
+        "Eurostat": "Eurostat",
         "French government": "French government",
     }
     sources = {s for b in load_builders() if b.dataset == "core" for s in b.source_ids}

@@ -732,6 +732,24 @@ has the sector `S13`, unit `eur` (the amount in billions times one billion), no 
 after `through` gives no row. The allowed values of `sector` are `SECTORS` in `core.tables.schemas`:
 `S13`, `S1311`, `S1313`, `S1314`, `state` and null.
 
+The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
+the series `001711531` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
+by Insee), the entry `insee-state-debt`, in the same way as the net debt: the URL names the key of
+that one series, the answer is stored in its canonical form and read through `insee_sdmx_periods` up
+to `last_update.through`. `state_debt` has the sector `state`, unit `eur` and `is_forecast` false,
+one row for each month from January 2009. The series is in millions of euros (`UNIT_MULT` 6) and
+the table in euros: October 2026 is 2,921,147 in the answer and 2.921147e12 in the table. The
+series `001739081` of the same dataflow holds the same months and values, and the series in
+foreign currencies is 0, so the build reads `001711531`, whose title names its unit.
+{py:func}`core.tables.macro_fr_eurostat.long_term_rate_rows` reads the entry
+`eurostat-long-term-rate`, the SDMX-CSV answer for France of the Eurostat dataset `irt_lt_mcby_m`
+(the monthly long-term government bond yield of the Maastricht criterion), through
+`eurostat_sdmx_csv_periods` up to `last_update.through`. `long_term_rate` has no sector, unit `pct`
+and `is_forecast` false, one row for each month from January 1980, the value as published (4.81 in
+November 2026). Both series end at `through` until a person pins later months; a revised month
+already read blocks the dataset `core` until a person reads the date of last update again. The
+rows of the two sources are made by {py:func}`core.tables.macro_fr_rows.monthly_rows`.
+
 {py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
 shape as `macro_fr`: one function for each source, joined by `assemble`. The first,
 {py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the sheet `SCPs database` of the
