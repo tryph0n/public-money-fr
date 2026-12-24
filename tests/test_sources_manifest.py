@@ -298,14 +298,29 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
     assert set(source.last_update.series_sha256) == set(source.last_update.files)
 
 
-def test_shipped_stability_programme_has_no_declared_licence() -> None:
-    licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"].licence
+@pytest.mark.parametrize(
+    "source_id",
+    [
+        *(f"stability-programme-france-{year}" for year in range(2016, 2025)),
+        "medium-term-plan-france-2024",
+        "progress-report-france-2025",
+        "progress-report-france-2026",
+    ],
+)
+def test_shipped_typed_government_document_has_no_declared_licence(source_id: str) -> None:
+    licence = load_manifest(MANIFEST_DIR)[source_id].licence
     assert licence.name == "notspecified"
     assert licence.basis is not None
     assert "L321-1" in licence.basis
     assert "L322-1" in licence.basis
     assert licence.decision is not None
     assert licence.decision.startswith("Project owner")
+
+
+def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() -> None:
+    licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2015"].licence
+    assert licence.name == "Licence Ouverte v2.0 (Etalab)"
+    assert licence.url == "https://www.budget.gouv.fr/mentions-legales"
 
 
 def test_shipped_text_makes_no_absolute_gzip_claim() -> None:
@@ -322,10 +337,10 @@ def test_load_manifest_names_the_failing_file(tmp_path: Path) -> None:
         load_manifest(tmp_path)
 
 
-def test_shipped_manifest_has_the_five_kinds_of_access() -> None:
+def test_shipped_manifest_has_the_six_kinds_of_access() -> None:
     sources = load_manifest(MANIFEST_DIR)
     kinds = {source.access["kind"] for source in sources.values()}
-    assert kinds == {"records", "attachments", "data_gouv", "archive", "manual"}
+    assert kinds == {"records", "attachments", "data_gouv", "archive", "manual", "url_file"}
     for source in sources.values():
         assert source.licence.url.startswith("https://")
         assert source.licence.read_on >= datetime.date(2026, 11, 26)
@@ -338,7 +353,19 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "lfi-2019-voted": (datetime.date(2019, 3, 21), "data.economie.gouv.fr/api/"),
         "plrg-2024-execution": (datetime.date(2025, 4, 29), "plrg-2024/attachments"),
         "plr-2015-execution": (datetime.date(2016, 6, 6), "www.data.gouv.fr/api/1/datasets/"),
+        "stability-programme-france-2015": (datetime.date(2015, 4, 15), "info.gouv.fr"),
         "stability-programme-france-2016": (datetime.date(2016, 4, 13), "commission.europa.eu"),
+        "stability-programme-france-2017": (datetime.date(2017, 4, 12), "Articles/2017/04/12"),
+        "stability-programme-france-2018": (datetime.date(2018, 4, 13), "Articles/2018/04/12"),
+        "stability-programme-france-2019": (datetime.date(2019, 4, 10), "Articles/2019/04/10"),
+        "stability-programme-france-2020": (datetime.date(2020, 4, 15), "web.archive.org"),
+        "stability-programme-france-2021": (datetime.date(2021, 4, 14), "Articles/2021/04/14"),
+        "stability-programme-france-2022": (datetime.date(2022, 7, 29), "Articles/2022/07/29"),
+        "stability-programme-france-2023": (datetime.date(2023, 4, 26), "Articles/2023/04/26"),
+        "stability-programme-france-2024": (datetime.date(2024, 4, 17), "Articles/2024/04/17"),
+        "medium-term-plan-france-2024": (datetime.date(2024, 10, 23), "Articles/2024/10/23"),
+        "progress-report-france-2025": (datetime.date(2025, 4, 16), "Articles/2025/04/16"),
+        "progress-report-france-2026": (datetime.date(2026, 4, 22), "Articles/2026/04/22"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update

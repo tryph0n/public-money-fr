@@ -481,6 +481,14 @@
         "size": 1344342
       }
     },
+    "medium-term-plan-france-2024": {
+      "2b82dc6d-a2a8-479f-aae2-0efc329cd113": {
+        "path": "2b82dc6d-a2a8-479f-aae2-0efc329cd113",
+        "retrieved_on": "2026-12-24",
+        "sha256": "7f47da0edcffd12c15974e59513e395fb59e2da620859a8f7e1906f78463dd2e",
+        "size": 27626433
+      }
+    },
     "nomenclature-2011": {
       "records": {
         "path": "records.json",
@@ -765,6 +773,22 @@
         "size": 1934
       }
     },
+    "progress-report-france-2025": {
+      "10caa42b-c3c8-44ca-8a6e-9847f4f55b34": {
+        "path": "10caa42b-c3c8-44ca-8a6e-9847f4f55b34",
+        "retrieved_on": "2026-12-24",
+        "sha256": "6051ebbf4088f00baea5ed424866ffa3b2f5caedc7b94be73e32194a0b407f06",
+        "size": 1386789
+      }
+    },
+    "progress-report-france-2026": {
+      "1d29351b-0187-4837-a3cd-e4ea7b0e4ce1": {
+        "path": "1d29351b-0187-4837-a3cd-e4ea7b0e4ce1",
+        "retrieved_on": "2026-12-24",
+        "sha256": "6effc63fb9ead9b461a015c66f90b618403260ab0d5995401d91d0c8f98ecda9",
+        "size": 1609369
+      }
+    },
     "rap-synthese-2021": {
       "16267": {
         "path": "16267",
@@ -813,12 +837,92 @@
         "size": 2167259
       }
     },
+    "scp-database": {
+      "scp_database.xlsx": {
+        "path": "scp_database.xlsx",
+        "retrieved_on": "2026-12-24",
+        "sha256": "0dcaad5fb9bfed63def53ccd8a0c1208e0253e21095c987c246d2a1683b91f54",
+        "size": 511691
+      }
+    },
+    "stability-programme-france-2015": {
+      "Pstab_2015-2018.pdf": {
+        "path": "Pstab_2015-2018.pdf",
+        "retrieved_on": "2026-12-24",
+        "sha256": "fefe44869da172f563aae3d14b6028aa3eda272aba5e3dcfa038331937a835c9",
+        "size": 1992693
+      }
+    },
     "stability-programme-france-2016": {
       "european-semester-stability-programme_france_2016_fr.pdf": {
         "path": "european-semester-stability-programme_france_2016_fr.pdf",
         "retrieved_on": "2026-11-26",
         "sha256": "c5a23fc60f3fe1ce433ff6cd50811b2306e868dedfb109e2b3865273148f245e",
         "size": 791973
+      }
+    },
+    "stability-programme-france-2017": {
+      "2017-european-semester-stability-programme-france-fr.pdf": {
+        "path": "2017-european-semester-stability-programme-france-fr.pdf",
+        "retrieved_on": "2026-12-24",
+        "sha256": "fc550fbd476444fc72a6328fcdd4f71535be85ebd89fcfb531fc73b18e09a074",
+        "size": 1581443
+      }
+    },
+    "stability-programme-france-2018": {
+      "284aae07-0543-44ae-bcef-9e9a87f74a11": {
+        "path": "284aae07-0543-44ae-bcef-9e9a87f74a11",
+        "retrieved_on": "2026-12-24",
+        "sha256": "7c25f39cee0a38445b278902fc92abf35ec5f852f6ad2628f6b1fe2e6d1e9995",
+        "size": 2168250
+      }
+    },
+    "stability-programme-france-2019": {
+      "7ca4e709-7e3e-40fd-a19a-6c25ab7f8016": {
+        "path": "7ca4e709-7e3e-40fd-a19a-6c25ab7f8016",
+        "retrieved_on": "2026-12-24",
+        "sha256": "ddb8e8eb5f7c70ff48ddeed7d9efaa6a30c74da1f7d4b43fd635f0cf7385119d",
+        "size": 2134939
+      }
+    },
+    "stability-programme-france-2020": {
+      "4018c382-5915-48bd-b1dd-5295d2131c5d": {
+        "path": "4018c382-5915-48bd-b1dd-5295d2131c5d",
+        "retrieved_on": "2026-12-24",
+        "sha256": "01ded5168f0a414ff8fb59a28b5d3c479916fd3113e7e36b0580364b60bae171",
+        "size": 335795
+      }
+    },
+    "stability-programme-france-2021": {
+      "74a7f4e0-57e3-48f5-acad-67b87c06e3b1": {
+        "path": "74a7f4e0-57e3-48f5-acad-67b87c06e3b1",
+        "retrieved_on": "2026-12-24",
+        "sha256": "4852de9a5763fc24635258864043e3ccd2d6ab945f28e289ea4ef04dd38a7865",
+        "size": 1353283
+      }
+    },
+    "stability-programme-france-2022": {
+      "ca47c6df-97c7-464c-a4d5-01318852fe18": {
+        "path": "ca47c6df-97c7-464c-a4d5-01318852fe18",
+        "retrieved_on": "2026-12-24",
+        "sha256": "08fbf3e73ebc1bcfe6158b3566d098fb4b1b8734bf60395e334ccf14ba259965",
+        "size": 2112099
+      }
+    },
+    "stability-programme-france-2023": {
+      "e0a4e751-1c77-4497-b7d3-a36d89ad52a4": {
+        "path": "e0a4e751-1c77-4497-b7d3-a36d89ad52a4",
+        "retrieved_on": "2026-12-24",
+        "sha256": "88f93f524387dba9517f879325e1bbc12f7d43f07ddb359a5ae490b2ab7327e8",
+        "size": 2395229
+      }
+    },
+    "stability-programme-france-2024": {
+      "98cdd058-3ad5-4897-906e-9a3ed62102d0": {
+        "path": "98cdd058-3ad5-4897-906e-9a3ed62102d0",
+        "retrieved_on": "2026-12-24",
+        "sha256": "9647b8156036bfd98b201a94faf429d51ec67a3ef6d3793c64a8078a0f121779",
+        "size": 1439877
       }
     },
     "state-balance-sheet": {

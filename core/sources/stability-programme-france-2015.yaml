@@ -1,0 +1,44 @@
+id: stability-programme-france-2015
+title: Programme de Stabilité 2015-2018
+producer: French government, published on budget.gouv.fr
+access:
+  kind: manual
+  page_url: https://www.budget.gouv.fr/ressources-documentaires/textes-documents-reference/programmes-stabilite-francais
+  download_url: https://www.budget.gouv.fr/sites/performance_publique/files/files/documents/finances_publiques/prog_stabilite/Pstab_2015-2018.pdf
+  sha256: fefe44869da172f563aae3d14b6028aa3eda272aba5e3dcfa038331937a835c9
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.budget.gouv.fr/mentions-legales
+  read_on: 2026-11-27
+  basis: 'The legal notice of budget.gouv.fr, section « Réutilisation des contenus et liens », says: "Sauf
+    mention explicite de propriété intellectuelle détenue par des tiers, les contenus de ce site sont
+    proposés sous licence ouverte Etalab 2.0." The file is on budget.gouv.fr (the download_url) and the
+    notice names no file one by one.'
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2015-04-15
+  url: https://web.archive.org/web/20241204214421/https://www.info.gouv.fr/conseil-des-ministres/compte-rendu-du-conseil-des-ministres-du-15-04-2015
+  where: 'Step 3 of the rule (date of the Council of Ministers that adopted the document): the record
+    "Compte rendu du Conseil des ministres du 15 avril 2015" says "Le Gouvernement a adopté son programme
+    de stabilité, qui trace les grandes lignes de la stratégie des finances publiques de la France pour
+    les années 2015-2018."'
+  read_on: 2026-12-24
+  files:
+    Pstab_2015-2018.pdf: fefe44869da172f563aae3d14b6028aa3eda272aba5e3dcfa038331937a835c9
+grain: PDF of 90 pages with public balance, debt and expenditure tables
+years:
+  first: 2015
+  last: 2015
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Local copy in data/manual/stability-programmes/Pstab_2015-2018.pdf, downloaded in a browser by the owner.
+- The cover gives "Avril 2015" and no day. No page of the producer with a publication date was found (the
+  Internet Archive index holds no Trésor page of the programme under Articles/2015/04/), so last_update
+  uses the date of the Council of Ministers that adopted the programme (15 April 2015), from its record
+  on info.gouv.fr.
+- The budget.gouv.fr page of the stability programmes also lists a shorter file, Pstab_2015-2018-4p.pdf;
+  it is not pinned.
+status: verified
+verified_on: 2026-12-24

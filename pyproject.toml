@@ -40,6 +40,7 @@ state_employment = "core.tables.state_employment:builders"
 nomenclature = "core.tables.nomenclature_builder:builders"
 state_balance_sheet = "core.tables.state_balance_sheet:builders"
 macro_fr = "core.tables.macro_fr:builders"
+fiscal_commitments = "core.tables.fiscal_commitments:builders"
 
 [build-system]
 requires = ["hatchling"]

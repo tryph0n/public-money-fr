@@ -1,0 +1,14 @@
+# sha256: fc550fbd476444fc72a6328fcdd4f71535be85ebd89fcfb531fc73b18e09a074
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 79, tableau 2A",hand,2017,net_lending,-2.8,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 87, tableau 4",hand,2017,gross_debt,96.0,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 76, tableau 1A",hand,2017,real_growth,1.5,pct,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 79, tableau 2A",hand,2018,net_lending,-2.3,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 87, tableau 4",hand,2018,gross_debt,95.9,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 76, tableau 1A",hand,2018,real_growth,1.5,pct,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 79, tableau 2A",hand,2019,net_lending,-1.6,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 87, tableau 4",hand,2019,gross_debt,94.7,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 76, tableau 1A",hand,2019,real_growth,1.6,pct,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 79, tableau 2A",hand,2020,net_lending,-1.3,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 87, tableau 4",hand,2020,gross_debt,93.1,pct_gdp,stability-programme-france-2017
+stability_programme,"Programme de Stabilité 2017-2020",2017-04-01,"p. 76, tableau 1A",hand,2020,real_growth,1.7,pct,stability-programme-france-2017

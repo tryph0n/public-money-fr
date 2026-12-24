@@ -671,6 +671,64 @@ level of the year before, minus one, in per cent, from 1961. `is_forecast` is tr
 listed series with no line, or a cell that is not a number, stops the build with the source and
 the place.
 
+{py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
+shape as `macro_fr`: one function for each source, joined by `assemble`. The first,
+{py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the sheet `SCPs database` of the
+workbook of the European Commission (`scp-database`, `scp_database.xlsx`, downloaded by script) and
+keeps the France rows and three variables: `net_lending` and `gross_debt` in `pct_gdp`, and
+`real_growth` in `pct`. The vintage of a row, `document_date`, is the first day of the month of the
+text of the column `Publication_date`: the month from the first three letters of the first word,
+the year from the four digits; a text with no month or no year stops the build and is named in the
+error. The text `NA` is missing and gives no row. The file stores single-precision numbers, so each
+value is rounded to two decimals, and a value that is not within 0.0001 of such a number stops the
+build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the manifest entry gives
+the proof). `document` is one text that names the file and its producer, because the file gives no
+title for each programme.
+
+The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
+April 2015 to April 2024, the plan of October 2024 and its two progress reports, whose values no
+file gives: each is typed by hand from its PDF in
+`core/sources/typed/<source id>/fiscal_commitments.csv` ([Type the rows of a pinned
+document](typed_rows.md)), with `entry_method` `hand`, and the build reads the committed rows. The
+values are those of the scenario that the government presents as its own, in the statistical tables
+of the annex: `real_growth` from table 1A, `net_lending` from table 2A (line 1, code B.9, negative
+for a deficit, as in the Commission file) and `gross_debt` from table 4 (April 2020, which has no
+table 4: the last line of table 2A, suite). `reference` gives the page of the PDF file, counted from
+1 (not the number printed on the page), and the table. The rows are the target years from the year
+of the programme: the column of the year before is an outturn or an estimate, which `macro_fr` gives,
+so a programme has no row for it; the file of the Commission differs, it also gives that year. The
+programme of April 2020 covers 2020 only, and its `N/A` cells for later years give no row. A fraction
+that the document prints as a symbol is a decimal (`1¾` is 1.75). `document` is the title of the
+manifest entry, and `document_date` the first day of the month of the programme (2022-07-01 for
+the programme of July 2022).
+
+The plan of October 2024 (`medium-term-plan-france-2024`) and its progress reports of April 2025
+and April 2026 (`progress-report-france-2025` and `-2026`) replace the stability programmes. They
+have `commitment_type` `medium_term_plan`, and the same rules: rows from the year of the document
+(2024 for the plan, 2025 and 2026 for the reports; the year before is an outturn), `net_lending`
+negative for a deficit, `gross_debt` as Maastricht debt (not the row "hors soutien"), `reference`
+the PDF page counted from 1 and the table. The plan has almost no text layer (it is page images), so
+its values were read on page images. They add two indicators in `pct`, of the growth of net primary expenditure: the growth
+in value, from one year to the next, of the nationally financed public expenditure (expenditure
+net of interest, of discretionary revenue measures, of expenditure on EU programmes fully matched
+by EU funds, of national co-financing of EU-funded programmes, of the cyclical part of
+unemployment benefits and of one-off and temporary measures on expenditure and revenue; plan
+p. 116, report of 2025 p. 97). `net_primary_expenditure_growth` is the path that the document
+plans, and `net_primary_expenditure_growth_council` is the path that the Council of the EU
+recommended on 21 January 2025, where the document gives it. The cumulated growth is not
+typed. Where each value is read:
+
+| Document | `net_lending`, `gross_debt` | `real_growth` | `net_primary_expenditure_growth` | `..._council` |
+| --- | --- | --- | --- | --- |
+| Plan of 2024 | p. 68, table 14 (2024 to 2029) | p. 120, table 42 | p. 117, table 40 | none |
+| Report of 2025 | p. 41, table 18 (2025 to 2029) | p. 13, table 1 (2025); p. 14, table 2 | p. 41, table 18 | p. 41, table 18 |
+| Report of 2026 | p. 44, table 16 and p. 45, table 17 (2026 only) | p. 18, table 1 (2026); p. 20, table 2 | p. 29, table 6 (2026 only) | p. 29, table 6 (2026 only) |
+
+Values that these documents do not give, and so have no row: the Council path of the plan (it
+predates the recommendation, and its table 40 gives only the reference trajectory of the
+Commission of 21 June 2024), and the balance, the debt and net primary expenditure of 2027 to
+2029 in the report of 2026, whose tables stop at 2026.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of

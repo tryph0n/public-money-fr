@@ -9,9 +9,9 @@ from urllib.parse import quote
 
 import pytest
 
-from core.cli import REFUSAL_EXIT_CODE, main
+from core.cli import REFUSAL_EXIT_CODE, fetch_summary, main
 from core.fetch.adapters import DATA_GOUV, file_keys, manual_name
-from core.fetch.fetcher import Fetcher
+from core.fetch.fetcher import Fetcher, Origin
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
 from core.fetch.lockfile import sha256_of
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
@@ -79,6 +79,9 @@ def serve_manifest(
                 body(make_zip(access["member"], b"FRA;1;2\n"), "application/zip"),
             )
             access["download_url"] = f"{server.url}/{source_id}.zip"
+        elif kind == "url_file":
+            server.serve(f"/{source_id}.file", body(b"content of the file"))
+            access["download_url"] = f"{server.url}/{source_id}.file"
         else:
             name = manual_name(source)
             (manual_dir / "docs").mkdir(parents=True, exist_ok=True)
@@ -99,7 +102,9 @@ def fetcher(server: FakeServer, tmp_path: Path, **options: object) -> Fetcher:
     )
 
 
-def test_five_manifest_entries_twice_download_once(server: FakeServer, tmp_path: Path) -> None:
+def test_manifest_entries_of_each_kind_twice_download_once(
+    server: FakeServer, tmp_path: Path
+) -> None:
     sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
     assert {s.access["kind"] for s in sources.values()} == {
         "records",
@@ -107,18 +112,24 @@ def test_five_manifest_entries_twice_download_once(server: FakeServer, tmp_path:
         "data_gouv",
         "archive",
         "manual",
+        "url_file",
     }
     first = fetcher(server, tmp_path).fetch_all(sources.values())
     hits_after_first = dict(server.hits)
     assert all(
-        item.downloaded for item in first if sources[item.source_id].access["kind"] != "manual"
+        item.origin is Origin.DOWNLOADED
+        for item in first
+        if sources[item.source_id].access["kind"] != "manual"
     )
+    assert {
+        item.origin for item in first if sources[item.source_id].access["kind"] == "manual"
+    } == {Origin.COPIED}
     assert hits_after_first
     assert all(count == 1 for count in hits_after_first.values())
 
     second = fetcher(server, tmp_path).fetch_all(sources.values())
     assert dict(server.hits) == hits_after_first
-    assert not any(item.downloaded for item in second)
+    assert {item.origin for item in second} == {Origin.CACHED}
     assert [(i.key, i.sha256) for i in second] == [(i.key, i.sha256) for i in first]
 
 
@@ -169,7 +180,7 @@ def test_a_changed_cache_file_is_fetched_again(server: FakeServer, tmp_path: Pat
     result = fetcher(server, tmp_path).fetch(source)[0]
     result.path.write_bytes(b"corrupted")
     again = fetcher(server, tmp_path).fetch(source)[0]
-    assert again.downloaded
+    assert again.origin is Origin.DOWNLOADED
     assert again.path.read_bytes() == b'[{"a":1}]'
 
 
@@ -393,7 +404,7 @@ def test_a_downloaded_file_that_cannot_be_read_is_fetched_again_with_a_warning(
     source = sources["lfi-2019-voted"]
     copy = fetcher(server, tmp_path).fetch(source)[0].path
     unreadable_copy(copy)
-    assert fetcher(server, tmp_path).fetch(source)[0].downloaded
+    assert fetcher(server, tmp_path).fetch(source)[0].origin is Origin.DOWNLOADED
     assert copy.read_bytes() == b'[{"a":1}]'
     assert f"{source.id}: {copy.name} cannot be read (Permission denied)" in caplog.text
 
@@ -571,7 +582,7 @@ def test_an_archive_file_gets_its_series_checksum_also_from_the_cache_and_after_
 
     more = dataclasses.replace(source, access={**source.access, "series": ["FRA.1", "FRA.2"]})
     fetched = fetcher(server, tmp_path).fetch(more)
-    assert not fetched[0].downloaded
+    assert fetched[0].origin is Origin.CACHED
     assert locked_series(tmp_path) == sha256_of(b"Country;2024\nFRA.1;1\nFRA.2;3\n")
 
 
@@ -640,7 +651,7 @@ def test_canonical_form_pins_the_same_checksum_for_two_answers_that_differ_in_th
     [first] = fetcher(server, tmp_path).fetch(source)
     server.serve(INSEE_PATH, body(insee_answer("2"), "application/xml"))
     [second] = fetcher(server, tmp_path, force=True).fetch(source)
-    assert second.downloaded
+    assert second.origin is Origin.DOWNLOADED
     assert second.sha256 == first.sha256
 
 
@@ -670,3 +681,28 @@ def test_manual_name_that_is_a_path_is_refused_before_any_file_is_touched(
     with pytest.raises(ManifestError, match=rf"source {MANUAL_ID}.*'\.\./x'"):
         fetcher(server, tmp_path).fetch(source)
     assert not (tmp_path / "raw").exists()
+
+
+def test_fetch_summary_counts_downloaded_copied_and_cached_files_each_once(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
+    by_kind: dict[str, list[Source]] = {}
+    for source in sources.values():
+        by_kind.setdefault(source.access["kind"], []).append(source)
+    cached = by_kind["records"][:2]
+    downloaded, manual = by_kind["data_gouv"][0], by_kind["manual"][0]
+    for source in cached:
+        fetcher(server, tmp_path).fetch(source)
+    files = fetcher(server, tmp_path).fetch_all([*cached, downloaded, manual])
+    counts = (
+        len(file_keys(downloaded)),
+        len(file_keys(manual)),
+        sum(len(file_keys(source)) for source in cached),
+    )
+    assert len(set(counts)) == 3, "each group needs its own count, so a swap of two groups fails"
+    expected = (
+        f"{len(files)} files, {counts[0]} downloaded, "
+        f"{counts[1]} copied from the manual folder, {counts[2]} already in the cache"
+    )
+    assert fetch_summary(files) == expected

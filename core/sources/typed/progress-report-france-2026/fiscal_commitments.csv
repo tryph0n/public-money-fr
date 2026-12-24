@@ -1,0 +1,10 @@
+# sha256: 6effc63fb9ead9b461a015c66f90b618403260ab0d5995401d91d0c8f98ecda9
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 44, tableau 16",hand,2026,net_lending,-5.0,pct_gdp,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 45, tableau 17",hand,2026,gross_debt,118.4,pct_gdp,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 18, tableau 1",hand,2026,real_growth,0.9,pct,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 29, tableau 6",hand,2026,net_primary_expenditure_growth,1.2,pct,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 29, tableau 6",hand,2026,net_primary_expenditure_growth_council,1.2,pct,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 20, tableau 2",hand,2027,real_growth,1.0,pct,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 20, tableau 2",hand,2028,real_growth,1.2,pct,progress-report-france-2026
+medium_term_plan,"Rapport d'avancement annuel 2026",2026-04-01,"p. 20, tableau 2",hand,2029,real_growth,1.2,pct,progress-report-france-2026

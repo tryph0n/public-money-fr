@@ -1,0 +1,20 @@
+# sha256: 08fbf3e73ebc1bcfe6158b3566d098fb4b1b8734bf60395e334ccf14ba259965
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2022,net_lending,-5.0,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2022,gross_debt,111.9,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2022,real_growth,2.5,pct,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2023,net_lending,-5.0,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2023,gross_debt,111.7,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2023,real_growth,1.4,pct,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2024,net_lending,-4.6,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2024,gross_debt,112.8,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2024,real_growth,1.6,pct,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2025,net_lending,-4.0,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2025,gross_debt,113.3,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2025,real_growth,1.7,pct,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2026,net_lending,-3.4,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2026,gross_debt,113.2,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2026,real_growth,1.7,pct,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 72, tableau 2A",hand,2027,net_lending,-2.9,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 75, tableau 4",hand,2027,gross_debt,112.5,pct_gdp,stability-programme-france-2022
+stability_programme,"Programme de stabilité 2022-2027",2022-07-01,"p. 69, tableau 1A",hand,2027,real_growth,1.8,pct,stability-programme-france-2022

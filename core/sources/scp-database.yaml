@@ -1,0 +1,37 @@
+id: scp-database
+title: Stability and convergence programmes database (scp_database.xlsx)
+producer: European Commission, DG Economic and Financial Affairs
+access:
+  kind: url_file
+  download_url: https://economy-finance.ec.europa.eu/document/download/0c4dc557-d980-449b-b3f0-76737a269615_en?filename=scp_database.xlsx
+  file_name: scp_database.xlsx
+  page_url: https://economy-finance.ec.europa.eu/document/0c4dc557-d980-449b-b3f0-76737a269615_en
+licence:
+  name: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  url: https://commission.europa.eu/legal-notice_en
+  read_on: 2026-12-24
+  notice: '© European Union, 1995-2026. Disclaimer: see the section "Disclaimer" of https://commission.europa.eu/legal-notice_en.'
+last_update:
+  date: 2015-01-05
+  url: https://economy-finance.ec.europa.eu/document/0c4dc557-d980-449b-b3f0-76737a269615_en
+  where: 'The page of the file shows "General publications 5 January 2015" next to the title "stability and convergence programmes dataset"'
+  read_on: 2026-12-24
+  files:
+    "scp_database.xlsx": 0dcaad5fb9bfed63def53ccd8a0c1208e0253e21095c987c246d2a1683b91f54
+grain: One row per country, target year and vintage of a stability or convergence programme, with 35 variables (1,887 rows, 28 countries; 84 rows for France)
+years:
+  first: 1998
+  last: 2017
+format: Excel workbook with the sheets "SCPs database" and "codebook"
+encoding: not applicable
+generation: not applicable
+traps:
+  - 'The vintage of a row is the free text of the column Publication_date, with typos (January2001 on the France rows; Deccember 2003 on other countries): the month is read from the first three letters and the year from the four digits.'
+  - 'A missing value is the text NA, which the codebook does not define (1,060 of the 2,940 France cells of the 35 variables); the project reads it as missing and writes no row for it.'
+  - 'The codebook gives no unit for gross_debt. It is a share of GDP: the programme of April 2012 gives 85.8 for 2011, as against 88.7 per cent of GDP for 2011 in AMECO (series FRA.1.0.319.0.UDGG of ameco-gross-debt, read on 24 December 2026) and 1,830 billion euros in national currency.'
+  - 'The file stores single-precision numbers (-2.900000095367 for -2.9); every France value of net_lending, gross_debt and real_growth is within 0.00001 of a number with two decimals at most, and the project rounds to two decimals.'
+  - 'The date that the page states (5 January 2015) differs from the date in the metadata of the workbook (10 December 2014); last_update uses the date of the page, which is the date that the producer states.'
+  - 'The legal notice of the Commission names no file one by one and the page of the file states no licence of its own; CC BY 4.0 is the licence that the notice gives for "content owned by the EU". A script download of the file answered HTTP 206 to a range request on 30 November 2026.'
+  - 'The vintages of the file stop at April 2014; no programme document of these vintages is registered, so the values are not compared with an official document.'
+status: verified
+verified_on: 2026-12-24
