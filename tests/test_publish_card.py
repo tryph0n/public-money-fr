@@ -1,4 +1,5 @@
 import dataclasses
+import inspect
 import re
 import unicodedata
 from pathlib import Path
@@ -7,6 +8,7 @@ from urllib.parse import urlparse
 import pytest
 import yaml
 
+from core.publish import card as card_module
 from core.publish import publisher
 from core.publish.card import (
     CATALOGUE_URL,
@@ -15,6 +17,7 @@ from core.publish.card import (
     DOCS_URL,
     CardError,
     build_card,
+    duties_of,
     source_page,
 )
 from core.publish.dataset_text import (
@@ -758,3 +761,152 @@ def test_input_of_kind_url_file_links_the_page_of_its_entry(manifest: dict[str, 
     card = build_card("sam-bot/public-money-core", metadata((AMECO,)), patched, TEXT)
     assert f"[{patched[AMECO].title}]({page})" in card
     assert "sdmx/data/DEMO" not in card
+
+
+EUROSTAT = "eurostat-long-term-rate"
+EUROSTAT_LICENCE = (
+    "Reuse of Eurostat statistical data authorised with acknowledgement of the source "
+    "(Commission Decision 2011/833/EU)"
+)
+DISCLAIMER_LINE = (
+    "Disclaimer for eurostat-long-term-rate: The changes that this project made to these data "
+    "are the sole responsibility of this project; Eurostat bears no responsibility for them."
+)
+
+
+def under_licence(manifest: dict[str, Source], source_id: str, name: str) -> dict[str, Source]:
+    source = manifest[source_id]
+    licence = dataclasses.replace(source.licence, name=name)
+    return {**manifest, source_id: dataclasses.replace(source, licence=licence)}
+
+
+@pytest.mark.parametrize(
+    ("source_id", "licence"),
+    [
+        (AMECO, "Creative Commons Attribution 4.0 International (CC BY 4.0)"),
+        (EUROSTAT, EUROSTAT_LICENCE),
+    ],
+    ids=["cc-by", "eurostat"],
+)
+def test_card_refuses_an_input_whose_licence_asks_for_changes_when_a_table_gives_no_note(
+    manifest: dict[str, Source], source_id: str, licence: str
+) -> None:
+    with pytest.raises(CardError) as error:
+        build_card("sam-bot/public-money-core", metadata((source_id,), changes={}), manifest, TEXT)
+    assert str(error.value) == (
+        f"{source_id} is under {licence}, which asks that changes be indicated, but these "
+        "tables give no change note for it: macro_fr"
+    )
+
+
+def test_card_prints_the_eurostat_disclaimer_once_with_the_input_id(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata((EUROSTAT,), changes={EUROSTAT: NOTE}),
+        manifest,
+        TEXT,
+    )
+    section = card.split("## Changes made by this project\n", 1)[1].split("\n## ", 1)[0]
+    assert card.count(DISCLAIMER_LINE) == 1
+    assert DISCLAIMER_LINE in section.splitlines()
+    assert "## Inputs under CC BY 4.0" not in card
+
+
+def test_card_of_an_ameco_input_holds_no_licence_disclaimer_and_keeps_the_notice(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
+    assert "Disclaimer for" not in card
+    assert 'Disclaimer: see the section "Disclaimer"' in card
+
+
+def test_a_second_input_under_the_eurostat_licence_needs_a_note_and_shares_the_disclaimer(
+    manifest: dict[str, Source],
+) -> None:
+    both = under_licence(manifest, CRPA, EUROSTAT_LICENCE)
+    sources = (CRPA, EUROSTAT)
+    with pytest.raises(CardError, match=rf"^{CRPA} is under {re.escape(EUROSTAT_LICENCE)}"):
+        build_card(
+            "sam-bot/public-money-core",
+            metadata(sources, changes={EUROSTAT: NOTE}),
+            both,
+            TEXT,
+        )
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata(sources, changes={EUROSTAT: NOTE, CRPA: NOTE}),
+        both,
+        TEXT,
+    )
+    assert card.count("sole responsibility of this project") == 1
+    assert f"Disclaimer for {EUROSTAT}, {CRPA}: The changes" in card
+
+
+def test_card_refuses_an_input_whose_licence_has_no_record(manifest: dict[str, Source]) -> None:
+    odbl = "Open Data Commons Open Database License (ODbL)"
+    patched = under_licence(manifest, AMECO, odbl)
+    with pytest.raises(CardError) as error:
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), patched, TEXT)
+    message = str(error.value)
+    assert AMECO in message
+    assert odbl in message
+    assert "core/publish/licence_duties.py" in message
+
+
+def test_only_the_odbl_licence_of_the_manifest_has_no_record_of_duties(
+    manifest: dict[str, Source],
+) -> None:
+    unrecorded = set()
+    for source in manifest.values():
+        try:
+            duties_of(source)
+        except CardError:
+            unrecorded.add(source.licence.name)
+    assert unrecorded == {"Open Data Commons Open Database License (ODbL)"}
+
+
+@pytest.mark.parametrize(
+    ("record", "message"),
+    [
+        ({"change_note": True, "share_alike": True}, "not known: share_alike"),
+        ({"disclaimer": ""}, "disclaimer with no text"),
+        ({"disclaimer": "  \n"}, "disclaimer with no text"),
+    ],
+    ids=["unknown-duty", "empty-disclaimer", "blank-disclaimer"],
+)
+def test_a_record_with_an_unknown_duty_or_no_disclaimer_text_is_refused(
+    manifest: dict[str, Source], record: dict[str, str | bool], message: str
+) -> None:
+    patched = under_licence(manifest, AMECO, "Made-up licence")
+    with pytest.raises(CardError, match=rf"'Made-up licence'.*{message}"):
+        build_card(
+            "sam-bot/public-money-core",
+            metadata((AMECO,)),
+            patched,
+            TEXT,
+            {"Made-up licence": record},
+        )
+
+
+def test_a_made_up_licence_gets_its_duties_through_the_record_only(
+    manifest: dict[str, Source],
+) -> None:
+    patched = under_licence(manifest, AMECO, "Made-up licence")
+    change = {"Made-up licence": {"change_note": True}}
+    with pytest.raises(CardError, match="Made-up licence, which asks that changes"):
+        build_card("sam-bot/public-money-core", metadata((AMECO,), {}), patched, TEXT, change)
+    disclaimer = {"Made-up licence": {"disclaimer": "Nobody answers for this."}}
+    card = build_card(
+        "sam-bot/public-money-core", metadata((AMECO,), {}), patched, TEXT, disclaimer
+    )
+    assert f"Disclaimer for {AMECO}: Nobody answers for this.\n" in card
+
+
+def test_the_check_of_the_notes_and_the_disclaimer_code_name_no_licence() -> None:
+    functions = (card_module._check_changes, card_module.group_disclaimers, card_module.duties_of)
+    for function in functions:
+        source = inspect.getsource(function)
+        assert "CC BY" not in source
+        assert "Eurostat" not in source
