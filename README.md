@@ -69,8 +69,8 @@ Built on `main`:
 - Application: <https://public-money-fr.onrender.com>. Its pages are in French and do not show the
   tables yet; the page "À propos des données" links to the files of the dataset. It is a free
   Render instance: it sleeps after 15 minutes without a visit and takes about a minute to wake.
-  Its automatic deploys are off, so a commit of `main` no longer changes it: the static site on
-  GitHub Pages replaces it.
+  Its automatic deploys are off, so a commit of `main` no longer changes it; the static site on
+  GitHub Pages will replace it.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, write a project table, report a data error); explanation

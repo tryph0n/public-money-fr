@@ -19,3 +19,11 @@ It reads direct imports only: a module that reaches one of the three through ano
 not caught, and no module of `core` does so today. Moving the three modules out of `core/fetch/`
 is not done, because the pin check must read the builders of the tables and the steps `upstream`
 and `unavailable` read the report of the blocked datasets through `core.tables.blocked`.
+
+A third rule keeps the static site on one side. No module of `core/` or `projects/` imports the
+package `web`, because the site depends on the data and not the reverse. In the other direction,
+a page module of `web/pages/` may import `web.model` and modules of `core` that read no network,
+but it must load no writer, template engine, `huggingface_hub` or network module (`socket`,
+`http.client`, `urllib.request`, `requests`, `httpx`). `tests/test_site.py` imports each page
+module in a fresh interpreter and reads `sys.modules`, so a module that reaches the network
+through another module is caught.
