@@ -685,6 +685,22 @@ build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the ma
 the proof). `document` is one text that names the file and its producer, because the file gives no
 title for each programme.
 
+The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
+April 2015 to April 2024, whose values no file gives: each is typed by hand from its PDF in
+`core/sources/typed/<source id>/fiscal_commitments.csv` ([Type the rows of a pinned
+document](typed_rows.md)), with `entry_method` `hand`, and the build reads the committed rows. The
+values are those of the scenario that the government presents as its own, in the statistical tables
+of the annex: `real_growth` from table 1A, `net_lending` from table 2A (line 1, code B.9, negative
+for a deficit, as in the Commission file) and `gross_debt` from table 4 (April 2020, which has no
+table 4: the last line of table 2A, suite). `reference` gives the page of the PDF file, counted from
+1 (not the number printed on the page), and the table. The rows are the target years from the year
+of the programme: the column of the year before is an outturn or an estimate, which `macro_fr` gives,
+so a programme has no row for it; the file of the Commission differs, it also gives that year. The
+programme of April 2020 covers 2020 only, and its `N/A` cells for later years give no row. A fraction
+that the document prints as a symbol is a decimal (`1¾` is 1.75). `document` is the title of the
+manifest entry, and `document_date` the first day of the month of the programme (July 2022 for
+that programme).
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
