@@ -35,8 +35,8 @@ amounts and text codes, and fails on a number written with an exponent.
 rows and the label frame, by rules 1 to 3 of the State budget model, and fails on a missing
 column, on a programme code that is not three digits and on an amount that is not a number,
 with the source, and the row and the column for the last two. The loaders of `state_budget_lines`,
-`state_employment`, `state_revenue_lines`, `state_balance_sheet` and `state_monthly` read
-each file inside `naming_file` ({py:mod}`core.tables.build`), which adds the name of the file to an
+`state_employment`, `state_revenue_lines`, `state_balance_sheet`, `state_monthly` and
+`legislative_texts` read each file inside `naming_file` ({py:mod}`core.tables.build`), which adds the name of the file to an
 error that does not give it. The place of a bad cell is the one that the reader finds in the file:
 the line, counted from 1, for a text file (also after a blank line or a quoted line break), the
 row of the sheet for a workbook, the record number, counted from 1, for the records of a portal.
@@ -667,6 +667,34 @@ published, also where a total is not the sum of its parts: in September 2026 the
 fiscales` and `Total recettes non fiscales` is 269,997,985,377.18, a gap of 50,861,265,001.54
 (`Solde budgétaire` agrees with the parts, not with the total). Every other total of the files
 equals the sum of its parts to the cent, on the 166 months read on 24 December 2026.
+
+{py:mod}`core.tables.legislative_texts` reads the two files of legislative texts of the same
+dataset (`textes législatifs open data_2013-2023.csv` and `textes législatifs_2024-xx.csv`) into
+`legislative_texts`, through the form `smb_year_columns` of {py:mod}`core.sources.periods`, each up
+to its `last_update.through` (`2023` for the closed file), and stops when a year from the first to
+the last is in no file or in both. The rules that the two tables share (the label columns, the
+level, the rounding to the cent) are in {py:mod}`core.tables.budget_situation`. The column
+`Texte législatif` gives `legislative_text`: `LFI` (the initial finance law), `Dernière LFR/LFG`
+(the last amending law of the year, 8 lines: the balances and the totals) or `Exécution` (the
+execution of the year, which is not a text). The amounts are in euros for the whole year. The files
+and the notice do not state the unit, but the `LFI` amount of `Dotation des pouvoirs publics` for
+2025, 1,137,842,143, is the credit opened for the mission Pouvoirs publics in the file
+`Annexe1-Etat_AE_CP-2025.csv` of the source `execution-2025`, and 335 of the 338 `Exécution` amounts
+equal the December amount of `state_monthly` within one euro. The producer publishes 102 amounts
+with 3 to 8 decimals, and each is rounded to the cent. A cell with no value gives no row: the seven
+lines of spending by nature of `LFI` 2015 are empty, while their total, 296,095,000,000, is given.
+The level of a line can differ from one text to another and from `state_monthly`: `Total recettes
+nettes du budget général` is at level 2 for `LFI` and `Exécution` and at level 1 for `Dernière
+LFR/LFG` and in `state_monthly`; so a sum adds the lines of one text. The table keeps the values as
+published, also where a total is not the sum of its lines. For `LFI` 2022, `PSR au profit de l'Union
+européenne` holds the value of `Total prélèvements sur recettes`, 69,600,282,114, and `PSR au profit
+des collectivités territoriales` the value of `Dépenses d’opérations financières`, 4,154,832,129.
+For `Exécution`, `Total dépenses nettes du budget général` of 2019 is the value of 2018, and those of
+2020 and 2021 are the sums of the seven lines of the year before, so they fall short of the sum of
+their lines by 6,346,594,872.56, 53,609,283,519.60 and 37,054,557,970.63. The other 73 totals of
+`Total prélèvements sur recettes`, `Total dépenses nettes du budget général` and `Total recettes
+fiscales` for `LFI` and `Exécution` equal the sum of their lines within one cent, on 24 December
+2026; `Dernière LFR/LFG` gives these totals without their lines.
 
 {py:mod}`core.tables.macro_fr` is the one builder of `macro_fr`, because the build refuses two
 builders of one table in one dataset: it has one function for each source, and each source that
