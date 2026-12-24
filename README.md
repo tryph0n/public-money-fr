@@ -20,7 +20,7 @@ Published: the dataset
 Hugging Face holds nine tables: four of the French State budget, one of the accounts of the State (the
 balance sheet), one of its budget situation month by month, one of the totals of each year by legislative
 text, one of the macro-economic series of France (general government and GDP) and one of the targets of the
-stability programmes:
+stability programmes and programming laws:
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ stability programmes:
 | `state_monthly` | the amount, in euros, of one line of the budget situation of the State (the balance, the spending by nature, the revenue by tax) for one month, cumulative from January, so that December is the total of the year | 2013 to 2026 (the months up to the last one that a person pinned) |
 | `legislative_texts` | the amount, in euros, of one line of the budget of the State (the balance, the spending by nature, the revenue by tax) for one year and one text: the initial finance law (`LFI`), the last amending law (`Dernière LFR/LFG`, 8 lines only) or the execution of the year (`Exécution`); a line with no value has no row | 2013 to 2025 |
 | `macro_fr` | the value of one macro-economic series of France (balance, primary balance, interest and debt of general government, GDP, growth of real GDP; month by month, the negotiable debt of the State and the long-term interest rate), in euros, per cent of GDP or per cent, for one year, month (monthly series only), indicator, sector and unit | 1960 to 2028 (2026 to 2028 are forecasts; the monthly series: `state_debt` from 2009, `long_term_rate` from 1980, up to the last month that a person pinned) |
-| `fiscal_commitments` | the value of one indicator (net lending and gross debt as a share of GDP, growth of real GDP in per cent; from the plan of October 2024, also the growth of net primary expenditure) that one stability programme, or the medium-term plan of October 2024 and its progress reports of 2025 and 2026, planned for France for one target year; the programmes of December 1998 to April 2014 come from one file of the European Commission, and the ten programmes of April 2015 to April 2024, the plan and the two reports are typed by hand from their documents, with the page of each value | target years 1998 to 2029 |
+| `fiscal_commitments` | the value of one indicator (net lending and gross debt as a share of GDP, growth of real GDP in per cent; from the plan of October 2024, also the growth of net primary expenditure) that one stability programme, one programming law of public finances (the six laws, 2009 to 2012 up to 2023 to 2027; net lending and gross debt only), or the medium-term plan of October 2024 and its progress reports of 2025 and 2026, planned for France for one target year; the programmes of December 1998 to April 2014 come from one file of the European Commission, and the ten programmes of April 2015 to April 2024, the plan, the two reports and the six laws are typed by hand from their documents, with the page or the article of each value | target years 1998 to 2029 |
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):

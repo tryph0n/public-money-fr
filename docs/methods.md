@@ -810,6 +810,22 @@ predates the recommendation, and its table 40 gives only the reference trajector
 Commission of 21 June 2024), and the balance, the debt and net primary expenditure of 2027 to
 2029 in the report of 2026, whose tables stop at 2026.
 
+The third, {py:func}`core.tables.fiscal_commitments_laws.law_rows`, reads the six programming laws of
+public finances (`programming-law-2009-2012`, `-2011-2014`, `-2012-2017`, `-2014-2019`, `-2018-2022`
+and `-2023-2027`), typed by hand in the same way, with `commitment_type` `programming_law`. Each law
+gives `net_lending` (the effective balance of general government, negative for a deficit) and
+`gross_debt` (the debt of general government, as published: not the line "hors soutien financier à
+la zone euro" of the laws of 2012 and 2014) in `pct_gdp`, for each year of its period, and nothing
+for the year before the period, which is an estimate. `reference` is the article, with its point
+(`art. 2, 1°`). `document` is the title of the manifest entry and `document_date` the date of the
+law (not the date of its publication, which is the `last_update` of the manifest entry). The
+texts are pinned from the open data of the Direction de l'information légale et administrative
+(DILA), because Légifrance answers 403 to a script; the XML of the Journal officiel of the law of
+28 December 2010 lacks the tables of its article 3, so that law is pinned from the text of the
+Senate (`senat.fr`). The two rectificatifs (laws of 31 December 2012 and 22 January 2018) change
+no figure. No law of programming of public finances is newer than the law of 18 December 2023
+(checked on 25 December 2026 on the open data of the Journal officiel up to 24 December 2026).
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
