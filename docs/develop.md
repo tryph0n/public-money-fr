@@ -321,7 +321,8 @@ read, for each file key:
 - `access.periods` maps a file key to the name of a form of `core/sources/periods.py` (for
   example `smb_month_columns`, the State budget files of the monthly situation); an unknown name
   stops the load. `last_update.through` maps the same key to the last period read, and the form
-  of the file checks that it is one of its periods (`2026-10` for a month). The load refuses a
+  of the file checks that it is a period of that form (`2026-10` for a month); whether the file
+  has that period is known at the fetch, which then warns. The load refuses a
   `through` for a file that names no form. A file of the same entry that names no form is checked
   by its SHA-256, as before.
 - The checksum is the SHA-256 of the labels and of the periods up to `through`, as text and in a
@@ -335,7 +336,8 @@ read, for each file key:
   update that a person read no longer holds for it.
 - Fail closed: when `through` is not set, the form cannot read the file, or the file has no
   period `through`, the fetch writes no value and logs a warning that names the source, the file
-  and the reason. The SHA-256 alone then decides.
+  and the reason. The pin check then compares the SHA-256 alone, and the publish stops while
+  `last_update.series_sha256` names the file.
 - A builder of such a file reads its periods through the form (`PeriodForm.read`), with the same
   `through`, and no period after it, because nobody read the date of last update of a later one.
 

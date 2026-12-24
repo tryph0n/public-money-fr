@@ -60,13 +60,18 @@ that the run did not publish ("none" when no registered builder reads the source
 where the date of last update is read. The datasets that no changed pin and no unavailable source
 blocks were built and published, unless a step of the run failed.
 
-To go on: read the date of last update again at the page, check the new file, then update
-`last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
-source has no `last_update`, fill it); the next run publishes the blocked datasets. For a file
-read by periods ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a changed pin
-means that a value up to `last_update.through` changed: read the date again, then change the
-date in `last_update`, set `through` to the last period that you read, run `fetch`, and copy the
-new `series_sha256` of the lockfile into `last_update.series_sha256`, in the same pull request.
+To go on: read the date of last update again at the page, check the new file, then run
+`uv run python -m core fetch --force <source id>` (without `--force` the fetch keeps a cached file
+that matches the lockfile, so you would pin the old file), and update `last_update` in the
+manifest (the date, and the new SHA-256 of each changed file in `last_update.files`) and the
+entry of `sources.lock.json` in one pull request (if the source has no `last_update`, fill it);
+the next run publishes the blocked datasets. For a file read by periods
+([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a
+changed pin means that the periods read up to `last_update.through` changed (a value, a label or
+a line), or that the fetch could not read the file by its form (its warning says why). After the
+forced fetch, set `through` to the last period that you read, run the fetch again (the cache
+gives the new file, and the checksum covers the new `through`), and copy the new `series_sha256`
+of the lockfile into `last_update.series_sha256`, in the same pull request.
 Close the issue after the merge: only a person knows that the date was read. When you pin a
 changed file again, also read the change notes (`Builder.changes`) of the builders that read its
 source: a count typed into a note was measured on the old file.
