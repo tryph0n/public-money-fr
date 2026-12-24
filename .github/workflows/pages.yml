@@ -32,8 +32,8 @@ jobs:
     # - `CI`: a push on `main` that passed, on the commit that is still the last of `main`
     #   (`github.sha` in a run started by `workflow_run`). `head_branch` is also a tag or a
     #   branch whose name differs from `main` by case only, and the rule of the environment
-    #   `github-pages` does not check the built commit; a re-run of an older run deploys nothing
-    #   either. If `main` moved, the run of `CI` on the newer commit deploys it.
+    #   `github-pages` does not check the built commit; a re-run of an older run of `CI`
+    #   deploys nothing either. If `main` moved, the run of `CI` on the newer commit deploys it.
     # - `data-refresh`: its schedule or a manual run on `main`, whatever its conclusion, because
     #   a run fails after the publish when a host did not answer;
     # - a manual run of this workflow on `main`.
@@ -53,7 +53,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      # After `CI`, the commit that `CI` passed, as `main` can move while `CI` runs. After
+      # After `CI`, the commit that `CI` passed; the condition makes it the last commit of `main`,
+      # and the ref keeps the build on the tested commit if that check changes. After
       # `data-refresh` or by hand, `github.sha` is the last commit of `main`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
