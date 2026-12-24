@@ -44,17 +44,43 @@ SOURCE_IDS = (*PROGRAMME_IDS, *MEDIUM_TERM_IDS)
 PLACE_COLUMN = "reference"
 
 
+def committed_frames(source_ids: tuple[str, ...]) -> tuple[ManualFrame, ...]:
+    """Declare the typed file of each document of `source_ids` (`Builder.manual_frames`)."""
+    return tuple(typed_frame(source_id, TABLE, PLACE_COLUMN) for source_id in source_ids)
+
+
+def committed_rows(files: Mapping[str, list[Path]], source_ids: tuple[str, ...]) -> list[Row]:
+    """Read the committed rows of typed documents as `Row`.
+
+    Args:
+        files: The local files of each source, by source id; for a manual source, the committed
+            rows that `build` gives.
+        source_ids: The documents to read.
+
+    Returns:
+        The rows of every document, in the order of `source_ids`.
+
+    Raises:
+        ManualRowsError: If a committed file is for another table or a cell does not convert.
+    """
+    rows: list[Row] = []
+    for source_id in source_ids:
+        (path,) = [p for p in files[source_id] if p.name == rows_file_name(TABLE)]
+        frame = read_rows(path, TABLE)
+        rows.extend(Row(*record) for record in frame[list(Row._fields)].itertuples(index=False))
+    return rows
+
+
 def typed_frames() -> tuple[ManualFrame, ...]:
-    """Declare the typed file of each document (`Builder.manual_frames`)."""
-    return tuple(typed_frame(source_id, TABLE, PLACE_COLUMN) for source_id in SOURCE_IDS)
+    """Declare the typed file of each programme, plan and report (`Builder.manual_frames`)."""
+    return committed_frames(SOURCE_IDS)
 
 
 def typed_rows(files: Mapping[str, list[Path]]) -> list[Row]:
     """Read the committed rows of the thirteen documents as `Row`.
 
     Args:
-        files: The local files of each source, by source id; for a manual source, the committed
-            rows that `build` gives.
+        files: The local files of each source, by source id.
 
     Returns:
         The rows of every document, in the order of `SOURCE_IDS`.
@@ -62,9 +88,4 @@ def typed_rows(files: Mapping[str, list[Path]]) -> list[Row]:
     Raises:
         ManualRowsError: If a committed file is for another table or a cell does not convert.
     """
-    rows: list[Row] = []
-    for source_id in SOURCE_IDS:
-        (path,) = [p for p in files[source_id] if p.name == rows_file_name(TABLE)]
-        frame = read_rows(path, TABLE)
-        rows.extend(Row(*record) for record in frame[list(Row._fields)].itertuples(index=False))
-    return rows
+    return committed_rows(files, SOURCE_IDS)

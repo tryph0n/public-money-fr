@@ -6,6 +6,8 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.fiscal_commitments import assemble
+from core.tables.fiscal_commitments_laws import SOURCE_IDS as LAW_IDS
+from core.tables.fiscal_commitments_laws import law_rows
 from core.tables.fiscal_commitments_rows import frame_of
 from core.tables.fiscal_commitments_scp import (
     DOCUMENT,
@@ -164,7 +166,7 @@ DOCUMENTS = {
 
 
 def committed_files() -> dict[str, list[Path]]:
-    return {i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)] for i in SOURCE_IDS}
+    return {i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)] for i in (*SOURCE_IDS, *LAW_IDS)}
 
 
 @pytest.mark.parametrize("source_id", DOCUMENTS)
@@ -185,6 +187,73 @@ def test_typed_document_gives_its_indicators_from_its_year_with_its_page(source_
     }
 
 
+#: Source id -> (law date, article of the balance, article of the debt, balance, debt) of each
+#: programming law, read in the pinned text; the year before the period has no row.
+LAWS = {
+    "programming-law-2009-2012": (
+        datetime.date(2009, 2, 9),
+        "art. 2, 1°",
+        "art. 2, 2°",
+        {2009: -4.4, 2010: -3.1, 2011: -2.3, 2012: -1.5},
+        {2009: 69.9, 2010: 70.5, 2011: 70.0, 2012: 68.6},
+    ),
+    "programming-law-2011-2014": (
+        datetime.date(2010, 12, 28),
+        "art. 3, 1°",
+        "art. 3, 2°",
+        {2011: -6.0, 2012: -4.6, 2013: -3.0, 2014: -2.0},
+        {2011: 86.2, 2012: 87.4, 2013: 86.8, 2014: 85.3},
+    ),
+    "programming-law-2012-2017": (
+        datetime.date(2012, 12, 31),
+        "art. 2, 1°",
+        "art. 4",
+        {2012: -4.5, 2013: -3.0, 2014: -2.2, 2015: -1.3, 2016: -0.6, 2017: -0.3},
+        {2012: 89.9, 2013: 91.3, 2014: 90.5, 2015: 88.5, 2016: 85.8, 2017: 82.9},
+    ),
+    "programming-law-2014-2019": (
+        datetime.date(2014, 12, 29),
+        "art. 3, 1°",
+        "art. 3, 1°",
+        {2014: -4.4, 2015: -4.1, 2016: -3.6, 2017: -2.7, 2018: -1.7, 2019: -0.7},
+        {2014: 95.2, 2015: 97.1, 2016: 97.7, 2017: 97.0, 2018: 95.1, 2019: 92.4},
+    ),
+    "programming-law-2018-2022": (
+        datetime.date(2018, 1, 22),
+        "art. 3, 1°",
+        "art. 3, 1°",
+        {2018: -2.8, 2019: -2.9, 2020: -1.5, 2021: -0.9, 2022: -0.3},
+        {2018: 96.9, 2019: 97.1, 2020: 96.1, 2021: 94.2, 2022: 91.4},
+    ),
+    "programming-law-2023-2027": (
+        datetime.date(2023, 12, 18),
+        "art. 3",
+        "art. 3",
+        {2023: -4.9, 2024: -4.4, 2025: -3.7, 2026: -3.2, 2027: -2.7},
+        {2023: 109.7, 2024: 109.7, 2025: 109.6, 2026: 109.1, 2027: 108.1},
+    ),
+}
+
+
+@pytest.mark.parametrize("source_id", LAWS)
+def test_programming_law_gives_its_planned_balance_and_debt_with_their_article(
+    source_id: str,
+) -> None:
+    law_date, net_article, debt_article, net, debt = LAWS[source_id]
+    rows = frame_of(law_rows(committed_files()))
+    rows = rows[rows["source_id"] == source_id]
+    by_indicator = {i: g.set_index("target_year") for i, g in rows.groupby("indicator")}
+    assert by_indicator["net_lending"]["value"].to_dict() == net
+    assert by_indicator["gross_debt"]["value"].to_dict() == debt
+    assert set(by_indicator["net_lending"]["reference"]) == {net_article}
+    assert set(by_indicator["gross_debt"]["reference"]) == {debt_article}
+    assert set(rows["commitment_type"]) == {"programming_law"}
+    assert set(rows["entry_method"]) == {"hand"}
+    assert set(rows["unit"]) == {"pct_gdp"}
+    assert set(rows["document_date"]) == {law_date}
+    assert set(rows["document"]) == {load_manifest()[source_id].title}
+
+
 def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
     tmp_path: Path,
 ) -> None:
@@ -195,5 +264,5 @@ def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
         SHEET,
     )
     whole = assemble({**committed_files(), SOURCE_ID: [path]}, load_manifest())
-    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS}
+    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS, *LAW_IDS}
     assert (whole["commitment_type"] == "medium_term_plan").sum() == 57
