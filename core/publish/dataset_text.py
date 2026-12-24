@@ -95,8 +95,6 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
             "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand); the producer of "
-            "state_monthly is the Direction générale des finances publiques, read from "
-            "data.economie.gouv.fr; the producer of "
             "macro_fr is the European Commission (AMECO, read from ec.europa.eu), and so is the "
             "producer of the older programmes in fiscal_commitments (the file scp_database.xlsx, "
             "read from economy-finance.ec.europa.eu); the later programmes, the plan and its "
