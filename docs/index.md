@@ -37,9 +37,8 @@ Where to start:
   changed upstream" issue](refresh_failed.md),
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
-- To visit the application: <https://public-money-fr.onrender.com>. Its pages are in French and
-  do not show the tables yet. It runs on a free instance: after 15 minutes without a visit, the
-  first page takes about a minute to load.
+- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French and
+  do not show the tables yet.
 
 Links of the project:
 

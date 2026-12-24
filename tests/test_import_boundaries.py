@@ -16,8 +16,11 @@ would close a cycle between modules, and a cycle fails at import when a module r
 of a module that has not finished loading. The modules of `core/fetch/` are found by the
 test, so a new one that imports `core.tables` is covered with no change of the test.
 
-A third rule keeps the modules of `core/sources/` that say they import nothing of the project
-(`PURE_MODULES`) free of any import of `core`, `projects`, `app` or `tests`, relative imports
+A rule for the site: no module of `core/` or of `projects/` imports the package `web` (the
+static site depends on the data and not the reverse).
+
+A fourth rule keeps the modules of `core/sources/` that say they import nothing of the project
+(`PURE_MODULES`) free of any import of `core`, `projects`, `web` or `tests`, relative imports
 included.
 
 Limit: an import built from a string computed at run time (a variable, a concatenation,
@@ -34,7 +37,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DYNAMIC_IMPORTERS = {"import_module", "__import__"}
 CYCLE_PACKAGES = ("core.tables", "core.publish")
 PURE_MODULES = ("core/sources/periods.py",)
-PROJECT_PACKAGES = {"core", "projects", "app", "tests"}
+PROJECT_PACKAGES = {"core", "projects", "web", "tests"}
+SITE_PACKAGE = "web"
 
 
 def project_names(root: Path) -> set[str]:
@@ -136,6 +140,17 @@ def fetch_modules_importing_tables(root: Path) -> set[str]:
     return found
 
 
+def find_site_import_violations(root: Path) -> list[str]:
+    violations = [
+        f"{path.relative_to(root)}:{line} imports {SITE_PACKAGE}"
+        for folder in (root / "core", root / "projects")
+        for path in sorted([*folder.rglob("*.py"), *folder.rglob("*.pyi")])
+        for line, dotted in imported_modules(path, root)
+        if _is_in(dotted, SITE_PACKAGE)
+    ]
+    return list(dict.fromkeys(violations))
+
+
 def find_cycle_violations(root: Path) -> list[str]:
     risky = fetch_modules_importing_tables(root)
     violations: list[str] = []
@@ -169,6 +184,27 @@ def make_tree(root: Path, files: dict[str, str]) -> None:
 
 def test_repository_respects_import_boundaries() -> None:
     assert find_violations(ROOT) == []
+    assert find_site_import_violations(ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("target", "statement"),
+    [
+        ("core/mod.py", "import web"),
+        ("projects/alpha/mod.py", "from web.model import Page"),
+        ("core/mod.pyi", "import web.build"),
+    ],
+)
+def test_core_or_project_importing_the_site_is_detected(
+    tmp_path: Path, target: str, statement: str
+) -> None:
+    make_tree(tmp_path, {target: statement + "\n"})
+    assert len(find_site_import_violations(tmp_path)) == 1
+
+
+def test_a_module_that_only_looks_like_the_site_is_not_flagged(tmp_path: Path) -> None:
+    make_tree(tmp_path, {"core/mod.py": "import webhook\nfrom core import web_x\n"})
+    assert find_site_import_violations(tmp_path) == []
 
 
 @pytest.mark.parametrize(
@@ -404,7 +440,7 @@ def test_pure_modules_import_nothing_of_the_project() -> None:
     "statement",
     [
         "from core.fetch import x",
-        "import app.main",
+        "import web.model",
         "from . import canonical",
         "from .canonical import x",
     ],

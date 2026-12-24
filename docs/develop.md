@@ -513,6 +513,29 @@ the repository ([documentation](https://docs.github.com/en/actions/reference/wor
 A run that does not start opens no issue. How to turn the schedule on again:
 [Turn the monthly schedule on again](enable_schedule.md).
 
+## Site deploy
+
+The workflow `.github/workflows/pages.yml` builds the static site (`python -m web.build`) and
+deploys it on GitHub Pages, at <https://tryph0n.github.io/public-money-fr/>. It builds and deploys
+the site after a run of `CI` that was a push on `main`, passed, and ran on the last commit of
+`main`; after each run of `data-refresh` started by its schedule or by hand on `main`, whatever its
+conclusion, because a run fails after the publish when a host did not answer; and by hand on
+`main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
+(`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
+request from a fork branch named `main`) its jobs are skipped. Each of its two jobs has the same conditions, on the event, the branch, the
+repository and the commit of the run that started it, because `workflow_run` also follows the runs
+of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
+with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
+nothing, so the last site stays online. `workflow_run` names a workflow by its `name` (`CI`,
+`data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
+first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
+from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
+`main` whatever the commit that it builds, so the rule of the environment does not check that
+commit: the conditions of the jobs do. A `CI` run of a commit that is no longer the last of `main`
+deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old
+run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
+`main`, run `pages` by hand.
+
 ## Committed rows of manual sources
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the

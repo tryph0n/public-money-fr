@@ -7,7 +7,8 @@ a file of the upload that the dataset lacks is uploaded again even when the hash
 
 A publish never deletes a file. If the dataset holds a table file that the publish does not
 hold, the publish stops before any upload, so a run that builds one table fewer cannot remove
-a table that the app reads. Other files that the publish does not hold stay as they are.
+a table that a reader of the dataset uses. Other files that the publish does not hold stay
+as they are.
 
 A dry run makes no network call: it prints the files and the card that a publish would send.
 It does not read the dataset, so it shows neither a refusal nor an unchanged hash.
