@@ -18,7 +18,8 @@ from core.fetch.http import FetchError, HostUnavailableError, HttpClient, Offlin
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
 from core.fetch.series import series_checksum
 from core.json_file import JsonFileError, read_object
-from core.sources.manifest import Source
+from core.sources.manifest import FilePeriods, Source, file_periods
+from core.sources.periods import PeriodFormError
 
 logger = logging.getLogger(__name__)
 
@@ -239,7 +240,7 @@ class Fetcher:
             if key in fresh:
                 name, data = fresh[key]
                 entry, path = self._store(source, key, name, data, locked.get(key))
-                entry = self._with_series(source, entry, data)
+                entry = self._with_series(source, key, entry, data)
                 origin = Origin.DOWNLOADED
             elif manual and key in missing:
                 entry, path = self._register_manual(source, key, locked.get(key))
@@ -274,10 +275,39 @@ class Fetcher:
         if sha256_of(data) != entry.sha256:
             logger.warning("%s: %s does not match the lockfile", source.id, entry.path)
             return None
-        return self._with_series(source, entry, data)
+        return self._with_series(source, key, entry, data)
 
-    def _with_series(self, source: Source, entry: LockedFile, data: bytes) -> LockedFile:
-        """Give an entry of a source of kind `archive` the checksum of its selected series."""
+    def _with_periods(
+        self, source: Source, key: str, entry: LockedFile, data: bytes, periods: FilePeriods
+    ) -> LockedFile:
+        """Give an entry of a file read by periods the checksum of its periods up to `through`.
+
+        The fetch writes no value, and logs a warning that names the source, the file and the
+        reason, when the manifest gives no `through` or the form cannot read the file: the
+        pin check then compares the SHA-256 alone, and the publish stops while
+        `last_update.series_sha256` names the file (docs/develop.md, section "Changed pins and
+        the series checksum").
+        """
+        checksum = None
+        try:
+            if periods.through is None:
+                raise PeriodFormError("last_update.through gives no period for this file")
+            checksum = periods.form.checksum(data, periods.through)
+        except PeriodFormError as error:
+            logger.warning(
+                "%s: %s: no period checksum is written (form %s): %s",
+                source.id,
+                key,
+                periods.form_name,
+                error,
+            )
+        return dataclasses.replace(entry, series_sha256=checksum)
+
+    def _with_series(self, source: Source, key: str, entry: LockedFile, data: bytes) -> LockedFile:
+        """Give an entry its series checksum: of the periods read or of the selected series."""
+        periods = file_periods(source, key)
+        if periods is not None:
+            return self._with_periods(source, key, entry, data, periods)
         if source.access["kind"] != "archive":
             return entry
         checksum, missing = series_checksum(data, source.access["series"])

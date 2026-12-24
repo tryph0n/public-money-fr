@@ -662,7 +662,7 @@ def test_url_file_that_is_not_xml_stops_fetch_with_the_host_and_the_url(
     source = url_file_source(server, canonical="insee_sdmx")
     with pytest.raises(
         FetchError,
-        match=r"^127\.0\.0\.1: the answer is not XML: http://127\.0\.0\.1:\d+/series/sdmx/data/DEMO",
+        match=r"^127\.0\.0\.1: the answer is not readable XML: .*: http://127\.0\.0\.1:\d+/series/sdmx/data/DEMO",
     ):
         fetcher(server, tmp_path).fetch(source)
     assert not (tmp_path / "sources.lock.json").exists()

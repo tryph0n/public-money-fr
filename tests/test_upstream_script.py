@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -67,6 +68,24 @@ def test_a_report_with_no_changed_file_writes_nothing_and_calls_no_gh(tmp_path: 
     assert result.output == ""
     assert result.summary == ""
     assert result.calls == []
+
+
+def test_a_file_changed_after_its_periods_alone_adds_a_summary_line_and_no_output_or_issue(
+    tmp_path: Path,
+) -> None:
+    report = tmp_path / "pins.json"
+    later = {"file": "a.csv", "new_sha256": "b", "old_sha256": "a", "page": None}
+    later |= {"source": X, "through": "2026-10"}
+    report.write_text(
+        json.dumps({"blocked": [], "changed": [], "later_periods": [later]}), encoding="utf-8"
+    )
+
+    result = run_report(tmp_path, report)
+
+    assert result.code == 0
+    assert result.output == ""
+    assert result.calls == []
+    assert [line for line in result.summary.splitlines() if line.startswith("- ")] != []
 
 
 def test_changed_files_give_the_output_line_the_summary_rows_and_a_new_issue_with_its_label(

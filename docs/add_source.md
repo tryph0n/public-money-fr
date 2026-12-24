@@ -14,6 +14,18 @@
    `sources.lock.json`. For a source of kind `archive`, also copy `series_sha256` of each file from
    the lockfile into `last_update.series_sha256`, under the same key; if the fetch warned that a
    listed series is missing, it wrote no value: check `access.series` and the file first.
+   A file that holds one value for each period and gets a new period at each update (the State
+   budget files of the monthly situation) is read by periods: name its form in `access.periods`,
+   under its file key (for a source of kind `attachments` or `url_file`), and give no
+   `last_update.through` yet. The fetch needs `through` to write the checksum, and `last_update`
+   needs the SHA-256 of a fetched file, so: fetch, fill `last_update` with `through` (the last
+   period that you read, for each such file), fetch again (the cache gives the file), then copy
+   `series_sha256` of the lockfile into `last_update.series_sha256`. When the fetch warns that it
+   writes no period checksum, check `access.periods`, `last_update.through` and the file. The
+   URL of an Insee or Eurostat file with a form asks for all periods or for a fixed
+   `startPeriod`, never `lastNObservations`, whose window moves at each update. The
+   builder of such a file reads no period after `through`
+   ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
 4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
    the source stops when the pinned checksums of the source do not match `last_update`
