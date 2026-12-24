@@ -17,9 +17,9 @@ reuse in a publication.
 
 Published: the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
-Hugging Face holds seven tables: four of the French State budget, one of the accounts of the State, one of
-the macro-economic series of France (general government and GDP) and one of the targets of the stability
-programmes:
+Hugging Face holds eight tables: four of the French State budget, one of the accounts of the State (the
+balance sheet), one of its budget situation month by month, one of the macro-economic series of France (general
+government and GDP) and one of the targets of the stability programmes:
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
@@ -28,6 +28,7 @@ programmes:
 | `state_employment` | the staff, in full-time equivalents worked (ETPT), of one year, programme and stage | 2011 to 2025: `voted` 2011 to 2023; `bill` 2011 to 2014, 2016, 2017 and 2019 to 2023; `amendments` 2011 to 2014, 2016, 2017 and 2023; `executed` 2017 to 2025 |
 | `nomenclature` | the labels of one programme and of its mission, and its mission family, for one year | 2010 to 2025 |
 | `state_balance_sheet` | the amount, in euros, of one line of the balance sheet or of the income statement of the State, for one year and section | 2006 to 2024 |
+| `state_monthly` | the amount, in euros, of one line of the budget situation of the State (the balance, the spending by nature, the revenue by tax) for one month, cumulative from January, so that December is the total of the year | 2013 to 2026 (the months up to the last one that a person pinned) |
 | `macro_fr` | the value of one macro-economic series of France (balance, primary balance, interest and debt of general government, GDP, growth of real GDP), in euros, per cent of GDP or per cent, for one year, indicator, sector and unit | 1960 to 2028 (2026 to 2028 are forecasts) |
 | `fiscal_commitments` | the value of one indicator (net lending and gross debt as a share of GDP, growth of real GDP in per cent; from the plan of October 2024, also the growth of net primary expenditure) that one stability programme, or the medium-term plan of October 2024 and its progress reports of 2025 and 2026, planned for France for one target year; the programmes of December 1998 to April 2014 come from one file of the European Commission, and the ten programmes of April 2015 to April 2024, the plan and the two reports are typed by hand from their documents, with the page of each value | target years 1998 to 2029 |
 
@@ -57,7 +58,7 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the seven tables above (dataset `core`) in
+- Tables: `uv run python -m core build` writes the eight tables above (dataset `core`) in
   `data/build/core/`, and the lists of the nomenclature build in `data/build/nomenclature/`, which
   `nomenclature-page` reads. Each pull request that adds or removes a table, or changes the years
   of one, updates this line and the table above.

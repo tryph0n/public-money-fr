@@ -258,14 +258,19 @@ STATE_MONTHLY = _schema(
         "year": _year(),
         "month": _small_int("Month, 1 to 12.", low=1, high=12),
         "hierarchy_level": _small_int(
-            "Hierarchy level as published; a sum uses one level only.", low=0, high=127
+            "Hierarchy level as published (0 to 4, from the first level column); a sum uses one "
+            "level only.",
+            low=0,
+            high=127,
         ),
-        "category": _text("Category as published."),
-        "sub_category": _text("Sub-category as published.", nullable=True),
-        "line_label": _text("Line label as published."),
+        "category": _text("Category as published, with the extra spaces removed."),
+        "sub_category": _text(
+            "Sub-category as published, with the extra spaces removed.", nullable=True
+        ),
+        "line_label": _text("Line label as published, with the extra spaces removed."),
         "amount_eur": _euros_amount(
-            "Amount in euros (not thousands or billions), cumulative from January according "
-            "to version 0; may be negative."
+            "Amount in euros (not thousands or billions), cumulative from January: the amount "
+            "of December is the total of the year; may be negative."
         ),
         "source_id": _source_id(),
     },

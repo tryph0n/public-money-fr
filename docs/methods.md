@@ -34,9 +34,8 @@ amounts and text codes, and fails on a number written with an exponent.
 {py:mod}`core.parse.budget_rows` maps the rows that a parser has read to `state_budget_lines`
 rows and the label frame, by rules 1 to 3 of the State budget model, and fails on a missing
 column, on a programme code that is not three digits and on an amount that is not a number,
-with the source, and the row and the column for the last two. The loaders of the four tables
-that read source files (`state_budget_lines`, `state_employment`, `state_revenue_lines` and
-`state_balance_sheet`) read
+with the source, and the row and the column for the last two. The loaders of `state_budget_lines`,
+`state_employment`, `state_revenue_lines`, `state_balance_sheet` and `state_monthly` read
 each file inside `naming_file` ({py:mod}`core.tables.build`), which adds the name of the file to an
 error that does not give it. The place of a bad cell is the one that the reader finds in the file:
 the line, counted from 1, for a text file (also after a blank line or a quoted line break), the
@@ -648,6 +647,26 @@ between two neighbouring years, which is a unit error. It also stops when the ne
 year differs from the total assets minus the total liabilities by more than one million euros.
 `uv run python -m core.tables.state_balance_sheet --table <state_balance_sheet.parquet>` prints
 the three totals of each year.
+
+{py:mod}`core.tables.state_monthly` reads the two monthly files of the dataset
+`situations-mensuelles-budgetaires-series-longues` (`Séries longues SMB_DGFiP_2013-2023.csv` and
+`Serie longue SMB_DGFiP_2024-xx.csv`) into `state_monthly`, through the form `smb_month_columns` of
+{py:mod}`core.sources.periods`, each up to its `last_update.through` (`2023-12` for the closed
+file), so a month that the producer adds to the 2024 file changes no row until a person pins it.
+The amounts are in euros and cumulative from January: December is the total of the year. The
+files and the notice (`NOTICE EXPLICATIVE.pdf`) state neither, so the build checks the second: the
+five spending lines by nature of the general budget never fall within a year, and the build stops
+if one does. Each amount is rounded to the cent (`core.parse.numbers.round_to_cents`, a half cent
+away from zero), because the producer publishes some amounts with 4 to 7 decimals. `hierarchy_level`
+is the number of the column `Niveau hiérarchique`; the column `Niveau hiérarchique de la ligne` says
+the same level as text and the build checks that the two agree. The build stops when a line lacks a
+month from January 2013 to the last month read, and names the month. The ten empty rows of the 2013
+to 2023 file give no row. The table keeps the values as
+published, also where a total is not the sum of its parts: in September 2026 the published
+`Total recettes nettes du budget général` is 219,136,720,375.64, and the sum of `Total recettes
+fiscales` and `Total recettes non fiscales` is 269,997,985,377.18, a gap of 50,861,265,001.54
+(`Solde budgétaire` agrees with the parts, not with the total). Every other total of the files
+equals the sum of its parts to the cent, on the 166 months read on 24 December 2026.
 
 {py:mod}`core.tables.macro_fr` is the one builder of `macro_fr`, because the build refuses two
 builders of one table in one dataset: it has one function for each source, and each source that

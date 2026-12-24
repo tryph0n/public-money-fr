@@ -7,7 +7,7 @@ error that names the text, so that a parser cannot turn it into a zero by accide
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
@@ -91,6 +91,23 @@ def to_euros(amounts: Iterable[Decimal], source_id: str) -> list[Decimal]:
             )
         values.append(amount.quantize(_CENT))
     return values
+
+
+def round_to_cents(amount: Decimal) -> Decimal:
+    """Round an exact amount to the cent, a half cent away from zero.
+
+    The monthly budget files of the State show noise after the cents (`-80820222556,9801`), and
+    one rule rounds them all: a value exactly half a cent off goes away from zero, so that
+    `40011803823.145` gives 40011803823.15 and `-0.005` gives -0.01. Each change is at most half
+    a cent. Use `parse_euro_amount` for a cell that must already be in cents.
+
+    Args:
+        amount: The exact amount, as `parse_amount` reads it.
+
+    Returns:
+        The amount with 2 decimals.
+    """
+    return amount.quantize(_CENT, rounding=ROUND_HALF_UP)
 
 
 #: A workbook amount that is more than this far from a cent, in euros, is not an amount.
