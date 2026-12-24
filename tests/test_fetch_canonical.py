@@ -34,8 +34,10 @@ def test_a_changed_value_gives_other_bytes() -> None:
     [
         (b"series;value\n1;2\n", "the answer is not XML"),
         (b"<a><Obs/></a>", "no message:ID element in the header"),
+        (b'<?xml version="1.0" encoding="x-nope"?><a/>', "the answer is not XML"),
+        (b'<?xml version="1.0" encoding="utf-32"?><a/>', "the answer is not XML"),
     ],
-    ids=["not xml", "xml without the header"],
+    ids=["not xml", "xml without the header", "unknown encoding", "multi-byte encoding"],
 )
 def test_an_answer_that_is_not_the_insee_sdmx_stops_with_the_reason(
     data: bytes, message: str

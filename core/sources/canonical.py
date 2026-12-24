@@ -36,12 +36,13 @@ def insee_sdmx(data: bytes) -> bytes:
         The answer without the ``message:ID`` and ``message:Prepared`` elements of its header.
 
     Raises:
-        CanonicalFormError: If the answer is not XML, or has no ``message:ID`` element (the header
-            is not the one that this form knows, and the form would remove nothing).
+        CanonicalFormError: If the answer is not readable XML (this includes an XML declaration
+            that names an unknown or a multi-byte encoding), or has no ``message:ID`` element
+            (the header is not the one that this form knows, and the form would remove nothing).
     """
     try:
         ET.fromstring(data)
-    except ET.ParseError as error:
+    except (ET.ParseError, LookupError, ValueError) as error:
         raise CanonicalFormError("the answer is not XML") from error
     canonical, removed = _INSEE_HEADER.subn(b"", data)
     if not removed:
