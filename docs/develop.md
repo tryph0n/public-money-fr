@@ -314,18 +314,20 @@ reads. Its files get a series checksum:
 
 ### A file read by periods
 
-A file that holds one value for each period (a month or a quarter) gets a new period at each
-update, so its SHA-256 changes while the periods that a person read do not. A source of kind
+A file that holds one value for each period (a month, a quarter or a year) gets a new period at
+each update, so its SHA-256 changes while the periods that a person read do not. A source of kind
 `attachments` or `url_file` names the form of such a file, and the last period that a person
 read, for each file key:
 
 - `access.periods` maps a file key to the name of a form of `core/sources/periods.py` (for
-  example `smb_month_columns`, the State budget files of the monthly situation); an unknown name
-  stops the load. `last_update.through` maps the same key to the last period read, and the form
-  of the file checks that it is a period of that form (`2026-10` for a month); whether the file
-  has that period is known at the fetch, which then warns. The load refuses a
-  `through` for a file that names no form. A file of the same entry that names no form is checked
-  by its SHA-256, as before.
+  example `smb_month_columns`, the State budget files of the monthly situation, and
+  `smb_year_columns`, the files of the totals by legislative text of the same dataset); an
+  unknown name stops the load. `last_update.through` maps the same key to the last period read,
+  and the form of the file checks that it is a period of that form (`2026-10` for a month,
+  `'2025'` for a year, in quotes because YAML reads `2025` as a number and the load wants a
+  text); whether the file has that period is known at the fetch, which then warns. The load
+  refuses a `through` for a file that names no form. A file of the same entry that names no form
+  is checked by its SHA-256, as before.
 - The other forms are `insee_sdmx_periods` (an Insee SDMX-ML answer, by month `2026-10` or by
   quarter `2026-Q3`) and `eurostat_sdmx_csv_periods` (a Eurostat SDMX-CSV answer, by month). A
   form keeps every attribute or column of the answer and leaves out only the fields that move at

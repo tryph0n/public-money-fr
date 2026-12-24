@@ -1,11 +1,11 @@
 """Forms of a file read by periods, by name.
 
-A file read by periods holds one value for each period (a month or a quarter) and gets a new
-period at each update. A manifest entry names the form of such a file and the last period that a
-person read, `through`. The form reads the file and gives the labels, the value of each period up
-to `through` and, for an SDMX answer, the attributes of each observation. The checksum hashes a
-fixed text of that result, so a later period changes the SHA-256 of the file but not this
-checksum, and a changed value of a period up to `through` changes both. The checksum and a
+A file read by periods holds one value for each period (a month, a quarter or a year) and gets
+a new period at each update. A manifest entry names the form of such a file and the last period
+that a person read, `through`. The form reads the file and gives the labels, the value of each
+period up to `through` and, for an SDMX answer, the attributes of each observation. The checksum
+hashes a fixed text of that result, so a later period changes the SHA-256 of the file but not
+this checksum, and a changed value of a period up to `through` changes both. The checksum and a
 builder take the periods from the same function, `read`, so that they cannot disagree on which
 periods are read, and a builder reads no period after `through`.
 
@@ -102,8 +102,12 @@ def _fixed_text(periods: tuple[str, ...], row: PeriodRow) -> str:
 
 
 SMB_LABEL_COLUMNS = 5
+#: The label columns of a file of legislative texts, those of the monthly files and then
+#: `Texte législatif`.
+SMB_TEXT_LABEL_COLUMNS = SMB_LABEL_COLUMNS + 1
 _BYTE_ORDER_MARKS = (b"\xff\xfe", b"\xfe\xff")
 _MONTH = re.compile(r"([0-9]{4})-(0[1-9]|1[0-2])")
+_YEAR = re.compile(r"[0-9]{4}")
 _DAY_MONTH_YEAR = re.compile(r"([0-9]{2})/([0-9]{2})/([0-9]{4})")
 
 
@@ -111,6 +115,12 @@ def check_month(text: str) -> None:
     """Raise `PeriodFormError` when a text is not a month written `YYYY-MM`."""
     if not _MONTH.fullmatch(text):
         raise PeriodFormError(f"{text!r} is not a month written YYYY-MM")
+
+
+def check_year(text: str) -> None:
+    """Raise `PeriodFormError` when a text is not a year written `YYYY`."""
+    if not _YEAR.fullmatch(text):
+        raise PeriodFormError(f"{text!r} is not a year written YYYY")
 
 
 def _month_of_date(header: str) -> str | None:
@@ -125,38 +135,25 @@ def _month_of_date(header: str) -> str | None:
     return None
 
 
-def _header_month(header: str) -> str:
-    month = _month_of_date(header)
-    if month is None:
-        raise PeriodFormError(f"the header {header!r} is not a date written DD/MM/YYYY")
-    return month
+def _year_of_header(header: str) -> str | None:
+    return header if _YEAR.fullmatch(header) else None
 
 
-def smb_month_columns(data: bytes, through: str) -> PeriodsRead:
-    """Read a monthly budget file of the State (`Serie longue SMB_DGFiP`) up to a month.
+@dataclass(frozen=True)
+class _PeriodColumns:
+    """How a file with one column per period names its columns."""
 
-    The file is UTF-16 with a byte-order mark, `;`-separated, with five label columns and then
-    one column per month, named by the last day of the month. The period of a column is the month
-    and the year of its header, not the day. A last column whose header and cells are all empty,
-    and a line whose cells are all empty, are left out: the closed file of 2013 to 2023 has both.
-    Any other empty header is an error, and so is a label header that reads as a date (a lost
-    label column). Every header and every line is checked, also after `through`.
+    #: The name of a period in the messages: `month` or `year`.
+    kind: str
+    label_columns: int
+    #: The period of a header, or None when the header is not one.
+    period_of: Callable[[str], str | None]
+    #: How a header of a period is written, for the messages.
+    written: str
 
-    Args:
-        data: The bytes of the file.
-        through: The last month read, `YYYY-MM`.
 
-    Returns:
-        The labels of each line and its cells from the first month to `through`, oldest first.
-
-    Raises:
-        PeriodFormError: If `through` is not a month, the file is not UTF-16 with a byte-order
-            mark, a line has another number of cells than the header, a header is empty, a label
-            header is a date, a header after the labels is not a date, an empty last header has
-            a cell that is not empty, two headers are of one month, or no column is of the
-            month `through`.
-    """
-    check_month(through)
+def _read_period_columns(data: bytes, through: str, columns: _PeriodColumns) -> PeriodsRead:
+    """Read a UTF-16 `;`-separated file of label columns and then one column per period."""
     if not data.startswith(_BYTE_ORDER_MARKS):
         raise PeriodFormError("the file is not UTF-16 with a byte-order mark")
     try:
@@ -175,36 +172,101 @@ def smb_month_columns(data: bytes, through: str) -> PeriodsRead:
         if len(cells) != width:
             raise PeriodFormError(f"line {number} has {len(cells)} cells, the header has {width}")
         lines_kept.append(cells)
-    if width > SMB_LABEL_COLUMNS and not header[-1].strip():
-        if any(cells[-1].strip() for cells in lines_kept):
-            raise PeriodFormError("the last header is empty and a cell of its column is not")
-        header = header[:-1]
-        lines_kept = [cells[:-1] for cells in lines_kept]
-    if len(header) <= SMB_LABEL_COLUMNS:
-        raise PeriodFormError("the file has no month column")
+    end = width
+    while end > columns.label_columns and not header[end - 1].strip():
+        if any(cells[end - 1].strip() for cells in lines_kept):
+            raise PeriodFormError(
+                f"the header of column {end} is empty and a cell of its column is not"
+            )
+        end -= 1
+    header = header[:end]
+    if len(header) <= columns.label_columns:
+        raise PeriodFormError(f"the file has no {columns.kind} column")
     for index, name in enumerate(header):
         if not name.strip():
             raise PeriodFormError(f"the header of column {index + 1} is empty")
-    for name in header[:SMB_LABEL_COLUMNS]:
-        if _month_of_date(name) is not None:
-            raise PeriodFormError(f"the label header {name!r} is a date, a label column is lost")
-    columns: dict[str, int] = {}
-    for index in range(SMB_LABEL_COLUMNS, len(header)):
-        month = _header_month(header[index])
-        if month in columns:
-            raise PeriodFormError(f"two headers are of the month {month}")
-        columns[month] = index
-    if through not in columns:
-        raise PeriodFormError(f"no column is of the month {through}")
-    months = sorted(month for month in columns if month <= through)
+    for name in header[: columns.label_columns]:
+        if columns.period_of(name) is not None:
+            raise PeriodFormError(
+                f"the label header {name!r} reads as a {columns.kind}, a label column is lost"
+            )
+    at: dict[str, int] = {}
+    for index in range(columns.label_columns, len(header)):
+        period = columns.period_of(header[index])
+        if period is None:
+            raise PeriodFormError(f"the header {header[index]!r} is not {columns.written}")
+        if period in at:
+            raise PeriodFormError(f"two headers are of the {columns.kind} {period}")
+        at[period] = index
+    if through not in at:
+        raise PeriodFormError(f"no column is of the {columns.kind} {through}")
+    periods = sorted(period for period in at if period <= through)
     rows = tuple(
         PeriodRow(
-            labels=tuple(cells[:SMB_LABEL_COLUMNS]),
-            values=tuple(cells[columns[month]] for month in months),
+            labels=tuple(cells[: columns.label_columns]),
+            values=tuple(cells[at[period]] for period in periods),
         )
         for cells in lines_kept
     )
-    return PeriodsRead(periods=tuple(months), rows=rows)
+    return PeriodsRead(periods=tuple(periods), rows=rows)
+
+
+_SMB_MONTHS = _PeriodColumns(
+    "month", SMB_LABEL_COLUMNS, _month_of_date, "a date written DD/MM/YYYY"
+)
+_SMB_YEARS = _PeriodColumns("year", SMB_TEXT_LABEL_COLUMNS, _year_of_header, "a year written YYYY")
+
+
+def smb_month_columns(data: bytes, through: str) -> PeriodsRead:
+    """Read a monthly budget file of the State (`Serie longue SMB_DGFiP`) up to a month.
+
+    The file is UTF-16 with a byte-order mark, `;`-separated, with five label columns and then
+    one column per month, named by the last day of the month. The period of a column is the month
+    and the year of its header, not the day. The last columns whose header and cells are all
+    empty, and a line whose cells are all empty, are left out: the closed file of 2013 to 2023
+    has both. Any other empty header is an error, and so is a label header that reads as a date
+    (a lost label column). Every header and every line is checked, also after `through`.
+
+    Args:
+        data: The bytes of the file.
+        through: The last month read, `YYYY-MM`.
+
+    Returns:
+        The labels of each line and its cells from the first month to `through`, oldest first.
+
+    Raises:
+        PeriodFormError: If `through` is not a month, the file is not UTF-16 with a byte-order
+            mark, a line has another number of cells than the header, a header is empty, a label
+            header is a date, a header after the labels is not a date, an empty last header has
+            a cell that is not empty, two headers are of one month, or no column is of the
+            month `through`.
+    """
+    check_month(through)
+    return _read_period_columns(data, through, _SMB_MONTHS)
+
+
+def smb_year_columns(data: bytes, through: str) -> PeriodsRead:
+    """Read a file of the totals by legislative text (`textes législatifs`) up to a year.
+
+    The file is written like a file of `smb_month_columns`, with six label columns (the five of
+    the monthly files, then `Texte législatif`) and one column per year, named `YYYY`. The last
+    columns whose header and cells are all empty, and a line whose cells are all empty, are left
+    out: the closed file of 2013 to 2023 has 160 columns, of which the last 143 are empty. The
+    other checks are those of `smb_month_columns`, with a year for a month.
+
+    Args:
+        data: The bytes of the file.
+        through: The last year read, `YYYY`.
+
+    Returns:
+        The labels of each line and its cells from the first year to `through`, oldest first.
+
+    Raises:
+        PeriodFormError: If `through` is not a year, or for a cause that `smb_month_columns`
+            names, with a header that is not a year for one that is not a date.
+    """
+    check_year(through)
+    return _read_period_columns(data, through, _SMB_YEARS)
 
 
 INSEE_LEFT_OUT = {
@@ -394,6 +456,7 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
 #: Each form by the name that a manifest entry gives it.
 FORMS: dict[str, PeriodForm] = {
     "smb_month_columns": PeriodForm(read=smb_month_columns, check_period=check_month),
+    "smb_year_columns": PeriodForm(read=smb_year_columns, check_period=check_year),
     "insee_sdmx_periods": PeriodForm(
         read=insee_sdmx_periods, check_period=check_month_or_quarter, left_out=INSEE_LEFT_OUT
     ),

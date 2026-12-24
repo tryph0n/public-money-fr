@@ -146,3 +146,61 @@ def test_a_file_the_form_cannot_read_raises_its_error_with_the_reason(
 ) -> None:
     with pytest.raises(PeriodFormError, match=reason):
         FORM.checksum(data, through)
+
+
+YEAR_FORM = FORMS["smb_year_columns"]
+TEXT_LABELS = [*LABELS, "Texte législatif"]
+YEARS = ["2013", "2014", "2015"]
+
+
+def text_row(name: str, values: list[str]) -> list[str]:
+    return [*row(name, [])[:5], "LFI", *values]
+
+
+def test_a_year_file_gives_six_labels_and_the_years_to_through_and_drops_empty_columns() -> None:
+    data = build(
+        [*YEARS, "", " ", ""],
+        [
+            text_row("a", ["1,5", "", "3", "", "", ""]),
+            text_row("b", ["10", "20", "30", "", " ", ""]),
+        ],
+        labels=TEXT_LABELS,
+    )
+    read = YEAR_FORM.read(data, "2014")
+    assert read.periods == ("2013", "2014")
+    assert [r.labels for r in read.rows] == [
+        ("n-a", "1", "c-a", "s", "l-a", "LFI"),
+        ("n-b", "1", "c-b", "s", "l-b", "LFI"),
+    ]
+    assert [r.values for r in read.rows] == [("1,5", ""), ("10", "20")]
+
+
+@pytest.mark.parametrize(
+    ("data", "through", "reason"),
+    [
+        (
+            build(["2013", "LFR 2014"], [text_row("a", ["1", "2"])], labels=TEXT_LABELS),
+            "2013",
+            "'LFR 2014' is not a year written YYYY",
+        ),
+        (build(YEARS, [row("a", ["1", "2", "3"])]), "2014", "label header '2013' reads as a year"),
+    ],
+    ids=["header not a year", "label column lost"],
+)
+def test_a_year_file_the_form_cannot_read_raises_its_error_with_the_reason(
+    data: bytes, through: str, reason: str
+) -> None:
+    with pytest.raises(PeriodFormError, match=reason):
+        YEAR_FORM.checksum(data, through)
+
+
+def test_a_year_is_a_period_of_the_year_form() -> None:
+    YEAR_FORM.check_period("2025")
+
+
+@pytest.mark.parametrize(
+    "text", ["2025-12", "202", "２０２５"], ids=["month", "three digits", "wide digits"]
+)
+def test_a_month_or_another_text_is_not_a_period_of_the_year_form(text: str) -> None:
+    with pytest.raises(PeriodFormError, match="not a year written YYYY"):
+        YEAR_FORM.check_period(text)
