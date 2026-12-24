@@ -42,6 +42,8 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from core.sources.canonical import FORMS
+from core.sources.periods import FORMS as PERIOD_FORMS
+from core.sources.periods import PeriodForm, PeriodFormError
 from core.yaml_file import (
     YamlFileError,
     check_keys,
@@ -71,7 +73,10 @@ ACCESS_KINDS: dict[str, tuple[str, ...]] = {
 }
 
 #: For each kind of access, the keys it may have.
-ACCESS_OPTIONAL: dict[str, tuple[str, ...]] = {"url_file": ("canonical",)}
+ACCESS_OPTIONAL: dict[str, tuple[str, ...]] = {
+    "attachments": ("periods",),
+    "url_file": ("canonical", "periods"),
+}
 
 _FIELDS = (
     "id",
@@ -93,7 +98,7 @@ _LICENCE_REQUIRED = ("name", "url", "read_on")
 _LICENCE_BASIS = ("basis", "decision")
 _LICENCE_OPTIONAL = ("basis", "decision", "notice")
 _LAST_UPDATE = ("date", "url", "where", "read_on", "files")
-_LAST_UPDATE_OPTIONAL = ("series_sha256",)
+_LAST_UPDATE_OPTIONAL = ("series_sha256", "through")
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -163,6 +168,10 @@ class LastUpdate:
     #: freshness check compares it with the lockfile instead of `files` (docs/develop.md,
     #: section "Changed pins and the series checksum").
     series_sha256: dict[str, str] = field(default_factory=dict)
+    #: Optional, for a file that names a form in `access.periods`: the last period that the date
+    #: was read for, by file key (`core.sources.periods`). The checksum of the file covers its
+    #: periods up to this one.
+    through: dict[str, str] = field(default_factory=dict)
 
 
 def manual_file_name(download_url: str, where: str) -> str:
@@ -215,6 +224,42 @@ class Source:
     verified_on: datetime.date
 
 
+@dataclass(frozen=True)
+class FilePeriods:
+    """The form that a manifest entry names for a file, and the last period read."""
+
+    #: The name in `access.periods`.
+    form_name: str
+    form: PeriodForm
+    #: `last_update.through` of the file; None when the manifest gives none.
+    through: str | None
+
+    @property
+    def covers(self) -> str:
+        """What the checksum of the file covers, for a message that replaces `access.series`."""
+        if self.through is None:
+            return f"periods (form {self.form_name}, last_update.through is not set)"
+        return f"periods up to {self.through} (form {self.form_name})"
+
+
+def file_periods(source: Source, key: str) -> FilePeriods | None:
+    """Return the form of a file read by periods, or None for any other file.
+
+    Args:
+        source: A loaded source.
+        key: The file key.
+
+    Returns:
+        The form, its name and the `through` of the file; None if `access.periods` has no
+        entry for the key.
+    """
+    name = source.access.get("periods", {}).get(key)
+    if name is None:
+        return None
+    through = source.last_update.through.get(key) if source.last_update is not None else None
+    return FilePeriods(name, PERIOD_FORMS[name], through)
+
+
 def _date(value: Any, where: str, path: Path) -> datetime.date:
     if not isinstance(value, datetime.date) or isinstance(value, datetime.datetime):
         raise ManifestError(f"{path.name}: {where}: must be a date written YYYY-MM-DD")
@@ -245,6 +290,8 @@ def _access(value: Any, path: Path) -> dict[str, Any]:
             check_text(access[key], f"access.{key}", path)
     if kind == "url_file":
         _url_file(access, path)
+    if "periods" in access:
+        _periods(access, path)
     if kind == "manual":
         manual_file_name(access["download_url"], path.name)
     return access
@@ -259,6 +306,20 @@ def _url_file(access: dict[str, Any], path: Path) -> None:
         if form not in FORMS:
             raise ManifestError(
                 f"{path.name}: access.canonical: must be one of {', '.join(FORMS)}, got {form!r}"
+            )
+
+
+def _periods(access: dict[str, Any], path: Path) -> None:
+    forms = check_mapping(access["periods"], "access.periods", path)
+    keys = access["files"] if access["kind"] == "attachments" else (access["file_name"],)
+    for key, name in forms.items():
+        if key not in keys:
+            raise ManifestError(f"{path.name}: access.periods.{key}: must be a file of the source")
+        form = check_text(name, f"access.periods.{key}", path)
+        if form not in PERIOD_FORMS:
+            raise ManifestError(
+                f"{path.name}: access.periods.{key}: must be one of {', '.join(PERIOD_FORMS)}, "
+                f"got {form!r}"
             )
 
 
@@ -311,6 +372,9 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
             raise ManifestError(
                 f"{path.name}: last_update.series_sha256.{key}: must be a key of last_update.files"
             )
+    through = check_mapping(data.get("through", {}), "last_update.through", path)
+    for key, period in through.items():
+        check_text(period, f"last_update.through.{key}", path)
     return LastUpdate(
         date=date,
         url=check_text(data["url"], "last_update.url", path),
@@ -318,7 +382,28 @@ def _last_update(value: Any, path: Path) -> LastUpdate | None:
         read_on=read_on,
         files=dict(files),
         series_sha256=dict(series),
+        through=dict(through),
     )
+
+
+def _check_periods_pins(access: dict[str, Any], last_update: LastUpdate, path: Path) -> None:
+    """Check `last_update.through` and the series checksums against the forms of `access`."""
+    forms: dict[str, str] = access.get("periods", {})
+    for key, period in last_update.through.items():
+        if key not in forms:
+            raise ManifestError(
+                f"{path.name}: last_update.through.{key}: allowed only for a file that names a "
+                "form in access.periods"
+            )
+        try:
+            PERIOD_FORMS[forms[key]].check_period(period)
+        except PeriodFormError as error:
+            raise ManifestError(f"{path.name}: last_update.through.{key}: {error}") from error
+    if access["kind"] != "archive" and any(key not in forms for key in last_update.series_sha256):
+        raise ManifestError(
+            f"{path.name}: last_update.series_sha256: allowed only for a source of kind archive "
+            "or for a file that names a form in access.periods"
+        )
 
 
 def _source(path: Path) -> Source:
@@ -333,10 +418,8 @@ def _source(path: Path) -> Source:
     first_year, last_year = check_years(data["years"], "years", path)
     access = _access(data["access"], path)
     last_update = _last_update(data["last_update"], path)
-    if last_update is not None and last_update.series_sha256 and access["kind"] != "archive":
-        raise ManifestError(
-            f"{path.name}: last_update.series_sha256: allowed only for a source of kind archive"
-        )
+    if last_update is not None:
+        _check_periods_pins(access, last_update, path)
     return Source(
         id=source_id,
         title=check_text(data["title"], "title", path),
