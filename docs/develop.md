@@ -311,6 +311,34 @@ reads. Its files get a series checksum:
   because a change of the other lines can pass both checks: a builder that read them could publish
   data whose date nobody read again.
 
+### A file read by periods
+
+A file that holds one value for each period (a month or a quarter) gets a new period at each
+update, so its SHA-256 changes while the periods that a person read do not. A source of kind
+`attachments` or `url_file` names the form of such a file, and the last period that a person
+read, for each file key:
+
+- `access.periods` maps a file key to the name of a form of `core/sources/periods.py` (for
+  example `smb_month_columns`, the State budget files of the monthly situation); an unknown name
+  stops the load. `last_update.through` maps the same key to the last period read, and the form
+  of the file checks that it is one of its periods (`2026-10` for a month). The load refuses a
+  `through` for a file that names no form. A file of the same entry that names no form is checked
+  by its SHA-256, as before.
+- The checksum is the SHA-256 of the labels and of the periods up to `through`, as text and in a
+  fixed order (by line, then by period), so another order of the same values is not a change.
+  The fetch writes it as `series_sha256` in the lockfile entry, also for a file taken from the
+  cache, and `last_update.series_sha256` holds the value that a person read. The pin check and
+  the publish compare it as they compare a series checksum, and their messages name the form and
+  `through` instead of `access.series`.
+- A later period changes the SHA-256 of the file but not this value, so it blocks nothing. A
+  changed value of a period up to `through` changes it and blocks, because the date of last
+  update that a person read no longer holds for it.
+- Fail closed: when `through` is not set, the form cannot read the file, or the file has no
+  period `through`, the fetch writes no value and logs a warning that names the source, the file
+  and the reason. The SHA-256 alone then decides.
+- A builder of such a file reads its periods through the form (`PeriodForm.read`), with the same
+  `through`, and no period after it, because nobody read the date of last update of a later one.
+
 ## Monthly refresh
 
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and

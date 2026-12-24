@@ -62,10 +62,14 @@ blocks were built and published, unless a step of the run failed.
 
 To go on: read the date of last update again at the page, check the new file, then update
 `last_update` in the manifest and the entry of `sources.lock.json` in one pull request (if the
-source has no `last_update`, fill it); the next run publishes the blocked datasets. Close the
-issue after the merge: only a person knows that the date was read. When you pin a changed file
-again, also read the change notes (`Builder.changes`) of the builders that read its source: a
-count typed into a note was measured on the old file.
+source has no `last_update`, fill it); the next run publishes the blocked datasets. For a file
+read by periods ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a changed pin
+means that a value up to `last_update.through` changed: read the date again, then change the
+date in `last_update`, set `through` to the last period that you read, run `fetch`, and copy the
+new `series_sha256` of the lockfile into `last_update.series_sha256`, in the same pull request.
+Close the issue after the merge: only a person knows that the date was read. When you pin a
+changed file again, also read the change notes (`Builder.changes`) of the builders that read its
+source: a count typed into a note was measured on the old file.
 
 If the run has no such issue, the step `upstream` failed. "Data refresh failed" names the first
 failed step of the job, so it names `upstream` only when no earlier step failed. The next
@@ -121,12 +125,14 @@ cases:
     which checksum counts), and the error names the source, the files and the cause of each
     ([Pipeline reference](develop.md#publishing)). When the error says that the
     lockfile has no series checksum for a file, nothing shows yet whether its selected series
-    changed: run `fetch` for the source so that the lockfile gets it, and commit the lockfile. If
-    the fetch warns that a listed series is missing from the file, it writes no value: check
-    `access.series` and the file first. Otherwise the next publish passes or gives one of the
+    (or, for a file read by periods, its periods up to `last_update.through`) changed: run `fetch`
+    for the source so that the lockfile gets it, and commit the lockfile. If the fetch warns that
+    a listed series is missing from the file, it writes no value: check `access.series` and the
+    file first; if it warns that it writes no period checksum, check `access.periods`,
+    `last_update.through` and the file. Otherwise the next publish passes or gives one of the
     other causes. For any other cause, read the date again at `last_update.url`, update
-    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` when
-    the source has one), and commit it with the new lockfile in one pull request.
+    `last_update` in the manifest (`date`, `where`, `read_on`, `files`, and `series_sha256` and
+    `through` when the source has them), and commit it with the new lockfile in one pull request.
   - A card that cannot state a licence, or a text of a dataset with no summary or display name,
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in
