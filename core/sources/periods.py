@@ -335,7 +335,8 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
     labels are `NAME=value` in the order of the header. A column that is not in this list reads
     as a label of the series: a new one changes the checksum (fail closed), and a value that
     differs from one period to another splits the series. A header with two columns of one name
-    is refused, because a change of the second would not show.
+    is refused (fail closed): the form would read only the first of two `TIME_PERIOD` or
+    `OBS_VALUE` columns, and would not see two flag columns of one name swap their values.
 
     Args:
         data: The bytes of the answer, UTF-8.
@@ -345,10 +346,10 @@ def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
         The series and their periods from the first one to `through`, oldest first.
 
     Raises:
-        PeriodFormError: If `through` is not a month, the answer is not UTF-8 CSV, has no column
-            `TIME_PERIOD` or `OBS_VALUE`, a row has another number of cells than the header or a
-            `TIME_PERIOD` that is not a month, a series has two rows of one period, or no row is
-            of the month `through`.
+        PeriodFormError: If `through` is not a month, the answer is not UTF-8 CSV, has no header,
+            has two columns of one name or no column `TIME_PERIOD` or `OBS_VALUE`, a row has
+            another number of cells than the header or a `TIME_PERIOD` that is not a month, a
+            series has two rows of one period, or no row is of the month `through`.
     """
     check_month(through)
     try:
