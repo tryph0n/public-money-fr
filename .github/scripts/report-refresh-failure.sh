@@ -127,11 +127,11 @@ case "$route" in
         step_text="Read the error line and the log of the step."
         ;;
     esac
-    advice="Nothing was published. $step_text Other files may fail too; the log of the step lists each one. The next run publishes after the pull request merges."
+    advice="Nothing was published. $step_text Other files may fail too; the log of the step lists each one. After the pull request merges, run the workflow by hand to publish at once; else the next scheduled run publishes."
     ;;
   tests)
     host="none, a test failed"
-    advice="Nothing was published. A test failed on the real files that this run fetched: the line above names it, and the log of the step lists the others. Fix the code or the test in a pull request; the next run publishes after it merges."
+    advice="Nothing was published. A test failed on the real files that this run fetched: the line above names it, and the log of the step lists the others. Fix the code or the test in a pull request; after it merges, run the workflow by hand to publish at once, else the next scheduled run publishes."
     ;;
   publish)
     # The command logs `ERROR <message>` for the token and for each check of the project that
