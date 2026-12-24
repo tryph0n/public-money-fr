@@ -1,0 +1,17 @@
+# sha256: 7c25f39cee0a38445b278902fc92abf35ec5f852f6ad2628f6b1fe2e6d1e9995
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 71, tableau 2A",hand,2018,net_lending,-2.3,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 74, tableau 4",hand,2018,gross_debt,96.4,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 68, tableau 1A",hand,2018,real_growth,2.0,pct,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 71, tableau 2A",hand,2019,net_lending,-2.4,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 74, tableau 4",hand,2019,gross_debt,96.2,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 68, tableau 1A",hand,2019,real_growth,1.9,pct,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 71, tableau 2A",hand,2020,net_lending,-0.9,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 74, tableau 4",hand,2020,gross_debt,94.7,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 68, tableau 1A",hand,2020,real_growth,1.7,pct,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 71, tableau 2A",hand,2021,net_lending,-0.3,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 74, tableau 4",hand,2021,gross_debt,92.3,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 68, tableau 1A",hand,2021,real_growth,1.7,pct,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 71, tableau 2A",hand,2022,net_lending,0.3,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 74, tableau 4",hand,2022,gross_debt,89.2,pct_gdp,stability-programme-france-2018
+stability_programme,"Programme de stabilité 2018-2022",2018-04-01,"p. 68, tableau 1A",hand,2022,real_growth,1.7,pct,stability-programme-france-2018

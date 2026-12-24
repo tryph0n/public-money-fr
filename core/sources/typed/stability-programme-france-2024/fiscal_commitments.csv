@@ -1,0 +1,14 @@
+# sha256: 9647b8156036bfd98b201a94faf429d51ec67a3ef6d3793c64a8078a0f121779
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 66, tableau 2A",hand,2024,net_lending,-5.1,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 69, tableau 4",hand,2024,gross_debt,112.3,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 63, tableau 1A",hand,2024,real_growth,1.0,pct,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 66, tableau 2A",hand,2025,net_lending,-4.1,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 69, tableau 4",hand,2025,gross_debt,113.1,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 63, tableau 1A",hand,2025,real_growth,1.4,pct,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 66, tableau 2A",hand,2026,net_lending,-3.6,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 69, tableau 4",hand,2026,gross_debt,112.9,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 63, tableau 1A",hand,2026,real_growth,1.7,pct,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 66, tableau 2A",hand,2027,net_lending,-2.9,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 69, tableau 4",hand,2027,gross_debt,112.0,pct_gdp,stability-programme-france-2024
+stability_programme,"Programme de stabilité 2024-2027",2024-04-01,"p. 63, tableau 1A",hand,2027,real_growth,1.8,pct,stability-programme-france-2024

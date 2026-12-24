@@ -1,0 +1,5 @@
+# sha256: 01ded5168f0a414ff8fb59a28b5d3c479916fd3113e7e36b0580364b60bae171
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de stabilité 2020",2020-04-01,"p. 18, tableau 2A",hand,2020,net_lending,-9.0,pct_gdp,stability-programme-france-2020
+stability_programme,"Programme de stabilité 2020",2020-04-01,"p. 19, tableau 2A (suite)",hand,2020,gross_debt,115.2,pct_gdp,stability-programme-france-2020
+stability_programme,"Programme de stabilité 2020",2020-04-01,"p. 17, tableau 1A",hand,2020,real_growth,-8.0,pct,stability-programme-france-2020

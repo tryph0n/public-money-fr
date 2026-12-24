@@ -92,7 +92,10 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand); the producer of "
             "macro_fr is the European Commission (AMECO, read from ec.europa.eu), and so is the "
             "producer of the older programmes in fiscal_commitments (the file scp_database.xlsx, "
-            "read from economy-finance.ec.europa.eu)."
+            "read from economy-finance.ec.europa.eu); the later programmes are typed by hand "
+            "from the documents of the French government, which budget.gouv.fr and "
+            "commission.europa.eu publish, and whose copies of the Direction générale du Trésor "
+            "are read from web.archive.org."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",

@@ -1,0 +1,14 @@
+# sha256: fefe44869da172f563aae3d14b6028aa3eda272aba5e3dcfa038331937a835c9
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 78, tableau 2A",hand,2015,net_lending,-3.8,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 81, tableau 4",hand,2015,gross_debt,96.3,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 76, tableau 1A",hand,2015,real_growth,1.0,pct,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 78, tableau 2A",hand,2016,net_lending,-3.3,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 81, tableau 4",hand,2016,gross_debt,97.0,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 76, tableau 1A",hand,2016,real_growth,1.5,pct,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 78, tableau 2A",hand,2017,net_lending,-2.7,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 81, tableau 4",hand,2017,gross_debt,96.9,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 76, tableau 1A",hand,2017,real_growth,1.5,pct,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 78, tableau 2A",hand,2018,net_lending,-1.9,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 81, tableau 4",hand,2018,gross_debt,95.5,pct_gdp,stability-programme-france-2015
+stability_programme,"Programme de Stabilité 2015-2018",2015-04-01,"p. 76, tableau 1A",hand,2018,real_growth,1.75,pct,stability-programme-france-2015

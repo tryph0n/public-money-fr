@@ -6,6 +6,7 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.fiscal_commitments import assemble
+from core.tables.fiscal_commitments_rows import frame_of
 from core.tables.fiscal_commitments_scp import (
     DOCUMENT,
     SHEET,
@@ -13,6 +14,8 @@ from core.tables.fiscal_commitments_scp import (
     publication_date,
     scp_rows,
 )
+from core.tables.fiscal_commitments_typed import SOURCE_IDS, TABLE, typed_rows
+from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.schemas import KEYS, SCHEMAS
 from tests.raw import RAW, require_pinned
 from tests.workbook import write_workbook
@@ -92,9 +95,11 @@ def test_a_value_with_three_decimals_stops_instead_of_being_rounded(tmp_path: Pa
 
 def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     require_pinned(SOURCE_ID)
-    frame = assemble({SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}, load_manifest())
-    SCHEMAS["fiscal_commitments"].validate(frame)
-    assert not frame.duplicated(list(KEYS["fiscal_commitments"])).any()
+    files = {**committed_files(), SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}
+    whole = assemble(files, load_manifest())
+    SCHEMAS["fiscal_commitments"].validate(whole)
+    assert not whole.duplicated(list(KEYS["fiscal_commitments"])).any()
+    frame = whole[whole["source_id"] == SOURCE_ID]
     assert len(frame) == 237
     assert frame["document_date"].nunique() == 16
     assert frame.groupby("indicator").size().to_dict() == {
@@ -103,3 +108,54 @@ def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
         "real_growth": 83,
     }
     assert all(Decimal(repr(value)).as_tuple().exponent >= -2 for value in frame["value"])
+
+
+#: Source id suffix -> (first and last target year, month of the vintage) of each typed programme.
+PROGRAMMES = {
+    2015: (2015, 2018, 4),
+    2016: (2016, 2019, 4),
+    2017: (2017, 2020, 4),
+    2018: (2018, 2022, 4),
+    2019: (2019, 2022, 4),
+    2020: (2020, 2020, 4),
+    2021: (2021, 2027, 4),
+    2022: (2022, 2027, 7),
+    2023: (2023, 2027, 4),
+    2024: (2024, 2027, 4),
+}
+
+
+def committed_files() -> dict[str, list[Path]]:
+    return {i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)] for i in SOURCE_IDS}
+
+
+@pytest.mark.parametrize("year", PROGRAMMES)
+def test_typed_programme_gives_three_indicators_for_each_target_year_with_its_page(
+    year: int,
+) -> None:
+    source_id = f"stability-programme-france-{year}"
+    first, last, month = PROGRAMMES[year]
+    title = load_manifest()[source_id].title
+    frame = frame_of(typed_rows(committed_files(), {}))
+    rows = frame[frame["source_id"] == source_id]
+    assert rows.groupby("target_year")["indicator"].apply(sorted).to_dict() == {
+        target: ["gross_debt", "net_lending", "real_growth"] for target in range(first, last + 1)
+    }
+    assert set(rows["document"]) == {title}
+    assert set(rows["document_date"]) == {datetime.date(year, month, 1)}
+    assert set(rows["entry_method"]) == {"hand"}
+    assert rows["reference"].str.match(r"^p\. \d+, tableau ").all()
+    assert rows.groupby("indicator")["unit"].first().to_dict() == {
+        "gross_debt": "pct_gdp",
+        "net_lending": "pct_gdp",
+        "real_growth": "pct",
+    }
+
+
+def test_a_deficit_is_negative_and_the_growth_fraction_is_a_decimal() -> None:
+    values = {
+        (r.source_id[-4:], r.target_year, r.indicator): r.value
+        for r in typed_rows(committed_files(), {})
+    }
+    assert values[("2015", 2015, "net_lending")] == -3.8
+    assert values[("2015", 2018, "real_growth")] == 1.75
