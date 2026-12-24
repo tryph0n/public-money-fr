@@ -821,12 +821,28 @@
         "size": 511691
       }
     },
+    "stability-programme-france-2015": {
+      "Pstab_2015-2018.pdf": {
+        "path": "Pstab_2015-2018.pdf",
+        "retrieved_on": "2026-12-24",
+        "sha256": "fefe44869da172f563aae3d14b6028aa3eda272aba5e3dcfa038331937a835c9",
+        "size": 1992693
+      }
+    },
     "stability-programme-france-2016": {
       "european-semester-stability-programme_france_2016_fr.pdf": {
         "path": "european-semester-stability-programme_france_2016_fr.pdf",
         "retrieved_on": "2026-11-26",
         "sha256": "c5a23fc60f3fe1ce433ff6cd50811b2306e868dedfb109e2b3865273148f245e",
         "size": 791973
+      }
+    },
+    "stability-programme-france-2017": {
+      "2017-european-semester-stability-programme-france-fr.pdf": {
+        "path": "2017-european-semester-stability-programme-france-fr.pdf",
+        "retrieved_on": "2026-12-24",
+        "sha256": "fc550fbd476444fc72a6328fcdd4f71535be85ebd89fcfb531fc73b18e09a074",
+        "size": 1581443
       }
     },
     "state-balance-sheet": {

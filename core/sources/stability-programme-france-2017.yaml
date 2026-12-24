@@ -1,0 +1,47 @@
+id: stability-programme-france-2017
+title: Programme de Stabilité 2017-2020
+producer: French government, published by the European Commission
+access:
+  kind: manual
+  page_url: https://www.budget.gouv.fr/ressources-documentaires/textes-documents-reference/programmes-stabilite-francais
+  download_url: https://commission.europa.eu/document/download/b40dec90-14c7-463e-b116-5036b2c5062f_fr?filename=2017-european-semester-stability-programme-france-fr.pdf
+  sha256: fc550fbd476444fc72a6328fcdd4f71535be85ebd89fcfb531fc73b18e09a074
+licence:
+  name: notspecified
+  url: https://www.budget.gouv.fr/ressources-documentaires/textes-documents-reference/programmes-stabilite-francais
+  read_on: 2026-11-26
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted.
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2017-04-12
+  url: https://web.archive.org/web/20210614211353/https://www.tresor.economie.gouv.fr/Articles/2017/04/12/presentation-du-programme-de-stabilite-2017-2020-et-du-programme-national-de-reforme-2017
+  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 12 avril 2017";
+    the page gives the ministry copy of the document'
+  read_on: 2026-12-24
+  files:
+    2017-european-semester-stability-programme-france-fr.pdf: fc550fbd476444fc72a6328fcdd4f71535be85ebd89fcfb531fc73b18e09a074
+grain: PDF of 98 pages with public balance, debt and expenditure tables
+years:
+  first: 2017
+  last: 2017
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Local copy in data/manual/stability-programmes/2017-european-semester-stability-programme-france-fr.pdf,
+  downloaded in a browser by the owner.
+- The programme is a document of the French government. The Commission legal notice (CC BY 4.0 for "content
+  owned by the EU") does not cover it, and the page of the stability programmes on budget.gouv.fr states
+  no licence. The legal notice of budget.gouv.fr (Licence Ouverte Etalab 2.0 for the contents of that
+  site) says nothing on PDF files one by one or on files hosted on other domains.
+- The budget.gouv.fr page of stability programmes links a ministry copy of this programme (http://proxy-pubminefi.diffusion.finances.gouv.fr/pub/document/18/22398.pdf),
+  also linked from the Trésor page of the programme (12 April 2017). The copy of that URL kept by the
+  Internet Archive, https://web.archive.org/web/20230404090345id_/http://proxy-pubminefi.diffusion.finances.gouv.fr/pub/document/18/22398.pdf
+  (snapshot of 4 April 2023, 1,581,443 bytes), has the SHA-256 of the pinned file, checked on 21 December
+  2026.
+status: verified
+verified_on: 2026-12-24

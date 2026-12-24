@@ -298,14 +298,29 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
     assert set(source.last_update.series_sha256) == set(source.last_update.files)
 
 
-def test_shipped_stability_programme_has_no_declared_licence() -> None:
-    licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2016"].licence
+@pytest.mark.parametrize("year", [2016, 2017])
+def test_shipped_stability_programme_has_no_declared_licence(year: int) -> None:
+    licence = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"].licence
     assert licence.name == "notspecified"
     assert licence.basis is not None
     assert "L321-1" in licence.basis
     assert "L322-1" in licence.basis
     assert licence.decision is not None
     assert licence.decision.startswith("Project owner")
+
+
+def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() -> None:
+    licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2015"].licence
+    assert licence.name == "Licence Ouverte v2.0 (Etalab)"
+    assert licence.url == "https://www.budget.gouv.fr/mentions-legales"
+
+
+@pytest.mark.parametrize("year", [2015, 2016, 2017])
+def test_shipped_stability_programme_dates_the_file_that_fetch_looks_for(year: int) -> None:
+    source = load_manifest(MANIFEST_DIR)[f"stability-programme-france-{year}"]
+    assert source.last_update is not None
+    name = manual_file_name(source.access["download_url"], source.id)
+    assert source.last_update.files == {name: source.access["sha256"]}
 
 
 def test_shipped_text_makes_no_absolute_gzip_claim() -> None:
@@ -338,7 +353,9 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "lfi-2019-voted": (datetime.date(2019, 3, 21), "data.economie.gouv.fr/api/"),
         "plrg-2024-execution": (datetime.date(2025, 4, 29), "plrg-2024/attachments"),
         "plr-2015-execution": (datetime.date(2016, 6, 6), "www.data.gouv.fr/api/1/datasets/"),
+        "stability-programme-france-2015": (datetime.date(2015, 4, 15), "info.gouv.fr"),
         "stability-programme-france-2016": (datetime.date(2016, 4, 13), "commission.europa.eu"),
+        "stability-programme-france-2017": (datetime.date(2017, 4, 12), "Articles/2017/04/12"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update
