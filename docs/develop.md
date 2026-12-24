@@ -404,7 +404,7 @@ changed pin is not a failure of the step: see the next paragraphs.
 The step `upstream` of the job `refresh` reads the report of the pin check. It
 runs after the coverage check, also when `build`, `validate` or `publish` failed, because the
 change upstream is true in any case, and not when `pins` failed or did not run. When the report
-lists no changed file, it does nothing. Otherwise it writes the output `message` of the job
+lists no changed file, it does nothing (see the paragraph on a file read by periods, below). Otherwise it writes the output `message` of the job
 (the number of changed files and the blocked datasets), adds a table to the summary of the job
 (one row for each changed file: source, file, blocked datasets, page of the date of last update),
 and opens the issue "Pinned source changed upstream", with the label `upstream-update` (created
@@ -412,7 +412,10 @@ when missing), or comments on the open issue of that title. The body gives, for 
 old and the new SHA-256, the datasets that the run did not publish and the page where the date is
 read; the steps for a person (read the date again, check the file, update `last_update` and the
 entry of `sources.lock.json` in one pull request, then close the issue after the merge); and the
-link of the run. While the issue is open, each run adds a comment. The step fails (and a failure
+link of the run (the last step says to start the workflow by hand after the merge to publish at
+once, as the workflow has only the triggers `schedule` and `workflow_dispatch`; else the next
+scheduled run publishes, unless another pinned file that the datasets read changed in between).
+While the issue is open, each run adds a comment. The step fails (and a failure
 opens "Data refresh failed") when the report is missing or invalid, or when a `gh` call fails.
 The job "Pinned source changed upstream" (`upstream-change`) runs when that output is not empty,
 also after a failed `refresh`, and fails on purpose with an error annotation that holds the
@@ -423,6 +426,21 @@ the next run reports the change again, because the committed lockfile did not ch
 job `test` fails, `refresh` does not run, so the change is reported at the next run that passes
 it. The report is made by `report-upstream-change.sh` (text: `core/fetch/upstream.py`) and the
 issue is opened by `open-or-comment-issue.sh`, which "Report the failure" uses too.
+
+A file read by periods ([Changed pins and the series
+checksum](#changed-pins-and-the-series-checksum)) whose SHA-256 changed while its period checksum
+did not gives no changed pin: the pin check logs an `INFO` line and lists the file in the key
+`later_periods` of the report. The step `upstream` then adds one line to the summary of the job
+(source, file, `through`), under "Pinned file changed after the periods read", and sets no
+output `message`, so the job `upstream-change` does not run, and opens no issue: nothing needs to
+be done at once. The line means that the file changed after `through` (a later period) or in a
+field that its form leaves out of the checksum (such as `LAST_UPDATE`), so that the tables of the
+file stop at `through` until a person pins later periods. To pin them, read the date of last
+update at the page of the source, check the new periods, then follow the steps of a new pin with
+`through` ([Changed pins and the series
+checksum](#changed-pins-and-the-series-checksum)), when the data are worth the work. Until then
+the run publishes as before. A file of a source of kind `archive` whose series checksum did not
+change gives no line, because its builder reads all the lines that the checksum covers.
 
 A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch` passes
 its time limit (see below). Each fetch of the workflow writes its list with `--unavailable

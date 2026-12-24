@@ -64,8 +64,10 @@ To go on: read the date of last update again at the page, check the new file, th
 `uv run python -m core fetch --force <source id>` (without `--force` the fetch keeps a cached file
 that matches the lockfile, so you would pin the old file), and update `last_update` in the
 manifest (the date, and the new SHA-256 of each changed file in `last_update.files`) and the
-entry of `sources.lock.json` in one pull request (if the source has no `last_update`, fill it);
-the next run publishes the blocked datasets. For a file read by periods
+entry of `sources.lock.json` in one pull request (if the source has no `last_update`, fill it).
+No run starts at the merge: to publish the blocked datasets at once, start the workflow
+`data-refresh` by hand ("Run workflow") after the merge; else the next scheduled run publishes
+them, unless another pinned file that they read changed in between. For a file read by periods
 ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a
 changed pin means that the periods read up to `last_update.through` changed (a value, a label or
 a line), or that the fetch could not read the file by its form (its warning says why). After the
