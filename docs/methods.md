@@ -649,6 +649,21 @@ year differs from the total assets minus the total liabilities by more than one 
 `uv run python -m core.tables.state_balance_sheet --table <state_balance_sheet.parquet>` prints
 the three totals of each year.
 
+{py:mod}`core.tables.state_monthly` reads the two monthly files of the dataset
+`situations-mensuelles-budgetaires-series-longues` (`Séries longues SMB_DGFiP_2013-2023.csv` and
+`Serie longue SMB_DGFiP_2024-xx.csv`) into `state_monthly`, through the form `smb_month_columns` of
+{py:mod}`core.sources.periods`, each up to its `last_update.through` (`2023-12` for the closed
+file), so a month that the producer adds to the 2024 file changes no row until a person pins it.
+The amounts are in euros and cumulative from January: December is the total of the year. The
+files and the notice (`NOTICE EXPLICATIVE.pdf`) state neither, so the build checks the second: the
+five spending lines by nature of the general budget never fall within a year, and the build stops
+if one does. Each amount is rounded to the cent (`core.parse.numbers.round_to_cents`, a half cent
+away from zero), because the producer publishes 96 amounts with 4 to 7 decimals. `hierarchy_level`
+is the number of the column `Niveau hiérarchique`; the column `Niveau hiérarchique de la ligne` says
+the same level as text and the build checks that the two agree. The build stops when a line lacks a
+month from January 2013 to the last month read, and names the month. The ten empty rows of the 2013
+to 2023 file give no row.
+
 {py:mod}`core.tables.macro_fr` is the one builder of `macro_fr`, because the build refuses two
 builders of one table in one dataset: it has one function for each source, and each source that
 joins the table adds its function, its source ids and its change notes there. The AMECO function,

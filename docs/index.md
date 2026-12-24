@@ -16,7 +16,8 @@ Where to start:
   last update of each source. The dataset, on Hugging Face in the `sam-bot` namespace:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). It holds the
   tables of the French State budget and accounts (the budget lines, the revenue lines, the staff
-  of each programme, the nomenclature of the programmes, the balance sheet of the State) and the
+  of each programme, the nomenclature of the programmes, the balance sheet of the State, the
+  budget situation of the State month by month) and the
   macro-economic series of France (general government and GDP) and the targets of the stability
   programmes. Its page shows the card, a viewer of the
   tables, and how to read the tables with DuckDB and pandas.
