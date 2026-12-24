@@ -6,9 +6,15 @@ frame of the table, with the dtypes of the schema, once.
 """
 
 from collections.abc import Iterable
+from decimal import Decimal
 from typing import NamedTuple
 
 import pandas as pd
+
+#: A value in billions (Mrd) to the unit `eur` of the table, which is euros.
+BILLION = Decimal(10) ** 9
+#: The sector of general government in ESA 2010.
+GENERAL_GOVERNMENT = "S13"
 
 
 class Row(NamedTuple):

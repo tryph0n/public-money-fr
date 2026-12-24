@@ -28,17 +28,14 @@ from core.fetch.series import series_lines
 from core.parse.decoding import read_table
 from core.parse.numbers import parse_amount
 from core.sources.manifest import Source
-from core.tables.macro_fr_rows import Row
+from core.tables.macro_fr_rows import BILLION, GENERAL_GOVERNMENT, Row
 
 NET_LENDING_ID = "ameco-net-lending"
 GROSS_DEBT_ID = "ameco-gross-debt"
 GDP_ID = "ameco-gdp"
 AMECO_IDS = (NET_LENDING_ID, GROSS_DEBT_ID, GDP_ID)
 
-GENERAL_GOVERNMENT = "S13"
 MISSING = "NA"
-#: Mrd (billions) to the unit `eur` of the table, which is euros.
-BILLION = Decimal(10) ** 9
 _PERCENT = Decimal(100)
 #: The level of GDP at 2020 reference levels, from which `real_growth` is computed.
 REAL_GDP_CODE = "FRA.1.1.0.0.OVGD"

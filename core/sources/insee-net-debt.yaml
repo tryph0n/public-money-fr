@@ -1,0 +1,43 @@
+id: insee-net-debt
+title: "Dette trimestrielle nette des administrations publiques - Ensemble - Base 2020 (series 010777611 of DETTE-TRIM-APU-2020)"
+producer: Insee, Banque de données macro-économiques (BDM SDMX)
+access:
+  kind: url_file
+  download_url: https://bdm.insee.fr/series/sdmx/data/DETTE-TRIM-APU-2020/T.DETTE_NETTE.S13.F.VALEUR_ABSOLUE.FE.EUROS.BRUT.2020.FALSE
+  file_name: insee-net-debt.xml
+  page_url: https://bdm.insee.fr/series/sdmx/dataflow
+  canonical: insee_sdmx
+  periods:
+    insee-net-debt.xml: insee_sdmx_periods
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.insee.fr/fr/information/2008466
+  read_on: 2026-12-24
+  notice: 'Source : Insee, dette trimestrielle nette des administrations publiques, comptes nationaux trimestriels, base 2020; data of the last update of 18 December 2026. The legal notice of Insee asks to name the source in the form "Source : Insee" and to give the date of last update.'
+last_update:
+  date: 2026-12-18
+  url: https://bdm.insee.fr/series/sdmx/data/DETTE-TRIM-APU-2020/T.DETTE_NETTE.S13.F.VALEUR_ABSOLUE.FE.EUROS.BRUT.2020.FALSE
+  where: 'Attribute LAST_UPDATE of the Series 010777611 of the answer, 18 December 2026 (the quarters up to 2026-Q3 were read)'
+  read_on: 2026-12-24
+  files:
+    insee-net-debt.xml: 18951c2cd28bf3444667f6f957a5090fe8945e14159e8d36ea9baf19532046a5
+  series_sha256:
+    insee-net-debt.xml: e031ba0126085a425ebb4f26cfcbebe35c7b7eb3d2b0fcec17013456f6b89b37
+  through:
+    insee-net-debt.xml: 2026-Q3
+grain: One quarterly series, the net debt of general government (S13) of France, one row per quarter, in billions of euros (UNIT_MULT 9), base 2020
+years:
+  first: 1995
+  last: 2025
+format: SDMX-ML StructureSpecificData answer of the Insee BDM SDMX service, one Series with one Obs per quarter
+encoding: UTF-8
+generation: not applicable
+traps:
+  - 'The URL names the key of the series (T.DETTE_NETTE.S13.F.VALEUR_ABSOLUE.FE.EUROS.BRUT.2020.FALSE, the ten dimensions of the dataflow in order) and not the whole dataflow, so only a revision of this series changes the period checksum; the whole dataflow holds 21 series. It asks for all periods, never lastNObservations.'
+  - 'The answer holds the time of the request (message:ID, message:Prepared); the canonical form insee_sdmx removes both, so two fetches of unchanged data give one SHA-256.'
+  - 'A new quarter changes the SHA-256 of the file but not the period checksum; the table stops at the last fourth quarter up to last_update.through until a person pins later quarters. A revision of a quarter already read (attribute OBS_REV, which the form leaves out, while the revised value changes the checksum) blocks until a person reads the date of last update again.'
+  - 'The value of a year is the value of its fourth quarter (the stock at 31 December). The fourth quarter of the debt of this dataflow equals the yearly debt file of Insee (2025: 3460.1 billion euros for the Maastricht debt of general government in both).'
+  - 'The unit is euros with UNIT_MULT 9, so the values are in billions of euros (3242.8 in 2025-Q4); the build multiplies them by one billion and stops when the series, its UNIT_MEASURE or its UNIT_MULT is not the one expected.'
+  - 'No page of terms special to the BDM SDMX service was opened; the licence is the one that the legal notice of Insee states for its data (page 2008466, last update 13 April 2026). https://bdm.insee.fr/robots.txt gives HTTP 404 (read on 24 December 2026).'
+status: verified
+verified_on: 2026-12-24

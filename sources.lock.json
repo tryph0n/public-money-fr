@@ -473,6 +473,15 @@
         "size": 1862
       }
     },
+    "insee-net-debt": {
+      "insee-net-debt.xml": {
+        "path": "insee-net-debt.xml",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "e031ba0126085a425ebb4f26cfcbebe35c7b7eb3d2b0fcec17013456f6b89b37",
+        "sha256": "18951c2cd28bf3444667f6f957a5090fe8945e14159e8d36ea9baf19532046a5",
+        "size": 12988
+      }
+    },
     "lfi-2019-voted": {
       "records": {
         "path": "records.json",
