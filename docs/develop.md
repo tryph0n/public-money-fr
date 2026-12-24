@@ -182,7 +182,7 @@ counted table of another dataset gets its own section, without the counts.
   `## Links`, `## Tables`, `## Licence`, `## Use the data`, the extra statements of the dataset
   (each under its own heading, if it has any), `## Inputs`, `## Inputs under CC BY 4.0` (only if an input is under
   it), `## Inputs with no declared licence` (only if an input has none),
-  `## Changes made by this project`, `## Glossary` (only if the dataset has entries) and
+  `## Changes made by this project` (with the disclaimers of the licences), `## Glossary` (only if the dataset has entries) and
   `## Contact`.
   - `## Use the data` gives a DuckDB block and a pandas block on the default table of the
     dataset, each with the `hf://datasets/<repo id>/<file>` path of the file that the publish
@@ -231,6 +231,13 @@ counted table of another dataset gets its own section, without the counts.
   - For inputs with no declared licence, each distinct basis of reuse (spaces and line breaks
     joined) once, then one line for each input with its id, the date of its last update and
     where it is stated.
+  - The duties of the licence of each input on the card are recorded once for each licence
+    name in `core/publish/licence_duties.py` (`DUTIES`), not in each manifest entry, and the
+    card names no licence for them. A duty is a change note (each table that uses the input
+    gives one, else the publish stops) or a disclaimer (printed with the changes whenever the
+    input is on the card). An empty record says that the licence asks nothing; a licence name
+    with no record, an unknown duty or a blank disclaimer makes the publish stop. A second
+    input under a recorded licence gets its duties with no new record.
   - Changes: one heading for each table whose metadata has notes (`Builder.changes`, and for a table
     built from other tables the notes of those tables, `table_sources`), then each distinct note of
     the table once, on a line of its own, with the ids of the inputs that it applies to. A note is
@@ -239,8 +246,12 @@ counted table of another dataset gets its own section, without the counts.
     so that the Hub makes links of them; the same holds for a glossary entry and the notice of an
     input. A `<` or `>` right after a URL is written as an entity and a `|` inside a URL as `%7C`. A
     character glued to the end of a URL is not handled: write a space after a URL, or end the note
-    with it (`escape`, `core/markdown.py`, which the generated pages of the docs use too). A CC BY
-    4.0 input that a table reads with no note for it makes the publish stop. A note is static text
+    with it (`escape`, `core/markdown.py`, which the generated pages of the docs use too). After the
+    tables, the card prints the disclaimer of each licence that asks for one (the Eurostat
+    licence), once, with the ids of the inputs that it covers, as `Disclaimer for <ids>: <text>`,
+    also when the build keeps the values. An input under a licence that asks for change notes
+    (CC BY 4.0, the Eurostat licence) that a table reads with no note for it makes the publish
+    stop. A note is static text
     of the code, not computed from the rows of a build, because the documentation build has no built
     table and lists the notes from the code. A fact of the rows goes to a summary of the quality
     report or to a test. A count measured once on the pinned file and typed into a note is allowed:
