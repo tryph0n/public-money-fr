@@ -12,7 +12,7 @@ licence:
   read_on: 2026-12-25
   basis: >-
     The data sheet of the JORF open data of the Direction de l'information légale et administrative (DILA), on the host of the files, says: "Les données sont réutilisables gratuitement sous licence ouverte v2.0. Les réutilisateurs s'obligent à mentionner : la paternité des données (DILA) ; l'URL d'accès longue de téléchargement ; le nom du fichier téléchargé ainsi que la date du fichier." The source is the DILA, the URL is the download_url, the file is Freemium_jorf_global_20261108-140000.tar.gz of 8 November 2026. The pinned file is an extract of that file (see the traps), not the whole file.
-  decision: Project owner, 26 November 2026 (recorded rule D24, applied without a new question, D51)
+  decision: Project owner, 26 November 2026
 last_update:
   date: 2013-01-01
   url: https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000026871050
