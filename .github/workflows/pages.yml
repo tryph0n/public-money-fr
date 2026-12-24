@@ -1,0 +1,84 @@
+name: pages
+
+# Builds the static site and deploys it on GitHub Pages. It starts after a run of `CI` or of
+# `data-refresh`, and by hand. The names below are the `name` of `ci.yml` and `data-refresh.yml`:
+# `workflow_run` finds a workflow by its name, and a rename would stop the deploys with no error.
+on:
+  workflow_run:
+    workflows: [CI, data-refresh]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    # The same condition as the job `deploy`. A run started by `workflow_run` is in the context of
+    # the default branch and also follows runs of pull requests (also from forks), so each start is
+    # checked on the event, the branch and the repository of the run that started it:
+    # - `CI`: a push on `main` that passed;
+    # - `data-refresh`: its schedule or a manual run on `main`, whatever its conclusion, because
+    #   a run fails after the publish when a host did not answer;
+    # - a manual run of this workflow on `main`.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_run'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && ((github.event.workflow_run.name == 'CI'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success')
+      || (github.event.workflow_run.name == 'data-refresh'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # After `CI`, the commit that `CI` passed, as `main` can move while `CI` runs. After
+      # `data-refresh` or by hand, `github.sha` is the last commit of `main`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      # No package cache: what this job builds goes online with no review.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-sync python -m web.build data/site
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: data/site
+
+  deploy:
+    needs: build
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_run'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && ((github.event.workflow_run.name == 'CI'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success')
+      || (github.event.workflow_run.name == 'data-refresh'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
