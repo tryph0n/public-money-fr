@@ -9,7 +9,8 @@ it was read; the dataset card prints it. It is empty (null) when the producer st
 date, and a card then refuses the source. The files are pinned by checksum in
 `sources.lock.json`. `last_update.files` records the SHA-256 of the files the date was read for,
 and `last_update.series_sha256` can record the series checksum of a file of a source of kind
-`archive`; a publish stops when the pinned checksums do not match them
+`archive`, or the period checksum of a file that names a form in `access.periods` (with its last
+period in `last_update.through`); a publish stops when the pinned checksums do not match them
 (`core/publish/freshness.py`; the rule: docs/develop.md, section "Changed pins and the series
 checksum").
 
@@ -17,7 +18,8 @@ An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key 
 `ACCESS_OPTIONAL` may be left out):
 
 - `records`: `portal`, `dataset_id`.
-- `attachments`: `portal`, `dataset_id`, `files`.
+- `attachments`: `portal`, `dataset_id`, `files`; the optional `periods` maps a file key to the
+  name of a form of `core.sources.periods`, for a file read by periods.
 - `data_gouv`: `dataset_id`, `files`.
 - `archive`: `download_url`, `member`, `series`.
 - `manual`: `page_url`, `download_url`, `sha256`. The name of the file placed by hand is the
@@ -31,11 +33,12 @@ An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key 
   the data change. The only form is `insee_sdmx`: the SDMX-ML answer of Insee without the
   `message:ID` and `message:Prepared` elements of its header, which hold the time of the request.
   A host that answers HTTP 401, 403 or 429 stops `fetch`; a source whose host refuses scripts is
-  `manual`.
+  `manual`. The optional `periods` is as for `attachments`.
 """
 
 import datetime
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -163,8 +166,10 @@ class LastUpdate:
     #: SHA-256 of each file of the source (by file key) that the date was read for. A publish
     #: stops when a pinned file differs from this record (but see `series_sha256`).
     files: dict[str, str]
-    #: Optional, for a source of kind `archive`: the series checksum (`core.fetch.series`) of the
-    #: files that the date was read for, by file key. For a file that has a value here, the
+    #: Optional, for a source of kind `archive` or a file that names a form in `access.periods`:
+    #: the series checksum (`core.fetch.series`) or the period checksum
+    #: (`core.sources.periods`) of the files that the date was read for, by file key. For a file
+    #: that has a value here, the
     #: freshness check compares it with the lockfile instead of `files` (docs/develop.md,
     #: section "Changed pins and the series checksum").
     series_sha256: dict[str, str] = field(default_factory=dict)
@@ -268,6 +273,29 @@ def _date(value: Any, where: str, path: Path) -> datetime.date:
     return value
 
 
+def listed_file_keys(access: Mapping[str, Any]) -> tuple[str, ...]:
+    """Return the file keys that an `access` block lists.
+
+    Args:
+        access: A validated `access` block.
+
+    Returns:
+        The titles of `files` for `attachments` and `data_gouv`, `(member,)` for `archive` and
+        `(file_name,)` for `url_file`.
+
+    Raises:
+        ManifestError: If the kind lists no file keys (`records`, `manual`).
+    """
+    kind = access["kind"]
+    if kind in ("attachments", "data_gouv"):
+        return tuple(access["files"])
+    if kind == "archive":
+        return (access["member"],)
+    if kind == "url_file":
+        return (access["file_name"],)
+    raise ManifestError(f"the kind {kind!r} lists no file keys")
+
+
 def _access(value: Any, path: Path) -> dict[str, Any]:
     access = check_mapping(value, "access", path)
     kind = access.get("kind")
@@ -311,7 +339,10 @@ def _url_file(access: dict[str, Any], path: Path) -> None:
 
 def _periods(access: dict[str, Any], path: Path) -> None:
     forms = check_mapping(access["periods"], "access.periods", path)
-    keys = access["files"] if access["kind"] == "attachments" else (access["file_name"],)
+    try:
+        keys = listed_file_keys(access)
+    except ManifestError as error:
+        raise ManifestError(f"{path.name}: access.periods: {error}") from error
     for key, name in forms.items():
         if key not in keys:
             raise ManifestError(f"{path.name}: access.periods.{key}: must be a file of the source")

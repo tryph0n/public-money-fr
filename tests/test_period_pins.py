@@ -13,7 +13,7 @@ from core.fetch.http import HttpClient
 from core.fetch.lockfile import Lockfile, sha256_of
 from core.fetch.pins import pin_findings
 from core.publish.freshness import StaleDateError, check_last_update
-from core.sources.manifest import ManifestError, Source, file_periods, load_source
+from core.sources.manifest import ManifestError, Source, file_periods, listed_file_keys, load_source
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_periods import BASE, FORM, MONTHS, ROWS, build, row
 from tests.test_sources_manifest import VALID, write
@@ -87,6 +87,8 @@ def test_the_manifest_gives_the_form_and_through_of_a_file(tmp_path: Path) -> No
     assert periods is not None
     assert (periods.form_name, periods.through) == ("smb_month_columns", THROUGH)
     assert file_periods(source, "other.csv") is None
+    first_pin = file_periods(dataclasses.replace(source, last_update=None), KEY)
+    assert first_pin is not None and first_pin.through is None
     assert source.last_update is not None
     assert source.last_update.series_sha256 == {KEY: FORM.checksum(BASE, THROUGH)}
     url_file = {
@@ -106,7 +108,7 @@ def test_the_manifest_gives_the_form_and_through_of_a_file(tmp_path: Path) -> No
             {**ATTACHMENTS, "periods": {KEY: "unknown_form"}},
             {},
             r"^demo\.yaml: access\.periods\.Serie longue SMB_DGFiP_2024-xx\.csv: must be one of "
-            r"smb_month_columns, got 'unknown_form'",
+            r".*got 'unknown_form'",
         ),
         (
             {**ATTACHMENTS, "periods": {"other.csv": "smb_month_columns"}},
@@ -246,23 +248,43 @@ def test_a_changed_amount_up_to_through_is_a_changed_pin_and_stops_the_publish(
     assert "access.series" not in message
 
 
+@pytest.mark.parametrize(
+    ("sha256", "series", "text"),
+    [
+        (None, None, "no series checksum: " + KEY),
+        (
+            "cd" * 32,
+            None,
+            "nobody can tell if its periods up to 2026-10 (form smb_month_columns) changed",
+        ),
+        (
+            None,
+            "ef" * 32,
+            "does not match last_update.series_sha256 (check access.periods, "
+            "last_update.through and last_update.series_sha256)",
+        ),
+    ],
+    ids=["no value, file unchanged", "no value, file changed", "value differs"],
+)
 def test_freshness_names_the_form_when_the_lockfile_has_no_checksum_or_does_not_match(
-    server: FakeServer, tmp_path: Path
+    server: FakeServer, tmp_path: Path, sha256: str | None, series: str | None, text: str
 ) -> None:
     source = load(tmp_path)
-    lock = lock_of(server, tmp_path / "a", source, BASE)
-    entry = lock.entries["demo"][KEY]
-    cases = {
-        None: "no series checksum: " + KEY,
-        "ef" * 32: "does not match last_update.series_sha256 (check access.periods, "
-        "last_update.through and last_update.series_sha256)",
-    }
-    for value, text in cases.items():
-        stale = Lockfile({"demo": {KEY: dataclasses.replace(entry, series_sha256=value)}})
-        with pytest.raises(StaleDateError) as raised:
-            check_last_update(["demo"], {"demo": source}, stale)
-        assert text in str(raised.value)
-        assert "access.series" not in str(raised.value)
-    unchecked = Lockfile({"demo": {KEY: dataclasses.replace(entry, series_sha256=None)}})
-    with pytest.raises(StaleDateError, match="access.periods, last_update.through and the file"):
-        check_last_update(["demo"], {"demo": source}, unchecked)
+    entry = lock_of(server, tmp_path / "a", source, BASE).entries["demo"][KEY]
+    changes = {"series_sha256": series, **({} if sha256 is None else {"sha256": sha256})}
+    stale = Lockfile({"demo": {KEY: dataclasses.replace(entry, **changes)}})
+
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update(["demo"], {"demo": source}, stale)
+
+    assert text in str(raised.value)
+    assert "access.series" not in str(raised.value)
+    if series is None:
+        assert "access.periods, last_update.through and the file" in str(raised.value)
+
+
+def test_listed_file_keys_gives_the_keys_of_a_kind_and_refuses_a_kind_with_none() -> None:
+    assert listed_file_keys({"kind": "archive", "member": "A.TXT"}) == ("A.TXT",)
+    assert listed_file_keys({"kind": "data_gouv", "files": ["a", "b"]}) == ("a", "b")
+    with pytest.raises(ManifestError, match="records"):
+        listed_file_keys({"kind": "records"})

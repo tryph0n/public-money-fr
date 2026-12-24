@@ -15,7 +15,7 @@ from urllib.parse import quote, unquote, urlsplit
 from core.fetch.http import EmptyBodyError, FetchError, HttpClient, host_of
 from core.fetch.lockfile import sha256_of
 from core.sources import canonical
-from core.sources.manifest import Source, is_file_name, manual_file_name
+from core.sources.manifest import Source, is_file_name, listed_file_keys, manual_file_name
 
 #: Name of the data.gouv.fr API in `base_urls`; the manifest gives no portal for this kind.
 DATA_GOUV = "data.gouv.fr"
@@ -118,13 +118,9 @@ def file_keys(source: Source) -> tuple[str, ...]:
     kind = source.access["kind"]
     if kind == "records":
         return (RECORDS_KEY,)
-    if kind in ("attachments", "data_gouv"):
-        return tuple(source.access["files"])
-    if kind == "archive":
-        return (source.access["member"],)
-    if kind == "url_file":
-        return (source.access["file_name"],)
-    return (manual_name(source),)
+    if kind == "manual":
+        return (manual_name(source),)
+    return listed_file_keys(source.access)
 
 
 def _base(portal: str, base_urls: dict[str, str]) -> str:
