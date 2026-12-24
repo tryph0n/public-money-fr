@@ -16,6 +16,7 @@ from typing import Any
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
+from core.markdown import join_spaces
 from core.parse.decoding import read_table_by_line
 from core.parse.numbers import parse_amount
 from core.parse.records import read_records
@@ -114,7 +115,7 @@ def parse_staff_file(path: Path, layout: StaffFile, year: int, source_id: str) -
         require_fields(table, where, wanted)
     else:
         table = read_table_by_line(path)
-        table.columns = [" ".join(name.split()) for name in table.columns]
+        table.columns = [join_spaces(name) for name in table.columns]
         missing = [name for name in wanted if name not in table.columns]
         if missing:
             raise StaffFileError(f"{where}: no column {missing} in the header")
