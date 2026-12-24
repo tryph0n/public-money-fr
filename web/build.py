@@ -1,7 +1,7 @@
 """Build command: `uv run python -m web.build [folder]` writes the site as static files."""
 
+import argparse
 import logging
-import sys
 from pathlib import Path
 
 from web.catalog import PAGES
@@ -13,11 +13,17 @@ logger = logging.getLogger(__name__)
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if len(args) > 1:
-        logger.error("usage: python -m web.build [folder]")
-        return 2
-    folder = Path(args[0]) if args else DEFAULT_FOLDER
+    parser = argparse.ArgumentParser(
+        prog="python -m web.build", description="Write the static site into a folder."
+    )
+    parser.add_argument(
+        "folder",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_FOLDER,
+        help="output folder (default: %(default)s)",
+    )
+    folder = parser.parse_args(argv).folder
     written = write_site(PAGES, folder)
     logger.info("wrote %d files into %s", len(written), folder)
     return 0
