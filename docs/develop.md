@@ -513,6 +513,21 @@ the repository ([documentation](https://docs.github.com/en/actions/reference/wor
 A run that does not start opens no issue. How to turn the schedule on again:
 [Turn the monthly schedule on again](enable_schedule.md).
 
+## Site deploy
+
+The workflow `.github/workflows/pages.yml` builds the static site (`python -m web.build`) and
+deploys it on GitHub Pages, at <https://tryph0n.github.io/public-money-fr/>. It starts after a run
+of `CI` that was a push on `main` and passed, after each run of `data-refresh` started by its
+schedule or by hand on `main` (whatever its conclusion, because a run fails after the publish when
+a host did not answer), and by hand on `main`. Each of its two jobs repeats the same checks of the
+event, the branch and the repository of the run that started it, because `workflow_run` also
+follows the runs of pull requests. The job `build` reads the repository and installs the runtime
+dependencies only, with no package cache; the job `deploy` runs no code of the repository. A failed
+build deploys nothing, so the last site stays online. `workflow_run` names a workflow by its `name`
+(`CI`, `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py`
+fails first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages`
+(deploys from `main` only) are repository settings, not files.
+
 ## Committed rows of manual sources
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
