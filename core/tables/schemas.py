@@ -386,7 +386,11 @@ FISCAL_COMMITMENTS = _schema(
             "Type of commitment: stability_programme or programming_law.",
             allowed=("stability_programme", "programming_law"),
         ),
-        "document": _text("Title of the document or law as published."),
+        "document": _text(
+            "Title of the document or law as published; for the rows of a file that gives no "
+            "title for each programme, one text that names the file and its producer, the same "
+            "on every row of the file."
+        ),
         "document_date": pa.Column(
             pa.Date,
             description="Date of the document or law; first day of the month if only a month.",

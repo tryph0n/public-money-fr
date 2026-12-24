@@ -1,0 +1,46 @@
+"""Builder of `fiscal_commitments`: what each stability programme planned for France.
+
+The build refuses two builders of one table in one dataset, so this module holds the one builder
+of the table. Each source adds a function that returns its rows as `Row`
+(`core.tables.fiscal_commitments_rows`), and `assemble` joins them: the workbook of the European
+Commission (`core.tables.fiscal_commitments_scp`) is the first. A source that comes later adds one
+call to `assemble`, its source ids to `SOURCE_IDS` and its change notes to `CHANGES`.
+"""
+
+from collections.abc import Mapping
+from pathlib import Path
+
+import pandas as pd
+
+from core.sources.manifest import Source
+from core.tables.build import Builder
+from core.tables.fiscal_commitments_rows import frame_of
+from core.tables.fiscal_commitments_scp import CHANGES as SCP_CHANGES
+from core.tables.fiscal_commitments_scp import SOURCE_ID as SCP_ID
+from core.tables.fiscal_commitments_scp import scp_rows
+
+TABLE = "fiscal_commitments"
+DATASET = "core"
+SOURCE_IDS = (SCP_ID,)
+CHANGES: dict[str, str] = {**SCP_CHANGES}
+
+
+def assemble(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> pd.DataFrame:
+    """Join the rows of every source of the table.
+
+    Args:
+        files: The local files of each source, by source id.
+        sources: The sources by id.
+
+    Returns:
+        The rows of `fiscal_commitments`, with the dtypes of the schema.
+
+    Raises:
+        ValueError: If a source breaks a rule of its reader.
+    """
+    return frame_of([*scp_rows(files, sources)])
+
+
+def builders() -> list[Builder]:
+    """Return the builder of `fiscal_commitments` (entry point of the package)."""
+    return [Builder(TABLE, DATASET, SOURCE_IDS, assemble, changes=CHANGES)]

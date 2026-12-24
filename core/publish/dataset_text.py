@@ -80,7 +80,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "the State staff of each programme (table state_employment), and the balance sheet "
             "and the income statement of the State (table state_balance_sheet), and the "
             "macro-economic series of France (table macro_fr: the balance, interest, debt and "
-            "GDP of general government and the growth of real GDP). The values "
+            "GDP of general government and the growth of real GDP), and the targets of the "
+            "stability programmes for France (table fiscal_commitments: the deficit, the debt "
+            "and the growth that each programme planned, by target year). The values "
             "of the budget lines, the revenue lines and the balance sheet are amounts in "
             "euros; the values of the staff table are jobs in full-time equivalent worked "
             "(ETPT), not euros; each row of macro_fr gives its unit in the column unit. The "
@@ -88,7 +90,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "Direction générale des finances publiques (Ministères économiques et "
             "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
             "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand); the producer of "
-            "macro_fr is the European Commission (AMECO, read from ec.europa.eu)."
+            "macro_fr is the European Commission (AMECO, read from ec.europa.eu), and so is the "
+            "producer of the older programmes in fiscal_commitments (the file scp_database.xlsx, "
+            "read from economy-finance.ec.europa.eu)."
         ),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",

@@ -1,0 +1,161 @@
+"""Stability programmes of December 1998 to April 2014 of `fiscal_commitments`, from one workbook.
+
+The manifest entry `scp-database` is the workbook `scp_database.xlsx` of the European Commission:
+the sheet `SCPs database` holds one row for each country, target year and vintage of a stability or
+convergence programme, 35 variables in columns. `scp_rows` keeps the rows of France and three
+variables, the ones that the methods read (`INDICATORS`); the vintage is the text of the column
+`Publication_date`, read by `publication_date`.
+
+The codebook gives no unit for `gross_debt` and no meaning for the text `NA`. `gross_debt` is a
+share of GDP: the value of the programme of April 2012 for 2011 is 85.8, the debt of 2011 over
+GDP, as against 88.7 per cent of GDP for 2011 in AMECO (`FRA.1.0.319.0.UDGG` of
+`ameco-gross-debt`, read on 24 December 2026) and 1,830 billion euros in AMECO in national
+currency; a value in billions of euros would be in the thousands. `NA` is read as missing and
+gives no row.
+
+The file stores single-precision numbers (`-2.900000095367` for -2.9), so each value is rounded
+to two decimals; a value that is not within `ROUNDING_TOLERANCE` of a number with two decimals
+stops the build, because it would not be a single-precision copy of one.
+"""
+
+import datetime
+import re
+from collections.abc import Mapping
+from pathlib import Path
+
+from core.parse.workbook import is_empty, read_sheet
+from core.sources.manifest import Source
+from core.tables.fiscal_commitments_rows import Row
+
+SOURCE_ID = "scp-database"
+COMMITMENT_TYPE = "stability_programme"
+ENTRY_METHOD = "file"
+SHEET = "SCPs database"
+COUNTRY = "FR"
+MISSING = "NA"
+#: What the file and its producer are, as the one `document` of every row of the file: the file
+#: gives no title for each programme, and `document_date` tells the vintages apart.
+DOCUMENT = (
+    "Stability and convergence programmes database (scp_database.xlsx), "
+    "European Commission, DG Economic and Financial Affairs"
+)
+#: The variables of the file that the table keeps, with their unit.
+INDICATORS: dict[str, str] = {
+    "net_lending": "pct_gdp",
+    "gross_debt": "pct_gdp",
+    "real_growth": "pct",
+}
+#: Largest distance between a stored value and its rounding to two decimals. Single-precision
+#: numbers of the size of a share of GDP are within 0.00001 of the number that they stand for.
+ROUNDING_TOLERANCE = 1e-4
+
+MONTHS = (
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+)
+_WORD = re.compile(r"[A-Za-z]+")
+_YEAR = re.compile(r"\d{4}")
+
+
+def publication_date(text: str) -> datetime.date:
+    """Read the vintage of a programme from the text of the column `Publication_date`.
+
+    The month is read from the first three letters of the first word, so that `Deccember 2003`
+    gives December; the year is the first four digits, so that `January2001` gives 2001.
+
+    Args:
+        text: The text of the cell, for example `April 2014`.
+
+    Returns:
+        The first day of the month.
+
+    Raises:
+        ValueError: If the text holds no month or no four-digit year; the message names the text,
+            because a wrong date would put a value in the wrong vintage.
+    """
+    word = _WORD.search(text)
+    year = _YEAR.search(text)
+    abbreviation = word.group()[:3].lower() if word else ""
+    if abbreviation not in MONTHS or year is None:
+        raise ValueError(f"Publication_date {text!r}: no month and year")
+    return datetime.date(int(year.group()), MONTHS.index(abbreviation) + 1, 1)
+
+
+def _value(cell: object, where: str) -> float | None:
+    """Round a cell to two decimals; None for a missing cell (empty or the text `NA`)."""
+    if is_empty(cell) or (isinstance(cell, str) and cell.strip() in ("", MISSING)):
+        return None
+    try:
+        number = float(str(cell).strip())
+    except ValueError:
+        raise ValueError(f"{where}: not a number: {cell!r}") from None
+    rounded = round(number, 2)
+    if abs(number - rounded) > ROUNDING_TOLERANCE:
+        raise ValueError(f"{where}: {cell!r} is not a number with two decimals")
+    return rounded
+
+
+def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> list[Row]:
+    """Make the rows of `fiscal_commitments` from the workbook of the Commission.
+
+    Args:
+        files: The local files of each source, by source id.
+        sources: The manifest entry of each source, by source id.
+
+    Returns:
+        One row for each France row of the sheet and each variable of `INDICATORS` that has a
+        value; a cell that is missing gives no row.
+
+    Raises:
+        ValueError: If a `Publication_date` text holds no month or no year, or a value is not a
+            number with at most two decimals once the single-precision noise is gone.
+        KeyError: If the sheet lacks a column that it reads.
+    """
+    (path,) = files[SOURCE_ID]
+    sheet = read_sheet(path, SHEET)
+    rows: list[Row] = []
+    for _, record in sheet[sheet["country"] == COUNTRY].iterrows():
+        year = int(record["year"])
+        date = publication_date(str(record["Publication_date"]))
+        for indicator, unit in INDICATORS.items():
+            where = f"{SOURCE_ID}: {record['Publication_date']}, {year}, {indicator}"
+            value = _value(record[indicator], where)
+            if value is not None:
+                rows.append(
+                    Row(
+                        COMMITMENT_TYPE,
+                        DOCUMENT,
+                        date,
+                        None,
+                        ENTRY_METHOD,
+                        year,
+                        indicator,
+                        value,
+                        unit,
+                        SOURCE_ID,
+                    )
+                )
+    return rows
+
+
+CHANGES: dict[str, str] = {
+    SOURCE_ID: (
+        "The rows of France (country FR) of the sheet SCPs database are kept, and three of the "
+        "35 variables: net_lending and gross_debt, as a share of GDP, and real_growth, in per "
+        "cent. The text of Publication_date is read as a date, the first day of the month that "
+        "it names, which is the vintage of the programme (document_date). Each value is rounded "
+        "to two decimals, because the file stores single-precision numbers. The text NA is read "
+        "as missing and gives no row. The document column names the file and its producer, the "
+        "same on every row, because the file gives no title for each programme."
+    )
+}
