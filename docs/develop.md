@@ -331,15 +331,17 @@ read, for each file key:
   each update with no change of a value (`LAST_UPDATE` and `OBS_REV` of Insee, `LAST UPDATE` of
   Eurostat; the `left_out` field of the form gives each with its reason). So a changed unit or a
   changed status of a period read is a change. An observation column of a Eurostat answer that
-  the form does not know (it knows `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS`) splits the series
-  and blocks, until the form names it.
-- The URL of such a file asks for all periods or for a fixed `startPeriod`, never
-  `lastNObservations`, whose window moves at each update. A series with no observation for a
+  the form does not know (it knows `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS`) reads as a label
+  of the series: when it appears, the checksum changes and the pin check blocks, and a value that
+  differs from one period to another splits the series. A series with no observation for a
   period that another series has reads as no value for it, and a series with no observation up
   to `through` is left out (it holds no data read for the pinned periods; a later change still
   shows, because the series appears or goes).
+- The URL of such a file asks for all periods or for a fixed `startPeriod`, never
+  `lastNObservations`, whose window moves at each update.
 - The checksum is the SHA-256 of the labels and of the periods up to `through` (and, for an SDMX
-  answer, of the attributes kept of each observation), as text and in a fixed order (by line, then by period), so another order of the same values is not a change.
+  answer, of the attributes kept of each observation), as text and in a fixed order (by line,
+  then by period), so another order of the same values is not a change.
   The fetch writes it as `series_sha256` in the lockfile entry, also for a file taken from the
   cache, and `last_update.series_sha256` holds the value that a person read. The pin check and
   the publish compare it as they compare a series checksum, and their messages name the form and
