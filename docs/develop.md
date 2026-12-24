@@ -246,9 +246,9 @@ counted table of another dataset gets its own section, without the counts.
     so that the Hub makes links of them; the same holds for a glossary entry and the notice of an
     input. A `<` or `>` right after a URL is written as an entity and a `|` inside a URL as `%7C`. A
     character glued to the end of a URL is not handled: write a space after a URL, or end the note
-    with it (`escape`, `core/markdown.py`, which the generated pages of the docs use too). After the
-    tables, the card prints the disclaimer of each licence that asks for one (the Eurostat
-    licence), once, with the ids of the inputs that it covers, as `Disclaimer for <ids>: <text>`,
+    with it (`escape`, `core/markdown.py`, which the generated pages of the docs use too). Right under
+    the heading, before the notes of the tables, the card prints the disclaimer of each licence
+    that asks for one (the Eurostat licence), once, with the ids of the inputs that it covers, as `Disclaimer for <ids>: <text>`,
     also when the build keeps the values. An input under a licence that asks for change notes
     (CC BY 4.0, the Eurostat licence) that a table reads with no note for it makes the publish
     stop. A note is static text

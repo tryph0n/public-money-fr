@@ -751,8 +751,8 @@ and `is_forecast` false, one row for each month from January 1980, the value as 
 November 2026). Both series end at `through` until a person pins later months; a revised month
 already read blocks the dataset `core` until a person reads the date of last update again. The
 rows of the two sources are made by {py:func}`core.tables.macro_fr_rows.monthly_rows`. The card
-of `core` prints the disclaimer of the Eurostat licence with the change note of this source (the
-duties of each licence are in `core/publish/licence_duties.py`).
+of `core` prints the disclaimer of the Eurostat licence at the top of its section Changes made by this
+project (the duties of each licence are in `core/publish/licence_duties.py`).
 
 {py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
 shape as `macro_fr`: one function for each source, joined by `assemble`. The first,

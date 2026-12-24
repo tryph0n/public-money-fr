@@ -1,5 +1,4 @@
 import dataclasses
-import inspect
 import re
 import unicodedata
 from pathlib import Path
@@ -8,7 +7,6 @@ from urllib.parse import urlparse
 import pytest
 import yaml
 
-from core.publish import card as card_module
 from core.publish import publisher
 from core.publish.card import (
     CATALOGUE_URL,
@@ -147,6 +145,7 @@ def test_card_for_a_cc_by_input_gives_the_material_and_the_builder_notes(
     assert f"- Material: [{source.title}]({source.access['download_url']})" in block
     assert f"- Licence: [CC BY 4.0]({CC_BY_4_URL}), stated at {source.licence.url}" in block
     assert "- Modified by this project: see Changes made by this project, macro_fr" in block
+    assert "Disclaimer for" not in card
     assert f"\n- {NOTE}\n" in card.split("## Changes made by this project\n", 1)[1]
 
 
@@ -158,11 +157,6 @@ def test_cc_by_block_has_no_notice_line_when_the_entry_gives_none(
     card = build_card("sam-bot/public-money-core", metadata((AMECO,)), bare, TEXT)
     assert "- Credit: European Commission" in card
     assert "Notice of the licensor" not in card
-
-
-def test_card_refuses_a_cc_by_input_without_a_change_note(manifest: dict[str, Source]) -> None:
-    with pytest.raises(CardError, match=r"no change note for it: macro_fr$"):
-        build_card("sam-bot/public-money-core", metadata((AMECO,), changes={}), manifest, TEXT)
 
 
 def test_card_for_an_input_with_no_licence_gives_its_basis_and_no_changes_section(
@@ -811,15 +805,8 @@ def test_card_prints_the_eurostat_disclaimer_once_with_the_input_id(
     section = card.split("## Changes made by this project\n", 1)[1].split("\n## ", 1)[0]
     assert card.count(DISCLAIMER_LINE) == 1
     assert DISCLAIMER_LINE in section.splitlines()
+    assert section.index(DISCLAIMER_LINE) < section.index("### macro_fr")
     assert "## Inputs under CC BY 4.0" not in card
-
-
-def test_card_of_an_ameco_input_holds_no_licence_disclaimer_and_keeps_the_notice(
-    manifest: dict[str, Source],
-) -> None:
-    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
-    assert "Disclaimer for" not in card
-    assert 'Disclaimer: see the section "Disclaimer"' in card
 
 
 def test_a_second_input_under_the_eurostat_licence_needs_a_note_and_shares_the_disclaimer(
@@ -873,8 +860,16 @@ def test_only_the_odbl_licence_of_the_manifest_has_no_record_of_duties(
         ({"change_note": True, "share_alike": True}, "not known: share_alike"),
         ({"disclaimer": ""}, "disclaimer with no text"),
         ({"disclaimer": "  \n"}, "disclaimer with no text"),
+        ({"disclaimer": True}, "disclaimer with no text"),
+        ({"change_note": ""}, "not True or False"),
     ],
-    ids=["unknown-duty", "empty-disclaimer", "blank-disclaimer"],
+    ids=[
+        "unknown-duty",
+        "empty-disclaimer",
+        "blank-disclaimer",
+        "disclaimer-not-text",
+        "change-note-not-bool",
+    ],
 )
 def test_a_record_with_an_unknown_duty_or_no_disclaimer_text_is_refused(
     manifest: dict[str, Source], record: dict[str, str | bool], message: str
@@ -904,9 +899,18 @@ def test_a_made_up_licence_gets_its_duties_through_the_record_only(
     assert f"Disclaimer for {AMECO}: Nobody answers for this.\n" in card
 
 
-def test_the_check_of_the_notes_and_the_disclaimer_code_name_no_licence() -> None:
-    functions = (card_module._check_changes, card_module.group_disclaimers, card_module.duties_of)
-    for function in functions:
-        source = inspect.getsource(function)
-        assert "CC BY" not in source
-        assert "Eurostat" not in source
+def test_the_check_and_the_disclaimer_follow_the_record_not_the_licence_name(
+    manifest: dict[str, Source],
+) -> None:
+    no_duty: dict[str, dict[str, str | bool]] = {
+        "Creative Commons Attribution 4.0 International (CC BY 4.0)": {},
+        EUROSTAT_LICENCE: {},
+    }
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata((AMECO, EUROSTAT), changes={}),
+        manifest,
+        TEXT,
+        no_duty,
+    )
+    assert "## Changes made by this project" not in card

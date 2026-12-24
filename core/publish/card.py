@@ -181,11 +181,17 @@ def duties_of(source: Source, records: Mapping[str, Mapping[str, str | bool]] = 
             f"the record of the licence {name!r} holds duties that are not known: "
             f"{', '.join(unknown)}; the known duties are {', '.join(KNOWN_DUTIES)}"
         )
+    change_note = record.get(CHANGE_NOTE, False)
+    if not isinstance(change_note, bool):
+        raise CardError(
+            f"the record of the licence {name!r} gives {CHANGE_NOTE} {change_note!r}, "
+            "not True or False"
+        )
     disclaimer = record.get(DISCLAIMER)
     if DISCLAIMER in record and (not isinstance(disclaimer, str) or not disclaimer.strip()):
         raise CardError(f"the record of the licence {name!r} gives a disclaimer with no text")
     return Duties(
-        change_note=bool(record.get(CHANGE_NOTE)),
+        change_note=change_note,
         disclaimer=disclaimer.strip() if isinstance(disclaimer, str) else None,
     )
 
@@ -418,12 +424,12 @@ def _changes_section(
     if not grouped and not disclaimed:
         return []
     lines = ["## Changes made by this project", ""]
+    for text, ids in disclaimed:
+        lines.extend([f"Disclaimer for {', '.join(ids)}: {escape(text)}", ""])
     for table, notes in grouped.items():
         lines.extend([f"### {table}", ""])
         for text, ids in notes:
             lines.extend([f"Inputs: {', '.join(ids)}", "", f"- {escape(text)}", ""])
-    for text, ids in disclaimed:
-        lines.extend([f"Disclaimer for {', '.join(ids)}: {escape(text)}", ""])
     return lines
 
 
