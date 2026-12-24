@@ -800,6 +800,54 @@
         "size": 1934
       }
     },
+    "programming-law-2009-2012": {
+      "programming-law-2009-2012.xml": {
+        "path": "programming-law-2009-2012.xml",
+        "retrieved_on": "2026-12-25",
+        "sha256": "8cd1d778319ada41acd72aec210bd763bf9f93fcf2cebd95643369feb4397019",
+        "size": 276024
+      }
+    },
+    "programming-law-2011-2014": {
+      "tas10-031.pdf": {
+        "path": "tas10-031.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "d6e851b30f701283eb00b45dc70ebd04445d6426597fcfc8dc268a8f98b1dd29",
+        "size": 746194
+      }
+    },
+    "programming-law-2012-2017": {
+      "programming-law-2012-2017.xml": {
+        "path": "programming-law-2012-2017.xml",
+        "retrieved_on": "2026-12-25",
+        "sha256": "4514b302e6d1a4200868b2fdff18ac467db09aaa6a2791e445800cb51e581c18",
+        "size": 322017
+      }
+    },
+    "programming-law-2014-2019": {
+      "programming-law-2014-2019.xml": {
+        "path": "programming-law-2014-2019.xml",
+        "retrieved_on": "2026-12-25",
+        "sha256": "c7cf6ba1ea546b426d03a1ec8bff2108e5a54010b2a8adc220973a521fba551d",
+        "size": 431305
+      }
+    },
+    "programming-law-2018-2022": {
+      "programming-law-2018-2022.xml": {
+        "path": "programming-law-2018-2022.xml",
+        "retrieved_on": "2026-12-25",
+        "sha256": "e316ab2c2af4191127f4a0f9e6a443b490b62c23f5419e30f7bd53018d3de1f1",
+        "size": 366574
+      }
+    },
+    "programming-law-2023-2027": {
+      "programming-law-2023-2027.xml": {
+        "path": "programming-law-2023-2027.xml",
+        "retrieved_on": "2026-12-25",
+        "sha256": "959b51744ef4185a99dcf9b583449b1d6c7fbf1d8df2ee04b169c8de71a43edf",
+        "size": 362511
+      }
+    },
     "progress-report-france-2025": {
       "10caa42b-c3c8-44ca-8a6e-9847f4f55b34": {
         "path": "10caa42b-c3c8-44ca-8a6e-9847f4f55b34",

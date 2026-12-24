@@ -1,0 +1,14 @@
+# sha256: 4514b302e6d1a4200868b2fdff18ac467db09aaa6a2791e445800cb51e581c18
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2012,net_lending,-4.5,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2013,net_lending,-3.0,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2014,net_lending,-2.2,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2015,net_lending,-1.3,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2016,net_lending,-0.6,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,"art. 2, 1°",hand,2017,net_lending,-0.3,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2012,gross_debt,89.9,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2013,gross_debt,91.3,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2014,gross_debt,90.5,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2015,gross_debt,88.5,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2016,gross_debt,85.8,pct_gdp,programming-law-2012-2017
+programming_law,Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017,2012-12-31,art. 4,hand,2017,gross_debt,82.9,pct_gdp,programming-law-2012-2017

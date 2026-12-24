@@ -317,6 +317,20 @@ def test_shipped_typed_government_document_has_no_declared_licence(source_id: st
     assert licence.decision.startswith("Project owner")
 
 
+def test_shipped_programming_laws_carry_the_licence_of_the_host_of_their_text() -> None:
+    sources = load_manifest(MANIFEST_DIR)
+    for year in ("2009-2012", "2012-2017", "2014-2019", "2018-2022", "2023-2027"):
+        licence = sources[f"programming-law-{year}"].licence
+        assert licence.name == "Licence Ouverte v2.0 (Etalab)"
+        assert licence.url.startswith("https://echanges.dila.gouv.fr/OPENDATA/JORF/")
+    senate = sources["programming-law-2011-2014"].licence
+    assert senate.name == "notspecified"
+    assert senate.url == "https://www.senat.fr/mentions-legales.html"
+    assert senate.basis is not None
+    assert "L321-1" in senate.basis
+    assert "L322-1" in senate.basis
+
+
 def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() -> None:
     licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2015"].licence
     assert licence.name == "Licence Ouverte v2.0 (Etalab)"
@@ -366,6 +380,12 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "medium-term-plan-france-2024": (datetime.date(2024, 10, 23), "Articles/2024/10/23"),
         "progress-report-france-2025": (datetime.date(2025, 4, 16), "Articles/2025/04/16"),
         "progress-report-france-2026": (datetime.date(2026, 4, 22), "Articles/2026/04/22"),
+        "programming-law-2009-2012": (datetime.date(2009, 2, 11), "JORFTEXT000020236735"),
+        "programming-law-2011-2014": (datetime.date(2010, 12, 29), "JORFTEXT000023310845"),
+        "programming-law-2012-2017": (datetime.date(2013, 1, 1), "JORFTEXT000026871050"),
+        "programming-law-2014-2019": (datetime.date(2014, 12, 30), "JORFTEXT000029988689"),
+        "programming-law-2018-2022": (datetime.date(2018, 1, 23), "JORFTEXT000036526027"),
+        "programming-law-2023-2027": (datetime.date(2023, 12, 19), "JORFTEXT000048581885"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update

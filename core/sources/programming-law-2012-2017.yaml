@@ -1,0 +1,36 @@
+id: programming-law-2012-2017
+title: Loi n° 2012-1558 du 31 décembre 2012 de programmation des finances publiques pour les années 2012 à 2017
+producer: French Parliament; text published in the Journal officiel, distributed by the DILA
+access:
+  kind: manual
+  page_url: https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000026871050
+  download_url: https://echanges.dila.gouv.fr/OPENDATA/JORF/Freemium_jorf_global_20261108-140000.tar.gz?filename=programming-law-2012-2017.xml
+  sha256: 4514b302e6d1a4200868b2fdff18ac467db09aaa6a2791e445800cb51e581c18
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://echanges.dila.gouv.fr/OPENDATA/JORF/DILA_JORF_Presentation_20170824.pdf
+  read_on: 2026-12-25
+  basis: >-
+    The data sheet of the JORF open data of the Direction de l'information légale et administrative (DILA), on the host of the files, says: "Les données sont réutilisables gratuitement sous licence ouverte v2.0. Les réutilisateurs s'obligent à mentionner : la paternité des données (DILA) ; l'URL d'accès longue de téléchargement ; le nom du fichier téléchargé ainsi que la date du fichier." The source is the DILA, the URL is the download_url, the file is Freemium_jorf_global_20261108-140000.tar.gz of 8 November 2026. The pinned file is an extract of that file (see the traps), not the whole file.
+  decision: Project owner, 26 November 2026 (recorded rule D24, applied without a new question, D51)
+last_update:
+  date: 2013-01-01
+  url: https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000026871050
+  where: 'Field DATE_PUBLI of the text JORFTEXT000026871050 in the open data of the DILA, which is the date of its publication in the Journal officiel (JORF n°0001 du 1 janvier 2013, from page 10); the law is dated 31 December 2012.'
+  read_on: 2026-12-25
+  files:
+    programming-law-2012-2017.xml: 4514b302e6d1a4200868b2fdff18ac467db09aaa6a2791e445800cb51e581c18
+grain: XML of the law with its tables of the planned balance and debt of general government
+years:
+  first: 2012
+  last: 2012
+format: XML
+encoding: UTF-8
+generation: not applicable
+traps:
+- 'Légifrance (https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000026871050) answers HTTP 403 to a script on 25 December 2026, so the text is read from the open data of the DILA (https://echanges.dila.gouv.fr/OPENDATA/JORF/), which holds the text of the Journal officiel in XML (JORF n°0001 du 1 janvier 2013, from page 10, NOR EFIX1234356L).'
+- 'The pinned file is an extract of Freemium_jorf_global_20261108-140000.tar.gz (SHA-256 6e09df4105f15b62ff363c74c39637e1c9007a801aa8cca2f4bbeddb27edeb1a, 1.7 GB) made on 25 December 2026: the XML file of the text (texte/version/JORF/TEXT, JORFTEXT000026871050.xml) followed by the XML files of its articles (article/JORF/ARTI) whose CONTEXTE names the text, in the order of their identifier, the whole inside one element EXTRAIT_JORF. Nothing in a file is changed, only the XML declaration of each file is dropped. The download_url names the file that the extract is made from, and its parameter filename gives the name of the pinned file (data/manual/programming-laws/programming-law-2012-2017.xml).'
+- 'The rectificatif of 22 February 2013 (JORFTEXT000027093633) is in the file. It corrects the wording of article 8 and of the annex and no figure.'
+- 'Article 4 gives two lines of debt, with and without the financial support to the euro zone; the typed value is the line "Dette des administrations publiques" (89.9 in 2012), which is the debt as published.'
+status: verified
+verified_on: 2026-12-25
