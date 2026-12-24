@@ -5,7 +5,8 @@ itself finds nothing, so the check compares it with the lockfile committed to th
 `python -m core.fetch.pins COMMITTED CURRENT` names each source, file and the page where its
 date of last update is read, when a pin changed or has no committed entry. A source with
 no `last_update` in the manifest gets the step to fill it instead of a page. A file whose
-SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`) did not is
+SHA-256 changed but whose series checksum (`series_sha256`, see `core.fetch.series`, or the
+period checksum of a file read by periods, `core.sources.periods`) did not is
 no change: the check logs an `INFO` line and the file is not in the report; an entry with no
 series checksum on one side is compared by the SHA-256 of the file. A changed pin is
 logged as a `WARNING` line and does not fail the check: a person only has to read a date again,
@@ -47,7 +48,13 @@ from pathlib import Path
 
 from core.fetch.fetcher import UnavailableListError, UnavailableSource, read_unavailable
 from core.fetch.lockfile import LockedFile, Lockfile
-from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
+from core.sources.manifest import (
+    MANIFEST_DIR,
+    ManifestError,
+    Source,
+    file_periods,
+    load_manifest,
+)
 from core.tables.blocked import datasets_reading, with_readers
 from core.tables.build import Builder, BuildError, registered_builders
 
@@ -108,11 +115,13 @@ def pin_findings(
                 findings.append(PinFinding(source_id, key, head + action, None, entry.sha256))
             elif old.sha256 != entry.sha256:
                 if _same_series(old, entry):
+                    periods = file_periods(source, key) if source is not None else None
                     logger.info(
-                        "%s: %s changed upstream but its selected series did not "
+                        "%s: %s changed upstream but its %s did not "
                         "(series checksum %s); nothing is blocked",
                         source_id,
                         key,
+                        "selected series" if periods is None else periods.covers,
                         entry.series_sha256,
                     )
                     continue

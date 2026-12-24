@@ -1,4 +1,6 @@
+import dataclasses
 import json
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import quote
@@ -9,6 +11,8 @@ from core.fetch.adapters import DATA_GOUV
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import HttpClient
 from core.fetch.lockfile import Lockfile, sha256_of
+from core.fetch.pins import pin_findings
+from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import ManifestError, Source, file_periods, load_source
 from tests.fake_server import FakeServer, body, running_server
 from tests.test_periods import BASE, FORM, MONTHS, ROWS, build, row
@@ -155,3 +159,110 @@ def test_the_manifest_refuses_a_bad_form_or_through(
 ) -> None:
     with pytest.raises(ManifestError, match=message):
         load_source(write(tmp_path, access=access, last_update=last_update(**update)))
+
+
+def test_a_later_month_gives_the_same_series_sha256_downloaded_or_cached(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = load(tmp_path)
+    base = lock_of(server, tmp_path / "base", source, BASE)
+    longer = lock_of(server, tmp_path / "longer", source, LONGER)
+    entry = base.entries["demo"][KEY]
+    assert entry.series_sha256 == FORM.checksum(BASE, THROUGH)
+    assert longer.entries["demo"][KEY].sha256 != entry.sha256
+    assert longer.entries["demo"][KEY].series_sha256 == entry.series_sha256
+
+    cached = fetcher(server, tmp_path / "base")
+    cached.fetch(source)
+    assert cached.lock.entries["demo"][KEY].series_sha256 == entry.series_sha256
+    earlier = load(tmp_path, through={KEY: "2024-04"})
+    cached.fetch(earlier)
+    assert cached.lock.entries["demo"][KEY].series_sha256 == FORM.checksum(BASE, "2024-04")
+
+
+@pytest.mark.parametrize(
+    ("update", "data", "reason"),
+    [
+        ({"through": {}}, BASE, "last_update.through gives no period"),
+        ({"through": {KEY: "2030-01"}}, BASE, "no column is of the month 2030-01"),
+        ({}, b"not utf-16", "not UTF-16"),
+    ],
+    ids=["no through", "no such period", "not decodable"],
+)
+def test_no_period_checksum_and_a_warning_when_the_form_cannot_read(
+    server: FakeServer,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    update: dict[str, object],
+    data: bytes,
+    reason: str,
+) -> None:
+    source = load(tmp_path, **update)
+    other = dataclasses.replace(
+        source, id="other", access={**ATTACHMENTS, "periods": {}}, last_update=None
+    )
+    serve(server, {KEY: data})
+    run = fetcher(server, tmp_path)
+    caplog.set_level(logging.WARNING)
+
+    results = run.fetch_all([source, other])
+
+    assert [item.source_id for item in results] == ["demo", "other"]
+    assert run.lock.entries["demo"][KEY].series_sha256 is None
+    (line,) = [r.getMessage() for r in caplog.records if "no period checksum" in r.getMessage()]
+    assert "demo" in line and KEY in line and reason in line
+
+
+def test_pin_check_and_freshness_pass_with_a_later_month(
+    server: FakeServer, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    source = load(tmp_path)
+    committed = lock_of(server, tmp_path / "a", source, BASE)
+    current = lock_of(server, tmp_path / "b", source, LONGER)
+    caplog.set_level(logging.INFO)
+
+    assert pin_findings(committed, current, {"demo": source}) == []
+
+    (line,) = [r.getMessage() for r in caplog.records if r.name.endswith("pins")]
+    assert "periods up to 2026-10 (form smb_month_columns)" in line
+    assert "selected series" not in line
+    check_last_update(["demo"], {"demo": source}, current)
+
+
+def test_a_changed_amount_up_to_through_is_a_changed_pin_and_stops_the_publish(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = load(tmp_path)
+    committed = lock_of(server, tmp_path / "a", source, BASE)
+    current = lock_of(server, tmp_path / "b", source, AMOUNT_CHANGED)
+
+    (finding,) = pin_findings(committed, current, {"demo": source})
+    assert (finding.source_id, finding.key) == ("demo", KEY)
+    with pytest.raises(StaleDateError) as raised:
+        check_last_update(["demo"], {"demo": source}, current)
+    message = str(raised.value)
+    assert "the file and its periods up to 2026-10 (form smb_month_columns)" in message
+    assert "date, where, read_on, files, series_sha256, through" in message
+    assert "access.series" not in message
+
+
+def test_freshness_names_the_form_when_the_lockfile_has_no_checksum_or_does_not_match(
+    server: FakeServer, tmp_path: Path
+) -> None:
+    source = load(tmp_path)
+    lock = lock_of(server, tmp_path / "a", source, BASE)
+    entry = lock.entries["demo"][KEY]
+    cases = {
+        None: "no series checksum: " + KEY,
+        "ef" * 32: "does not match last_update.series_sha256 (check access.periods, "
+        "last_update.through and last_update.series_sha256)",
+    }
+    for value, text in cases.items():
+        stale = Lockfile({"demo": {KEY: dataclasses.replace(entry, series_sha256=value)}})
+        with pytest.raises(StaleDateError) as raised:
+            check_last_update(["demo"], {"demo": source}, stale)
+        assert text in str(raised.value)
+        assert "access.series" not in str(raised.value)
+    unchecked = Lockfile({"demo": {KEY: dataclasses.replace(entry, series_sha256=None)}})
+    with pytest.raises(StaleDateError, match="access.periods, last_update.through and the file"):
+        check_last_update(["demo"], {"demo": source}, unchecked)
