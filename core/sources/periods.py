@@ -14,12 +14,15 @@ nothing of the project, so the manifest can ask the form of a file whether its `
 of its periods without loading the fetch layer.
 """
 
+import csv
 import datetime
 import hashlib
+import io
 import json
 import re
-from collections.abc import Callable
-from dataclasses import dataclass
+import xml.etree.ElementTree as ET
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 
 
 class PeriodFormError(ValueError):
@@ -32,8 +35,14 @@ class PeriodRow:
 
     #: The label cells of the line, as text.
     labels: tuple[str, ...]
-    #: The cells of the periods read, as text, in the order of `PeriodsRead.periods`.
-    values: tuple[str, ...]
+    #: The cells of the periods read, as text, in the order of `PeriodsRead.periods`. `None` is a
+    #: period with no observation for this line (the series of one file may cover different
+    #: periods); it is not the same as an observation with an empty value, which is `""`.
+    values: tuple[str | None, ...]
+    #: The attributes of each observation that the project keeps next to its value (a status, a
+    #: quality), as text, in the order of `periods`; empty when the form has none. They are part
+    #: of the checksum, so a change of status of a period read counts as a change.
+    flags: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -54,6 +63,10 @@ class PeriodForm:
     read: Callable[[bytes, str], PeriodsRead]
     #: Raises `PeriodFormError` when a text is not a period of this form.
     check_period: Callable[[str], None]
+    #: The attributes or columns that the form leaves out of what it reads, each with the reason,
+    #: because a field that moves at each release with no change of a value would block each
+    #: release.
+    left_out: Mapping[str, str] = field(default_factory=dict)
 
     def checksum(self, data: bytes, through: str) -> str:
         """Return the checksum of what `read` gives for a file.
@@ -73,15 +86,16 @@ class PeriodForm:
             PeriodFormError: If the form cannot read the file up to `through`.
         """
         periods = self.read(data, through)
-        lines = sorted(
-            (
-                list(row.labels),
-                [[p, v] for p, v in sorted(zip(periods.periods, row.values, strict=True))],
-            )
-            for row in periods.rows
-        )
-        text = json.dumps(lines, ensure_ascii=False, separators=(",", ":"))
+        lines = sorted(_fixed_text(periods.periods, row) for row in periods.rows)
+        text = "[" + ",".join(lines) + "]"
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _fixed_text(periods: tuple[str, ...], row: PeriodRow) -> str:
+    flags: tuple[str, ...] = row.flags or ("",) * len(periods)
+    cells = sorted(zip(periods, row.values, flags, strict=True), key=lambda cell: cell[0])
+    entries = [[p, v, f] if row.flags else [p, v] for p, v, f in cells]
+    return json.dumps([list(row.labels), entries], ensure_ascii=False, separators=(",", ":"))
 
 
 SMB_LABEL_COLUMNS = 5
@@ -190,7 +204,183 @@ def smb_month_columns(data: bytes, through: str) -> PeriodsRead:
     return PeriodsRead(periods=tuple(months), rows=rows)
 
 
+INSEE_LEFT_OUT = {
+    "LAST_UPDATE": "the date of the export of a series; it moves at each update with no change "
+    "of a value",
+    "OBS_REV": "marks only the observations that the last release revised, so it moves at the "
+    "next release with no change of a value, and a revised value already changes the checksum",
+}
+INSEE_OBS_KEPT = ("OBS_STATUS", "OBS_QUAL", "OBS_TYPE")
+_QUARTER = re.compile(r"([0-9]{4})-Q[1-4]")
+EUROSTAT_LEFT_OUT = {
+    "LAST UPDATE": "the date of the export of a row; it moves at each update with no change of "
+    "a value",
+}
+EUROSTAT_OBS_COLUMNS = ("OBS_FLAG", "CONF_STATUS", "OBS_STATUS")
+
+
+def check_month_or_quarter(text: str) -> None:
+    """Raise `PeriodFormError` when a text is neither `YYYY-MM` nor `YYYY-Qn` (`n` from 1 to 4)."""
+    if not (_MONTH.fullmatch(text) or _QUARTER.fullmatch(text)):
+        raise PeriodFormError(f"{text!r} is not a month YYYY-MM or a quarter YYYY-Qn")
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+Cells = dict[str, tuple[str, str]]
+
+
+def _gather(through: str, series: list[tuple[tuple[str, ...], Cells]]) -> PeriodsRead:
+    """Put lines that cover different periods on one list of periods, up to `through`.
+
+    A line with no observation for a period of the list has `None` there.
+    """
+    periods = sorted({p for _, cells in series for p in cells if p <= through})
+    if through not in periods:
+        raise PeriodFormError(f"no observation is of the period {through}")
+    rows = tuple(
+        PeriodRow(
+            labels=labels,
+            values=tuple(cells[p][0] if p in cells else None for p in periods),
+            flags=tuple(cells[p][1] if p in cells else "" for p in periods)
+            if any(cells[p][1] for p in cells)
+            else (),
+        )
+        for labels, cells in series
+    )
+    return PeriodsRead(periods=tuple(periods), rows=rows)
+
+
+def insee_sdmx_periods(data: bytes, through: str) -> PeriodsRead:
+    """Read an Insee SDMX-ML answer (`StructureSpecificData`) up to a month or a quarter.
+
+    A line is a `Series`: its labels are its attributes, `NAME=value` in the order of the names,
+    without `LAST_UPDATE`. A period is the `TIME_PERIOD` of an `Obs` (`2026-10` or `2026-Q3`),
+    its value is `OBS_VALUE` as text and its flags are `OBS_STATUS`, `OBS_QUAL` and `OBS_TYPE`;
+    `OBS_REV` is left out. The answer lists the observations from the newest one, and the order
+    of the file is not kept. A series with no observation for a period of another series has
+    `None` there. Every `Obs` is checked, also after `through`.
+
+    Args:
+        data: The bytes of the answer.
+        through: The last period read, of the same frequency as the answer.
+
+    Returns:
+        The lines and their periods from the first one to `through`, oldest first.
+
+    Raises:
+        PeriodFormError: If `through` is not a month or a quarter, the answer is not XML, has no
+            `Series`, an `Obs` has no `TIME_PERIOD` or one that is not a period of the frequency
+            of `through`, a series has two observations of one period or two series have the
+            same attributes, or no observation is of the period `through`.
+    """
+    check_month_or_quarter(through)
+    quarterly = "Q" in through
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as error:
+        raise PeriodFormError("the answer is not SDMX-ML (not XML)") from error
+    series_elements = [e for e in root.iter() if _local(e.tag) == "Series"]
+    if not series_elements:
+        raise PeriodFormError("the answer is not SDMX-ML: it has no Series")
+    series: list[tuple[tuple[str, ...], Cells]] = []
+    seen: set[tuple[str, ...]] = set()
+    for element in series_elements:
+        labels = tuple(
+            f"{name}={value}"
+            for name, value in sorted(element.attrib.items())
+            if name not in INSEE_LEFT_OUT
+        )
+        if labels in seen:
+            raise PeriodFormError(f"two series have the same attributes: {labels[:2]}")
+        seen.add(labels)
+        cells: Cells = {}
+        for obs in element:
+            if _local(obs.tag) != "Obs":
+                continue
+            period = obs.attrib.get("TIME_PERIOD")
+            if period is None:
+                raise PeriodFormError("an Obs has no TIME_PERIOD")
+            check_month_or_quarter(period)
+            if ("Q" in period) != quarterly:
+                raise PeriodFormError(f"the period {period} is not of the frequency of {through}")
+            if period in cells:
+                raise PeriodFormError(f"a series has two observations of the period {period}")
+            flags = ",".join(f"{name}={obs.attrib.get(name, '')}" for name in INSEE_OBS_KEPT)
+            cells[period] = (obs.attrib.get("OBS_VALUE", ""), flags)
+        series.append((labels, cells))
+    return _gather(through, series)
+
+
+def eurostat_sdmx_csv_periods(data: bytes, through: str) -> PeriodsRead:
+    """Read a Eurostat SDMX-CSV answer up to a month.
+
+    One row is one period of one series. The period is the column `TIME_PERIOD` and the value is
+    `OBS_VALUE` as text. The columns `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS` are the flags of
+    the observation; `LAST UPDATE` is left out; every other column names the series, so its
+    labels are `NAME=value` in the order of the header.
+
+    Args:
+        data: The bytes of the answer, UTF-8.
+        through: The last month read, `YYYY-MM`.
+
+    Returns:
+        The series and their periods from the first one to `through`, oldest first.
+
+    Raises:
+        PeriodFormError: If `through` is not a month, the answer is not UTF-8 CSV, has no column
+            `TIME_PERIOD` or `OBS_VALUE`, a row has another number of cells than the header or a
+            `TIME_PERIOD` that is not a month, a series has two rows of one period, or no row is
+            of the month `through`.
+    """
+    check_month(through)
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as error:
+        raise PeriodFormError("the answer does not decode as UTF-8") from error
+    reader = csv.reader(io.StringIO(text, newline=""))
+    header = next(reader, None)
+    if header is None:
+        raise PeriodFormError("the answer has no header")
+    for name in ("TIME_PERIOD", "OBS_VALUE"):
+        if name not in header:
+            raise PeriodFormError(f"the answer has no column {name}")
+    period_at, value_at = header.index("TIME_PERIOD"), header.index("OBS_VALUE")
+    not_labels = (*EUROSTAT_LEFT_OUT, *EUROSTAT_OBS_COLUMNS, "TIME_PERIOD", "OBS_VALUE")
+    label_columns = [i for i, name in enumerate(header) if name not in not_labels]
+    flag_columns = [i for i, name in enumerate(header) if name in EUROSTAT_OBS_COLUMNS]
+    by_series: dict[tuple[str, ...], Cells] = {}
+    try:
+        records = list(reader)
+    except csv.Error as error:
+        raise PeriodFormError(f"the answer is not CSV: {error}") from error
+    for number, cells in enumerate(records, start=2):
+        if not cells:
+            continue
+        if len(cells) != len(header):
+            raise PeriodFormError(
+                f"line {number} has {len(cells)} cells, the header has {len(header)}"
+            )
+        period = cells[period_at]
+        check_month(period)
+        labels = tuple(f"{header[i]}={cells[i]}" for i in label_columns)
+        flags = ",".join(f"{header[i]}={cells[i]}" for i in flag_columns)
+        series_cells = by_series.setdefault(labels, {})
+        if period in series_cells:
+            raise PeriodFormError(f"line {number}: a series has two rows of the period {period}")
+        series_cells[period] = (cells[value_at], flags)
+    return _gather(through, list(by_series.items()))
+
+
 #: Each form by the name that a manifest entry gives it.
 FORMS: dict[str, PeriodForm] = {
-    "smb_month_columns": PeriodForm(read=smb_month_columns, check_period=check_month)
+    "smb_month_columns": PeriodForm(read=smb_month_columns, check_period=check_month),
+    "insee_sdmx_periods": PeriodForm(
+        read=insee_sdmx_periods, check_period=check_month_or_quarter, left_out=INSEE_LEFT_OUT
+    ),
+    "eurostat_sdmx_csv_periods": PeriodForm(
+        read=eurostat_sdmx_csv_periods, check_period=check_month, left_out=EUROSTAT_LEFT_OUT
+    ),
 }
