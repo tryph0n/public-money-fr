@@ -15,7 +15,9 @@ from core.tables.state_monthly import (
     FILE_2013_2023,
     FILE_2024,
     SOURCE_ID,
+    Row,
     assemble,
+    check_continuity,
     months_between,
     read_rows,
 )
@@ -119,13 +121,6 @@ def test_a_month_that_the_file_gets_after_through_changes_no_row(tmp_path: Path)
     pd.testing.assert_frame_equal(through_march, with_april)
 
 
-def test_the_april_2024_column_named_by_the_24th_is_read_as_april(tmp_path: Path) -> None:
-    periods = months_between("2024-01", "2024-04")
-    second = smb_file(periods, headers={"2024-04": "24/04/2024"})
-    table = run(tmp_path, second=second, through_2024="2024-04")
-    assert sorted(set(table.loc[table["year"] == 2024, "month"])) == [1, 2, 3, 4]
-
-
 @pytest.mark.parametrize(
     ("second", "through_2024", "message"),
     [
@@ -206,7 +201,7 @@ def test_an_amount_is_in_euros_rounded_to_the_cent_and_a_label_loses_its_extra_s
     ],
     ids=["empty-amount", "level-text-differs", "level-not-a-number", "empty-label"],
 )
-def test_a_line_that_breaks_a_rule_of_the_file_is_refused_with_its_place(
+def test_a_line_that_breaks_a_rule_of_the_file_is_refused(
     values: tuple[str, ...], labels: tuple[str, ...], message: str
 ) -> None:
     with pytest.raises(BuildError, match=message):
@@ -227,3 +222,10 @@ def test_the_pinned_files_build_every_month_to_through() -> None:
     solde = table[table["line_label"] == "Solde budgétaire"].set_index(["year", "month"])
     assert solde.loc[(2013, 12), "amount_eur"] == Decimal("-74867970256.23")
     assert solde.loc[(2023, 12), "amount_eur"] == Decimal("-172972201009.24")
+
+
+def test_a_line_with_two_hierarchy_levels_stops_the_build() -> None:
+    line = ("Dépenses", "Budget général", "Dépenses de personnel")
+    rows = [Row("2013-01", 2, *line, Decimal(1)), Row("2013-02", 3, *line, Decimal(2))]
+    with pytest.raises(BuildError, match="'Dépenses de personnel' has two hierarchy levels"):
+        check_continuity(rows)

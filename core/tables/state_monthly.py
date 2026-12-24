@@ -24,6 +24,7 @@ from typing import NamedTuple
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.numbers import parse_amount, round_to_cents, to_euros
 from core.sources.manifest import Source, file_periods
 from core.sources.periods import PeriodsRead
@@ -42,7 +43,7 @@ FILES = (FILE_2013_2023, FILE_2024)
 FIRST_MONTH = "2013-01"
 
 #: The label columns of the form, in order.
-_LEVEL, _LEVEL_TEXT, _CATEGORY, _SUB_CATEGORY, _LINE = range(5)
+LEVEL, LEVEL_TEXT, CATEGORY, SUB_CATEGORY, LINE_LABEL = range(5)
 
 #: The spending lines of the general budget by nature that never fall within a year in the files
 #: (checked on 2013 to October 2026): a fall means that the amounts are no longer cumulative.
@@ -80,18 +81,14 @@ class Row(NamedTuple):
         return (self.category, self.sub_category, self.line_label)
 
 
-def _clean(text: str) -> str:
-    return " ".join(text.split())
-
-
-def _level(number: str, text: str, where: str) -> int:
+def read_level(number: str, text: str, where: str) -> int:
     """Read the numeric level and check that the text column says the same level."""
     try:
         level = int(number)
     except ValueError:
         raise BuildError(f"{where}: the level {number!r} is not a number") from None
     expected = "Nul" if level == 0 else f"Sous-total de niveau {level}"
-    if _clean(text) != expected:
+    if join_spaces(text) != expected:
         raise BuildError(f"{where}: the level {level} and the level text {text!r} differ")
     return level
 
@@ -108,15 +105,16 @@ def read_rows(data: PeriodsRead, file_name: str) -> list[Row]:
 
     Raises:
         BuildError: If a level is not a number or disagrees with its text, a label is empty or an
-            amount is empty or is not an amount in euros.
+            amount is empty.
+        AmountError: If an amount is not a number or is not in euros.
     """
     rows = []
     for number, line in enumerate(data.rows, start=2):
         labels = line.labels
         place = f"{file_name}, line {number}"
-        level = _level(labels[_LEVEL], labels[_LEVEL_TEXT], place)
+        level = read_level(labels[LEVEL], labels[LEVEL_TEXT], place)
         category, sub_category, label = (
-            _clean(labels[i]) for i in (_CATEGORY, _SUB_CATEGORY, _LINE)
+            join_spaces(labels[i]) for i in (CATEGORY, SUB_CATEGORY, LINE_LABEL)
         )
         if not category or not label:
             raise BuildError(f"{place}: the category or the line label is empty")

@@ -245,13 +245,21 @@ def test_workbook_amount_that_is_no_cent_amount_is_refused_with_its_place(
 @pytest.mark.parametrize(
     ("amount", "expected"),
     [
+        ("0.006", "0.01"),
         ("-80820222556.9801", "-80820222556.98"),
         ("40011803823.145", "40011803823.15"),
         ("-40011803823.145", "-40011803823.15"),
         ("0.004", "0.00"),
         ("7", "7.00"),
     ],
-    ids=["above-half", "half-up", "half-negative", "under-half-cent", "whole"],
+    ids=[
+        "above-half",
+        "negative-near-a-cent",
+        "half-up",
+        "half-negative",
+        "under-half-cent",
+        "whole",
+    ],
 )
 def test_amount_is_rounded_to_the_cent_and_a_half_cent_goes_away_from_zero(
     amount: str, expected: str

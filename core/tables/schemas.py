@@ -263,9 +263,11 @@ STATE_MONTHLY = _schema(
             low=0,
             high=127,
         ),
-        "category": _text("Category as published."),
-        "sub_category": _text("Sub-category as published.", nullable=True),
-        "line_label": _text("Line label as published."),
+        "category": _text("Category as published, with the extra spaces removed."),
+        "sub_category": _text(
+            "Sub-category as published, with the extra spaces removed.", nullable=True
+        ),
+        "line_label": _text("Line label as published, with the extra spaces removed."),
         "amount_eur": _euros_amount(
             "Amount in euros (not thousands or billions), cumulative from January: the amount "
             "of December is the total of the year; may be negative."
