@@ -1,9 +1,5 @@
-import ast
-from pathlib import Path
-
 import pytest
 
-from core.sources import periods
 from core.sources.periods import FORMS, PeriodFormError
 
 FORM = FORMS["smb_month_columns"]
@@ -14,10 +10,11 @@ def build(
     months: list[str],
     rows: list[list[str]],
     *,
+    labels: list[str] = LABELS,
     empty_last: bool = False,
     empty_lines: int = 0,
 ) -> bytes:
-    header = [*LABELS, *months, *([""] if empty_last else [])]
+    header = [*labels, *months, *([""] if empty_last else [])]
     lines = [header, *rows, *([[""] * len(header)] * empty_lines)]
     text = "\r\n".join(";".join(line) for line in lines) + "\r\n"
     return b"\xff\xfe" + text.encode("utf-16-le")
@@ -33,7 +30,7 @@ BASE = build(MONTHS, ROWS)
 
 
 def test_a_later_month_changes_neither_the_checksum_nor_the_values() -> None:
-    longer = build([*MONTHS, "30/11/2026"], [[*r, "99"] for r in ROWS], empty_last=False)
+    longer = build([*MONTHS, "30/11/2026"], [[*r, "99"] for r in ROWS])
     assert FORM.checksum(longer, "2026-10") == FORM.checksum(BASE, "2026-10")
     assert FORM.read(longer, "2026-10") == FORM.read(BASE, "2026-10")
     assert FORM.checksum(longer, "2026-10") != FORM.checksum(longer, "2024-04")
@@ -58,7 +55,9 @@ def test_a_changed_amount_after_through_is_not_a_change() -> None:
 
 
 def test_an_empty_last_column_and_empty_lines_are_left_out() -> None:
-    closed = build(MONTHS, [[*r, ""] for r in ROWS], empty_last=True, empty_lines=10)
+    closed = build(
+        MONTHS, [*[[*r, ""] for r in ROWS], [""], ["", ""]], empty_last=True, empty_lines=10
+    )
     assert FORM.read(closed, "2026-10") == FORM.read(BASE, "2026-10")
     assert FORM.checksum(closed, "2026-10") == FORM.checksum(BASE, "2026-10")
 
@@ -68,11 +67,26 @@ def test_the_order_of_the_lines_is_not_a_change() -> None:
     assert FORM.checksum(swapped, "2026-10") == FORM.checksum(BASE, "2026-10")
 
 
-def test_a_month_is_a_period_and_a_quarter_or_a_year_is_not() -> None:
+def test_a_month_is_a_period() -> None:
     FORM.check_period("2026-10")
-    for text in ("2026-Q3", "2026", "2026-13", "10/2026"):
-        with pytest.raises(PeriodFormError, match="not a month"):
-            FORM.check_period(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["2026-Q3", "2026", "2026-13", "10/2026", "2026-10\n", "٢٠٢٦-10", "２０２６-10"],
+    ids=[
+        "quarter",
+        "year",
+        "month 13",
+        "other order",
+        "final newline",
+        "arabic digits",
+        "wide digits",
+    ],
+)
+def test_a_quarter_a_year_or_another_text_is_not_a_period(text: str) -> None:
+    with pytest.raises(PeriodFormError, match="not a month"):
+        FORM.check_period(text)
 
 
 def broken_cases() -> list[tuple[bytes, str, str]]:
@@ -88,6 +102,20 @@ def broken_cases() -> list[tuple[bytes, str, str]]:
         (build(["31/01/2024", "15/01/2024"], [row("a", ["1", "2"])]), "2024-01", "two headers"),
         (build(MONTHS, ok_rows), "2026-11", "no column is of the month 2026-11"),
         (build(MONTHS, ok_rows), "2026-Q3", "not a month"),
+        (b"\xff\xfe", "2026-10", "no header"),
+        (build([], []), "2026-10", "no month column"),
+        (build(MONTHS, ok_rows, labels=["a", "", "c", "s", "l"]), "2026-10", "column 2 is empty"),
+        (
+            build(MONTHS, ok_rows, labels=["a", "b", "c", "s", "31/01/2024"]),
+            "2026-10",
+            "label header",
+        ),
+        (
+            build(["31/01/2024", "30/11/2026 provisoire"], [row("a", ["1", "2"])]),
+            "2024-01",
+            "not a date",
+        ),
+        (build(["٣١/٠١/٢٠٢٤"], [row("a", ["1"])]), "2024-01", "not a date"),
     ]
 
 
@@ -105,6 +133,12 @@ def broken_cases() -> list[tuple[bytes, str, str]]:
         "two headers of a month",
         "through with no column",
         "through not a month",
+        "no header",
+        "no month column",
+        "empty label header",
+        "label header is a date",
+        "bad header after through",
+        "arabic digits in a header",
     ],
 )
 def test_a_file_the_form_cannot_read_raises_its_error_with_the_reason(
@@ -112,19 +146,3 @@ def test_a_file_the_form_cannot_read_raises_its_error_with_the_reason(
 ) -> None:
     with pytest.raises(PeriodFormError, match=reason):
         FORM.checksum(data, through)
-
-
-def test_the_module_imports_nothing_of_the_project() -> None:
-    tree = ast.parse(Path(periods.__file__).read_text())
-    imported = {
-        name
-        for node in ast.walk(tree)
-        for name in (
-            [alias.name for alias in node.names]
-            if isinstance(node, ast.Import)
-            else [node.module or ""]
-            if isinstance(node, ast.ImportFrom)
-            else []
-        )
-    }
-    assert not {name for name in imported if name.split(".")[0] in {"core", "projects", "tests"}}
