@@ -1,0 +1,43 @@
+id: insee-state-debt
+title: "Encours de la dette négociable totale de l'État en euros (series 001711531 of DETTE-NEGOCIABLE-ETAT)"
+producer: Insee, Banque de données macro-économiques (BDM SDMX), series of the Agence France Trésor
+access:
+  kind: url_file
+  download_url: https://bdm.insee.fr/series/sdmx/data/DETTE-NEGOCIABLE-ETAT/M.DNTE_E.ENCOURS.FE.EUROS.BRUT
+  file_name: insee-state-debt.xml
+  page_url: https://www.insee.fr/fr/statistiques/serie/001711531
+  canonical: insee_sdmx
+  periods:
+    insee-state-debt.xml: insee_sdmx_periods
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.insee.fr/fr/information/2008466
+  read_on: 2026-12-24
+last_update:
+  date: 2026-11-30
+  url: https://bdm.insee.fr/series/sdmx/data/DETTE-NEGOCIABLE-ETAT/M.DNTE_E.ENCOURS.FE.EUROS.BRUT
+  where: 'Attribute LAST_UPDATE of the Series 001711531 of the answer, 30 November 2026 (the months up to 2026-10 were read)'
+  read_on: 2026-12-24
+  files:
+    insee-state-debt.xml: 739bf3fd5bd24f2b5e255572c426a911abe596c707094a0c681d72084ed4ae8f
+  series_sha256:
+    insee-state-debt.xml: 14bd3e958d27ec5eaf9069395097e85bb79e2b06266ffaf37e697a49ab3401eb
+  through:
+    insee-state-debt.xml: 2026-10
+grain: One monthly series, the outstanding negotiable debt of the State (total, in euros) at the end of the month, one row per month, in millions of euros (UNIT_MULT 6)
+years:
+  first: 2009
+  last: 2026
+format: SDMX-ML StructureSpecificData answer of the Insee BDM SDMX service, one Series with one Obs per month
+encoding: UTF-8
+generation: not applicable
+traps:
+  - 'The URL names the key of one series (M.DNTE_E.ENCOURS.FE.EUROS.BRUT: FREQ, INDICATEUR, NATURE, REF_AREA, UNIT_MEASURE, CORRECTION, in the order of the structure of the dataflow) and not the whole dataflow, which holds 17 series, so only a revision of this series changes the period checksum. It asks for all periods, never lastNObservations.'
+  - 'The dataflow holds two series of the total debt: 001711531 (INDICATEUR DNTE_E, "en euros") and 001739081 (DNTE, "totale"). They hold the same 214 months from 2009-01 to 2026-10 and the same values (2,921,147 in 2026-10), and the series in foreign currencies (001719708) is 0 in every month, so the build reads 001711531, whose title names its unit.'
+  - 'The answer holds the time of the request (message:ID, message:Prepared); the canonical form insee_sdmx removes both, so two fetches of unchanged data give one SHA-256.'
+  - 'A new month changes the SHA-256 of the file but not the period checksum; the table stops at last_update.through until a person pins later months. A revision of a month already read (attribute OBS_REV, which the form leaves out, while the revised value changes the checksum) blocks until a person reads the date of last update again.'
+  - 'The unit is euros with UNIT_MULT 6, so the values are in millions of euros (2,921,147 in 2026-10); the build multiplies them by one million and stops when the series, its UNIT_MEASURE or its UNIT_MULT is not the one expected.'
+  - 'The value of a month is the outstanding at the end of that month. The negotiable debt is the debt in marketable securities of the State, not the debt in the Maastricht sense of general government.'
+  - 'No page of terms special to the BDM SDMX service was opened; the licence is the one that the legal notice of Insee states for its data (page 2008466). https://bdm.insee.fr/robots.txt gives HTTP 404 (read on 24 December 2026).'
+status: verified
+verified_on: 2026-12-24

@@ -1,0 +1,41 @@
+id: eurostat-long-term-rate
+title: "Long-term government bond yield of the Maastricht criterion, monthly data, France (irt_lt_mcby_m)"
+producer: Eurostat (European Commission)
+access:
+  kind: url_file
+  download_url: https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/irt_lt_mcby_m/M.MCBY.FR?format=SDMX-CSV
+  file_name: eurostat-long-term-rate.csv
+  page_url: https://ec.europa.eu/eurostat/databrowser/view/irt_lt_mcby_m/default/table
+  periods:
+    eurostat-long-term-rate.csv: eurostat_sdmx_csv_periods
+licence:
+  name: Reuse of Eurostat statistical data authorised with acknowledgement of the source (Commission Decision 2011/833/EU)
+  url: https://ec.europa.eu/eurostat/web/main/help/copyright-notice
+  read_on: 2026-12-24
+last_update:
+  date: 2026-12-11
+  url: https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/irt_lt_mcby_m/M.MCBY.FR?format=SDMX-CSV
+  where: 'Column LAST UPDATE of each row of the answer, 11/12/26 11:00:00 (11 December 2026); the months up to 2026-11 were read'
+  read_on: 2026-12-24
+  files:
+    eurostat-long-term-rate.csv: ac1778148a0a60e1514fcb9c756451fa2d9f4ca8d65b028a2ccded910809dce5
+  series_sha256:
+    eurostat-long-term-rate.csv: a2b2beb91d880c419f41413be4a68c240c243de32a561aea08d3e886810a7645
+  through:
+    eurostat-long-term-rate.csv: 2026-11
+grain: One monthly series, the long-term government bond yield of France (the Maastricht criterion), one row per month, in per cent
+years:
+  first: 1980
+  last: 2026
+format: SDMX-CSV answer of the dissemination API of Eurostat, one row per month with the columns DATAFLOW, LAST UPDATE, freq, int_rt, geo, TIME_PERIOD, OBS_VALUE, OBS_FLAG, CONF_STATUS
+encoding: UTF-8
+generation: not applicable
+traps:
+  - 'The URL names the key M.MCBY.FR (monthly, Maastricht criterion bond yield, France) and asks for all periods, never lastNObservations or a window that moves at each update.'
+  - 'Two fetches of the answer on 24 December 2026 gave the same SHA-256, but each row holds the column LAST UPDATE (the date of the export of the dataset, 11/12/26 for all rows); the form eurostat_sdmx_csv_periods leaves it out, so a new export of unchanged values changes no period checksum.'
+  - 'The values are in per cent per year, with five decimals (4.81000 in 2026-11); the build keeps the value as written.'
+  - 'A new month changes the SHA-256 of the file but not the period checksum; the table stops at last_update.through until a person pins later months. A revised value of a month already read changes the checksum and blocks until a person reads the date of last update again.'
+  - 'The copyright notice of Eurostat licenses the editorial content of the site under CC BY 4.0 and says that the reuse of statistical data is authorised, for commercial or non-commercial purposes, provided the source is acknowledged (Commission Decision of 12 December 2011); it names no obligation to indicate changes for data. The project names Eurostat as the producer on the dataset card and declares a change note for the source all the same.'
+  - 'https://ec.europa.eu/robots.txt disallows /eurostat/SDMX/diss-web/rest/ and other pages of the portal, not /eurostat/api/dissemination/ (read on 24 December 2026).'
+status: verified
+verified_on: 2026-12-24
