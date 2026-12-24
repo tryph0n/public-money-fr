@@ -19,7 +19,7 @@ test, so a new one that imports `core.tables` is covered with no change of the t
 A rule for the site: no module of `core/` or of `projects/` imports the package `web` (the
 static site depends on the data and not the reverse).
 
-A third rule keeps the modules of `core/sources/` that say they import nothing of the project
+A fourth rule keeps the modules of `core/sources/` that say they import nothing of the project
 (`PURE_MODULES`) free of any import of `core`, `projects`, `web` or `tests`, relative imports
 included.
 

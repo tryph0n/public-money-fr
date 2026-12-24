@@ -225,7 +225,7 @@ on the first day of each month and by hand. Details: section [Monthly
 refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub, and Jinja2; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
+huggingface-hub and Jinja2; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
 for the docs.
 
 ## Publishing
