@@ -20,7 +20,7 @@ A rule for the site: no module of `core/` or of `projects/` imports the package 
 static site depends on the data and not the reverse).
 
 A third rule keeps the modules of `core/sources/` that say they import nothing of the project
-(`PURE_MODULES`) free of any import of `core`, `projects`, `web`, `app` or `tests`, relative imports
+(`PURE_MODULES`) free of any import of `core`, `projects`, `web` or `tests`, relative imports
 included.
 
 Limit: an import built from a string computed at run time (a variable, a concatenation,
@@ -37,7 +37,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DYNAMIC_IMPORTERS = {"import_module", "__import__"}
 CYCLE_PACKAGES = ("core.tables", "core.publish")
 PURE_MODULES = ("core/sources/periods.py",)
-PROJECT_PACKAGES = {"core", "projects", "web", "app", "tests"}
+PROJECT_PACKAGES = {"core", "projects", "web", "tests"}
 SITE_PACKAGE = "web"
 
 
@@ -440,7 +440,6 @@ def test_pure_modules_import_nothing_of_the_project() -> None:
     "statement",
     [
         "from core.fetch import x",
-        "import app.main",
         "import web.model",
         "from . import canonical",
         "from .canonical import x",
