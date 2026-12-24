@@ -383,8 +383,10 @@ FISCAL_COMMITMENTS = _schema(
     "fiscal_commitments",
     {
         "commitment_type": _text(
-            "Type of commitment: stability_programme or programming_law.",
-            allowed=("stability_programme", "programming_law"),
+            "Type of commitment: stability_programme, programming_law, or medium_term_plan "
+            "(the medium-term plan of October 2024 and its annual progress reports, which replace "
+            "the stability programmes and are not stability programmes).",
+            allowed=("stability_programme", "programming_law", "medium_term_plan"),
         ),
         "document": _text(
             "Title of the document or law as published; for the rows of a file that gives no "

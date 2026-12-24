@@ -3,9 +3,10 @@
 The build refuses two builders of one table in one dataset, so this module holds the one builder
 of the table. Each source adds a function that returns its rows as `Row`
 (`core.tables.fiscal_commitments_rows`), and `assemble` joins them: the workbook of the European
-Commission (`core.tables.fiscal_commitments_scp`) is the first, and the ten programmes typed by
-hand (`core.tables.fiscal_commitments_typed`) the second. A source that comes later adds one call to
-`assemble`, its source ids to `SOURCE_IDS` and its change notes to `CHANGES`.
+Commission (`core.tables.fiscal_commitments_scp`) is the first, and the ten programmes, the plan of
+2024 and its two progress reports, typed by hand (`core.tables.fiscal_commitments_typed`), the
+second. A source that comes later adds one call to `assemble`, its source ids to `SOURCE_IDS`
+and its change notes to `CHANGES`.
 """
 
 from collections.abc import Mapping

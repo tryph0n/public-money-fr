@@ -151,3 +151,54 @@ def test_typed_programme_gives_three_indicators_for_each_target_year_with_its_pa
         "net_lending": "pct_gdp",
         "real_growth": "pct",
     }
+
+
+BASE = ("net_lending", "gross_debt", "real_growth")
+PATH = "net_primary_expenditure_growth"
+COUNCIL = "net_primary_expenditure_growth_council"
+
+#: Source id -> (month of the vintage, target years of each indicator) of the plan and its reports.
+MEDIUM_TERM = {
+    "medium-term-plan-france-2024": (
+        10,
+        {i: range(2024, 2030) for i in (*BASE, PATH)},
+    ),
+    "progress-report-france-2025": (
+        4,
+        {i: range(2025, 2030) for i in (*BASE, PATH, COUNCIL)},
+    ),
+    "progress-report-france-2026": (
+        4,
+        {
+            "net_lending": range(2026, 2027),
+            "gross_debt": range(2026, 2027),
+            "real_growth": range(2026, 2030),
+            PATH: range(2026, 2027),
+            COUNCIL: range(2026, 2027),
+        },
+    ),
+}
+
+
+@pytest.mark.parametrize("source_id", MEDIUM_TERM)
+def test_typed_medium_term_document_gives_its_indicators_from_its_year_with_its_page(
+    source_id: str,
+) -> None:
+    month, years = MEDIUM_TERM[source_id]
+    manifest = load_manifest()[source_id]
+    frame = frame_of(typed_rows(committed_files()))
+    rows = frame[frame["source_id"] == source_id]
+    assert {i: sorted(g["target_year"]) for i, g in rows.groupby("indicator")} == {
+        i: list(r) for i, r in years.items()
+    }
+    assert set(rows["commitment_type"]) == {"medium_term_plan"}
+    assert set(rows["document"]) == {manifest.title}
+    year = manifest.last_update.date.year if manifest.last_update else 0
+    assert set(rows["document_date"]) == {datetime.date(year, month, 1)}
+    assert set(rows["entry_method"]) == {"hand"}
+    assert rows["reference"].str.match(r"^p\. \d+, tableau \d+$").all()
+    assert rows.groupby("indicator")["unit"].first().to_dict() == {
+        **dict.fromkeys(years, "pct"),
+        "net_lending": "pct_gdp",
+        "gross_debt": "pct_gdp",
+    }
