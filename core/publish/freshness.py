@@ -8,10 +8,12 @@ the manifest for a manual file), the producer may have changed the date with it,
 publish stops until the date is read again.
 
 For a file of a source of kind `archive`, the field `last_update.series_sha256` can give the
-checksum of the selected series of the file (`core/fetch/series.py`). The check then compares
-that value with `series_sha256` of the lockfile entry and not the checksum of the whole file,
-because the date is true for the data that the project reads as long as those lines do not
-change; a lockfile entry with no `series_sha256` counts as changed.
+checksum of the selected series of the file (`core/fetch/series.py`); for a file that names a
+form in `access.periods`, it gives the checksum of its periods up to `last_update.through`
+(`core/sources/periods.py`). The check then compares that value with `series_sha256` of the
+lockfile entry and not the checksum of the whole file, because the date is true for the data
+that the project reads as long as those lines or periods do not change; a lockfile entry with no
+`series_sha256` counts as changed.
 
 The check compares checksums, never dates: `retrieved_on` of the lockfile is the day of the
 first fetch too, and a date that a portal gives can be false. A source with no lockfile entry
@@ -59,7 +61,7 @@ def _change(
     now: Mapping[str, str],
     series: Mapping[str, str],
     entries: Mapping[str, LockedFile],
-    periods: FilePeriods | None = None,
+    periods: FilePeriods | None,
 ) -> tuple[str, bool] | None:
     """Describe the change of a pinned file, by its series checksum when the date records one.
 
@@ -193,7 +195,7 @@ def check_last_update(
                     details,
                     fetches > 0,
                     read=len(details) > fetches,
-                    by_periods="periods" in source.access,
+                    by_periods=any(file_periods(source, key) is not None for key in now),
                 )
             )
     if problems:

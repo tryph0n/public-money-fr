@@ -275,8 +275,9 @@ class Fetcher:
 
         The fetch writes no value, and logs a warning that names the source, the file and the
         reason, when the manifest gives no `through` or the form cannot read the file: the
-        SHA-256 alone then decides (docs/develop.md, section "Changed pins and the series
-        checksum").
+        pin check then compares the SHA-256 alone, and the publish stops while
+        `last_update.series_sha256` names the file (docs/develop.md, section "Changed pins and
+        the series checksum").
         """
         checksum = None
         try:
@@ -285,7 +286,7 @@ class Fetcher:
             checksum = periods.form.checksum(data, periods.through)
         except PeriodFormError as error:
             logger.warning(
-                "%s: %s: no period checksum is written, the SHA-256 alone decides (form %s): %s",
+                "%s: %s: no period checksum is written (form %s): %s",
                 source.id,
                 key,
                 periods.form_name,
