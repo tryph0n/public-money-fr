@@ -845,6 +845,22 @@
         "size": 511691
       }
     },
+    "situations-mensuelles-budgetaires-series-longues": {
+      "Serie longue SMB_DGFiP_2024-xx.csv": {
+        "path": "Serie longue SMB_DGFiP_2024-xx.csv",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "b0fd3581c52b97fe3fdeea0dd9a9b918b372e44fd249ea6f408e015e7faa526d",
+        "sha256": "e7b85b970d03e6fe99c37df1b34e288edacd3ba3fead6312141eb0385b6eee4a",
+        "size": 30650
+      },
+      "Séries longues SMB_DGFiP_2013-2023.csv": {
+        "path": "Séries longues SMB_DGFiP_2013-2023.csv",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "d550daf8752f8195dfda051e76597c0d728728bc0ccf7141e4fb7b06b06f3cb6",
+        "sha256": "91a2cba540c6b15c52bb96f3df55a081fa7ce8ba4a30ce4109489079744a1ad7",
+        "size": 107652
+      }
+    },
     "stability-programme-france-2015": {
       "Pstab_2015-2018.pdf": {
         "path": "Pstab_2015-2018.pdf",
