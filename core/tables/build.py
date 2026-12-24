@@ -9,6 +9,7 @@ never names a project. The shared tables register the same way.
 reads those files back and checks them before a publish.
 """
 
+import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -192,6 +193,9 @@ def load_builders() -> list[Builder]:
     return builders
 
 
+TABLE_NAME = re.compile(r"[a-z][a-z0-9_]*")
+
+
 def check_builders(builders: Sequence[Builder]) -> None:
     """Refuse builders that cannot work together.
 
@@ -199,12 +203,20 @@ def check_builders(builders: Sequence[Builder]) -> None:
         builders: The registered builders.
 
     Raises:
-        BuildError: If a dataset name is unknown, two builders make the same table of a
-            dataset, a builder reads a table that no builder makes, tables read each other, or a
-            builder sets both `reads` and `lists_folder`.
+        BuildError: If a table name is not lowercase letters, digits and underscores starting
+            with a letter, or is a dataset name, a dataset name is unknown, two builders make the
+            same table of a dataset, a builder reads a table that no builder makes, tables read
+            each other, or a builder sets both `reads` and `lists_folder`.
     """
     seen: set[TableRef] = set()
     for builder in builders:
+        if TABLE_NAME.fullmatch(builder.table) is None:
+            raise BuildError(
+                f"table {builder.table!r}: a table name is lowercase letters, digits and "
+                "underscores, and starts with a letter"
+            )
+        if builder.table in DATASET_NAMES:
+            raise BuildError(f"table {builder.table!r}: a table cannot take the name of a dataset")
         if builder.dataset not in DATASET_NAMES:
             raise BuildError(
                 f"table {builder.table!r}: unknown dataset {builder.dataset!r}; "

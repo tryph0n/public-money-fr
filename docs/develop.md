@@ -151,7 +151,7 @@ the cell, when a note is on a cell that is not in the summary or its `has_rows` 
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
 when no builder is registered, when a change note is empty or names a source that is neither a
 source of its builder nor of a table that it reads, when a source has no entry in the manifest,
-or when a counted table or source is not one of a registered builder. It also stops on a table of
+or when a counted table or source is not one of a registered builder. It also stops on the builders that the commands refuse (`check_builders`): a builder of an unknown dataset, two builders of one table of one dataset, and a table name outside the rules (lowercase letters, digits and underscores, a letter first, not a dataset name). It also stops on a table of
 the summaries that is not a counted table (`COVERAGE_TABLES`), because the page cannot know its
 dataset, and on two counted tables of one name, as the command `coverage` does. The page names each
 table `<dataset>/<table>` in its heading and in the list of the intro, and builds the anchors of a

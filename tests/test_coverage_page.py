@@ -217,6 +217,11 @@ def test_markup_in_a_note_a_trap_or_a_change_note_shows_as_text() -> None:
             "table 'lines': source c has no row in the summary",
             id="builder-source-that-the-summary-lacks",
         ),
+        pytest.param(
+            {"builders": [builder("lines", "a", "b"), builder("staff", "a"), builder("x-b", "a")]},
+            "table 'x-b'",
+            id="builder-table-name-outside-the-rule",
+        ),
     ],
 )
 def test_an_entry_that_the_page_cannot_show_right_is_an_error_that_names_it(

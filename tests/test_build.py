@@ -3,6 +3,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import zipfile
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -379,6 +380,19 @@ def test_check_builders_refuses_an_unknown_dataset_and_a_duplicate() -> None:
         check_builders([mart_builder(dataset="nowhere")])
     with pytest.raises(BuildError, match="two builders make table 'mart_example'"):
         check_builders([mart_builder(), mart_builder()])
+
+
+@pytest.mark.parametrize(
+    "table",
+    ["x-b", "State", "2020_lines", "_lines", "", "lines\n", "finance"],
+)
+def test_check_builders_refuses_a_table_name_outside_the_rule(table: str) -> None:
+    with pytest.raises(BuildError, match=re.escape(f"table {table!r}")):
+        check_builders([mart_builder(table)])
+
+
+def test_check_builders_accepts_digits_and_underscores_after_the_first_letter() -> None:
+    check_builders([mart_builder("mart_2")])
 
 
 def test_publish_sends_all_tables_of_a_dataset_in_one_commit_and_skips_a_dataset_with_no_builder(

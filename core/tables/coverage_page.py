@@ -21,7 +21,7 @@ from core.tables.build import (
     BuildError,
     TableRef,
     TableSources,
-    build_order,
+    check_builders,
     load_builders,
     manifest_entry,
     table_sources,
@@ -310,8 +310,10 @@ def render_coverage_page(
             dataset, a source of the summary is not a source of its table or a source of a
             counted table has no row in the summary, a note does not fit the summary, a change
             note names a source that is not a source of its table or is empty, a source has no
-            entry in the manifest, a builder reads a table that no builder makes, or tables read
-            each other. The message names the note, or the table and the source.
+            entry in the manifest, or `check_builders` refuses the builders (a table name outside
+            its rule, an unknown dataset, two builders of one table, a table read that no builder
+            makes, tables that read each other). The message names the note, or the table and the
+            source.
     """
     stages = counts_by_key(summaries[STAGES_FILE])
     sources = counts_by_key(summaries[SOURCES_FILE])
@@ -321,7 +323,7 @@ def render_coverage_page(
     numbers = {note.id: number for number, note in enumerate(notes, start=1)}
     lines = _intro(ordered)
     try:
-        build_order(builders, builders)
+        check_builders(builders)
     except BuildError as error:
         raise CoverageError(str(error)) from error
     for builder in ordered:

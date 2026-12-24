@@ -15,6 +15,15 @@ on a column of `Decimal` values, stored as Parquet `decimal128(18, 2)`); else `T
 names the table, and the column and the type. `core.publish` takes the file like a shared table
 and puts it in `data/<table>.parquet` of the dataset of the project.
 
+The name of the table has two more rules, which `check_builders` checks on the builders. It is
+made of lowercase letters, digits and underscores, and starts with a letter (`mart_2`, not
+`mart-2`, `Mart` or `2020_mart`): the page "Coverage and quality" builds its anchors from the
+dataset, the table and the source id with hyphens, and Sphinx folds them to lower case, so a hyphen
+or a capital letter in a table name could give two sections one anchor. It is also not the name of
+a dataset, because `build` takes table names and dataset names in one list, and such a name would
+pick the builders of both. A name outside these rules stops each command that checks the
+builders (exit code 2) and the docs build.
+
 The file stores the key, and the dataset card reads it from there: the row of the table in
 the section Tables says one row for each combination of the key columns, in the order of the
 key, as for a shared table. A project table whose file gives no key makes `build_card` raise
