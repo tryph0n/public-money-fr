@@ -23,9 +23,10 @@ report can use with its own title and label.
 import argparse
 import logging
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from core.fetch.force_pin import FORCED_SOURCE, NO_SUCH_SHA256
 from core.json_file import is_str_list
@@ -65,21 +66,20 @@ class LaterPeriods:
     page: str | None
 
 
-def read_later_periods(path: Path) -> list[LaterPeriods]:
+def read_later_periods(data: Mapping[str, Any], path: Path) -> list[LaterPeriods]:
     """Read the files that changed outside the periods read from a pin report.
 
     Args:
-        path: The report of `python -m core.fetch.pins --report`.
+        data: The report, as `load_report` read it.
+        path: The path of the report, for the messages.
 
     Returns:
         The files of the key `later_periods`.
 
     Raises:
-        BlockedReportError: If the report cannot be used (see `load_report`) or has no key
-            `later_periods` that holds a list, or an entry lacks a field or holds a value of the
-            wrong type.
+        BlockedReportError: If the report has no key `later_periods` that holds a list, or an
+            entry is not an object, lacks a field or holds a value of the wrong type.
     """
-    data = load_report(path)
     entries = data.get("later_periods")
     if not isinstance(entries, list):
         raise BlockedReportError(f"{path}: has no key 'later_periods' that holds a list")
@@ -92,9 +92,14 @@ def read_later_periods(path: Path) -> list[LaterPeriods]:
                 entry["through"],
                 entry["page"],
             )
-        except (KeyError, TypeError) as error:
+        except KeyError as error:
             raise BlockedReportError(
                 f"{path}: an entry of 'later_periods' lacks {error}"
+            ) from error
+        except TypeError as error:
+            raise BlockedReportError(
+                f"{path}: an entry of 'later_periods' is not an object with the fields source, "
+                "file, through and page"
             ) from error
         if not all(isinstance(text, str) for text in (source, file, through)) or not (
             page is None or isinstance(page, str)
@@ -106,20 +111,20 @@ def read_later_periods(path: Path) -> list[LaterPeriods]:
     return later
 
 
-def read_changes(path: Path) -> list[Change]:
+def read_changes(data: Mapping[str, Any], path: Path) -> list[Change]:
     """Read the changed files of a pin report.
 
     Args:
-        path: The report of `python -m core.fetch.pins --report`.
+        data: The report, as `load_report` read it.
+        path: The path of the report, for the messages.
 
     Returns:
         The changed files.
 
     Raises:
-        BlockedReportError: If the report cannot be used (see `load_report`) or has no key
-            `changed`, or an entry of `changed` lacks a field or holds a value of the wrong type.
+        BlockedReportError: If the report has no key `changed`, or an entry of `changed` lacks a
+            field or holds a value of the wrong type.
     """
-    data = load_report(path)
     entries = data.get("changed")
     if not isinstance(entries, list):
         raise BlockedReportError(f"{path}: has no key 'changed' that holds a list")
@@ -193,8 +198,8 @@ def summary(changes: Sequence[Change], later: Sequence[LaterPeriods] = ()) -> st
             lines.append(
                 f"- `{item.source}`, file `{item.file}`: changed after `{item.through}` or in a "
                 f"field left out of its checksum (such as `LAST_UPDATE`); its tables stop at "
-                f"`{item.through}` until a person pins later periods ({where}). Nothing is "
-                "blocked."
+                f"`{item.through}` until a person pins later periods ({where}). This file "
+                "blocks nothing."
             )
     return "\n".join(lines) + "\n"
 
@@ -239,8 +244,8 @@ def issue_body(changes: Sequence[Change], run_url: str, forced: bool) -> str:
         "request.",
         "4. After the merge, publish the blocked datasets at once: start the workflow "
         '`data-refresh` by hand ("Run workflow"). No run starts at the merge, so otherwise the '
-        "next scheduled run publishes them, unless another pinned file that they read changed in "
-        "between.",
+        "next scheduled run publishes them, unless a pinned file that they read, the same or "
+        "another, changed in between.",
         "5. Close this issue after the merge: only a person knows that the date was read.",
         "",
         f"Run: {run_url}",
@@ -275,8 +280,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--forced", action="store_true", help="say that the change was forced")
     args = parser.parse_args(argv)
     try:
-        changes = read_changes(args.report)
-        later = read_later_periods(args.report)
+        report = load_report(args.report)
+        changes = read_changes(report, args.report)
+        later = read_later_periods(report, args.report)
     except BlockedReportError as error:
         logger.error("%s", error)
         return 2

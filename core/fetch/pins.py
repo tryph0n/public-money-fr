@@ -72,7 +72,7 @@ _FILL_LAST_UPDATE = (
 
 @dataclass(frozen=True)
 class PinFinding:
-    """A changed pin, or a file with no committed entry."""
+    """A changed pin, a file with no committed entry, or a later-periods signal."""
 
     source_id: str
     key: str
@@ -93,7 +93,7 @@ def _same_series(old: LockedFile, new: LockedFile) -> bool:
 def pin_findings(
     committed: Lockfile, current: Lockfile, manifest: Mapping[str, Source]
 ) -> list[PinFinding]:
-    """List the changed pins and the files with no committed entry.
+    """List the changed pins, the files with no committed entry and the later-periods signals.
 
     Args:
         committed: The lockfile on `main`.

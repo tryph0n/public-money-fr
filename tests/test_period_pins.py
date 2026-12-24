@@ -11,6 +11,7 @@ from core.fetch.adapters import DATA_GOUV
 from core.fetch.fetcher import Fetcher
 from core.fetch.http import HttpClient
 from core.fetch.lockfile import Lockfile, sha256_of
+from core.fetch.pins import main as pin_check
 from core.fetch.pins import pin_findings, pin_report
 from core.publish.freshness import StaleDateError, check_last_update
 from core.sources.manifest import ManifestError, Source, file_periods, listed_file_keys, load_source
@@ -236,6 +237,39 @@ def test_pin_check_and_freshness_pass_with_a_later_month(
     assert "periods up to 2026-10 (form smb_month_columns)" in line
     assert "selected series" not in line
     check_last_update(["demo"], {"demo": source}, current)
+
+
+def test_the_pin_check_command_logs_info_only_and_reports_a_later_month(
+    server: FakeServer,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source = load(tmp_path)
+    committed = lock_of(server, tmp_path / "a", source, BASE)
+    current = lock_of(server, tmp_path / "b", source, LONGER)
+    (tmp_path / "old.json").write_text(committed.dumps(), encoding="utf-8")
+    (tmp_path / "new.json").write_text(current.dumps(), encoding="utf-8")
+    caplog.set_level(logging.INFO)
+
+    code = pin_check(
+        [
+            str(tmp_path / "old.json"),
+            str(tmp_path / "new.json"),
+            "--manifest-dir",
+            str(tmp_path),
+            "--report",
+            str(tmp_path / "report.json"),
+        ],
+        [mart_builder("t", "finance", "demo")],
+    )
+
+    assert code == 0
+    assert [r.levelname for r in caplog.records if r.name.endswith("pins")] == ["INFO"]
+    assert "no changed pin" in capsys.readouterr().out
+    report = json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))
+    assert (report["blocked"], report["changed"]) == ([], [])
+    assert [item["file"] for item in report["later_periods"]] == [KEY]
 
 
 def test_a_changed_amount_up_to_through_is_a_changed_pin_and_stops_the_publish(

@@ -7,9 +7,10 @@
 # manual run forced the change.
 # A report with no changed file and no file that changed after its periods read writes nothing and
 # calls no `gh`. A report with only the second kind adds its lines to the summary and sets no
-# `message`, so the job `upstream-change` does not run and no issue is opened. A missing or invalid report
-# fails the step: the step `pins` passed, so a report must exist. The line `message=` is written
-# before any `gh` call, so that the job `upstream-change` still fails when a call fails.
+# `message`, so the job `upstream-change` does not run and no issue is opened. A missing or
+# invalid report fails the step: the step `pins` passed, so a report must exist. The line
+# `message=` is written before any `gh` call, so that the job `upstream-change` still fails when
+# a call fails.
 # The job does not need `jq`: the command reads the report.
 set -euo pipefail
 

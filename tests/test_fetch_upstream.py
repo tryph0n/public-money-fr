@@ -131,6 +131,12 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         '"new_sha256": "b", "datasets": [], "page": null}]}',
         '{"blocked": [], "changed": [{"source": "s", "file": "f", "old_sha256": "a", '
         '"new_sha256": "b", "datasets": "core", "page": null}]}',
+        '{"blocked": [], "changed": []}',
+        '{"blocked": [], "changed": [], "later_periods": "x"}',
+        '{"blocked": [], "changed": [], "later_periods": ["x"]}',
+        '{"blocked": [], "changed": [], "later_periods": [{"source": "s"}]}',
+        '{"blocked": [], "changed": [], "later_periods": [{"source": "s", "file": "f", '
+        '"through": 1, "page": null}]}',
     ],
     ids=[
         "missing file",
@@ -140,6 +146,11 @@ def test_a_forced_run_names_the_forced_source_and_does_not_say_that_nothing_chan
         "entry without fields",
         "field that is no text",
         "datasets that is no list",
+        "no key later_periods",
+        "later_periods that is no list",
+        "later_periods entry that is no object",
+        "later_periods entry without fields",
+        "later_periods field that is no text",
     ],
 )
 def test_a_missing_or_invalid_report_exits_2_and_writes_nothing(
@@ -215,20 +226,6 @@ def test_the_issue_body_says_how_the_blocked_datasets_get_published(tmp_path: Pa
     assert "next run publishes the blocked datasets" not in body
     assert 'start the workflow `data-refresh` by hand ("Run workflow")' in body
     assert "next scheduled run publishes them" in body
-
-
-def test_a_later_periods_entry_with_a_wrong_type_exits_2_and_writes_nothing(
-    tmp_path: Path,
-) -> None:
-    report = tmp_path / "report.json"
-    report.write_text(
-        json.dumps({"blocked": [], "changed": [], "later_periods": [{**LATER, "through": 1}]}),
-        encoding="utf-8",
-    )
-    out = tmp_path / "out"
-
-    assert run_upstream(report, out) == 2
-    assert not out.exists()
 
 
 def test_the_forced_source_is_in_the_manifest_and_a_registered_builder_reads_it() -> None:
