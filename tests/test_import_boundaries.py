@@ -16,6 +16,10 @@ would close a cycle between modules, and a cycle fails at import when a module r
 of a module that has not finished loading. The modules of `core/fetch/` are found by the
 test, so a new one that imports `core.tables` is covered with no change of the test.
 
+A third rule keeps the modules of `core/sources/` that say they import nothing of the project
+(`PURE_MODULES`) free of any import of `core`, `projects`, `app` or `tests`, relative imports
+included.
+
 Limit: an import built from a string computed at run time (a variable, a concatenation,
 an f-string) is out of reach of a static scan, and so is an access to a project through
 another name (`p = projects`, then `p.beta`) or through `getattr`.
@@ -29,6 +33,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 DYNAMIC_IMPORTERS = {"import_module", "__import__"}
 CYCLE_PACKAGES = ("core.tables", "core.publish")
+PURE_MODULES = ("core/sources/periods.py",)
+PROJECT_PACKAGES = {"core", "projects", "app", "tests"}
 
 
 def project_names(root: Path) -> set[str]:
@@ -142,6 +148,15 @@ def find_cycle_violations(root: Path) -> list[str]:
                     if _is_in(dotted, module)
                 )
     return list(dict.fromkeys(violations))
+
+
+def find_pure_module_violations(root: Path, modules: tuple[str, ...]) -> list[str]:
+    return [
+        f"{module}:{line} imports {dotted}"
+        for module in modules
+        for line, dotted in imported_modules(root / module, root)
+        if dotted.split(".")[0] in PROJECT_PACKAGES
+    ]
 
 
 def make_tree(root: Path, files: dict[str, str]) -> None:
@@ -379,3 +394,22 @@ def test_import_of_a_fetch_module_that_imports_no_tables_is_not_flagged(tmp_path
         },
     )
     assert find_cycle_violations(tmp_path) == []
+
+
+def test_pure_modules_import_nothing_of_the_project() -> None:
+    assert find_pure_module_violations(ROOT, PURE_MODULES) == []
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "from core.fetch import x",
+        "import app.main",
+        "from . import canonical",
+        "from .canonical import x",
+    ],
+)
+def test_a_pure_module_importing_the_project_is_detected(tmp_path: Path, statement: str) -> None:
+    (tmp_path / "core/sources").mkdir(parents=True)
+    (tmp_path / "core/sources/pure.py").write_text(statement + "\n")
+    assert len(find_pure_module_violations(tmp_path, ("core/sources/pure.py",))) >= 1
