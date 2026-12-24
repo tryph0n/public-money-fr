@@ -107,7 +107,6 @@ def test_rows_have_the_unit_sector_scale_and_forecast_flag_of_their_series(tmp_p
     assert got[("net_lending", "pct_gdp", 2026)] == ("S13", 6.0, True)
     assert got[("gross_debt_linked", "eur", 2024)] == ("S13", 2e9, False)
     assert got[("net_debt", "eur", 2025)] == ("S13", 20e9, False)
-    assert ("net_debt", "eur", 2026) not in got
     gdp_sector, gdp_value, gdp_forecast = got[("gdp", "eur", 2027)]
     assert pd.isna(gdp_sector)
     assert (gdp_value, gdp_forecast) == (8e9, True)

@@ -25,7 +25,8 @@ import pyarrow.parquet as pq
 from core.fetch.lockfile import Lockfile
 from core.markdown import join_spaces
 from core.publish.hub import DATASET_NAMES
-from core.sources.manifest import Source
+from core.sources.manifest import Source, file_periods
+from core.sources.periods import PeriodsRead
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
     ManualFrame,
@@ -70,6 +71,28 @@ def naming_file(path: Path) -> Iterator[None]:
         if path.name in str(error):
             raise
         raise BuildError(f"{path.name}: {error}") from error
+
+
+def read_through(source: Source, key: str, path: Path) -> PeriodsRead:
+    """Read a file by periods through the form that its manifest entry gives, up to `through`.
+
+    Args:
+        source: The manifest entry.
+        key: The file key in `access.periods` and `last_update.through`.
+        path: The local file.
+
+    Returns:
+        What the form read: the labels and the periods up to `last_update.through`.
+
+    Raises:
+        BuildError: If the entry gives no form or no `through` for the key, or the file breaks
+            its form; the message names the file.
+    """
+    periods = file_periods(source, key)
+    if periods is None or periods.through is None:
+        raise BuildError(f"{key}: the manifest gives no form and no last_update.through")
+    with naming_file(path):
+        return periods.form.read(path.read_bytes(), periods.through)
 
 
 class BuildFunction(Protocol):

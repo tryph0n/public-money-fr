@@ -5,7 +5,7 @@ access:
   kind: url_file
   download_url: https://bdm.insee.fr/series/sdmx/data/DETTE-TRIM-APU-2020/T.DETTE_NETTE.S13.F.VALEUR_ABSOLUE.FE.EUROS.BRUT.2020.FALSE
   file_name: insee-net-debt.xml
-  page_url: https://bdm.insee.fr/series/sdmx/dataflow
+  page_url: https://www.insee.fr/fr/statistiques/serie/010777611
   canonical: insee_sdmx
   periods:
     insee-net-debt.xml: insee_sdmx_periods
@@ -13,7 +13,6 @@ licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://www.insee.fr/fr/information/2008466
   read_on: 2026-12-24
-  notice: 'Source : Insee, dette trimestrielle nette des administrations publiques, comptes nationaux trimestriels, base 2020; data of the last update of 18 December 2026. The legal notice of Insee asks to name the source in the form "Source : Insee" and to give the date of last update.'
 last_update:
   date: 2026-12-18
   url: https://bdm.insee.fr/series/sdmx/data/DETTE-TRIM-APU-2020/T.DETTE_NETTE.S13.F.VALEUR_ABSOLUE.FE.EUROS.BRUT.2020.FALSE

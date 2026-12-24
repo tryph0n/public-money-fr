@@ -15,9 +15,9 @@ from typing import NamedTuple
 
 from core.markdown import join_spaces
 from core.parse.numbers import parse_amount, round_to_cents, to_euros
-from core.sources.manifest import Source, file_periods
+from core.sources.manifest import Source
 from core.sources.periods import PeriodsRead
-from core.tables.build import BuildError, naming_file
+from core.tables.build import BuildError, read_through
 
 SOURCE_ID = "situations-mensuelles-budgetaires-series-longues"
 
@@ -114,9 +114,5 @@ def read_files(
     read = []
     for name in names:
         path = by_name[name]
-        periods = file_periods(source, name)
-        if periods is None or periods.through is None:
-            raise BuildError(f"{name}: the manifest gives no form and no last_update.through")
-        with naming_file(path):
-            read.append((name, periods.form.read(path.read_bytes(), periods.through)))
+        read.append((name, read_through(source, name, path)))
     return read

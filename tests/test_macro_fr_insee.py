@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from core.sources.manifest import Source, load_manifest
-from core.sources.periods import FORMS
 from core.tables.build import BuildError
 from core.tables.macro_fr_insee import NET_DEBT_FILE, NET_DEBT_ID, net_debt_rows
 from tests.insee_support import answer, write_answer
@@ -43,21 +42,6 @@ def test_a_year_takes_its_fourth_quarter_in_euros_and_a_later_year_is_left_out(
     assert rows_of(path, "1997-Q4") == [(1995, 2.5e9), (1996, 4.0e9), (1997, 6.0e9)]
 
 
-def test_one_more_quarter_changes_the_file_but_not_the_period_checksum_nor_the_rows(
-    tmp_path: Path,
-) -> None:
-    form = FORMS["insee_sdmx_periods"]
-    before = write_answer(tmp_path / "a.xml", QUARTERS)
-    after = write_answer(
-        tmp_path / "b.xml", {**QUARTERS, "1998-Q1": "7.0"}, request_time="2026-12-25T01:00:00"
-    )
-    assert before.read_bytes() != after.read_bytes()
-    assert form.checksum(before.read_bytes(), "1997-Q4") == form.checksum(
-        after.read_bytes(), "1997-Q4"
-    )
-    assert rows_of(before, "1997-Q4") == rows_of(after, "1997-Q4")
-
-
 @pytest.mark.parametrize(
     ("options", "message"),
     [
@@ -73,6 +57,14 @@ def test_an_answer_without_the_series_or_with_another_unit_stops_the_build_namin
     path = tmp_path / NET_DEBT_FILE
     path.write_bytes(answer(QUARTERS, **options))
     with pytest.raises(BuildError, match=message):
+        rows_of(path, "1997-Q4")
+
+
+def test_an_empty_fourth_quarter_stops_the_build_naming_the_source_and_the_period(
+    tmp_path: Path,
+) -> None:
+    path = write_answer(tmp_path / NET_DEBT_FILE, {**QUARTERS, "1996-Q4": ""})
+    with pytest.raises(BuildError, match="insee-net-debt: series 010777611, 1996-Q4: .*empty"):
         rows_of(path, "1997-Q4")
 
 

@@ -14,9 +14,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from core.parse.numbers import parse_amount
-from core.sources.manifest import Source, file_periods
+from core.sources.manifest import Source
 from core.sources.periods import PeriodRow, PeriodsRead
-from core.tables.build import BuildError, naming_file
+from core.tables.build import BuildError, read_through
 from core.tables.macro_fr_rows import BILLION, GENERAL_GOVERNMENT, Row
 
 NET_DEBT_ID = "insee-net-debt"
@@ -24,7 +24,7 @@ INSEE_IDS = (NET_DEBT_ID,)
 NET_DEBT_FILE = "insee-net-debt.xml"
 NET_DEBT_IDBANK = "010777611"
 
-#: The unit of the amounts of the series, and the power of ten (billions) that `UNIT_MULT` gives.
+#: The unit of the amounts of the series, and the power of ten of this series (billions).
 UNIT_MEASURE = "EUROS"
 UNIT_MULT = "9"
 _LAST_QUARTER = "-Q4"
@@ -41,12 +41,14 @@ CHANGES: dict[str, str] = {
 }
 
 
-def insee_series(read: PeriodsRead, idbank: str, where: str) -> PeriodRow:
+def insee_series(read: PeriodsRead, idbank: str, unit_mult: str, where: str) -> PeriodRow:
     """Find one series of an Insee SDMX answer by its `IDBANK` and check its unit.
 
     Args:
         read: What `insee_sdmx_periods` read of the answer.
         idbank: The `IDBANK` of the series.
+        unit_mult: The `UNIT_MULT` that the series must have (`"9"` for billions, `"6"` for
+            millions); the unit of the amounts is euros.
         where: The source id, which starts the message of an error.
 
     Returns:
@@ -54,16 +56,16 @@ def insee_series(read: PeriodsRead, idbank: str, where: str) -> PeriodRow:
 
     Raises:
         BuildError: If the answer has no series of that `IDBANK`, or its `UNIT_MEASURE` is not
-            `EUROS` or its `UNIT_MULT` is not 9; the message starts with `where`.
+            `EUROS` or its `UNIT_MULT` is not `unit_mult`; the message starts with `where`.
     """
     for row in read.rows:
         labels = dict(label.split("=", 1) for label in row.labels)
         if labels.get("IDBANK") == idbank:
             found = (labels.get("UNIT_MEASURE"), labels.get("UNIT_MULT"))
-            if found != (UNIT_MEASURE, UNIT_MULT):
+            if found != (UNIT_MEASURE, unit_mult):
                 raise BuildError(
                     f"{where}: series {idbank} has UNIT_MEASURE {found[0]!r} and UNIT_MULT "
-                    f"{found[1]!r}, not {UNIT_MEASURE!r} and {UNIT_MULT!r} (billions of euros)"
+                    f"{found[1]!r}, not {UNIT_MEASURE!r} and {unit_mult!r}"
                 )
             return row
     raise BuildError(f"{where}: the answer has no series {idbank}")
@@ -86,12 +88,8 @@ def net_debt_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]
     """
     source = sources[NET_DEBT_ID]
     (path,) = files[NET_DEBT_ID]
-    periods = file_periods(source, NET_DEBT_FILE)
-    if periods is None or periods.through is None:
-        raise BuildError(f"{NET_DEBT_ID}: the manifest gives no form and no last_update.through")
-    with naming_file(path):
-        read = periods.form.read(path.read_bytes(), periods.through)
-    line = insee_series(read, NET_DEBT_IDBANK, NET_DEBT_ID)
+    read = read_through(source, NET_DEBT_FILE, path)
+    line = insee_series(read, NET_DEBT_IDBANK, UNIT_MULT, NET_DEBT_ID)
     rows = []
     for period, cell in zip(read.periods, line.values, strict=True):
         if not period.endswith(_LAST_QUARTER) or cell is None:

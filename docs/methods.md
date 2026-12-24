@@ -724,8 +724,8 @@ as the entry `insee-net-debt` (the URL names the key of that one series, so only
 changes the pin). The answer holds the time of the request, so the fetch stores it in its canonical
 form (`insee_sdmx`), and it is read through the form `insee_sdmx_periods` up to
 `last_update.through`. {py:func}`core.tables.macro_fr_insee.insee_series` finds a series by its
-`IDBANK` and stops the build when its `UNIT_MEASURE` is not `EUROS` or its `UNIT_MULT` is not 9
-(billions), so that another Insee series can use it. `net_debt` has the sector `S13`, unit `eur`
+`IDBANK` and stops the build when its `UNIT_MEASURE` is not `EUROS` or its `UNIT_MULT` is not the
+one that the caller gives (9 for billions here), so that another Insee series can use it. `net_debt` has the sector `S13`, unit `eur`
 (the amount in billions times one billion), no month and `is_forecast` false, one row for each year
 from 1995: the value of the fourth quarter, the stock at 31 December (2025: 3242.8 billion euros,
 3.2428e12 in the table). A year whose fourth quarter is after `through` gives no row. The allowed
