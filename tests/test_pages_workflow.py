@@ -11,13 +11,14 @@ JOBS = PAGES["jobs"]
 #: PyYAML reads the key `on` as the boolean True.
 TRIGGERS = PAGES.get("on", PAGES.get(True))
 HEAD = "b" * 40
+TIP = "c" * 40
 
 
 class Context(dict):
-    """A GitHub context: a missing key reads as an empty string, as in an expression."""
+    """A GitHub context: a missing property reads as an empty object, as null in GitHub."""
 
     def __getattr__(self, key: str) -> Any:
-        return self.get(key, "")
+        return self.get(key, Context())
 
 
 def ctx(value: Any) -> Any:
@@ -26,18 +27,35 @@ def ctx(value: Any) -> Any:
     return value
 
 
-def holds(condition: str, context: dict[str, Any]) -> bool:
-    """Evaluate the `if` of a job of the site workflow for a context of GitHub."""
-    code = condition.replace("&&", " and ").replace("||", " or ")
+def evaluate(expression: str, context: dict[str, Any]) -> Any:
+    """Evaluate an expression of the site workflow for a context of GitHub.
+
+    A stand-in of the project, not GitHub: `==` and `contains` are case-sensitive here and not
+    on GitHub, and a missing property is an empty object, which equals no string, as null does.
+    It reads only `&&`, `||`, `==`, `contains`, `fromJSON` and `${{ }}`.
+    """
+    code = re.sub(r"^\s*\$\{\{(.*)\}\}\s*$", r"\1", expression)
+    code = code.replace("&&", " and ").replace("||", " or ")
     code = re.sub(r"\bfromJSON\b", "json.loads", code)
     names = {"json": json, "contains": lambda a, b: b in a, "github": ctx(context)}
-    return bool(eval(code, names))  # noqa: S307
+    return eval(code, names)  # noqa: S307
 
 
-def run_of(workflow: str, event: str, branch: str = "main", conclusion: str = "success") -> dict:
+def holds(condition: str, context: dict[str, Any]) -> bool:
+    return bool(evaluate(condition, context))
+
+
+def run_of(
+    workflow: str,
+    event: str,
+    branch: str = "main",
+    conclusion: str = "success",
+    head_sha: str = TIP,
+) -> dict:
     return {
         "event_name": "workflow_run",
         "ref": "refs/heads/main",
+        "sha": TIP,
         "repository": "tryph0n/public-money-fr",
         "event": {
             "workflow_run": {
@@ -45,7 +63,7 @@ def run_of(workflow: str, event: str, branch: str = "main", conclusion: str = "s
                 "event": event,
                 "conclusion": conclusion,
                 "head_branch": branch,
-                "head_sha": HEAD,
+                "head_sha": head_sha,
                 "head_repository": {"full_name": "tryph0n/public-money-fr"},
             }
         },
@@ -65,11 +83,13 @@ def forked(context: dict[str, Any]) -> dict[str, Any]:
 STARTS = [
     pytest.param(run_of("CI", "push"), True, id="ci-push-main-passed"),
     pytest.param(run_of("CI", "push", conclusion="failure"), False, id="ci-push-main-failed"),
-    pytest.param(run_of("CI", "push", conclusion="cancelled"), False, id="ci-push-main-cancelled"),
+    pytest.param(run_of("CI", "push", head_sha=HEAD), False, id="ci-commit-not-the-tip-of-main"),
+    pytest.param(
+        run_of("CI", "workflow_dispatch", conclusion="failure"), False, id="ci-manual-failed"
+    ),
     pytest.param(run_of("CI", "pull_request"), False, id="ci-pull-request-branch-main"),
     pytest.param(run_of("CI", "push", branch="topic"), False, id="ci-push-other-branch"),
     pytest.param(forked(run_of("CI", "push")), False, id="ci-run-of-a-fork"),
-    pytest.param(run_of("data-refresh", "schedule"), True, id="refresh-schedule-passed"),
     pytest.param(
         run_of("data-refresh", "schedule", conclusion="failure"), True, id="refresh-failed"
     ),
@@ -79,7 +99,7 @@ STARTS = [
     ),
     pytest.param(run_of("data-refresh", "pull_request"), False, id="refresh-pull-request"),
     pytest.param(forked(run_of("data-refresh", "schedule")), False, id="refresh-run-of-a-fork"),
-    pytest.param(run_of("other", "push"), False, id="unknown-workflow"),
+    pytest.param(run_of("data-refresh", "push"), False, id="refresh-push"),
     pytest.param(
         {"event_name": "workflow_dispatch", "ref": "refs/heads/main"}, True, id="manual-on-main"
     ),
@@ -109,11 +129,19 @@ def test_the_build_installs_runtime_dependencies_only_with_no_cache_and_reads_co
     assert all("--locked" in run and "--no-dev" in run for run in syncs)
 
 
-def test_the_build_checks_out_the_commit_that_ci_passed() -> None:
+@pytest.mark.parametrize(
+    ("context", "expected"),
+    [
+        pytest.param(run_of("CI", "push", head_sha=HEAD), HEAD, id="after-ci"),
+        pytest.param(run_of("data-refresh", "schedule", head_sha=HEAD), TIP, id="after-refresh"),
+        pytest.param({"event_name": "workflow_dispatch", "sha": TIP}, TIP, id="by-hand"),
+    ],
+)
+def test_the_build_checks_out_the_commit_that_ci_passed_else_the_tip_of_main(
+    context: dict[str, Any], expected: str
+) -> None:
     checkout = next(s for s in JOBS["build"]["steps"] if s["uses"].startswith("actions/checkout@"))
-    ref = checkout["with"]["ref"]
-    assert "github.event.workflow_run.head_sha" in ref
-    assert ref.index("workflow_run.name == 'CI'") < ref.index("workflow_run.head_sha")
+    assert evaluate(checkout["with"]["ref"], context) == expected
 
 
 def test_the_deploy_runs_no_code_and_has_the_pages_permissions_and_environment() -> None:

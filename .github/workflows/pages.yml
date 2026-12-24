@@ -7,6 +7,10 @@ on:
   workflow_run:
     workflows: [CI, data-refresh]
     types: [completed]
+    # Without a branch filter, each run of `CI` of a pull request starts a run of this workflow
+    # that joins the group `pages` and can cancel a pending deploy. The conditions of the jobs
+    # still check the event and the branch.
+    branches: [main]
   workflow_dispatch:
 
 permissions: {}
@@ -21,21 +25,27 @@ defaults:
 
 jobs:
   build:
-    # The same condition as the job `deploy`. A run started by `workflow_run` is in the context of
-    # the default branch and also follows runs of pull requests (also from forks), so each start is
-    # checked on the event, the branch and the repository of the run that started it:
-    # - `CI`: a push on `main` that passed;
+    # The job `deploy` has the same condition (a YAML anchor). A run started by `workflow_run` is
+    # in the context of the default branch and also follows runs of pull requests (also from
+    # forks), so each start is checked on the event, the branch and the repository of the run
+    # that started it:
+    # - `CI`: a push on `main` that passed, on the commit that is still the last of `main`
+    #   (`github.sha` in a run started by `workflow_run`). `head_branch` is also a tag or a
+    #   branch whose name differs from `main` by case only, and the rule of the environment
+    #   `github-pages` does not check the built commit; a re-run of an older run deploys nothing
+    #   either. If `main` moved, the run of `CI` on the newer commit deploys it.
     # - `data-refresh`: its schedule or a manual run on `main`, whatever its conclusion, because
     #   a run fails after the publish when a host did not answer;
     # - a manual run of this workflow on `main`.
-    if: >-
+    if: &allowed-start >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
       || (github.event_name == 'workflow_run'
       && github.event.workflow_run.head_branch == 'main'
       && github.event.workflow_run.head_repository.full_name == github.repository
       && ((github.event.workflow_run.name == 'CI'
       && github.event.workflow_run.event == 'push'
-      && github.event.workflow_run.conclusion == 'success')
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_sha == github.sha)
       || (github.event.workflow_run.name == 'data-refresh'
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
     runs-on: ubuntu-latest
@@ -61,18 +71,9 @@ jobs:
 
   deploy:
     needs: build
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-      || (github.event_name == 'workflow_run'
-      && github.event.workflow_run.head_branch == 'main'
-      && github.event.workflow_run.head_repository.full_name == github.repository
-      && ((github.event.workflow_run.name == 'CI'
-      && github.event.workflow_run.event == 'push'
-      && github.event.workflow_run.conclusion == 'success')
-      || (github.event.workflow_run.name == 'data-refresh'
-      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
+    if: *allowed-start
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
