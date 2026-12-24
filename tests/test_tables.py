@@ -432,7 +432,7 @@ EXPECTED_KEYS = {
     "state_revenue_lines": ["year", "budget_part", "hierarchy_level", "line_label", "stage"],
     "state_employment": ["year", "programme_code", "stage"],
     "state_monthly": ["year", "month", "category", "sub_category", "line_label"],
-    "legislative_texts": ["year", "legislative_text", "category", "sub_category", "line_label"],
+    "legislative_texts": ["year", "legislative_text", "line_label"],
     "state_balance_sheet": ["year", "statement", "section", "line_label"],
     "performance_indicators": ["year", "programme_code", "indicator_code", "sub_indicator_code"],
     "macro_fr": ["year", "month", "indicator", "sector", "unit", "source_id"],
