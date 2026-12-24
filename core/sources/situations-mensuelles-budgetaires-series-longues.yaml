@@ -13,7 +13,7 @@ access:
     Serie longue SMB_DGFiP_2024-xx.csv: smb_month_columns
 licence:
   name: Licence Ouverte v2.0 (Etalab)
-  url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/situations-mensuelles-budgetaires-series-longues
+  url: https://data.economie.gouv.fr/explore/dataset/situations-mensuelles-budgetaires-series-longues/information/
   read_on: 2026-12-24
 last_update:
   date: 2026-12-09
