@@ -11,7 +11,8 @@ share of GDP: the value of the programme of April 2012 for 2011 is 85.8, the deb
 GDP, as against 88.7 per cent of GDP for 2011 in AMECO (`FRA.1.0.319.0.UDGG` of
 `ameco-gross-debt`, read on 24 December 2026) and 1,830 billion euros in AMECO in national
 currency; a value in billions of euros would be in the thousands. `NA` is read as missing and
-gives no row.
+gives no row: `read_sheet` turns it, like the other texts that pandas reads as missing, into a
+null before the builder sees a cell.
 
 The file stores single-precision numbers (`-2.900000095367` for -2.9), so each value is rounded
 to two decimals; a value that is not within `ROUNDING_TOLERANCE` of a number with two decimals
@@ -32,7 +33,6 @@ COMMITMENT_TYPE = "stability_programme"
 ENTRY_METHOD = "file"
 SHEET = "SCPs database"
 COUNTRY = "FR"
-MISSING = "NA"
 #: What the file and its producer are, as the one `document` of every row of the file: the file
 #: gives no title for each programme, and `document_date` tells the vintages apart.
 DOCUMENT = (
@@ -92,8 +92,8 @@ def publication_date(text: str) -> datetime.date:
 
 
 def _value(cell: object, where: str) -> float | None:
-    """Round a cell to two decimals; None for a missing cell (empty or the text `NA`)."""
-    if is_empty(cell) or (isinstance(cell, str) and cell.strip() in ("", MISSING)):
+    """Round a cell to two decimals; None for a missing cell (a null, which includes `NA`)."""
+    if is_empty(cell):
         return None
     try:
         number = float(str(cell).strip())

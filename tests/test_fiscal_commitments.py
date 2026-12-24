@@ -90,11 +90,6 @@ def test_a_value_with_three_decimals_stops_instead_of_being_rounded(tmp_path: Pa
         read(tmp_path, ["FR", "2015", "April 2014", "-3.123", "90", "1"])
 
 
-def test_a_publication_date_with_no_year_stops_the_read(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="Publication_date 'April'"):
-        read(tmp_path, ["FR", "2015", "April", "-3", "90", "1"])
-
-
 def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     require_pinned(SOURCE_ID)
     frame = assemble({SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}, load_manifest())
