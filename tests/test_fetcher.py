@@ -687,15 +687,22 @@ def test_fetch_summary_counts_downloaded_copied_and_cached_files_each_once(
     server: FakeServer, tmp_path: Path
 ) -> None:
     sources = serve_manifest(server, load_manifest(MANIFEST_DIR), tmp_path / "manual")
-    by_kind = {}
+    by_kind: dict[str, list[Source]] = {}
     for source in sources.values():
-        by_kind.setdefault(source.access["kind"], source)
-    cached, downloaded, manual = by_kind["records"], by_kind["data_gouv"], by_kind["manual"]
-    fetcher(server, tmp_path).fetch(cached)
-    files = fetcher(server, tmp_path).fetch_all([cached, downloaded, manual])
+        by_kind.setdefault(source.access["kind"], []).append(source)
+    cached = by_kind["records"][:2]
+    downloaded, manual = by_kind["data_gouv"][0], by_kind["manual"][0]
+    for source in cached:
+        fetcher(server, tmp_path).fetch(source)
+    files = fetcher(server, tmp_path).fetch_all([*cached, downloaded, manual])
+    counts = (
+        len(file_keys(downloaded)),
+        len(file_keys(manual)),
+        sum(len(file_keys(source)) for source in cached),
+    )
+    assert len(set(counts)) == 3, "each group needs its own count, so a swap of two groups fails"
     expected = (
-        f"{len(files)} files, {len(file_keys(downloaded))} downloaded, "
-        f"{len(file_keys(manual))} copied from the manual folder, "
-        f"{len(file_keys(cached))} already in the cache"
+        f"{len(files)} files, {counts[0]} downloaded, "
+        f"{counts[1]} copied from the manual folder, {counts[2]} already in the cache"
     )
     assert fetch_summary(files) == expected
