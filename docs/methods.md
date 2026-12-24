@@ -671,6 +671,20 @@ level of the year before, minus one, in per cent, from 1961. `is_forecast` is tr
 listed series with no line, or a cell that is not a number, stops the build with the source and
 the place.
 
+{py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
+shape as `macro_fr`: one function for each source, joined by `assemble`. The first,
+{py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the sheet `SCPs database` of the
+workbook of the European Commission (`scp-database`, `scp_database.xlsx`, downloaded by script) and
+keeps the France rows and three variables: `net_lending` and `gross_debt` in `pct_gdp`, and
+`real_growth` in `pct`. The vintage of a row, `document_date`, is the first day of the month of the
+text of the column `Publication_date`: the month from the first three letters of the first word,
+the year from the four digits; a text with no month or no year stops the build and is named in the
+error. The text `NA` is missing and gives no row. The file stores single-precision numbers, so each
+value is rounded to two decimals, and a value that is not within 0.0001 of such a number stops the
+build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the manifest entry gives
+the proof). `document` is one text that names the file and its producer, because the file gives no
+title for each programme.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
