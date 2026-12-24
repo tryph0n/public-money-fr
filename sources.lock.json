@@ -859,6 +859,20 @@
         "series_sha256": "d550daf8752f8195dfda051e76597c0d728728bc0ccf7141e4fb7b06b06f3cb6",
         "sha256": "91a2cba540c6b15c52bb96f3df55a081fa7ce8ba4a30ce4109489079744a1ad7",
         "size": 107652
+      },
+      "textes législatifs open data_2013-2023.csv": {
+        "path": "textes législatifs open data_2013-2023.csv",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "acc251d347793b419ef23249e4617c1a0e2a693c04cb4acf2dd7c00d0ebdf3a6",
+        "sha256": "361423d79531cf286b6ae629f5357f4b0330dcf59ac592daa081e3020351cbc6",
+        "size": 46726
+      },
+      "textes législatifs_2024-xx.csv": {
+        "path": "textes législatifs_2024-xx.csv",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "e66fd693502e0cde04d1e6fde5ceabeebac80fe900b58b36b59a277b65d9d46b",
+        "sha256": "38fb66139f840e6c5a6d0880cbfa8a6cbf52be8536b5ab73c4ad471e8af6f39e",
+        "size": 14702
       }
     },
     "stability-programme-france-2015": {
