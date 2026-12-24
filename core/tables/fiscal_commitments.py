@@ -41,7 +41,7 @@ def assemble(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
     Raises:
         ValueError: If a source breaks a rule of its reader.
     """
-    return frame_of([*scp_rows(files, sources), *typed_rows(files, sources)])
+    return frame_of([*scp_rows(files, sources), *typed_rows(files)])
 
 
 def builders() -> list[Builder]:

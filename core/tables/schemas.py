@@ -396,8 +396,9 @@ FISCAL_COMMITMENTS = _schema(
             description="Date of the document or law; first day of the month if only a month.",
         ),
         "reference": _text(
-            "Article of the law, or page of the document for a hand-entered value; "
-            "null for rows read from a file.",
+            "Article of the law, or page of the PDF file (counted from 1, not the printed "
+            "number) and table of the document, for a hand-entered value; null for rows read "
+            "from a file.",
             nullable=True,
         ),
         "entry_method": _text("How the row was entered: file or hand.", allowed=("file", "hand")),

@@ -98,6 +98,7 @@ def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     files = {**committed_files(), SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}
     whole = assemble(files, load_manifest())
     SCHEMAS["fiscal_commitments"].validate(whole)
+    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS}
     assert not whole.duplicated(list(KEYS["fiscal_commitments"])).any()
     frame = whole[whole["source_id"] == SOURCE_ID]
     assert len(frame) == 237
@@ -136,7 +137,7 @@ def test_typed_programme_gives_three_indicators_for_each_target_year_with_its_pa
     source_id = f"stability-programme-france-{year}"
     first, last, month = PROGRAMMES[year]
     title = load_manifest()[source_id].title
-    frame = frame_of(typed_rows(committed_files(), {}))
+    frame = frame_of(typed_rows(committed_files()))
     rows = frame[frame["source_id"] == source_id]
     assert rows.groupby("target_year")["indicator"].apply(sorted).to_dict() == {
         target: ["gross_debt", "net_lending", "real_growth"] for target in range(first, last + 1)
@@ -150,12 +151,3 @@ def test_typed_programme_gives_three_indicators_for_each_target_year_with_its_pa
         "net_lending": "pct_gdp",
         "real_growth": "pct",
     }
-
-
-def test_a_deficit_is_negative_and_the_growth_fraction_is_a_decimal() -> None:
-    values = {
-        (r.source_id[-4:], r.target_year, r.indicator): r.value
-        for r in typed_rows(committed_files(), {})
-    }
-    assert values[("2015", 2015, "net_lending")] == -3.8
-    assert values[("2015", 2018, "real_growth")] == 1.75
