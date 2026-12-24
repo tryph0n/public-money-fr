@@ -22,6 +22,8 @@
    period that you read, for each such file), fetch again (the cache gives the file), then copy
    `series_sha256` of the lockfile into `last_update.series_sha256`. When the fetch warns that it
    writes no period checksum, check `access.periods`, `last_update.through` and the file. The
+   URL of an Insee or Eurostat file with a form asks for all periods or for a fixed
+   `startPeriod`, never `lastNObservations`, whose window moves at each update. The
    builder of such a file reads no period after `through`
    ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
 4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on

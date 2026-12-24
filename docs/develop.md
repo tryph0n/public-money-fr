@@ -326,14 +326,20 @@ read, for each file key:
   `through` for a file that names no form. A file of the same entry that names no form is checked
   by its SHA-256, as before.
 - The other forms are `insee_sdmx_periods` (an Insee SDMX-ML answer, by month `2026-10` or by
-  quarter `2026-Q3`) and `eurostat_sdmx_csv_periods` (a Eurostat SDMX-CSV answer, by month). Each
-  leaves out the fields that move at each update with no change of a value (`LAST_UPDATE` and
-  `OBS_REV` of Insee, `LAST UPDATE` of Eurostat; the `left_out` field of the form gives each with
-  its reason). The URL of such a file asks for all periods or for a fixed `startPeriod`, never
+  quarter `2026-Q3`) and `eurostat_sdmx_csv_periods` (a Eurostat SDMX-CSV answer, by month). A
+  form keeps every attribute or column of the answer and leaves out only the fields that move at
+  each update with no change of a value (`LAST_UPDATE` and `OBS_REV` of Insee, `LAST UPDATE` of
+  Eurostat; the `left_out` field of the form gives each with its reason). So a changed unit or a
+  changed status of a period read is a change. An observation column of a Eurostat answer that
+  the form does not know (it knows `OBS_FLAG`, `CONF_STATUS` and `OBS_STATUS`) splits the series
+  and blocks, until the form names it.
+- The URL of such a file asks for all periods or for a fixed `startPeriod`, never
   `lastNObservations`, whose window moves at each update. A series with no observation for a
-  period that another series has reads as no value for it.
-- The checksum is the SHA-256 of the labels and of the periods up to `through`, as text and in a
-  fixed order (by line, then by period), so another order of the same values is not a change.
+  period that another series has reads as no value for it, and a series with no observation up
+  to `through` is left out (it holds no data read for the pinned periods; a later change still
+  shows, because the series appears or goes).
+- The checksum is the SHA-256 of the labels and of the periods up to `through` (and, for an SDMX
+  answer, of the attributes kept of each observation), as text and in a fixed order (by line, then by period), so another order of the same values is not a change.
   The fetch writes it as `series_sha256` in the lockfile entry, also for a file taken from the
   cache, and `last_update.series_sha256` holds the value that a person read. The pin check and
   the publish compare it as they compare a series checksum, and their messages name the form and
