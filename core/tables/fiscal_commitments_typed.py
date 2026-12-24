@@ -1,4 +1,4 @@
-"""Documents of `fiscal_commitments` typed by hand: the programmes and the plan of 2024.
+"""Documents of `fiscal_commitments` typed by hand: the programmes, the plan and its reports.
 
 No file gives these vintages, so the values are typed from the thirteen PDF documents (ten
 stability programmes of April 2015 to April 2024, the plan of October 2024 and two progress
@@ -16,15 +16,15 @@ The medium-term plan of October 2024 and its progress reports of April 2025 and 
 typed in the same way, with `commitment_type` `medium_term_plan` (`MEDIUM_TERM_IDS`). Besides the
 three indicators they give two of `pct`: `net_primary_expenditure_growth`, the yearly growth of net
 primary expenditure that the document plans, and `net_primary_expenditure_growth_council`, the one
-that the Council recommended on 21 January 2025, where the document gives it. `reference` of a
-progress report gives the table that holds each indicator; see `docs/methods.md`.
+that the Council recommended on 21 January 2025, where the document gives it.
+`docs/methods.md` says in which table of each document each indicator is read.
 
-The rows are the target years from the year of the programme: the column of the year before is the
+The rows are the target years from the year of the document: the column of the year before is the
 outturn or the estimate of that year, which `macro_fr` gives, so it is not a target. A cell that
 the document marks `N/A` has no row. A fraction that the document prints as a symbol is typed as a
 decimal (`1¾` is 1.75). `net_lending` keeps the sign of the Commission file: negative for a deficit.
 `document` is the title of the manifest entry, and `document_date` is the first day of the month of
-the programme.
+the document.
 """
 
 from collections.abc import Mapping
@@ -45,7 +45,7 @@ PLACE_COLUMN = "reference"
 
 
 def typed_frames() -> tuple[ManualFrame, ...]:
-    """Declare the typed file of each programme (`Builder.manual_frames`)."""
+    """Declare the typed file of each document (`Builder.manual_frames`)."""
     return tuple(typed_frame(source_id, TABLE, PLACE_COLUMN) for source_id in SOURCE_IDS)
 
 

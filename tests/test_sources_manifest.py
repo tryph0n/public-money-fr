@@ -307,7 +307,7 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
         "progress-report-france-2026",
     ],
 )
-def test_shipped_stability_programme_has_no_declared_licence(source_id: str) -> None:
+def test_shipped_typed_government_document_has_no_declared_licence(source_id: str) -> None:
     licence = load_manifest(MANIFEST_DIR)[source_id].licence
     assert licence.name == "notspecified"
     assert licence.basis is not None

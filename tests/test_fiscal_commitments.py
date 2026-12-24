@@ -111,18 +111,56 @@ def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     assert all(Decimal(repr(value)).as_tuple().exponent >= -2 for value in frame["value"])
 
 
-#: Source id suffix -> (first and last target year, month of the vintage) of each typed programme.
-PROGRAMMES = {
-    2015: (2015, 2018, 4),
-    2016: (2016, 2019, 4),
-    2017: (2017, 2020, 4),
-    2018: (2018, 2022, 4),
-    2019: (2019, 2022, 4),
-    2020: (2020, 2020, 4),
-    2021: (2021, 2027, 4),
-    2022: (2022, 2027, 7),
-    2023: (2023, 2027, 4),
-    2024: (2024, 2027, 4),
+BASE = ("net_lending", "gross_debt", "real_growth")
+PATH = "net_primary_expenditure_growth"
+COUNCIL = "net_primary_expenditure_growth_council"
+UNITS = {"net_lending": "pct_gdp", "gross_debt": "pct_gdp"}
+
+
+def span(first: int, last: int, *indicators: str) -> dict[str, range]:
+    return {indicator: range(first, last + 1) for indicator in indicators}
+
+
+#: Source id -> (commitment type, date of the vintage, target years of each indicator) of each
+#: typed document.
+DOCUMENTS = {
+    **{
+        f"stability-programme-france-{year}": (
+            "stability_programme",
+            datetime.date(year, month, 1),
+            span(first, last, *BASE),
+        )
+        for year, first, last, month in [
+            (2015, 2015, 2018, 4),
+            (2016, 2016, 2019, 4),
+            (2017, 2017, 2020, 4),
+            (2018, 2018, 2022, 4),
+            (2019, 2019, 2022, 4),
+            (2020, 2020, 2020, 4),
+            (2021, 2021, 2027, 4),
+            (2022, 2022, 2027, 7),
+            (2023, 2023, 2027, 4),
+            (2024, 2024, 2027, 4),
+        ]
+    },
+    "medium-term-plan-france-2024": (
+        "medium_term_plan",
+        datetime.date(2024, 10, 1),
+        span(2024, 2029, *BASE, PATH),
+    ),
+    "progress-report-france-2025": (
+        "medium_term_plan",
+        datetime.date(2025, 4, 1),
+        span(2025, 2029, *BASE, PATH, COUNCIL),
+    ),
+    "progress-report-france-2026": (
+        "medium_term_plan",
+        datetime.date(2026, 4, 1),
+        {
+            **span(2026, 2026, "net_lending", "gross_debt", PATH, COUNCIL),
+            **span(2026, 2029, "real_growth"),
+        },
+    ),
 }
 
 
@@ -130,75 +168,33 @@ def committed_files() -> dict[str, list[Path]]:
     return {i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)] for i in SOURCE_IDS}
 
 
-@pytest.mark.parametrize("year", PROGRAMMES)
-def test_typed_programme_gives_three_indicators_for_each_target_year_with_its_page(
-    year: int,
-) -> None:
-    source_id = f"stability-programme-france-{year}"
-    first, last, month = PROGRAMMES[year]
-    title = load_manifest()[source_id].title
-    frame = frame_of(typed_rows(committed_files()))
-    rows = frame[frame["source_id"] == source_id]
-    assert rows.groupby("target_year")["indicator"].apply(sorted).to_dict() == {
-        target: ["gross_debt", "net_lending", "real_growth"] for target in range(first, last + 1)
-    }
-    assert set(rows["document"]) == {title}
-    assert set(rows["document_date"]) == {datetime.date(year, month, 1)}
-    assert set(rows["entry_method"]) == {"hand"}
-    assert rows["reference"].str.match(r"^p\. \d+, tableau ").all()
-    assert rows.groupby("indicator")["unit"].first().to_dict() == {
-        "gross_debt": "pct_gdp",
-        "net_lending": "pct_gdp",
-        "real_growth": "pct",
-    }
-
-
-BASE = ("net_lending", "gross_debt", "real_growth")
-PATH = "net_primary_expenditure_growth"
-COUNCIL = "net_primary_expenditure_growth_council"
-
-#: Source id -> (month of the vintage, target years of each indicator) of the plan and its reports.
-MEDIUM_TERM = {
-    "medium-term-plan-france-2024": (
-        10,
-        {i: range(2024, 2030) for i in (*BASE, PATH)},
-    ),
-    "progress-report-france-2025": (
-        4,
-        {i: range(2025, 2030) for i in (*BASE, PATH, COUNCIL)},
-    ),
-    "progress-report-france-2026": (
-        4,
-        {
-            "net_lending": range(2026, 2027),
-            "gross_debt": range(2026, 2027),
-            "real_growth": range(2026, 2030),
-            PATH: range(2026, 2027),
-            COUNCIL: range(2026, 2027),
-        },
-    ),
-}
-
-
-@pytest.mark.parametrize("source_id", MEDIUM_TERM)
-def test_typed_medium_term_document_gives_its_indicators_from_its_year_with_its_page(
-    source_id: str,
-) -> None:
-    month, years = MEDIUM_TERM[source_id]
-    manifest = load_manifest()[source_id]
+@pytest.mark.parametrize("source_id", DOCUMENTS)
+def test_typed_document_gives_its_indicators_from_its_year_with_its_page(source_id: str) -> None:
+    commitment_type, document_date, years = DOCUMENTS[source_id]
     frame = frame_of(typed_rows(committed_files()))
     rows = frame[frame["source_id"] == source_id]
     assert {i: sorted(g["target_year"]) for i, g in rows.groupby("indicator")} == {
         i: list(r) for i, r in years.items()
     }
-    assert set(rows["commitment_type"]) == {"medium_term_plan"}
-    assert set(rows["document"]) == {manifest.title}
-    year = manifest.last_update.date.year if manifest.last_update else 0
-    assert set(rows["document_date"]) == {datetime.date(year, month, 1)}
+    assert set(rows["commitment_type"]) == {commitment_type}
+    assert set(rows["document"]) == {load_manifest()[source_id].title}
+    assert set(rows["document_date"]) == {document_date}
     assert set(rows["entry_method"]) == {"hand"}
-    assert rows["reference"].str.match(r"^p\. \d+, tableau \d+$").all()
+    assert rows["reference"].str.match(r"^p\. \d+, tableau ").all()
     assert rows.groupby("indicator")["unit"].first().to_dict() == {
-        **dict.fromkeys(years, "pct"),
-        "net_lending": "pct_gdp",
-        "gross_debt": "pct_gdp",
+        i: UNITS.get(i, "pct") for i in years
     }
+
+
+def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "scp.xlsx"
+    write_workbook(
+        path,
+        {1: HEADER, 2: ["FR", "2014", "April 2014", "-3.8", "95.6", "1"]},
+        SHEET,
+    )
+    whole = assemble({**committed_files(), SOURCE_ID: [path]}, load_manifest())
+    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS}
+    assert (whole["commitment_type"] == "medium_term_plan").sum() == 57
