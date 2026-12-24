@@ -255,7 +255,8 @@ counted table of another dataset gets its own section, without the counts.
   the YAML check of the Hub (`core/publish/card_check.py`; it sends no token). If the Hub
   rejects the YAML (HTTP 400), the publish of that dataset stops with exit code 2 and logs an
   `ERROR` line that names the dataset and holds the message of the Hub, the command goes on
-  with the next dataset, and, after a fix of the card in a pull request, a run started by hand or the next scheduled run publishes it
+  with the next dataset, and, after a fix of the card in a pull request, a run started by hand or
+  the next scheduled run publishes it
   ([After a "Data refresh failed" issue](refresh_failed.md#step-publish)). The check reads the
   YAML only, not the body, and a value outside the Hub lists gives a warning that does not stop
   the publish. A timeout, a network error or another HTTP error of the check is not caught and
@@ -412,11 +413,12 @@ file read by periods, below). Otherwise it writes the output `message` of the jo
 and opens the issue "Pinned source changed upstream", with the label `upstream-update` (created
 when missing), or comments on the open issue of that title. The body gives, for each file, the
 old and the new SHA-256, the datasets that the run did not publish and the page where the date is
-read; the steps for a person (read the date again, check the file, update `last_update` and the
-entry of `sources.lock.json` in one pull request, after the merge start the workflow by hand to
-publish the blocked datasets at once, as the workflow has only the triggers `schedule` and
-`workflow_dispatch`, else the next scheduled run publishes them unless a pinned file that they
-read, the same or another, changed in between, then close the issue); and the link of the run.
+read; the steps for a person (read the date again, fetch the new file with `--force` and check it,
+update `last_update` and the entry of `sources.lock.json` in one pull request, after the merge start
+the workflow by hand to publish the blocked datasets at once, as the workflow has only the triggers
+`schedule` and `workflow_dispatch`, else the next scheduled run publishes them unless a pinned file
+that they read, the same or another, changed in between, then close the issue); and the link of the
+run.
 While the issue is open, each run adds a comment. The step fails (and a failure
 opens "Data refresh failed") when the report is missing or invalid, or when a `gh` call fails.
 The job "Pinned source changed upstream" (`upstream-change`) runs when that output is not empty,
@@ -435,15 +437,15 @@ did not gives no changed pin: the pin check logs an `INFO` line and lists the fi
 `later_periods` of the report. The step `upstream` then adds one line to the summary of the job
 (source, file, `through`), under "Pinned file changed after the periods read". Such a file sets no
 output `message` and opens no issue, so when no other pin changed, the job `upstream-change` does
-not run: nothing needs to be done at once. The line means that the file changed after `through` (a later period) or in a
-field that its form leaves out of the checksum (such as `LAST_UPDATE`), so that the tables of the
-file stop at `through` until a person pins later periods. To pin them, read the date of last
-update at the page of the source and check the new periods, then follow the steps of a changed
-pin of a file read by periods ([After a "Data refresh failed"
-issue](refresh_failed.md#a-changed-pin-the-issue-pinned-source-changed-upstream)): a forced fetch
-of the source, the new date and SHA-256 in `last_update`, the new `through`, a second fetch, and
-the new `series_sha256`, in one pull request with the lockfile, when the data are worth the work. Until then
-the run publishes as before. A file of a source of kind `archive` whose series checksum did not
+not run: nothing needs to be done at once. The line means that the file changed after `through` (a
+later period) or in a field that its form leaves out of the checksum (such as `LAST_UPDATE`), so
+that the tables of the file stop at `through` until a person pins later periods. To pin them, read
+the date of last update at the page of the source and check the new periods, then follow the steps
+of a changed pin of a file read by periods ([After a "Data refresh failed"
+issue](refresh_failed.md#a-changed-pin-the-issue-pinned-source-changed-upstream)): a forced fetch of
+the source, the new date and SHA-256 in `last_update`, the new `through`, a second fetch, and the
+new `series_sha256`, in one pull request with the lockfile, when the data are worth the work. Until
+then the run publishes as before. A file of a source of kind `archive` whose series checksum did not
 change gives no line, because its builder reads all the lines that the checksum covers.
 
 A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch` passes

@@ -61,16 +61,17 @@ that the run did not publish ("none" when no registered builder reads the source
 where the date of last update is read. The datasets that no changed pin and no unavailable source
 blocks were built and published, unless a step of the run failed.
 
-To go on: read the date of last update again at the page, check the new file, then run
-`uv run python -m core fetch --force <source id>` (without `--force` the fetch keeps a cached file
-that matches the lockfile, so you would pin the old file), and update `last_update` in the
-manifest (the date, and the new SHA-256 of each changed file in `last_update.files`) and the
-entry of `sources.lock.json` in one pull request (if the source has no `last_update`, fill it).
+To go on: read the date of last update again at the page, run `uv run python -m core fetch --force
+<source id>` (without `--force` the fetch keeps a cached file that matches the lockfile, so you
+would pin the old file), check the new file, and update `last_update` in the manifest (the date, and
+the new SHA-256 of each changed file in `last_update.files`) and the entry of `sources.lock.json` in
+one pull request (if the source has no `last_update`, fill it).
 No run starts at the merge: to publish the blocked datasets at once, start the workflow
 `data-refresh` by hand ("Run workflow") after the merge; else the next scheduled run publishes
-them, unless a pinned file that they read, the same or another, changed in between. For a file read by periods
-([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)), a
-changed pin means that the periods read up to `last_update.through` changed (a value, a label or
+them, unless a pinned file that they read, the same or another, changed in between. For a file read
+by periods ([Changed pins and the series
+checksum](develop.md#changed-pins-and-the-series-checksum)), a changed pin means that the periods
+read up to `last_update.through` changed (a value, a label or
 a line), or that the fetch could not read the file by its form (its warning says why). After the
 forced fetch, set `through` to the last period that you read, run the fetch again (the cache
 gives the new file, and the checksum covers the new `through`), and copy the new `series_sha256`
@@ -123,9 +124,9 @@ cases:
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
 - Any other line that starts with `ERROR`: a check of the project stopped the publish of a
   dataset before its upload, with exit code 2. The token played no part. The error names what to
-  fix, and the fix goes in a pull request; then run the workflow again (no run starts at the merge). The command goes on with the
-  next dataset after such a stop, so other datasets may have been uploaded: the log of the step
-  lists each stop. The checks are:
+  fix, and the fix goes in a pull request; then run the workflow again (no run starts at the merge).
+  The command goes on with the next dataset after such a stop, so other datasets may have been
+  uploaded: the log of the step lists each stop. The checks are:
   - Two files for one table, or a table that the dataset holds and the publish does not.
   - A stale date of last update: the pinned checksums of an input do not match its date (a file
     is new or gone, or its checksum does not match;
