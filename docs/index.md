@@ -17,12 +17,13 @@ Where to start:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core). It holds the
   tables of the French State budget and accounts (the budget lines, the revenue lines, the staff
   of each programme, the nomenclature of the programmes, the balance sheet of the State, the
-  budget situation of the State month by month) and the
-  macro-economic series of France (general government and GDP) and the targets of the stability
-  programmes. Its page shows the card, a viewer of the
+  budget situation of the State month by month and the totals of each year by legislative text),
+  the macro-economic series of France (general government, GDP, the negotiable debt of the State
+  and the long-term interest rate) and the targets of the stability programmes, of the
+  medium-term plan and its progress reports, and of the programming laws. Its page shows the card, a viewer of the
   tables, and how to read the tables with DuckDB and pandas. The dataset of project 2,
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), holds the
-  growth forecasts of the budget bills against the growth that happened; it is not published yet.
+  growth forecasts of the budget bills against the growth that happened.
   The [data dictionary](_generated/data_dictionary.md) gives the columns of each table. The page
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
   State budget tables hold, why the other cells are empty, and the traps of each source. The

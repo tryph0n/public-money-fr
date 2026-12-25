@@ -9,21 +9,23 @@ rows of a manual source with a parser instead, see
 1. Register the document as a source of kind `manual`, as in [Add a source](add_source.md): its
    entry pins the file by its `sha256`, and gives the licence and `last_update`. The document must
    be of kind `manual`, because only a `manual` entry has a `sha256`.
-2. Create `core/sources/typed/<source id>/<table>.csv`. The first line is
+2. Create `core/sources/typed/<source id>/<frame>.csv`, where `<frame>` is the name of the frame that
+   you declare in step 3: the table, or another name when the builder computes the table from the
+   frame. The first line is
    `# sha256: <the sha256 of the manifest entry>`, the checksum of the file that you read. The next
-   line holds the columns of the table, in any order, and each other line one row. An empty cell
+   line holds the columns of the frame, in any order, and each other line one row. An empty cell
    is a null; a boolean is `true` or `false`; a cell with a comma is in double quotes. One column
    holds the page or the article where the document prints the value (for example `reference`),
    and it is never empty; a numeric place column is allowed, but a French PDF prints `-3,3`,
    which you type `-3.3`. A date is `2016-12-31`, a decimal has a point, a number has no
    thousands separator, and a `source_id` cell, if the table has one, is the id of the document.
 3. Declare the file in the `manual_frames` of the builder, with
-   `core.tables.manual.typed_frame(source_id, table, place_column, schema=..., key=...)`, and add
+   `core.tables.manual.typed_frame(source_id, frame, place_column, schema=..., key=...)`, and add
    the source id to the `source_ids` of the builder. The builder reads the committed rows with
    `read_rows`, as for any manual source.
-4. Run `uv run python -m core extract <table>`: it writes
-   `core/sources/rows/<source id>/<table>.jsonl` from the typed file, with no copy of the document
-   on the machine. Commit both files. `extract <table>` runs every frame of the table, so a table
+4. Run `uv run python -m core extract <table>`, with the name of the table: it writes
+   `core/sources/rows/<source id>/<frame>.jsonl` for each frame of the table, from the typed file,
+   with no copy of the document on the machine. Commit both files. `extract <table>` runs every frame of the table, so a table
    that also reads a parsed manual source needs that raw file in `data/manual/`.
 
 What stops the work:

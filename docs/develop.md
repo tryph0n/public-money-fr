@@ -205,8 +205,10 @@ counted table of another dataset gets its own section, without the counts.
     dataset makes the publish stop with exit code 2.
   - Links: the repository, the documentation and the data catalogue, the same for every
     dataset, so a new dataset adds nothing there. The pull request that adds the first table of a
-    dataset adds its link to the section Links of `README.md` and to `docs/index.md`, because
-    the page of a dataset with no table shows only a placeholder card. A test fails when a
+    dataset adds its link to the section Links of `README.md`, to `docs/index.md` and to the page
+    « À propos des données » of the site (`web/pages/a_propos_des_donnees.py`), because the page of
+    a dataset with no table shows only a placeholder card. `tests/test_dataset_links.py` fails when
+    a dataset of a registered builder misses one of these links. A test fails when a
     docs URL of the card or of a change note names a page with no source file in `docs/`.
   - Glossary: a term and its meaning for each entry of the dataset text, after the change
     notes, which use the terms; no entries, no heading. A meaning that `docs/state_budget_model.md`
