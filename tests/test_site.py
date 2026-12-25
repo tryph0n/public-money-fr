@@ -12,7 +12,7 @@ from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
-from web.pages import home
+from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
 from web.writer import render_page, write_site
 
@@ -460,6 +460,7 @@ def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
     assert question[2] == "En construction."
     assert "Elle n’affiche pas encore de données." in question[3]
     assert "dit d’où viennent les données." in question[3]
+    assert '<a href="a-propos-des-donnees.html">À propos des données</a>' in question[3]
     assert 'class="note"' not in html
 
 
@@ -484,7 +485,10 @@ def test_home_links_each_project_heading_to_its_page_with_its_question(site: Pat
 
 
 def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
-    texts = [module.QUESTION.text for module in home.PROJECTS]
+    """Counts the string constants equal to each question, so a copy typed as one literal or split
+    by implicit concatenation fails. A copy joined with `+` or built with an f-string escapes it.
+    """
+    texts = [module.QUESTION.text for module in PROJECTS]
     typed = [
         node.value
         for path in PAGE_MODULES_DIR.glob("*.py")
