@@ -14,8 +14,9 @@ import io
 import logging
 import re
 import sys
+import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -34,10 +35,11 @@ UNICODES = (
 )
 EXTRA_FEATURES = ["tnum", "lnum", "onum", "pnum"]
 NARROW_NO_BREAK_SPACE = 0x202F
-SANS_NARROW_SPACE_ADVANCE = 170
+MAX_FONT_BYTES = 60 * 1024
+# Weights of the site that the advance of U+202F is checked at.
+CHECKED_WEIGHTS = (400, 600)
 # Name records that stay word for word: copyright, trademark, licence, licence URL.
 KEPT_NAME_IDS = frozenset({0, 7, 13, 14})
-SERIF_OPTICAL_SIZE = 20
 
 
 @dataclass(frozen=True)
@@ -48,6 +50,9 @@ class Family:
     prefix: str
     old_names: tuple[str, ...]
     old_prefixes: tuple[str, ...]
+    advance_range: tuple[int, int | None]
+    widened_advance: int | None
+    pinned_axes: Mapping[str, float]
     font_url: str
     font_sha256: str
     licence_url: str
@@ -62,6 +67,9 @@ FAMILIES = (
         prefix="PMFSerif",
         old_names=("Source Serif 4 Variable", "Source Serif 4"),
         old_prefixes=("SourceSerif4Variable", "SourceSerif4"),
+        advance_range=(120, None),
+        widened_advance=None,
+        pinned_axes={"opsz": 20},
         font_url=(
             "https://raw.githubusercontent.com/adobe-fonts/source-serif/4.005R/"
             "WOFF2/VAR/SourceSerif4Variable-Roman.ttf.woff2"
@@ -79,6 +87,9 @@ FAMILIES = (
         prefix="PMFSans",
         old_names=("Source Sans 3 VF", "Source Sans 3"),
         old_prefixes=("SourceSans3VF", "SourceSans3"),
+        advance_range=(160, 180),
+        widened_advance=170,
+        pinned_axes={},
         font_url=(
             "https://raw.githubusercontent.com/adobe-fonts/source-sans/3.052R/"
             "WOFF2/VF/SourceSans3VF-Upright.ttf.woff2"
@@ -96,8 +107,11 @@ Fetch = Callable[[str], bytes]
 
 def download(url: str) -> bytes:
     """Return the body of `url`."""
-    with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310
-        data: bytes = response.read()
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response:
+            data: bytes = response.read()
+    except urllib.error.URLError as error:
+        raise ValueError(f"{url}: {error}") from error
     return data
 
 
@@ -126,7 +140,6 @@ def rename(font: TTFont, family: Family) -> None:
             record.string = new
     for name_id in (1, 4):
         names.setName(family.name, name_id, 3, 1, 0x409)
-        names.setName(family.name, name_id, 1, 0, 0)
 
 
 def widen_narrow_space(font: TTFont, advance: int) -> None:
@@ -134,6 +147,40 @@ def widen_narrow_space(font: TTFont, advance: int) -> None:
     glyph = font.getBestCmap()[NARROW_NO_BREAK_SPACE]
     _, lsb = font["hmtx"][glyph]
     font["hmtx"][glyph] = (advance, lsb)
+
+
+def advance_at(font: TTFont, weight: int) -> int:
+    """Return the advance of U+202F in `font` at `weight`, on a copy of the font."""
+    buffer = io.BytesIO()
+    font.save(buffer)
+    copy = instancer.instantiateVariableFont(TTFont(buffer), {"wght": weight})
+    advance: int = copy["hmtx"][copy.getBestCmap()[NARROW_NO_BREAK_SPACE]][0]
+    return advance
+
+
+def font_problems(font: TTFont, size: int, family: Family) -> list[str]:
+    """Return what breaks the rules of the licence and the limits in one built font.
+
+    Every record of name ID 1 and 4 is read, whatever its platform.
+    """
+    problems = []
+    names = font["name"]
+    for name_id in (1, 4):
+        if {str(r) for r in names.names if r.nameID == name_id} != {family.name}:
+            problems.append(f"name ID {name_id} is not {family.name}")
+    if any("Source" in str(r) for r in names.names if r.nameID not in (0, 7)):
+        problems.append("a record other than 0 and 7 holds Source")
+    for name_id in (13, 14):
+        if names.getDebugName(name_id) is None:
+            problems.append(f"record {name_id} is missing")
+    low, high = family.advance_range
+    for weight in CHECKED_WEIGHTS:
+        advance = advance_at(font, weight)
+        if advance < low or (high is not None and advance > high):
+            problems.append(f"U+202F advance {advance} out of range at weight {weight}")
+    if size > MAX_FONT_BYTES:
+        problems.append("file above 60 KB")
+    return problems
 
 
 def build_font(source: bytes, family: Family) -> bytes:
@@ -148,31 +195,40 @@ def build_font(source: bytes, family: Family) -> bytes:
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=subset.parse_unicodes(UNICODES))
     subsetter.subset(font)
-    if "opsz" in {axis.axisTag for axis in font["fvar"].axes}:
+    if family.pinned_axes:
         font = instancer.instantiateVariableFont(
-            font, {"opsz": SERIF_OPTICAL_SIZE}, updateFontNames=False
+            font, dict(family.pinned_axes), updateFontNames=False
         )
         font.recalcTimestamp = False
     rename(font, family)
-    if family.name == "PMF Sans":
-        widen_narrow_space(font, SANS_NARROW_SPACE_ADVANCE)
+    if family.widened_advance is not None:
+        widen_narrow_space(font, family.widened_advance)
     font.flavor = "woff2"
     out = io.BytesIO()
     font.save(out)
-    return out.getvalue()
+    data = out.getvalue()
+    problems = font_problems(TTFont(io.BytesIO(data)), len(data), family)
+    if problems:
+        raise ValueError(f"{family.font_file}: {'; '.join(problems)}")
+    return data
 
 
-def build(out_dir: Path, fetch: Fetch = download) -> None:
-    """Download and check the four inputs, then write the four files to `out_dir`.
+def build(out_dir: Path, fetch: Fetch = download, families: Sequence[Family] = FAMILIES) -> None:
+    """Download and check the inputs, build the fonts, then write the files to `out_dir`.
 
-    Every hash is checked before the first file is written.
+    Every hash is checked before the first font is built, and nothing is written until
+    every font is built and checked.
     """
-    files: dict[str, bytes] = {}
-    for family in FAMILIES:
+    inputs: dict[str, tuple[bytes, bytes]] = {}
+    for family in families:
         font = fetch(family.font_url)
         check_sha256(family.font_url, font, family.font_sha256)
         licence = fetch(family.licence_url)
         check_sha256(family.licence_url, licence, family.licence_sha256)
+        inputs[family.name] = (font, licence)
+    files: dict[str, bytes] = {}
+    for family in families:
+        font, licence = inputs[family.name]
         files[family.font_file] = build_font(font, family)
         files[family.licence_file] = licence
     write_all(out_dir, files)
@@ -193,7 +249,7 @@ def main() -> int:
     try:
         build(FONTS_DIR)
     except ValueError as error:
-        logger.error("%s", error)  # noqa: TRY400
+        logger.error("%s", error)
         return 1
     return 0
 

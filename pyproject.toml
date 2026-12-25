@@ -73,10 +73,14 @@ convention = "google"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["core", "web", "projects"]
+files = ["core", "web", "projects", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["fontTools", "fontTools.*"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["pyarrow", "pyarrow.*"]

@@ -1,7 +1,9 @@
 """The committed fonts keep the rules of their licence, and the build script checks its inputs."""
 
+import dataclasses
 import hashlib
 import importlib.util
+import urllib.error
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
@@ -11,8 +13,6 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
-MAX_BYTES = 60 * 1024
-ADVANCE_RANGES = {"PMF Serif": (120, None), "PMF Sans": (160, 180)}
 
 
 def load_script() -> ModuleType:
@@ -29,30 +29,6 @@ script = load_script()
 FAMILIES = {family.name: family for family in script.FAMILIES}
 
 
-def font_problems(font: TTFont, size: int, name: str) -> list[str]:
-    """Return what breaks the rules of the licence and the size limit in one font."""
-    problems = []
-    names = font["name"]
-    if names.getDebugName(1) != name:
-        problems.append("name ID 1 is not the PMF name")
-    if any("Source" in str(r) for r in names.names if r.nameID not in (0, 7)):
-        problems.append("a record other than 0 and 7 holds Source")
-    for name_id in (13, 14):
-        if names.getDebugName(name_id) is None:
-            problems.append(f"record {name_id} is missing")
-    advance = font["hmtx"][font.getBestCmap()[0x202F]][0]
-    low, high = ADVANCE_RANGES[name]
-    if advance < low or (high is not None and advance > high):
-        problems.append("U+202F advance out of range")
-    if size > MAX_BYTES:
-        problems.append("file above 60 KB")
-    return problems
-
-
-def licence_problem(data: bytes, expected_sha256: str) -> list[str]:
-    return [] if hashlib.sha256(data).hexdigest() == expected_sha256 else ["licence hash"]
-
-
 def load(name: str) -> tuple[TTFont, int]:
     path = FONTS_DIR / FAMILIES[name].font_file
     return TTFont(path), path.stat().st_size
@@ -61,87 +37,116 @@ def load(name: str) -> tuple[TTFont, int]:
 @pytest.mark.parametrize("name", ["PMF Serif", "PMF Sans"])
 def test_committed_font_keeps_the_rules_of_the_licence(name: str) -> None:
     font, size = load(name)
-    assert font_problems(font, size, name) == []
+    assert script.font_problems(font, size, FAMILIES[name]) == []
 
 
 @pytest.mark.parametrize("name", ["PMF Serif", "PMF Sans"])
 def test_committed_licence_file_is_the_pinned_one(name: str) -> None:
-    data = (FONTS_DIR / FAMILIES[name].licence_file).read_bytes()
-    assert licence_problem(data, FAMILIES[name].licence_sha256) == []
+    family = FAMILIES[name]
+    data = (FONTS_DIR / family.licence_file).read_bytes()
+    script.check_sha256(family.licence_file, data, family.licence_sha256)
 
 
-def set_advance(font: TTFont, advance: int) -> None:
-    glyph = font.getBestCmap()[0x202F]
-    font["hmtx"][glyph] = (advance, 0)
+def set_advance(advance: int) -> Callable[[TTFont], None]:
+    def damage(font: TTFont) -> None:
+        glyph = font.getBestCmap()[0x202F]
+        font["hmtx"][glyph] = (advance, 0)
+
+    return damage
 
 
-def other_name(font: TTFont) -> None:
-    font["name"].setName("PMF Sans Bold", 1, 3, 1, 0x409)
+def set_name(name_id: int, value: str, platform: int) -> Callable[[TTFont], None]:
+    encoding, language = (1, 0x409) if platform == 3 else (0, 0)
+    return lambda font: font["name"].setName(value, name_id, platform, encoding, language)
 
 
-def source_in_record(font: TTFont) -> None:
-    font["name"].setName("SourceSans3VF-Bold", 6, 3, 1, 0x409)
+def remove_record(name_id: int) -> Callable[[TTFont], None]:
+    return lambda font: font["name"].removeNames(nameID=name_id)
 
 
-def drop_licence(font: TTFont) -> None:
-    font["name"].removeNames(nameID=13)
-
-
-def drop_licence_url(font: TTFont) -> None:
-    font["name"].removeNames(nameID=14)
+def out_of_range(advance: int) -> list[str]:
+    return [f"U+202F advance {advance} out of range at weight {w}" for w in (400, 600)]
 
 
 @pytest.mark.parametrize(
-    ("name", "damage", "problem"),
+    ("name", "damage", "problems"),
     [
-        ("PMF Sans", other_name, "name ID 1 is not the PMF name"),
-        ("PMF Sans", source_in_record, "a record other than 0 and 7 holds Source"),
-        ("PMF Sans", drop_licence, "record 13 is missing"),
-        ("PMF Sans", drop_licence_url, "record 14 is missing"),
-        ("PMF Sans", lambda f: set_advance(f, 159), "U+202F advance out of range"),
-        ("PMF Sans", lambda f: set_advance(f, 181), "U+202F advance out of range"),
-        ("PMF Serif", lambda f: set_advance(f, 119), "U+202F advance out of range"),
+        ("PMF Sans", set_name(1, "PMF Sans Bold", 3), ["name ID 1 is not PMF Sans"]),
+        ("PMF Sans", set_name(1, "PMF Sans ExtraLight", 1), ["name ID 1 is not PMF Sans"]),
+        ("PMF Sans", set_name(4, "PMF Sans ExtraLight", 3), ["name ID 4 is not PMF Sans"]),
+        (
+            "PMF Sans",
+            set_name(6, "SourceSans3VF-Bold", 3),
+            ["a record other than 0 and 7 holds Source"],
+        ),
+        ("PMF Sans", remove_record(13), ["record 13 is missing"]),
+        ("PMF Sans", remove_record(14), ["record 14 is missing"]),
+        ("PMF Sans", set_advance(159), out_of_range(159)),
+        ("PMF Sans", set_advance(181), out_of_range(181)),
+        ("PMF Serif", set_advance(119), out_of_range(119)),
+        ("PMF Sans", set_advance(160), []),
+        ("PMF Sans", set_advance(180), []),
+        ("PMF Serif", set_advance(120), []),
     ],
     ids=[
         "wrong-name-id-1",
+        "wrong-mac-name-id-1",
+        "wrong-name-id-4",
         "source-in-a-record",
         "no-licence-text",
         "no-licence-url",
-        "sans-advance-too-narrow",
-        "sans-advance-too-wide",
-        "serif-advance-too-narrow",
+        "sans-advance-just-too-narrow",
+        "sans-advance-just-too-wide",
+        "serif-advance-just-too-narrow",
+        "sans-advance-lowest-allowed",
+        "sans-advance-highest-allowed",
+        "serif-advance-lowest-allowed",
     ],
 )
-def test_font_check_fails_on_a_font_that_breaks_a_rule(
-    name: str, damage: Callable[[TTFont], None], problem: str
+def test_font_check_reports_each_broken_rule_and_accepts_the_limits(
+    name: str, damage: Callable[[TTFont], None], problems: list[str]
 ) -> None:
     font, size = load(name)
     damage(font)
-    assert font_problems(font, size, name) == [problem]
+    assert script.font_problems(font, size, FAMILIES[name]) == problems
 
 
 def test_font_check_fails_on_a_file_above_60_kb() -> None:
     font, _ = load("PMF Sans")
-    assert font_problems(font, MAX_BYTES + 1, "PMF Sans") == ["file above 60 KB"]
+    problems = script.font_problems(font, 60 * 1024 + 1, FAMILIES["PMF Sans"])
+    assert problems == ["file above 60 KB"]
 
 
-def test_licence_check_fails_on_a_changed_licence_file() -> None:
-    family = FAMILIES["PMF Sans"]
-    data = (FONTS_DIR / family.licence_file).read_bytes().replace(b"\r\n", b"\n")
-    assert licence_problem(data, family.licence_sha256) == ["licence hash"]
-
-
-def test_build_stops_on_a_wrong_hash_naming_the_file_and_writes_nothing(
+def test_build_stops_on_a_wrong_hash_of_the_last_input_before_it_builds_or_writes(
     tmp_path: Path,
 ) -> None:
-    serif, sans = script.FAMILIES
+    serif, sans = (
+        dataclasses.replace(
+            family,
+            font_sha256=hashlib.sha256(b"font").hexdigest(),
+            licence_sha256=hashlib.sha256(b"licence").hexdigest(),
+        )
+        for family in script.FAMILIES
+    )
+    sans = dataclasses.replace(sans, licence_sha256="0" * 64)
     bodies = {
-        serif.font_url: b"not the font",
-        serif.licence_url: b"",
-        sans.font_url: b"",
-        sans.licence_url: b"",
+        serif.font_url: b"font",
+        serif.licence_url: b"licence",
+        sans.font_url: b"font",
+        sans.licence_url: b"licence",
     }
     out = tmp_path / "fonts"
-    with pytest.raises(ValueError, match=serif.font_url.rsplit("/", 1)[-1]):
-        script.build(out, fetch=bodies.__getitem__)
+    with pytest.raises(ValueError, match="source-sans/3.052R/LICENSE.md"):
+        script.build(out, fetch=bodies.__getitem__, families=(serif, sans))
     assert not out.exists()
+
+
+def test_download_error_names_the_file_that_did_not_download(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse(url: str, timeout: int) -> None:
+        raise urllib.error.URLError("HTTP Error 404")
+
+    monkeypatch.setattr(script.urllib.request, "urlopen", refuse)
+    with pytest.raises(ValueError, match="NO-SUCH-FILE.md"):
+        script.download("https://example.invalid/NO-SUCH-FILE.md")
