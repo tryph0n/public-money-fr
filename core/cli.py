@@ -7,8 +7,9 @@ Exit codes:
 - 1: a source could not be fetched for another reason than a host that does not answer (see 3)
   or a refusal (see 4), a builder failed, an extraction was refused (raw file missing or
   changed, a typed file that records another SHA-256 or has a row with no page or article, rows
-  that break the schema), or `publish` needs `HF_TOKEN` and finds it unset (a real run only;
-  the dry run needs no token), or `coverage --check` finds a committed summary that differs from
+  that break the schema, a raw file whose layout the parser refuses), or `publish` needs
+  `HF_TOKEN` and finds it unset (a real run only; the dry run needs no token), or
+  `coverage --check` finds a committed summary that differs from
   the built tables or cannot be read back (a missing or empty file, other columns, a cell that is
   not a count, a duplicate row); each line names the file and the row or cell.
 - 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
@@ -51,6 +52,7 @@ from core.fetch.fetcher import (
 )
 from core.fetch.http import FetchError, RefusalError
 from core.fetch.lockfile import Lockfile
+from core.parse.errors import ParserLayoutError
 from core.publish.errors import PublishStop
 from core.publish.hub import DATASET_NAMES
 from core.publish.publisher import run
@@ -318,7 +320,7 @@ def _extract(
                     frame, manifest[frame.source_id], args.rows_dir, args.manual_dir
                 )
                 print(f"extracted {path}")
-    except (ManualRowsError, TableError) as error:
+    except (ManualRowsError, TableError, ParserLayoutError) as error:
         logger.error("%s", error)
         return 1
     return 0
