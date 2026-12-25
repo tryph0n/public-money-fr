@@ -31,6 +31,7 @@ from typing import Any
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.budget_rows import BASIS, BudgetRowError, budget_part_at
 from core.parse.numbers import AmountError, normalise_code, to_euros, workbook_cents
 from core.parse.workbook import is_empty, read_sheet
@@ -556,7 +557,7 @@ def parse_employment_sheet(sheet: pd.DataFrame, year: int, source_id: str) -> pd
             known, a programme code that is not three digits, or a value with an exponent.
     """
     sheet = sheet.map(_without_nul)
-    names = [" ".join(str(value).split()) for value in sheet.iloc[1]]
+    names = [join_spaces(str(value)) for value in sheet.iloc[1]]
     found = names.count(EXECUTED_STAFF_COLUMN)
     if found != 1:
         raise StaffFileError(
