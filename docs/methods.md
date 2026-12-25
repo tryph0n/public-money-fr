@@ -830,6 +830,33 @@ to check that the tables of the trajectory are the same in the adopted text and 
 published. The two rectificatifs (laws of 31 December 2012 and 22 January 2018) change no figure. No law of programming of public finances is newer than the law of 18 December
 2023 (checked on 25 December 2026 on the open data of the Journal officiel up to 24 December 2026).
 
+### Growth forecasts of the budget bills
+
+{py:mod}`projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
+(dataset `finance`, project 2): one row for each budget year from 2010 to 2025, with the growth of
+real GDP that the budget bill of the year gave, the growth that happened and the error.
+
+- The forecast of year t is the growth of GDP in volume for year t that the bill of year t gives in
+  its economic, social and financial report (RESF), as the government filed it, not the forecast of
+  the latest stability programme: for 2014 the programme of April 2013 gives 1.2 and the bill 0.9.
+  Each of the 16 reports is a source of kind `manual` (`resf-plf-<year>`), and its forecast is typed
+  by hand in `core/sources/typed/resf-plf-<year>/plf_growth_forecast.csv`, with its page of the PDF
+  file (counted from 1, not the printed number). `document_date` is the date on which the bill was
+  filed at the Assemblée nationale (the legislative file of senat.fr). The pinned files are the web
+  editions of the reports, dated after the filing; they were not compared with the annex printed for
+  the Assemblée nationale.
+- The realised growth is `real_growth` of `macro_fr` (unit `pct`, no sector, `is_forecast` false),
+  read through `Builder.reads` from the table of the same build, not from the AMECO file again. It
+  comes from the latest AMECO release, not from the first estimate of each year, so a later release
+  can revise it; the card gives the date of last update of the AMECO input.
+- The error is the realised growth minus the forecast, in points of growth, rounded to the six
+  decimals of AMECO. A year with no forecast or no realised growth has no row, and the build logs
+  it: a row with a gap would read as an error of zero. A second `real_growth` row for a year stops
+  the build.
+- Each bill gives the planned balance of general government in points of GDP for its year, and each
+  manifest entry names its page; the article liminaire of the bill first appears with the bill for
+  2014.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of
