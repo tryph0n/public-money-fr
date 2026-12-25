@@ -417,7 +417,8 @@ def typed_frame(
 
     Args:
         source_id: Id of the manual source that pins the document.
-        name: The table, as for any `ManualFrame`; the typed file is
+        name: The name of the frame, as for any `ManualFrame`: the table, or another name when
+            the builder computes the table from the frame. The typed file is
             `<typed_dir>/<source_id>/<name>.csv`.
         place_column: The column of the table that holds the page or the article.
         schema: Schema of a project table; omit it for a shared table.
