@@ -30,7 +30,9 @@ At this commit, `uv run python -m core build` writes nine tables for the dataset
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
-lists the tables of its last publish, with their build date.
+lists the tables of its last publish, with their build date in the column Built on. A change of the
+build reaches Hugging Face at the next publish that succeeds, so until then a table on the Hub can
+hold other years or rows than the build of this commit.
 
 Terms of the State budget tables: a stage is the step of the budget that an amount describes,
 from the bill (`bill`) and the vote of the finance law (`voted`) to the execution (`executed`);
@@ -50,8 +52,8 @@ defines them in full.
 | `state_balance_sheet` | the amount, in euros, of one line of the balance sheet or of the income statement of the State, for one year and section | 2006 to 2024 |
 | `state_monthly` | the amount, in euros, of one line of the budget situation of the State (the balance, the spending by nature, the revenue by tax) for one month, cumulative from January, so that December is the total of the year | 2013 to 2026 (the months up to the last one that a person pinned) |
 | `legislative_texts` | the amount, in euros, of one line of the budget of the State (the balance, the spending by nature, the revenue by tax) for one year and one text: the initial finance law (`LFI`), the last amending law (`Dernière LFR/LFG`, 8 lines only) or the execution of the year (`Exécution`); a line with no value has no row | 2013 to 2025 |
-| `macro_fr` | the value, in euros, per cent of GDP or per cent, of one macro-economic indicator of France for one year (and one month, for a monthly series), sector and unit | 1949 to 2028 (2026 to 2028 are forecasts; the monthly series: `state_debt` from 2009, `long_term_rate` from 1980, up to the last month that a person pinned) |
-| `fiscal_commitments` | the value of one indicator (net lending, gross debt, growth of real GDP or of net primary expenditure) that one document (a stability programme, a programming law of public finances, the medium-term plan of October 2024 or one of its progress reports) planned for France for one target year | target years 1998 to 2029 |
+| `macro_fr` | the value, in euros, per cent of GDP or per cent, of one macro-economic indicator of France for one year (and one month, for a monthly series), sector, unit and source (AMECO and Insee both give the balance and the debt of general government) | 1949 to 2028 (2026 to 2028 are forecasts; the monthly series: `state_debt` from 2009, `long_term_rate` from 1980, up to the last month that a person pinned) |
+| `fiscal_commitments` | the value of one indicator (net lending, gross debt, growth of real GDP or of net primary expenditure) that one document (a stability programme, a programming law of public finances, the medium-term plan of October 2024 or one of its progress reports; the programmes read from the file of the European Commission share one `document` and differ by `document_date`) planned for France for one target year | target years 1998 to 2029 |
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
