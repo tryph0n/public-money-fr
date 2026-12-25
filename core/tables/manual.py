@@ -17,8 +17,8 @@ number with decimals as a `Decimal`.
 Typed rows: the values of a source that only exist in a document (a PDF) are typed by hand in a
 CSV file of the repository, `core/sources/typed/<source id>/<name>.csv`. Its first line is
 `# sha256: <64 hex digits>`, the SHA-256 of the document that the values were read from; then
-come a header line with the columns of the table and one line for each row. A column of the
-table holds the page or the article of each value (`place_column`), and an empty cell there is an
+come a header line with the columns of the frame and one line for each row. A column of the
+frame holds the page or the article of each value (`place_column`), and an empty cell there is an
 error. `extract` turns the file into the committed rows above, with no copy of the document.
 """
 
@@ -348,22 +348,23 @@ def read_typed(
     schema: pandera_pd.DataFrameSchema | None = None,
     key: tuple[str, ...] | None = None,
 ) -> tuple[str, pd.DataFrame]:
-    """Read a CSV file of typed rows and check it against the schema of the table.
+    """Read a CSV file of typed rows and check it against the schema of the frame.
 
     Args:
         path: The typed file.
-        table: Name of the table.
+        table: Name of the frame: a table, or another name when the builder computes the table
+            from the frame.
         place_column: The column that holds the page or the article of each value.
         source_id: Id of the source that pins the document; a `source_id` cell must equal it.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The SHA-256 of the document that the file records, and the rows.
 
     Raises:
         ManualRowsError: If the file cannot be read, has no SHA-256 line, has other columns than
-            the table, has a cell that does not convert, has a row with an empty
+            the frame, has a cell that does not convert, has a row with an empty
             `place_column`, or has a `source_id` cell other than `source_id`; the message names the
             file and the line.
         TableError: If the rows break the schema or the key.
@@ -420,9 +421,9 @@ def typed_frame(
         name: The name of the frame, as for any `ManualFrame`: the table, or another name when
             the builder computes the table from the frame. The typed file is
             `<typed_dir>/<source_id>/<name>.csv`.
-        place_column: The column of the table that holds the page or the article.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        place_column: The column of the frame that holds the page or the article.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
         typed_dir: The folder of the typed files.
 
     Returns:

@@ -18,7 +18,7 @@ rows of a manual source with a parser instead, see
    holds the page or the article where the document prints the value (for example `reference`),
    and it is never empty; a numeric place column is allowed, but a French PDF prints `-3,3`,
    which you type `-3.3`. A date is `2016-12-31`, a decimal has a point, a number has no
-   thousands separator, and a `source_id` cell, if the table has one, is the id of the document.
+   thousands separator, and a `source_id` cell, if the frame has one, is the id of the document.
 3. Declare the file in the `manual_frames` of the builder, with
    `core.tables.manual.typed_frame(source_id, frame, place_column, schema=..., key=...)`, and add
    the source id to the `source_ids` of the builder. The builder reads the committed rows with
