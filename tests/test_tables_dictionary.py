@@ -1,5 +1,7 @@
 import pandera.pandas as pa
 
+from core.publish.hub import repo_id
+from core.tables.build import Builder, load_builders
 from core.tables.dictionary import dictionary_page, render_dictionary
 from core.tables.schemas import KEYS, SCHEMAS, frame_check
 
@@ -57,3 +59,42 @@ def test_a_description_is_escaped_and_on_one_line() -> None:
     )
     page = render_dictionary({"small": schema}, {"small": ("amount",)})
     assert r"Sum of \*a\_b\* \| c" in page
+
+
+def _project_builder(table: str, dataset: str, schema: pa.DataFrameSchema, key: tuple[str, ...]):
+    return Builder(table, dataset, (), lambda *_: None, schema=schema, key=key)  # type: ignore[arg-type,return-value]
+
+
+def test_every_project_table_of_a_registered_builder_has_its_section_columns_and_key() -> None:
+    project = [builder for builder in load_builders() if builder.schema is not None]
+    assert any(builder.table == "budget_growth_forecasts" for builder in project)
+    page = dictionary_page()
+    for builder in project:
+        assert builder.schema is not None and builder.key
+        section = page.split(f"## {builder.dataset}: {builder.table}\n", 1)[1].split("\n## ")[0]
+        assert repo_id(builder.dataset) in section
+        assert all(f"| ` {column} ` |" in section for column in builder.schema.columns)
+        assert all(f"` {column} `" in section for column in builder.key)
+
+
+def test_one_table_name_in_two_datasets_gives_two_distinct_headings() -> None:
+    first = pa.DataFrameSchema({"year": pa.Column("int16"), "alpha": pa.Column("float64")})
+    second = pa.DataFrameSchema({"year": pa.Column("int16"), "beta": pa.Column("float64")})
+    page = render_dictionary(
+        {},
+        {},
+        [
+            _project_builder("mart", "finance", first, ("year",)),
+            _project_builder("mart", "security", second, ("year",)),
+        ],
+    )
+    headings = [line for line in page.splitlines() if line.startswith("## ")]
+    assert headings == ["## finance: mart", "## security: mart"]
+    finance, security = page.split("## security: mart")[0], page.split("## security: mart")[1]
+    assert "` alpha `" in finance and "` beta `" not in finance
+    assert "` beta `" in security and "` alpha `" not in security
+
+
+def test_a_shared_builder_without_schema_adds_no_section() -> None:
+    shared = Builder("macro_fr", "core", (), lambda *_: None)  # type: ignore[arg-type,return-value]
+    assert "## core: macro_fr" not in render_dictionary({}, {}, [shared])
