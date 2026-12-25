@@ -8,6 +8,12 @@
    Write `generation` as `G1` to `G5` for a State budget file of one of the five generations
    ([State budget model](state_budget_model.md)), and `not applicable` for any other source, such
    as a RAP synthesis workbook, an AMECO series or the State balance sheet; the load takes any text.
+   A licence name that no other entry has needs a record of the duties that it puts on the
+   dataset card (none, a change note, a disclaimer) in `core/publish/licence_duties.py`
+   (`DUTIES`), else a publish of a table that reads the source stops. The ODbL licence gets no
+   record, because no table loads an ODbL file: its share-alike term would conflict with the
+   Licence Ouverte 2.0 of the published datasets, so the project reads its ODbL file
+   (`rbde-2015-check`) only as a check.
 2. Before the first fetch, read the `robots.txt` of the host of each needed file. When it refuses
    the path of a file (the Insee `robots.txt` has `Disallow: *.xlsx`, so the two Insee workbooks
    are manual sources), do not fetch that file: give the source the kind `manual`. A person

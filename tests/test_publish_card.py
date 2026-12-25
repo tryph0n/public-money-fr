@@ -15,6 +15,7 @@ from core.publish.card import (
     DOCS_URL,
     CardError,
     build_card,
+    duties_of,
     source_page,
 )
 from core.publish.dataset_text import (
@@ -144,6 +145,7 @@ def test_card_for_a_cc_by_input_gives_the_material_and_the_builder_notes(
     assert f"- Material: [{source.title}]({source.access['download_url']})" in block
     assert f"- Licence: [CC BY 4.0]({CC_BY_4_URL}), stated at {source.licence.url}" in block
     assert "- Modified by this project: see Changes made by this project, macro_fr" in block
+    assert "Disclaimer for" not in card
     assert f"\n- {NOTE}\n" in card.split("## Changes made by this project\n", 1)[1]
 
 
@@ -155,11 +157,6 @@ def test_cc_by_block_has_no_notice_line_when_the_entry_gives_none(
     card = build_card("sam-bot/public-money-core", metadata((AMECO,)), bare, TEXT)
     assert "- Credit: European Commission" in card
     assert "Notice of the licensor" not in card
-
-
-def test_card_refuses_a_cc_by_input_without_a_change_note(manifest: dict[str, Source]) -> None:
-    with pytest.raises(CardError, match=r"no change note for it: macro_fr$"):
-        build_card("sam-bot/public-money-core", metadata((AMECO,), changes={}), manifest, TEXT)
 
 
 def test_card_for_an_input_with_no_licence_gives_its_basis_and_no_changes_section(
@@ -485,6 +482,8 @@ def test_core_summary_names_each_producer_and_site_of_the_inputs_of_core(
         "Direction du budget": "Direction du budget",
         "Ministères économiques et financiers": "Ministères économiques et financiers",
         "European Commission": "European Commission",
+        "Insee": "Insee",
+        "Eurostat": "Eurostat",
         "French government": "French government",
     }
     sources = {s for b in load_builders() if b.dataset == "core" for s in b.source_ids}
@@ -756,3 +755,162 @@ def test_input_of_kind_url_file_links_the_page_of_its_entry(manifest: dict[str, 
     card = build_card("sam-bot/public-money-core", metadata((AMECO,)), patched, TEXT)
     assert f"[{patched[AMECO].title}]({page})" in card
     assert "sdmx/data/DEMO" not in card
+
+
+EUROSTAT = "eurostat-long-term-rate"
+EUROSTAT_LICENCE = (
+    "Reuse of Eurostat statistical data authorised with acknowledgement of the source "
+    "(Commission Decision 2011/833/EU)"
+)
+DISCLAIMER_LINE = (
+    "Disclaimer for eurostat-long-term-rate: The changes that this project made to these data "
+    "are the sole responsibility of this project; Eurostat bears no responsibility for them."
+)
+
+
+def under_licence(manifest: dict[str, Source], source_id: str, name: str) -> dict[str, Source]:
+    source = manifest[source_id]
+    licence = dataclasses.replace(source.licence, name=name)
+    return {**manifest, source_id: dataclasses.replace(source, licence=licence)}
+
+
+@pytest.mark.parametrize(
+    ("source_id", "licence"),
+    [
+        (AMECO, "Creative Commons Attribution 4.0 International (CC BY 4.0)"),
+        (EUROSTAT, EUROSTAT_LICENCE),
+    ],
+    ids=["cc-by", "eurostat"],
+)
+def test_card_refuses_an_input_whose_licence_asks_for_changes_when_a_table_gives_no_note(
+    manifest: dict[str, Source], source_id: str, licence: str
+) -> None:
+    with pytest.raises(CardError) as error:
+        build_card("sam-bot/public-money-core", metadata((source_id,), changes={}), manifest, TEXT)
+    assert str(error.value) == (
+        f"{source_id} is under {licence}, which asks that changes be indicated, but these "
+        "tables give no change note for it: macro_fr"
+    )
+
+
+def test_card_prints_the_eurostat_disclaimer_once_with_the_input_id(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata((EUROSTAT,), changes={EUROSTAT: NOTE}),
+        manifest,
+        TEXT,
+    )
+    section = card.split("## Changes made by this project\n", 1)[1].split("\n## ", 1)[0]
+    assert card.count(DISCLAIMER_LINE) == 1
+    assert DISCLAIMER_LINE in section.splitlines()
+    assert section.index(DISCLAIMER_LINE) < section.index("### macro_fr")
+    assert "## Inputs under CC BY 4.0" not in card
+
+
+def test_a_second_input_under_the_eurostat_licence_needs_a_note_and_shares_the_disclaimer(
+    manifest: dict[str, Source],
+) -> None:
+    both = under_licence(manifest, CRPA, EUROSTAT_LICENCE)
+    sources = (CRPA, EUROSTAT)
+    with pytest.raises(CardError, match=rf"^{CRPA} is under {re.escape(EUROSTAT_LICENCE)}"):
+        build_card(
+            "sam-bot/public-money-core",
+            metadata(sources, changes={EUROSTAT: NOTE}),
+            both,
+            TEXT,
+        )
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata(sources, changes={EUROSTAT: NOTE, CRPA: NOTE}),
+        both,
+        TEXT,
+    )
+    assert card.count("sole responsibility of this project") == 1
+    assert f"Disclaimer for {EUROSTAT}, {CRPA}: The changes" in card
+
+
+def test_card_refuses_an_input_whose_licence_has_no_record(manifest: dict[str, Source]) -> None:
+    odbl = "Open Data Commons Open Database License (ODbL)"
+    patched = under_licence(manifest, AMECO, odbl)
+    with pytest.raises(CardError) as error:
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), patched, TEXT)
+    message = str(error.value)
+    assert AMECO in message
+    assert odbl in message
+    assert "core/publish/licence_duties.py" in message
+
+
+def test_only_the_odbl_licence_of_the_manifest_has_no_record_of_duties(
+    manifest: dict[str, Source],
+) -> None:
+    unrecorded = set()
+    for source in manifest.values():
+        try:
+            duties_of(source)
+        except CardError:
+            unrecorded.add(source.licence.name)
+    assert unrecorded == {"Open Data Commons Open Database License (ODbL)"}
+
+
+@pytest.mark.parametrize(
+    ("record", "message"),
+    [
+        ({"change_note": True, "share_alike": True}, "not known: share_alike"),
+        ({"disclaimer": ""}, "disclaimer with no text"),
+        ({"disclaimer": "  \n"}, "disclaimer with no text"),
+        ({"disclaimer": True}, "disclaimer with no text"),
+        ({"change_note": ""}, "not True or False"),
+    ],
+    ids=[
+        "unknown-duty",
+        "empty-disclaimer",
+        "blank-disclaimer",
+        "disclaimer-not-text",
+        "change-note-not-bool",
+    ],
+)
+def test_a_record_with_an_unknown_duty_or_no_disclaimer_text_is_refused(
+    manifest: dict[str, Source], record: dict[str, str | bool], message: str
+) -> None:
+    patched = under_licence(manifest, AMECO, "Made-up licence")
+    with pytest.raises(CardError, match=rf"'Made-up licence'.*{message}"):
+        build_card(
+            "sam-bot/public-money-core",
+            metadata((AMECO,)),
+            patched,
+            TEXT,
+            {"Made-up licence": record},
+        )
+
+
+def test_a_made_up_licence_gets_its_duties_through_the_record_only(
+    manifest: dict[str, Source],
+) -> None:
+    patched = under_licence(manifest, AMECO, "Made-up licence")
+    change = {"Made-up licence": {"change_note": True}}
+    with pytest.raises(CardError, match="Made-up licence, which asks that changes"):
+        build_card("sam-bot/public-money-core", metadata((AMECO,), {}), patched, TEXT, change)
+    disclaimer = {"Made-up licence": {"disclaimer": "Nobody answers for this."}}
+    card = build_card(
+        "sam-bot/public-money-core", metadata((AMECO,), {}), patched, TEXT, disclaimer
+    )
+    assert f"Disclaimer for {AMECO}: Nobody answers for this.\n" in card
+
+
+def test_the_check_and_the_disclaimer_follow_the_record_not_the_licence_name(
+    manifest: dict[str, Source],
+) -> None:
+    no_duty: dict[str, dict[str, str | bool]] = {
+        "Creative Commons Attribution 4.0 International (CC BY 4.0)": {},
+        EUROSTAT_LICENCE: {},
+    }
+    card = build_card(
+        "sam-bot/public-money-core",
+        metadata((AMECO, EUROSTAT), changes={}),
+        manifest,
+        TEXT,
+        no_duty,
+    )
+    assert "## Changes made by this project" not in card

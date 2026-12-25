@@ -20,7 +20,14 @@ from core.parse.pivot import PivotError
 from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
-from core.tables.build import Builder, BuildError, check_builders, naming_file, validate_build
+from core.tables.build import (
+    Builder,
+    BuildError,
+    check_builders,
+    naming_file,
+    read_through,
+    validate_build,
+)
 from core.tables.writer import METADATA_KEY, read_metadata, write_table
 from tests.conftest import refuse_hub_client
 from tests.fake_server import FakeServer, body, running_server
@@ -483,3 +490,11 @@ def test_an_error_that_names_the_file_is_kept_as_it_is() -> None:
     with pytest.raises(PivotError, match=r"^a\.csv: no column"):
         with naming_file(Path("data/a.csv")):
             raise PivotError("a.csv: no column ['programme'] in the header")
+
+
+def test_a_file_with_no_form_in_the_manifest_cannot_be_read_by_periods(tmp_path: Path) -> None:
+    source = load_manifest()["insee-net-debt"]
+    path = tmp_path / "other.xml"
+    path.write_bytes(b"<x/>")
+    with pytest.raises(BuildError, match="other.xml: the manifest gives no form and no"):
+        read_through(source, "other.xml", path)

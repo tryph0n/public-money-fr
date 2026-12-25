@@ -7,10 +7,14 @@ last update that the producer states, and the build date. It also carries what t
 for: for an input
 under CC BY 4.0, the credit, the notice of the licensor and the link to the material; for an
 input with no declared licence, the basis of its reuse and the date of its last update; and
-the change notes that the code of each table stores in the table, once for each table.
+the change notes that the code of each table stores in the table, once for each table, and the
+disclaimer of each licence that asks for one. The duties of a licence (a change note for each
+table that uses the input, a disclaimer) are recorded once for each licence in
+`core/publish/licence_duties.py`; this module names no licence for them.
 """
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from itertools import groupby
 
 import yaml
@@ -20,7 +24,8 @@ from core.markdown import escape, join_spaces, year_range
 from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
-from core.sources.manifest import LastUpdate, Source, is_not_declared
+from core.publish.licence_duties import CHANGE_NOTE, DISCLAIMER, DUTIES, KNOWN_DUTIES
+from core.sources.manifest import NOT_DECLARED, LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS, SCHEMAS
 from core.tables.writer import TableMetadata
 
@@ -140,9 +145,62 @@ def group_changes(
     return grouped
 
 
-def _check_changes_of_cc_by(sources: Sequence[Source], tables: Sequence[TableMetadata]) -> None:
+@dataclass(frozen=True)
+class Duties:
+    """What the licence of an input asks of the card."""
+
+    change_note: bool
+    disclaimer: str | None
+
+
+def duties_of(source: Source, records: Mapping[str, Mapping[str, str | bool]] = DUTIES) -> Duties:
+    """Read the duties that the licence of an input puts on the card.
+
+    Args:
+        source: The manifest entry.
+        records: The duties of each licence name (`DUTIES`).
+
+    Returns:
+        The duties of the licence of the input.
+
+    Raises:
+        CardError: If the licence has no record, the record holds a duty that is not a known
+            one, or its disclaimer is missing or blank.
+    """
+    name = source.licence.name
+    key = NOT_DECLARED if is_not_declared(name) else name
+    if key not in records:
+        raise CardError(
+            f"{source.id} is under the licence {name!r}, whose duties are not recorded; record "
+            "them in core/publish/licence_duties.py (DUTIES)"
+        )
+    record = records[key]
+    unknown = sorted(set(record) - set(KNOWN_DUTIES))
+    if unknown:
+        raise CardError(
+            f"the record of the licence {name!r} holds duties that are not known: "
+            f"{', '.join(unknown)}; the known duties are {', '.join(KNOWN_DUTIES)}"
+        )
+    change_note = record.get(CHANGE_NOTE, False)
+    if not isinstance(change_note, bool):
+        raise CardError(
+            f"the record of the licence {name!r} gives {CHANGE_NOTE} {change_note!r}, "
+            "not True or False"
+        )
+    disclaimer = record.get(DISCLAIMER)
+    if DISCLAIMER in record and (not isinstance(disclaimer, str) or not disclaimer.strip()):
+        raise CardError(f"the record of the licence {name!r} gives a disclaimer with no text")
+    return Duties(
+        change_note=change_note,
+        disclaimer=disclaimer.strip() if isinstance(disclaimer, str) else None,
+    )
+
+
+def _check_changes(
+    sources: Sequence[Source], tables: Sequence[TableMetadata], duties: Mapping[str, Duties]
+) -> None:
     for source in sources:
-        if not is_cc_by(source):
+        if not duties[source.id].change_note:
             continue
         missing = [
             item.table
@@ -151,9 +209,31 @@ def _check_changes_of_cc_by(sources: Sequence[Source], tables: Sequence[TableMet
         ]
         if missing:
             raise CardError(
-                f"{source.id} is under {CC_BY_4}, which asks that changes be indicated, but "
-                f"these tables give no change note for it: {', '.join(sorted(missing))}"
+                f"{source.id} is under {source.licence.name}, which asks that changes be "
+                "indicated, but these tables give no change note for it: "
+                f"{', '.join(sorted(missing))}"
             )
+
+
+def group_disclaimers(
+    sources: Sequence[Source], duties: Mapping[str, Duties]
+) -> list[tuple[str, tuple[str, ...]]]:
+    """Group the disclaimers that the licences of the inputs ask the card to print.
+
+    Args:
+        sources: The inputs on the card.
+        duties: Their duties by source id.
+
+    Returns:
+        Each distinct disclaimer text, in text order, with the sorted ids of the inputs that it
+        covers.
+    """
+    by_text: dict[str, set[str]] = {}
+    for source in sources:
+        text = duties[source.id].disclaimer
+        if text:
+            by_text.setdefault(text, set()).add(source.id)
+    return [(text, tuple(sorted(by_text[text]))) for text in sorted(by_text)]
 
 
 def _key_of(item: TableMetadata) -> tuple[str, ...]:
@@ -337,10 +417,15 @@ def _glossary_section(text: DatasetText) -> list[str]:
     return lines
 
 
-def _changes_section(grouped: Mapping[str, list[tuple[str, tuple[str, ...]]]]) -> list[str]:
-    if not grouped:
+def _changes_section(
+    grouped: Mapping[str, list[tuple[str, tuple[str, ...]]]],
+    disclaimed: Sequence[tuple[str, tuple[str, ...]]],
+) -> list[str]:
+    if not grouped and not disclaimed:
         return []
     lines = ["## Changes made by this project", ""]
+    for text, ids in disclaimed:
+        lines.extend([f"Disclaimer for {', '.join(ids)}: {escape(text)}", ""])
     for table, notes in grouped.items():
         lines.extend([f"### {table}", ""])
         for text, ids in notes:
@@ -353,6 +438,7 @@ def build_card(
     tables: Sequence[TableMetadata],
     manifest: Mapping[str, Source],
     text: DatasetText | None,
+    records: Mapping[str, Mapping[str, str | bool]] = DUTIES,
 ) -> str:
     """Build the dataset card.
 
@@ -363,18 +449,22 @@ def build_card(
         manifest: The sources by id.
         text: The display name, summary, default table, example query, glossary and extra
             statements of the dataset.
+        records: The duties of each licence name; `DUTIES`, except in a test of a made-up
+            licence.
 
     Returns:
         The text of `README.md`: YAML metadata, the summary, the links, the tables, the licence
         of the tables, the section Use the data (DuckDB and pandas), the extra statements, the
         inputs with their licences and the date of their last update, what the licences of the
-        inputs ask for, the change notes of each table, the glossary and the contact.
+        inputs ask for, the change notes of each table with the disclaimers of the licences of the
+        inputs, the glossary and the contact.
 
     Raises:
         CardError: If the dataset has no summary or display name, its default table is not one
             of the tables, a project table has no key in its file, a table names a source id that
             the manifest does not have, an input has no date of last update stated by its producer,
-            or a table that uses an input under CC BY 4.0 gives no change note for it.
+            the duties of the licence of an input are not recorded or not valid (`duties_of`), or
+            a table that uses an input whose licence asks for change notes gives none for it.
     """
     repo_name = hub.repo_name(repo_id)
     if text is None or not text.summary.strip():
@@ -399,7 +489,8 @@ def build_card(
             "inputs with no date of last update stated by their producer (manifest field "
             f"last_update): {', '.join(undated)}"
         )
-    _check_changes_of_cc_by(sources, ordered)
+    duties = {source.id: duties_of(source, records) for source in sources}
+    _check_changes(sources, ordered, duties)
     changed = {
         source.id: [item.table for item in ordered if source.id in item.source_ids]
         for source in sources
@@ -440,7 +531,7 @@ def build_card(
     lines.append("")
     lines.extend(_cc_by_section(sources, changed))
     lines.extend(_no_licence_section(dated))
-    lines.extend(_changes_section(group_changes(ordered)))
+    lines.extend(_changes_section(group_changes(ordered), group_disclaimers(sources, duties)))
     lines.extend(_glossary_section(text))
     lines.extend(_contact_section())
     return "\n".join(lines).rstrip("\n") + "\n"

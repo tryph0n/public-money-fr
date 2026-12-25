@@ -16,6 +16,7 @@ from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
 from core.fetch.lockfile import sha256_of
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from tests.fake_server import Behaviour, FakeServer, body, running_server
+from tests.insee_support import answer
 
 PORTAL = "data.economie.gouv.fr"
 MANUAL_ID = "stability-programme-france-2016"
@@ -80,7 +81,10 @@ def serve_manifest(
             )
             access["download_url"] = f"{server.url}/{source_id}.zip"
         elif kind == "url_file":
-            server.serve(f"/{source_id}.file", body(b"content of the file"))
+            content = b"content of the file"
+            if access.get("canonical") == "insee_sdmx":
+                content = answer({"2026-Q3": "1.0"})
+            server.serve(f"/{source_id}.file", body(content))
             access["download_url"] = f"{server.url}/{source_id}.file"
         else:
             name = manual_name(source)

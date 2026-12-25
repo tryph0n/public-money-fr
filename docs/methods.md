@@ -718,6 +718,42 @@ level of the year before, minus one, in per cent, from 1961. `is_forecast` is tr
 listed series with no line, or a cell that is not a number, stops the build with the source and
 the place.
 
+The Insee function, {py:func}`core.tables.macro_fr_insee.net_debt_rows`, reads the quarterly series
+`010777611` of the dataflow `DETTE-TRIM-APU-2020` (base 2020), the net debt of general government,
+as the entry `insee-net-debt` (the URL names the key of that one series, so only a revision of it
+changes the pin). The answer holds the time of the request, so the fetch stores it in its canonical
+form (`insee_sdmx`), and it is read through the form `insee_sdmx_periods` up to
+`last_update.through`. {py:func}`core.tables.macro_fr_insee.insee_series` finds a series by its
+`IDBANK` and stops the build when its `UNIT_MEASURE` is not `EUROS` or its `UNIT_MULT` is not the
+one that the caller gives (9 for billions here), so that another Insee series can use it. `net_debt`
+has the sector `S13`, unit `eur` (the amount in billions times one billion), no month and
+`is_forecast` false, one row for each year from 1995: the value of the fourth quarter, the stock at
+31 December (2025: 3242.8 billion euros, 3.2428e12 in the table). A year whose fourth quarter is
+after `through` gives no row. The allowed values of `sector` are `SECTORS` in `core.tables.schemas`:
+`S13`, `S1311`, `S1313`, `S1314`, `state` and null.
+
+The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
+the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
+by Insee), the entry `insee-state-debt`, in the same way as the net debt: the URL names the key of
+that one series, the answer is stored in its canonical form and read through `insee_sdmx_periods` up
+to `last_update.through`. `state_debt` has the sector `state`, unit `eur` and `is_forecast` false,
+one row for each month from January 2009. The series is in millions of euros (`UNIT_MULT` 6) and
+the table in euros: October 2026 is 2,921,147 in the answer and 2.921147e12 in the table. The
+series `001739081` is the total of the negotiable debt; `001711531` is its part in euros and
+`001719708` its part in foreign currencies, 0 in every month, so the three have `UNIT_MULT` 6 and
+the total equals the part in euros today. The build reads the total, which keeps a later debt in
+foreign currencies.
+{py:func}`core.tables.macro_fr_eurostat.long_term_rate_rows` reads the entry
+`eurostat-long-term-rate`, the SDMX-CSV answer for France of the Eurostat dataset `irt_lt_mcby_m`
+(the monthly long-term government bond yield of the Maastricht criterion), through
+`eurostat_sdmx_csv_periods` up to `last_update.through`. `long_term_rate` has no sector, unit `pct`
+and `is_forecast` false, one row for each month from January 1980, the value as published (4.81 in
+November 2026). Both series end at `through` until a person pins later months; a revised month
+already read blocks the dataset `core` until a person reads the date of last update again. The
+rows of the two sources are made by {py:func}`core.tables.macro_fr_rows.monthly_rows`. The card
+of `core` prints the disclaimer of the Eurostat licence at the top of its section Changes made by this
+project (the duties of each licence are in `core/publish/licence_duties.py`).
+
 {py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
 shape as `macro_fr`: one function for each source, joined by `assemble`. The first,
 {py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the sheet `SCPs database` of the

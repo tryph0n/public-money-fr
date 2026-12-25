@@ -25,7 +25,8 @@ import pyarrow.parquet as pq
 from core.fetch.lockfile import Lockfile
 from core.markdown import join_spaces
 from core.publish.hub import DATASET_NAMES
-from core.sources.manifest import Source
+from core.sources.manifest import Source, file_periods
+from core.sources.periods import PeriodsRead
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
     ManualFrame,
@@ -70,6 +71,28 @@ def naming_file(path: Path) -> Iterator[None]:
         if path.name in str(error):
             raise
         raise BuildError(f"{path.name}: {error}") from error
+
+
+def read_through(source: Source, key: str, path: Path) -> PeriodsRead:
+    """Read a file by periods through the form that its manifest entry gives, up to `through`.
+
+    Args:
+        source: The manifest entry.
+        key: The file key in `access.periods` and `last_update.through`.
+        path: The local file.
+
+    Returns:
+        The labels and the periods that the form read, up to `last_update.through`.
+
+    Raises:
+        BuildError: If the entry gives no form or no `through` for the key, or the file breaks
+            its form; the message names the file.
+    """
+    periods = file_periods(source, key)
+    if periods is None or periods.through is None:
+        raise BuildError(f"{key}: the manifest gives no form and no last_update.through")
+    with naming_file(path):
+        return periods.form.read(path.read_bytes(), periods.through)
 
 
 class BuildFunction(Protocol):
@@ -131,15 +154,16 @@ class Builder:
     #: labels of another.
     manual_frames: tuple[ManualFrame, ...] = ()
     #: What the code of the builder changes in the data of each source, by source id; empty
-    #: if it changes nothing. The card of a CC BY 4.0 source prints the note. A note is static
-    #: text of the code and does not depend on the rows of a build, because the documentation
-    #: build has no built table and lists the notes from the code. A fact of the rows goes to
-    #: a summary of the quality report or to a test. A count measured once on the pinned file
-    #: and typed into a note is allowed: a changed pin blocks the publish of the datasets
-    #: that read its source until a pull request pins it, and that pull request reads the note
-    #: again. `write_table` refuses a note for a source id that is not a source of the table
-    #: (`table_sources`: its `source_ids` and those of the tables that it reads), and an empty
-    #: note.
+    #: if it changes nothing. The card prints the note, and a table that reads a source whose
+    #: licence asks that changes be stated (`core/publish/licence_duties.py`) must give one. A
+    #: note is static text of the code and does not depend on the rows of a build, because the
+    #: documentation build has no built table and lists the notes from the code. A fact of the
+    #: rows goes to a summary of the quality report or to a test. A count measured once on the
+    #: pinned file and typed into a note is allowed: a changed pin blocks the publish of the
+    #: datasets that read its source until a pull request pins it, and that pull request reads
+    #: the note again. `write_table` refuses a note for a source id that is not a source of the
+    #: table (`table_sources`: its `source_ids` and those of the tables that it reads), and an
+    #: empty note.
     changes: Mapping[str, str] = field(default_factory=dict)
     #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
     #: builder writes next to its table; None if it writes none.

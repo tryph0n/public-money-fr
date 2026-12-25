@@ -8,14 +8,20 @@ import pytest
 from core.sources.manifest import Source, load_manifest
 from core.tables.macro_fr import CHANGES, SOURCE_IDS, assemble, builders
 from core.tables.macro_fr_ameco import (
+    AMECO_IDS,
     GDP_ID,
     GROSS_DEBT_ID,
     NET_LENDING_ID,
     read_series,
     real_growth,
 )
+from core.tables.macro_fr_eurostat import RATE_FILE, RATE_ID
+from core.tables.macro_fr_insee import NET_DEBT_FILE, NET_DEBT_ID, STATE_DEBT_FILE, STATE_DEBT_ID
 from core.tables.macro_fr_rows import Row, frame_of
 from core.tables.schemas import KEYS, SCHEMAS
+from tests.eurostat_support import write_answer as write_rate
+from tests.insee_support import write_answer
+from tests.periods_support import with_through
 from tests.raw import RAW, require_pinned
 
 HEADER = "CODE;COUNTRY;SUB-CHAPTER;TITLE;UNIT;2024;2025;2026;2027;"
@@ -78,15 +84,33 @@ def test_growth_is_the_level_over_the_level_of_the_year_before_in_per_cent() -> 
     assert real_growth(levels) == {2021: Decimal(5), 2022: Decimal(-10)}
 
 
+#: The last period read of each source read by periods, fixed so that a routine pin changes no test.
+PINNED_THROUGH = (
+    (NET_DEBT_ID, NET_DEBT_FILE, "2026-Q3"),
+    (STATE_DEBT_ID, STATE_DEBT_FILE, "2026-10"),
+    (RATE_ID, RATE_FILE, "2026-11"),
+)
+
+
 def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, Source]]:
     manifest = load_manifest()
     sources = {source_id: manifest[source_id] for source_id in SOURCE_IDS}
     files = {}
-    for source_id, source in sources.items():
+    for source_id in AMECO_IDS:
+        source = sources[source_id]
         cells = {code: "2;4;6;8" for code in source.access["series"]}
         if source_id == GDP_ID:
             cells["FRA.1.1.0.0.OVGD"] = "100;110;99;99"
         files[source_id] = [write_file(tmp_path / f"{source_id}.txt", cells)]
+    quarters = {"2024-Q4": "10.0", "2025-Q4": "20.0", "2026-Q3": "30.0"}
+    files[NET_DEBT_ID] = [write_answer(tmp_path / NET_DEBT_FILE, quarters)]
+    months = {"2026-09": "2.0", "2026-10": "3.0", "2026-11": "4.0"}
+    files[STATE_DEBT_ID] = [
+        write_answer(tmp_path / STATE_DEBT_FILE, months, idbank="001739081", unit_mult="6")
+    ]
+    files[RATE_ID] = [write_rate(tmp_path / RATE_FILE, {"2026-10": "4.89", "2026-11": "4.81"})]
+    for source_id, file_key, through in PINNED_THROUGH:
+        sources.update(with_through(source_id, file_key, through))
     return files, sources
 
 
@@ -96,17 +120,34 @@ def test_rows_have_the_unit_sector_scale_and_forecast_flag_of_their_series(tmp_p
     got = {
         (row.indicator, row.unit, row.year): (row.sector, row.value, row.is_forecast)
         for row in frame.itertuples()
+        if pd.isna(row.month)
+    }
+    monthly = {
+        (row.indicator, row.year, row.month): (
+            row.sector if isinstance(row.sector, str) else None,
+            row.value,
+            row.unit,
+            row.is_forecast,
+        )
+        for row in frame.itertuples()
+        if not pd.isna(row.month)
     }
     assert got[("net_lending", "eur", 2025)] == ("S13", 4e9, False)
     assert got[("net_lending", "pct_gdp", 2026)] == ("S13", 6.0, True)
     assert got[("gross_debt_linked", "eur", 2024)] == ("S13", 2e9, False)
+    assert got[("net_debt", "eur", 2025)] == ("S13", 20e9, False)
     gdp_sector, gdp_value, gdp_forecast = got[("gdp", "eur", 2027)]
     assert pd.isna(gdp_sector)
     assert (gdp_value, gdp_forecast) == (8e9, True)
     assert got[("real_growth", "pct", 2025)][1] == pytest.approx(10.0)
     assert got[("real_growth", "pct", 2026)][1] == pytest.approx(-10.0)
     assert ("real_growth", "pct", 2024) not in got
-    assert frame["month"].isna().all()
+    assert monthly == {
+        ("state_debt", 2026, 9): ("state", 2e6, "eur", False),
+        ("state_debt", 2026, 10): ("state", 3e6, "eur", False),
+        ("long_term_rate", 2026, 10): (None, 4.89, "pct", False),
+        ("long_term_rate", 2026, 11): (None, 4.81, "pct", False),
+    }
     SCHEMAS["macro_fr"].validate(frame)
     assert not frame.duplicated(list(KEYS["macro_fr"])).any()
 
@@ -142,8 +183,11 @@ def test_the_pinned_files_give_the_series_of_the_ticket_from_their_first_year() 
     manifest = load_manifest()
     files = {
         source_id: [RAW / source_id / manifest[source_id].access["member"]]
-        for source_id in SOURCE_IDS
+        for source_id in AMECO_IDS
     }
+    files[NET_DEBT_ID] = [RAW / NET_DEBT_ID / NET_DEBT_FILE]
+    files[STATE_DEBT_ID] = [RAW / STATE_DEBT_ID / STATE_DEBT_FILE]
+    files[RATE_ID] = [RAW / RATE_ID / RATE_FILE]
     frame = assemble(files, manifest)
     SCHEMAS["macro_fr"].validate(frame)
     assert not frame.duplicated(list(KEYS["macro_fr"])).any()
@@ -161,6 +205,9 @@ def test_the_pinned_files_give_the_series_of_the_ticket_from_their_first_year() 
         ("gross_debt_linked", "pct_gdp"): 1977,
         ("gdp", "eur"): 1960,
         ("real_growth", "pct"): 1961,
+        ("net_debt", "eur"): 1995,
+        ("state_debt", "eur"): 2009,
+        ("long_term_rate", "pct"): 1980,
     }
     growth = frame[frame["indicator"] == "real_growth"].set_index("year")["value"]
     assert growth[1961] == pytest.approx(4.946425, abs=1e-6)

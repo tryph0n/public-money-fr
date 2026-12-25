@@ -27,6 +27,15 @@
         "size": 7356605
       }
     },
+    "eurostat-long-term-rate": {
+      "eurostat-long-term-rate.csv": {
+        "path": "eurostat-long-term-rate.csv",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "a2b2beb91d880c419f41413be4a68c240c243de32a561aea08d3e886810a7645",
+        "sha256": "ac1778148a0a60e1514fcb9c756451fa2d9f4ca8d65b028a2ccded910809dce5",
+        "size": 40722
+      }
+    },
     "execution-2010-bg-ae": {
       "records": {
         "path": "records.json",
@@ -471,6 +480,24 @@
         "retrieved_on": "2026-12-03",
         "sha256": "d4b8430da08f09a5169cc89e8e8185558ff77931a13462dfc156074a4b618c70",
         "size": 1862
+      }
+    },
+    "insee-net-debt": {
+      "insee-net-debt.xml": {
+        "path": "insee-net-debt.xml",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "e031ba0126085a425ebb4f26cfcbebe35c7b7eb3d2b0fcec17013456f6b89b37",
+        "sha256": "18951c2cd28bf3444667f6f957a5090fe8945e14159e8d36ea9baf19532046a5",
+        "size": 12988
+      }
+    },
+    "insee-state-debt": {
+      "insee-state-debt.xml": {
+        "path": "insee-state-debt.xml",
+        "retrieved_on": "2026-12-24",
+        "series_sha256": "c9d16820539120258d5222d4a1d0ac8fc605eb7ec76d305fd820cb2055c6a694",
+        "sha256": "0f9a7ee1edbe6023af0ae8c6cb6c47c308b961015d5d7ef675bc252c0cf0df79",
+        "size": 21208
       }
     },
     "lfi-2019-voted": {
