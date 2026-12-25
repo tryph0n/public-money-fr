@@ -51,7 +51,8 @@ class TableMetadata:
 
     The fields are the table name, the manifest ids of the source files (sorted, without
     duplicates), the build date (ISO 8601), the git commit of the code that built it, the
-    change notes, and the key of the table (None for a shared table that has no key).
+    change notes, and the key of the table (None for a file written before the writer stored
+    the key).
     """
 
     table: str
@@ -120,7 +121,7 @@ def _resolve(
     table: str,
     schema: pandera_pd.DataFrameSchema | None,
     key: tuple[str, ...] | None,
-) -> tuple[pandera_pd.DataFrameSchema, tuple[str, ...] | None]:
+) -> tuple[pandera_pd.DataFrameSchema, tuple[str, ...]]:
     """Return the schema and key of a table: the shared ones, or the ones the caller gives."""
     if schema is None:
         if key is not None:
@@ -130,7 +131,7 @@ def _resolve(
                 f"unknown table {table!r}; known tables: {', '.join(sorted(SCHEMAS))}; "
                 "a project table passes its schema and key"
             )
-        return SCHEMAS[table], KEYS.get(table)
+        return SCHEMAS[table], KEYS[table]
     if table in SCHEMAS:
         raise TableError(f"table {table!r} is a shared table; a project table needs another name")
     if key is None:
@@ -176,13 +177,12 @@ def validate_table(
     except pandera.errors.SchemaErrors as error:
         lines = _describe_failures(error.failure_cases, schema)
         raise TableError(f"table {table!r} breaks its schema:\n" + "\n".join(lines)) from error
-    if key is not None:
-        duplicated = frame.duplicated(subset=list(key), keep=False)
-        if duplicated.any():
-            raise TableError(
-                f"table {table!r} has {int(duplicated.sum())} rows with a repeated key "
-                f"({', '.join(key)}); a null counts as one value"
-            )
+    duplicated = frame.duplicated(subset=list(key), keep=False)
+    if duplicated.any():
+        raise TableError(
+            f"table {table!r} has {int(duplicated.sum())} rows with a repeated key "
+            f"({', '.join(key)}); a null counts as one value"
+        )
     return frame
 
 
@@ -327,7 +327,7 @@ def write_table(
                 "build_date": metadata.build_date,
                 "commit": metadata.commit,
                 "changes": notes,
-                "key": list(metadata.key) if metadata.key is not None else None,
+                "key": list(resolved_key),
             }
         ).encode()
     }
