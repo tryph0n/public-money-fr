@@ -1,7 +1,18 @@
-from core.publish.hub import dataset_url, repo_id
+from core.publish.hub import files_url, repo_id
 from web.model import Code, Link, LinkLine, Page, Paragraph
 
 DATASETS = (repo_id("core"), repo_id("finance"))
+
+
+def _names(datasets: tuple[str, ...]) -> list[str | Code]:
+    """Returns the dataset names as code, joined as "a, b et c"."""
+    parts: list[str | Code] = []
+    for index, dataset in enumerate(datasets):
+        if index:
+            parts.append(" et " if index == len(datasets) - 1 else ", ")
+        parts.append(Code(dataset))
+    return parts
+
 
 PAGE = Page(
     path="a-propos-des-donnees.html",
@@ -15,14 +26,12 @@ PAGE = Page(
         ),
         Paragraph(
             "Les tables publiées sont dans les jeux de données ",
-            Code(DATASETS[0]),
-            " et ",
-            Code(DATASETS[1]),
+            *_names(DATASETS),
             " sur Hugging Face. La liste des fichiers de chacun montre ce qu'il contient "
             "à ce jour.",
         ),
         *(
-            LinkLine(Link(f"Liste des fichiers de {dataset}", f"{dataset_url(dataset)}/tree/main"))
+            LinkLine(Link(f"Liste des fichiers de {dataset}", files_url(dataset)))
             for dataset in DATASETS
         ),
     ),

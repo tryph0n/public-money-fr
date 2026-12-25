@@ -13,7 +13,7 @@ from collections.abc import Mapping
 import pandera.pandas as pa
 
 from core.markdown import escape
-from core.publish.hub import DATASET_NAMES, NAMESPACE, dataset_url, repo_id, table_file
+from core.publish.hub import DATASET_NAMES, NAMESPACE, files_url, repo_id, table_file
 from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
 
 _TYPE_NAMES = {"string[pyarrow]": "string"}
@@ -107,8 +107,7 @@ def render_dictionary(
         one section for each table.
     """
     datasets = ", ".join(
-        f"[{repo_id(dataset)}]({dataset_url(repo_id(dataset))}/tree/main)"
-        for dataset in DATASET_NAMES
+        f"[{repo_id(dataset)}]({files_url(repo_id(dataset))})" for dataset in DATASET_NAMES
     )
     lines = [
         "# Data dictionary",
