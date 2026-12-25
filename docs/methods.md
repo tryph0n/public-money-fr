@@ -856,9 +856,9 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   the report of the finance committee of the Assemblée nationale on the bill was registered on
   8 October 1998. No record of the filing date of 1999 was found, so `document_date` of 1999 is
   8 October 1998, an upper bound, and its manifest entry says so.
-- The pinned files are the web editions of the reports (the Internet Archive copies of the
-  Forum de la performance and of finances.gouv.fr, and the copies of vie-publique.fr for 2001 to
-  2005), dated after the filing; they were not compared with the annex printed for the Assemblée
+- The pinned files are the web editions of the reports (the Internet Archive copies of
+  finances.gouv.fr for 1999, of the Forum de la performance for 2006 to 2017 and of the Trésor site
+  for 2018 to 2025, and the copies of vie-publique.fr for 2001 to 2005), dated after the filing; they were not compared with the annex printed for the Assemblée
   nationale. For 2000, the file is the bill n° 1805 of assemblee-nationale.fr; the legal notice of
   that site forbids commercial reuse and asks for free distribution, the integrity of the
   document, its author, its source and a link, and it governs the copy of the file, which the
@@ -881,9 +881,8 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 - Each bill of 2010 to 2025 gives the planned balance of general government in points of GDP for
   its year, and each manifest entry names its page; the article liminaire of the bill first appears
   with the bill for 2014. The bills of 1999 to 2009 give it too, in the text or a table of the
-  report, except that the report of 2004 gives it only as a figure (the path from 2003 to 2007, with
-  no sentence for 2004); the bill of 2000 gives it in its exposé général des motifs. Each manifest
-  entry names its page.
+  report; the bill of 2000 gives it in its exposé général des motifs. Each manifest entry names its
+  page.
 - A document that gives no forecast of its year, or a year with no realised growth, has no row. For
   1999 no stability programme came before the bill, and for 2002 the latest programme before the
   bill gives no forecast of the year, so these two years have no check against a programme.
