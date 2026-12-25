@@ -532,6 +532,14 @@
         "size": 39188
       }
     },
+    "plf-2000-bill": {
+      "pl1805.pdf": {
+        "path": "pl1805.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "094f9d8e914d20029396c6cd9bc817c82a83102349465c5a3d082f59b3e7cfcf",
+        "size": 881019
+      }
+    },
     "plf-2013-bill-ba": {
       "records": {
         "path": "records.json",
@@ -910,6 +918,86 @@
         "retrieved_on": "2026-11-30",
         "sha256": "501f5c15e4baa1b98d3b45a73a65713dea470a8d4b11290b18ac225c96303389",
         "size": 2167259
+      }
+    },
+    "resf-plf-1999": {
+      "ref99.pdf": {
+        "path": "ref99.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "fe2a450394348e822b3af3ef0fd3a64191919f0c5598db63a7429e24a0a779c3",
+        "size": 1885317
+      }
+    },
+    "resf-plf-2001": {
+      "044000602.pdf": {
+        "path": "044000602.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "f28a4c9f34593e1a30ab77a3f0203d56f0a61413b70e98e0352e46990fd12f29",
+        "size": 1849847
+      }
+    },
+    "resf-plf-2002": {
+      "044000605.pdf": {
+        "path": "044000605.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "6ca734fe4e158d7d206236f7d07266830b9eb88079786002b3761ee3c1d2a82a",
+        "size": 1490785
+      }
+    },
+    "resf-plf-2003": {
+      "044000613.pdf": {
+        "path": "044000613.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "48a958da1a6e1ce622bc61cc8958664df7bddc5299ebc69a33446dc17a0ef048",
+        "size": 2480081
+      }
+    },
+    "resf-plf-2004": {
+      "044000491.pdf": {
+        "path": "044000491.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "1ea0af5c42bf6cb2fe97f3f9db4557665e4a07cd17ac0c431a62bf3842a78d0a",
+        "size": 1079403
+      }
+    },
+    "resf-plf-2005": {
+      "044000489.pdf": {
+        "path": "044000489.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "ce557cf718b7e2514cbad7e4f1c238b8147ff27bf551a31eef959dcb99638fc6",
+        "size": 1280787
+      }
+    },
+    "resf-plf-2006": {
+      "REF06_1.pdf": {
+        "path": "REF06_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "217bfb9727ecfbdf97a89a5770e6e27572c8a8100d162291007c50bad555ca88",
+        "size": 922841
+      }
+    },
+    "resf-plf-2007": {
+      "ref07_1.pdf": {
+        "path": "ref07_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "9117cc48669338d382e960d8127132d2e6bb726e9d2189152986fc024b2c7fb7",
+        "size": 869628
+      }
+    },
+    "resf-plf-2008": {
+      "REF08_1.pdf": {
+        "path": "REF08_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "93399e077cd519e094da2d7ce31c47eace4299a13225d88b1f6e219cb7566582",
+        "size": 797314
+      }
+    },
+    "resf-plf-2009": {
+      "REF09_1.pdf": {
+        "path": "REF09_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "3343a54e54331b914fc1449afcdf99b6b90f1742774dbcb57bb3ebf661df6a57",
+        "size": 3357074
       }
     },
     "resf-plf-2010": {

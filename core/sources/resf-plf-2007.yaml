@@ -1,0 +1,57 @@
+id: resf-plf-2007
+title: 'Rapport économique, social et financier annexé au projet de loi de finances pour 2007, tome I
+  : Perspectives économiques 2006-2007 et évolution des finances publiques'
+producer: French government, published by the Direction du budget on the Forum de la performance
+access:
+  kind: manual
+  page_url: https://www.senat.fr/dossier-legislatif/pjlf2007.html
+  download_url: https://web.archive.org/web/20061124173439id_/http://www.performance-publique.gouv.fr/performance/politique/2007/ref07_1.pdf
+  sha256: 9117cc48669338d382e960d8127132d2e6bb726e9d2189152986fc024b2c7fb7
+licence:
+  name: notspecified
+  url: https://web.archive.org/web/20190821144121/https://www.performance-publique.budget.gouv.fr/mentions-legales-0
+  read_on: 2026-12-25
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted. The legal notice of the Forum de la performance,
+    read in the copies of the Internet Archive of 30 May 2014 (https://web.archive.org/web/20140530221839/http://www.performance-publique.budget.gouv.fr/mentions-legales)
+    and 21 August 2019 (https://web.archive.org/web/20190821144121/https://www.performance-publique.budget.gouv.fr/mentions-legales-0),
+    states no licence for its documents; its only prohibition, "Reproduction totale ou partielle interdite."
+    (2019 copy), sits under the heading "Crédits Photos", so it reads as a rule on the photographs.
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2006-09-27
+  url: https://www.senat.fr/dossier-legislatif/pjlf2007.html
+  where: 'Filing date of the bill (the report is annexed to it): the legislative file of senat.fr gives
+    the filing of the bill at the Assemblée nationale on 27 September 2006 ("déposé à l''Assemblée Nationale
+    le ...")'
+  read_on: 2026-12-25
+  files:
+    ref07_1.pdf: 9117cc48669338d382e960d8127132d2e6bb726e9d2189152986fc024b2c7fb7
+grain: PDF of the report on the economy and the public finances that is annexed to the bill for 2007;
+  only the growth forecast for 2007 is read
+years:
+  first: 2007
+  last: 2007
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The producer site is closed or moved, and its host name no longer serves the file.
+  The pinned file is the raw copy of the original URL that the Internet Archive kept (the download_url,
+  with the id_ flag), 112 pages.
+- The report has two other copies on the Internet Archive with other bytes (869,628 and 780,743 bytes,
+  both of 112 pages); the pinned copy is the one of the download_url, whose SHA-256 is pinned. A copy
+  with another SHA-256 is read again at its page before it is used.
+- Local copy in data/manual/resf-plf/ref07_1.pdf, the name that the download_url gives (the key of the
+  fetcher; last_update.files uses it too).
+- 'Forecast. The report gives only a range for 2007, "entre 2 % et 21/2 %" (PDF page 5), so the forecast
+  is the midpoint, 2.25 (rule 3 of the range). A statement about another year or another report (the June
+  report for the budget debate, the opinions of the Conseil économique et social) is not read: only the
+  report annexed to the bill is a source.'
+- Planned balance. The report gives the planned balance of general government for 2007, -2.5 points of
+  GDP, in the text of PDF page 80.
+status: verified
+verified_on: 2026-12-25
