@@ -11,7 +11,7 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from web import theme
+from web import theme, typography
 from web.model import Block, Code, Link, LinkLine, Note, Page, PageLink, Paragraph
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -34,7 +34,15 @@ def kind(item: Block | str | Code | Link | PageLink) -> str:
     return KINDS[type(item)]
 
 
+def finalize(value: object) -> object:
+    """Apply the French typography to a plain text; leave any other value, `Markup` included."""
+    if isinstance(value, str) and not hasattr(value, "__html__"):
+        return typography.french(value)
+    return value
+
+
 ENVIRONMENT = Environment(
+    finalize=finalize,
     loader=FileSystemLoader(PACKAGE_DIR / "templates"),
     autoescape=True,
     undefined=StrictUndefined,

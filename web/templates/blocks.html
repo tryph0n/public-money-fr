@@ -1,9 +1,9 @@
 {% macro inline(part) -%}
 {%- set k = kind(part) -%}
 {%- if k == "text" -%}{{ part }}
-{%- elif k == "code" -%}<code>{{ part.text }}</code>
-{%- elif k == "link" -%}<a href="{{ part.url }}">{{ part.text }}</a>
-{%- else -%}<a href="{{ part.path }}">{{ part.text }}</a>
+{%- elif k == "code" -%}<code>{{ part.text|e }}</code>
+{%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
+{%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
 {% macro block(item) -%}
