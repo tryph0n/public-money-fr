@@ -9,14 +9,14 @@ document", `docs/typed_rows.md`). The indicators are those of the stability prog
 `gross_debt` of general government, in `pct_gdp`, `net_lending` negative for a deficit.
 `commitment_type` is `programming_law`, `document` the title of the manifest entry, `document_date`
 the date of the law, and `reference` the article (and the table or the annex) where the law prints
-the value. A year that the law gives as an outturn or an estimate is not a target and has no row.
+the value. The year before the period of the law, which the law gives as an outturn or an
+estimate, has no row; each year of the period named in the title has one, the first year included.
 """
 
 from collections.abc import Mapping
 from pathlib import Path
 
-from core.tables.fiscal_commitments_rows import Row
-from core.tables.fiscal_commitments_typed import committed_frames, committed_rows
+from core.tables.fiscal_commitments_rows import Row, committed_frames, committed_rows
 from core.tables.manual import ManualFrame
 
 SOURCE_IDS = (

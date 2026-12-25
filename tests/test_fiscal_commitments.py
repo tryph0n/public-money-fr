@@ -8,7 +8,7 @@ from core.sources.manifest import load_manifest
 from core.tables.fiscal_commitments import assemble
 from core.tables.fiscal_commitments_laws import SOURCE_IDS as LAW_IDS
 from core.tables.fiscal_commitments_laws import law_rows
-from core.tables.fiscal_commitments_rows import frame_of
+from core.tables.fiscal_commitments_rows import TABLE, frame_of
 from core.tables.fiscal_commitments_scp import (
     DOCUMENT,
     SHEET,
@@ -16,7 +16,7 @@ from core.tables.fiscal_commitments_scp import (
     publication_date,
     scp_rows,
 )
-from core.tables.fiscal_commitments_typed import SOURCE_IDS, TABLE, typed_rows
+from core.tables.fiscal_commitments_typed import SOURCE_IDS, typed_rows
 from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.schemas import KEYS, SCHEMAS
 from tests.raw import RAW, require_pinned
