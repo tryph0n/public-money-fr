@@ -34,6 +34,10 @@ COLOURS: dict[str, Pair] = {
 meaning for data. `rule` draws decoration only; `line-strong` draws the lines that must stay
 visible."""
 
+THEME_KEY = "public-money-fr.theme"
+"""Key of `localStorage` that holds the chosen theme. The project sites of one GitHub account share
+an origin, so a short key such as `theme` would collide with another site."""
+
 FONT_TEXT = '"PMF Serif", ui-serif, Georgia, Cambria, "Times New Roman", serif'
 FONT_UI = '"PMF Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
 FONT_CODE = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'

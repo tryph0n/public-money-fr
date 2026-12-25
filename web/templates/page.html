@@ -5,18 +5,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{% if page.path == home_path %}{{ page.title }}{% else %}{{ page.title }} – Argent public{% endif %}</title>
-<script>try{var t=localStorage.getItem("public-money-fr.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>{% if page.path == home.path %}{{ page.title }}{% else %}{{ page.title }} – Argent public{% endif %}</title>
+<script>try{var t=localStorage.getItem("{{ theme_key }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
-<script src="theme.js" defer></script>
+<script src="theme.js" data-key="{{ theme_key }}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header">
 <div class="bar">
-<a class="brand" href="{{ home_path }}"{% if page.path == home_path %} aria-current="page"{% endif %}>Argent public</a>
+<a class="brand" href="{{ home.path }}"{% if page.path == home.path %} aria-current="page"{% endif %}>Argent public</a>
 <nav class="menu" aria-label="Menu principal">
 <ul>
 {% for entry in menu %}

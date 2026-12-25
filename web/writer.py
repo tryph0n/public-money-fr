@@ -16,7 +16,6 @@ from web.model import Block, Code, Link, LinkLine, Note, Page, PageLink, Paragra
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
-HOME_PATH = "index.html"
 
 
 KINDS: dict[type, str] = {
@@ -51,9 +50,11 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
-def render_page(page: Page, menu: tuple[Page, ...]) -> str:
+def render_page(page: Page, home: Page, menu: tuple[Page, ...]) -> str:
     """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
-    return ENVIRONMENT.get_template("page.html").render(page=page, menu=menu, home_path=HOME_PATH)
+    return ENVIRONMENT.get_template("page.html").render(
+        page=page, home=home, menu=menu, theme_key=theme.THEME_KEY
+    )
 
 
 def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
@@ -61,11 +62,9 @@ def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     home, *menu = pages
-    if home.path != HOME_PATH:
-        raise ValueError(f"the first page of the catalogue must be {HOME_PATH}, not {home.path}")
     for page in pages:
         target = folder / page.path
-        target.write_text(render_page(page, tuple(menu)), encoding="utf-8")
+        target.write_text(render_page(page, home, tuple(menu)), encoding="utf-8")
         written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

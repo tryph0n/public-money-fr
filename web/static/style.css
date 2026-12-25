@@ -188,6 +188,7 @@ code {
 
 .theme-switch:not([hidden]) {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
 }
 
@@ -358,9 +359,6 @@ main > section ~ p {
   padding-inline-end: max(0px, calc(100% - var(--measure)));
   border-top: 1px solid var(--rule);
   color: var(--ink-2);
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  line-height: 1.5rem;
 }
 
 /* A remark: small and quiet, with no box. */
@@ -398,8 +396,6 @@ main > section ~ p {
   padding-bottom: 1px;
   border-bottom: 3px double var(--ink-2);
   color: var(--ink);
-  font-family: var(--font-text);
-  font-size: 1.0625rem;
   font-weight: 600;
 }
 

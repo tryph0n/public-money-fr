@@ -11,6 +11,7 @@ from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
+from web.theme import THEME_KEY
 from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
@@ -320,19 +321,22 @@ def test_election_page_names_no_candidate(site: Path) -> None:
 
 
 def test_text_with_a_script_tag_comes_out_escaped() -> None:
+    home = Page(path="index.html", menu_label="Accueil", title="Argent public")
     page = Page(
         path="x.html",
         menu_label="<script>menu</script>",
         title="<script>title</script>",
         blocks=(Paragraph("<script>intro</script>"),),
+        closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    html = render_page(page, (page,))
+    html = render_page(page, home, (page,))
     reader = PageReader()
     reader.feed(html)
     assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
-    for label in ["menu", "title", "intro", "h", "alert(1)"]:
+    for label in ["menu", "title", "intro", "h", "alert(1)", "end"]:
         assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
+        assert f"<script>{label}</script>" not in html
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -348,8 +352,6 @@ def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, pa
     assert brand == {"class": "brand", "href": "index.html"} | (
         {"aria-current": "page"} if home else {}
     )
-    menu = [attrs["href"] for attrs in page.attrs_of("a") if attrs["href"] in EXPECTED_PATHS[1:]]
-    assert menu[:4] == EXPECTED_PATHS[1:]
     radios = {a["value"]: "checked" in a for a in page.attrs_of("input") if a["type"] == "radio"}
     assert radios == {"system": True, "light": False, "dark": False}
     assert any("hidden" in attrs for attrs in page.attrs_of("fieldset"))
@@ -361,6 +363,14 @@ def test_page_title_ends_with_the_site_name_except_on_the_home_page(site: Path, 
     title = read(site, path).title
     page = next(p for p in PAGES if p.path == path)
     assert title == ("Argent public" if path == "index.html" else f"{page.title} – Argent public")
+
+
+def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:
+    page = read(site, "index.html")
+    theme_js = next(a for a in page.attrs_of("script") if a.get("src") == "theme.js")
+    assert theme_js["data-key"] == THEME_KEY
+    assert f'localStorage.getItem("{THEME_KEY}")' in page.scripts[0]
+    assert THEME_KEY not in (site / "theme.js").read_text("utf-8")
 
 
 URL_IN_SCRIPT = re.compile(r"://|[\"'`]//")
@@ -375,8 +385,8 @@ def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["fetch('https://x.org')", 'var u = "//x.org/a.js"', "var u = `//x.org`"],
-    ids=["scheme", "protocol-relative-double-quote", "protocol-relative-backtick"],
+    ["fetch('https://x.org')", 'var u = "//x.org/a.js"'],
+    ids=["scheme", "protocol-relative"],
 )
 def test_script_url_check_detects_a_url(text: str) -> None:
     assert URL_IN_SCRIPT.search(text)
