@@ -539,7 +539,9 @@ request from a fork branch named `main`) its jobs are skipped. Each of its two j
 repository and the commit of the run that started it, because `workflow_run` also follows the runs
 of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
 with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online. `workflow_run` names a workflow by its `name` (`CI`,
+nothing, so the last site stays online. `CI` also builds the site with the runtime dependencies
+only (job `site`), so that a page that imports a dev-only package fails before the merge, and
+checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
 `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
 first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
 from `main` only) are repository settings, not files. A run started by `workflow_run` runs on

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.budget_rows import BudgetRowError, map_title_credit_columns, title_group_of
 from core.parse.decoding import read_table_by_line
 from core.parse.numbers import parse_amount, parse_euro_amount
@@ -47,7 +48,7 @@ class CellDifference:
 
 def column_name(name: str) -> str:
     """Give a column name with the case ignored and the spaces collapsed."""
-    return " ".join(name.lower().split())
+    return join_spaces(name.lower())
 
 
 def _amount_column(credit: str, group: str, stage: str) -> str:

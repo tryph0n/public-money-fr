@@ -8,8 +8,21 @@
    Write `generation` as `G1` to `G5` for a State budget file of one of the five generations
    ([State budget model](state_budget_model.md)), and `not applicable` for any other source, such
    as a RAP synthesis workbook, an AMECO series or the State balance sheet; the load takes any text.
-2. Then run `uv run python -m core fetch <source id>`.
-3. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
+   A licence name that no other entry has needs a record of the duties that it puts on the
+   dataset card (none, a change note, a disclaimer) in `core/publish/licence_duties.py`
+   (`DUTIES`), else a publish of a table that reads the source stops. The ODbL licence gets no
+   record, because no table loads an ODbL file: its share-alike term would conflict with the
+   Licence Ouverte 2.0 of the published datasets, so the project reads its ODbL file
+   (`rbde-2015-check`) only as a check.
+2. Before the first fetch, read the `robots.txt` of the host of each needed file. When it refuses
+   the path of a file (the Insee `robots.txt` has `Disallow: *.xlsx`, so the two Insee workbooks
+   are manual sources), do not fetch that file: give the source the kind `manual`. A person
+   downloads the file by hand into `data/manual/`, and its SHA-256 goes in `sources.lock.json`
+   ([Fetch the sources](develop.md#fetch-the-sources) describes a manual source;
+   [Committed rows of manual sources](develop.md#committed-rows-of-manual-sources) describes its
+   rows). Otherwise the monthly refresh fetches the file each month against the rules of the host.
+3. Then run `uv run python -m core fetch <source id>`.
+4. Read the date of last update that the producer states, and fill `last_update`: `date`, `url`,
    `where`, `read_on`, and in `files` the SHA-256 of each fetched file, under the same key as in
    `sources.lock.json`. For a source of kind `archive`, also copy `series_sha256` of each file from
    the lockfile into `last_update.series_sha256`, under the same key; if the fetch warned that a
@@ -26,7 +39,7 @@
    `startPeriod`, never `lastNObservations`, whose window moves at each update. The
    builder of such a file reads no period after `through`
    ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
-4. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
+5. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
    the source stops when the pinned checksums of the source do not match `last_update`
    ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).

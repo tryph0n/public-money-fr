@@ -73,6 +73,17 @@ def test_no_job_name_occurs_in_two_workflows_and_ci_keeps_check() -> None:
     assert "check" in load("ci.yml")["jobs"]
 
 
+def test_ci_lints_the_workflows_and_builds_the_site_without_the_dev_group() -> None:
+    jobs = load("ci.yml")["jobs"]
+    lint = [s["run"] for s in jobs["workflows"]["steps"] if "run" in s]
+    assert any(re.search(r"actionlint-py==\d+(\.\d+)+ actionlint$", run) for run in lint)
+    build = [s["run"] for s in jobs["site"]["steps"] if "run" in s]
+    assert build.index("uv sync --locked --no-dev") < next(
+        i for i, run in enumerate(build) if "web.build" in run
+    )
+    assert "--no-dev" not in " ".join(r for s in jobs["check"]["steps"] if (r := s.get("run")))
+
+
 def test_only_the_two_publishing_workflows_name_the_token_and_use_its_environment() -> None:
     publishing = {"data-refresh.yml", "hf-publish-check.yml"}
     named = {

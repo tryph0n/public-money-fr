@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.budget_rows import (
     annex_records,
     budget_part_of_value,
@@ -53,7 +54,7 @@ _LABELS = {
 
 def _column(table: pd.DataFrame, name: str) -> str:
     """Find a column by its name with the spaces collapsed and trimmed (some names hold two)."""
-    found = [column for column in table.columns if " ".join(column.split()) == name]
+    found = [column for column in table.columns if join_spaces(column) == name]
     if len(found) != 1:
         raise ValueError(f"Expected one column named {name!r}, found {found}")
     return found[0]
