@@ -11,7 +11,7 @@ from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
-from web.writer import render_page
+from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
 NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
@@ -92,7 +92,7 @@ def read(site: Path, path: str) -> PageReader:
 def test_build_writes_each_page_at_its_path(site: Path) -> None:
     assert [page.path for page in PAGES] == EXPECTED_PATHS
     assert all((site / path).is_file() for path in EXPECTED_PATHS)
-    assert (site / "style.css").is_file()
+    assert all((site / name).is_file() for name in ("style.css", "tokens.css", "favicon.svg"))
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -120,16 +120,127 @@ def test_links_to_pages_are_relative_and_lead_to_a_built_page(site: Path, path: 
             assert (site / href).is_file()
 
 
+LOADING_TAGS = {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
+
+
+def is_built_relative_path(folder: Path, value: str) -> bool:
+    """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
+        return False
+    return (folder / value).is_file()
+
+
+def load_problems(folder: Path, path: str) -> list[str]:
+    """Return what the page at `path` loads against the rules of the site (empty when clean)."""
+    page = read(folder, path)
+    problems = []
+    names = [tag for tag, _ in page.tags]
+    body_start = names.index("body") if "body" in names else len(names)
+    first_sheet = next(
+        (
+            i
+            for i, (tag, attrs) in enumerate(page.tags)
+            if tag == "link" and attrs.get("rel") == "stylesheet"
+        ),
+        len(names),
+    )
+    inline = [
+        i
+        for i, (tag, attrs) in enumerate(page.tags)
+        if tag == "script" and "src" not in attrs and attrs.get("type") != "application/json"
+    ]
+    if len(inline) > 1:
+        problems.append("more than one inline script")
+    problems += [
+        "inline script outside the head or after a style sheet"
+        for i in inline
+        if not (i < first_sheet and i < body_start)
+    ]
+    for tag, attrs in page.tags:
+        if tag in LOADING_TAGS and (attrs.get("src") or attrs.get("href")):
+            value = attrs.get("src") or attrs.get("href") or ""
+            if not is_built_relative_path(folder, value):
+                problems.append(f"{tag} loads {value}")
+    for sheet in folder.glob("**/*.css"):
+        css = sheet.read_text(encoding="utf-8")
+        if "//" in css:
+            problems.append(f"{sheet.name} holds //")
+        for url in re.findall(r"url\(\s*['\"]?([^'\")]*)", css):
+            if not is_built_relative_path(sheet.parent, url):
+                problems.append(f"{sheet.name} loads {url}")
+    return problems
+
+
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_page_loads_nothing_from_another_host(site: Path, path: str) -> None:
-    page = read(site, path)
-    loaded = [
-        attrs.get("src") or attrs.get("href")
-        for tag, attrs in page.tags
-        if tag in {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
+    assert load_problems(site, path) == []
+
+
+MINIMAL_PAGE = """<!DOCTYPE html><html><head>{head}</head><body>{body}</body></html>"""
+SHEET = '<link rel="stylesheet" href="style.css">'
+
+
+@pytest.mark.parametrize(
+    ("head", "body", "css"),
+    [
+        pytest.param(SHEET + '<script src="https://x.org/a.js"></script>', "", "", id="https"),
+        pytest.param(
+            SHEET + '<script src="//x.org/a.js"></script>', "", "", id="protocol-relative"
+        ),
+        pytest.param(SHEET, '<img src="/style.css">', "", id="leading-slash"),
+        pytest.param(SHEET, '<img src="../style.css">', "", id="parent-folder"),
+        pytest.param(SHEET, '<img src="missing.svg">', "", id="file-not-built"),
+        pytest.param(SHEET + "<script>a()</script><script>b()</script>", "", "", id="two-scripts"),
+        pytest.param(SHEET + "<script>a()</script>", "", "", id="script-after-style-sheet"),
+        pytest.param(SHEET, "<script>a()</script>", "", id="script-in-body"),
+        pytest.param(SHEET, "", "a { background: url(https://x.org/a.png); }", id="css-url-host"),
+        pytest.param(SHEET, "", "a { background: url('/style.css'); }", id="css-url-slash"),
+        pytest.param(SHEET, "", "/* https://x.org */", id="css-double-slash"),
+    ],
+)
+def test_load_guard_fails_on_a_page_that_loads_from_elsewhere(
+    tmp_path: Path, head: str, body: str, css: str
+) -> None:
+    (tmp_path / "style.css").write_text(css)
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head=head, body=body))
+    assert load_problems(tmp_path, "p.html")
+
+
+def test_load_guard_accepts_one_early_inline_script_and_a_json_data_block(tmp_path: Path) -> None:
+    (tmp_path / "style.css").write_text("a { background: url(a.svg); }")
+    (tmp_path / "a.svg").write_text("<svg/>")
+    head = "<script>a()</script>" + SHEET
+    body = '<script type="application/json">{"a": "https://x.org"}</script>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head=head, body=body))
+    assert load_problems(tmp_path, "p.html") == []
+
+
+def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    static = tmp_path / "static"
+    (static / "fonts" / "deep").mkdir(parents=True)
+    (static / "style.css").write_text("a {}")
+    (static / "fonts" / "deep" / "f.bin").write_bytes(b"\x00\x01")
+    monkeypatch.setattr("web.writer.STATIC_DIR", static)
+    out = tmp_path / "out"
+    written = write_site(PAGES, out)
+    assert (out / "fonts" / "deep" / "f.bin").read_bytes() == b"\x00\x01"
+    assert out / "fonts" / "deep" / "f.bin" in written
+    assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
+
+
+COLOUR_VALUE = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(")
+
+
+def test_no_colour_value_in_the_site_files_outside_theme() -> None:
+    files = [
+        path
+        for path in (ROOT / "web").rglob("*")
+        if path.suffix in {".css", ".html", ".js", ".svg"} and path.is_file()
     ]
-    assert loaded == ["style.css"]
-    assert "//" not in (site / "style.css").read_text()
+    assert files
+    assert [str(f) for f in files if COLOUR_VALUE.search(f.read_text(encoding="utf-8"))] == []
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -197,7 +308,7 @@ def test_page_module_loads_neither_the_writer_nor_a_network_module(
 @pytest.mark.parametrize(
     ("statement", "loaded"),
     [
-        ("from web.writer import render_page", "web.writer"),
+        ("from web.writer import render_page, write_site", "web.writer"),
         ("from web.build import main", "web.writer"),
         ("from core.fetch.http import HttpClient", "urllib.request"),
         ("import jinja2", "jinja2"),

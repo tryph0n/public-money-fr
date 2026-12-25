@@ -6,10 +6,12 @@ page loads nothing from another host.
 """
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from web import theme
 from web.model import Block, Code, Link, LinkLine, Note, Page, PageLink, Paragraph
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -42,6 +44,11 @@ ENVIRONMENT = Environment(
 )
 ENVIRONMENT.globals["kind"] = kind
 
+GENERATED: dict[str, Callable[[], str]] = {
+    "tokens.css": theme.tokens_css,
+    "favicon.svg": theme.favicon_svg,
+}
+
 
 def render_page(page: Page, menu: tuple[Page, ...]) -> str:
     """Return the HTML of `page`; `menu` lists the pages of the menu, `page` among them."""
@@ -49,13 +56,20 @@ def render_page(page: Page, menu: tuple[Page, ...]) -> str:
 
 
 def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
-    """Write each page and the style sheet into `folder`; return the files written."""
+    """Write the pages, the static tree and the files made from `web.theme`; return them all."""
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     for page in pages:
         target = folder / page.path
         target.write_text(render_page(page, pages), encoding="utf-8")
         written.append(target)
-    for asset in sorted(STATIC_DIR.iterdir()):
-        written.append(Path(shutil.copy(asset, folder / asset.name)))
+    for asset in sorted(STATIC_DIR.rglob("*")):
+        if asset.is_file():
+            target = folder / asset.relative_to(STATIC_DIR)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            written.append(Path(shutil.copy(asset, target)))
+    for name, make_text in GENERATED.items():
+        target = folder / name
+        target.write_text(make_text(), encoding="utf-8")
+        written.append(target)
     return written
