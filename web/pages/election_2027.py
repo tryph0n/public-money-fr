@@ -1,14 +1,14 @@
-from web.model import Note, Page, Paragraph
+from web.model import Page, Question
+from web.pages.construction import under_construction
+
+QUESTION = Question(
+    "Comment les chiffres avancés par les candidats se comparent-ils aux comptes publiés de la "
+    "France ?"
+)
 
 PAGE = Page(
     path="election-2027.html",
     menu_label="Élection 2027",
     title="Élection 2027",
-    blocks=(
-        Paragraph(
-            "Question : comment les chiffres avancés par les candidats se comparent-ils aux "
-            "comptes publiés de la France ?"
-        ),
-        Note("Cette page est en construction. Elle n'affiche pas encore de données."),
-    ),
+    blocks=(QUESTION, under_construction()),
 )

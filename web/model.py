@@ -26,19 +26,31 @@ class Code:
     text: str
 
 
+@dataclass(frozen=True)
+class Strong:
+    """A short text set in bold, such as the state of a page."""
+
+    text: str
+
+
+Inline = str | Code | Link | PageLink | Strong
+
+
 @dataclass(frozen=True, init=False)
 class Paragraph:
-    """A paragraph made of plain text and links, in reading order."""
+    """A paragraph made of plain text, links and bold text, in reading order."""
 
-    parts: tuple[str | Code | Link | PageLink, ...]
+    parts: tuple[Inline, ...]
 
-    def __init__(self, *parts: str | Code | Link | PageLink) -> None:
+    def __init__(self, *parts: Inline) -> None:
         object.__setattr__(self, "parts", parts)
 
 
-@dataclass(frozen=True, init=False)
-class Note(Paragraph):
-    """A paragraph that sets a remark apart (a page under construction, for example)."""
+@dataclass(frozen=True)
+class Question:
+    """The question that a project answers, set in the serif larger than the body."""
+
+    text: str
 
 
 @dataclass(frozen=True)
@@ -48,13 +60,22 @@ class LinkLine:
     link: Link
 
 
-Block = Paragraph | Note | LinkLine
+Block = Paragraph | Question | LinkLine
 
 
 @dataclass(frozen=True)
 class Section:
+    """A part of a page under its own heading.
+
+    Attributes:
+        heading: Text of the second-level heading.
+        blocks: The content of the section.
+        path: File name of the page that the heading links to, when it has one.
+    """
+
     heading: str
     blocks: tuple[Block, ...]
+    path: str | None = None
 
 
 @dataclass(frozen=True)

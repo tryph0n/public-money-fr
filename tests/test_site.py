@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 import subprocess
@@ -11,6 +12,7 @@ from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
+from web.pages import home
 from web.theme import THEME_KEY
 from web.writer import render_page, write_site
 
@@ -442,3 +444,51 @@ def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
 def test_a_page_module_that_loads_only_the_model_is_not_flagged(tmp_path: Path) -> None:
     (tmp_path / "scratch_page.py").write_text("from web.model import Page\n")
     assert forbidden_loaded_by("scratch_page", tmp_path) == []
+
+
+PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]
+
+
+@pytest.mark.parametrize("path", PROJECT_PATHS)
+def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
+    site: Path, path: str
+) -> None:
+    html = (site / path).read_text(encoding="utf-8")
+    question = re.search(r'<p class="question">(.*?)</p>\n<p><strong>(.*?)</strong>(.*?)</p>', html)
+    assert question
+    assert not question[1].startswith("Question")
+    assert question[2] == "En construction."
+    assert "Elle n’affiche pas encore de données." in question[3]
+    assert "dit d’où viennent les données." in question[3]
+    assert 'class="note"' not in html
+
+
+def test_only_the_finance_page_says_what_it_will_show(site: Path) -> None:
+    sentence = "Cette page comparera le budget voté et l’exécution."
+    shown = [p for p in PROJECT_PATHS if sentence in (site / p).read_text(encoding="utf-8")]
+    assert shown == ["finances-publiques.html"]
+
+
+def test_home_links_each_project_heading_to_its_page_with_its_question(site: Path) -> None:
+    html = (site / "index.html").read_text(encoding="utf-8")
+    sections = re.findall(
+        r'<h2><a href="([^"]*)">(.*?)</a></h2>\n<p class="question">(.*?)</p>', html
+    )
+    assert [(href, heading) for href, heading, _ in sections] == [
+        ("finances-publiques.html", "Finances publiques"),
+        ("securite.html", "Sécurité"),
+        ("election-2027.html", "Élection 2027"),
+    ]
+    for (_, _, home_question), path in zip(sections, PROJECT_PATHS, strict=True):
+        assert f'<p class="question">{home_question}</p>' in (site / path).read_text("utf-8")
+
+
+def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
+    texts = [module.QUESTION.text for module in home.PROJECTS]
+    typed = [
+        node.value
+        for path in PAGE_MODULES_DIR.glob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    ]
+    assert [typed.count(text) for text in texts] == [1, 1, 1]

@@ -41,7 +41,7 @@
 {% endfor %}
 {% for section in page.sections %}
 <section>
-<h2>{{ section.heading }}</h2>
+<h2>{% if section.path %}<a href="{{ section.path|e }}">{{ section.heading }}</a>{% else %}{{ section.heading }}{% endif %}</h2>
 {% for block in section.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}

@@ -13,7 +13,18 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
-from web.model import Block, Code, Link, LinkLine, Note, Page, PageLink, Paragraph
+from web.model import (
+    Block,
+    Code,
+    Inline,
+    Link,
+    LinkLine,
+    Page,
+    PageLink,
+    Paragraph,
+    Question,
+    Strong,
+)
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -25,12 +36,13 @@ KINDS: dict[type, str] = {
     Link: "link",
     PageLink: "page_link",
     Paragraph: "paragraph",
-    Note: "note",
+    Strong: "strong",
+    Question: "question",
     LinkLine: "link_line",
 }
 
 
-def kind(item: Block | str | Code | Link | PageLink) -> str:
+def kind(item: Block | Inline) -> str:
     """Return the name of the template branch for a block or an inline part."""
     return KINDS[type(item)]
 
