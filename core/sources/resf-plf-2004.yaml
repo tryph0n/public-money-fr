@@ -1,0 +1,53 @@
+id: resf-plf-2004
+title: 'Rapport économique, social et financier annexé au projet de loi de finances pour 2004, tome I
+  : Perspectives économiques 2003-2004 et évolution des finances publiques'
+producer: French government (Ministry of the Economy, Finance and Industry), copy hosted by vie-publique.fr
+access:
+  kind: manual
+  page_url: https://www.senat.fr/dossier-legislatif/pjlf2004.html
+  download_url: https://www.vie-publique.fr/files/rapport/pdf/044000491.pdf
+  sha256: 1ea0af5c42bf6cb2fe97f3f9db4557665e4a07cd17ac0c431a62bf3842a78d0a
+licence:
+  name: notspecified
+  url: https://web.archive.org/web/20260312184621/https://www.vie-publique.fr/mentions-legales
+  read_on: 2026-12-25
+  basis: 'Articles L321-1 and L322-1 of the code des relations entre le public et l''administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted. The legal notice of vie-publique.fr, read in the
+    copy of the Internet Archive of 12 March 2026 (the live page needs a browser), says in its footer:
+    "Sauf mention contraire, tous les textes de ce site sont sous licence etalab-2.0". The report is a
+    document of the French government that the site hosts, so it keeps the basis of the other reports;
+    the notice names no licence for this document alone.'
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2003-09-25
+  url: https://www.senat.fr/dossier-legislatif/pjlf2004.html
+  where: 'Filing date of the bill (the report is annexed to it): the legislative file of senat.fr gives
+    the filing of the bill at the Assemblée nationale on 25 September 2003 ("déposé à l''Assemblée Nationale
+    le ...")'
+  read_on: 2026-12-25
+  files:
+    044000491.pdf: 1ea0af5c42bf6cb2fe97f3f9db4557665e4a07cd17ac0c431a62bf3842a78d0a
+grain: PDF of the report on the economy and the public finances that is annexed to the bill for 2004;
+  only the growth forecast for 2004 is read
+years:
+  first: 2004
+  last: 2004
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The pinned file is the copy of the report that vie-publique.fr hosts (the download_url),
+  230 pages, downloaded on 25 December 2026. It is the web edition; it was not compared with the annex
+  printed for the Assemblée nationale.
+- Local copy in data/manual/resf-plf/044000491.pdf, the name that the download_url gives (the key of the
+  fetcher; last_update.files uses it too).
+- 'Forecast. The growth for 2004 is 1.7 % (PDF page 3: "En moyenne annuelle, la croissance s’établirait
+  pour la France comme pour la zone euro à 0,5 % en 2003 et 1,7 % en 2004."). A statement about another
+  year or another report (the June report for the budget debate, the opinions of the Conseil économique
+  et social) is not read: only the report annexed to the bill is a source.'
+- 'Planned balance. The report gives the planned balance of general government for 2004, -3.6 points of GDP, in the text of PDF pages 56 and 57 and in the table of PDF page 58 (the figure of PDF page 86 gives the path from 2003 to 2007).'
+status: verified
+verified_on: 2026-12-25

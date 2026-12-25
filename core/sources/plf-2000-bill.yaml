@@ -1,0 +1,67 @@
+id: plf-2000-bill
+title: Projet de loi de finances pour 2000, n° 1805, exposé général des motifs
+producer: French Parliament (Assemblée nationale), bill tabled by the French government
+access:
+  kind: manual
+  page_url: https://www.assemblee-nationale.fr/11/projets/pl1805-4.asp
+  download_url: https://www.assemblee-nationale.fr/budget/plf2000/pl1805.pdf
+  sha256: 094f9d8e914d20029396c6cd9bc817c82a83102349465c5a3d082f59b3e7cfcf
+licence:
+  name: notspecified
+  url: https://www.assemblee-nationale.fr/dyn/info-site
+  read_on: 2026-12-25
+  basis: 'The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels »
+    ne sont couverts par aucun droit d''auteur ( article L.122-5 du code de la propriété intellectuelle
+    ). Ils peuvent donc être reproduits librement. C''est le cas pour les débats et les documents parlementaires.
+    Les informations utilisées ne doivent l''être qu''à des fins personnelles, associatives ou professionnelles,
+    toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction
+    des documents (au moyen d''un support papier ou sous forme électronique) est autorisée, sous réserve
+    de la gratuité de leur diffusion, du respect de l''intégrité des documents reproduits, de la mention
+    du nom de l''auteur, de la source, et d''un lien renvoyant vers le document original en ligne sur
+    le site.". The bill is a parliamentary document. The dataset is free and not published for advertising,
+    gives values read from the document unchanged, and names assemblee-nationale.fr as the source with
+    a link to the original document; the notice governs the copy of the file, which the project never
+    puts online. The published figure is a forecast of the government, so articles L321-1 and L322-1 of
+    the code des relations entre le public et l''administration. Article L321-1 lets any person reuse
+    public information for other purposes than the public service mission. Article L322-1 sets the condition
+    that the information is not altered, that its meaning is not distorted, and that its source and the
+    date of its last update are named. So the source and the date of the last update are named, and the
+    meaning is not distorted. The programming laws read on the same site rest on their text in the Journal
+    officiel, under the Licence Ouverte 2.0 of the DILA; a bill is not a law, so that ground does not
+    apply.'
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 1999-09-15
+  url: https://www.assemblee-nationale.fr/11/projets/pl1805-4.asp
+  where: Registration of the bill n° 1805 at the Assemblée nationale ("Enregistré à la Présidence de l'Assemblée
+    nationale le 15 septembre 1999"); the legislative file of senat.fr gives the same day
+  read_on: 2026-12-25
+  files:
+    pl1805.pdf: 094f9d8e914d20029396c6cd9bc817c82a83102349465c5a3d082f59b3e7cfcf
+grain: PDF of the bill n° 1805, exposé général des motifs; only the growth forecast for 2000 is read
+years:
+  first: 2000
+  last: 2000
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The document is the bill n° 1805 (exposé général des motifs, PDF pages 7 to 26), not the report: no
+  report of 2000 was found (Internet Archive prefixes of finances.gouv.fr and minefi.gouv.fr, vie-publique.fr,
+  assemblee-nationale.fr). It is the same forecast of the government, for the same bill. If the report
+  of 2000 is found, it replaces this source.'
+- 'Origin of the copy. The pinned file is pl1805.pdf of assemblee-nationale.fr (the download_url), 284
+  pages, downloaded on 25 December 2026. The bill has other files on the site: its four parts pl1805-1.pdf
+  to pl1805-4.pdf in 11/pdf/projets/, whose extracted text comes out garbled, and the same parts as web
+  pages; none is pinned.'
+- Local copy in data/manual/resf-plf/pl1805.pdf, the name that the download_url gives (the key of the
+  fetcher; last_update.files uses it too).
+- 'Forecast. The forecast for 2000 is the midpoint of the range that the bill gives, 2.6 % to 3 %, that
+  is 2.8 (PDF page 8: "qui permet d’anticiper pour l’année prochaine une croissance comprise entre 2,6
+  et 3 %"). The bill states no single figure (rule 3 of the range). A statement about another year or
+  another report (the June report for the budget debate, the opinions of the Conseil économique et social)
+  is not read: only the report annexed to the bill is a source.'
+- Planned balance. The bill gives the planned balance of general government for 2000, -1.8 points of GDP
+  (down from 2.2 in 1999), in the text of PDF page 13.
+status: verified
+verified_on: 2026-12-25

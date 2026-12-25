@@ -416,9 +416,14 @@ def test_shipped_2015_execution_uses_the_legal_basis() -> None:
     assert licence.decision.startswith("Project owner")
 
 
-@pytest.mark.parametrize("year", range(2010, 2026))
-def test_shipped_budget_bill_reports_are_one_year_each_under_the_legal_basis(year: int) -> None:
-    source = load_manifest(MANIFEST_DIR)[f"resf-plf-{year}"]
+@pytest.mark.parametrize(
+    ("source_id", "year"),
+    [(f"resf-plf-{year}", year) for year in [1999, *range(2001, 2026)]] + [("plf-2000-bill", 2000)],
+)
+def test_shipped_budget_bill_documents_are_one_year_each_under_the_legal_basis(
+    source_id: str, year: int
+) -> None:
+    source = load_manifest(MANIFEST_DIR)[source_id]
     assert (source.first_year, source.last_year) == (year, year)
     assert source.licence.name == "notspecified"
     assert source.licence.basis is not None
@@ -426,6 +431,17 @@ def test_shipped_budget_bill_reports_are_one_year_each_under_the_legal_basis(yea
     assert "L322-1" in source.licence.basis
     assert source.licence.decision is not None
     assert source.licence.decision.startswith("Project owner")
+
+
+def test_shipped_bill_of_2000_is_the_bill_under_the_notice_of_the_assemblee_nationale() -> None:
+    sources = load_manifest(MANIFEST_DIR)
+    assert "resf-plf-2000" not in sources
+    source = sources["plf-2000-bill"]
+    assert (source.first_year, source.last_year) == (2000, 2000)
+    assert "n° 1805" in source.title
+    assert source.licence.url == "https://www.assemblee-nationale.fr/dyn/info-site"
+    assert source.licence.basis is not None
+    assert "à des fins commerciales ou publicitaires étant interdite" in source.licence.basis
 
 
 def _producer_site_matches(producer: str, access: dict[str, object]) -> bool | None:
