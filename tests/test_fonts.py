@@ -3,6 +3,7 @@
 import dataclasses
 import hashlib
 import importlib.util
+import re
 import urllib.error
 from collections.abc import Callable
 from pathlib import Path
@@ -10,6 +11,9 @@ from types import ModuleType
 
 import pytest
 from fontTools.ttLib import TTFont
+
+from tests.test_site import EXPECTED_PATHS, read
+from web.build import main
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
@@ -150,3 +154,64 @@ def test_download_error_names_the_file_that_did_not_download(
     monkeypatch.setattr(script.urllib.request, "urlopen", refuse)
     with pytest.raises(ValueError, match="NO-SUCH-FILE.md"):
         script.download("https://example.invalid/NO-SUCH-FILE.md")
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    folder = tmp_path_factory.mktemp("site")
+    assert main([str(folder)]) == 0
+    return folder
+
+
+def characters_missing_from_the_fonts(folder: Path, path: str) -> set[str]:
+    """Return the characters of the visible text and the title of a built page that a font lacks."""
+    page = read(folder, path)
+    shown = "".join(page.text) + page.title
+    wanted = {char for char in shown if char not in "\n\r"}
+    cmaps = [load(name)[0].getBestCmap() for name in FAMILIES]
+    return {char for char in wanted if any(ord(char) not in cmap for cmap in cmaps)}
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_both_fonts_cover_the_text_and_the_title_of_each_built_page(site: Path, path: str) -> None:
+    assert characters_missing_from_the_fonts(site, path) == set()
+
+
+def test_coverage_check_names_a_character_that_a_font_lacks(tmp_path: Path) -> None:
+    (tmp_path / "page.html").write_text(
+        "<html><head><title>Titre Ω</title></head><body><p>Un euro €,\nun oméga Ω et un œuf.</p>"
+        "</body></html>",
+        encoding="utf-8",
+    )
+    assert characters_missing_from_the_fonts(tmp_path, "page.html") == {"Ω"}
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_preloads_both_fonts_and_its_footer_links_to_both_licences(
+    site: Path, path: str
+) -> None:
+    page = read(site, path)
+    preloads = {
+        attrs["href"]: attrs for attrs in page.attrs_of("link") if attrs.get("rel") == "preload"
+    }
+    assert set(preloads) == {f"fonts/{family.font_file}" for family in script.FAMILIES}
+    assert all(
+        attrs["as"] == "font" and attrs["type"] == "font/woff2" and "crossorigin" in attrs
+        for attrs in preloads.values()
+    )
+    links = {attrs.get("href") for attrs in page.attrs_of("a")}
+    assert {f"fonts/{family.licence_file}" for family in script.FAMILIES} <= links
+
+
+def test_style_sheet_declares_each_font_with_swap_the_weight_axis_and_the_subset_range(
+    site: Path,
+) -> None:
+    css = (site / "style.css").read_text(encoding="utf-8")
+    faces = re.findall(r"@font-face\s*\{([^}]*)\}", css)
+    assert len(faces) == len(script.FAMILIES)
+    for family, face in zip(script.FAMILIES, faces, strict=True):
+        assert f'font-family: "{family.name}";' in face
+        assert f'url("fonts/{family.font_file}")' in face
+        assert "font-weight: 200 900;" in face
+        assert "font-display: swap;" in face
+        assert f"unicode-range: {script.UNICODES};" in face

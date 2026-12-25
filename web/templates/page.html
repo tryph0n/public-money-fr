@@ -8,6 +8,8 @@
 <title>{% if page.path == home.path %}{{ page.title }}{% else %}{{ page.title }} – Argent public{% endif %}</title>
 <script>try{var t=localStorage.getItem("{{ theme_key }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preload" href="fonts/pmf-serif-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/pmf-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" data-key="{{ theme_key }}" defer></script>
@@ -56,6 +58,7 @@
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>
+<p class="font-credit">Polices PMF Serif et PMF Sans, dérivées de Source Serif 4 et de Source Sans 3 d’Adobe, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-pmf-serif.txt">licence de PMF Serif</a>, <a href="fonts/OFL-pmf-sans.txt">licence de PMF Sans</a>).</p>
 </div>
 </footer>
 </body>
