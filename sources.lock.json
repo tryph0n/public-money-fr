@@ -800,6 +800,54 @@
         "size": 1934
       }
     },
+    "programming-law-2009-2012": {
+      "tas08-043.pdf": {
+        "path": "tas08-043.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "4ef220ad13c4c9e97c5366efffc6db7a9ddd546eec2dc9574aeb7406e01497cd",
+        "size": 669719
+      }
+    },
+    "programming-law-2011-2014": {
+      "tas10-031.pdf": {
+        "path": "tas10-031.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "d6e851b30f701283eb00b45dc70ebd04445d6426597fcfc8dc268a8f98b1dd29",
+        "size": 746194
+      }
+    },
+    "programming-law-2012-2017": {
+      "ta0074.pdf": {
+        "path": "ta0074.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "41ff19532541ffae264dd1e389511ccec414cb67bd2d324cc22454f905e33022",
+        "size": 664409
+      }
+    },
+    "programming-law-2014-2019": {
+      "ta0461.pdf": {
+        "path": "ta0461.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "a26837335f477b32d8a3b7844b57c75fe5769673a19b2466ab9dc3b26ab2e129",
+        "size": 596928
+      }
+    },
+    "programming-law-2018-2022": {
+      "l15t0066_texte-adopte-seance.pdf": {
+        "path": "l15t0066_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "755590a46050b8f16cb0eaf67fdb547d21c375f25ae7e4ac1fcae482b0563f6b",
+        "size": 521651
+      }
+    },
+    "programming-law-2023-2027": {
+      "l16t0186_texte-adopte-seance.pdf": {
+        "path": "l16t0186_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "8a60384268364c3bdac43ea0398dc18ec24850cdd25d8a220d1898447bdb88d0",
+        "size": 551628
+      }
+    },
     "progress-report-france-2025": {
       "10caa42b-c3c8-44ca-8a6e-9847f4f55b34": {
         "path": "10caa42b-c3c8-44ca-8a6e-9847f4f55b34",

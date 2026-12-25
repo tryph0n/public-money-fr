@@ -1,0 +1,35 @@
+id: programming-law-2009-2012
+title: Loi n° 2009-135 du 9 février 2009 de programmation des finances publiques pour les années 2009 à 2012
+producer: French Parliament (Sénat)
+access:
+  kind: manual
+  page_url: https://www.senat.fr/leg/tas08-043.html
+  download_url: https://www.senat.fr/leg/tas08-043.pdf
+  sha256: 4ef220ad13c4c9e97c5366efffc6db7a9ddd546eec2dc9574aeb7406e01497cd
+licence:
+  name: notspecified
+  url: https://www.senat.fr/mentions-legales.html
+  read_on: 2026-12-25
+  basis: >-
+    The legal notice of senat.fr says: "Les travaux parlementaires ne sont couverts par aucun droit d'auteur (article L.122-5 du code de la propriété intellectuelle). Leur reproduction sous forme papier ou électronique est libre sous réserve : de la gratuité de la diffusion ; du respect de l'intégrité des documents (aucune modification ni altération) ; de la citation expresse du site www.senat.fr comme source, accompagnée d'un lien hypertexte le cas échéant, ainsi que de toutes les informations utiles s'y rapportant (ex : nom des sénateurs, titre du rapport, etc .)". The text adopted is a parliamentary work. The dataset is free, gives values read from the text unchanged, and names senat.fr as the source with a link to the text and its title. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2009-02-11
+  url: https://www.senat.fr/dossier-legislatif/pjl08-055.html
+  where: 'Publication date of the law in the Journal officiel (JORF n°0035 du 11 février 2009) on the legislative file of senat.fr, which gives the number and the date of the law and the number of the Journal officiel. The law is dated 9 February 2009.'
+  read_on: 2026-12-25
+  files:
+    tas08-043.pdf: 4ef220ad13c4c9e97c5366efffc6db7a9ddd546eec2dc9574aeb7406e01497cd
+grain: PDF of the text adopted of the law, with its tables of the planned balance and debt of general government
+years:
+  first: 2009
+  last: 2009
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The pinned file is the text n° 43 (2008-2009) adopted by the Senate on 29 January 2009, marked "Texte définitif", downloaded from senat.fr on 25 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the last text that the Parliament adopted, which the law of 9 February 2009 promulgates. The numbers of the articles of the trajectory (the tables of the planned balance and debt of general government) were compared on 25 December 2026 with the text of the law in the Journal officiel (JORF n°0035 du 11 février 2009), read in the open data of the Direction de l''information légale et administrative (DILA, https://echanges.dila.gouv.fr/OPENDATA/JORF/): they are the same.'
+- 'Légifrance answers HTTP 403 to a script on 25 December 2026, so the text of the Journal officiel is not pinned.'
+- 'The year before the first year of the period (for example 2008 in the table of the law of 9 February 2009) is an estimate of the producer, not a target; it has no row.'
+status: verified
+verified_on: 2026-12-25

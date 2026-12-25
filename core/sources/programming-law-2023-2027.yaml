@@ -1,0 +1,35 @@
+id: programming-law-2023-2027
+title: Loi n° 2023-1195 du 18 décembre 2023 de programmation des finances publiques pour les années 2023 à 2027
+producer: French Parliament (Assemblée nationale)
+access:
+  kind: manual
+  page_url: https://www.assemblee-nationale.fr/dyn/16/textes/l16t0186_texte-adopte-seance
+  download_url: https://www.assemblee-nationale.fr/dyn/16/textes/l16t0186_texte-adopte-seance.pdf
+  sha256: 8a60384268364c3bdac43ea0398dc18ec24850cdd25d8a220d1898447bdb88d0
+licence:
+  name: notspecified
+  url: https://www.assemblee-nationale.fr/dyn/info-site
+  read_on: 2026-12-25
+  basis: >-
+    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2023-12-19
+  url: https://www.senat.fr/dossier-legislatif/pjl22-071.html
+  where: 'Publication date of the law in the Journal officiel (JORF n°0293 du 19 décembre 2023) on the legislative file of senat.fr, which gives the number and the date of the law and the number of the Journal officiel. The law is dated 18 December 2023.'
+  read_on: 2026-12-25
+  files:
+    l16t0186_texte-adopte-seance.pdf: 8a60384268364c3bdac43ea0398dc18ec24850cdd25d8a220d1898447bdb88d0
+grain: PDF of the text adopted of the law, with its tables of the planned balance and debt of general government
+years:
+  first: 2023
+  last: 2023
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The pinned file is the text adopted n° 186 of the Assemblée nationale, considered as adopted definitively in the final reading on 15 November 2023, downloaded from assemblee-nationale.fr on 25 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the last text that the Parliament adopted, which the law of 18 December 2023 promulgates. The numbers of the articles of the trajectory (the tables of the planned balance and debt of general government) were compared on 25 December 2026 with the text of the law in the Journal officiel (JORF n°0293 du 19 décembre 2023), read in the open data of the Direction de l''information légale et administrative (DILA, https://echanges.dila.gouv.fr/OPENDATA/JORF/): they are the same.'
+- 'Légifrance answers HTTP 403 to a script on 25 December 2026, so the text of the Journal officiel is not pinned.'
+- 'The year before the first year of the period (for example 2008 in the table of the law of 9 February 2009) is an estimate of the producer, not a target; it has no row.'
+status: verified
+verified_on: 2026-12-25

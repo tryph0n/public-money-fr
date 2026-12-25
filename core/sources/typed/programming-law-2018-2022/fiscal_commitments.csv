@@ -1,0 +1,12 @@
+# sha256: 755590a46050b8f16cb0eaf67fdb547d21c375f25ae7e4ac1fcae482b0563f6b
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2018,net_lending,-2.8,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2019,net_lending,-2.9,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2020,net_lending,-1.5,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2021,net_lending,-0.9,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2022,net_lending,-0.3,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2018,gross_debt,96.9,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2019,gross_debt,97.1,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2020,gross_debt,96.1,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2021,gross_debt,94.2,pct_gdp,programming-law-2018-2022
+programming_law,Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022,2018-01-22,"art. 3, 1°",hand,2022,gross_debt,91.4,pct_gdp,programming-law-2018-2022

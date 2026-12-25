@@ -1,0 +1,36 @@
+id: programming-law-2018-2022
+title: Loi n° 2018-32 du 22 janvier 2018 de programmation des finances publiques pour les années 2018 à 2022
+producer: French Parliament (Assemblée nationale)
+access:
+  kind: manual
+  page_url: https://www.assemblee-nationale.fr/dyn/15/textes/l15t0066_texte-adopte-seance
+  download_url: https://www.assemblee-nationale.fr/dyn/15/textes/l15t0066_texte-adopte-seance.pdf
+  sha256: 755590a46050b8f16cb0eaf67fdb547d21c375f25ae7e4ac1fcae482b0563f6b
+licence:
+  name: notspecified
+  url: https://www.assemblee-nationale.fr/dyn/info-site
+  read_on: 2026-12-25
+  basis: >-
+    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2018-01-23
+  url: https://www.senat.fr/dossier-legislatif/pjl17-040.html
+  where: 'Publication date of the law in the Journal officiel (JORF n°0018 du 23 janvier 2018) on the legislative file of senat.fr, which gives the number and the date of the law and the number of the Journal officiel. The law is dated 22 January 2018.'
+  read_on: 2026-12-25
+  files:
+    l15t0066_texte-adopte-seance.pdf: 755590a46050b8f16cb0eaf67fdb547d21c375f25ae7e4ac1fcae482b0563f6b
+grain: PDF of the text adopted of the law, with its tables of the planned balance and debt of general government
+years:
+  first: 2018
+  last: 2018
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The pinned file is the text adopted n° 66 of the Assemblée nationale, adopted definitively in the final reading on 21 December 2017, downloaded from assemblee-nationale.fr on 25 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the last text that the Parliament adopted, which the law of 22 January 2018 promulgates. The numbers of the articles of the trajectory (the tables of the planned balance and debt of general government) were compared on 25 December 2026 with the text of the law in the Journal officiel (JORF n°0018 du 23 janvier 2018), read in the open data of the Direction de l''information légale et administrative (DILA, https://echanges.dila.gouv.fr/OPENDATA/JORF/): they are the same.'
+- 'Légifrance answers HTTP 403 to a script on 25 December 2026, so the text of the Journal officiel is not pinned.'
+- 'The year before the first year of the period (for example 2008 in the table of the law of 9 February 2009) is an estimate of the producer, not a target; it has no row.'
+- 'The rectificatif of 17 November 2018 (JORFTEXT000037617890) corrects the reference of the law of finances in article 9 and no figure.'
+status: verified
+verified_on: 2026-12-25

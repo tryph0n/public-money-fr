@@ -30,10 +30,9 @@ the document.
 from collections.abc import Mapping
 from pathlib import Path
 
-from core.tables.fiscal_commitments_rows import Row
-from core.tables.manual import ManualFrame, read_rows, rows_file_name, typed_frame
+from core.tables.fiscal_commitments_rows import Row, committed_frames, committed_rows
+from core.tables.manual import ManualFrame
 
-TABLE = "fiscal_commitments"
 PROGRAMME_IDS = tuple(f"stability-programme-france-{year}" for year in range(2015, 2025))
 MEDIUM_TERM_IDS = (
     "medium-term-plan-france-2024",
@@ -41,20 +40,18 @@ MEDIUM_TERM_IDS = (
     "progress-report-france-2026",
 )
 SOURCE_IDS = (*PROGRAMME_IDS, *MEDIUM_TERM_IDS)
-PLACE_COLUMN = "reference"
 
 
 def typed_frames() -> tuple[ManualFrame, ...]:
-    """Declare the typed file of each document (`Builder.manual_frames`)."""
-    return tuple(typed_frame(source_id, TABLE, PLACE_COLUMN) for source_id in SOURCE_IDS)
+    """Declare the typed file of each programme, plan and report (`Builder.manual_frames`)."""
+    return committed_frames(SOURCE_IDS)
 
 
 def typed_rows(files: Mapping[str, list[Path]]) -> list[Row]:
     """Read the committed rows of the thirteen documents as `Row`.
 
     Args:
-        files: The local files of each source, by source id; for a manual source, the committed
-            rows that `build` gives.
+        files: The local files of each source, by source id.
 
     Returns:
         The rows of every document, in the order of `SOURCE_IDS`.
@@ -62,9 +59,4 @@ def typed_rows(files: Mapping[str, list[Path]]) -> list[Row]:
     Raises:
         ManualRowsError: If a committed file is for another table or a cell does not convert.
     """
-    rows: list[Row] = []
-    for source_id in SOURCE_IDS:
-        (path,) = [p for p in files[source_id] if p.name == rows_file_name(TABLE)]
-        frame = read_rows(path, TABLE)
-        rows.extend(Row(*record) for record in frame[list(Row._fields)].itertuples(index=False))
-    return rows
+    return committed_rows(files, SOURCE_IDS)
