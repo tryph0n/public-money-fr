@@ -912,6 +912,134 @@
         "size": 2167259
       }
     },
+    "resf-plf-2010": {
+      "REF10_1.pdf": {
+        "path": "REF10_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "da77a6bebfdd1a8e382fade14d215c70c92fab0ec2ee921bdaac467e611faa25",
+        "size": 1488181
+      }
+    },
+    "resf-plf-2011": {
+      "REF11_1.pdf": {
+        "path": "REF11_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "c671c13c76abf00d044df266efd0b8e6dc29e64ce7446a6846c9be6adb086831",
+        "size": 1915006
+      }
+    },
+    "resf-plf-2012": {
+      "REF12_1.pdf": {
+        "path": "REF12_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "b71046149d56a694755943ebbd533385311d5539c358df10e5b62322e72aae87",
+        "size": 2729583
+      }
+    },
+    "resf-plf-2013": {
+      "REF13_1.pdf": {
+        "path": "REF13_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "7e3fbdd9b6e375d991a9052b19640ee7059b7fabe9a6f89c620058fd0e0d53c8",
+        "size": 3508697
+      }
+    },
+    "resf-plf-2014": {
+      "REF14_1.pdf": {
+        "path": "REF14_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "f1b87ae5ce695d43c0e7dabd24f684f2ea371abc2a3aa810ad2bfd5713ff518a",
+        "size": 2290843
+      }
+    },
+    "resf-plf-2015": {
+      "RESF15_1.pdf": {
+        "path": "RESF15_1.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "35fa6efba4f1cc52da3426e54e91bee86f6a5fbcf2f35c6cb463b13501d181b7",
+        "size": 3125083
+      }
+    },
+    "resf-plf-2016": {
+      "RESF2016.pdf": {
+        "path": "RESF2016.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "df2a0990fc655b0ac97dee6f8a4a5541cd5221f58ae3472546527541ea6061b1",
+        "size": 2159929
+      }
+    },
+    "resf-plf-2017": {
+      "RESF17.pdf": {
+        "path": "RESF17.pdf",
+        "retrieved_on": "2026-12-25",
+        "sha256": "c39f72878126b0921b18ffd739656f68259e6656a5f75bf1499e4bd138cb5af2",
+        "size": 4294599
+      }
+    },
+    "resf-plf-2018": {
+      "6d7ef052-743e-4006-a179-fa80ccbd7f74": {
+        "path": "6d7ef052-743e-4006-a179-fa80ccbd7f74",
+        "retrieved_on": "2026-12-25",
+        "sha256": "b9dbd91190c9f0aa24314ad54dc69cd89f977571fca0fe79d3d111f0749ae9ac",
+        "size": 4405487
+      }
+    },
+    "resf-plf-2019": {
+      "f119b2cb-e974-4985-ba72-fd8095fd48f4": {
+        "path": "f119b2cb-e974-4985-ba72-fd8095fd48f4",
+        "retrieved_on": "2026-12-25",
+        "sha256": "174bf65144f4cc806639fab88a4fa903ce4ae03a00b74cfb929e1f1d3f17ab5a",
+        "size": 5226798
+      }
+    },
+    "resf-plf-2020": {
+      "b1ac7248-60bc-4094-9029-1761bae604c2": {
+        "path": "b1ac7248-60bc-4094-9029-1761bae604c2",
+        "retrieved_on": "2026-12-25",
+        "sha256": "ff89a7aaa15169456105c10b409b54991c717c05917ccf43f8cb98e58d5e076a",
+        "size": 5400476
+      }
+    },
+    "resf-plf-2021": {
+      "38833aa8-5cdd-45da-8ca2-e5b2fdffb352": {
+        "path": "38833aa8-5cdd-45da-8ca2-e5b2fdffb352",
+        "retrieved_on": "2026-12-25",
+        "sha256": "5d275a9d5b6552c5afd4018dfacc6f15ff00bed198d7468eeb3ac1e54318ca23",
+        "size": 5674579
+      }
+    },
+    "resf-plf-2022": {
+      "35e14352-1582-4d77-beef-75b8c7acebd0": {
+        "path": "35e14352-1582-4d77-beef-75b8c7acebd0",
+        "retrieved_on": "2026-12-25",
+        "sha256": "2a722d5289f2f72b2d21b9d4e0e090d53ec368046ede17603155526507d48909",
+        "size": 5115743
+      }
+    },
+    "resf-plf-2023": {
+      "7d5a8ecc-fc65-4a02-960d-000aa71a191b": {
+        "path": "7d5a8ecc-fc65-4a02-960d-000aa71a191b",
+        "retrieved_on": "2026-12-25",
+        "sha256": "11b4b8eeb8c3aa2f9ca6748e3a444271ef37f450d530a49b560abde2b580a76b",
+        "size": 5198767
+      }
+    },
+    "resf-plf-2024": {
+      "182ec7de-36c8-44ce-b923-8509fda98410": {
+        "path": "182ec7de-36c8-44ce-b923-8509fda98410",
+        "retrieved_on": "2026-12-25",
+        "sha256": "587d3ff51cdb713bf5765cbec87229b43110596594aa02be3886bb459f1280db",
+        "size": 3975567
+      }
+    },
+    "resf-plf-2025": {
+      "67689426-48b3-4600-9e7e-04071a1a137b": {
+        "path": "67689426-48b3-4600-9e7e-04071a1a137b",
+        "retrieved_on": "2026-12-25",
+        "sha256": "2e1f7f0c538f32761163c6f2863b09e92ed1322b835eb20f4e8682b4e07eecaf",
+        "size": 1652512
+      }
+    },
     "scp-database": {
       "scp_database.xlsx": {
         "path": "scp_database.xlsx",

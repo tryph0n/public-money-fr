@@ -2,7 +2,7 @@
 
 The Hub search indexes the text of a card, and the card template asks first for a quick summary
 of the dataset, so each dataset has one text here. A dataset gets its text with its first
-tables: `finance`, `security` and `election` have none until then, and a test over the
+tables: `security` and `election` have none until then, and a test over the
 registered builders fails when the dataset of a builder has no text, no display name, or a
 default table that its builders do not write.
 """
@@ -206,6 +206,50 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "same credits more than once. The section "
                 f"[Grain and columns]({MODEL_URL}#grain-and-columns) of the State budget model "
                 "gives the rules."
+            ),
+        ),
+    ),
+    "finance": DatasetText(
+        summary=(
+            "One table on the growth forecasts of the French budget bills (table "
+            "budget_growth_forecasts): for each budget year, the growth of real GDP, in per "
+            "cent, that the finance bill (PLF) of the year gave in its economic, social and "
+            "financial report as the government filed it, the growth that happened, and the "
+            "error, which is the realised growth minus the forecast, in points of growth. The "
+            "forecasts are typed by hand from the reports of the French government, which the "
+            "Direction du budget and the Direction générale du Trésor published, and whose "
+            "copies are read from web.archive.org. The realised growth is the series real_growth "
+            "of the table macro_fr of the dataset core (AMECO, European Commission), in its "
+            "latest release: a later release can revise past years. A year with no forecast or "
+            "no realised growth has no row."
+        ),
+        display_name="Public Money FR: growth forecasts of the French budget bills (finance)",
+        default_table="budget_growth_forecasts",
+        glossary=(
+            GlossaryEntry(
+                "PLF",
+                "projet de loi de finances (finance bill): the bill as the government tabled it",
+            ),
+            GlossaryEntry(
+                "RESF",
+                "rapport économique, social et financier: the report annexed to the finance "
+                "bill, which gives the economic forecast that the bill relies on",
+            ),
+            GlossaryEntry(
+                "growth error",
+                "column growth_error: the realised growth of the year minus the forecast of its "
+                "bill, in points of growth; a negative value means the bill was too optimistic",
+            ),
+        ),
+        example_query=ExampleQuery(
+            sql=(
+                "SELECT year, forecast_growth, realised_growth, growth_error\n"
+                "FROM lines\n"
+                "ORDER BY year;"
+            ),
+            note=(
+                "The query lists each budget year with the forecast of its bill, the realised "
+                "growth and the error, all in per cent of GDP growth or points of growth."
             ),
         ),
     ),

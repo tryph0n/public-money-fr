@@ -204,8 +204,8 @@ counted table of another dataset gets its own section, without the counts.
     `default: true` and no other entry has it. A default table that is not a table of the
     dataset makes the publish stop with exit code 2.
   - Links: the repository, the documentation and the data catalogue, the same for every
-    dataset. The pull request that adds the first table of a dataset also adds its link to
-    `## Links` of the card, to the section Links of `README.md` and to `docs/index.md`, because
+    dataset, so a new dataset adds nothing there. The pull request that adds the first table of a
+    dataset adds its link to the section Links of `README.md` and to `docs/index.md`, because
     the page of a dataset with no table shows only a placeholder card. A test fails when a
     docs URL of the card or of a change note names a page with no source file in `docs/`.
   - Glossary: a term and its meaning for each entry of the dataset text, after the change

@@ -82,12 +82,18 @@ Built on `main`:
   years and stages of the revenue and staff tables and why the others are missing, and the API
   reference of `core`).
 
+Built, not published yet: the dataset `sam-bot/public-money-finance` (project 2, see
+[The three questions](#the-three-questions)) holds one table, `budget_growth_forecasts`: for each
+budget year from 2010 to 2025, the growth of real GDP that the budget bill gave in its economic,
+social and financial report, the growth that happened (`real_growth` of `macro_fr`, AMECO) and the
+error. `uv run python -m core build finance` writes it in `data/build/finance/`.
+
 Not built yet:
 
 - The other shared tables of `core/tables/schemas.py`: no builder writes them yet.
-- The tables of the three projects (see [The three questions](#the-three-questions)): the packages
-  in `projects/` hold no code yet, and no builder writes to the datasets `finance`, `security` and
-  `election`.
+- The other tables of the three projects (see [The three questions](#the-three-questions)): no
+  builder writes to the datasets `security` and `election`, and the dataset `finance` holds one
+  table.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
 ## Links
@@ -99,6 +105,9 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read the tables with DuckDB and
   pandas. `sam-bot` is the Hugging Face account
   of the author.
+- Dataset of project 2: `sam-bot/public-money-finance` on Hugging Face,
+  <https://huggingface.co/datasets/sam-bot/public-money-finance>. It is not published yet: the
+  page exists after the first publish of the dataset.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. Its pages do not show the tables yet.
 

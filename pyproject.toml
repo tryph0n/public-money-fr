@@ -43,6 +43,7 @@ macro_fr = "core.tables.macro_fr:builders"
 fiscal_commitments = "core.tables.fiscal_commitments:builders"
 state_monthly = "core.tables.state_monthly:builders"
 legislative_texts = "core.tables.legislative_texts:builders"
+budget_growth_forecasts = "projects.public_finance.growth_forecasts:builders"
 
 [build-system]
 requires = ["hatchling"]
@@ -71,7 +72,7 @@ convention = "google"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["core", "web"]
+files = ["core", "web", "projects"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

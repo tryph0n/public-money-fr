@@ -395,6 +395,8 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "programming-law-2014-2019": (datetime.date(2014, 12, 30), "pjl14-045"),
         "programming-law-2018-2022": (datetime.date(2018, 1, 23), "pjl17-040"),
         "programming-law-2023-2027": (datetime.date(2023, 12, 19), "pjl22-071"),
+        "resf-plf-2010": (datetime.date(2009, 9, 30), "dossier-legislatif/pjlf2010"),
+        "resf-plf-2018": (datetime.date(2017, 10, 3), "Articles/2017/10/03"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update
@@ -412,6 +414,18 @@ def test_shipped_2015_execution_uses_the_legal_basis() -> None:
     assert "L322-1" in licence.basis
     assert licence.decision is not None
     assert licence.decision.startswith("Project owner")
+
+
+@pytest.mark.parametrize("year", range(2010, 2026))
+def test_shipped_budget_bill_reports_are_one_year_each_under_the_legal_basis(year: int) -> None:
+    source = load_manifest(MANIFEST_DIR)[f"resf-plf-{year}"]
+    assert (source.first_year, source.last_year) == (year, year)
+    assert source.licence.name == "notspecified"
+    assert source.licence.basis is not None
+    assert "L321-1" in source.licence.basis
+    assert "L322-1" in source.licence.basis
+    assert source.licence.decision is not None
+    assert source.licence.decision.startswith("Project owner")
 
 
 def _producer_site_matches(producer: str, access: dict[str, object]) -> bool | None:
