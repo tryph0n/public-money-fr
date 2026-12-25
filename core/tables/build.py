@@ -154,15 +154,16 @@ class Builder:
     #: labels of another.
     manual_frames: tuple[ManualFrame, ...] = ()
     #: What the code of the builder changes in the data of each source, by source id; empty
-    #: if it changes nothing. The card of a CC BY 4.0 source prints the note. A note is static
-    #: text of the code and does not depend on the rows of a build, because the documentation
-    #: build has no built table and lists the notes from the code. A fact of the rows goes to
-    #: a summary of the quality report or to a test. A count measured once on the pinned file
-    #: and typed into a note is allowed: a changed pin blocks the publish of the datasets
-    #: that read its source until a pull request pins it, and that pull request reads the note
-    #: again. `write_table` refuses a note for a source id that is not a source of the table
-    #: (`table_sources`: its `source_ids` and those of the tables that it reads), and an empty
-    #: note.
+    #: if it changes nothing. The card prints the note, and a table that reads a source whose
+    #: licence asks that changes be stated (`core/publish/licence_duties.py`) must give one. A
+    #: note is static text of the code and does not depend on the rows of a build, because the
+    #: documentation build has no built table and lists the notes from the code. A fact of the
+    #: rows goes to a summary of the quality report or to a test. A count measured once on the
+    #: pinned file and typed into a note is allowed: a changed pin blocks the publish of the
+    #: datasets that read its source until a pull request pins it, and that pull request reads
+    #: the note again. `write_table` refuses a note for a source id that is not a source of the
+    #: table (`table_sources`: its `source_ids` and those of the tables that it reads), and an
+    #: empty note.
     changes: Mapping[str, str] = field(default_factory=dict)
     #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
     #: builder writes next to its table; None if it writes none.

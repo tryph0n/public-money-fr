@@ -288,8 +288,8 @@ def write_table(
         source_ids: Manifest ids of the source files that the rows come from.
         changes: What the code that builds the table changes in the data of a source, by
             source id: the series or rows it keeps, how it reshapes and converts them. The
-            dataset card prints these notes; it needs one for each input under CC BY 4.0,
-            whose licence asks that changes be indicated.
+            dataset card prints these notes; it needs one for each input whose licence asks that
+            changes be indicated (`core/publish/licence_duties.py`).
         build_date: Date of the build; today when omitted.
         commit: Git commit of the code; the checked-out commit when omitted.
         schema: Schema of a project table; omit it for a shared table.
