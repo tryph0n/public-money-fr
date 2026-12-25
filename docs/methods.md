@@ -832,7 +832,7 @@ published. The two rectificatifs (laws of 31 December 2012 and 22 January 2018) 
 
 ### Growth forecasts of the budget bills
 
-{py:mod}`projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
+`projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
 (dataset `finance`, project 2): one row for each budget year from 2010 to 2025, with the growth of
 real GDP that the budget bill of the year gave, the growth that happened and the error.
 
