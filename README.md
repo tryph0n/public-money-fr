@@ -203,7 +203,8 @@ Each line names the file that does it and the docs page that gives its rules.
 - The docs build writes one catalogue page for each source of the manifest. Code:
   [`core/publish/catalogue.py`](core/publish/catalogue.py); rules:
   [Data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- The docs build also writes the data dictionary, one section for each table of `SCHEMAS`. Code:
+- The docs build also writes the data dictionary, one section for each table of `SCHEMAS` and for each project table of a registered
+  builder. Code:
   [`core/tables/dictionary.py`](core/tables/dictionary.py); page:
   [Data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html).
 - The docs build writes the page Coverage and quality, and stops on a note that the committed row

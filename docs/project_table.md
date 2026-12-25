@@ -29,6 +29,10 @@ the section Tables says one row for each combination of the key columns, in the 
 key, as for a shared table. A project table whose file gives no key makes `build_card` raise
 `CardError` that names the table; build the table again with `uv run python -m core build`.
 
+The page [Data dictionary](_generated/data_dictionary.md) shows the project table in a section
+titled with its dataset and its table, made from the schema and the key of its builder, so the new
+table needs no docs edit there.
+
 ## Read a table of the same build
 
 A mart reads a shared table through the frame that `build` gives it, not through the raw files
