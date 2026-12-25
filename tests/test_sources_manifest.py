@@ -417,14 +417,14 @@ def test_shipped_2015_execution_uses_the_legal_basis() -> None:
 
 
 @pytest.mark.parametrize(
-    "source_id",
-    [f"resf-plf-{year}" for year in [1999, *range(2001, 2026)]] + ["plf-2000-bill"],
+    ("source_id", "year"),
+    [(f"resf-plf-{year}", year) for year in [1999, *range(2001, 2026)]] + [("plf-2000-bill", 2000)],
 )
 def test_shipped_budget_bill_documents_are_one_year_each_under_the_legal_basis(
-    source_id: str,
+    source_id: str, year: int
 ) -> None:
     source = load_manifest(MANIFEST_DIR)[source_id]
-    assert source.first_year == source.last_year
+    assert (source.first_year, source.last_year) == (year, year)
     assert source.licence.name == "notspecified"
     assert source.licence.basis is not None
     assert "L321-1" in source.licence.basis

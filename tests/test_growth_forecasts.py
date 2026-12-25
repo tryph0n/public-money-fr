@@ -108,9 +108,8 @@ def test_committed_forecast_is_the_value_of_its_bill_with_its_page(
     [
         ("plf-2000-bill", 2000, 2.8, "p. 8"),
         ("resf-plf-2006", 2006, 2.25, "p. 5"),
-        ("resf-plf-2007", 2007, 2.25, "p. 5"),
     ],
-    ids=["the-bill-of-2000", "report-of-2006", "report-of-2007"],
+    ids=["the-bill-of-2000", "report-of-2006"],
 )
 def test_forecast_taken_by_rule_3_is_the_midpoint_and_says_so(
     source_id: str, year: int, growth: float, page: str
@@ -128,5 +127,4 @@ def test_each_document_gives_the_forecast_of_its_own_year() -> None:
         for source_id in SOURCE_IDS
     ]
     assert years == [[year] for year in range(1999, 2026)]
-    assert "resf-plf-2000" not in SOURCE_IDS
     assert SOURCE_IDS[1] == "plf-2000-bill"

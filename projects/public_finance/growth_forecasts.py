@@ -109,7 +109,7 @@ def typed_frames() -> tuple[ManualFrame, ...]:
 
 
 def read_forecast(path: Path) -> pd.DataFrame:
-    """Read the committed forecast of one report and check it against `FORECAST_SCHEMA`."""
+    """Read the committed forecast of one document (report, or bill for 2000); check its schema."""
     return read_rows(path, FRAME, schema=FORECAST_SCHEMA, key=FORECAST_KEY)
 
 
