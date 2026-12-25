@@ -562,7 +562,7 @@ def extract_rows(
     """Run the parser on the raw file and write the committed file.
 
     Args:
-        parse: The project parser of the source for this table.
+        parse: The project parser of the source for this frame.
         source: The manual source.
         table: Name of the frame.
         rows_dir: The folder of the committed files.
@@ -605,7 +605,7 @@ def compare_rows(
     """Compare the parser output with the committed file.
 
     Args:
-        parse: The project parser of the source for this table.
+        parse: The project parser of the source for this frame.
         source: The manual source.
         table: Name of the frame.
         rows_dir: The folder of the committed files.

@@ -112,8 +112,8 @@ def render_dictionary(
     """Render the Markdown text of the data dictionary page.
 
     Args:
-        schemas: The schema of each table, by table name.
-        keys: The columns of the key of each table; a table that is not in it has no key.
+        schemas: The schema of each shared table, by table name.
+        keys: The columns of the key of each shared table; a table that is not in it has no key.
         builders: The registered builders; each one with a schema is a project table, which gets
             a section titled with its dataset and its table, so that one table name in two
             datasets gives two headings.
