@@ -317,18 +317,27 @@ def test_shipped_typed_government_document_has_no_declared_licence(source_id: st
     assert licence.decision.startswith("Project owner")
 
 
-def test_shipped_programming_laws_carry_the_licence_of_the_host_of_their_text() -> None:
-    sources = load_manifest(MANIFEST_DIR)
-    for year in ("2009-2012", "2012-2017", "2014-2019", "2018-2022", "2023-2027"):
-        licence = sources[f"programming-law-{year}"].licence
-        assert licence.name == "Licence Ouverte v2.0 (Etalab)"
-        assert licence.url.startswith("https://echanges.dila.gouv.fr/OPENDATA/JORF/")
-    senate = sources["programming-law-2011-2014"].licence
-    assert senate.name == "notspecified"
-    assert senate.url == "https://www.senat.fr/mentions-legales.html"
-    assert senate.basis is not None
-    assert "L321-1" in senate.basis
-    assert "L322-1" in senate.basis
+@pytest.mark.parametrize(
+    ("source_id", "notice"),
+    [
+        ("programming-law-2009-2012", "https://www.senat.fr/mentions-legales.html"),
+        ("programming-law-2011-2014", "https://www.senat.fr/mentions-legales.html"),
+        ("programming-law-2012-2017", "https://www.assemblee-nationale.fr/dyn/info-site"),
+        ("programming-law-2014-2019", "https://www.assemblee-nationale.fr/dyn/info-site"),
+        ("programming-law-2018-2022", "https://www.assemblee-nationale.fr/dyn/info-site"),
+        ("programming-law-2023-2027", "https://www.assemblee-nationale.fr/dyn/info-site"),
+    ],
+)
+def test_shipped_programming_law_rests_on_the_notice_of_the_assembly_that_hosts_its_text(
+    source_id: str, notice: str
+) -> None:
+    licence = load_manifest(MANIFEST_DIR)[source_id].licence
+    assert licence.name == "notspecified"
+    assert licence.url == notice
+    assert licence.basis is not None
+    assert "L.122-5 du code de la propriété intellectuelle" in licence.basis
+    assert licence.decision is not None
+    assert licence.decision.startswith("Project owner")
 
 
 def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() -> None:
@@ -380,12 +389,12 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "medium-term-plan-france-2024": (datetime.date(2024, 10, 23), "Articles/2024/10/23"),
         "progress-report-france-2025": (datetime.date(2025, 4, 16), "Articles/2025/04/16"),
         "progress-report-france-2026": (datetime.date(2026, 4, 22), "Articles/2026/04/22"),
-        "programming-law-2009-2012": (datetime.date(2009, 2, 11), "JORFTEXT000020236735"),
-        "programming-law-2011-2014": (datetime.date(2010, 12, 29), "JORFTEXT000023310845"),
-        "programming-law-2012-2017": (datetime.date(2013, 1, 1), "JORFTEXT000026871050"),
-        "programming-law-2014-2019": (datetime.date(2014, 12, 30), "JORFTEXT000029988689"),
-        "programming-law-2018-2022": (datetime.date(2018, 1, 23), "JORFTEXT000036526027"),
-        "programming-law-2023-2027": (datetime.date(2023, 12, 19), "JORFTEXT000048581885"),
+        "programming-law-2009-2012": (datetime.date(2009, 2, 11), "pjl08-055"),
+        "programming-law-2011-2014": (datetime.date(2010, 12, 29), "pjl10-066"),
+        "programming-law-2012-2017": (datetime.date(2013, 1, 1), "pjl12-069"),
+        "programming-law-2014-2019": (datetime.date(2014, 12, 30), "pjl14-045"),
+        "programming-law-2018-2022": (datetime.date(2018, 1, 23), "pjl17-040"),
+        "programming-law-2023-2027": (datetime.date(2023, 12, 19), "pjl22-071"),
     }
     for source_id, (date, host) in expected.items():
         last_update = sources[source_id].last_update
