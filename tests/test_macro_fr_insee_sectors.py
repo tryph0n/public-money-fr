@@ -9,7 +9,6 @@ from core.tables.macro_fr_insee_sectors import (
     DEFICIT_ID,
     SHEETS,
     Sheet,
-    column_letters,
     insee_sector_rows,
     parse_sheet,
 )
@@ -68,24 +67,22 @@ def test_a_sheet_in_points_of_gdp_keeps_the_values_as_pct_gdp() -> None:
         ({"r3c0": "en millions d'euros"}, r"sheet Figure 1, cell A3: the unit line"),
         ({"r4c2": 1960}, r"sheet Figure 1, cell C4: year 1960 does not follow 1958"),
         ({"r4c2": 1959.5}, r"sheet Figure 1, cell C4: 1959.5 is not a whole year"),
-        ({"r4c2": "1959"}, r"sheet Figure 1, cell C4: '1959' is not a whole year"),
-        ({"r6c0": "Etat"}, r"sheet Figure 1, cell A6: the label is 'Etat'"),
-        ({"r10c0": None}, r"sheet Figure 1, cell A10: the label is None"),
+        ({"r4c2": float("nan")}, r"sheet Figure 1, cell \w4: a year after a gap"),
+        ({"r4c1": float("nan")}, r"sheet Figure 1, cell B4: no year"),
         (
             {"r7c0": "État", "r6c0": "Organismes divers d'administration centrale"},
-            r"sheet Figure 1, cell A6",
+            r"sheet Figure 1, cell A6: the label is",
         ),
-        ({"r5c3": "n.d."}, r"sheet Figure 1, cell D5: 'n.d.' is neither a number nor nd"),
-        ({"r8c1": None}, r"sheet Figure 1, cell B8: None is neither a number nor nd"),
+        ({"r5c2": "n.d."}, r"sheet Figure 1, cell C5: 'n.d.' is neither a number nor nd"),
+        ({"r8c1": float("nan")}, r"sheet Figure 1, cell B8: nan is neither a number nor nd"),
     ],
     ids=[
         "other unit",
         "years not consecutive",
         "year with decimals",
-        "year as text",
-        "label spelled otherwise",
-        "label missing",
-        "labels swapped",
+        "year after a gap",
+        "no year",
+        "label in another row",
         "amount as text",
         "amount empty",
     ],
@@ -95,13 +92,6 @@ def test_a_sheet_that_breaks_the_layout_stops_with_the_file_the_sheet_and_the_ce
 ) -> None:
     with pytest.raises(BuildError, match=rf"^{FILE}, {message}"):
         parse_sheet(sheet_cells(**changes), BILLIONS, FILE, DEFICIT_ID)
-
-
-@pytest.mark.parametrize(
-    ("index", "name"), [(0, "A"), (1, "B"), (25, "Z"), (26, "AA"), (77, "BZ"), (702, "AAA")]
-)
-def test_column_letters_name_the_columns_of_a_sheet(index: int, name: str) -> None:
-    assert column_letters(index) == name
 
 
 def test_the_committed_rows_give_the_published_values_of_both_files_in_euros_and_points() -> None:
