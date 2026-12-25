@@ -819,12 +819,14 @@ la zone euro" of the laws of 2012 and 2014) in `pct_gdp`, for each year of its p
 for the year before the period, which is an estimate. `reference` is the article, with its point
 (`art. 2, 1°`). `document` is the title of the manifest entry and `document_date` the date of the
 law (not the date of its publication, which is the `last_update` of the manifest entry). The
-texts are pinned from the open data of the Direction de l'information légale et administrative
-(DILA), because Légifrance answers 403 to a script; the XML of the Journal officiel of the law of
-28 December 2010 lacks the tables of its article 3, so that law is pinned from the text of the
-Senate (`senat.fr`). The two rectificatifs (laws of 31 December 2012 and 22 January 2018) change
-no figure. No law of programming of public finances is newer than the law of 18 December 2023
-(checked on 25 December 2026 on the open data of the Journal officiel up to 24 December 2026).
+text of each law is the one that the Parliament adopted at its last reading: a file that senat.fr
+(the laws of 2009 and 2010) or assemblee-nationale.fr (the laws of 2012, 2014, 2018 and 2023,
+whose last reading is in the Assemblée nationale) serves to a script, saved under the name that the
+manifest gives. Légifrance answers 403 to a script, so the text of the Journal officiel is not
+pinned; the open data of the Direction de l'information légale et administrative (DILA) serve only
+to check that the tables of the trajectory are the same in the adopted text and in the law
+published. The two rectificatifs (laws of 31 December 2012 and 22 January 2018) change no figure. No law of programming of public finances is newer than the law of 18 December
+2023 (checked on 25 December 2026 on the open data of the Journal officiel up to 24 December 2026).
 
 ## Check
 

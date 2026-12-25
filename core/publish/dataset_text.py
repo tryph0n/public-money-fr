@@ -110,10 +110,8 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "progress reports are typed by hand from the documents of the French government, which "
             "budget.gouv.fr and commission.europa.eu publish, and whose copies of the Direction "
             "générale du Trésor are read from web.archive.org; the programming "
-            "laws are voted by the French Parliament, published in the Journal officiel "
-            "(legifrance.gouv.fr, text read "
-            "from the open data of the Direction de l'information légale et administrative) and, "
-            "for one of them, read from senat.fr. A vintage of the Commission file "
+            "laws are voted by the French Parliament, and their adopted texts are read from "
+            "senat.fr and assemblee-nationale.fr. A vintage of the Commission file "
             "also gives the year before it, an estimate and not a target; a typed document "
             "(programme, plan or report) starts at its own year."
         ),
