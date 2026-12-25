@@ -3,8 +3,10 @@ message: If you use this project or its data, please cite it as below.
 title: public-money-fr
 type: software
 abstract: >-
-  A reproducible pipeline for open data on French public finances. It publishes tables of the
-  French State budget on Hugging Face, with the credits of each programme from 2010 to 2025.
+  A reproducible pipeline that pins the public files of French public finances, from the State
+  budget and accounts to the growth forecasts of the budget bills, builds checked tables from them
+  and publishes them on Hugging Face, so that anyone can compare what governments announce, what
+  Parliament votes and what the State spends.
 authors:
   - family-names: Saad
     given-names: Samy
