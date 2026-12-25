@@ -19,8 +19,10 @@ Published: the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
 Hugging Face holds nine tables: four of the French State budget, one of the accounts of the State (the
 balance sheet), one of its budget situation month by month, one of the totals of each year by legislative
-text, one of the macro-economic series of France (general government, GDP, the negotiable debt of the State and the long-term interest rate) and one of the targets of the
-stability programmes, of the medium-term plan of October 2024 and its progress reports, and of the programming laws:
+text, one of the macro-economic series of France (general government, GDP, the negotiable debt of
+the State and the long-term interest rate) and one of the targets of the
+stability programmes, of the medium-term plan of October 2024 and its progress reports, and of the
+programming laws:
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
@@ -71,11 +73,12 @@ Built on `main`:
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: <https://tryph0n.github.io/public-money-fr/>. A static site on GitHub Pages, in French. Its
   pages do not show the tables yet; the page "À propos des données" links to the files of each
-  dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
+  published dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
   `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
-  extract the rows of a manual source, type the rows of a pinned document, write a project table, report a data error); explanation
+  extract the rows of a manual source, type the rows of a pinned document, write a project table,
+  report a data error); explanation
   pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
   reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
@@ -83,7 +86,8 @@ Built on `main`:
   years and stages of the revenue and staff tables and why the others are missing, and the API
   reference of `core`).
 
-Dataset of project 2, [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
+Dataset of project 2,
+[`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)): `build` writes one table,
 `budget_growth_forecasts`: for each budget year from 2010 to 2025, the growth of real GDP that the
 budget bill gave in its economic, social and financial report, the growth that happened
@@ -107,7 +111,8 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read the tables with DuckDB and
   pandas. `sam-bot` is the Hugging Face account
   of the author.
-- Dataset of project 2: the page of [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
+- Dataset of project 2: the page of
+  [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its table, and how to read it with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. Its pages do not show the tables yet.
@@ -291,7 +296,7 @@ Three projects share one package, `core`. Each project answers one question.
 
 ## How the project is developed
 
-AI coding agents write the code, the tests, the docs and the text of the issues, in a workflow that the author designed. The author builds each issue with an orchestrator agent, reads it, and takes the design decisions. For each issue, a builder agent writes the commit, a separate verifier agent checks it against the issue, and a corrector agent fixes what the verifier finds. Each pull request lists its claims with the test or run that proves each one ([pull request template](.github/pull_request_template.md)). Hooks and CI run the mechanical checks. The author reviews each pull request before it is merged.
+AI coding agents write the code, the tests, the docs and the text of the issues, in a workflow that the author designed. The author builds each issue with an orchestrator agent, reads it, and takes the design decisions. For each issue, a builder agent writes the commit, a separate verifier agent checks it against the issue, and a corrector agent fixes what the verifier finds. Each pull request lists its claims with the test or run that proves each one ([pull request template](.github/pull_request_template.md)). Hooks and CI run the mechanical checks. A pull request is merged after the independent check of its commits and a green CI; the author reads each one, sometimes after the merge.
 
 ## Roadmap
 
