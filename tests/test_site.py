@@ -1,3 +1,4 @@
+import ast
 import json
 import re
 import subprocess
@@ -11,7 +12,9 @@ from tests.test_import_boundaries import ROOT
 from web.build import main
 from web.catalog import PAGES
 from web.model import Page, Paragraph, Section
-from web.writer import render_page
+from web.pages.home import PROJECTS
+from web.theme import THEME_KEY
+from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
 NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
@@ -53,6 +56,7 @@ class PageReader(HTMLParser):
         self.text: list[str] = []
         self.title = ""
         self.headings: list[str] = []
+        self.scripts: list[str] = []
         self._stack: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -65,7 +69,9 @@ class PageReader(HTMLParser):
                 pass
 
     def handle_data(self, data: str) -> None:
-        if "title" in self._stack:
+        if self._stack and self._stack[-1] == "script":
+            self.scripts.append(data)
+        elif "title" in self._stack:
             self.title += data
         elif "head" not in self._stack:
             self.text.append(data)
@@ -111,25 +117,188 @@ def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
     assert [attrs["href"] for attrs in menu if attrs.get("aria-current") == "page"] == [path]
 
 
+LOADING_TAGS = {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
+
+
+def is_built_relative_path(folder: Path, value: str) -> bool:
+    """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
+        return False
+    return (folder / value).is_file()
+
+
+def load_problems(folder: Path, path: str) -> list[str]:
+    """Return what the page at `path` loads against the rules of the site (empty when clean)."""
+    page = read(folder, path)
+    problems = []
+    names = [tag for tag, _ in page.tags]
+    body_start = names.index("body") if "body" in names else len(names)
+    first_sheet = next(
+        (
+            i
+            for i, (tag, attrs) in enumerate(page.tags)
+            if tag == "link" and attrs.get("rel") == "stylesheet"
+        ),
+        len(names),
+    )
+    inline = [
+        i
+        for i, (tag, attrs) in enumerate(page.tags)
+        if tag == "script" and "src" not in attrs and attrs.get("type") != "application/json"
+    ]
+    if len(inline) > 1:
+        problems.append("more than one inline script")
+    problems += [
+        "inline script outside the head or after a style sheet"
+        for i in inline
+        if not (i < first_sheet and i < body_start)
+    ]
+    for tag, attrs in page.tags:
+        if tag not in LOADING_TAGS:
+            continue
+        for value in (attrs.get("src"), attrs.get("href")):
+            if value and not is_built_relative_path(folder, value):
+                problems.append(f"{tag} loads {value}")
+    for sheet in folder.glob("**/*.css"):
+        css = sheet.read_text(encoding="utf-8")
+        if "//" in css:
+            problems.append(f"{sheet.name} holds //")
+        for url in re.findall(r"url\(\s*['\"]?([^'\")]*)", css):
+            if not is_built_relative_path(sheet.parent, url):
+                problems.append(f"{sheet.name} loads {url}")
+    return problems
+
+
+def link_problems(folder: Path, path: str) -> list[str]:
+    """Return the `a` links of the page at `path` that break the rules of the site."""
+    page = read(folder, path)
+    ids = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
+    problems = []
+    for attrs in page.attrs_of("a"):
+        href = attrs.get("href") or ""
+        if href.startswith("https://"):
+            continue
+        if href.startswith("#"):
+            if href[1:] not in ids:
+                problems.append(f"no id for {href}")
+        elif not is_built_relative_path(folder, href):
+            problems.append(f"link to {href}")
+    return problems
+
+
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_links_to_pages_are_relative_and_lead_to_a_built_page(site: Path, path: str) -> None:
-    for attrs in read(site, path).attrs_of("a"):
-        href = attrs["href"] or ""
-        if not re.match(r"https://", href):
-            assert re.fullmatch(r"[a-z0-9-]+\.html", href)
-            assert (site / href).is_file()
+def test_links_are_https_page_anchors_or_built_relative_paths(site: Path, path: str) -> None:
+    assert link_problems(site, path) == []
+
+
+@pytest.mark.parametrize(
+    "href",
+    [
+        pytest.param("http://x.org/", id="http"),
+        pytest.param("//x.org/", id="protocol-relative"),
+        pytest.param("/index.html", id="leading-slash"),
+        pytest.param("../index.html", id="parent-folder"),
+        pytest.param("missing.html", id="file-not-built"),
+        pytest.param("#missing", id="id-not-on-the-page"),
+    ],
+)
+def test_link_guard_fails_on_a_link_that_breaks_the_rules(tmp_path: Path, href: str) -> None:
+    (tmp_path / "index.html").write_text("")
+    body = f'<h1 id="here">t</h1><a href="{href}">x</a>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head="", body=body))
+    assert link_problems(tmp_path, "p.html")
+
+
+def test_link_guard_accepts_https_an_anchor_on_the_page_and_a_built_file(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("")
+    body = '<h1 id="here">t</h1><a href="https://x.org/">a</a><a href="#here">b</a>'
+    body += '<a href="index.html">c</a>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head="", body=body))
+    assert link_problems(tmp_path, "p.html") == []
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_page_loads_nothing_from_another_host(site: Path, path: str) -> None:
-    page = read(site, path)
-    loaded = [
-        attrs.get("src") or attrs.get("href")
-        for tag, attrs in page.tags
-        if tag in {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
-    ]
-    assert loaded == ["style.css"]
-    assert "//" not in (site / "style.css").read_text()
+    assert load_problems(site, path) == []
+
+
+MINIMAL_PAGE = """<!DOCTYPE html><html><head>{head}</head><body>{body}</body></html>"""
+SHEET = '<link rel="stylesheet" href="style.css">'
+
+
+@pytest.mark.parametrize(
+    ("head", "body", "css"),
+    [
+        pytest.param(SHEET + '<script src="https://x.org/a.js"></script>', "", "", id="https"),
+        pytest.param(
+            SHEET + '<script src="//x.org/a.js"></script>', "", "", id="protocol-relative"
+        ),
+        pytest.param(SHEET, '<img src="/style.css">', "", id="leading-slash"),
+        pytest.param(SHEET, '<img src="../style.css">', "", id="parent-folder"),
+        pytest.param(SHEET, '<img src="missing.svg">', "", id="file-not-built"),
+        pytest.param("<script>a()</script><script>b()</script>" + SHEET, "", "", id="two-scripts"),
+        pytest.param(
+            SHEET + '<link rel="stylesheet" src="style.css" href="https://x.org/a.css">',
+            "",
+            "",
+            id="src-and-href",
+        ),
+        pytest.param(SHEET + "<script>a()</script>", "", "", id="script-after-style-sheet"),
+        pytest.param(SHEET, "<script>a()</script>", "", id="script-in-body"),
+        pytest.param(SHEET, "", "a { background: url(https://x.org/a.png); }", id="css-url-host"),
+        pytest.param(SHEET, "", "a { background: url('/style.css'); }", id="css-url-slash"),
+        pytest.param(SHEET, "", "/* https://x.org */", id="css-double-slash"),
+    ],
+)
+def test_load_guard_fails_on_a_page_that_loads_from_elsewhere(
+    tmp_path: Path, head: str, body: str, css: str
+) -> None:
+    (tmp_path / "style.css").write_text(css)
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head=head, body=body))
+    assert load_problems(tmp_path, "p.html")
+
+
+def test_load_guard_accepts_one_early_inline_script_and_a_json_data_block(tmp_path: Path) -> None:
+    (tmp_path / "style.css").write_text("a { background: url(a.svg); }")
+    (tmp_path / "a.svg").write_text("<svg/>")
+    head = "<script>a()</script>" + SHEET
+    body = '<script type="application/json">{"a": "https://x.org"}</script>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head=head, body=body))
+    assert load_problems(tmp_path, "p.html") == []
+
+
+def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    static = tmp_path / "static"
+    (static / "fonts" / "deep").mkdir(parents=True)
+    (static / "style.css").write_text("a {}")
+    (static / "fonts" / "deep" / "f.bin").write_bytes(b"\x00\x01")
+    monkeypatch.setattr("web.writer.STATIC_DIR", static)
+    out = tmp_path / "out"
+    written = write_site(PAGES, out)
+    assert (out / "fonts" / "deep" / "f.bin").read_bytes() == b"\x00\x01"
+    assert out / "fonts" / "deep" / "f.bin" in written
+    assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
+
+
+FUNCTIONAL_COLOUR = r"\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|light-dark)\("
+COLOUR_IN_FILE = re.compile(
+    rf"#(?:[0-9a-fA-F]{{3,4}}|[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCTIONAL_COLOUR}"
+)
+COLOUR_IN_PYTHON = re.compile(rf"#(?:[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCTIONAL_COLOUR}")
+
+
+def test_no_colour_value_in_the_site_files_outside_theme() -> None:
+    web = ROOT / "web"
+    found = []
+    for path in sorted(web.rglob("*")):
+        pattern = {".py": COLOUR_IN_PYTHON}.get(path.suffix)
+        if path.suffix in {".css", ".html", ".js", ".svg"}:
+            pattern = COLOUR_IN_FILE
+        if pattern and path != web / "theme.py" and pattern.search(path.read_text("utf-8")):
+            found.append(str(path))
+    assert found == []
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -154,15 +323,75 @@ def test_election_page_names_no_candidate(site: Path) -> None:
 
 
 def test_text_with_a_script_tag_comes_out_escaped() -> None:
+    home = Page(path="index.html", menu_label="Accueil", title="Argent public")
     page = Page(
         path="x.html",
         menu_label="<script>menu</script>",
         title="<script>title</script>",
+        blocks=(Paragraph("<script>intro</script>"),),
+        closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    html = render_page(page, (page,))
-    assert "<script>" not in html
-    assert html.count("&lt;script&gt;") == 5
+    html = render_page(page, home, (page,))
+    reader = PageReader()
+    reader.feed(html)
+    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
+    for label in ["menu", "title", "intro", "h", "alert(1)", "end"]:
+        assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
+        assert f"<script>{label}</script>" not in html
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, path: str) -> None:
+    page = read(site, path)
+    home = path == "index.html"
+    focusable = [
+        attrs for tag, attrs in page.tags if tag in {"a", "input"} and not attrs.get("hidden")
+    ]
+    assert focusable[0] == {"class": "skip-link", "href": "#contenu"}
+    assert any(attrs.get("id") == "contenu" for _, attrs in page.tags)
+    brand = next(attrs for attrs in page.attrs_of("a") if attrs.get("class") == "brand")
+    assert brand == {"class": "brand", "href": "index.html"} | (
+        {"aria-current": "page"} if home else {}
+    )
+    radios = {a["value"]: "checked" in a for a in page.attrs_of("input") if a["type"] == "radio"}
+    assert radios == {"system": True, "light": False, "dark": False}
+    assert any("hidden" in attrs for attrs in page.attrs_of("fieldset"))
+    assert "Code source sur GitHub" in " ".join(page.text)
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_title_ends_with_the_site_name_except_on_the_home_page(site: Path, path: str) -> None:
+    title = read(site, path).title
+    page = next(p for p in PAGES if p.path == path)
+    assert title == ("Argent public" if path == "index.html" else f"{page.title} – Argent public")
+
+
+def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:
+    page = read(site, "index.html")
+    theme_js = next(a for a in page.attrs_of("script") if a.get("src") == "theme.js")
+    assert theme_js["data-key"] == THEME_KEY
+    assert f'localStorage.getItem("{THEME_KEY}")' in page.scripts[0]
+    assert THEME_KEY not in (site / "theme.js").read_text("utf-8")
+
+
+URL_IN_SCRIPT = re.compile(r"://|[\"'`]//")
+
+
+def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
+    texts = [(site / "theme.js").read_text("utf-8")]
+    texts += read(site, "index.html").scripts
+    assert len(texts) == 2
+    assert [text for text in texts if URL_IN_SCRIPT.search(text)] == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["fetch('https://x.org')", 'var u = "//x.org/a.js"'],
+    ids=["scheme", "protocol-relative"],
+)
+def test_script_url_check_detects_a_url(text: str) -> None:
+    assert URL_IN_SCRIPT.search(text)
 
 
 def forbidden_loaded_by(module: str, extra_path: Path) -> list[str]:
@@ -215,3 +444,55 @@ def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
 def test_a_page_module_that_loads_only_the_model_is_not_flagged(tmp_path: Path) -> None:
     (tmp_path / "scratch_page.py").write_text("from web.model import Page\n")
     assert forbidden_loaded_by("scratch_page", tmp_path) == []
+
+
+PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]
+
+
+@pytest.mark.parametrize("path", PROJECT_PATHS)
+def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
+    site: Path, path: str
+) -> None:
+    html = (site / path).read_text(encoding="utf-8")
+    question = re.search(r'<p class="question">(.*?)</p>\n<p><strong>(.*?)</strong>(.*?)</p>', html)
+    assert question
+    assert not question[1].startswith("Question")
+    assert question[2] == "En construction."
+    assert "Elle n’affiche pas encore de données." in question[3]
+    assert "dit d’où viennent les données." in question[3]
+    assert '<a href="a-propos-des-donnees.html">À propos des données</a>' in question[3]
+    assert 'class="note"' not in html
+
+
+def test_only_the_finance_page_says_what_it_will_show(site: Path) -> None:
+    sentence = "Cette page comparera le budget voté et l’exécution."
+    shown = [p for p in PROJECT_PATHS if sentence in (site / p).read_text(encoding="utf-8")]
+    assert shown == ["finances-publiques.html"]
+
+
+def test_home_links_each_project_heading_to_its_page_with_its_question(site: Path) -> None:
+    html = (site / "index.html").read_text(encoding="utf-8")
+    sections = re.findall(
+        r'<h2><a href="([^"]*)">(.*?)</a></h2>\n<p class="question">(.*?)</p>', html
+    )
+    assert [(href, heading) for href, heading, _ in sections] == [
+        ("finances-publiques.html", "Finances publiques"),
+        ("securite.html", "Sécurité"),
+        ("election-2027.html", "Élection 2027"),
+    ]
+    for (_, _, home_question), path in zip(sections, PROJECT_PATHS, strict=True):
+        assert f'<p class="question">{home_question}</p>' in (site / path).read_text("utf-8")
+
+
+def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
+    """Counts the string constants equal to each question, so a copy typed as one literal or split
+    by implicit concatenation fails. A copy joined with `+` or built with an f-string escapes it.
+    """
+    texts = [module.QUESTION.text for module in PROJECTS]
+    typed = [
+        node.value
+        for path in PAGE_MODULES_DIR.glob("*.py")
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    ]
+    assert [typed.count(text) for text in texts] == [1, 1, 1]

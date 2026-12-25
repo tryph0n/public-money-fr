@@ -1,25 +1,482 @@
+/*
+ * Style sheet of the site, written by hand. Colours and font stacks come from tokens.css,
+ * which web/theme.py writes at each build: this file uses them only through var(--...).
+ *
+ * The look is that of a printed account: text on the page surface, hairlines between parts,
+ * a double rule under the site name. No boxes, fills or shadows, and no colour outside the
+ * charts, where each colour is a concept.
+ */
+
+@font-face {
+  font-family: "PMF Serif";
+  src: url("fonts/pmf-serif-latin-wght.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "PMF Sans";
+  src: url("fonts/pmf-sans-latin-wght.woff2") format("woff2");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Type scale, at a root size of 16px: 14, 15, 18 (body), 21, 24, 28, 36, 44, 52. */
+  --step--2: 0.875rem;
+  --step--1: 0.9375rem;
+  --step-0: 1.125rem;
+  --step-1: 1.3125rem;
+  --step-2: 1.5rem;
+  --step-3: 1.75rem;
+  --step-4: 2.25rem;
+  --step-5: 2.75rem;
+  --step-6: 3.25rem;
+
+  /* Spacing scale, on a 4px base. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Layout: a text column, a gutter and a column for the notes of the data pages. */
+  --measure: 37rem;
+  --gutter: 3rem;
+  --margin: 15rem;
+  --page: calc(var(--measure) + var(--gutter) + var(--margin));
+  --pad: 1.25rem;
+  --target: 2.75rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  margin: 0 auto;
-  max-width: 48rem;
-  padding: 0 1rem 2rem;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--step-0);
+  line-height: 1.875rem;
+  overflow-wrap: break-word;
+}
+
+a {
+  color: var(--link);
+  text-decoration-color: var(--ink-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+code {
+  font-family: var(--font-code);
+  font-size: 0.85em;
   overflow-wrap: anywhere;
 }
-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
-  list-style: none;
-  margin: 0;
-  padding: 1rem 0;
+
+.skip-link {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--pad);
+  z-index: 1;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  transform: translateY(-200%);
 }
-nav a[aria-current="page"] {
-  font-weight: bold;
+
+.skip-link:focus {
+  transform: none;
+}
+
+.bar {
+  width: min(100% - 2 * var(--pad), var(--page));
+  margin-inline: auto;
+}
+
+/* Header: the wordmark, the menu and the theme switch. */
+
+.site-header {
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--font-ui);
+}
+
+.site-header .bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "brand menu theme";
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  min-height: 4.25rem;
+  padding-block: var(--space-2);
+}
+
+/* The site name over a double rule, the rule under the total of an account. */
+.brand {
+  grid-area: brand;
+  justify-self: start;
+  padding-bottom: 1px;
+  border-bottom: 3px double var(--ink);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.6rem;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
-.note {
-  background: #eef3fa;
-  border-left: 4px solid #3a6ea5;
-  padding: 0.5rem 0.75rem;
+
+.brand:hover {
+  border-bottom-color: var(--ink-2);
+}
+
+.menu {
+  grid-area: menu;
+  justify-self: end;
+}
+
+.menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  text-decoration: none;
+  text-underline-offset: 0.45em;
+}
+
+.menu a:hover {
+  color: var(--ink);
+  text-decoration: underline 1px;
+}
+
+.menu a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline 2px var(--ink);
+}
+
+/* Theme switch: three words; the chosen one in bold over a 2px ink rule. */
+.theme-switch {
+  grid-area: theme;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+  border: 0;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.theme-switch:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.theme-switch legend {
+  float: left;
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  margin-right: var(--space-1);
+  padding: 0 0 4px;
+}
+
+.theme-switch label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: var(--space-2);
+  cursor: pointer;
+}
+
+.theme-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The hidden bold copy keeps the width of each word when its weight changes. */
+.theme-switch span {
+  display: inline-grid;
+  padding-bottom: 4px;
+}
+
+.theme-switch span::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.theme-switch label:hover span {
+  color: var(--ink);
+}
+
+.theme-switch input:checked + span {
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.theme-switch input:focus-visible + span {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The header steps down at 62rem and 36rem, about 90px before its rows stop fitting (about 900px
+   and 482px with the fonts of the site): the margin keeps the header from overflowing under the
+   text spacing of WCAG 1.4.12 or a larger default font size. */
+@media (max-width: 61.99rem) {
+  .site-header .bar {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "brand theme" "menu menu";
+    padding-block: var(--space-3) 0;
+  }
+
+  .menu {
+    justify-self: stretch;
+  }
+}
+
+@media (max-width: 35.99rem) {
+  .site-header .bar {
+    grid-template-columns: 1fr;
+    grid-template-areas: "brand" "menu" "theme";
+    row-gap: 0;
+  }
+
+  .brand {
+    margin-bottom: var(--space-2);
+  }
+
+  .menu ul {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    column-gap: var(--space-4);
+  }
+
+  .theme-switch:not([hidden]) {
+    border-top: 1px solid var(--rule);
+  }
+
+  .theme-switch label:first-of-type {
+    padding-left: 0;
+  }
+}
+
+/* Page body: the frame holds a text column of 37rem; the margin column stays empty until the
+   data pages fill it. */
+
+main {
+  flex: 1;
+  width: min(100% - 2 * var(--pad), var(--page));
+  margin-inline: auto;
+  padding-block: var(--space-7) var(--space-8);
+}
+
+main > *,
+section > * {
+  max-width: var(--measure);
+  margin-block: 0;
+}
+
+main > * + *,
+section > * + * {
+  margin-top: var(--space-4);
+}
+
+h1,
+h2 {
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-4);
+  line-height: 2.75rem;
+  letter-spacing: -0.015em;
+}
+
+/* The home title, the one display title of the site, steps up on wide screens with media queries
+   (not viewport units), at the widths where the header steps. */
+@media (min-width: 36rem) {
+  .home > h1 {
+    font-size: var(--step-5);
+    line-height: 3.25rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (min-width: 62rem) {
+  .home > h1 {
+    font-size: var(--step-6);
+    line-height: 3.5rem;
+    letter-spacing: -0.022em;
+  }
+}
+
+h2 {
+  font-size: var(--step-3);
+  line-height: 2.25rem;
+  letter-spacing: -0.01em;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+h1 + p {
+  margin-top: var(--space-5);
+}
+
+/* Sections: a rule over the full width of the frame, ink above the first, hairlines after. */
+main > section {
+  max-width: none;
+  margin-top: var(--space-7);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+main > section:first-of-type {
+  border-top-color: var(--ink);
+}
+
+main > section + section {
+  margin-top: var(--space-5);
+}
+
+main > section ~ p {
+  max-width: none;
+  margin-top: var(--space-7);
+  padding-top: var(--space-4);
+  padding-inline-end: max(0px, calc(100% - var(--measure)));
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+
+/* The question of a project: the serif, larger than the body; 28px under a heading of the home
+   page. */
+.question {
+  font-size: var(--step-2);
+  line-height: 2.25rem;
+  letter-spacing: -0.005em;
+}
+
+section > .question {
+  margin-top: var(--space-2);
+  font-size: var(--step-3);
+  letter-spacing: -0.01em;
+}
+
+h2 a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+}
+
+strong {
+  font-weight: 650;
+}
+
+/* Footer: on the page surface, under a rule. */
+
+.site-footer {
+  border-top: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.site-footer .bar {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.site-footer p,
+.footer-links {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.font-credit {
+  font-size: var(--step--2);
+}
+
+.footer-brand {
+  justify-self: start;
+  padding-bottom: 1px;
+  border-bottom: 3px double var(--ink-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a {
+  display: inline-block;
+  padding-block: 0.125rem;
+}
+
+@media (forced-colors: active) {
+  .theme-switch input:checked + span,
+  .menu a[aria-current="page"] {
+    border-bottom-color: Highlight;
+    text-decoration-color: Highlight;
+  }
 }

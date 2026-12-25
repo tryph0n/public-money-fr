@@ -1,15 +1,19 @@
 {% macro inline(part) -%}
 {%- set k = kind(part) -%}
 {%- if k == "text" -%}{{ part }}
-{%- elif k == "code" -%}<code>{{ part.text }}</code>
-{%- elif k == "link" -%}<a href="{{ part.url }}">{{ part.text }}</a>
-{%- else -%}<a href="{{ part.path }}">{{ part.text }}</a>
+{%- elif k == "code" -%}<code>{{ part.text|e }}</code>
+{%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
+{%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
+{%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
 {% macro block(item) -%}
-{%- if kind(item) == "link_line" -%}
+{%- set k = kind(item) -%}
+{%- if k == "link_line" -%}
 <p>{{ inline(item.link) }}</p>
+{%- elif k == "question" -%}
+<p class="question">{{ item.text }}</p>
 {%- else -%}
-<p{% if kind(item) == "note" %} class="note"{% endif %}>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
+<p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
 {%- endif %}
 {% endmacro %}

@@ -553,6 +553,53 @@ deploys nothing; the `CI` run of the newer commit deploys it once it passes. A r
 run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
 `main`, run `pages` by hand.
 
+## Site typography
+
+Page modules write plain spaces and straight apostrophes. The writer applies `web/typography.py`
+(curly apostrophe between two letters, narrow no-break space before `?`, `!`, `;` and before a
+unit, no-break space around `:` and the guillemets) to each plain-text value of the templates,
+through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
+a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
+script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
+unmarked output in a tag, a `<script>` or a `<style>`. The two spaces are constants of
+`web/typography.py`, for the number format of the charts.
+
+## Site colours and fonts
+
+The colours and the font stacks of the site live in `web/theme.py`, and nowhere else. The build
+writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only through `var(--...)`. A
+change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
+the layout are custom properties at the top of `web/static/style.css`.
+
+The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
+Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
+`web/static/fonts/`: two `.woff2` files and, byte for byte as Adobe publishes them, the two
+licences (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`). They are committed, because the Pages build
+installs the runtime dependencies only, and fontTools is a dev dependency. To rebuild them, run:
+
+```bash
+uv run python scripts/build_fonts.py
+```
+
+The script downloads the four inputs from the tagged Adobe releases, checks the SHA-256 of each
+one (it stops with an error that names the file, before it writes anything), subsets, pins the
+optical size of the serif, renames and widens the narrow no-break space of the sans, and writes
+the four files, after it has checked each built font against the rules below. A second run writes
+the same bytes. To use another release, change the URLs and hashes in the script, rebuild and
+review the diff.
+
+`web/static/style.css` declares both fonts (`@font-face`, with the `unicode-range` of the script)
+and `web/templates/page.html` preloads them; `tests/test_fonts.py` fails when they differ from
+the script.
+
+The licence reserves the name "Source", so the name records of a font (except the copyright,
+the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
+`-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks
+these rules, the size limit of 60 KB and the hash of each licence file on the committed files.
+
+Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
+lining, so PMF Sans needs none.
+
 ## Committed rows of manual sources
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the

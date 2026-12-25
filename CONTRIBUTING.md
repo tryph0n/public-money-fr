@@ -48,7 +48,8 @@ docs gives the steps.
 
 | Path | Content |
 | --- | --- |
-| `web/` | the static site: one module per page in `web/pages/`, the writer `web/writer.py`, and the build `uv run python -m web.build` (writes `data/site/`) |
+| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), and the build `uv run python -m web.build` (writes `data/site/`) |
+| `scripts/` | scripts that rebuild committed files from pinned inputs: `scripts/build_fonts.py` writes the fonts and their licence files in `web/static/fonts/` |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
@@ -99,7 +100,7 @@ line, then run `gh pr create --title "..." --body-file <file>`.
 
 ## Licence of a contribution
 
-- Code and documentation are accepted under Apache-2.0.
+- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1.
 - Rows of data are accepted under Licence Ouverte 2.0. Each row has a public source and a date.
 
 ## Other reports

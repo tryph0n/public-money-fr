@@ -319,3 +319,7 @@ The [milestones](https://github.com/tryph0n/public-money-fr/milestones) give the
 The code is under Apache-2.0: see [LICENSE](LICENSE). The dataset cards that `publish` writes
 give the licence `etalab-2.0`, the Licence Ouverte 2.0 (`core/publish/card.py`). The data
 catalogue gives the licence of each source.
+
+The font files of `web/static/fonts/` are not under Apache-2.0: they are renamed subsets of Source
+Serif 4 and Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The licence text of each
+one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links to both.

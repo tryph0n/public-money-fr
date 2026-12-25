@@ -1,16 +1,30 @@
 """The writer: turns the content of a page (`web.model`) into an HTML file.
 
 The engine escapes every text (`autoescape=True`): a label from an outside source that holds
-`<script>` comes out as text. The templates and the style sheet are files of this package, so a
-page loads nothing from another host.
+`<script>` comes out as text. The `finalize` hook sets the French typography of each plain text; a
+template marks every other value (URL, path, code text) with `|e`. The templates and the style
+sheet are files of this package, so a page loads nothing from another host.
 """
 
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from web.model import Block, Code, Link, LinkLine, Note, Page, PageLink, Paragraph
+from web import theme, typography
+from web.model import (
+    Block,
+    Code,
+    Inline,
+    Link,
+    LinkLine,
+    Page,
+    PageLink,
+    Paragraph,
+    Question,
+    Strong,
+)
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -22,17 +36,26 @@ KINDS: dict[type, str] = {
     Link: "link",
     PageLink: "page_link",
     Paragraph: "paragraph",
-    Note: "note",
+    Strong: "strong",
+    Question: "question",
     LinkLine: "link_line",
 }
 
 
-def kind(item: Block | str | Code | Link | PageLink) -> str:
+def kind(item: Block | Inline) -> str:
     """Return the name of the template branch for a block or an inline part."""
     return KINDS[type(item)]
 
 
+def finalize(value: object) -> object:
+    """Apply the French typography to a plain text; leave any other value, `Markup` included."""
+    if isinstance(value, str) and not hasattr(value, "__html__"):
+        return typography.french(value)
+    return value
+
+
 ENVIRONMENT = Environment(
+    finalize=finalize,
     loader=FileSystemLoader(PACKAGE_DIR / "templates"),
     autoescape=True,
     undefined=StrictUndefined,
@@ -42,20 +65,35 @@ ENVIRONMENT = Environment(
 )
 ENVIRONMENT.globals["kind"] = kind
 
+GENERATED: dict[str, Callable[[], str]] = {
+    "tokens.css": theme.tokens_css,
+    "favicon.svg": theme.favicon_svg,
+}
 
-def render_page(page: Page, menu: tuple[Page, ...]) -> str:
-    """Return the HTML of `page`; `menu` lists the pages of the menu, `page` among them."""
-    return ENVIRONMENT.get_template("page.html").render(page=page, menu=menu)
+
+def render_page(page: Page, home: Page, menu: tuple[Page, ...]) -> str:
+    """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
+    return ENVIRONMENT.get_template("page.html").render(
+        page=page, home=home, menu=menu, theme_key=theme.THEME_KEY
+    )
 
 
 def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
-    """Write each page and the style sheet into `folder`; return the files written."""
+    """Write the pages, the static tree and the files made from `web.theme`; return them all."""
     folder.mkdir(parents=True, exist_ok=True)
     written = []
+    home, *menu = pages
     for page in pages:
         target = folder / page.path
-        target.write_text(render_page(page, pages), encoding="utf-8")
+        target.write_text(render_page(page, home, tuple(menu)), encoding="utf-8")
         written.append(target)
-    for asset in sorted(STATIC_DIR.iterdir()):
-        written.append(Path(shutil.copy(asset, folder / asset.name)))
+    for asset in sorted(STATIC_DIR.rglob("*")):
+        if asset.is_file():
+            target = folder / asset.relative_to(STATIC_DIR)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            written.append(Path(shutil.copy(asset, target)))
+    for name, make_text in GENERATED.items():
+        target = folder / name
+        target.write_text(make_text(), encoding="utf-8")
+        written.append(target)
     return written

@@ -1,16 +1,15 @@
-from web.model import Note, Page, Paragraph
+from web.model import Page, Question
+from web.pages.construction import under_construction
+
+QUESTION = Question(
+    "Comment les moyens que l'État donne à la sécurité se comparent-ils aux engagements qu'il a "
+    "publiés ? Quelles données publiées peuvent montrer une évolution de la délinquance ou du "
+    "sentiment d'insécurité, et quelles sont leurs limites ?"
+)
 
 PAGE = Page(
     path="securite.html",
     menu_label="Sécurité",
     title="Sécurité",
-    blocks=(
-        Paragraph(
-            "Question : comment les moyens que l'État donne à la sécurité se comparent-ils aux "
-            "engagements qu'il a publiés ? Quelles données publiées peuvent montrer une "
-            "évolution de la délinquance ou du sentiment d'insécurité, et quelles sont leurs "
-            "limites ?"
-        ),
-        Note("Cette page est en construction. Elle n'affiche pas encore de données."),
-    ),
+    blocks=(QUESTION, under_construction()),
 )
