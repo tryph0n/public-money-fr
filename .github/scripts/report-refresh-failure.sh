@@ -105,7 +105,16 @@ case "$route" in
     exit_code="$(cat "${LOG_DIR:-}/$FAILED_STEP.exit" 2>/dev/null || true)"
     case "$exit_code" in
       4)
-        advice="A host refused the request, and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If the browser gets the file, the host refuses scripts, and the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
+        # The status is read in the text before the URL ("://" starts it), because the URL at the
+        # end of the line can hold any digits.
+        case "${error_line%%://*}" in
+          *"(HTTP 429)"*)
+            advice="The host limits the rate of requests (HTTP 429), so a later run can pass. Run the workflow again later, not at once: the limit holds for a time that this issue does not know, and the fetch does not log the Retry-After header. If later runs still get HTTP 429 from the same host, the host may refuse scripts: open the URL of the error line in a browser, and if the browser gets the file, the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
+            ;;
+          *)
+            advice="A host refused the request, and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If the browser gets the file, the host refuses scripts, and the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
+            ;;
+        esac
         ;;
       *)
         advice="Read the error line and the log of the step. The error may be an HTTP error, a certificate that fails the check, or a crash of Python (then the line is the last line of the log). Fix the source or the code in a pull request when the cause is there, then run the workflow again. Nothing was published."
