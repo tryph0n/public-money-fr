@@ -1,0 +1,54 @@
+id: resf-plf-2001
+title: Rapport économique, social et financier annexé au projet de loi de finances pour 2001
+producer: French government (Ministry of the Economy, Finance and Industry), copy hosted by vie-publique.fr
+access:
+  kind: manual
+  page_url: https://www.senat.fr/dossier-legislatif/pjlf2001.html
+  download_url: https://www.vie-publique.fr/files/rapport/pdf/044000602.pdf
+  sha256: f28a4c9f34593e1a30ab77a3f0203d56f0a61413b70e98e0352e46990fd12f29
+licence:
+  name: notspecified
+  url: https://web.archive.org/web/20260312184621/https://www.vie-publique.fr/mentions-legales
+  read_on: 2026-12-25
+  basis: 'Articles L321-1 and L322-1 of the code des relations entre le public et l''administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted. The legal notice of vie-publique.fr, read in the
+    copy of the Internet Archive of 12 March 2026 (the live page needs a browser), says in its footer:
+    "Sauf mention contraire, tous les textes de ce site sont sous licence etalab-2.0". The report is a
+    document of the French government that the site hosts, so it keeps the basis of the other reports;
+    the notice names no licence for this document alone.'
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2000-09-20
+  url: https://www.senat.fr/dossier-legislatif/pjlf2001.html
+  where: 'Filing date of the bill (the report is annexed to it): the legislative file of senat.fr gives
+    the filing of the bill at the Assemblée nationale on 20 September 2000 ("déposé à l''Assemblée Nationale
+    le ...")'
+  read_on: 2026-12-25
+  files:
+    044000602.pdf: f28a4c9f34593e1a30ab77a3f0203d56f0a61413b70e98e0352e46990fd12f29
+grain: PDF of the report on the economy and the public finances that is annexed to the bill for 2001;
+  only the growth forecast for 2001 is read
+years:
+  first: 2001
+  last: 2001
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The pinned file is the copy of the report that vie-publique.fr hosts (the download_url),
+  291 pages, downloaded on 25 December 2026. It is the web edition; it was not compared with the annex
+  printed for the Assemblée nationale.
+- Local copy in data/manual/resf-plf/044000602.pdf, the name that the download_url gives (the key of the
+  fetcher; last_update.files uses it too).
+- 'Forecast. The report gives a range of 3 % to 3.6 % for 2001 (PDF page 1); the "Retour sur la prévision"
+  (PDF page 112) says that the forecast of 2001 was raised from 3.0 % to 3.3 % "pour ce qui est du centre
+  des fourchettes de prévision", so the forecast is 3.3 (rule 2 of the range). A statement about another
+  year or another report (the June report for the budget debate, the opinions of the Conseil économique
+  et social) is not read: only the report annexed to the bill is a source.'
+- Planned balance. The report gives the planned balance of general government for 2001, -1.0 point of
+  GDP (before the exceptional public receipts), in the text of PDF page 134.
+status: verified
+verified_on: 2026-12-25

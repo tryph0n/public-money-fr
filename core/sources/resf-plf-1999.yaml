@@ -1,0 +1,61 @@
+id: resf-plf-1999
+title: Rapport économique, social et financier annexé au projet de loi de finances pour 1999
+producer: French government, published by the Ministry of the Economy, Finance and Industry (finances.gouv.fr
+  site)
+access:
+  kind: manual
+  page_url: https://www.senat.fr/dossier-legislatif/pjlf1999.html
+  download_url: https://web.archive.org/web/20051026112054id_/http://www.finances.gouv.fr/pole_ecofin/finances_Etat/LF/1999/plf/ref99.pdf
+  sha256: fe2a450394348e822b3af3ef0fd3a64191919f0c5598db63a7429e24a0a779c3
+licence:
+  name: notspecified
+  url: https://www.economie.gouv.fr/mentions-legales
+  read_on: 2026-12-25
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted. The notice of economie.gouv.fr, the site of the
+    ministry that published the file (it answers HTTP 403 to a script; the entries of 2018 to 2025 give
+    it too), says "Sauf mention explicite de propriété intellectuelle détenue par des tiers, les contenus
+    de ce site sont proposés sous licence ouverte Etalab 2.0." but names no document. The file of 1999
+    was published on finances.gouv.fr, the former site of the same ministry, and is read in the Internet
+    Archive.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 1998-10-08
+  url: https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf
+  where: 'Upper bound of the filing date of the bill (n° 1078) at the Assemblée nationale: the report
+    of the finance committee on this bill (https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf,
+    cover) says "Enregistré à la Présidence de l''Assemblée nationale le 8 octobre 1998.", so the bill
+    was filed on that day or before. The legislative file of senat.fr gives 18 November 1998 ("déposé
+    à l''Assemblée Nationale le ..."), which cannot be the filing date, because it is after the report.
+    No record of the filing date was found, so 8 October 1998 is an upper bound, not the filing date'
+  read_on: 2026-12-25
+  files:
+    ref99.pdf: fe2a450394348e822b3af3ef0fd3a64191919f0c5598db63a7429e24a0a779c3
+grain: PDF of the report on the economy and the public finances that is annexed to the bill for 1999;
+  only the growth forecast for 1999 is read
+years:
+  first: 1999
+  last: 1999
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The producer site is closed or moved, and its host name no longer serves the file.
+  The pinned file is the raw copy of the original URL that the Internet Archive kept (the download_url,
+  with the id_ flag), 193 pages.
+- Local copy in data/manual/resf-plf/ref99.pdf, the name that the download_url gives (the key of the fetcher;
+  last_update.files uses it too).
+- 'Forecast. The growth of the GDP in volume for 1999 that the bill relies on is 2.7 % (PDF page 14: "En
+  1999, l’ampleur du choc extérieur a conduit à retenir une perspective de croissance légèrement plus
+  faible : 2,7 %."). The bill of 2000 (page 18) confirms it: "une hypothèse de 2,7% accompagnant la loi
+  de finances initiale". No programme came before the bill, so the forecast has no check against a stability
+  programme. A statement about another year or another report (the June report for the budget debate,
+  the opinions of the Conseil économique et social) is not read: only the report annexed to the bill is
+  a source.'
+- Planned balance. The report gives the planned balance of general government for 1999, -2.3 points of
+  GDP, in the table of PDF page 148 (text of the same page).
+status: verified
+verified_on: 2026-12-25
