@@ -555,9 +555,10 @@ run of `pages` uses the commit of that run and deploys it again: to deploy the l
 
 ## Site colours and fonts
 
-The colours, the font stacks and the spacing of the site live in `web/theme.py`, and nowhere
-else. The build writes `tokens.css` and `favicon.svg` from it; `style.css` reads colours only
-through `var(--...)`. A change of colour is one edit in `web/theme.py`.
+The colours and the font stacks of the site live in `web/theme.py`, and nowhere else. The build
+writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only through `var(--...)`. A
+change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
+the layout are custom properties at the top of `web/static/style.css`.
 
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
@@ -572,12 +573,14 @@ uv run python scripts/build_fonts.py
 The script downloads the four inputs from the tagged Adobe releases, checks the SHA-256 of each
 one (it stops with an error that names the file, before it writes anything), subsets, pins the
 optical size of the serif, renames and widens the narrow no-break space of the sans, and writes
-the four files. A second run writes the same bytes. To use another release, change the URLs and
+the four files, after it has checked each built font against the rules below. A second run writes
+the same bytes. To use another release, change the URLs and
 hashes in the script, rebuild and review the diff.
 
 The licence reserves the name "Source", so the name records of a font (except the copyright,
 the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
-`-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks
+`-text` so that no line-ending conversion changes a licence file. Source Sans 3 has no `tnum` or
+`lnum` feature: its default figures are already tabular and lining, so PMF Sans needs none. `tests/test_fonts.py` checks
 these rules, the size limit of 60 KB and the hash of each licence file on the committed files.
 
 ## Committed rows of manual sources
