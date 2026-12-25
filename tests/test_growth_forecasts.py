@@ -74,27 +74,59 @@ def test_two_realised_growth_rows_for_one_year_stop_the_build() -> None:
 
 
 @pytest.mark.parametrize(
-    ("year", "growth", "page"),
+    ("source_id", "year", "growth", "page"),
     [
-        (2010, 0.75, "p. 9"),
-        (2014, 0.9, "p. 38"),
-        (2021, 8.0, "p. 51"),
+        ("resf-plf-2010", 2010, 0.75, "p. 9"),
+        ("resf-plf-2014", 2014, 0.9, "p. 38"),
+        ("resf-plf-2021", 2021, 8.0, "p. 51"),
+        ("resf-plf-1999", 1999, 2.7, "p. 14"),
+        ("resf-plf-2002", 2002, 2.5, "p. 5"),
+        ("resf-plf-2008", 2008, 2.25, "p. 11"),
+        ("resf-plf-2009", 2009, 1.0, "p. 38"),
     ],
-    ids=["a-decimal-of-two-places", "the-bill-not-the-programme", "the-bill-of-the-crisis"],
+    ids=[
+        "a-decimal-of-two-places",
+        "the-bill-not-the-programme",
+        "the-bill-of-the-crisis",
+        "one-figure",
+        "rule-2-centre-named-by-the-report",
+        "rule-1-figure-the-bill-is-built-on-with-a-fraction-symbol",
+        "rule-1-figure-not-the-midpoint-of-the-range",
+    ],
 )
 def test_committed_forecast_is_the_value_of_its_bill_with_its_page(
-    year: int, growth: float, page: str
+    source_id: str, year: int, growth: float, page: str
 ) -> None:
-    source_id = f"resf-plf-{year}"
     frame = read_forecast(rows_path(DEFAULT_ROWS_DIR, source_id, FRAME))
     [row] = frame.to_dict("records")
     assert (row["year"], row["forecast_growth"], row["source_id"]) == (year, growth, source_id)
     assert row["reference"].startswith(page + ",")
 
 
-def test_each_report_gives_the_forecast_of_its_own_year() -> None:
+@pytest.mark.parametrize(
+    ("source_id", "year", "growth", "page"),
+    [
+        ("plf-2000-bill", 2000, 2.8, "p. 8"),
+        ("resf-plf-2006", 2006, 2.25, "p. 5"),
+        ("resf-plf-2007", 2007, 2.25, "p. 5"),
+    ],
+    ids=["the-bill-of-2000", "report-of-2006", "report-of-2007"],
+)
+def test_forecast_taken_by_rule_3_is_the_midpoint_and_says_so(
+    source_id: str, year: int, growth: float, page: str
+) -> None:
+    frame = read_forecast(rows_path(DEFAULT_ROWS_DIR, source_id, FRAME))
+    [row] = frame.to_dict("records")
+    assert (row["year"], row["forecast_growth"]) == (year, growth)
+    assert row["reference"].startswith(page + ",")
+    assert "midpoint of the range" in row["reference"]
+
+
+def test_each_document_gives_the_forecast_of_its_own_year() -> None:
     years = [
         read_forecast(rows_path(DEFAULT_ROWS_DIR, source_id, FRAME))["year"].tolist()
         for source_id in SOURCE_IDS
     ]
-    assert years == [[year] for year in range(2010, 2026)]
+    assert years == [[year] for year in range(1999, 2026)]
+    assert "resf-plf-2000" not in SOURCE_IDS
+    assert SOURCE_IDS[1] == "plf-2000-bill"

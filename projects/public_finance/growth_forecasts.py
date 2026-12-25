@@ -1,14 +1,17 @@
 """Builder of `budget_growth_forecasts`: the growth that each budget relied on, and what happened.
 
-For each budget year t from 2010 to 2025, the table gives the growth of the GDP in volume for
-year t that the budget bill of year t printed in its economic, social and financial report
-(RESF), as it was filed, and the realised growth of year t from `macro_fr` (`real_growth`,
-AMECO, not a forecast). The error is realised minus forecast, in points. A year with no forecast
+For each budget year t from 1999 to 2025, the table gives the growth of the GDP in volume for
+year t that the budget bill of year t relied on, as it was filed, and the realised growth of
+year t from `macro_fr` (`real_growth`, AMECO, not a forecast). The bill gives it in its economic,
+social and financial report (RESF); for 2000, no report was found and the document is the bill
+itself (n° 1805, source `plf-2000-bill`). When a report gives a range, the forecast is the figure
+that the bill is built on, else the centre that the report names, else the midpoint of the range
+(`docs/methods.md`). The error is realised minus forecast, in points. A year with no forecast
 or no realised growth has no row: a row with a gap would read as an error of zero.
 
-The forecasts are typed by hand from the 16 reports, one typed file for each
-(`core/sources/typed/resf-plf-<year>/plf_growth_forecast.csv`, the page in `reference`; see
-the page "Type the rows of a pinned document", `docs/typed_rows.md`). The realised growth comes
+The forecasts are typed by hand from the 27 documents (26 reports and the bill of 2000), one typed
+file for each (`core/sources/typed/<source id>/plf_growth_forecast.csv`, the page in `reference`;
+see the page "Type the rows of a pinned document", `docs/typed_rows.md`). The realised growth comes
 from the table `macro_fr` of the same build (`Builder.reads`), not from the AMECO file again.
 """
 
@@ -27,18 +30,25 @@ logger = logging.getLogger(__name__)
 
 TABLE = "budget_growth_forecasts"
 DATASET = "finance"
-#: The frame that each report declares: its forecast, typed by hand.
+#: The frame that each document declares: its forecast, typed by hand.
 FRAME = "plf_growth_forecast"
 PLACE_COLUMN = "reference"
-FIRST_YEAR = 2010
+FIRST_YEAR = 1999
 LAST_YEAR = 2025
-SOURCE_IDS = tuple(f"resf-plf-{year}" for year in range(FIRST_YEAR, LAST_YEAR + 1))
+#: The document of the bill of 2000: no report was found, so it is the bill itself.
+BILL_2000 = "plf-2000-bill"
+SOURCE_IDS = tuple(
+    BILL_2000 if year == 2000 else f"resf-plf-{year}" for year in range(FIRST_YEAR, LAST_YEAR + 1)
+)
 MACRO = TableRef("core", "macro_fr")
 #: Decimals of the AMECO values (six): the rounding removes only the float noise of the subtraction.
 ERROR_DECIMALS = 6
 
 _YEAR = pa.Column("int16", description="Budget year t: the year of the bill and of the growth.")
-_DOCUMENT = pa.Column("string", description="Title of the report of the bill, as in its manifest.")
+_DOCUMENT = pa.Column(
+    "string",
+    description="Title of the document of the bill (report, or bill for 2000), as in its manifest.",
+)
 _DATE = pa.Column(pa.Date, description="Date on which the government filed the bill.")
 _FORECAST = pa.Column(
     "float64", description="Growth of the GDP in volume for year t in the bill of year t, in %."
@@ -47,7 +57,10 @@ _REFERENCE = pa.Column(
     "string",
     description="Page of the PDF file (counted from 1, not the printed number) of the forecast.",
 )
-_SOURCE_ID = pa.Column("string", description="Manifest id of the report of the bill.")
+_SOURCE_ID = pa.Column(
+    "string",
+    description="Manifest id of the document of the bill (the report, or the bill for 2000).",
+)
 
 FORECAST_SCHEMA = pa.DataFrameSchema(
     {
@@ -88,7 +101,7 @@ KEY = ("year",)
 
 
 def typed_frames() -> tuple[ManualFrame, ...]:
-    """Declare the typed file of each report (`Builder.manual_frames`)."""
+    """Declare the typed file of each document (`Builder.manual_frames`)."""
     return tuple(
         typed_frame(source_id, FRAME, PLACE_COLUMN, schema=FORECAST_SCHEMA, key=FORECAST_KEY)
         for source_id in SOURCE_IDS
@@ -153,10 +166,10 @@ def assemble(
     sources: Mapping[str, Source],
     tables: Mapping[TableRef, pd.DataFrame],
 ) -> pd.DataFrame:
-    """Read the committed forecasts of the 16 reports and join them with `macro_fr`.
+    """Read the committed forecasts of the 27 documents and join them with `macro_fr`.
 
     Args:
-        files: The committed rows of each report, by source id.
+        files: The committed rows of each document, by source id.
         sources: The sources by id.
         tables: The tables that the builder reads, by reference.
 
