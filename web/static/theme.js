@@ -4,7 +4,8 @@
  * The inline script in <head> applies a stored choice before the first paint. This script
  * shows the switch, checks the radio of the theme in force, stores a new choice and follows
  * the choice of another tab. The storage key comes from the `data-key` of its script tag.
- * Without the key or the switch, the switch stays hidden and the page follows the system.
+ * Without the key or the switch, the switch stays hidden, and the page keeps the theme that
+ * the inline script set.
  */
 (() => {
   const KEY = document.currentScript.dataset.key;
