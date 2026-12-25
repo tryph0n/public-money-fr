@@ -156,9 +156,9 @@ def _check_changes_of_cc_by(sources: Sequence[Source], tables: Sequence[TableMet
             )
 
 
-def _key_of(item: TableMetadata) -> tuple[str, ...] | None:
+def _key_of(item: TableMetadata) -> tuple[str, ...]:
     if item.table in SCHEMAS:
-        return KEYS.get(item.table)
+        return KEYS[item.table]
     if item.key is None:
         raise CardError(
             f"table {item.table} is not a shared table and its file gives no key, so the card "
@@ -177,7 +177,7 @@ def _tables_section(ordered: Sequence[TableMetadata]) -> list[str]:
     ]
     for item in ordered:
         key = _key_of(item)
-        rows = f"One row for each combination of {', '.join(f'`{c}`' for c in key)}" if key else ""
+        rows = f"One row for each combination of {', '.join(f'`{c}`' for c in key)}"
         lines.append(
             f"| {item.table} | {hub.table_file(item.table)} | {item.build_date} | {rows} |"
         )

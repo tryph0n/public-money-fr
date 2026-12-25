@@ -5,7 +5,8 @@ closed file of 2013 to 2023 and the file of 2024 onward, which gets a new month 
 month. Both are UTF-16 files with five label columns (two level columns, the category, the
 sub-category and the line label) and one column per month, and both are read through the form
 `smb_month_columns` of `core.sources.periods` up to `last_update.through` of the manifest entry,
-so a month that the producer adds after `through` changes no row and no checksum.
+so a month that the producer adds after `through` changes no row and no checksum. The rules that
+the files share with those of `legislative_texts` are in `core.tables.budget_situation`.
 
 An amount is cumulative from January, so December is the total of the year (`check_cumulative`
 stops the build if it stops being so), and its unit is the euro. The producer publishes some
@@ -24,26 +25,21 @@ from typing import NamedTuple
 
 import pandas as pd
 
-from core.markdown import join_spaces
-from core.parse.numbers import parse_amount, round_to_cents, to_euros
-from core.sources.manifest import Source, file_periods
+from core.sources.manifest import Source
 from core.sources.periods import PeriodsRead
-from core.tables.build import Builder, BuildError, naming_file
+from core.tables.budget_situation import SOURCE_ID, read_amount, read_files, read_line
+from core.tables.build import Builder, BuildError
 
 logger = logging.getLogger(__name__)
 
 TABLE = "state_monthly"
 DATASET = "core"
-SOURCE_ID = "situations-mensuelles-budgetaires-series-longues"
 FILE_2013_2023 = "Séries longues SMB_DGFiP_2013-2023.csv"
 FILE_2024 = "Serie longue SMB_DGFiP_2024-xx.csv"
 #: The files that give the rows, oldest first; the dataset holds other files that this table does
 #: not read.
 FILES = (FILE_2013_2023, FILE_2024)
 FIRST_MONTH = "2013-01"
-
-#: The label columns of the form, in order.
-LEVEL, LEVEL_TEXT, CATEGORY, SUB_CATEGORY, LINE_LABEL = range(5)
 
 #: The spending lines of the general budget by nature that never fall within a year in the files
 #: (checked on 2013 to October 2026): a fall means that the amounts are no longer cumulative.
@@ -81,18 +77,6 @@ class Row(NamedTuple):
         return (self.category, self.sub_category, self.line_label)
 
 
-def read_level(number: str, text: str, where: str) -> int:
-    """Read the numeric level and check that the text column says the same level."""
-    try:
-        level = int(number)
-    except ValueError:
-        raise BuildError(f"{where}: the level {number!r} is not a number") from None
-    expected = "Nul" if level == 0 else f"Sous-total de niveau {level}"
-    if join_spaces(text) != expected:
-        raise BuildError(f"{where}: the level {level} and the level text {text!r} differ")
-    return level
-
-
 def read_rows(data: PeriodsRead, file_name: str) -> list[Row]:
     """Turn what the form read of one file into rows, one for each line and month.
 
@@ -110,21 +94,14 @@ def read_rows(data: PeriodsRead, file_name: str) -> list[Row]:
     """
     rows = []
     for number, line in enumerate(data.rows, start=2):
-        labels = line.labels
         place = f"{file_name}, line {number}"
-        level = read_level(labels[LEVEL], labels[LEVEL_TEXT], place)
-        category, sub_category, label = (
-            join_spaces(labels[i]) for i in (CATEGORY, SUB_CATEGORY, LINE_LABEL)
-        )
-        if not category or not label:
-            raise BuildError(f"{place}: the category or the line label is empty")
+        labels = read_line(line.labels, place)
         for period, cell in zip(data.periods, line.values, strict=True):
             where = f"{place}, month {period}"
-            amount = parse_amount(cell or "", where)
+            amount = read_amount(cell, where)
             if amount is None:
                 raise BuildError(f"{where}: the amount is empty")
-            (cents,) = to_euros([round_to_cents(amount)], where)
-            rows.append(Row(period, level, category, sub_category or None, label, cents))
+            rows.append(Row(period, *labels, amount))
     return rows
 
 
@@ -219,17 +196,9 @@ def assemble(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
         BuildError: If a file has no form or no `through` in the manifest, a file breaks the
             form, a month is missing, or the amounts are not cumulative.
     """
-    source = sources[SOURCE_ID]
-    by_name = {path.name: path for path in files[SOURCE_ID]}
-    rows: list[Row] = []
-    for name in FILES:
-        path = by_name[name]
-        periods = file_periods(source, name)
-        if periods is None or periods.through is None:
-            raise BuildError(f"{name}: the manifest gives no form and no last_update.through")
-        with naming_file(path):
-            read = periods.form.read(path.read_bytes(), periods.through)
-            rows.extend(read_rows(read, name))
+    rows = [
+        row for name, read in read_files(files, sources, FILES) for row in read_rows(read, name)
+    ]
     check_continuity(rows)
     check_cumulative(rows)
     logger.info("%s: %d rows from %s to %s", SOURCE_ID, len(rows), FIRST_MONTH, rows[-1].period)

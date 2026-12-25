@@ -8,9 +8,13 @@ access:
   files:
     - Séries longues SMB_DGFiP_2013-2023.csv
     - Serie longue SMB_DGFiP_2024-xx.csv
+    - textes législatifs open data_2013-2023.csv
+    - textes législatifs_2024-xx.csv
   periods:
     Séries longues SMB_DGFiP_2013-2023.csv: smb_month_columns
     Serie longue SMB_DGFiP_2024-xx.csv: smb_month_columns
+    textes législatifs open data_2013-2023.csv: smb_year_columns
+    textes législatifs_2024-xx.csv: smb_year_columns
 licence:
   name: Licence Ouverte v2.0 (Etalab)
   url: https://data.economie.gouv.fr/explore/dataset/situations-mensuelles-budgetaires-series-longues/information/
@@ -23,32 +27,44 @@ last_update:
   files:
     Séries longues SMB_DGFiP_2013-2023.csv: 91a2cba540c6b15c52bb96f3df55a081fa7ce8ba4a30ce4109489079744a1ad7
     Serie longue SMB_DGFiP_2024-xx.csv: e7b85b970d03e6fe99c37df1b34e288edacd3ba3fead6312141eb0385b6eee4a
+    textes législatifs open data_2013-2023.csv: 361423d79531cf286b6ae629f5357f4b0330dcf59ac592daa081e3020351cbc6
+    textes législatifs_2024-xx.csv: 38fb66139f840e6c5a6d0880cbfa8a6cbf52be8536b5ab73c4ad471e8af6f39e
   series_sha256:
     Séries longues SMB_DGFiP_2013-2023.csv: d550daf8752f8195dfda051e76597c0d728728bc0ccf7141e4fb7b06b06f3cb6
     Serie longue SMB_DGFiP_2024-xx.csv: b0fd3581c52b97fe3fdeea0dd9a9b918b372e44fd249ea6f408e015e7faa526d
+    textes législatifs open data_2013-2023.csv: acc251d347793b419ef23249e4617c1a0e2a693c04cb4acf2dd7c00d0ebdf3a6
+    textes législatifs_2024-xx.csv: e66fd693502e0cde04d1e6fde5ceabeebac80fe900b58b36b59a277b65d9d46b
   through:
     Séries longues SMB_DGFiP_2013-2023.csv: 2023-12
     Serie longue SMB_DGFiP_2024-xx.csv: 2026-10
-grain: State budget situation, one row per line (26 lines) and one column per month
+    textes législatifs open data_2013-2023.csv: '2023'
+    textes législatifs_2024-xx.csv: '2025'
+grain: State budget situation, one row per line (26 lines) and one column per month; in the files of legislative texts, one row per line and text (26 lines for LFI and for Exécution, 8 for Dernière LFR/LFG) and one column per year
 years:
   first: 2013
   last: 2026
-format: CSV attachments, UTF-16 with a byte-order mark, separator ';', decimal comma, one column per month
+format: CSV attachments, UTF-16 with a byte-order mark, separator ';', decimal comma, one column per month (one per year in the files of legislative texts)
 encoding: UTF-16 (byte-order mark)
 generation: not applicable
 traps:
 - >-
-  The fetch finds an attachment by its title, so a new name of the 2024 file (the title is 'Serie longue SMB_DGFiP_2024-xx.csv', and the first file is titled 'Séries longues' with an s and an accent) stops the fetch of this source with 'no attachment titled', for example at a change of year, and the run publishes nothing; this entry then needs the new title under access.files, access.periods, last_update.files, last_update.series_sha256 and last_update.through.
+  The fetch finds an attachment by its title, so a new name of a 2024 file (the titles are 'Serie longue SMB_DGFiP_2024-xx.csv' and 'textes législatifs_2024-xx.csv', and the first monthly file is titled 'Séries longues' with an s and an accent) stops the fetch of this source with 'no attachment titled', for example at a change of year, and the run publishes nothing; this entry then needs the new title under access.files, access.periods, last_update.files, last_update.series_sha256 and last_update.through.
 - >-
-  The 2024 file gets a new month about once a month. Both files are read by periods (form smb_month_columns) up to last_update.through, so a new month changes the SHA-256 of the file but not its period checksum, and the table ends at the month through until a person pins the later months with the date of last update. A changed amount of a month up to through changes the period checksum and blocks the datasets that read the table.
+  The monthly file of 2024 gets a new month about once a month. Both monthly files are read by periods (form smb_month_columns) up to last_update.through, so a new month changes the SHA-256 of the file but not its period checksum, and state_monthly ends at the month through until a person pins the later months with the date of last update. A changed amount of a month up to through changes the period checksum and blocks the datasets that read the table. The two files of legislative texts are read in the same way by year (form smb_year_columns, through written in quotes), so the year that the 2024 file of legislative texts gets blocks nothing until a person pins it, and a changed amount of a year up to through blocks the datasets of this source, also those that read only state_monthly.
 - >-
-  The month of a column is the month and the year of its header, not the day: the April 2024 column is named 24/04/2024, not 30/04/2024. The 2013 to 2023 file has an empty last column and 10 rows with only empty fields after its 26 lines; the form leaves both out.
+  In the monthly files, the month of a column is the month and the year of its header, not the day: the April 2024 column is named 24/04/2024, not 30/04/2024. The monthly file of 2013 to 2023 has an empty last column and 10 rows with only empty fields after its 26 lines; the form leaves both out.
 - >-
-  The amounts are cumulative from January (December is the total of the year) and in euros (1137842143 for Dotation des pouvoirs publics in January 2024; the notice states neither). The file writes a decimal comma, and 96 amounts have 4 to 7 decimals (82 in the 2013 to 2023 file, 14 in the 2024 file on 24 December 2026, such as -80820222556,9801 for Solde budgétaire on 31/07/2013); the build rounds each to the cent.
+  The amounts of the monthly files are cumulative from January (December is the total of the year) and in euros (1137842143 for Dotation des pouvoirs publics in January 2024; the notice states neither). The monthly files write a decimal comma, and 96 of their amounts have 4 to 7 decimals (82 in the monthly file of 2013 to 2023, 14 in the monthly file of 2024 on 24 December 2026, such as -80820222556,9801 for Solde budgétaire on 31/07/2013); the build rounds each to the cent.
 - >-
-  Each file has two level columns, 'Niveau hiérarchique' (0 to 4) and 'Niveau hiérarchique de la ligne' ('Nul' or 'Sous-total de niveau N'), which give the same level; the table keeps the number. Some labels end with spaces (the line 'Charges de la dette de l’Etat' ends with two), which the build removes. The dataset also holds the notice (a PDF) and two files of totals by legislative text, which this entry does not read.
+  Each file has two level columns, 'Niveau hiérarchique' (0 to 4) and 'Niveau hiérarchique de la ligne' ('Nul' or 'Sous-total de niveau N'), which give the same level; the table keeps the number. Some labels end with spaces (the line 'Charges de la dette de l’Etat' ends with two), which the build removes. The dataset also holds the notice (a PDF), which this entry does not read.
 - >-
-  The producer publishes a total that is not the sum of its parts: in September 2026, Total recettes nettes du budget général is 219136720375.64 in the file, while the sum of Total recettes fiscales (250469070389.07) and Total recettes non fiscales (19528914988.11) is 269997985377.18, a gap of 50861265001.54 (the August value of the total is 224863110362.91, and Solde budgétaire agrees with the parts, not with the total). The table keeps the published value. Every other month and every other total of the files equals the sum of its parts to the cent.
+  The two files of legislative texts give the totals of the year for each text: column 'Texte législatif' is LFI (the initial finance law), Dernière LFR/LFG (the last amending law of the year, 8 lines) or Exécution (the execution of the year, which is not a text). Their amounts are in euros: neither the files nor the notice states the unit, but Dotation des pouvoirs publics is 1137842143 for LFI 2025, the credits opened for the mission Pouvoirs publics in Annexe1-Etat_AE_CP-2025.csv of execution-2025. 102 amounts have 3 to 8 decimals (85 in the 2013 to 2023 file, 17 in the 2024 file on 24 December 2026, such as -74427970372,0396 for Solde budgétaire, LFI, 2015); the build rounds each to the cent. The 2013 to 2023 file has 160 columns, of which the 143 after 2023 are empty; the form leaves them out.
+- >-
+  The level of a line differs from one text to another and from the monthly files: Total recettes nettes du budget général is at level 2 for LFI and Exécution and at level 1 for Dernière LFR/LFG and in the monthly files, and Impôt sur le revenu is at level 1 for LFI and Exécution and at level 3 in the monthly files. The table keeps the level of each line as published.
+- >-
+  Some totals of the files of legislative texts are not the sum of their lines, and the table keeps the published values. LFI 2022: PSR au profit des collectivités territoriales is 4154832129, the value of Dépenses d’opérations financières, and PSR au profit de l'Union européenne is 69600282113,9995, the value of Total prélèvements sur recettes. LFI 2015: the seven lines of spending by nature are empty (the table has no row for them) while Total dépenses nettes du budget général is 296095000000. Exécution, Total dépenses nettes du budget général: 2019 is 329721980581,33, the value of 2018, and 2020 and 2021 are the sums of the seven lines of the year before.
+- >-
+  In the monthly files, the producer publishes a total that is not the sum of its parts: in September 2026, Total recettes nettes du budget général is 219136720375.64 in the file, while the sum of Total recettes fiscales (250469070389.07) and Total recettes non fiscales (19528914988.11) is 269997985377.18, a gap of 50861265001.54 (the August value of the total is 224863110362.91, and Solde budgétaire agrees with the parts, not with the total). The table keeps the published value. Every other month and every other total of the monthly files equals the sum of its parts to the cent.
 - >-
   The series has two breaks that the notice names. Since 2023 the net totals of the general budget are net of the State tax refunds only, where before 2023 they were also net of the local tax refunds; and since the 2017 settlement law the balance includes the balance of the annex budgets. A comparison of 2022 with 2023 crosses the first break.
 status: verified

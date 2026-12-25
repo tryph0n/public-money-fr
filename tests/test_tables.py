@@ -83,9 +83,14 @@ def good_frames() -> dict[str, pd.DataFrame]:
         ),
         "legislative_texts": pd.DataFrame(
             {
-                "year": pd.array([2020, 2021], dtype="int16"),
+                "year": pd.array([2015, 2015], dtype="int16"),
+                "legislative_text": ["LFI", "Exécution"],
+                "hierarchy_level": pd.array([0, 0], dtype="int8"),
+                "category": ["Solde budgétaire", "Solde budgétaire"],
+                "sub_category": ["Solde budgétaire", "Solde budgétaire"],
+                "line_label": ["Solde budgétaire", "Solde budgétaire"],
+                "amount_eur": euros("-74427970372.04", "-70491000000"),
                 "source_id": ["a", "a"],
-                "total": [1.0, 2.0],
             }
         ),
         "state_balance_sheet": pd.DataFrame(
@@ -180,7 +185,7 @@ def test_each_amount_column_states_its_unit() -> None:
             assert "euros" in description or "etpt" in description or "unit" in description, (
                 f"{table}.{name} does not state a unit"
             )
-    assert amount_columns == 9
+    assert amount_columns == 10
 
 
 def test_amount_columns_in_euros_say_not_thousands() -> None:
@@ -212,16 +217,13 @@ def test_missing_column_is_named() -> None:
     assert "column 'state_budget_lines'" not in str(error.value)
 
 
-def test_extra_column_is_refused() -> None:
-    frame = good_frames()["state_budget_lines"]
+@pytest.mark.parametrize("table", sorted(SCHEMAS))
+def test_extra_column_is_refused(table: str) -> None:
+    frame = good_frames()[table]
     frame["extra"] = 1
     with pytest.raises(TableError, match=r"column 'extra': unexpected column") as error:
-        validate_table(frame, "state_budget_lines")
-    assert "column 'state_budget_lines'" not in str(error.value)
-
-
-def test_extra_column_is_allowed_in_legislative_texts() -> None:
-    validate_table(good_frames()["legislative_texts"], "legislative_texts")
+        validate_table(frame, table)
+    assert f"column '{table}'" not in str(error.value)
 
 
 def test_code_column_refuses_a_number() -> None:
@@ -430,6 +432,7 @@ EXPECTED_KEYS = {
     "state_revenue_lines": ["year", "budget_part", "hierarchy_level", "line_label", "stage"],
     "state_employment": ["year", "programme_code", "stage"],
     "state_monthly": ["year", "month", "category", "sub_category", "line_label"],
+    "legislative_texts": ["year", "legislative_text", "line_label"],
     "state_balance_sheet": ["year", "statement", "section", "line_label"],
     "performance_indicators": ["year", "programme_code", "indicator_code", "sub_indicator_code"],
     "macro_fr": ["year", "month", "indicator", "sector", "unit", "source_id"],
