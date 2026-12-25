@@ -411,9 +411,12 @@ def test_every_dataset_of_a_builder_has_a_display_name_and_a_default_table_it_wr
         assert text.default_table in tables, name
 
 
-def test_core_summary_gives_no_year_range_and_no_count() -> None:
-    summary = DATASET_TEXTS["core"].summary
+@pytest.mark.parametrize("dataset", sorted(DATASET_TEXTS))
+def test_summary_gives_no_year_range_and_no_count(dataset: str) -> None:
+    summary = DATASET_TEXTS[dataset].summary
     assert not re.search(r"\d", summary)
+    count_word = r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b"
+    assert not re.search(count_word, summary, flags=re.IGNORECASE)
 
 
 def query_rule_breaks(query: ExampleQuery) -> list[str]:
