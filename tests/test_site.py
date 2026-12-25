@@ -53,6 +53,7 @@ class PageReader(HTMLParser):
         self.text: list[str] = []
         self.title = ""
         self.headings: list[str] = []
+        self.scripts: list[str] = []
         self._stack: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -65,7 +66,9 @@ class PageReader(HTMLParser):
                 pass
 
     def handle_data(self, data: str) -> None:
-        if "title" in self._stack:
+        if self._stack and self._stack[-1] == "script":
+            self.scripts.append(data)
+        elif "title" in self._stack:
             self.title += data
         elif "head" not in self._stack:
             self.text.append(data)
@@ -109,15 +112,6 @@ def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
     menu = [attrs for attrs in page.attrs_of("a") if attrs["href"] in EXPECTED_PATHS]
     assert [attrs["href"] for attrs in menu][: len(EXPECTED_PATHS)] == EXPECTED_PATHS
     assert [attrs["href"] for attrs in menu if attrs.get("aria-current") == "page"] == [path]
-
-
-@pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_links_to_pages_are_relative_and_lead_to_a_built_page(site: Path, path: str) -> None:
-    for attrs in read(site, path).attrs_of("a"):
-        href = attrs["href"] or ""
-        if not re.match(r"https://", href):
-            assert re.fullmatch(r"[a-z0-9-]+\.html", href)
-            assert (site / href).is_file()
 
 
 LOADING_TAGS = {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
@@ -170,6 +164,54 @@ def load_problems(folder: Path, path: str) -> list[str]:
             if not is_built_relative_path(sheet.parent, url):
                 problems.append(f"{sheet.name} loads {url}")
     return problems
+
+
+def link_problems(folder: Path, path: str) -> list[str]:
+    """Return the `a` links of the page at `path` that break the rules of the site."""
+    page = read(folder, path)
+    ids = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
+    problems = []
+    for attrs in page.attrs_of("a"):
+        href = attrs.get("href") or ""
+        if href.startswith("https://"):
+            continue
+        if href.startswith("#"):
+            if href[1:] not in ids:
+                problems.append(f"no id for {href}")
+        elif not is_built_relative_path(folder, href):
+            problems.append(f"link to {href}")
+    return problems
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_links_are_https_page_anchors_or_built_relative_paths(site: Path, path: str) -> None:
+    assert link_problems(site, path) == []
+
+
+@pytest.mark.parametrize(
+    "href",
+    [
+        pytest.param("http://x.org/", id="http"),
+        pytest.param("//x.org/", id="protocol-relative"),
+        pytest.param("/index.html", id="leading-slash"),
+        pytest.param("../index.html", id="parent-folder"),
+        pytest.param("missing.html", id="file-not-built"),
+        pytest.param("#missing", id="id-not-on-the-page"),
+    ],
+)
+def test_link_guard_fails_on_a_link_that_breaks_the_rules(tmp_path: Path, href: str) -> None:
+    (tmp_path / "index.html").write_text("")
+    body = f'<h1 id="here">t</h1><a href="{href}">x</a>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head="", body=body))
+    assert link_problems(tmp_path, "p.html")
+
+
+def test_link_guard_accepts_https_an_anchor_on_the_page_and_a_built_file(tmp_path: Path) -> None:
+    (tmp_path / "index.html").write_text("")
+    body = '<h1 id="here">t</h1><a href="https://x.org/">a</a><a href="#here">b</a>'
+    body += '<a href="index.html">c</a>'
+    (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head="", body=body))
+    assert link_problems(tmp_path, "p.html") == []
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -282,11 +324,62 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
         path="x.html",
         menu_label="<script>menu</script>",
         title="<script>title</script>",
+        blocks=(Paragraph("<script>intro</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
     html = render_page(page, (page,))
-    assert "<script>" not in html
-    assert html.count("&lt;script&gt;") == 5
+    reader = PageReader()
+    reader.feed(html)
+    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
+    for label in ["menu", "title", "intro", "h", "alert(1)"]:
+        assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, path: str) -> None:
+    page = read(site, path)
+    home = path == "index.html"
+    focusable = [
+        attrs for tag, attrs in page.tags if tag in {"a", "input"} and not attrs.get("hidden")
+    ]
+    assert focusable[0] == {"class": "skip-link", "href": "#contenu"}
+    assert any(attrs.get("id") == "contenu" for _, attrs in page.tags)
+    brand = next(attrs for attrs in page.attrs_of("a") if attrs.get("class") == "brand")
+    assert brand == {"class": "brand", "href": "index.html"} | (
+        {"aria-current": "page"} if home else {}
+    )
+    menu = [attrs["href"] for attrs in page.attrs_of("a") if attrs["href"] in EXPECTED_PATHS[1:]]
+    assert menu[:4] == EXPECTED_PATHS[1:]
+    radios = {a["value"]: "checked" in a for a in page.attrs_of("input") if a["type"] == "radio"}
+    assert radios == {"system": True, "light": False, "dark": False}
+    assert any("hidden" in attrs for attrs in page.attrs_of("fieldset"))
+    assert "Code source sur GitHub" in " ".join(page.text)
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_title_ends_with_the_site_name_except_on_the_home_page(site: Path, path: str) -> None:
+    title = read(site, path).title
+    page = next(p for p in PAGES if p.path == path)
+    assert title == ("Argent public" if path == "index.html" else f"{page.title} – Argent public")
+
+
+URL_IN_SCRIPT = re.compile(r"://|[\"'`]//")
+
+
+def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
+    texts = [(site / "theme.js").read_text("utf-8")]
+    texts += read(site, "index.html").scripts
+    assert len(texts) == 2
+    assert [text for text in texts if URL_IN_SCRIPT.search(text)] == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["fetch('https://x.org')", 'var u = "//x.org/a.js"', "var u = `//x.org`"],
+    ids=["scheme", "protocol-relative-double-quote", "protocol-relative-backtick"],
+)
+def test_script_url_check_detects_a_url(text: str) -> None:
+    assert URL_IN_SCRIPT.search(text)
 
 
 def forbidden_loaded_by(module: str, extra_path: Path) -> list[str]:

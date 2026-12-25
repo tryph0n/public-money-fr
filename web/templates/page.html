@@ -4,23 +4,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ page.title }}</title>
 <meta name="color-scheme" content="light dark">
+<title>{% if page.path == home_path %}{{ page.title }}{% else %}{{ page.title }} – Argent public{% endif %}</title>
+<script>try{var t=localStorage.getItem("public-money-fr.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
+<script src="theme.js" defer></script>
 </head>
 <body>
-<header>
-<nav aria-label="Menu principal">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<header class="site-header">
+<div class="bar">
+<a class="brand" href="{{ home_path }}"{% if page.path == home_path %} aria-current="page"{% endif %}>Argent public</a>
+<nav class="menu" aria-label="Menu principal">
 <ul>
 {% for entry in menu %}
 <li><a href="{{ entry.path }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.menu_label }}</a></li>
 {% endfor %}
 </ul>
 </nav>
+<fieldset class="theme-switch" hidden>
+<legend>Thème&nbsp;:</legend>
+<label><input type="radio" name="theme" value="system" checked><span data-text="Système">Système</span></label>
+<label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
+<label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
+</fieldset>
+</div>
 </header>
-<main>
+<main id="contenu">
 <h1>{{ page.heading or page.title }}</h1>
 {% for block in page.blocks %}
 {{ blocks.block(block) }}
@@ -37,5 +49,14 @@
 {{ blocks.block(block) }}
 {% endfor %}
 </main>
+<footer class="site-footer">
+<div class="bar">
+<p class="footer-brand">Argent public</p>
+<ul class="footer-links">
+<li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
+</ul>
+<p>Le code du site est libre, sous licence Apache 2.0.</p>
+</div>
+</footer>
 </body>
 </html>
