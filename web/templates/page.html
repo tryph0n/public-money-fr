@@ -34,7 +34,7 @@
 </fieldset>
 </div>
 </header>
-<main id="contenu">
+<main id="contenu"{% if page.path == home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
 {% for block in page.blocks %}
 {{ blocks.block(block) }}

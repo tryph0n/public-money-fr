@@ -26,7 +26,7 @@
 }
 
 :root {
-  /* Type scale, at a root size of 16px: 14, 15, 18 (body), 21, 24, 28, 36. */
+  /* Type scale, at a root size of 16px: 14, 15, 18 (body), 21, 24, 28, 36, 44, 52. */
   --step--2: 0.875rem;
   --step--1: 0.9375rem;
   --step-0: 1.125rem;
@@ -34,6 +34,8 @@
   --step-2: 1.5rem;
   --step-3: 1.75rem;
   --step-4: 2.25rem;
+  --step-5: 2.75rem;
+  --step-6: 3.25rem;
 
   /* Spacing scale, on a 4px base. */
   --space-1: 0.25rem;
@@ -343,6 +345,24 @@ h1 {
   letter-spacing: -0.015em;
 }
 
+/* The home title, the one display title of the site, steps up on wide screens with media queries
+   (not viewport units), at the widths where the header steps. */
+@media (min-width: 36rem) {
+  .home > h1 {
+    font-size: var(--step-5);
+    line-height: 3.25rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+@media (min-width: 62rem) {
+  .home > h1 {
+    font-size: var(--step-6);
+    line-height: 3.5rem;
+    letter-spacing: -0.022em;
+  }
+}
+
 h2 {
   font-size: var(--step-3);
   line-height: 2.25rem;
@@ -400,13 +420,6 @@ section > .question {
 h2 a {
   color: inherit;
   text-decoration-color: var(--line-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-h2 a:hover {
-  text-decoration-color: var(--ink);
-  text-decoration-thickness: 2px;
 }
 
 strong {
