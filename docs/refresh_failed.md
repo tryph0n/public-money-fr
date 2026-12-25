@@ -27,10 +27,15 @@ The step fails on a refusal, on another fetch error, or on a crash of Python; a 
 answer passes the step (see the step `unavailable`), unless the step passed its time limit. The
 script reads the exit code that `run-logged.sh` wrote for the step.
 
-- Exit code 4: a host refused the request (HTTP 401, 403 or 429, or a web page in place of data),
-  and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the
-  error line in a browser. If the browser gets the file, the host refuses scripts: the source
-  needs a file downloaded by hand (kind `manual`, [Pipeline reference](develop.md#monthly-refresh)).
+- Exit code 4 with HTTP 429: the host limits the rate of requests, so a later run can pass. Run
+  the workflow again later, not at once. If later runs still get HTTP 429 from the same host, the
+  host may refuse scripts: open the URL of the error line in a browser. If the browser gets the
+  file, the source needs a file downloaded by hand (kind `manual`,
+  [Pipeline reference](develop.md#monthly-refresh)).
+- Exit code 4 with HTTP 401, HTTP 403 or a web page in place of data: the fetch never retries a
+  refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If
+  the browser gets the file, the host refuses scripts: the source needs a file downloaded by hand
+  (kind `manual`, [Pipeline reference](develop.md#monthly-refresh)).
 - Exit code 1 or any other code: another fetch error (for example an HTTP 404 or a certificate
   that fails the check), or a crash of Python (the error line is then the last line of the log).
   Read the error line and the log of the step, and fix the source or the code in a pull request

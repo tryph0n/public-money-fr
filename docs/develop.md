@@ -41,7 +41,7 @@ builds from the old rows.
   other fetch error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
   source, on exit 0 (empty list) and 3; the next run tries the host again. A refusal (HTTP 401, 403 or 429, or a
   web page where data was asked for) stops the run with an error that names the host, with no
-  retry, and `fetch` exits 4 (a new run gets the same refusal). A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
+  retry, and `fetch` exits 4 (after HTTP 401, 403 or a web page a new run gets the same refusal; after HTTP 429 a later run can pass, because the host limits the rate of requests). A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
   `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
   manifest) before it is copied, so a file that fails the check leaves no copy. A file of
   `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/` that fails it;

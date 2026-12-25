@@ -770,12 +770,6 @@ def test_the_advice_of_the_coverage_check_follows_its_exit_code_and_says_the_tab
     ("line", "exit_code", "must_say", "must_not_say"),
     [
         (
-            "ERROR 127.0.0.1: refused the request (HTTP 403)",
-            str(REFUSAL_EXIT_CODE),
-            "a new run gets the same refusal",
-            "Read the error line",
-        ),
-        (
             "ERROR 127.0.0.1: HTTP 404 for http://127.0.0.1/x",
             "1",
             "Read the error line and the log of the step",
@@ -788,7 +782,7 @@ def test_the_advice_of_the_coverage_check_follows_its_exit_code_and_says_the_tab
             "a new run gets the same refusal",
         ),
     ],
-    ids=["refusal", "other fetch error", "crash of Python"],
+    ids=["other fetch error", "crash of Python"],
 )
 def test_the_advice_of_a_failed_fetch_follows_its_exit_code_and_never_asks_to_check_the_host(
     tmp_path: Path, line: str, exit_code: str, must_say: str, must_not_say: str
@@ -1008,6 +1002,82 @@ def test_the_issue_of_the_step_unavailable_holds_its_first_line_and_names_its_ho
     assert "the log of this step lists each unavailable source" in advice
     assert "run the workflow again when the host answers" in advice
     assert "Nothing was published" not in advice
+
+
+REPEATED_REFUSAL = "a new run gets the same refusal"
+
+
+def refusal_line(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    tmp_path: Path,
+    answer: Any,
+) -> str:
+    """Return the error line that the real fetch logs when the host gives `answer`."""
+    hosts_manifest(tmp_path, ["c-refused"])
+    with running_server() as server:
+        serve_records(server, "c-refused", answer)
+        assert run_fetch(monkeypatch, server, tmp_path) == REFUSAL_EXIT_CODE
+    return [f"ERROR {r.getMessage()}" for r in caplog.records if r.levelname == "ERROR"][-1]
+
+
+@pytest.mark.parametrize(
+    ("answer", "status_text"),
+    [
+        (body(b"denied", "text/plain", 401), "(HTTP 401)"),
+        (body(b"denied", "text/plain", 403), "(HTTP 403)"),
+        (body(b"<html>wall</html>", "text/html", 200), "web page instead of data"),
+    ],
+    ids=["401", "403", "web page"],
+)
+def test_the_advice_after_a_refusal_other_than_429_says_that_a_new_run_gets_the_same_refusal(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    answer: Any,
+    status_text: str,
+) -> None:
+    line = refusal_line(monkeypatch, caplog, tmp_path, answer)
+    assert status_text in line
+
+    text = run_script(tmp_path, line.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE))[0]
+
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert REPEATED_REFUSAL in advice
+    assert "so a later run can pass" not in advice
+
+
+def test_the_advice_after_an_http_429_says_that_a_later_run_can_pass(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    line = refusal_line(monkeypatch, caplog, tmp_path, body(b"slow down", "text/plain", 429))
+    assert "refused the request (HTTP 429)" in line
+
+    text = run_script(tmp_path, line.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE))[0]
+
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert "limits the rate of requests" in advice
+    assert "a later run can pass" in advice
+    assert "Run the workflow again later" in advice
+    assert "If later runs still get HTTP 429 from the same host" in advice
+    assert "kind manual" in advice
+    assert "Nothing was published." in advice
+    assert REPEATED_REFUSAL not in advice
+
+
+def test_the_advice_of_an_http_403_ignores_the_digits_429_of_its_url(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    line = refusal_line(monkeypatch, caplog, tmp_path, body(b"denied", "text/plain", 403))
+    line_with_digits = f"{line}?id=429"
+
+    text = run_script(
+        tmp_path, line_with_digits.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE)
+    )[0]
+
+    advice = text.split("Run: https://example.test/run/1")[1]
+    assert REPEATED_REFUSAL in advice
+    assert "a later run can pass" not in advice
 
 
 def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the_stopping_line(
