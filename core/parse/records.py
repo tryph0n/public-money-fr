@@ -14,10 +14,11 @@ from typing import Any
 
 import pandas as pd
 
+from core.parse.errors import ParserLayoutError
 from core.parse.numbers import AmountError, normalise_code, parse_amount
 
 
-class RecordsError(ValueError):
+class RecordsError(ParserLayoutError):
     """A records file holds a value that cannot be read exactly."""
 
 

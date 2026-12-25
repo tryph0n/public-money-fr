@@ -25,6 +25,7 @@ from core.parse.budget_rows import (
     title_group_of,
 )
 from core.parse.decoding import normalise_line_ends, read_preamble, read_table_by_line, read_text
+from core.parse.errors import ParserLayoutError
 from core.parse.numbers import find_scientific_cells, parse_amount
 from core.sources.manifest import Source
 from core.tables.schemas import BUDGET_PARTS
@@ -51,7 +52,7 @@ _TITLE_COLUMN = re.compile(r"t\d+")
 TOTAL_COLUMN = "total général"
 
 
-class PivotError(ValueError):
+class PivotError(ParserLayoutError):
     """A G2 file breaks a rule of the reader."""
 
 

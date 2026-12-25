@@ -1,3 +1,4 @@
+import argparse
 import dataclasses
 from collections.abc import Mapping
 from decimal import Decimal
@@ -7,9 +8,14 @@ import pandas as pd
 import pandera.pandas as pa
 import pytest
 
-from core.cli import main
+from core.cli import _extract, main
 from core.fetch.adapters import manual_name
 from core.fetch.lockfile import Lockfile, sha256_of
+from core.parse.budget_rows import BudgetRowError
+from core.parse.decoding import DecodingError
+from core.parse.numbers import AmountError
+from core.parse.pivot import PivotError
+from core.parse.records import RecordsError
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import (
     Builder,
@@ -19,6 +25,7 @@ from core.tables.build import (
     builder_files,
     load_builders,
 )
+from core.tables.macro_fr_insee_sectors import SectorFileError
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
     ManualFrame,
@@ -31,6 +38,7 @@ from core.tables.manual import (
     render_rows,
     rows_path,
 )
+from core.tables.staff_rows import StaffFileError
 from core.tables.writer import TableError
 from tests.test_project_tables import KEY, mart_frame, mart_schema
 from tests.test_tables import euros, good_frames
@@ -429,3 +437,51 @@ def test_extraction_of_an_empty_file_placed_by_hand_says_zero_byte_and_names_the
     with pytest.raises(ManualRowsError, match="is a zero-byte file") as error:
         extract(source, manual_dir, tmp_path / "rows")
     assert str(error.value) == f"source {source.id}: {placed} is a zero-byte file"
+
+
+def extract_with_parser(parse: RowParser, source: Source, manual_dir: Path, tmp_path: Path) -> int:
+    builder = Builder(
+        TABLE, "finance", (source.id,), lambda files, sources: mart_frame(),
+        schema=mart_schema(), key=KEY,
+        manual_frames=(ManualFrame(source.id, TABLE, parse, mart_schema(), KEY),),
+    )  # fmt: skip
+    args = argparse.Namespace(targets=[], rows_dir=tmp_path / "rows", manual_dir=manual_dir)
+    return _extract(args, [builder], {source.id: source})
+
+
+@pytest.mark.parametrize(
+    "error_class",
+    [
+        AmountError,
+        BudgetRowError,
+        DecodingError,
+        PivotError,
+        RecordsError,
+        SectorFileError,
+        StaffFileError,
+    ],
+)
+def test_extract_with_a_layout_error_of_a_parser_logs_one_line_and_exits_1(
+    error_class: type[ValueError],
+    source: Source,
+    caplog: pytest.LogCaptureFixture,
+    manual_dir: Path,
+    tmp_path: Path,
+) -> None:
+    def parse(files: list[Path]) -> pd.DataFrame:
+        raise error_class("file.xlsx, sheet 'S', cell B7: not a year")
+
+    assert extract_with_parser(parse, source, manual_dir, tmp_path) == 1
+    [record] = caplog.records
+    assert record.getMessage() == "file.xlsx, sheet 'S', cell B7: not a year"
+    assert record.exc_info is None
+
+
+def test_extract_lets_a_value_error_that_is_not_a_layout_error_escape_with_its_traceback(
+    source: Source, manual_dir: Path, tmp_path: Path
+) -> None:
+    def parse(files: list[Path]) -> pd.DataFrame:
+        raise ValueError("bug")
+
+    with pytest.raises(ValueError, match="^bug$"):
+        extract_with_parser(parse, source, manual_dir, tmp_path)

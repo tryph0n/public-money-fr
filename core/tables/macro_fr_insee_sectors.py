@@ -20,8 +20,8 @@ from typing import Any
 
 import pandas as pd
 
+from core.parse.errors import ParserLayoutError
 from core.parse.workbook import column_letters, is_empty, read_sheet
-from core.tables.build import BuildError
 from core.tables.macro_fr_rows import BILLION, GENERAL_GOVERNMENT, Row, frame_of
 from core.tables.manual import ManualFrame, RowParser, read_rows
 
@@ -46,6 +46,10 @@ _FIRST_ROW = 5
 _YEAR_ROW = 4
 _UNIT_ROW = 3
 _NO_DATA = "nd"
+
+
+class SectorFileError(ParserLayoutError):
+    """A sheet of an Insee sub-sector workbook has another layout than the reader expects."""
 
 
 @dataclass(frozen=True)
@@ -110,15 +114,15 @@ def _read_years(frame: pd.DataFrame, path: Path, sheet: str) -> list[int]:
         where = _place(path, sheet, _YEAR_ROW, column)
         is_number = isinstance(cell, int | float) and not isinstance(cell, bool)
         if not is_number or cell != int(cell):
-            raise BuildError(f"{where}: {cell!r} is not a whole year")
+            raise SectorFileError(f"{where}: {cell!r} is not a whole year")
         if years and int(cell) != years[-1] + 1:
-            raise BuildError(f"{where}: year {int(cell)} does not follow {years[-1]}")
+            raise SectorFileError(f"{where}: year {int(cell)} does not follow {years[-1]}")
         years.append(int(cell))
     if not years:
-        raise BuildError(f"{_place(path, sheet, _YEAR_ROW, 1)}: no year")
+        raise SectorFileError(f"{_place(path, sheet, _YEAR_ROW, 1)}: no year")
     for column in range(len(years) + 1, frame.shape[1]):
         if not is_empty(_cell(frame, _YEAR_ROW, column)):
-            raise BuildError(f"{_place(path, sheet, _YEAR_ROW, column)}: a year after a gap")
+            raise SectorFileError(f"{_place(path, sheet, _YEAR_ROW, column)}: a year after a gap")
     return years
 
 
@@ -127,7 +131,7 @@ def _amount(cell: Any, where: str) -> Decimal | None:
     if isinstance(cell, str) and cell.strip() == _NO_DATA:
         return None
     if isinstance(cell, bool) or not isinstance(cell, int | float) or is_empty(cell):
-        raise BuildError(f"{where}: {cell!r} is neither a number nor {_NO_DATA}")
+        raise SectorFileError(f"{where}: {cell!r} is neither a number nor {_NO_DATA}")
     return Decimal(repr(cell))
 
 
@@ -144,14 +148,14 @@ def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -
         One row for each sector, year and amount that is not `nd`.
 
     Raises:
-        BuildError: If the unit line is not the one expected, the years are not consecutive
+        SectorFileError: If the unit line is not the one expected, the years are not consecutive
             whole years, a label of rows 5 to 10 is missing or in another row, or an amount is
             neither a number nor `nd`; the message gives the file, the sheet and the cell.
     """
     unit_cell = _cell(frame, _UNIT_ROW, 0)
     if _text(unit_cell) != sheet.unit_line:
         where = _place(path, sheet.name, _UNIT_ROW, 0)
-        raise BuildError(f"{where}: the unit line is {unit_cell!r}, not {sheet.unit_line!r}")
+        raise SectorFileError(f"{where}: the unit line is {unit_cell!r}, not {sheet.unit_line!r}")
     years = _read_years(frame, path, sheet.name)
     rows = []
     for offset, (label, sector) in enumerate(_ROWS):
@@ -159,7 +163,7 @@ def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -
         found = _cell(frame, number, 0)
         if _text(found) != label:
             where = _place(path, sheet.name, number, 0)
-            raise BuildError(f"{where}: the label is {found!r}, not {label!r}")
+            raise SectorFileError(f"{where}: the label is {found!r}, not {label!r}")
         if sector is None:
             continue
         for column, year in enumerate(years, start=1):

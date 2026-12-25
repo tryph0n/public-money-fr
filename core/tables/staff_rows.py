@@ -18,6 +18,7 @@ from core.parse.budget_rows import (
     check_programme_code,
     exact_cell_amount,
 )
+from core.parse.errors import ParserLayoutError
 from core.parse.numbers import normalise_code
 from core.parse.workbook import is_empty
 
@@ -27,7 +28,7 @@ COLUMNS = ["year", "budget_part", "programme_code", "stage", "fte"]
 SHOWN_DIGITS = 15
 
 
-class StaffFileError(ValueError):
+class StaffFileError(ParserLayoutError):
     """A staff file or record breaks a rule of the staff parsers."""
 
 
