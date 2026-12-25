@@ -30,7 +30,8 @@ Exit codes:
 - 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
   source (listed in the file of `--unavailable`). Any other fetch error exits 1, except a refusal.
 - 4: `fetch` only: a host refused the request (HTTP 401, 403 or 429, or a web page where data was
-  asked for). The fetch stops there, and a new run gets the same refusal.
+  asked for). The fetch stops there. After HTTP 401, 403 or a web page, a new run gets the same
+  refusal; after HTTP 429 (a rate limit), a later run can pass.
 """
 
 import argparse
