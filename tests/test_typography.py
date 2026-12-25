@@ -25,7 +25,8 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         ("3 %, 5 €, 87,7 Md€", f"3{NNBSP}%, 5{NNBSP}€, 87,7{NNBSP}Md€"),
         ("un taux de 3% en 2020", "un taux de 3% en 2020"),
         ("à 10:30", "à 10:30"),
-        ("a 'b' c, 1'2", "a 'b' c, 1'2"),
+        ("a 'b' c", "a 'b' c"),
+        ("1'2", "1'2"),
         ("Un texte sans cas.", "Un texte sans cas."),
     ],
     ids=[
@@ -36,6 +37,7 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         "unit-without-space",
         "colon-after-a-number",
         "quotes-outside-a-word",
+        "apostrophe-between-digits",
         "none",
     ],
 )
@@ -86,14 +88,20 @@ def unmarked_outputs(source: str) -> list[str]:
     `data-*`, a URL, script content) without a mark would get curly apostrophes and special
     spaces, so a filter option would no longer equal the label in the data, and no other test
     would fail.
+
+    The guard reads the source with regular expressions, so it has known limits. It misses a `>`
+    inside an earlier attribute value of the same tag (`<a title="a > b" href="{{ x }}">`), a
+    conditional expression whose filter sits on one branch only (`{{ y if c else x|e }}`), and
+    `{% print x %}` or `{% include %}` inside a tag. It over-flags a trim mark after the filter
+    (`{{- x|e -}}`): write `{{ x|e }}`.
     """
     source = re.sub(r"\{#.*?#\}|\{%.*?%\}", "", source, flags=re.DOTALL)
     found = []
     for output in re.finditer(r"\{\{(.*?)\}\}", source, flags=re.DOTALL):
         before = source[: output.start()]
         in_tag = before.rfind("<") > before.rfind(">")
-        opened = [m.group(1) for m in re.finditer(r"<(/?(?:script|style))\b", before)]
-        in_raw_text = bool(opened) and opened[-1] in {"script", "style"}
+        opened = [m.group(1) for m in re.finditer(r"<(/?(?:script|style))\b", before, re.I)]
+        in_raw_text = bool(opened) and opened[-1].lower() in {"script", "style"}
         last_filter = output.group(1).rsplit("|", 1)[-1].strip() if "|" in output.group(1) else ""
         if (in_tag or in_raw_text) and last_filter not in MARKUP_FILTERS:
             found.append(output.group(1).strip())
@@ -107,8 +115,9 @@ def unmarked_outputs(source: str) -> list[str]:
         '<div data-spec="{{ spec|upper }}">',
         "<script>var s = {{ spec }};</script>",
         "<style>a {content: {{ x }}}</style>",
+        "<SCRIPT>var s = {{ spec }};</SCRIPT>",
     ],
-    ids=["attribute", "other-filter", "script", "style"],
+    ids=["attribute", "other-filter", "script", "style", "upper-case-tag"],
 )
 def test_template_guard_flags_an_unmarked_output_in_a_tag_script_or_style(source: str) -> None:
     assert unmarked_outputs(source)
