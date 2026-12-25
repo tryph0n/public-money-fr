@@ -72,7 +72,7 @@ convention = "google"
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["core", "web"]
+files = ["core", "web", "projects"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
