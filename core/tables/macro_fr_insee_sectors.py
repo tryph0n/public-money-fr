@@ -20,7 +20,7 @@ from typing import Any
 
 import pandas as pd
 
-from core.parse.workbook import is_empty, read_sheet
+from core.parse.workbook import column_letters, is_empty, read_sheet
 from core.tables.build import BuildError
 from core.tables.macro_fr_rows import BILLION, GENERAL_GOVERNMENT, Row, frame_of
 from core.tables.manual import ManualFrame, RowParser, read_rows
@@ -28,9 +28,9 @@ from core.tables.manual import ManualFrame, RowParser, read_rows
 TABLE = "macro_fr"
 DEFICIT_ID = "insee-deficit-sector"
 DEBT_ID = "insee-debt-sector"
-INSEE_SECTOR_IDS = (DEFICIT_ID, DEBT_ID)
 #: The indicator of the rows of each source.
 INDICATORS = {DEFICIT_ID: "net_lending", DEBT_ID: "gross_debt"}
+INSEE_SECTOR_IDS = tuple(INDICATORS)
 
 #: The label of rows 5 to 10 (compared without the spaces at both ends) and the sector of each;
 #: the ODAC (row 7) has none, because no ticket reads it.
@@ -66,7 +66,7 @@ SHEETS = (
 CHANGES: dict[str, str] = {
     DEFICIT_ID: (
         "The net lending (+) or net borrowing (-) of the sheets Figure 1 and Figure 2 of the "
-        "workbook of Insee (national accounts, base 2020, released on 28 August 2026) is read "
+        "workbook of Insee (national accounts, base 2020) is read "
         "for general government, central government, the State, local government and social "
         "security funds; the organismes divers d'administration centrale are not read. The "
         "amounts in billions of euros are multiplied by one billion to give euros, and the "
@@ -75,23 +75,13 @@ CHANGES: dict[str, str] = {
     ),
     DEBT_ID: (
         "The Maastricht debt at 31 December of the sheets Figure 1 and Figure 2 of the workbook "
-        "of Insee (national accounts, base 2020, released on 28 August 2026) is read for general "
+        "of Insee (national accounts, base 2020) is read for general "
         "government, central government, the State, local government and social security funds; "
         "the organismes divers d'administration centrale are not read. The amounts in billions "
         "of euros are multiplied by one billion to give euros, and the points of GDP are kept as "
         "pct_gdp. The provisional and semi-definitive years that the page marks are not marked."
     ),
 }
-
-
-def column_letters(index: int) -> str:
-    """Return the name of a column of a sheet: 0 gives `A`, 26 gives `AA`."""
-    name = ""
-    index += 1
-    while index:
-        index, rest = divmod(index - 1, 26)
-        name = chr(ord("A") + rest) + name
-    return name
 
 
 def _place(path: Path, sheet: str, row: int, column: int) -> str:

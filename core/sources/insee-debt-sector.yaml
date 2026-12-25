@@ -29,7 +29,7 @@ format: XLSX workbook
 encoding: not applicable
 generation: not applicable
 traps:
-  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the owner downloads the file in a browser on 24 December 2026. Local copy in data/manual/ under the name econ-fin-pub-dette-adm-pub.xlsx.'
+  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the owner downloads the file in a browser on 25 December 2026. Local copy in data/manual/ under the name econ-fin-pub-dette-adm-pub.xlsx.'
   - 'The debt is the debt at 31 December of each year (Maastricht, regulation 3605). Some labels of the file end with a space (Administration publique centrale, Ensemble); the parser compares them without the spaces at both ends.'
   - 'The sub-sectors add up to Ensemble within a rounding (2025: 2891.7 + 275.7 + 292.6 = 3460.0 against 3460.1 billion euros); the ODAC rows are not read.'
   - 'The cells do not carry the provisional (p) and semi-definitive (sd) flags that the page shows for 2024 and 2025.'

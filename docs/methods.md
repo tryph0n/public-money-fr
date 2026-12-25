@@ -741,7 +741,7 @@ after `through` gives no row. The allowed values of `sector` are `SECTORS` in `c
 `S13`, `S1311`, `S1313`, `S1314`, `state` and null.
 
 The two workbooks of Insee by sub-sector, the entries `insee-deficit-sector` and `insee-debt-sector`
-(national accounts, base 2020, released on 28 August 2026), are sources of kind `manual`: the
+(national accounts, base 2020), are sources of kind `manual`: the
 robots file of www.insee.fr refuses `.xlsx` files to robots, so the owner downloads them by hand
 (`docs/extract_rows.md`), `extract` commits their rows and `build` reads the committed rows
 ({py:func}`core.tables.macro_fr_insee_sectors.insee_sector_rows`). The parser,
