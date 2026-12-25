@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from core.parse.decoding import normalise_line_ends, read_text, record_lines
+from core.parse.errors import ParserLayoutError
 
 SPACES = "   "
 
@@ -20,7 +21,7 @@ _SCIENTIFIC = re.compile(r"^-?\d+([.,]\d+)?E[+-]?\d+$", re.IGNORECASE)
 _FLOAT_CODE = re.compile(r"^(\d+)\.0+$")
 
 
-class AmountError(ValueError):
+class AmountError(ParserLayoutError):
     """A text is not an amount that can be read exactly."""
 
 

@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 
+from core.parse.errors import ParserLayoutError
 from core.parse.numbers import (
     check_euros,
     normalise_code,
@@ -116,7 +117,7 @@ def find_year_before_column(
     return name
 
 
-class BudgetRowError(ValueError):
+class BudgetRowError(ParserLayoutError):
     """A row breaks a rule of the State budget model."""
 
 

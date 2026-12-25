@@ -3,11 +3,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.tables.build import BuildError
 from core.tables.macro_fr_insee_sectors import (
     DEBT_ID,
     DEFICIT_ID,
     SHEETS,
+    SectorFileError,
     Sheet,
     insee_sector_rows,
     parse_sheet,
@@ -90,7 +90,7 @@ def test_a_sheet_in_points_of_gdp_keeps_the_values_as_pct_gdp() -> None:
 def test_a_sheet_that_breaks_the_layout_stops_with_the_file_the_sheet_and_the_cell(
     changes: dict[str, object], message: str
 ) -> None:
-    with pytest.raises(BuildError, match=rf"^{FILE}, {message}"):
+    with pytest.raises(SectorFileError, match=rf"^{FILE}, {message}"):
         parse_sheet(sheet_cells(**changes), BILLIONS, FILE, DEFICIT_ID)
 
 
