@@ -46,12 +46,16 @@ def test_table_with_no_key_or_rule_says_so() -> None:
 
 def test_page_of_the_shared_tables_has_every_table_column_and_key() -> None:
     page = dictionary_page()
+    sections = {part.split("\n", 1)[0]: part for part in page.split("\n## ")}
     assert "string[pyarrow]" not in page
     for name, schema in SCHEMAS.items():
         assert f"## {name}" in page
+        key_line = "Key (one row for each combination of values): " + ", ".join(
+            f"` {column} `" for column in KEYS[name]
+        )
+        assert key_line + "." in sections[name]
         assert all(f"| ` {column} ` |" in page for column in schema.columns)
         assert all(f"` {check.name} `" in page for check in schema.checks)
-    assert all(f"` {column} `" in page for column in KEYS["state_budget_lines"])
 
 
 def test_a_description_is_escaped_and_on_one_line() -> None:
