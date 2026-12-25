@@ -29,6 +29,7 @@ from typing import Any
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.numbers import workbook_cents
 from core.parse.workbook import is_empty, read_sheet
 from core.sources.manifest import Source
@@ -116,7 +117,7 @@ def _label(cell: Any, where: str) -> str | None:
         return None
     if not isinstance(cell, str):
         raise BuildError(f"{where}: {cell!r} is not a text")
-    return " ".join(cell.split()) or None
+    return join_spaces(cell) or None
 
 
 def _year_columns(frame: pd.DataFrame, sheet: str) -> tuple[int, dict[int, int]]:

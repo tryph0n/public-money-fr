@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.fetch.adapters import RECORDS_FILE
+from core.markdown import join_spaces
 from core.parse.workbook import read_sheet
 from core.sources.manifest import Source
 from core.tables.build import naming_file
@@ -126,7 +127,7 @@ def parse_sheet(sheet: pd.DataFrame, name: str, year: int) -> pd.DataFrame:
         AmountError: If a text cell is not an exact amount; the message names the file, the
             row and the column.
     """
-    sheet = sheet.rename(columns=lambda column: " ".join(str(column).split()))
+    sheet = sheet.rename(columns=lambda column: join_spaces(str(column)))
     columns = WORKBOOK_COLUMNS
     etpt = columns["etpt"]
     missing = [column for column in columns.values() if column not in sheet.columns]

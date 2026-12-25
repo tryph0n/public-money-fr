@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.markdown import join_spaces
 from core.parse.budget_rows import (
     BudgetRowError,
     annex_records,
@@ -386,7 +387,7 @@ def no_cells(path: Path, source: Source) -> pd.DataFrame:
 def _read_flat_file(path: Path, source: Source) -> pd.DataFrame:
     """Read the rows of the annex budgets of `FILE_2019`, with the column names cleaned."""
     table = read_table_by_line(path, na_values=("",))
-    table.columns = [" ".join(name.split()) for name in table.columns]
+    table.columns = [join_spaces(name) for name in table.columns]
     wanted = [
         PHASE_COLUMN,
         PART_COLUMN,

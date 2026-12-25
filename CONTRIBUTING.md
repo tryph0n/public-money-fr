@@ -13,7 +13,8 @@ The reference for a developer is the page [Pipeline reference](https://public-mo
 ## Checks
 
 Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
-pytest and the docs build on each pull request and on each push to `main`. Run the same checks;
+pytest and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
+the build of the static site with the runtime dependencies only (job `site`), on each pull request and on each push to `main`. Run the same checks;
 on a clean clone, each one exits 0:
 
 ```sh
@@ -22,6 +23,17 @@ uv run ruff format --check .
 uv run mypy
 uv run pytest
 uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
+uvx --from actionlint-py==1.7.12.25 actionlint
+```
+
+The job `site` installs without the dev group, so a page that imports a dev-only package fails
+there. To run it without removing the dev tools of your working copy, give the install its own
+environment:
+
+```sh
+export UV_PROJECT_ENVIRONMENT="$(mktemp -d)"
+uv sync --locked --no-dev
+uv run --no-sync python -m web.build "$(mktemp -d)"
 ```
 
 `uv run pre-commit install` installs a git hook that runs `ruff check --fix` and `ruff format`

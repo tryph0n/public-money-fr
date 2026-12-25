@@ -27,3 +27,33 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest
       - run: uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
+
+  workflows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # actionlint reads the job conditions and expressions that GitHub reads only when a run
+      # starts. The version is pinned; it exits 1 on an error, which fails the job.
+      - run: uvx --from actionlint-py==1.7.12.25 actionlint
+
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      # The same install as `pages.yml`, without the dev group: a page that imports a dev package
+      # fails here, before the merge, and not in the deploy. It is its own job, because
+      # `--no-dev` removes the dev tools that the steps of `check` use.
+      - run: uv sync --locked --no-dev
+      - run: uv run --no-sync python -m web.build data/site
