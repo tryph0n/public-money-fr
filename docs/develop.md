@@ -574,14 +574,16 @@ The script downloads the four inputs from the tagged Adobe releases, checks the 
 one (it stops with an error that names the file, before it writes anything), subsets, pins the
 optical size of the serif, renames and widens the narrow no-break space of the sans, and writes
 the four files, after it has checked each built font against the rules below. A second run writes
-the same bytes. To use another release, change the URLs and
-hashes in the script, rebuild and review the diff.
+the same bytes. To use another release, change the URLs and hashes in the script, rebuild and
+review the diff.
 
 The licence reserves the name "Source", so the name records of a font (except the copyright,
 the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
-`-text` so that no line-ending conversion changes a licence file. Source Sans 3 has no `tnum` or
-`lnum` feature: its default figures are already tabular and lining, so PMF Sans needs none. `tests/test_fonts.py` checks
+`-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks
 these rules, the size limit of 60 KB and the hash of each licence file on the committed files.
+
+Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
+lining, so PMF Sans needs none.
 
 ## Committed rows of manual sources
 
