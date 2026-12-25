@@ -21,7 +21,7 @@ licence:
     de ce site sont proposés sous licence ouverte Etalab 2.0." but names no document. The file of 1999
     was published on finances.gouv.fr, the former site of the same ministry, and is read in the Internet
     Archive.
-  decision: Project owner, 25 December 2026
+  decision: Project owner, 26 November 2026
 last_update:
   date: 1998-10-08
   url: https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf
@@ -55,6 +55,7 @@ traps:
   programme. A statement about another year or another report (the June report for the budget debate,
   the opinions of the Conseil économique et social) is not read: only the report annexed to the bill is
   a source.'
+- 'Filing date. last_update.date, 8 October 1998, is an upper bound of the filing date of the bill, not the filing date: see last_update.where.'
 - Planned balance. The report gives the planned balance of general government for 1999, -2.3 points of
   GDP, in the table of PDF page 148 (text of the same page).
 status: verified

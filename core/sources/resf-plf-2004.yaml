@@ -20,7 +20,7 @@ licence:
     "Sauf mention contraire, tous les textes de ce site sont sous licence etalab-2.0". The report is a
     document of the French government that the site hosts, so it keeps the basis of the other reports;
     the notice names no licence for this document alone.'
-  decision: Project owner, 25 December 2026
+  decision: Project owner, 26 November 2026
 last_update:
   date: 2003-09-25
   url: https://www.senat.fr/dossier-legislatif/pjlf2004.html
@@ -48,8 +48,6 @@ traps:
   pour la France comme pour la zone euro à 0,5 % en 2003 et 1,7 % en 2004."). A statement about another
   year or another report (the June report for the budget debate, the opinions of the Conseil économique
   et social) is not read: only the report annexed to the bill is a source.'
-- 'Planned balance. The report gives the path of the balance of general government 2003 to 2007 in a figure
-  on PDF page 86 (text: -4.0 points of GDP in 2003, below -3 % in 2005); it prints no sentence with the
-  value for 2004, so the figure is the place.'
+- 'Planned balance. The report gives the planned balance of general government for 2004, -3.6 points of GDP, in the text of PDF pages 56 and 57 and in the table of PDF page 58 (the figure of PDF page 86 gives the path from 2003 to 2007).'
 status: verified
 verified_on: 2026-12-25

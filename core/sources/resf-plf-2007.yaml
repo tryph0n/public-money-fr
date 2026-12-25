@@ -42,8 +42,7 @@ traps:
 - Origin of the copy. The producer site is closed or moved, and its host name no longer serves the file.
   The pinned file is the raw copy of the original URL that the Internet Archive kept (the download_url,
   with the id_ flag), 112 pages.
-- The report has two other copies on the Internet Archive with other bytes (869,628 and 780,743 bytes,
-  both of 112 pages); the pinned copy is the one of the download_url, whose SHA-256 is pinned. A copy
+- The report has another copy on the Internet Archive with other bytes (780,743 bytes, also of 112 pages); the pinned copy is the one of the download_url, whose SHA-256 is pinned. A copy
   with another SHA-256 is read again at its page before it is used.
 - Local copy in data/manual/resf-plf/ref07_1.pdf, the name that the download_url gives (the key of the
   fetcher; last_update.files uses it too).
