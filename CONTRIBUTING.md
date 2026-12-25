@@ -100,7 +100,7 @@ line, then run `gh pr create --title "..." --body-file <file>`.
 
 ## Licence of a contribution
 
-- Code and documentation are accepted under Apache-2.0.
+- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1.
 - Rows of data are accepted under Licence Ouverte 2.0. Each row has a public source and a date.
 
 ## Other reports
