@@ -1,5 +1,4 @@
 import calendar
-import dataclasses
 from decimal import Decimal
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from core.tables.state_monthly import (
     months_between,
     read_rows,
 )
+from tests.periods_support import with_throughs
 from tests.raw import RAW, require_pinned
 from tests.test_periods import build
 
@@ -66,15 +66,6 @@ def smb_file(
     return data
 
 
-def source(through_2024: str) -> Source:
-    real = load_manifest()[SOURCE_ID]
-    assert real.last_update is not None
-    through = {FILE_2013_2023: "2023-12", FILE_2024: through_2024}
-    return dataclasses.replace(
-        real, last_update=dataclasses.replace(real.last_update, through=through)
-    )
-
-
 def write_files(
     tmp_path: Path, first: bytes, second: bytes, through_2024: str
 ) -> tuple[dict[str, list[Path]], dict[str, Source]]:
@@ -83,7 +74,9 @@ def write_files(
         path = tmp_path / name
         path.write_bytes(data)
         paths.append(path)
-    return {SOURCE_ID: paths}, {SOURCE_ID: source(through_2024)}
+    return {SOURCE_ID: paths}, with_throughs(
+        SOURCE_ID, {FILE_2013_2023: "2023-12", FILE_2024: through_2024}
+    )
 
 
 def run(
@@ -163,14 +156,9 @@ def test_a_file_with_no_through_in_the_manifest_is_refused(tmp_path: Path) -> No
         smb_file(months_between("2024-01", "2024-03")),
         "2024-03",
     )
-    real = sources[SOURCE_ID]
-    assert real.last_update is not None
-    bare = dataclasses.replace(
-        real,
-        last_update=dataclasses.replace(real.last_update, through={FILE_2013_2023: "2023-12"}),
-    )
+    bare = with_throughs(SOURCE_ID, {FILE_2013_2023: "2023-12"})
     with pytest.raises(BuildError, match="Serie longue SMB_DGFiP_2024-xx.csv: the manifest gives"):
-        assemble(files, {SOURCE_ID: bare})
+        assemble(files, bare)
 
 
 def labelled(values: tuple[str, ...], labels: tuple[str, ...] = (*SOLDE,)) -> PeriodsRead:

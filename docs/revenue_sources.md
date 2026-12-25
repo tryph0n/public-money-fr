@@ -14,6 +14,18 @@ tax reliefs of the State) and `collected_gross` (a collected amount with another
 project choice, because the gap between voted and collected must compare amounts of the same
 concept. A bill is never loaded as `voted`, because a bill is not the voted law.
 
+For the stage `voted`, the table `legislative_texts` gives the amounts of the initial finance law
+(`LFI`) of each year from 2013 to 2025 for nine lines of the category `Recettes`, among them `Total
+recettes fiscales` and its five tax lines from `Impôt sur le revenu` to `Autres recettes fiscales`.
+They come from the source `situations-mensuelles-budgetaires-series-longues`, so they are the
+voted revenue of 2013 to 2022 and of 2025, which `state_revenue_lines` does not hold. They are
+totals of the year by line label of the files of legislative texts, not rows of the état A:
+`legislative_texts` has no `line_code` and no `budget_part`. Since 2023 the net totals of the
+general budget are net of the State tax refunds only, where before 2023 they were also net of the
+local tax refunds, so a comparison of 2022 with 2023 crosses a break; the page of the source in
+the [data catalogue](_generated/catalogue/situations-mensuelles-budgetaires-series-longues.md)
+gives it.
+
 "None" means that no file is registered or that the registered file holds no such column. The
 searches of the datasets of data.economie.gouv.fr and data.gouv.fr for 2010 to 2022 are
 described in [issue 123](https://github.com/tryph0n/public-money-fr/issues/123#issuecomment-7273720741);
@@ -81,7 +93,7 @@ they do not prove that no source exists.
 | 2024 | `amending_laws` | `plrg-2024-execution` | Column `LFR/LFG` of `Annexe1-Etat_Recettes.csv`. |
 | 2024 | `collected` | `plrg-2024-execution` | Column `Total des recettes**` (net: the notice says gross revenue minus the refunds and tax reliefs of the State) of `Annexe1-Etat_Recettes.csv`. |
 | 2024 | `collected_gross` | `plrg-2024-execution` | Column `Total des recouvrements` of `Annexe1-Etat_Recettes.csv`. |
-| 2025 | `voted` | none | No row: `Annexe1-Etat_Recettes 2025.csv` has no `LFI` column, and no other file of the voted revenue of 2025 was found. |
+| 2025 | `voted` | none | No row: `Annexe1-Etat_Recettes 2025.csv` has no `LFI` column. The `LFI` totals of 2025 are in `legislative_texts` (see above). |
 | 2025 | `amending_laws` | none | No row: `Annexe1-Etat_Recettes 2025.csv` has no `LFR` column. |
 | 2025 | `collected` | none | No row: the file has one collected column, `Total_des_recouvrements`, and its notice does not say that it is net. |
 | 2025 | `collected_gross` | `execution-2025` | Column `Total_des_recouvrements` of `Annexe1-Etat_Recettes 2025.csv`; the DGFiP gives no amount in the cell at line 175 (it shows `-`), so it gives no row. |

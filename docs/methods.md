@@ -683,7 +683,12 @@ execution of the year, which is not a text). The amounts are in euros for the wh
 and the notice do not state the unit, but the `LFI` amount of `Dotation des pouvoirs publics` for
 2025, 1,137,842,143, is the credit opened for the mission Pouvoirs publics in the file
 `Annexe1-Etat_AE_CP-2025.csv` of the source `execution-2025`, and 335 of the 338 `Exécution` amounts
-equal the December amount of `state_monthly` within one euro. The producer publishes 102 amounts
+equal the December amount of `state_monthly` within one euro. The `Exécution` amount of 2025 of
+`Dotation des pouvoirs publics`, 1,137,842,146.81, is 3.81 euros above the credit consumed of the
+mission in the same file (column `CP_Consommes`, 1,137,842,143), and `state_monthly` gives the
+first amount for December 2025; for 2023 and 2024 the `Exécution` amount equals `CP_Consommes` of
+the mission in the files of `execution-2023` and `plrg-2024-execution`, and the table keeps the
+amounts as published. The producer publishes 102 amounts
 with 3 to 8 decimals, and each is rounded to the cent. A cell with no value gives no row: the seven
 lines of spending by nature of `LFI` 2015 are empty, while their total, 296,095,000,000, is given.
 The level of a line can differ from one text to another and from `state_monthly`: `Total recettes

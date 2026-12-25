@@ -505,7 +505,12 @@ names the adopted text and links to it, because a label of another year can diff
 gives the date of the Journal officiel and the Légifrance link of the law of the year (its ELI
 link, which holds the date and the NOR), in the form `<text adopted, with its Assemblée nationale
 link>; Journal officiel du <date> (Légifrance): <ELI link>`, because the law is the text published
-in the Journal officiel and the Licence Ouverte 2.0 asks for the date. The états print
+in the Journal officiel and the Licence Ouverte 2.0 asks for the date. The labels are the content
+of each finance law as published in the Journal officiel, which the DILA distributes under the
+Licence Ouverte 2.0, so `nomenclature` stays under that licence. The legal notice of
+assemblee-nationale.fr, which forbids commercial reuse, governs only the copy of the files of that
+site, and the project pins no file of these texts and puts none online. The same basis covers the
+texts adopted that the programming laws table pins. The états print
 the mission, then the label and the amounts of each programme, but no code, so each row is linked to
 its code by the voted AE and CP of the line, or else by the action label of the voted file, or else
 as the one line of the mission that no other code matches (programme 613, whose voted amounts are

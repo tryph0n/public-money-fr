@@ -1,4 +1,3 @@
-import dataclasses
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,6 +14,7 @@ from core.tables.legislative_texts import (
     check_years,
 )
 from core.tables.schemas import KEYS, SCHEMAS
+from tests.periods_support import with_throughs
 from tests.raw import RAW, require_pinned
 from tests.test_periods import build
 
@@ -38,15 +38,10 @@ def test_the_two_files_give_a_row_for_each_line_text_and_year_with_a_value(
     second = build(["2015", "2016"], [[*SOLDE, "LFI", "-6,0396", "7"]], labels=LABELS)
     (tmp_path / FILE_2013_2023).write_bytes(first)
     (tmp_path / FILE_2024).write_bytes(second)
-    real = load_manifest()[SOURCE_ID]
-    assert real.last_update is not None
-    through = {FILE_2013_2023: "2014", FILE_2024: "2015"}
-    source = dataclasses.replace(
-        real, last_update=dataclasses.replace(real.last_update, through=through)
-    )
+    sources = with_throughs(SOURCE_ID, {FILE_2013_2023: "2014", FILE_2024: "2015"})
     files = {SOURCE_ID: [tmp_path / FILE_2013_2023, tmp_path / FILE_2024]}
 
-    table = assemble(files, {SOURCE_ID: source})
+    table = assemble(files, sources)
 
     SCHEMAS["legislative_texts"].validate(table)
     rows = table[["year", "legislative_text", "line_label", "amount_eur"]].values.tolist()

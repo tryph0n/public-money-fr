@@ -444,14 +444,6 @@ def test_keys_are_those_of_section_5() -> None:
     assert {table: list(key) for table, key in KEYS.items()} == EXPECTED_KEYS
 
 
-@pytest.mark.parametrize("table", sorted(EXPECTED_KEYS))
-def test_each_key_column_is_needed_to_tell_rows_apart(table: str) -> None:
-    key = EXPECTED_KEYS[table]
-    for column in key:
-        assert column in KEYS[table], f"{table}: key column {column} is missing"
-    assert len(KEYS[table]) == len(key), f"{table}: key has an extra column"
-
-
 @pytest.mark.parametrize("code", ["7", "10", "1011", "10A", "", " 10", "١٢٣", "123\n"])
 @pytest.mark.parametrize("table", ["state_budget_lines", "state_employment"])
 def test_programme_code_must_be_three_digits(table: str, code: str) -> None:
