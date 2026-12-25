@@ -119,7 +119,7 @@ def render_rows(
     Args:
         frame: The rows that the parser gives.
         source_id: Id of the manual source.
-        table: Name of the table.
+        table: Name of the frame.
         sha256: SHA-256 of the raw file that the rows come from.
         place_column: For typed rows, the column that holds the page or the article; the header
             names it, so that `check_header` refuses a row with none.
@@ -265,16 +265,16 @@ def read_rows(
     schema: pandera_pd.DataFrameSchema | None = None,
     key: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
-    """Read the committed rows of a source and check them against the schema of the table.
+    """Read the committed rows of a source and check them against the schema of the frame.
 
     A builder calls this on the file that `build_tables` gives it; the build has already run
     `check_header`, so this function does not look at the SHA-256.
 
     Args:
         path: The committed file.
-        table: Name of the table.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        table: Name of the frame.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The rows, with the column types of the schema.
@@ -545,7 +545,7 @@ def _parse(
     schema: pandera_pd.DataFrameSchema | None,
     key: tuple[str, ...] | None,
 ) -> pd.DataFrame:
-    """Run the parser and check its rows against the schema of the table."""
+    """Run the parser and check its rows against the schema of the frame."""
     return validate_table(parse(files), table, schema=schema, key=key)
 
 
@@ -564,11 +564,11 @@ def extract_rows(
     Args:
         parse: The project parser of the source for this table.
         source: The manual source.
-        table: Name of the table.
+        table: Name of the frame.
         rows_dir: The folder of the committed files.
         manual_dir: The folder where the owner puts the raw files.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The committed file.
@@ -607,11 +607,11 @@ def compare_rows(
     Args:
         parse: The project parser of the source for this table.
         source: The manual source.
-        table: Name of the table.
+        table: Name of the frame.
         rows_dir: The folder of the committed files.
         manual_dir: The folder where the owner puts the raw files.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         None if the raw file is not in the manual folder (nothing to compare); else one line
