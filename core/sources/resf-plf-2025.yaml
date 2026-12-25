@@ -1,0 +1,60 @@
+id: resf-plf-2025
+title: Rapport économique, social et financier annexé au projet de loi de finances pour 2025, perspectives
+  économiques et des finances publiques
+producer: French government, published by the Direction générale du Trésor
+access:
+  kind: manual
+  page_url: https://web.archive.org/web/20251205115303/https://www.tresor.economie.gouv.fr/Articles/2024/10/14/publication-du-rapport-economique-social-et-financier-plf-pour-2025
+  download_url: https://web.archive.org/web/20241202112502id_/https://www.tresor.economie.gouv.fr/Articles/8f94bb55-ebfb-42b7-8ec3-eb1ff0f1ba0c/files/67689426-48b3-4600-9e7e-04071a1a137b
+  sha256: 2e1f7f0c538f32761163c6f2863b09e92ed1322b835eb20f4e8682b4e07eecaf
+licence:
+  name: notspecified
+  url: https://www.economie.gouv.fr/mentions-legales
+  read_on: 2026-12-25
+  basis: Articles L321-1 and L322-1 of the code des relations entre le public et l'administration. Article
+    L321-1 lets any person reuse public information for other purposes than the public service mission.
+    Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted,
+    and that its source and the date of its last update are named. So the source and the date of the last
+    update are named, and the meaning is not distorted. The notice of economie.gouv.fr says "Sauf mention
+    explicite de propriété intellectuelle détenue par des tiers, les contenus de ce site sont proposés
+    sous licence ouverte Etalab 2.0." but names no document; the older notice of the Trésor site, in the
+    copy of the Internet Archive of 10 July 2026 (https://web.archive.org/web/20260710141231/https://www.tresor.economie.gouv.fr/Institutionnel/mentions-legales),
+    allows only a non-commercial reuse. That condition is not one of the licences that article D. 323-2-1
+    lists, so it does not bind the reuse of the figures, which the project reads from the file and never
+    publishes as a file.
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2024-10-14
+  url: https://web.archive.org/web/20251205115303/https://www.tresor.economie.gouv.fr/Articles/2024/10/14/publication-du-rapport-economique-social-et-financier-plf-pour-2025
+  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 14 octobre 2024"'
+  read_on: 2026-12-25
+  files:
+    67689426-48b3-4600-9e7e-04071a1a137b: 2e1f7f0c538f32761163c6f2863b09e92ed1322b835eb20f4e8682b4e07eecaf
+grain: PDF of the report on the economy and the public finances that is annexed to the bill for 2025;
+  only the growth forecast for 2025 is read
+years:
+  first: 2025
+  last: 2025
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- Origin of the copy. The Trésor URL https://www.tresor.economie.gouv.fr/Articles/8f94bb55-ebfb-42b7-8ec3-eb1ff0f1ba0c/files/67689426-48b3-4600-9e7e-04071a1a137b
+  gives a 301 to economie.gouv.fr and then HTTP 403 (a Cloudflare page, not the PDF) to a script on 24
+  December 2026. The pinned file is the raw copy of that URL that the Internet Archive kept (the download_url);
+  its SHA-1 equals the digest that the Archive gives for that capture, checked on 24 December 2026. The
+  page of the producer is read in its Internet Archive copy (page_url).
+- Local copy in data/manual/resf-plf/67689426-48b3-4600-9e7e-04071a1a137b, the name that the download_url
+  gives (the key of the fetcher; last_update.files uses it too).
+- Web edition. The file is the edition that the producer put online, dated after the filing of the bill
+  at the Assemblée nationale on 10 October 2024 (the legislative file of senat.fr, https://www.senat.fr/dossier-legislatif/pjlf2025.html);
+  it was not compared with the annex printed for the Assemblée nationale. The filing date is the document_date
+  of the typed forecast.
+- Forecast. The growth of the GDP in volume for 2025 that the bill of 2025 relies on is 1.1 % (PDF page
+  47; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
+  same report about another year (for example the forecast of the stability programme that the bill revises,
+  or the year before) is not read.
+- Planned balance. The report gives the planned balance of general government for 2025, -5.0 points of
+  GDP, on PDF page 59.
+status: verified
+verified_on: 2026-12-25
