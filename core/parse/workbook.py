@@ -35,3 +35,13 @@ def is_empty(value: Any) -> bool:
         True for `None` and for a pandas null that is not a text; an empty text is a cell.
     """
     return value is None or (not isinstance(value, str) and bool(pd.isna(value)))
+
+
+def column_letters(index: int) -> str:
+    """Return the name of a column of a sheet: 0 gives `A`, 26 gives `AA`."""
+    name = ""
+    index += 1
+    while index:
+        index, rest = divmod(index - 1, 26)
+        name = chr(ord("A") + rest) + name
+    return name

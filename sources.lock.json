@@ -482,6 +482,22 @@
         "size": 1862
       }
     },
+    "insee-debt-sector": {
+      "econ-fin-pub-dette-adm-pub.xlsx": {
+        "path": "econ-fin-pub-dette-adm-pub.xlsx",
+        "retrieved_on": "2026-12-25",
+        "sha256": "923b35afe7fe72929a87452b8a1a3042292967302c680f16d2e0eb10e4e74bf1",
+        "size": 38031
+      }
+    },
+    "insee-deficit-sector": {
+      "econ-fin-pub-deficit-secteur.xlsx": {
+        "path": "econ-fin-pub-deficit-secteur.xlsx",
+        "retrieved_on": "2026-12-25",
+        "sha256": "a0302dca10488db73864d218d6b61443a92d97ee0a59f7a78772aac53f3d22a1",
+        "size": 18640
+      }
+    },
     "insee-net-debt": {
       "insee-net-debt.xml": {
         "path": "insee-net-debt.xml",

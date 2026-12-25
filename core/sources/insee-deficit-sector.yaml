@@ -1,0 +1,38 @@
+id: insee-deficit-sector
+title: Capacité ou besoin de financement des administrations publiques au sens de Maastricht par sous-secteur
+producer: Insee, comptes nationaux annuels (base 2020)
+access:
+  kind: manual
+  page_url: https://www.insee.fr/fr/statistiques/2381402
+  download_url: https://www.insee.fr/fr/statistiques/fichier/2381402/econ-fin-pub-deficit-secteur.xlsx
+  sha256: a0302dca10488db73864d218d6b61443a92d97ee0a59f7a78772aac53f3d22a1
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.insee.fr/fr/information/2008466
+  read_on: 2026-12-24
+  basis: >-
+    The legal notice of Insee (last update 13 April 2026) says that the data are reusable under the
+    Licence Ouverte 2.0 "sous réserve de mentionner la source sous la forme « Source : Insee », de
+    mentionner la date de dernière mise à jour des données lorsque celle-ci est connue".
+last_update:
+  date: 2026-08-28
+  url: https://www.insee.fr/fr/statistiques/2381402
+  where: 'The page shows "Paru le 28/08/2026"; the file says "Source : Insee, comptes nationaux annuels - base 2020."'
+  read_on: 2026-12-24
+  files:
+    econ-fin-pub-deficit-secteur.xlsx: a0302dca10488db73864d218d6b61443a92d97ee0a59f7a78772aac53f3d22a1
+grain: Workbook with the sheets Figure 1 (billions of euros) and Figure 2 (points of GDP); row 4 holds the years, rows 5 to 10 the sectors (central government, the State, the ODAC, local government, social security funds, general government), one column per year
+years:
+  first: 1949
+  last: 2025
+format: XLSX workbook
+encoding: not applicable
+generation: not applicable
+traps:
+  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the owner downloads the file in a browser on 25 December 2026. Local copy in data/manual/ under the name econ-fin-pub-deficit-secteur.xlsx.'
+  - 'The file gives net lending, negative for a net borrowing (2025, general government: -151.592 billion euros); the sign is kept, as for net_lending of AMECO.'
+  - 'The State and the ODAC start in 1959; their cells before are the text nd (donnée non disponible), which gives no row. The ODAC rows are not read.'
+  - 'The cells do not carry the provisional (p) and semi-definitive (sd) flags that the page shows for 2024 and 2025.'
+  - 'A new release changes the checksum: the parser is run on the new file and the committed rows and the checksum are changed together; a file of kind manual is never fetched, so a release blocks nothing until then.'
+status: verified
+verified_on: 2026-12-24

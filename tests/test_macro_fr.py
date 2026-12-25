@@ -17,7 +17,9 @@ from core.tables.macro_fr_ameco import (
 )
 from core.tables.macro_fr_eurostat import RATE_FILE, RATE_ID
 from core.tables.macro_fr_insee import NET_DEBT_FILE, NET_DEBT_ID, STATE_DEBT_FILE, STATE_DEBT_ID
+from core.tables.macro_fr_insee_sectors import INSEE_SECTOR_IDS
 from core.tables.macro_fr_rows import Row, frame_of
+from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.schemas import KEYS, SCHEMAS
 from tests.eurostat_support import write_answer as write_rate
 from tests.insee_support import write_answer
@@ -92,6 +94,10 @@ PINNED_THROUGH = (
 )
 
 
+def committed_sector_rows() -> dict[str, list[Path]]:
+    return {s: [rows_path(DEFAULT_ROWS_DIR, s, "macro_fr")] for s in INSEE_SECTOR_IDS}
+
+
 def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, Source]]:
     manifest = load_manifest()
     sources = {source_id: manifest[source_id] for source_id in SOURCE_IDS}
@@ -109,6 +115,7 @@ def synthetic_inputs(tmp_path: Path) -> tuple[dict[str, list[Path]], dict[str, S
         write_answer(tmp_path / STATE_DEBT_FILE, months, idbank="001739081", unit_mult="6")
     ]
     files[RATE_ID] = [write_rate(tmp_path / RATE_FILE, {"2026-10": "4.89", "2026-11": "4.81"})]
+    files.update(committed_sector_rows())
     for source_id, file_key, through in PINNED_THROUGH:
         sources.update(with_through(source_id, file_key, through))
     return files, sources
@@ -120,7 +127,7 @@ def test_rows_have_the_unit_sector_scale_and_forecast_flag_of_their_series(tmp_p
     got = {
         (row.indicator, row.unit, row.year): (row.sector, row.value, row.is_forecast)
         for row in frame.itertuples()
-        if pd.isna(row.month)
+        if pd.isna(row.month) and row.source_id not in INSEE_SECTOR_IDS
     }
     monthly = {
         (row.indicator, row.year, row.month): (
@@ -148,6 +155,9 @@ def test_rows_have_the_unit_sector_scale_and_forecast_flag_of_their_series(tmp_p
         ("long_term_rate", 2026, 10): (None, 4.89, "pct", False),
         ("long_term_rate", 2026, 11): (None, 4.81, "pct", False),
     }
+    by_sector = frame.set_index(["source_id", "indicator", "sector", "unit", "year"])["value"]
+    assert by_sector[("insee-debt-sector", "gross_debt", "S1311", "eur", 2025)] == 2891.7e9
+    assert by_sector[("insee-deficit-sector", "net_lending", "state", "pct_gdp", 2025)] == -4.3
     SCHEMAS["macro_fr"].validate(frame)
     assert not frame.duplicated(list(KEYS["macro_fr"])).any()
 
@@ -188,10 +198,12 @@ def test_the_pinned_files_give_the_series_of_the_ticket_from_their_first_year() 
     files[NET_DEBT_ID] = [RAW / NET_DEBT_ID / NET_DEBT_FILE]
     files[STATE_DEBT_ID] = [RAW / STATE_DEBT_ID / STATE_DEBT_FILE]
     files[RATE_ID] = [RAW / RATE_ID / RATE_FILE]
+    files.update(committed_sector_rows())
     frame = assemble(files, manifest)
     SCHEMAS["macro_fr"].validate(frame)
     assert not frame.duplicated(list(KEYS["macro_fr"])).any()
-    firsts = frame.groupby(["indicator", "unit"])["year"].min().to_dict()
+    own = frame[~frame["source_id"].isin(INSEE_SECTOR_IDS)]
+    firsts = own.groupby(["indicator", "unit"])["year"].min().to_dict()
     assert firsts == {
         ("net_lending", "eur"): 1960,
         ("net_lending", "pct_gdp"): 1960,
