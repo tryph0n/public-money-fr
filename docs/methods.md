@@ -740,6 +740,22 @@ has the sector `S13`, unit `eur` (the amount in billions times one billion), no 
 after `through` gives no row. The allowed values of `sector` are `SECTORS` in `core.tables.schemas`:
 `S13`, `S1311`, `S1313`, `S1314`, `state` and null.
 
+The two workbooks of Insee by sub-sector, the entries `insee-deficit-sector` and `insee-debt-sector`
+(national accounts, base 2020, released on 28 August 2026), are sources of kind `manual`: the
+robots file of www.insee.fr refuses `.xlsx` files to robots, so the owner downloads them by hand
+(`docs/extract_rows.md`), `extract` commits their rows and `build` reads the committed rows
+({py:func}`core.tables.macro_fr_insee_sectors.insee_sector_rows`). The parser,
+{py:func}`core.tables.macro_fr_insee_sectors.sector_parser`, reads the sheets `Figure 1` (billions
+of euros, stored in euros) and `Figure 2` (points of GDP, `pct_gdp`) and stops with the file, the
+sheet and the cell when the unit line, the years of row 4, a label of rows 5 to 10 or an amount
+is not the one expected. It gives `net_lending` (deficit file, negative for a net borrowing, from
+1949) and `gross_debt` (debt file, the debt at 31 December, from 1978) for general government
+(`S13`, the row Ensemble), central government (`S1311`), the State (`state`), local government
+(`S1313`) and social security funds (`S1314`), with no month and `is_forecast` false. The
+organismes divers d'administration centrale are not read, and a cell `nd` (not available: the
+State before 1959) gives no row. These rows have their own `source_id`, so they sit beside the
+AMECO rows of `S13`, which can differ after a revision.
+
 The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
 the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
 by Insee), the entry `insee-state-debt`, in the same way as the net debt: the URL names the key of
