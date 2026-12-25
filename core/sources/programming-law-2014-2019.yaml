@@ -3,7 +3,7 @@ title: Loi n° 2014-1653 du 29 décembre 2014 de programmation des finances publ
 producer: French Parliament (Assemblée nationale)
 access:
   kind: manual
-  page_url: https://www.assemblee-nationale.fr/14/pdf/ta/ta0461.pdf
+  page_url: https://www.assemblee-nationale.fr/14/ta/ta0461.asp
   download_url: https://www.assemblee-nationale.fr/14/pdf/ta/ta0461.pdf
   sha256: a26837335f477b32d8a3b7844b57c75fe5769673a19b2466ab9dc3b26ab2e129
 licence:
@@ -11,8 +11,8 @@ licence:
   url: https://www.assemblee-nationale.fr/dyn/info-site
   read_on: 2026-12-25
   basis: >-
-    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text.
-  decision: Project owner, 26 November 2026
+    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
 last_update:
   date: 2014-12-30
   url: https://www.senat.fr/dossier-legislatif/pjl14-045.html

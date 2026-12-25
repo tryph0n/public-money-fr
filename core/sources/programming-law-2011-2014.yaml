@@ -11,8 +11,8 @@ licence:
   url: https://www.senat.fr/mentions-legales.html
   read_on: 2026-12-25
   basis: >-
-    The legal notice of senat.fr says: "Les travaux parlementaires ne sont couverts par aucun droit d'auteur (article L.122-5 du code de la propriété intellectuelle). Leur reproduction sous forme papier ou électronique est libre sous réserve : de la gratuité de la diffusion ; du respect de l'intégrité des documents (aucune modification ni altération) ; de la citation expresse du site www.senat.fr comme source, accompagnée d'un lien hypertexte le cas échéant, ainsi que de toutes les informations utiles s'y rapportant (ex : nom des sénateurs, titre du rapport, etc .)". The text adopted is a parliamentary work. The dataset is free, gives values read from the text unchanged, and names senat.fr as the source with a link to the text and its title.
-  decision: Project owner, 26 November 2026
+    The legal notice of senat.fr says: "Les travaux parlementaires ne sont couverts par aucun droit d'auteur (article L.122-5 du code de la propriété intellectuelle). Leur reproduction sous forme papier ou électronique est libre sous réserve : de la gratuité de la diffusion ; du respect de l'intégrité des documents (aucune modification ni altération) ; de la citation expresse du site www.senat.fr comme source, accompagnée d'un lien hypertexte le cas échéant, ainsi que de toutes les informations utiles s'y rapportant (ex : nom des sénateurs, titre du rapport, etc .)". The text adopted is a parliamentary work. The dataset is free, gives values read from the text unchanged, and names senat.fr as the source with a link to the text and its title. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
 last_update:
   date: 2010-12-29
   url: https://www.senat.fr/dossier-legislatif/pjl10-066.html
