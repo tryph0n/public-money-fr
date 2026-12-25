@@ -1,0 +1,38 @@
+id: insee-debt-sector
+title: Dette des administrations publiques au sens de Maastricht par sous-secteur
+producer: Insee, comptes nationaux annuels (base 2020)
+access:
+  kind: manual
+  page_url: https://www.insee.fr/fr/statistiques/2830192
+  download_url: https://www.insee.fr/fr/statistiques/fichier/2830192/econ-fin-pub-dette-adm-pub.xlsx
+  sha256: 923b35afe7fe72929a87452b8a1a3042292967302c680f16d2e0eb10e4e74bf1
+licence:
+  name: Licence Ouverte v2.0 (Etalab)
+  url: https://www.insee.fr/fr/information/2008466
+  read_on: 2026-12-24
+  basis: >-
+    The legal notice of Insee (last update 13 April 2026) says that the data are reusable under the
+    Licence Ouverte 2.0 "sous réserve de mentionner la source sous la forme « Source : Insee », de
+    mentionner la date de dernière mise à jour des données lorsque celle-ci est connue".
+last_update:
+  date: 2026-08-28
+  url: https://www.insee.fr/fr/statistiques/2830192
+  where: 'The page shows "Paru le 28/08/2026"; the file says "Source : Insee, comptes nationaux annuels - base 2020."'
+  read_on: 2026-12-24
+  files:
+    econ-fin-pub-dette-adm-pub.xlsx: 923b35afe7fe72929a87452b8a1a3042292967302c680f16d2e0eb10e4e74bf1
+grain: Workbook with the sheets Figure 1 (billions of euros) and Figure 2 (points of GDP); row 4 holds the years, rows 5 to 10 the sectors (central government, the State, the ODAC, local government, social security funds, general government), one column per year
+years:
+  first: 1978
+  last: 2025
+format: XLSX workbook
+encoding: not applicable
+generation: not applicable
+traps:
+  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the owner downloads the file in a browser on 24 December 2026. Local copy in data/manual/ under the name econ-fin-pub-dette-adm-pub.xlsx.'
+  - 'The debt is the debt at 31 December of each year (Maastricht, regulation 3605). Some labels of the file end with a space (Administration publique centrale, Ensemble); the parser compares them without the spaces at both ends.'
+  - 'The sub-sectors add up to Ensemble within a rounding (2025: 2891.7 + 275.7 + 292.6 = 3460.0 against 3460.1 billion euros); the ODAC rows are not read.'
+  - 'The cells do not carry the provisional (p) and semi-definitive (sd) flags that the page shows for 2024 and 2025.'
+  - 'A new release changes the checksum: the parser is run on the new file and the committed rows and the checksum are changed together; a file of kind manual is never fetched, so a release blocks nothing until then.'
+status: verified
+verified_on: 2026-12-24
