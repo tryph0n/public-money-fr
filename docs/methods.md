@@ -1,7 +1,8 @@
 # Methods
 
-This page says how the shared package `core` fetches, parses and checks the source data. The
-methods of the indicators of each project are not written yet.
+This page says how the shared package `core` fetches, parses and checks the source data, and how
+the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
+bills). The methods of the other indicators of each project are not written yet.
 
 ## Fetch
 
@@ -25,7 +26,9 @@ normalises its line ends. It keeps every cell as text, so a code such as `07` ne
 number. {py:mod}`core.parse.numbers` reads an
 amount as an exact decimal, never as a float, and refuses a text that is not an exact amount
 (a scientific notation or a lone `-` included) with an error that names the text, and the
-file, the row and the column that the parser passes. `to_euros` converts the amounts of a table to the exact
+file, the row and the column that the parser passes; the builders of the 2023 State budget and
+revenue files read the cells that the producer rounded with `scientific_value` instead, as said
+below. `to_euros` converts the amounts of a table to the exact
 `amount_eur` type, and refuses an amount with more than 2 decimals. The shared tables store
 `amount_eur` as a Parquet `decimal128(18, 2)`; a reader with pandas keeps the type with
 `pd.read_parquet(path, dtype_backend="pyarrow")`.

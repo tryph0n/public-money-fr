@@ -19,8 +19,10 @@ Published: the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) on
 Hugging Face holds nine tables: four of the French State budget, one of the accounts of the State (the
 balance sheet), one of its budget situation month by month, one of the totals of each year by legislative
-text, one of the macro-economic series of France (general government and GDP) and one of the targets of the
-stability programmes and programming laws:
+text, one of the macro-economic series of France (general government, GDP, the negotiable debt of
+the State and the long-term interest rate) and one of the targets of the
+stability programmes, of the medium-term plan of October 2024 and its progress reports, and of the
+programming laws:
 
 | Table | One row | Years, and years of each stage |
 | --- | --- | --- |
@@ -60,8 +62,9 @@ Built on `main`:
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- Tables: `uv run python -m core build` writes the nine tables above (dataset `core`) in
-  `data/build/core/`, and the lists of the nomenclature build in `data/build/nomenclature/`, which
+- Tables: `uv run python -m core build` writes the tables of each dataset in `data/build/<dataset>/`
+  (the nine tables above in `data/build/core/`, `budget_growth_forecasts` in `data/build/finance/`),
+  and the lists of the nomenclature build in `data/build/nomenclature/`, which
   `nomenclature-page` reads. Each pull request that adds or removes a table, or changes the years
   of one, updates this line and the table above.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
@@ -69,12 +72,13 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: <https://tryph0n.github.io/public-money-fr/>. A static site on GitHub Pages, in French. Its
-  pages do not show the tables yet; the page "À propos des données" links to the files of the
-  dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
+  pages do not show the tables yet; the page "À propos des données" links to the files of each
+  published dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
   `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
-  extract the rows of a manual source, write a project table, report a data error); explanation
+  extract the rows of a manual source, type the rows of a pinned document, write a project table,
+  report a data error); explanation
   pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
   reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
@@ -82,15 +86,17 @@ Built on `main`:
   years and stages of the revenue and staff tables and why the others are missing, and the API
   reference of `core`).
 
-Built, not published yet: the dataset `sam-bot/public-money-finance` (project 2, see
-[The three questions](#the-three-questions)) holds one table, `budget_growth_forecasts`: for each
-budget year from 2010 to 2025, the growth of real GDP that the budget bill gave in its economic,
-social and financial report, the growth that happened (`real_growth` of `macro_fr`, AMECO) and the
-error. `uv run python -m core build finance` writes it in `data/build/finance/`.
+Dataset of project 2,
+[`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
+(see [The three questions](#the-three-questions)): `build` writes one table,
+`budget_growth_forecasts`: for each budget year from 2010 to 2025, the growth of real GDP that the
+budget bill gave in its economic, social and financial report, the growth that happened
+(`real_growth` of `macro_fr`, AMECO) and the error. `uv run python -m core build finance` writes it
+in `data/build/finance/`, after it writes `macro_fr`, which it reads, in `data/build/core/`.
 
 Not built yet:
 
-- The other shared tables of `core/tables/schemas.py`: no builder writes them yet.
+- The shared table `performance_indicators` (`core/tables/schemas.py`): no builder writes it yet.
 - The other tables of the three projects (see [The three questions](#the-three-questions)): no
   builder writes to the datasets `security` and `election`, and the dataset `finance` holds one
   table.
@@ -105,9 +111,9 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read the tables with DuckDB and
   pandas. `sam-bot` is the Hugging Face account
   of the author.
-- Dataset of project 2: `sam-bot/public-money-finance` on Hugging Face,
-  <https://huggingface.co/datasets/sam-bot/public-money-finance>. It is not published yet: the
-  page exists after the first publish of the dataset.
+- Dataset of project 2: the page of
+  [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
+  on Hugging Face shows its card, a viewer of its table, and how to read it with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. Its pages do not show the tables yet.
 
@@ -181,8 +187,10 @@ Each line names the file that does it and the docs page that gives its rules.
   of reuse and the decision that allows it. Code:
   [`core/sources/manifest.py`](core/sources/manifest.py); rules: API page of
   [`core.sources.manifest`](https://public-money-fr.readthedocs.io/en/latest/api/generated/core.sources.manifest.html).
-- An amount is read as an exact decimal, an empty cell is not a zero, and a number written with an
-  exponent fails. Code: [`core/parse/numbers.py`](core/parse/numbers.py) and
+- An amount is read as an exact decimal and an empty cell is not a zero. A number written with an
+  exponent fails, except the cells of the 2023 State budget and revenue files that the producer
+  rounded: they are loaded with the value they show, and the totals that hold one are reported as
+  not comparable. Code: [`core/parse/numbers.py`](core/parse/numbers.py) and
   [`core/parse/records.py`](core/parse/records.py); rules:
   [Methods, Parse](https://public-money-fr.readthedocs.io/en/latest/methods.html#parse).
 - A table is written only after its schema and its key are checked, and the file stores its
@@ -195,7 +203,8 @@ Each line names the file that does it and the docs page that gives its rules.
 - The docs build writes one catalogue page for each source of the manifest. Code:
   [`core/publish/catalogue.py`](core/publish/catalogue.py); rules:
   [Data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
-- The docs build also writes the data dictionary, one section for each table of `SCHEMAS`. Code:
+- The docs build also writes the data dictionary, one section for each table of `SCHEMAS` and for each project table of a registered
+  builder. Code:
   [`core/tables/dictionary.py`](core/tables/dictionary.py); page:
   [Data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html).
 - The docs build writes the page Coverage and quality, and stops on a note that the committed row
@@ -288,7 +297,7 @@ Three projects share one package, `core`. Each project answers one question.
 
 ## How the project is developed
 
-AI coding agents write the code, the tests, the docs and the text of the issues, in a workflow that the author designed. The author builds each issue with an orchestrator agent, reads it, and takes the design decisions. For each issue, a builder agent writes the commit, a separate verifier agent checks it against the issue, and a corrector agent fixes what the verifier finds. Each pull request lists its claims with the test or run that proves each one ([pull request template](.github/pull_request_template.md)). Hooks and CI run the mechanical checks. The author reviews each pull request before it is merged.
+AI coding agents write the code, the tests, the docs and the text of the issues, in a workflow that the author designed. The author builds each issue with an orchestrator agent, reads it, and takes the design decisions. For each issue, a builder agent writes the commit, a separate verifier agent checks it against the issue, and a corrector agent fixes what the verifier finds. Each pull request lists its claims with the test or run that proves each one ([pull request template](.github/pull_request_template.md)). Hooks and CI run the mechanical checks. A pull request is merged after the independent check of its commits and a green CI; the author reads each one, sometimes after the merge.
 
 ## Roadmap
 

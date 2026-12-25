@@ -20,6 +20,11 @@ def repo_name(repo_id: str) -> str:
     return repo_id.split("/", 1)[1]
 
 
+def files_url(repo_id: str) -> str:
+    """Returns the address of the file list of a dataset on the Hub."""
+    return f"{dataset_url(repo_id)}/tree/main"
+
+
 def dataset_url(repo_id: str) -> str:
     """Returns the address of the page of a dataset on the Hub, which shows its card."""
     return f"https://huggingface.co/datasets/{repo_id}"

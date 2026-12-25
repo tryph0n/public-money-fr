@@ -17,8 +17,8 @@ number with decimals as a `Decimal`.
 Typed rows: the values of a source that only exist in a document (a PDF) are typed by hand in a
 CSV file of the repository, `core/sources/typed/<source id>/<name>.csv`. Its first line is
 `# sha256: <64 hex digits>`, the SHA-256 of the document that the values were read from; then
-come a header line with the columns of the table and one line for each row. A column of the
-table holds the page or the article of each value (`place_column`), and an empty cell there is an
+come a header line with the columns of the frame and one line for each row. A column of the
+frame holds the page or the article of each value (`place_column`), and an empty cell there is an
 error. `extract` turns the file into the committed rows above, with no copy of the document.
 """
 
@@ -119,7 +119,7 @@ def render_rows(
     Args:
         frame: The rows that the parser gives.
         source_id: Id of the manual source.
-        table: Name of the table.
+        table: Name of the frame.
         sha256: SHA-256 of the raw file that the rows come from.
         place_column: For typed rows, the column that holds the page or the article; the header
             names it, so that `check_header` refuses a row with none.
@@ -265,16 +265,16 @@ def read_rows(
     schema: pandera_pd.DataFrameSchema | None = None,
     key: tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
-    """Read the committed rows of a source and check them against the schema of the table.
+    """Read the committed rows of a source and check them against the schema of the frame.
 
     A builder calls this on the file that `build_tables` gives it; the build has already run
     `check_header`, so this function does not look at the SHA-256.
 
     Args:
         path: The committed file.
-        table: Name of the table.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        table: Name of the frame.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The rows, with the column types of the schema.
@@ -348,22 +348,23 @@ def read_typed(
     schema: pandera_pd.DataFrameSchema | None = None,
     key: tuple[str, ...] | None = None,
 ) -> tuple[str, pd.DataFrame]:
-    """Read a CSV file of typed rows and check it against the schema of the table.
+    """Read a CSV file of typed rows and check it against the schema of the frame.
 
     Args:
         path: The typed file.
-        table: Name of the table.
+        table: Name of the frame: a table, or another name when the builder computes the table
+            from the frame.
         place_column: The column that holds the page or the article of each value.
         source_id: Id of the source that pins the document; a `source_id` cell must equal it.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The SHA-256 of the document that the file records, and the rows.
 
     Raises:
         ManualRowsError: If the file cannot be read, has no SHA-256 line, has other columns than
-            the table, has a cell that does not convert, has a row with an empty
+            the frame, has a cell that does not convert, has a row with an empty
             `place_column`, or has a `source_id` cell other than `source_id`; the message names the
             file and the line.
         TableError: If the rows break the schema or the key.
@@ -417,11 +418,12 @@ def typed_frame(
 
     Args:
         source_id: Id of the manual source that pins the document.
-        name: The table, as for any `ManualFrame`; the typed file is
+        name: The name of the frame, as for any `ManualFrame`: the table, or another name when
+            the builder computes the table from the frame. The typed file is
             `<typed_dir>/<source_id>/<name>.csv`.
-        place_column: The column of the table that holds the page or the article.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        place_column: The column of the frame that holds the page or the article.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
         typed_dir: The folder of the typed files.
 
     Returns:
@@ -543,7 +545,7 @@ def _parse(
     schema: pandera_pd.DataFrameSchema | None,
     key: tuple[str, ...] | None,
 ) -> pd.DataFrame:
-    """Run the parser and check its rows against the schema of the table."""
+    """Run the parser and check its rows against the schema of the frame."""
     return validate_table(parse(files), table, schema=schema, key=key)
 
 
@@ -560,13 +562,13 @@ def extract_rows(
     """Run the parser on the raw file and write the committed file.
 
     Args:
-        parse: The project parser of the source for this table.
+        parse: The project parser of the source for this frame.
         source: The manual source.
-        table: Name of the table.
+        table: Name of the frame.
         rows_dir: The folder of the committed files.
         manual_dir: The folder where the owner puts the raw files.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         The committed file.
@@ -603,13 +605,13 @@ def compare_rows(
     """Compare the parser output with the committed file.
 
     Args:
-        parse: The project parser of the source for this table.
+        parse: The project parser of the source for this frame.
         source: The manual source.
-        table: Name of the table.
+        table: Name of the frame.
         rows_dir: The folder of the committed files.
         manual_dir: The folder where the owner puts the raw files.
-        schema: Schema of a project table; omit it for a shared table.
-        key: Key of a project table.
+        schema: Schema of the frame; omit it only when the frame is a shared table of `SCHEMAS`.
+        key: Key of the frame, given with `schema`.
 
     Returns:
         None if the raw file is not in the manual folder (nothing to compare); else one line
