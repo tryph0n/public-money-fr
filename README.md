@@ -89,8 +89,9 @@ Built on `main`:
 Dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)): `build` writes one table,
-`budget_growth_forecasts`: for each budget year from 2010 to 2025, the growth of real GDP that the
-budget bill gave in its economic, social and financial report, the growth that happened
+`budget_growth_forecasts`: for each budget year from 1999 to 2025, the growth of real GDP that the
+budget bill relied on (given in its economic, social and financial report; for 2000, in the bill
+itself), the growth that happened
 (`real_growth` of `macro_fr`, AMECO) and the error. `uv run python -m core build finance` writes it
 in `data/build/finance/`, after it writes `macro_fr`, which it reads, in `data/build/core/`.
 

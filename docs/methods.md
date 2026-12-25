@@ -836,18 +836,40 @@ published. The two rectificatifs (laws of 31 December 2012 and 22 January 2018) 
 ### Growth forecasts of the budget bills
 
 `projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
-(dataset `finance`, project 2): one row for each budget year from 2010 to 2025, with the growth of
-real GDP that the budget bill of the year gave, the growth that happened and the error.
+(dataset `finance`, project 2): one row for each budget year from 1999 to 2025, with the growth of
+real GDP that the budget bill of the year relied on, the growth that happened and the error.
 
-- The forecast of year t is the growth of GDP in volume for year t that the bill of year t gives in
-  its economic, social and financial report (RESF), as the government filed it, not the forecast of
-  the latest stability programme: for 2014 the programme of April 2013 gives 1.2 and the bill 0.9.
-  Each of the 16 reports is a source of kind `manual` (`resf-plf-<year>`), and its forecast is typed
-  by hand in `core/sources/typed/resf-plf-<year>/plf_growth_forecast.csv`, with its page of the PDF
-  file (counted from 1, not the printed number). `document_date` is the date on which the bill was
-  filed at the Assemblée nationale (the legislative file of senat.fr). The pinned files are the web
-  editions of the reports, dated after the filing; they were not compared with the annex printed for
-  the Assemblée nationale.
+- The forecast of year t is the growth of GDP in volume for year t that the bill of year t relies
+  on, as the government filed it, not the forecast of the latest stability programme: for 2014 the
+  programme of April 2013 gives 1.2 and the bill 0.9. The bill gives it in its economic, social and
+  financial report (RESF). The 27 documents are the 26 reports of the budget years 1999 and 2001 to
+  2025 and, for 2000, the bill n° 1805 itself (its exposé général des motifs), because no report of
+  2000 was found. Each is a source of kind `manual`: `resf-plf-<year>`, and `plf-2000-bill` for the
+  bill of 2000. Its forecast is typed by hand in
+  `core/sources/typed/<source id>/plf_growth_forecast.csv`, with its page of the PDF file (counted
+  from 1, not the printed number). A budget year with no document has no manifest entry and no row;
+  none is missing today.
+- `document_date` is the date on which the bill was filed at the Assemblée nationale: the
+  legislative file of senat.fr for 2001 to 2025 and, for 2000, the registration of the bill n° 1805
+  at the Assemblée nationale (15 September 1999, which the file of senat.fr gives too).
+  For 1999 the file of senat.fr gives 18 November 1998, which cannot be the filing date, because
+  the report of the finance committee of the Assemblée nationale on the bill was registered on
+  8 October 1998. No record of the filing date of 1999 was found, so `document_date` of 1999 is
+  8 October 1998, an upper bound, and its manifest entry says so.
+- The pinned files are the web editions of the reports (the Internet Archive copies of the
+  Forum de la performance and of finances.gouv.fr, and the copies of vie-publique.fr for 2001 to
+  2005), dated after the filing; they were not compared with the annex printed for the Assemblée
+  nationale. For 2000, the file is the bill n° 1805 of assemblee-nationale.fr; the legal notice of
+  that site forbids commercial reuse and asks for free distribution, the integrity of the
+  document, its author, its source and a link, and it governs the copy of the file, which the
+  project never puts online.
+- When a document gives a range, the forecast is, in this order: (1) the figure that the report
+  says the bill is built on (2009: a range of 1 % to 1.5 % and "construit sur une hypothèse de
+  croissance de 1 %", so 1.0; 2008: a range of 2 % to 2 1/2 % and a bill built on the median, so
+  2.25); (2) else the centre that the report names for its range (2002: "point moyen" 2.5; 2001:
+  the centre of the ranges, 3.3); (3) else the midpoint of the range, and `reference` says so
+  (2006 and 2007: 2 % to 2 1/2 %, so 2.25; the bill of 2000: 2.6 % to 3 %, so 2.8). A fraction
+  printed as a symbol is a decimal (`2¼` is 2.25).
 - The realised growth is `real_growth` of `macro_fr` (unit `pct`, no sector, `is_forecast` false),
   read through `Builder.reads` from the table of the same build, not from the AMECO file again. It
   comes from the latest AMECO release, not from the first estimate of each year, so a later release
@@ -856,9 +878,15 @@ real GDP that the budget bill of the year gave, the growth that happened and the
   decimals of AMECO. A year with no forecast or no realised growth has no row, and the build logs
   it: a row with a gap would read as an error of zero. A second `real_growth` row for a year stops
   the build.
-- Each bill gives the planned balance of general government in points of GDP for its year, and each
-  manifest entry names its page; the article liminaire of the bill first appears with the bill for
-  2014.
+- Each bill of 2010 to 2025 gives the planned balance of general government in points of GDP for
+  its year, and each manifest entry names its page; the article liminaire of the bill first appears
+  with the bill for 2014. The bills of 1999 to 2009 give it too, in the text or a table of the
+  report, except that the report of 2004 gives it only as a figure (the path from 2003 to 2007, with
+  no sentence for 2004); the bill of 2000 gives it in its exposé général des motifs. Each manifest
+  entry names its page.
+- A document that gives no forecast of its year, or a year with no realised growth, has no row. For
+  1999 no stability programme came before the bill, and for 2002 the latest programme before the
+  bill gives no forecast of the year, so these two years have no check against a programme.
 
 ## Check
 

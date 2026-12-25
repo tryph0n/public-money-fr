@@ -213,15 +213,17 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         summary=(
             "One table on the growth forecasts of the French budget bills (table "
             "budget_growth_forecasts): for each budget year, the growth of real GDP, in per "
-            "cent, that the finance bill (PLF) of the year gave in its economic, social and "
-            "financial report as the government filed it, the growth that happened, and the "
+            "cent, that the finance bill (PLF) of the year relied on, as the government filed it "
+            "(given in the economic, social and financial report annexed to the bill; for 2000, "
+            "in the bill itself), the growth that happened, and the "
             "error, which is the realised growth minus the forecast, in points of growth. The "
             "forecasts are typed by hand from the reports of the French government, which the "
-            "Direction du budget and the Direction générale du Trésor published, and whose "
-            "copies are read from web.archive.org. The realised growth is the series real_growth "
-            "of the table macro_fr of the dataset core (AMECO, European Commission), in its "
-            "latest release: a later release can revise past years. A year with no forecast or "
-            "no realised growth has no row."
+            "Direction du budget and the Direction générale du Trésor published, and from the "
+            "bill of 2000 of the Assemblée nationale; the copies are read from web.archive.org, "
+            "vie-publique.fr and assemblee-nationale.fr. The realised growth is the series "
+            "real_growth of the table macro_fr of the dataset core (AMECO, European Commission), "
+            "in its latest release: a later release can revise past years. A year with no "
+            "forecast or no realised growth has no row."
         ),
         display_name="Public Money FR: growth forecasts of the French budget bills (finance)",
         default_table="budget_growth_forecasts",
