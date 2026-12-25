@@ -16,6 +16,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.parse.errors import ParserLayoutError
+
+
+class DecodingError(ParserLayoutError):
+    """A delimited file has no usable delimiter, a wrong record count or no preamble lines."""
+
+
 GZIP_MAGIC = b"\x1f\x8b"
 UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 DELIMITERS = (";", ",")
@@ -75,7 +82,7 @@ def detect_delimiter(header_line: str) -> str:
     counts = {delimiter: header_line.count(delimiter) for delimiter in DELIMITERS}
     best = max(counts, key=lambda delimiter: counts[delimiter])
     if counts[best] == 0 or list(counts.values()).count(counts[best]) > 1:
-        raise ValueError(f"Cannot choose a delimiter for the header line: {header_line!r}")
+        raise DecodingError(f"Cannot choose a delimiter for the header line: {header_line!r}")
     return best
 
 
@@ -193,7 +200,7 @@ def read_table_by_line(
         line for line, cells in record_lines(text, header_line) if cells and line >= header_line
     ]
     if len(starts) != len(table) + 1:
-        raise ValueError(
+        raise DecodingError(
             f"{path.name}: the csv reader finds {len(starts) - 1} records and pandas {len(table)}"
         )
     table.index = pd.Index(starts[1:])
@@ -225,5 +232,5 @@ def read_preamble(source: bytes | Path) -> Preamble:
         elif _BUDGET_TYPE.match(key.strip()):
             budget_part = value
     if year is None or budget_part is None:
-        raise ValueError("The first lines hold no `Gestion` line or no `Type Budget` line")
+        raise DecodingError("The first lines hold no `Gestion` line or no `Type Budget` line")
     return Preamble(year=year, budget_part=budget_part)

@@ -15,4 +15,7 @@ the path, and the step is to put the file there or fix the link. Then run `uv ru
 (`--manual-dir`, `--rows-dir`); two runs on the same file give the same bytes. The run writes each file that a builder
 declares for the source: the rows of the table, and the label frame (`label_frame.jsonl`) that
 the nomenclature reads. Extract again
-when the parser changes, and commit the diff. A raw file with another layout than the parser reads stops `extract` with exit 1 and one error line that names the file, the sheet or column, and the cell or row; a new parser raises an error that extends `core.parse.errors.ParserLayoutError` for the same result.
+when the parser changes, and commit the diff.
+A raw file with another layout than the parser reads stops `extract` with exit 1 and one error line
+that names the file, the sheet or column, and the cell or row. A new parser raises an error that
+extends `core.parse.errors.ParserLayoutError` for the same result.

@@ -12,6 +12,7 @@ from core.cli import _extract, main
 from core.fetch.adapters import manual_name
 from core.fetch.lockfile import Lockfile, sha256_of
 from core.parse.budget_rows import BudgetRowError
+from core.parse.decoding import DecodingError
 from core.parse.numbers import AmountError
 from core.parse.pivot import PivotError
 from core.parse.records import RecordsError
@@ -450,7 +451,15 @@ def extract_with_parser(parse: RowParser, source: Source, manual_dir: Path, tmp_
 
 @pytest.mark.parametrize(
     "error_class",
-    [AmountError, BudgetRowError, PivotError, RecordsError, SectorFileError, StaffFileError],
+    [
+        AmountError,
+        BudgetRowError,
+        DecodingError,
+        PivotError,
+        RecordsError,
+        SectorFileError,
+        StaffFileError,
+    ],
 )
 def test_extract_with_a_layout_error_of_a_parser_logs_one_line_and_exits_1(
     error_class: type[ValueError],
