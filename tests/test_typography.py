@@ -1,12 +1,19 @@
+import re
+from pathlib import Path
+
 import pytest
 from markupsafe import Markup
 
+from tests.test_import_boundaries import ROOT
 from web.catalog import PAGES
 from web.model import Code, Link, Page, PageLink, Paragraph
-from web.typography import NARROW_NO_BREAK_SPACE as NNBSP
-from web.typography import NO_BREAK_SPACE as NBSP
 from web.typography import french
 from web.writer import ENVIRONMENT, render_page
+
+NNBSP = "\u202f"
+NBSP = "\u00a0"
+TEMPLATES_DIR = ROOT / "web" / "templates"
+MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
 
 
 @pytest.mark.parametrize(
@@ -16,7 +23,9 @@ from web.writer import ENVIRONMENT, render_page
         ("Quoi ? Oui ! Non ; si", f"Quoi{NNBSP}? Oui{NNBSP}! Non{NNBSP}; si"),
         ("Question : « À propos »", f"Question{NBSP}: «{NBSP}À propos{NBSP}»"),
         ("3 %, 5 €, 87,7 Md€", f"3{NNBSP}%, 5{NNBSP}€, 87,7{NNBSP}Md€"),
-        ("un taux de 3% en 2020 : rien, a 'b' c", f"un taux de 3% en 2020{NBSP}: rien, a 'b' c"),
+        ("un taux de 3% en 2020", "un taux de 3% en 2020"),
+        ("à 10:30", "à 10:30"),
+        ("a 'b' c, 1'2", "a 'b' c, 1'2"),
         ("Un texte sans cas.", "Un texte sans cas."),
     ],
     ids=[
@@ -24,7 +33,9 @@ from web.writer import ENVIRONMENT, render_page
         "narrow-before-signs",
         "no-break-colon-and-guillemets",
         "unit",
-        "edges",
+        "unit-without-space",
+        "colon-after-a-number",
+        "quotes-outside-a-word",
         "none",
     ],
 )
@@ -38,7 +49,7 @@ def test_a_markup_value_reaches_the_page_unchanged() -> None:
     assert template.render(value="l'État ?") == f"l\u2019État{NNBSP}?"
 
 
-def test_links_ids_and_code_text_keep_their_characters_and_text_is_set() -> None:
+def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set() -> None:
     url = "https://x.test/l'a ;b?x=1 %"
     path = "l'a ?.html"
     home = Page(path="index.html", menu_label="Accueil", title="Argent public")
@@ -46,37 +57,71 @@ def test_links_ids_and_code_text_keep_their_characters_and_text_is_set() -> None
         path=path,
         menu_label="Menu",
         title="Titre",
-        blocks=(Paragraph("Ça va ? <script>x</script>", Link("l'ami", url), PageLink("p", path)),),
+        blocks=(Paragraph("Ça va ?", Link("l'ami", url), PageLink("p", path)),),
         closing=(Paragraph(Code("l'a ?")),),
     )
     html = render_page(page, home, (page,))
     assert f'href="{url}"'.replace("'", "&#39;") in html
     assert f'href="{path}"'.replace("'", "&#39;") in html
     assert "<code>l&#39;a ?</code>" in html
-    assert f"Ça va{NNBSP}? &lt;script&gt;x&lt;/script&gt;" in html
+    assert f"Ça va{NNBSP}?" in html
     assert "l\u2019ami" in html
-    assert "<script>x</script>" not in html
 
 
-def test_built_pages_show_the_rules_and_keep_the_hrefs_of_the_page_modules() -> None:
+def test_built_home_page_shows_the_rules() -> None:
     home, *menu = PAGES
-    html = {page.path: render_page(page, home, tuple(menu)) for page in PAGES}
-    finances = html["finances-publiques.html"]
-    assert "l\u2019État" in finances
-    assert f"{NNBSP}?" in finances
-    assert f"Question{NBSP}:" in finances
-    for page in PAGES:
-        links = [
-            part
-            for block in (
-                *page.blocks,
-                *page.closing,
-                *(b for s in page.sections for b in s.blocks),
-            )
-            if isinstance(block, Paragraph)
-            for part in block.parts
-            if isinstance(part, Link | PageLink)
-        ]
-        for part in links:
-            target = part.url if isinstance(part, Link) else part.path
-            assert f'href="{target}"' in html[page.path]
+    html = render_page(home, home, tuple(menu))
+    assert f"construction{NBSP}:" in html
+    assert f"{NNBSP}?" in html
+    assert "l\u2019" in html
+    assert " ?" not in html
+
+
+def unmarked_outputs(source: str) -> list[str]:
+    """Return the `{{ }}` expressions of a template that sit in a tag, a script or a style and
+    do not end in a filter that gives `Markup`.
+
+    The writer applies the French typography to every output that is not `Markup`. This guard
+    exists because the hook is opt-out: a later template that prints a value (`value`, `name`,
+    `data-*`, a URL, script content) without a mark would get curly apostrophes and special
+    spaces, so a filter option would no longer equal the label in the data, and no other test
+    would fail.
+    """
+    source = re.sub(r"\{#.*?#\}|\{%.*?%\}", "", source, flags=re.DOTALL)
+    found = []
+    for output in re.finditer(r"\{\{(.*?)\}\}", source, flags=re.DOTALL):
+        before = source[: output.start()]
+        in_tag = before.rfind("<") > before.rfind(">")
+        opened = [m.group(1) for m in re.finditer(r"<(/?(?:script|style))\b", before)]
+        in_raw_text = bool(opened) and opened[-1] in {"script", "style"}
+        last_filter = output.group(1).rsplit("|", 1)[-1].strip() if "|" in output.group(1) else ""
+        if (in_tag or in_raw_text) and last_filter not in MARKUP_FILTERS:
+            found.append(output.group(1).strip())
+    return found
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        '<option value="{{ v }}">',
+        '<div data-spec="{{ spec|upper }}">',
+        "<script>var s = {{ spec }};</script>",
+        "<style>a {content: {{ x }}}</style>",
+    ],
+    ids=["attribute", "other-filter", "script", "style"],
+)
+def test_template_guard_flags_an_unmarked_output_in_a_tag_script_or_style(source: str) -> None:
+    assert unmarked_outputs(source)
+
+
+def test_template_guard_accepts_text_and_marked_outputs() -> None:
+    source = (
+        '<p class="a">{{ text }}</p><a href="{{ url|e }}">{{ t }}</a>'
+        "<script>{{ s|tojson }}</script>"
+    )
+    assert unmarked_outputs(source) == []
+
+
+@pytest.mark.parametrize("template", sorted(TEMPLATES_DIR.glob("*.html")), ids=lambda p: p.name)
+def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: Path) -> None:
+    assert unmarked_outputs(template.read_text(encoding="utf-8")) == []

@@ -1,8 +1,9 @@
 """The writer: turns the content of a page (`web.model`) into an HTML file.
 
 The engine escapes every text (`autoescape=True`): a label from an outside source that holds
-`<script>` comes out as text. The templates and the style sheet are files of this package, so a
-page loads nothing from another host.
+`<script>` comes out as text. The `finalize` hook sets the French typography of each plain text; a
+template marks every other value (URL, path, code text) with `|e`. The templates and the style
+sheet are files of this package, so a page loads nothing from another host.
 """
 
 import shutil

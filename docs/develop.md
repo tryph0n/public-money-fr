@@ -553,6 +553,17 @@ deploys nothing; the `CI` run of the newer commit deploys it once it passes. A r
 run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
 `main`, run `pages` by hand.
 
+## Site typography
+
+Page modules write plain spaces and straight apostrophes. The writer applies `web/typography.py`
+(curly apostrophe between two letters, narrow no-break space before `?`, `!`, `;` and before a
+unit, no-break space around `:` and the guillemets) to each plain-text value of the templates,
+through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
+a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
+script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
+unmarked output in a tag, a `<script>` or a `<style>`. The two spaces are constants of
+`web/typography.py`, for the number format of the charts.
+
 ## Site colours and fonts
 
 The colours and the font stacks of the site live in `web/theme.py`, and nowhere else. The build

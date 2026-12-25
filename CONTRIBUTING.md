@@ -48,7 +48,7 @@ docs gives the steps.
 
 | Path | Content |
 | --- | --- |
-| `web/` | the static site: one module per page in `web/pages/`, the writer `web/writer.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), and the build `uv run python -m web.build` (writes `data/site/`) |
+| `web/` | the static site: one module per page in `web/pages/`, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), and the build `uv run python -m web.build` (writes `data/site/`) |
 | `scripts/` | scripts that rebuild committed files from pinned inputs: `scripts/build_fonts.py` writes the fonts and their licence files in `web/static/fonts/` |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
