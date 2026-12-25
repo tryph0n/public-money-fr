@@ -28,9 +28,10 @@ def test_token_reaches_its_contrast_on_the_surface(token: str, mode: str) -> Non
     assert ratio >= MIN_TEXT_CONTRAST[token]
 
 
-def test_contrast_formula_gives_the_wcag_extremes() -> None:
-    assert contrast("#000000", "#ffffff") == pytest.approx(21.0)
-    assert contrast("#777777", "#777777") == pytest.approx(1.0)
+def test_contrast_formula_gives_the_values_of_the_ticket_table() -> None:
+    assert contrast("#878d97", "#ffffff") == pytest.approx(3.34, abs=0.01)
+    assert contrast("#5b6270", "#ffffff") == pytest.approx(6.13, abs=0.01)
+    assert contrast("#e8e9ec", "#17191d") == pytest.approx(14.50, abs=0.01)
 
 
 def fallback_blocks(css: str) -> dict[str, str]:
@@ -49,14 +50,16 @@ def test_each_token_has_its_value_in_every_block_of_tokens_css(token: str) -> No
     assert f"--{token}: light-dark({pair.light}, {pair.dark});" in css.split("@supports")[0]
     assert f"--{token}: {pair.light};" in blocks["light"]
     assert f"--{token}: {pair.dark};" in blocks["system dark"]
+    assert ':root:not([data-theme="light"])' in blocks["system dark"]
     assert f"--{token}: {pair.dark};" in blocks["stored dark"]
 
 
 def test_a_stored_choice_sets_the_colour_scheme_and_the_system_scheme_allows_both() -> None:
     css = tokens_css()
     assert re.search(r":root \{\n  color-scheme: light dark;", css)
-    assert ':root[data-theme="light"] {\n  color-scheme: light;\n}' in css
-    assert ':root[data-theme="dark"] {\n  color-scheme: dark;\n}' in css
+    for choice in ("light", "dark"):
+        pattern = rf':root\[data-theme="{choice}"\]\s*\{{\s*color-scheme:\s*{choice};'
+        assert re.search(pattern, css)
 
 
 def test_changing_one_colour_changes_tokens_css_and_the_favicon(

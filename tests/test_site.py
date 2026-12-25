@@ -92,7 +92,7 @@ def read(site: Path, path: str) -> PageReader:
 def test_build_writes_each_page_at_its_path(site: Path) -> None:
     assert [page.path for page in PAGES] == EXPECTED_PATHS
     assert all((site / path).is_file() for path in EXPECTED_PATHS)
-    assert all((site / name).is_file() for name in ("style.css", "tokens.css", "favicon.svg"))
+    assert (site / "style.css").is_file()
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -157,9 +157,10 @@ def load_problems(folder: Path, path: str) -> list[str]:
         if not (i < first_sheet and i < body_start)
     ]
     for tag, attrs in page.tags:
-        if tag in LOADING_TAGS and (attrs.get("src") or attrs.get("href")):
-            value = attrs.get("src") or attrs.get("href") or ""
-            if not is_built_relative_path(folder, value):
+        if tag not in LOADING_TAGS:
+            continue
+        for value in (attrs.get("src"), attrs.get("href")):
+            if value and not is_built_relative_path(folder, value):
                 problems.append(f"{tag} loads {value}")
     for sheet in folder.glob("**/*.css"):
         css = sheet.read_text(encoding="utf-8")
@@ -190,7 +191,13 @@ SHEET = '<link rel="stylesheet" href="style.css">'
         pytest.param(SHEET, '<img src="/style.css">', "", id="leading-slash"),
         pytest.param(SHEET, '<img src="../style.css">', "", id="parent-folder"),
         pytest.param(SHEET, '<img src="missing.svg">', "", id="file-not-built"),
-        pytest.param(SHEET + "<script>a()</script><script>b()</script>", "", "", id="two-scripts"),
+        pytest.param("<script>a()</script><script>b()</script>" + SHEET, "", "", id="two-scripts"),
+        pytest.param(
+            SHEET + '<link rel="stylesheet" src="style.css" href="https://x.org/a.css">',
+            "",
+            "",
+            id="src-and-href",
+        ),
         pytest.param(SHEET + "<script>a()</script>", "", "", id="script-after-style-sheet"),
         pytest.param(SHEET, "<script>a()</script>", "", id="script-in-body"),
         pytest.param(SHEET, "", "a { background: url(https://x.org/a.png); }", id="css-url-host"),
@@ -230,17 +237,23 @@ def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
     assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
 
 
-COLOUR_VALUE = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(")
+FUNCTIONAL_COLOUR = r"\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|light-dark)\("
+COLOUR_IN_FILE = re.compile(
+    rf"#(?:[0-9a-fA-F]{{3,4}}|[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCTIONAL_COLOUR}"
+)
+COLOUR_IN_PYTHON = re.compile(rf"#(?:[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCTIONAL_COLOUR}")
 
 
 def test_no_colour_value_in_the_site_files_outside_theme() -> None:
-    files = [
-        path
-        for path in (ROOT / "web").rglob("*")
-        if path.suffix in {".css", ".html", ".js", ".svg"} and path.is_file()
-    ]
-    assert files
-    assert [str(f) for f in files if COLOUR_VALUE.search(f.read_text(encoding="utf-8"))] == []
+    web = ROOT / "web"
+    found = []
+    for path in sorted(web.rglob("*")):
+        pattern = {".py": COLOUR_IN_PYTHON}.get(path.suffix)
+        if path.suffix in {".css", ".html", ".js", ".svg"}:
+            pattern = COLOUR_IN_FILE
+        if pattern and path != web / "theme.py" and pattern.search(path.read_text("utf-8")):
+            found.append(str(path))
+    assert found == []
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
@@ -308,7 +321,7 @@ def test_page_module_loads_neither_the_writer_nor_a_network_module(
 @pytest.mark.parametrize(
     ("statement", "loaded"),
     [
-        ("from web.writer import render_page, write_site", "web.writer"),
+        ("from web.writer import render_page", "web.writer"),
         ("from web.build import main", "web.writer"),
         ("from core.fetch.http import HttpClient", "urllib.request"),
         ("import jinja2", "jinja2"),
