@@ -3,14 +3,14 @@
  *
  * The inline script in <head> applies a stored choice before the first paint. This script
  * shows the switch, checks the radio of the theme in force, stores a new choice and follows
- * the choice of another tab. The storage key comes from the `data-key` of its script tag. Without it the switch stays hidden and the page follows the
- * system.
+ * the choice of another tab. The storage key comes from the `data-key` of its script tag.
+ * Without the key or the switch, the switch stays hidden and the page follows the system.
  */
 (() => {
   const KEY = document.currentScript.dataset.key;
   const root = document.documentElement;
   const control = document.querySelector(".theme-switch");
-  if (!control) return;
+  if (!control || !KEY) return;
 
   function apply(value) {
     if (value === "light" || value === "dark") root.dataset.theme = value;
