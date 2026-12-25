@@ -577,6 +577,10 @@ the four files, after it has checked each built font against the rules below. A 
 the same bytes. To use another release, change the URLs and hashes in the script, rebuild and
 review the diff.
 
+`web/static/style.css` declares both fonts (`@font-face`, with the `unicode-range` of the script)
+and `web/templates/page.html` preloads them; `tests/test_fonts.py` fails when they differ from
+the script.
+
 The licence reserves the name "Source", so the name records of a font (except the copyright,
 the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
 `-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks

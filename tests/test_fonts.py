@@ -179,11 +179,11 @@ def test_both_fonts_cover_the_text_and_the_title_of_each_built_page(site: Path, 
 
 def test_coverage_check_names_a_character_that_a_font_lacks(tmp_path: Path) -> None:
     (tmp_path / "page.html").write_text(
-        "<html><head><title>Titre Ω</title></head><body><p>Un euro €,\nun oméga Ω et un œuf.</p>"
+        "<html><head><title>Titre a\u2011b</title></head><body><p>Un euro €,\nun oméga Ω et un œuf.</p>"
         "</body></html>",
         encoding="utf-8",
     )
-    assert characters_missing_from_the_fonts(tmp_path, "page.html") == {"Ω"}
+    assert characters_missing_from_the_fonts(tmp_path, "page.html") == {"\u2011", "Ω"}
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
