@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2024", "table": "fiscal_commitments", "sha256": "b1b845cc872785550d7cd83098de96d49d0b277db5796915eba7a7f6715217f2", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2023-1322 du 29 décembre 2023 de finances pour 2024", "document_date": "2023-12-29", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2024, "indicator": "net_lending", "value": -4.4, "unit": "pct_gdp", "source_id": "finance-law-2024"}
