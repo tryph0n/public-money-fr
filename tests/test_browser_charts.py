@@ -42,9 +42,7 @@ def bars(name: str, rows: list[dict[str, Any]], *, x: str = "montant", **kwargs:
 def read_by_year(name: str, mark: str) -> Chart:
     base = alt.Chart(alt.Data(values=ROWS)).transform_filter(alt.datum.annee == chosen(YEARS))
     if mark == "bar":
-        base = base.mark_bar().encode(
-            x="montant:Q", y="impot:N", color="impot:N", tooltip=["impot:N", "montant:Q"]
-        )
+        base = base.mark_bar().encode(x="montant:Q", y="impot:N", color="impot:N")
     else:
         base = base.mark_text().encode(y="impot:N", text="impot:N")
     return chart(name, f"Le graphique {name}", base, (YEARS,))
