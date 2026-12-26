@@ -573,6 +573,33 @@ deploys nothing; the `CI` run of the newer commit deploys it once it passes. A r
 of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
 run `pages` by hand.
 
+## Pages and menu of the site
+
+`web/catalog.py` lists the pages and the menu: the home page, then each entry of the menu, a page or
+a group of pages under one heading. The build writes the pages of this list and no other. To add a
+page, add its module in `web/pages/`, its entry in `web/catalog.py` and its URL in the list of
+`tests/site_support.py`. That list is typed by hand, so that a page that leaves the catalogue by
+mistake fails a test. The title of a page is also its text in the menu and in the links of the other
+pages.
+
+A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
+Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
+reads a mart and still says that it is in construction.
+
+The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
+for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
+execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
+heading, the marts and a function `blocks` that both pages call with the test that they show. A rule
+whose function returns no block has no heading on the page. `web/pages/budget_tests.py` puts the
+sections together, and says that the page is in construction while no rule returns a block.
+
+The group of the menu is a `<details>` element, closed when a page opens, so that the title of the
+page stays on the first screen of a phone. It needs no script: the browser opens it with a click,
+Enter or Space. The open list moves the page down and covers nothing.
+
+The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
+name at the top of the page and the footer read it there.
+
 ## Marts of the site
 
 A page module names each mart that it reads in `Page.marts`: the dataset, the table and the
@@ -614,15 +641,15 @@ fixture.
 
 ## Site typography
 
-Page modules write plain spaces and straight apostrophes. The writer applies `web/typography.py`
-(curly apostrophe between two letters, narrow no-break space before `?`, `!`, `;` and before a
-unit, no-break space around `:` and the guillemets) to each plain-text value of the templates,
-through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
-a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
-script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
-unmarked output in a tag, a `<script>` or a `<style>`. The two spaces and the minus sign are constants
-of `web/typography.py`, which the number format of the charts reads (see [Add a chart to a
-page](#add-a-chart-to-a-page)).
+Page modules write plain spaces and the typographic apostrophe (’). The writer applies
+`web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
+before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets) to each
+plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook
+runs on every `{{ }}` output, so a template marks each value that is not text (URL, path, id,
+`value`, `data-*`, code text, script content) with `|e` or `|tojson`; a test of
+`tests/test_typography.py` fails on an unmarked output in a tag, a `<script>` or a `<style>`. The two
+spaces and the minus sign are constants of `web/typography.py`, which the number format of the charts
+reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
@@ -690,11 +717,11 @@ bars = (
     .mark_bar()
     .encode(
         x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
-        y=alt.Y("mission:N", title="Mission de l'État"),
+        y=alt.Y("mission:N", title="Mission de l’État"),
     )
     .transform_filter(alt.datum.exercice == chosen(YEAR))
 )
-chart("depenses-par-mission", "Dépenses de l'État par mission", bars, (YEAR,))
+chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,))
 ```
 
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
@@ -704,7 +731,7 @@ chart("depenses-par-mission", "Dépenses de l'État par mission", bars, (YEAR,))
   a number only after a conversion, as `chosen` does.
 - To make one control filter several charts, give the same `Select` to each `chart`. The page shows
   it once, with the first of them. Two different controls with one name stop the build.
-- Write the texts with plain spaces and straight apostrophes, as in the rest of the page. `chart` sets
+- Write the texts with plain spaces and the apostrophe ’, as in the rest of the page. `chart` sets
   the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
   legend, label), so the rows and the field names keep their characters. A text typed inside an
   expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.

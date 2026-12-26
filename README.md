@@ -284,7 +284,7 @@ hand: its access kind in the manifest is `manual`) has its file in `data/manual/
 of the download URL, else the last part of its path); rename or link a file that the browser saved
 under another name.
 
-Build the static site: `uv run python -m web.build`, which writes the five pages into `data/site/`
+Build the static site: `uv run python -m web.build`, which writes the pages into `data/site/`
 (git-ignored). The build reads the tables that the pages name from Hugging Face; set
 `PUBLIC_MONEY_MARTS_DIR=data/build` to read the tables that `build` wrote instead. Preview it:
 `uv run python -m http.server -d data/site`, then open <http://localhost:8000>. The server does not
