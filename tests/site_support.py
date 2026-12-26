@@ -5,6 +5,7 @@ The built site itself is the fixture `site` of `tests/conftest.py`.
 
 import dataclasses
 import re
+from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -93,7 +94,7 @@ def link_problems(folder: Path, path: str) -> list[str]:
 
 
 CHART_TABLE = Table(
-    "Année", (Column("Montant (M€)", 1),), (Row("2023", (120.5,)), Row("2024", (200.0,)))
+    "Année", (Column("Montant (M€)", 1),), (Row("2023", (120.5,)), Row("2024", (Decimal("200"),)))
 )
 """The table that `tabled` gives a chart that has none."""
 
