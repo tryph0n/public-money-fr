@@ -4,6 +4,9 @@ The engine escapes every text (`autoescape=True`): a label from an outside sourc
 `<script>` comes out as text. The `finalize` hook sets the French typography of each plain text; a
 template marks every other value (URL, path, code text) with `|e`. The templates and the style
 sheet are files of this package, so a page loads nothing from another host.
+
+A chart comes out as its controls and one JSON data block, which `static/charts.js` draws; only a
+page with a chart loads the chart scripts.
 """
 
 import shutil
@@ -15,6 +18,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from web import theme, typography
 from web.model import (
     Block,
+    Chart,
     Code,
     Content,
     Inline,
@@ -24,6 +28,7 @@ from web.model import (
     PageLink,
     Paragraph,
     Question,
+    Select,
     Strong,
 )
 
@@ -40,6 +45,7 @@ KINDS: dict[type, str] = {
     Strong: "strong",
     Question: "question",
     LinkLine: "link_line",
+    Chart: "chart",
 }
 
 
@@ -65,6 +71,10 @@ ENVIRONMENT = Environment(
     lstrip_blocks=True,
 )
 ENVIRONMENT.globals["kind"] = kind
+# `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
+# that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
+# for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
+ENVIRONMENT.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "allow_nan": False}
 
 GENERATED: dict[str, Callable[[], str]] = {
     "tokens.css": theme.tokens_css,
@@ -72,10 +82,43 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
+def charts_of(content: Content) -> list[Chart]:
+    """Return the charts of a page in reading order."""
+    in_sections = [block for section in content.sections for block in section.blocks]
+    blocks = [*content.blocks, *in_sections, *content.closing]
+    return [block for block in blocks if isinstance(block, Chart)]
+
+
+def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
+    """Return the first chart that reads each control, by the name of the control.
+
+    The page shows a control once, with that chart, also when several charts read it.
+
+    Raises:
+        ValueError: If two controls that differ have one name, because every chart would then read
+            the first of them.
+    """
+    controls: dict[str, Select] = {}
+    readers: dict[str, Chart] = {}
+    for chart in charts:
+        for control in chart.controls:
+            if controls.setdefault(control.name, control) != control:
+                raise ValueError(f"two controls of the page have the name {control.name}")
+            readers.setdefault(control.name, chart)
+    return readers
+
+
 def render_page(page: Page, content: Content, home: Page, menu: Sequence[Page]) -> str:
     """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
+    charts = charts_of(content)
     return ENVIRONMENT.get_template("page.html").render(
-        page=page, content=content, home=home, menu=menu, theme_key=theme.THEME_KEY
+        page=page,
+        content=content,
+        home=home,
+        menu=menu,
+        theme_key=theme.THEME_KEY,
+        charts=charts,
+        first_readers=first_readers(charts),
     )
 
 

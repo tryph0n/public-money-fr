@@ -1,17 +1,22 @@
 import ast
+import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
+import altair as alt
 import pytest
 
 from tests.test_import_boundaries import ROOT
 from web.build import build_site, main
 from web.catalog import PAGES
-from web.model import Content, Page, Paragraph, Section
+from web.charts import chart, chosen
+from web.model import Chart, Content, Option, Page, Paragraph, Section, Select
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
-from web.writer import render_page
+from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE
+from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
 NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
@@ -373,9 +378,9 @@ URL_IN_SCRIPT = re.compile(r"://|[\"'`]//")
 
 
 def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
-    texts = [(site / "theme.js").read_text("utf-8")]
+    texts = [(site / name).read_text("utf-8") for name in ("theme.js", "charts.js")]
     texts += read(site, "index.html").scripts
-    assert len(texts) == 2
+    assert len(texts) == 3
     assert [text for text in texts if URL_IN_SCRIPT.search(text)] == []
 
 
@@ -386,6 +391,123 @@ def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
 )
 def test_script_url_check_detects_a_url(text: str) -> None:
     assert URL_IN_SCRIPT.search(text)
+
+
+YEARS = Select(
+    "annee", "Année de l'exercice", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024
+)
+HOSTILE_LABEL = "l'État </script><!-- <script>"
+
+
+def fixture_chart(name: str, *controls: Select) -> Chart:
+    rows = alt.Data(values=[{"annee": 2024, "impot": HOSTILE_LABEL, "montant": -1234.5}])
+    bars = alt.Chart(rows).mark_bar().encode(x="montant:Q", y="impot:N")
+    for control in controls:
+        bars = bars.transform_filter(alt.datum.annee == chosen(control))
+    return chart(name, f"Le graphique {name}", bars, controls)
+
+
+def write_page(folder: Path, content: Content) -> PageReader:
+    page = Page("page.html", "Page", "Page", lambda _: content)
+    write_site([(page, content)], folder)
+    return read(folder, "page.html")
+
+
+@pytest.fixture(scope="module")
+def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A site of one page: two charts that read one control, in the page and in a section."""
+    folder = tmp_path_factory.mktemp("charts")
+    first, second = fixture_chart("recettes", YEARS), fixture_chart("depenses", YEARS)
+    write_page(folder, Content(blocks=(first,), sections=(Section("Section", (second,)),)))
+    return folder
+
+
+def data_blocks(page: PageReader) -> list[dict[str, Any]]:
+    """Return the data block of each chart of a page, after its one inline script."""
+    return [json.loads(text) for text in page.scripts[1:]]
+
+
+def test_a_page_with_a_chart_loads_its_scripts_from_the_site(chart_site: Path) -> None:
+    scripts = read(chart_site, "page.html").attrs_of("script")
+    assert [attrs["src"] for attrs in scripts if "src" in attrs] == [
+        "theme.js",
+        "vendor/vega.min.js",
+        "vendor/vega-lite.min.js",
+        "vendor/vega-embed.min.js",
+        "charts.js",
+    ]
+    assert load_problems(chart_site, "page.html") == []
+
+
+def test_a_page_with_a_chart_links_the_licences_of_its_scripts(chart_site: Path) -> None:
+    links = {attrs["href"] for attrs in read(chart_site, "page.html").attrs_of("a")}
+    assert {
+        "vendor/LICENSES-vega.txt",
+        "vendor/LICENSES-vega-lite.txt",
+        "vendor/LICENSES-vega-embed.txt",
+    } <= links
+    assert link_problems(chart_site, "page.html") == []
+
+
+def test_the_data_block_of_a_chart_holds_its_spec_when_a_value_looks_like_html(
+    chart_site: Path,
+) -> None:
+    blocks = data_blocks(read(chart_site, "page.html"))
+    assert [block["spec"]["data"]["values"] for block in blocks] == [
+        [{"annee": 2024, "impot": HOSTILE_LABEL, "montant": -1234.5}]
+    ] * 2
+
+
+def test_a_control_of_two_charts_is_in_the_page_once_and_both_charts_read_its_element(
+    chart_site: Path,
+) -> None:
+    page = read(chart_site, "page.html")
+    [select] = page.attrs_of("select")
+    assert [attrs["for"] for attrs in page.attrs_of("label") if "for" in attrs] == [select["id"]]
+    assert "Année de l\u2019exercice" in page.text
+    assert [(a["value"], "selected" in a) for a in page.attrs_of("option")] == [
+        ("2023", False),
+        ("2024", True),
+    ]
+    parameter = {"name": "annee", "value": "2024", "bind": {"element": f"#{select['id']}"}}
+    assert [block["spec"]["params"] for block in data_blocks(page)] == [[parameter]] * 2
+
+
+def test_two_controls_with_one_name_stop_the_build(tmp_path: Path) -> None:
+    other = Select("annee", "Année de la loi", (Option(2024, "2024"),), chosen=2024)
+    content = Content(blocks=(fixture_chart("a", YEARS),), closing=(fixture_chart("b", other),))
+    with pytest.raises(ValueError, match="two controls of the page have the name annee"):
+        write_page(tmp_path, content)
+
+
+def test_a_chart_with_a_value_that_json_does_not_have_stops_the_build(tmp_path: Path) -> None:
+    rows = alt.Data(values=[{"montant": float("nan")}])
+    content = Content(blocks=(chart("a", "A", alt.Chart(rows).mark_bar()),))
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        write_page(tmp_path, content)
+
+
+def test_a_chart_carries_the_french_locales_as_dicts_and_the_french_labels_of_its_menu(
+    chart_site: Path,
+) -> None:
+    options = data_blocks(read(chart_site, "page.html"))[0]["options"]
+    assert options["formatLocale"] == {
+        "decimal": ",",
+        "thousands": NARROW_NO_BREAK_SPACE,
+        "grouping": [3],
+        "currency": ["", f"{NARROW_NO_BREAK_SPACE}€"],
+        "percent": f"{NARROW_NO_BREAK_SPACE}%",
+        "minus": MINUS_SIGN,
+    }
+    assert options["timeFormatLocale"]["months"][:2] == ["janvier", "février"]
+    assert options["i18n"]["SVG_ACTION"] == "Enregistrer en SVG"
+    assert options["i18n"]["EDITOR_ACTION"].startswith("Ouvrir dans l\u2019éditeur")
+
+
+def test_each_label_of_the_menu_has_a_key_that_vega_embed_reads(chart_site: Path) -> None:
+    script = (chart_site / "vendor/vega-embed.min.js").read_text("utf-8")
+    labels = data_blocks(read(chart_site, "page.html"))[0]["options"]["i18n"]
+    assert [key for key in labels if f"{key}:" not in script] == []
 
 
 PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]

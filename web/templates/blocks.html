@@ -7,12 +7,39 @@
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
+{% macro chart(item) -%}
+<figure class="chart">
+<figcaption>{{ item.title }}</figcaption>
+{% for control in item.controls if first_readers[control.name] is sameas item %}
+{% if loop.first %}
+<div class="chart-filters" hidden>
+{% endif %}
+<div>
+<label for="{{ control.element_id|e }}">{{ control.label }}</label>
+<select id="{{ control.element_id|e }}" name="{{ control.name|e }}">
+{% for option in control.options %}
+<option value="{{ option.value|e }}"{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
+{% endfor %}
+</select>
+</div>
+{% if loop.last %}
+</div>
+{% endif %}
+{% endfor %}
+<div class="chart-view"></div>
+<p class="chart-error" hidden>Ce graphique n’a pas pu s’afficher.</p>
+<noscript><p>Ce graphique s’affiche avec JavaScript.</p></noscript>
+<script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
+</figure>
+{%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}
 {%- if k == "link_line" -%}
 <p>{{ inline(item.link) }}</p>
 {%- elif k == "question" -%}
 <p class="question">{{ item.text }}</p>
+{%- elif k == "chart" -%}
+{{ chart(item) }}
 {%- else -%}
 <p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
 {%- endif %}
