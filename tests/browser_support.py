@@ -101,13 +101,16 @@ def axe_violations(page: Page) -> list[dict[str, Any]]:
     return list(result)
 
 
-SNAPSHOT = """
-() => [...document.querySelectorAll('.chart')].map((chart) => ({
-  marks: [...chart.querySelectorAll('svg g.role-mark.marks > *')].map(
+MARKS = 'svg g.role-mark[class*="marks"] > *'
+"""The drawn marks of a chart. Vega names the group of a mark `marks` in a chart of one view, and
+`layer_0_marks` or `child_marks` in a layer or a facet."""
+SNAPSHOT = f"""
+() => [...document.querySelectorAll('.chart')].map((chart) => ({{
+  marks: [...chart.querySelectorAll('{MARKS}')].map(
     (mark) => [mark.tagName, mark.getAttribute('d') ?? mark.getAttribute('transform') ?? '',
                mark.getAttribute('fill') ?? '', mark.textContent]),
   texts: [...chart.querySelectorAll('svg text')].map((text) => text.textContent),
-}))
+}}))
 """
 
 
@@ -139,16 +142,17 @@ def undrawn_charts(page: Page) -> list[str]:
 
     A chart with no row or with a field that no row has draws its axes and no mark, and a map whose
     rows have no geometry draws a shape with no outline, all with no sentence and no error (Vega
-    only warns). So the page is read for marks that have an outline or a text.
+    only warns). So the page is read for marks that have an outline or a text; a rule is a `<line>`,
+    which has neither.
     """
     wait_for_charts(page)
     return list(
         page.evaluate(
-            """() => [...document.querySelectorAll('.chart')]
+            f"""() => [...document.querySelectorAll('.chart')]
               .filter((chart) => !chart.querySelector('.chart-error').hidden
-                || ![...chart.querySelectorAll('svg g.role-mark.marks > *')].some(
+                || ![...chart.querySelectorAll('{MARKS}')].some(
                   (mark) => mark.getAttribute('d') || mark.textContent
-                    || mark.tagName === 'image'))
+                    || ['image', 'line'].includes(mark.tagName)))
               .map((chart) => chart.querySelector('figcaption').textContent)"""
         )
     )
