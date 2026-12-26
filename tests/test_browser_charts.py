@@ -25,8 +25,8 @@ from web.writer import write_site
 
 LONG, SHORT, OTHER = "Dégrèvements d'impôts d'État", "d'impôts", "l'État"
 ROWS = [
-    {"annee": 2023, "impot": LONG, "montant": 120_000_000.0},
     {"annee": 2023, "impot": SHORT, "montant": 50_000_000.0},
+    {"annee": 2023, "impot": LONG, "montant": 120_000_000.0},
     {"annee": 2023, "impot": OTHER, "montant": 80_000_000.0},
     {"annee": 2024, "impot": LONG, "montant": 200_000_000.0},
     {"annee": 2024, "impot": OTHER, "montant": 30_000_000.0},

@@ -112,10 +112,14 @@ def browsing(
 
 
 def axe_violations(page: Page) -> list[dict[str, Any]]:
-    """Run axe-core on the page, in its present state, and return each violation it finds."""
+    """Run axe-core on the page, in its present state, and return each violation it finds.
+
+    The rule `target-size` (WCAG 2.2 AA, 2.5.8) is off by default in axe-core 4.14.1, so it is
+    turned on here.
+    """
     page.add_script_tag(content=AXE.read_text("utf-8"))
     result = page.evaluate(
-        "axe.run(document).then(r => r.violations.map(v => ({id: v.id, impact: v.impact,"
+        "axe.run(document, {rules: {'target-size': {enabled: true}}}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact,"
         " targets: v.nodes.map(n => n.target.join(' '))})))"
     )
     return list(result)

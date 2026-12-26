@@ -1,6 +1,5 @@
 """The theme switch in a browser: axe-core in the four states, the stored choice, two tabs."""
 
-import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -70,9 +69,12 @@ new MutationObserver((records, observer) => {
 
 
 def without_inline_script(route: Route) -> None:
+    """Serve the page without its first inline script; fail when the page has none."""
     response = route.fetch()
-    body = re.sub(r"<script>.*?</script>", "", response.text(), count=1, flags=re.S)
-    route.fulfill(response=response, body=body)
+    before, opening, rest = response.text().partition("<script>")
+    _, closing, after = rest.partition("</script>")
+    assert opening and closing, "the page has no inline script to cut out"
+    route.fulfill(response=response, body=before + after)
 
 
 def theme_when_first_set(
