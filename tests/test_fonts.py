@@ -12,8 +12,7 @@ from types import ModuleType
 import pytest
 from fontTools.ttLib import TTFont
 
-from tests.test_site import EXPECTED_PATHS, read
-from web.build import main
+from tests.site_support import EXPECTED_PATHS, read
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
@@ -154,13 +153,6 @@ def test_download_error_names_the_file_that_did_not_download(
     monkeypatch.setattr(script.urllib.request, "urlopen", refuse)
     with pytest.raises(ValueError, match="NO-SUCH-FILE.md"):
         script.download("https://example.invalid/NO-SUCH-FILE.md")
-
-
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    folder = tmp_path_factory.mktemp("site")
-    assert main([str(folder)]) == 0
-    return folder
 
 
 def characters_missing_from_the_fonts(folder: Path, path: str) -> set[str]:

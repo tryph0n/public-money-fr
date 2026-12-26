@@ -22,6 +22,10 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
+      # The browser tests (marker `browser`) start the headless shell of Chromium, the one that
+      # Playwright runs by default without a window; `--with-deps` installs the system packages
+      # that it needs, as the Playwright docs give for CI.
+      - run: uv run playwright install --with-deps --only-shell chromium
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -54,6 +58,8 @@ jobs:
           enable-cache: false
       # The same install as `pages.yml`, without the dev group: a page that imports a dev package
       # fails here, before the merge, and not in the deploy. It is its own job, because
-      # `--no-dev` removes the dev tools that the steps of `check` use.
+      # `--no-dev` removes the dev tools that the steps of `check` use. It sets no folder of local
+      # marts, so it checks the pages against the marts on the Hub. When the Hub does not answer,
+      # the job fails, and a later run can pass.
       - run: uv sync --locked --no-dev
       - run: uv run --no-sync python -m web.build data/site

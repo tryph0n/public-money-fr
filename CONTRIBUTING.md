@@ -13,11 +13,12 @@ The reference for a developer is the page [Pipeline reference](https://public-mo
 ## Checks
 
 Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
-pytest and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
+pytest (the browser tests included) and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
 the build of the static site with the runtime dependencies only (job `site`), on each pull request and on each push to `main`. Run the same checks;
 on a clean clone, each one exits 0:
 
 ```sh
+uv run playwright install --only-shell chromium
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
@@ -26,9 +27,16 @@ uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_bui
 uvx --from actionlint-py==1.7.12.25 actionlint
 ```
 
+The tests marked `browser` (`tests/test_browser_*.py`) start a headless Chromium through Playwright, so
+`playwright install` comes once before the first `pytest` (on Linux without the system packages of the
+browser, add `--with-deps`; it needs root). Leave them out with `uv run pytest -m 'not browser'`: the
+workflow `data-refresh.yml` does so, and installs no browser. A test gets the marker when it asks for
+the fixture `browser` or `serve_site` in `tests/conftest.py`; a test checks that none is missed.
+
 The job `site` installs without the dev group, so a page that imports a dev-only package fails
-there. To run it without removing the dev tools of your working copy, give the install its own
-environment:
+there. It reads the marts that the pages name from Hugging Face, as the deploy does: when Hugging
+Face does not answer, the job fails, and a later run can pass. To run it without removing the dev
+tools of your working copy, give the install its own environment:
 
 ```sh
 export UV_PROJECT_ENVIRONMENT="$(mktemp -d)"
@@ -48,12 +56,12 @@ docs gives the steps.
 
 | Path | Content |
 | --- | --- |
-| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), and the build `uv run python -m web.build` (writes `data/site/`) |
+| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`: the path, the title, the menu label, the marts that the page reads and the function that makes its content from them) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the layout of a chart in `web/charts.py` (its docstring holds the rule on charts), the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), the message of a mart that is not published yet in `web/marts.py`, and the build `uv run python -m web.build` (reads the marts, writes `data/site/`) |
 | `scripts/` | scripts that rebuild committed files from pinned inputs: `scripts/build_fonts.py` writes the fonts and their licence files in `web/static/fonts/` |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
-| `tests/` | the pytest tests and their fixtures |
+| `tests/` | the pytest tests and their fixtures; the browser tests (marker `browser`) and the axe-core file they inject (`tests/axe/`) |
 | `.github/` | the workflows, the scripts that report a failed refresh and a changed pin (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
 | `sources.lock.json` | the size and SHA-256 of each fetched file, and the series checksum of a file of kind `archive` |
 | `data/` | the raw files and the built tables, made by the commands; git-ignored |
@@ -100,7 +108,7 @@ line, then run `gh pr create --title "..." --body-file <file>`.
 
 ## Licence of a contribution
 
-- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1.
+- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1, and the chart scripts of `web/static/vendor/`, which are copies of npm releases under their own licences (BSD-3-Clause for the three scripts, ISC for the French date locale next to them).
 - Rows of data are accepted under Licence Ouverte 2.0. Each row has a public source and a date.
 
 ## Other reports

@@ -49,7 +49,15 @@ jobs:
       || (github.event.workflow_run.name == 'data-refresh'
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Above the sum of the step limits (19), so that a step that hangs fails as a step and the job
+    # `report` opens the issue; a job cancelled at its own limit is not reported. The limit of the
+    # step `web.build` leaves room for the retries of `hf_hub_download` on one file that does not
+    # answer, so that the loader ends with its own error `HubUnreachable`, which names the cause in
+    # the log. With huggingface_hub 2.7.0 they take up to about 8 minutes: one request of the
+    # metadata of 10 s, six more of 60 s with waits of 1 to 8 s, then about 1 minute for the
+    # download. A Hub that is slow on several files can pass the limit: the step then fails with no
+    # error of the loader, and is reported all the same.
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -57,16 +65,21 @@ jobs:
       # and the ref keeps the build on the tested commit if that check changes. After
       # `data-refresh` or by hand, `github.sha` is the last commit of `main`.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
         with:
           ref: ${{ github.event.workflow_run.name == 'CI' && github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       # No package cache: what this job builds goes online with no review.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        timeout-minutes: 2
         with:
           enable-cache: false
       - run: uv sync --locked --no-dev
+        timeout-minutes: 3
       - run: uv run --no-sync python -m web.build data/site
+        timeout-minutes: 10
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        timeout-minutes: 3
         with:
           path: data/site
 
@@ -74,6 +87,9 @@ jobs:
     needs: build
     if: *allowed-start
     runs-on: ubuntu-latest
+    # Above the limit of the step (12), as for `build`. `actions/deploy-pages` has its own
+    # `timeout` input (default 600000 ms, 10 minutes: it then fails the step), so the action fails
+    # by itself before the limit of the step and the job.
     timeout-minutes: 15
     permissions:
       pages: write
@@ -83,4 +99,49 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
+        timeout-minutes: 12
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Reports a failed build or deploy in an issue (see .github/scripts/report-site-failure.sh). It
+  # is the only job that can write issues. It checks out the default branch, never `head_sha`:
+  # it holds a token that writes issues, and a run of `CI` can also come from a fork. Its
+  # condition repeats the start checks of `build`, because a YAML alias cannot join a longer
+  # expression; `tests/test_pages_workflow.py` checks both against the same starts. Reported:
+  # `failure` of `build` or of `deploy`, also a step that passed its own `timeout-minutes` (it
+  # fails). Not reported: `cancelled`, because a person stopped the run or the job passed its own
+  # limit (the limits of the steps are below it, so that a hang fails as a step first);
+  # `skipped`, because `deploy` is skipped after a failed build (reported through `build`) or a
+  # cancelled one, and `build` is skipped for a start that is not allowed.
+  report:
+    needs: [build, deploy]
+    if: >-
+      ${{ always() && (needs.build.result == 'failure' || needs.deploy.result == 'failure')
+      && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_run'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && ((github.event.workflow_run.name == 'CI'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_sha == github.sha)
+      || (github.event.workflow_run.name == 'data-refresh'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        timeout-minutes: 1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: bash .github/scripts/report-site-failure.sh
+        timeout-minutes: 3
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          STARTED_BY: ${{ github.event.workflow_run.name || 'a manual run' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

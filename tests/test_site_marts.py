@@ -1,0 +1,159 @@
+"""The build of the site gives each page the marts that it names."""
+
+import logging
+import re
+from pathlib import Path
+
+import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
+
+from core.publish.mart import Mart
+from core.publish.reader import MARTS_DIR_ENV
+from tests.publish_support import use_hub, write_macro
+from web import build
+from web.build import build_site, main, read_marts
+from web.marts import mart_blocks
+from web.model import Block, Content, MartRef, Marts, Page, PageFunction, Paragraph, Section
+from web.pages import home, securite
+
+PUBLISHED = MartRef("core", "macro_fr", ("year", "value"))
+NOT_THERE = MartRef("finance", "voted_vs_executed", ("year", "voted"))
+MESSAGE = "Les données de cette partie ne sont pas encore publiées."
+
+
+@pytest.fixture(autouse=True)
+def own_marts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give these tests a folder of their own, so that the marts of the real pages can change."""
+    folder = tmp_path / "marts"
+    write_macro(folder / "core" / "macro_fr.parquet", value=7.5)
+    monkeypatch.setenv(MARTS_DIR_ENV, str(folder))
+    return folder
+
+
+def fixture_page(content: PageFunction, *marts: MartRef) -> Page:
+    return Page(
+        path="essai.html",
+        menu_label="Essai",
+        title="Une page d’essai",
+        content=content,
+        marts=marts,
+    )
+
+
+def year_rows(mart: Mart, *others: Mart) -> tuple[Block, ...]:
+    return tuple(
+        Paragraph(f"{year} = {value}")
+        for year, value in zip(mart.rows["year"], mart.rows["value"], strict=True)
+    )
+
+
+@pytest.mark.parametrize(
+    ("unpublished", "file", "named"),
+    [
+        pytest.param(
+            NOT_THERE, "finance/voted_vs_executed.parquet", "'finance'", id="file-not-there"
+        ),
+        pytest.param(
+            MartRef("core", "macro_fr", ("year", "growth", "debt")),
+            "core/macro_fr.parquet",
+            "growth, debt",
+            id="columns-not-there",
+        ),
+    ],
+)
+def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_published(
+    tmp_path: Path,
+    own_marts: Path,
+    caplog: pytest.LogCaptureFixture,
+    unpublished: MartRef,
+    file: str,
+    named: str,
+) -> None:
+    def content(marts: Marts) -> Content:
+        return Content(
+            sections=(
+                Section("Solde", mart_blocks(marts, year_rows, PUBLISHED)),
+                Section("Emplois", mart_blocks(marts, year_rows, unpublished)),
+                Section("Ensemble", mart_blocks(marts, year_rows, PUBLISHED, unpublished)),
+            )
+        )
+
+    build_site([home.PAGE, fixture_page(content, PUBLISHED, unpublished)], tmp_path)
+
+    html = (tmp_path / "essai.html").read_text(encoding="utf-8")
+    sections = re.findall(r"<section>\n<h2>(.*?)</h2>\n(.*?)</section>", html, re.DOTALL)
+    assert [(name, re.findall(r"<p>(.*?)</p>", body)) for name, body in sections] == [
+        ("Solde", ["2020 = 7.5", "2021 = 2.0"]),
+        ("Emplois", [MESSAGE]),
+        ("Ensemble", [MESSAGE]),
+    ]
+    (warning,) = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert f"'{unpublished.dataset}'" in warning
+    assert str(own_marts / file) in warning
+    assert named in warning
+
+
+def test_the_menu_and_the_home_page_name_a_page_whose_mart_is_not_published(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    page = fixture_page(lambda marts: Content(mart_blocks(marts, year_rows, NOT_THERE)), NOT_THERE)
+    monkeypatch.setattr(securite, "PAGE", page)
+
+    build_site([home.PAGE, page], tmp_path)
+
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert '<li><a href="essai.html">Essai</a></li>' in html
+    assert '<h2><a href="essai.html">Une page d’essai</a></h2>' in html
+    assert MESSAGE in (tmp_path / "essai.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param(LocalEntryNotFoundError("no answer"), id="hub-does-not-answer"),
+        pytest.param(Path(__file__), id="file-that-is-not-parquet"),
+    ],
+)
+def test_a_mart_that_cannot_be_read_stops_the_build_before_it_writes_a_file(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    answer: Path | Exception,
+) -> None:
+    monkeypatch.delenv(MARTS_DIR_ENV)
+    use_hub(monkeypatch, answer)
+    page = fixture_page(lambda marts: Content(), NOT_THERE)
+    monkeypatch.setattr(build, "PAGES", (home.PAGE, page))
+    folder = tmp_path / "site"
+
+    assert main([str(folder)]) == 1
+
+    (error,) = [r.getMessage() for r in caplog.records if r.levelno == logging.ERROR]
+    assert "'finance'" in error
+    assert "data/voted_vs_executed.parquet" in error
+    assert not folder.exists()
+
+
+def test_a_page_that_reads_a_column_that_it_does_not_name_fails(tmp_path: Path) -> None:
+    only_year = MartRef("core", "macro_fr", ("year",))
+    page = fixture_page(lambda marts: Content(mart_blocks(marts, year_rows, only_year)), only_year)
+
+    with pytest.raises(KeyError, match="value"):
+        build_site([home.PAGE, page], tmp_path)
+
+
+def test_a_part_that_changes_a_column_leaves_the_rows_of_the_next_part() -> None:
+    def in_thousands(mart: Mart) -> tuple[Block, ...]:
+        mart.rows["value"] = mart.rows["value"] / 1000
+        return year_rows(mart)
+
+    marts = read_marts(fixture_page(lambda marts: Content(), PUBLISHED))
+
+    assert mart_blocks(marts, in_thousands, PUBLISHED) == (
+        Paragraph("2020 = 0.0075"),
+        Paragraph("2021 = 0.002"),
+    )
+    assert mart_blocks(marts, year_rows, PUBLISHED) == (
+        Paragraph("2020 = 7.5"),
+        Paragraph("2021 = 2.0"),
+    )

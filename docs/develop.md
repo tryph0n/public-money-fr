@@ -381,8 +381,9 @@ tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.y
 jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed). The job
 `test` has no secret: it installs the runtime dependencies only, fetches with `--skip-manual`,
 checks the pinned files and saves `data/raw` in the Actions cache, under a key made of the run id
-and the run attempt. Only then does it install the development dependencies and run `pytest` on the
-files that it fetched: a cache cannot change after its save, so a development tool cannot write into
+and the run attempt. Only then does it install the development dependencies and run `pytest -m 'not browser'`
+on the files that it fetched (it installs no browser, so the tests that start one are left out; the
+workflow `ci.yml` runs them): a cache cannot change after its save, so a development tool cannot write into
 it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
 and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
@@ -537,21 +538,79 @@ the site after a run of `CI` that was a push on `main`, passed, and ran on the l
 conclusion, because a run fails after the publish when a host did not answer; and by hand on
 `main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
 (`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
-request from a fork branch named `main`) its jobs are skipped. Each of its two jobs has the same conditions, on the event, the branch, the
-repository and the commit of the run that started it, because `workflow_run` also follows the runs
-of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
-with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online. `CI` also builds the site with the runtime dependencies
-only (job `site`), so that a page that imports a dev-only package fails before the merge, and
-checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
-`data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
-first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
-from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
-`main` whatever the commit that it builds, so the rule of the environment does not check that
+request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have
+the same conditions, on the event, the branch, the repository and the commit of the run that
+started it, because `workflow_run` also follows the runs of pull requests. The job `build` reads
+the repository and installs the runtime dependencies only, with no package cache; the job `deploy`
+runs no code of the repository. A failed build deploys nothing, so the last site stays online.
+
+The job `report` opens the issue "Site build or deploy failed", or comments on the open one
+(`.github/scripts/report-site-failure.sh`, which shares `open-or-comment-issue.sh` with
+`data-refresh`), when `build` or `deploy` ends with `failure`, so that a Hub that does not answer
+or a mart that cannot be read does not leave the site at its last build with no one told. It is
+the only job with `issues: write`, it has the start checks of `build`, and it checks out the
+default branch, not the commit that `build` built, because it holds that token. A step that passes
+its own `timeout-minutes` fails and is reported; a job that passes its own limit is `cancelled`
+and is not. So each step has a limit and the limits of a job add up to less than the limit of the
+job, as in `data-refresh`. The limit of the build step (10 minutes) leaves room for the retries on
+one file that does not answer (up to about 8 minutes), so that the loader ends with its own error,
+which names the cause; a Hub that is slow on several files can pass the limit, and the step then
+fails with no such error. `actions/deploy-pages` fails by itself after 10 minutes (its `timeout`
+input). A `cancelled` job is not reported (a person stopped the run), nor a `skipped` one
+(`deploy` after a failed build, which `build` already reported; `build` for a start that is not
+allowed).
+
+The build reads the marts that the pages name from Hugging Face (see [Marts of the
+site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies only (job
+`site`), so that a page that imports a dev-only package fails before the merge, and checks the
+workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name`
+(`CI`, `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py`
+fails first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages`
+(deploys from `main` only) are repository settings, not files. A run started by `workflow_run` runs
+on `main` whatever the commit that it builds, so the rule of the environment does not check that
 commit: the conditions of the jobs do. A `CI` run of a commit that is no longer the last of `main`
-deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old
-run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
-`main`, run `pages` by hand.
+deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old run
+of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
+run `pages` by hand.
+
+## Marts of the site
+
+A page module names each mart that it reads in `Page.marts`: the dataset, the table and the
+columns. The build (`web/build.py`) reads them with the loader `core/publish/reader.py` and gives
+them to the function of the page, which returns its content; no page calls the loader. The loader
+downloads each file from the public datasets on Hugging Face, with no token. To build the site from
+the tables of your working copy instead, give the folder that `build` writes:
+
+```bash
+PUBLIC_MONEY_MARTS_DIR=data/build uv run python -m web.build
+```
+
+The build then reads `<folder>/<dataset>/<table>.parquet` and never falls back to Hugging Face. The
+tests use the same setting with a folder of fixture marts, and run with the network blocked (see
+[The seam of the site](import_boundary.md#the-seam-of-the-site)).
+
+What the build does when a mart is missing:
+
+- The dataset does not hold the file yet, or the file lacks a column that the page reads: the build
+  writes the page, each part that reads the mart says in French that its data are not published
+  yet, and the log has a warning that names the page, the dataset, the file and the missing
+  columns, if any. The reason: the site deploys on each merge, before the next run of
+  `data-refresh` publishes the marts of a new page.
+- Any other error (Hugging Face does not answer or refuses the access, the file cannot be read): the
+  build writes no file and exits 1 with an error that names the dataset and the file. A site built
+  then would replace the pages that show data with pages that show none. On a machine that already
+  downloaded the file, the build uses that copy with no error when Hugging Face does not answer.
+
+The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
+returns the message in place of the part when one of its marts is not published yet. Each part gets
+its own copy of the rows and can change them.
+
+A typing error in the name of a table or a column would look like a mart that is not published yet,
+and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
+`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
+a table that no builder makes, a column that is not in its schema, or a mart with no file in the
+fixture.
 
 ## Site typography
 
@@ -561,8 +620,9 @@ unit, no-break space around `:` and the guillemets) to each plain-text value of 
 through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
 a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
 script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
-unmarked output in a tag, a `<script>` or a `<style>`. The two spaces are constants of
-`web/typography.py`, for the number format of the charts.
+unmarked output in a tag, a `<script>` or a `<style>`. The two spaces and the minus sign are constants
+of `web/typography.py`, which the number format of the charts reads (see [Add a chart to a
+page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
@@ -599,6 +659,64 @@ these rules, the size limit of 60 KB and the hash of each licence file on the co
 
 Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
 lining, so PMF Sans needs none.
+
+## Chart scripts
+
+The charts are Vega-Lite specs written with Altair and drawn in the browser by vega-embed. The site
+serves the three scripts itself, in `web/static/vendor/`, because a page may not load a file from
+another host: `vega.min.js`, `vega-lite.min.js` and `vega-embed.min.js`, each with the licence
+notices of the packages that its bundle holds (`LICENSES-<script>.txt`). They are committed, like the
+fonts, and Altair is a dependency of the project (not of a group), because the Pages build installs
+the runtime dependencies only.
+
+`web/static/vendor/README.md` records the source tarball, the version and the SHA-256 of each file.
+Vega-Lite is the exact version of `SCHEMA_VERSION` in the installed Altair; Vega and vega-embed are
+the latest releases of the major versions `VEGA_VERSION` and `VEGAEMBED_VERSION`.
+`tests/test_chart_scripts.py` fails when a file differs from its record or when Altair names another
+Vega-Lite version, so the pull request of the monthly Dependabot update of Altair must also update
+the scripts. The README of that folder gives the steps. The colour scan of
+`tests/test_site.py` leaves this folder out: its files are releases, not code of the site.
+
+### Add a chart to a page
+
+The docstring of `web/charts.py` holds the rule on charts: which tool draws a chart, and when another
+one may come. A page puts the block that `chart` returns among its blocks:
+
+```python
+YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
+
+bars = (
+    alt.Chart(mart.rows, width="container")
+    .mark_bar()
+    .encode(
+        x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
+        y=alt.Y("mission:N", title="Mission de l'État"),
+    )
+    .transform_filter(alt.datum.exercice == chosen(YEAR))
+)
+chart("depenses-par-mission", "Dépenses de l'État par mission", bars, (YEAR,))
+```
+
+- A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
+  writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
+  binds to that element. So a table or a download of the page reads the same control: by the id
+  `Select.element_id`, on the event `input`. The value of an HTML element is a text: compare it with
+  a number only after a conversion, as `chosen` does.
+- To make one control filter several charts, give the same `Select` to each `chart`. The page shows
+  it once, with the first of them. Two different controls with one name stop the build.
+- Write the texts with plain spaces and straight apostrophes, as in the rest of the page. `chart` sets
+  the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
+  legend, label), so the rows and the field names keep their characters. A text typed inside an
+  expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
+- Give each field a title. Without one, the chart shows the field name, and a field name with an
+  apostrophe shows the backslash that Vega-Lite needs to read it.
+- The numbers and the dates of a time axis are French: use the formats of d3 (`$,.0f` gives an amount
+  in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
+  (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
+  `7 janv. 2024`.
+- A page gives no option of vega-embed; `web/charts.py` holds them all, with the config that every
+  chart shares. The rows are in the page: `chart` refuses data given by a URL.
+- Only a page with a chart loads the chart scripts and links their licences.
 
 ## Committed rows of manual sources
 

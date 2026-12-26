@@ -1,19 +1,21 @@
 import ast
 import json
 import re
-import subprocess
-import sys
-from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
+import altair as alt
 import pytest
 
+from tests.site_support import EXPECTED_PATHS, PageReader, read
 from tests.test_import_boundaries import ROOT
-from web.build import main
+from web.build import build_site
 from web.catalog import PAGES
-from web.model import Page, Paragraph, Section
+from web.charts import chart, chosen
+from web.model import Chart, Content, Option, Page, Paragraph, Section, Select
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
+from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, STRAIGHT_APOSTROPHE
 from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
@@ -29,70 +31,7 @@ NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
     "Républicains",
     "Parti socialiste",
 ]
-EXPECTED_PATHS = [
-    "index.html",
-    "finances-publiques.html",
-    "securite.html",
-    "election-2027.html",
-    "a-propos-des-donnees.html",
-]
-FORBIDDEN_LOADED_BY_A_PAGE = [
-    "web.writer",
-    "jinja2",
-    "huggingface_hub",
-    "requests",
-    "httpx",
-    "socket",
-    "http.client",
-    "urllib.request",
-]
 PAGE_MODULES_DIR = ROOT / "web" / "pages"
-
-
-class PageReader(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.tags: list[tuple[str, dict[str, str | None]]] = []
-        self.text: list[str] = []
-        self.title = ""
-        self.headings: list[str] = []
-        self.scripts: list[str] = []
-        self._stack: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.tags.append((tag, dict(attrs)))
-        self._stack.append(tag)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in self._stack:
-            while self._stack.pop() != tag:
-                pass
-
-    def handle_data(self, data: str) -> None:
-        if self._stack and self._stack[-1] == "script":
-            self.scripts.append(data)
-        elif "title" in self._stack:
-            self.title += data
-        elif "head" not in self._stack:
-            self.text.append(data)
-            if "h2" in self._stack:
-                self.headings.append(data)
-
-    def attrs_of(self, tag: str) -> list[dict[str, str | None]]:
-        return [attrs for name, attrs in self.tags if name == tag]
-
-
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    folder = tmp_path_factory.mktemp("site")
-    assert main([str(folder)]) == 0
-    return folder
-
-
-def read(site: Path, path: str) -> PageReader:
-    reader = PageReader()
-    reader.feed((site / path).read_text(encoding="utf-8"))
-    return reader
 
 
 def test_build_writes_each_page_at_its_path(site: Path) -> None:
@@ -276,7 +215,7 @@ def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
     (static / "fonts" / "deep" / "f.bin").write_bytes(b"\x00\x01")
     monkeypatch.setattr("web.writer.STATIC_DIR", static)
     out = tmp_path / "out"
-    written = write_site(PAGES, out)
+    written = build_site(PAGES, out)
     assert (out / "fonts" / "deep" / "f.bin").read_bytes() == b"\x00\x01"
     assert out / "fonts" / "deep" / "f.bin" in written
     assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
@@ -291,8 +230,13 @@ COLOUR_IN_PYTHON = re.compile(rf"#(?:[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCT
 
 def test_no_colour_value_in_the_site_files_outside_theme() -> None:
     web = ROOT / "web"
+    vendor = web / "static" / "vendor"
     found = []
+    # The scripts of `vendor` are copies of npm releases that `tests/test_chart_scripts.py` checks
+    # against their record, not code of the site, and they hold colour values of their own.
     for path in sorted(web.rglob("*")):
+        if vendor in path.parents:
+            continue
         pattern = {".py": COLOUR_IN_PYTHON}.get(path.suffix)
         if path.suffix in {".css", ".html", ".js", ".svg"}:
             pattern = COLOUR_IN_FILE
@@ -305,6 +249,41 @@ def test_no_colour_value_in_the_site_files_outside_theme() -> None:
 def test_page_has_no_lfi_in_its_visible_text(site: Path, path: str) -> None:
     page = read(site, path)
     assert not LFI.search(" ".join([page.title, *page.text]))
+
+
+def straight_apostrophes(page: PageReader) -> list[str]:
+    """Return each visible text of a page that has a straight apostrophe between two letters.
+
+    The visible texts are the title, the text outside `<code>` and the attributes that a reader
+    sees or hears. A template literal of a script does not pass through `finalize`, so the check
+    reads the page that the browser gets, not the source of its texts.
+    """
+    attributes = ("aria-label", "alt", "title", "placeholder")
+    shown = [page.title, *page.prose]
+    shown += [value for _, attrs in page.tags for key in attributes if (value := attrs.get(key))]
+    return [text for text in shown if STRAIGHT_APOSTROPHE.search(text)]
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_has_no_straight_apostrophe_in_its_visible_text(site: Path, path: str) -> None:
+    assert straight_apostrophes(read(site, path)) == [], f"page {path}"
+
+
+def test_the_apostrophe_check_names_each_text_and_leaves_out_code_and_other_marks(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "page.html").write_text(
+        "<html><head><title>L'État</title></head><body>"
+        "<p>d\u2019accord, mais l'impôt</p><p>5'</p><p>'quoted'</p>"
+        '<p><code>core.get("l\'etat")</code></p><button aria-label="l\'État">x</button>'
+        "</body></html>",
+        encoding="utf-8",
+    )
+    assert straight_apostrophes(read(tmp_path, "page.html")) == [
+        "L'État",
+        "d\u2019accord, mais l'impôt",
+        "l'État",
+    ]
 
 
 def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
@@ -323,16 +302,18 @@ def test_election_page_names_no_candidate(site: Path) -> None:
 
 
 def test_text_with_a_script_tag_comes_out_escaped() -> None:
-    home = Page(path="index.html", menu_label="Accueil", title="Argent public")
-    page = Page(
-        path="x.html",
-        menu_label="<script>menu</script>",
-        title="<script>title</script>",
+    content = Content(
         blocks=(Paragraph("<script>intro</script>"),),
         closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    html = render_page(page, home, (page,))
+    page = Page(
+        path="x.html",
+        menu_label="<script>menu</script>",
+        title="<script>title</script>",
+        content=lambda _: content,
+    )
+    html = render_page(page, content, PAGES[0], (page,))
     reader = PageReader()
     reader.feed(html)
     assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
@@ -379,9 +360,9 @@ URL_IN_SCRIPT = re.compile(r"://|[\"'`]//")
 
 
 def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
-    texts = [(site / "theme.js").read_text("utf-8")]
+    texts = [(site / name).read_text("utf-8") for name in ("theme.js", "charts.js")]
     texts += read(site, "index.html").scripts
-    assert len(texts) == 2
+    assert len(texts) == 3
     assert [text for text in texts if URL_IN_SCRIPT.search(text)] == []
 
 
@@ -394,56 +375,130 @@ def test_script_url_check_detects_a_url(text: str) -> None:
     assert URL_IN_SCRIPT.search(text)
 
 
-def forbidden_loaded_by(module: str, extra_path: Path) -> list[str]:
-    """Import `module` in a fresh interpreter; return the forbidden modules it loaded."""
-    code = (
-        "import importlib, json, sys\n"
-        f"sys.path[:0] = [{str(ROOT)!r}, {str(extra_path)!r}]\n"
-        f"importlib.import_module({module!r})\n"
-        f"print(json.dumps([m for m in {FORBIDDEN_LOADED_BY_A_PAGE!r} if m in sys.modules]))\n"
-    )
-    result = subprocess.run(
-        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True
-    )
-    loaded: list[str] = json.loads(result.stdout)
-    return loaded
-
-
-PAGE_MODULES = [
-    f"web.pages.{path.stem}"
-    for path in sorted(PAGE_MODULES_DIR.glob("*.py"))
-    if path.stem != "__init__"
-]
-
-
-@pytest.mark.parametrize("module", PAGE_MODULES)
-def test_page_module_loads_neither_the_writer_nor_a_network_module(
-    module: str, tmp_path: Path
-) -> None:
-    assert forbidden_loaded_by(module, tmp_path) == []
-
-
-@pytest.mark.parametrize(
-    ("statement", "loaded"),
-    [
-        ("from web.writer import render_page", "web.writer"),
-        ("from web.build import main", "web.writer"),
-        ("from core.fetch.http import HttpClient", "urllib.request"),
-        ("import jinja2", "jinja2"),
-        ("import huggingface_hub", "huggingface_hub"),
-    ],
-    ids=["writer", "writer-through-build", "network-through-core", "template-engine", "hub"],
+YEARS = Select(
+    "annee", "Année de l'exercice", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024
 )
-def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
-    tmp_path: Path, statement: str, loaded: str
+HOSTILE_LABEL = "l'État </script><!-- <script>"
+
+
+def fixture_chart(name: str, *controls: Select) -> Chart:
+    rows = alt.Data(values=[{"annee": 2024, "impot": HOSTILE_LABEL, "montant": -1234.5}])
+    bars = alt.Chart(rows).mark_bar().encode(x="montant:Q", y="impot:N")
+    for control in controls:
+        bars = bars.transform_filter(alt.datum.annee == chosen(control))
+    return chart(name, f"Le graphique {name}", bars, controls)
+
+
+def write_page(folder: Path, content: Content) -> PageReader:
+    page = Page("page.html", "Page", "Page", lambda _: content)
+    write_site([(page, content)], folder)
+    return read(folder, "page.html")
+
+
+@pytest.fixture(scope="module")
+def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A site of one page: two charts that read one control, in the page and in a section."""
+    folder = tmp_path_factory.mktemp("charts")
+    first, second = fixture_chart("recettes", YEARS), fixture_chart("depenses", YEARS)
+    write_page(folder, Content(blocks=(first,), sections=(Section("Section", (second,)),)))
+    return folder
+
+
+def data_blocks(page: PageReader) -> list[dict[str, Any]]:
+    """Return the data block of each chart of a page, after its one inline script."""
+    return [json.loads(text) for text in page.scripts[1:]]
+
+
+def test_a_page_with_a_chart_loads_its_scripts_from_the_site(chart_site: Path) -> None:
+    scripts = read(chart_site, "page.html").attrs_of("script")
+    assert [attrs["src"] for attrs in scripts if "src" in attrs] == [
+        "theme.js",
+        "vendor/vega.min.js",
+        "vendor/vega-lite.min.js",
+        "vendor/vega-embed.min.js",
+        "charts.js",
+    ]
+    assert load_problems(chart_site, "page.html") == []
+
+
+def test_a_page_with_a_chart_links_the_licences_of_its_scripts(chart_site: Path) -> None:
+    links = {attrs["href"] for attrs in read(chart_site, "page.html").attrs_of("a")}
+    assert {
+        "vendor/LICENSES-vega.txt",
+        "vendor/LICENSES-vega-lite.txt",
+        "vendor/LICENSES-vega-embed.txt",
+    } <= links
+    assert link_problems(chart_site, "page.html") == []
+
+
+def test_the_data_block_of_a_chart_holds_its_rows_and_french_texts_when_a_value_looks_like_html(
+    chart_site: Path,
 ) -> None:
-    (tmp_path / "scratch_page.py").write_text(statement + "\n")
-    assert loaded in forbidden_loaded_by("scratch_page", tmp_path)
+    blocks = data_blocks(read(chart_site, "page.html"))
+    assert [block["spec"]["data"]["values"] for block in blocks] == [
+        [{"annee": 2024, "impot": HOSTILE_LABEL, "montant": -1234.5}]
+    ] * 2
+    french_form = "l\u2019État </script><!-- <script>"
+    assert [block["texts"] for block in blocks] == [{HOSTILE_LABEL: french_form}] * 2
 
 
-def test_a_page_module_that_loads_only_the_model_is_not_flagged(tmp_path: Path) -> None:
-    (tmp_path / "scratch_page.py").write_text("from web.model import Page\n")
-    assert forbidden_loaded_by("scratch_page", tmp_path) == []
+def test_a_control_of_two_charts_is_in_the_page_once_and_both_charts_read_its_element(
+    chart_site: Path,
+) -> None:
+    page = read(chart_site, "page.html")
+    [select] = page.attrs_of("select")
+    assert [attrs["for"] for attrs in page.attrs_of("label") if "for" in attrs] == [select["id"]]
+    assert "Année de l\u2019exercice" in page.text
+    assert [(a["value"], "selected" in a) for a in page.attrs_of("option")] == [
+        ("2023", False),
+        ("2024", True),
+    ]
+    parameter = {"name": "annee", "value": "2024", "bind": {"element": f"#{select['id']}"}}
+    assert [block["spec"]["params"] for block in data_blocks(page)] == [[parameter]] * 2
+
+
+def test_two_controls_with_one_name_stop_the_build(tmp_path: Path) -> None:
+    other = Select("annee", "Année de la loi", (Option(2024, "2024"),), chosen=2024)
+    content = Content(blocks=(fixture_chart("a", YEARS),), closing=(fixture_chart("b", other),))
+    with pytest.raises(ValueError, match="two controls of the page have the name annee"):
+        write_page(tmp_path, content)
+
+
+def test_one_chart_at_two_places_of_a_page_stops_the_build(tmp_path: Path) -> None:
+    same = fixture_chart("a", YEARS)
+    content = Content(blocks=(same,), closing=(same,))
+    with pytest.raises(ValueError, match="the page has the chart 'Le graphique a' twice"):
+        write_page(tmp_path, content)
+
+
+def test_a_chart_with_a_value_that_json_does_not_have_stops_the_build(tmp_path: Path) -> None:
+    rows = alt.Data(values=[{"montant": float("nan")}])
+    content = Content(blocks=(chart("a", "A", alt.Chart(rows).mark_bar()),))
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        write_page(tmp_path, content)
+
+
+def test_a_chart_carries_the_french_locales_as_dicts_and_the_french_labels_of_its_menu(
+    chart_site: Path,
+) -> None:
+    options = data_blocks(read(chart_site, "page.html"))[0]["options"]
+    assert options["formatLocale"] == {
+        "decimal": ",",
+        "thousands": NARROW_NO_BREAK_SPACE,
+        "grouping": [3],
+        "currency": ["", f"{NARROW_NO_BREAK_SPACE}€"],
+        "percent": f"{NARROW_NO_BREAK_SPACE}%",
+        "minus": MINUS_SIGN,
+    }
+    assert options["timeFormatLocale"]["months"][:2] == ["janvier", "février"]
+    assert options["i18n"]["SVG_ACTION"] == "Enregistrer en SVG"
+    assert options["i18n"]["EDITOR_ACTION"].startswith("Ouvrir dans l\u2019éditeur")
+
+
+def test_each_label_of_the_menu_has_a_key_that_vega_embed_reads(chart_site: Path) -> None:
+    script = (chart_site / "vendor/vega-embed.min.js").read_text("utf-8")
+    labels = data_blocks(read(chart_site, "page.html"))[0]["options"]["i18n"]
+    assert [key for key in labels if f"{key}:" not in script] == []
 
 
 PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]

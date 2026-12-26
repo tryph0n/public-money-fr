@@ -42,10 +42,11 @@ def test_docs_index_links_the_hub_page_of_each_dataset_that_a_builder_writes(
 def test_site_page_names_and_links_the_file_list_of_each_dataset_that_a_builder_writes(
     dataset: str,
 ) -> None:
-    urls = {block.link.url for block in PAGE.blocks if isinstance(block, LinkLine)}
+    blocks = PAGE.content({}).blocks
+    urls = {block.link.url for block in blocks if isinstance(block, LinkLine)}
     named = {
         part.text
-        for block in PAGE.blocks
+        for block in blocks
         if isinstance(block, Paragraph)
         for part in block.parts
         if isinstance(part, Code)

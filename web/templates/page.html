@@ -13,6 +13,12 @@
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" data-key="{{ theme_key|e }}" defer></script>
+{% if charts %}
+<script src="vendor/vega.min.js" defer></script>
+<script src="vendor/vega-lite.min.js" defer></script>
+<script src="vendor/vega-embed.min.js" defer></script>
+<script src="charts.js" defer></script>
+{% endif %}
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -36,10 +42,10 @@
 </header>
 <main id="contenu"{% if page.path == home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
-{% for block in page.blocks %}
+{% for block in content.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}
-{% for section in page.sections %}
+{% for section in content.sections %}
 <section>
 <h2>{% if section.path %}<a href="{{ section.path|e }}">{{ section.heading }}</a>{% else %}{{ section.heading }}{% endif %}</h2>
 {% for block in section.blocks %}
@@ -47,7 +53,7 @@
 {% endfor %}
 </section>
 {% endfor %}
-{% for block in page.closing %}
+{% for block in content.closing %}
 {{ blocks.block(block) }}
 {% endfor %}
 </main>
@@ -58,7 +64,10 @@
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>
-<p class="font-credit">Polices PMF Serif et PMF Sans, dérivées de Source Serif 4 et de Source Sans 3 d’Adobe, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-pmf-serif.txt">licence de PMF Serif</a>, <a href="fonts/OFL-pmf-sans.txt">licence de PMF Sans</a>).</p>
+<p class="credit">Polices PMF Serif et PMF Sans, dérivées de Source Serif 4 et de Source Sans 3 d’Adobe, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-pmf-serif.txt">licence de PMF Serif</a>, <a href="fonts/OFL-pmf-sans.txt">licence de PMF Sans</a>).</p>
+{% if charts %}
+<p class="credit">Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
+{% endif %}
 </div>
 </footer>
 </body>
