@@ -7,22 +7,28 @@ sheet are files of this package, so a page loads nothing from another host.
 
 A chart comes out as its controls and one JSON data block, which `static/charts.js` draws; only a
 page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
-build makes from `web.theme`, as it makes `tokens.css`.
+build makes from `web.theme`, as it makes `tokens.css`. Each chart comes with its table, which gives
+the values to a reader that the drawing does not reach. The numbers of the exhibits and the form of
+each number of a table are made here and in `web.exhibits` and `web.typography`, never by a page.
 """
 
 import shutil
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
 from web.chart_look import themes_script
+from web.exhibits import exhibits_of
 from web.model import (
     SITE_NAME,
     Block,
     Chart,
+    Cite,
     Code,
+    Column,
     Content,
     Inline,
     Link,
@@ -31,9 +37,11 @@ from web.model import (
     PageLink,
     Paragraph,
     Question,
+    Row,
     Select,
     Site,
     Strong,
+    Table,
 )
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -50,6 +58,8 @@ KINDS: dict[type, str] = {
     Question: "question",
     LinkLine: "link_line",
     Chart: "chart",
+    Table: "table",
+    Cite: "cite",
 }
 
 
@@ -87,20 +97,37 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
-def charts_of(content: Content) -> list[Chart]:
-    """Return the charts of a page in reading order.
+@dataclass(frozen=True)
+class Cell:
+    """A cell of a table as the template writes it.
 
-    Raises:
-        ValueError: If the page has one chart twice, because the id of its controls would be on the
-            page twice.
+    Attributes:
+        text: The text of the value, or None when the source has no value.
+        number: Whether the cell holds a number, which is set on the right.
     """
-    in_sections = [block for section in content.sections for block in section.blocks]
-    blocks = [*content.blocks, *in_sections, *content.closing]
-    charts = [block for block in blocks if isinstance(block, Chart)]
-    for place, chart in enumerate(charts):
-        if chart in charts[:place]:
-            raise ValueError(f"the page has the chart {chart.title!r} twice")
-    return charts
+
+    text: str | None
+    number: bool
+
+
+def _cell(column: Column, value: float | str | None) -> Cell:
+    if value is None or isinstance(value, str):
+        return Cell(value, column.decimals is not None)
+    return Cell(typography.number(value, column.decimals or 0), True)
+
+
+def table_rows(table: Table) -> list[tuple[Row, list[Cell]]]:
+    """Return each row of a table with its cells, the numbers in the form of the site."""
+    return [
+        (
+            row,
+            [_cell(column, value) for column, value in zip(table.columns, row.values, strict=True)],
+        )
+        for row in table.rows
+    ]
+
+
+ENVIRONMENT.globals["table_rows"] = table_rows
 
 
 def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
@@ -124,7 +151,8 @@ def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
 
 def render_page(site: Site, page: Page, content: Content) -> str:
     """Return the HTML of `page`, one of the pages of `site`."""
-    charts = charts_of(content)
+    exhibits = exhibits_of(content)
+    charts = list(exhibits.charts)
     return ENVIRONMENT.get_template("page.html").render(
         site_name=SITE_NAME,
         site=site,
@@ -132,6 +160,7 @@ def render_page(site: Site, page: Page, content: Content) -> str:
         content=content,
         theme_key=theme.THEME_KEY,
         charts=charts,
+        exhibits=exhibits,
         first_readers=first_readers(charts),
     )
 

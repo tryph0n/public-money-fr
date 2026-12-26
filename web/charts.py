@@ -81,7 +81,7 @@ from altair.expr.core import Expression
 from altair.typing import ChartType
 
 from web.chart_look import fill, label, look, look_problems, threshold
-from web.model import Chart, Select
+from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
 __all__ = ["chart", "chosen", "fill", "label", "look", "threshold"]
@@ -114,7 +114,13 @@ TEXT_KEYS = ("title", "text", "subtitle")
 ROW_KEYS = ("data", "datasets")
 
 
-def chart(name: str, title: str, spec: ChartType, controls: tuple[Select, ...] = ()) -> Chart:
+def chart(
+    name: str,
+    title: str,
+    spec: ChartType,
+    controls: tuple[Select, ...] = (),
+    table: Table | None = None,
+) -> Chart:
     """Return the block of a chart, for the blocks of a page or of a section.
 
     A chart reads a control through `chosen`. Two charts that read one control both get it: the
@@ -132,6 +138,9 @@ def chart(name: str, title: str, spec: ChartType, controls: tuple[Select, ...] =
             also enters here, when a page first needs one; its controls are then `signals`, and its
             `data` a list, which `_data_urls` must then read.
         controls: The controls that the chart reads.
+        table: The values of the chart, as a table with no caption: the title is its caption. The
+            build refuses a chart with none, because the drawing is hidden from screen readers
+            and absent without JavaScript.
 
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
@@ -152,6 +161,7 @@ def chart(name: str, title: str, spec: ChartType, controls: tuple[Select, ...] =
         options=_embed_options(name, controls),
         texts={text: french(text) for text in _strings(parts) if french(text) != text},
         controls=controls,
+        table=table,
     )
 
 

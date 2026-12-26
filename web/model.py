@@ -3,6 +3,7 @@
 No HTML, no file, no network.
 """
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -44,7 +45,19 @@ class Strong:
     text: str
 
 
-Inline = str | Code | Link | PageLink | Strong
+@dataclass(frozen=True)
+class Cite:
+    """A link to an exhibit of the page: the site writes its number and its id.
+
+    The sentence names the block that it cites, never « graphique 2 » or `#graphique-2`, because a
+    number written by hand goes false when a chart is added above it. The exhibit may come later on
+    the page. A page that does not hold it stops the build.
+    """
+
+    target: "Chart | Table"
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite
 
 
 @dataclass(frozen=True, init=False)
@@ -129,6 +142,9 @@ class Chart:
         texts: The French form of each string of the spec that is not in French typography. The
             page shows it in place of the string, which stays the key of the rows.
         controls: The controls that the chart reads.
+        table: The values that the chart draws. The build refuses a chart with none, because the
+            drawing is hidden from screen readers and a page without JavaScript shows no drawing.
+            Its caption is the title of the chart, so it has no caption of its own.
     """
 
     title: str
@@ -136,9 +152,98 @@ class Chart:
     options: Mapping[str, Any]
     texts: Mapping[str, str]
     controls: tuple[Select, ...] = ()
+    table: "Table | None" = None
 
 
-Block = Paragraph | Question | LinkLine | Chart
+MAX_DECIMALS = 6
+
+
+@dataclass(frozen=True)
+class Column:
+    """A column of a table that follows the column of the row names.
+
+    Attributes:
+        header: Text of the header, with its unit when the values have one.
+        decimals: The number of decimals of each value, the same for the whole column; the values
+            are numbers. None for a column of texts, such as the years that a series covers.
+    """
+
+    header: str
+    decimals: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.decimals is not None and not 0 <= self.decimals <= MAX_DECIMALS:
+            raise ValueError(f"column {self.header!r}: decimals must be 0 to {MAX_DECIMALS}")
+
+
+@dataclass(frozen=True)
+class Row:
+    """A row of a table: its name and one value for each column.
+
+    Attributes:
+        name: Text of the row header.
+        values: The value of each column: a number (its decimals are the column's), a text for a
+            column of texts, or None when the source has no value, which is not zero.
+        total: Whether the row is a total, which the table sets over a double rule.
+    """
+
+    name: str
+    values: tuple[float | str | None, ...]
+    total: bool = False
+
+
+@dataclass(frozen=True)
+class Table:
+    """A table of numbers. A page gives numbers and decimals; the writer sets their form.
+
+    Its caption is a real `caption`. The table of a chart has none of its own (see `Chart.table`);
+    a table that stands alone has one, and the site numbers it « Tableau N ».
+
+    A series that covers years of its own (a programming law) is a row with its years in a column of
+    texts, not a column for each year, because a screen reader reads each empty cell of a grid.
+
+    Attributes:
+        header: Text of the header of the column of the row names.
+        columns: The other columns.
+        rows: The rows.
+        caption: Text of the caption, without the number; None for the table of a chart.
+
+    Raises:
+        ValueError: If a row has not one value for each column, a column of numbers holds a text
+            or the reverse, or a number is not finite (NaN and the infinities stop the build, and
+            a missing value is None).
+    """
+
+    header: str
+    columns: tuple[Column, ...]
+    rows: tuple[Row, ...]
+    caption: str | None = None
+
+    def __post_init__(self) -> None:
+        if not (self.columns and self.rows):
+            raise ValueError("a table has at least one column and one row")
+        for row in self.rows:
+            if len(row.values) != len(self.columns):
+                raise ValueError(f"row {row.name!r}: {len(row.values)} values for the columns")
+            for column, value in zip(self.columns, row.values, strict=True):
+                _check_value(row.name, column, value)
+
+
+def _check_value(row: str, column: Column, value: float | str | None) -> None:
+    """Raise `ValueError` if a value does not fit its column."""
+    if value is None:
+        return
+    where = f"row {row!r}, column {column.header!r}"
+    if column.decimals is None:
+        if not isinstance(value, str):
+            raise ValueError(f"{where}: a column of texts holds {value!r}")
+    elif isinstance(value, bool) or not isinstance(value, int | float):
+        raise ValueError(f"{where}: a column of numbers holds {value!r}")
+    elif not math.isfinite(value):
+        raise ValueError(f"{where}: {value!r} is not a number; give None for a missing value")
+
+
+Block = Paragraph | Question | LinkLine | Chart | Table
 
 
 @dataclass(frozen=True)

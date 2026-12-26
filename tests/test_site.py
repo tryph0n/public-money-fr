@@ -8,7 +8,14 @@ from typing import Any
 import altair as alt
 import pytest
 
-from tests.site_support import EXPECTED_PATHS, PageReader, read
+from tests.site_support import (
+    EXPECTED_PATHS,
+    PageReader,
+    is_built_relative_path,
+    link_problems,
+    read,
+    tabled,
+)
 from tests.test_import_boundaries import ROOT
 from web.build import build_site
 from web.catalog import SITE
@@ -65,13 +72,6 @@ def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
 LOADING_TAGS = {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
 
 
-def is_built_relative_path(folder: Path, value: str) -> bool:
-    """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
-    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
-        return False
-    return (folder / value).is_file()
-
-
 def load_problems(folder: Path, path: str) -> list[str]:
     """Return what the page at `path` loads against the rules of the site (empty when clean)."""
     page = read(folder, path)
@@ -111,23 +111,6 @@ def load_problems(folder: Path, path: str) -> list[str]:
         for url in re.findall(r"url\(\s*['\"]?([^'\")]*)", css):
             if not is_built_relative_path(sheet.parent, url):
                 problems.append(f"{sheet.name} loads {url}")
-    return problems
-
-
-def link_problems(folder: Path, path: str) -> list[str]:
-    """Return the `a` links of the page at `path` that break the rules of the site."""
-    page = read(folder, path)
-    ids = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
-    problems = []
-    for attrs in page.attrs_of("a"):
-        href = attrs.get("href") or ""
-        if href.startswith("https://"):
-            continue
-        if href.startswith("#"):
-            if href[1:] not in ids:
-                problems.append(f"no id for {href}")
-        elif not is_built_relative_path(folder, href):
-            problems.append(f"link to {href}")
     return problems
 
 
@@ -456,7 +439,7 @@ def fixture_chart(name: str, *controls: Select) -> Chart:
 
 def write_page(folder: Path, content: Content) -> PageReader:
     page = Page("page.html", "Page", lambda _: content)
-    write_site(Site(home=page, menu=()), {page.path: content}, folder)
+    write_site(Site(home=page, menu=()), {page.path: tabled(content)}, folder)
     return read(folder, "page.html")
 
 

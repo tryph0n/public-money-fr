@@ -4,13 +4,50 @@
 {%- elif k == "code" -%}<code>{{ part.text|e }}</code>
 {%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
+{%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
+{# The caption of an exhibit: its number, then its text. #}
+{% macro title(label, text) -%}
+<span class="exhibit-number">{{ label }}</span> – {{ text }}
+{%- endmacro %}
+{# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
+   stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
+{% macro table(item, label, text, caption, hidden) -%}
+<div class="table-scroll" role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+<table>
+<caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
+<thead>
+<tr>
+<th scope="col">{{ item.header }}</th>
+{% for column in item.columns %}
+<th scope="col"{% if column.decimals is not none %} class="number"{% endif %}>{{ column.header }}</th>
+{% endfor %}
+</tr>
+</thead>
+<tbody>
+{% for row, cells in table_rows(item) %}
+<tr{% if row.total %} class="total"{% endif %}>
+<th scope="row">{{ row.name }}</th>
+{% for cell in cells %}
+{% if cell.text is none %}
+<td class="missing{% if cell.number %} number{% endif %}"><span aria-hidden="true">–</span><span class="visually-hidden">pas de valeur</span></td>
+{% else %}
+<td{% if cell.number %} class="number"{% endif %}>{{ cell.text }}</td>
+{% endif %}
+{% endfor %}
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{%- endmacro %}
 {% macro chart(item) -%}
-{%- set caption = "legende-graphique-%d"|format(charts.index(item) + 1) %}
-<figure class="chart" aria-labelledby="{{ caption|e }}">
-<figcaption id="{{ caption|e }}">{{ item.title }}</figcaption>
+{%- set label = exhibits.label(item) %}
+{%- set caption = "legende-" ~ exhibits.anchor(item) %}
+<figure class="chart" id="{{ exhibits.anchor(item)|e }}" aria-labelledby="{{ caption|e }}">
+<figcaption id="{{ caption|e }}">{{ title(label, item.title) }}</figcaption>
 {% for control in item.controls if first_readers[control.name] is sameas item %}
 {% if loop.first %}
 <div class="chart-filters" hidden>
@@ -29,11 +66,16 @@
 </div>
 {% endif %}
 {% endfor %}
+{# The place of the drawing: `charts.js` draws the chart when this is near the reader, not the whole
+   figure, which a long table makes much taller than the drawing. #}
+<div class="chart-place">
 <div class="chart-view js-only"></div>
 {# `charts.js` hides this sentence, which keeps the place of the drawing. It stays when the script
    does not load. #}
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
+</div>
+{{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
@@ -45,6 +87,10 @@
 <p class="question">{{ item.text }}</p>
 {%- elif k == "chart" -%}
 {{ chart(item) }}
+{%- elif k == "table" -%}
+<div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
+{{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
+</div>
 {%- else -%}
 <p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
 {%- endif %}
