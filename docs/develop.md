@@ -567,7 +567,8 @@ PUBLIC_MONEY_MARTS_DIR=data/build uv run python -m web.build
 ```
 
 The build then reads `<folder>/<dataset>/<table>.parquet` and never falls back to Hugging Face. The
-tests use the same setting with a folder of fixture marts.
+tests use the same setting with a folder of fixture marts, and run with the network blocked (see
+[The seam of the site](import_boundary.md#the-seam-of-the-site)).
 
 What the build does when a mart is missing:
 
