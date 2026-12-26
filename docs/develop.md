@@ -709,9 +709,12 @@ chart("depenses-par-mission", "Dépenses de l'État par mission", bars, (YEAR,))
   expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
 - Give each field a title. Without one, the chart shows the field name, and a field name with an
   apostrophe shows the backslash that Vega-Lite needs to read it.
-- The numbers and the dates are French: use the formats of d3 (`$,.0f` gives an amount in euros,
-  `.1%` a rate). A page gives no option of vega-embed; `web/charts.py` holds them all, with the config
-  that every chart shares.
+- The numbers and the dates of a time axis are French: use the formats of d3 (`$,.0f` gives an amount
+  in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
+  (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
+  `7 janv. 2024`.
+- A page gives no option of vega-embed; `web/charts.py` holds them all, with the config that every
+  chart shares. The rows are in the page: `chart` refuses data given by a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
 
 ## Committed rows of manual sources
