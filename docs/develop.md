@@ -551,19 +551,21 @@ the only job with `issues: write`, it has the start checks of `build`, and it ch
 default branch, not the commit that `build` built, because it holds that token. A step that passes
 its own `timeout-minutes` fails and is reported; a job that passes its own limit is `cancelled`
 and is not. So each step has a limit and the limits of a job add up to less than the limit of the
-job, as in `data-refresh`; the build step outlasts the worst case of the loader (about 3 minutes
-for the file that stops it), so that the loader ends with its own error that names the cause, and
-`actions/deploy-pages` fails by itself after 10 minutes (its `timeout` input). A `cancelled` job
-is not reported (a person stopped the run), nor a `skipped` one (`deploy` after a failed build,
-which `build` already reported; `build` for a start that is not allowed).
+job, as in `data-refresh`. The limit of the build step (10 minutes) leaves room for the retries on
+one file that does not answer (up to about 8 minutes), so that the loader ends with its own error,
+which names the cause; a Hub that is slow on several files can pass the limit, and the step then
+fails with no such error. `actions/deploy-pages` fails by itself after 10 minutes (its `timeout`
+input). A `cancelled` job is not reported (a person stopped the run), nor a `skipped` one
+(`deploy` after a failed build, which `build` already reported; `build` for a start that is not
+allowed).
 
 The build reads the marts that the pages name from Hugging Face (see
 [Marts of the site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies
 only (job `site`), so that a page that imports a dev-only package fails before the merge, and
-checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
-`data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
-first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
-from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
+checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its
+`name` (`CI`, `data-refresh`): a rename stops the deploys, and a test of
+`tests/test_pages_workflow.py` fails first. The setting "Source: GitHub Actions" of Pages and the
+environment `github-pages` (deploys from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
 `main` whatever the commit that it builds, so the rule of the environment does not check that
 commit: the conditions of the jobs do. A `CI` run of a commit that is no longer the last of `main`
 deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old

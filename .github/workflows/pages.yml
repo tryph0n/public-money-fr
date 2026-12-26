@@ -49,14 +49,15 @@ jobs:
       || (github.event.workflow_run.name == 'data-refresh'
       && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))
     runs-on: ubuntu-latest
-    # Above the sum of the step limits (17), so that a step that hangs fails as a step and the job
-    # `report` opens the issue; a job cancelled at its own limit is not reported. The step
-    # `web.build` outlasts the worst case of the loader before its own error `HubUnreachable`
-    # (it names the cause in the log): `hf_hub_download` of huggingface_hub 2.7.0 waits 10 s for a
-    # request and retries up to 5 times with waits of 1 to 8 s, about 85 s for the request of the
-    # metadata and as much for the download, so about 3 minutes for the one file that stops the
-    # build; the files that answer take seconds.
-    timeout-minutes: 20
+    # Above the sum of the step limits (19), so that a step that hangs fails as a step and the job
+    # `report` opens the issue; a job cancelled at its own limit is not reported. The limit of the
+    # step `web.build` leaves room for the retries of `hf_hub_download` on one file that does not
+    # answer, so that the loader ends with its own error `HubUnreachable`, which names the cause in
+    # the log. With huggingface_hub 2.7.0 they take up to about 8 minutes: one request of the
+    # metadata of 10 s, six more of 60 s with waits of 1 to 8 s, then about 1 minute for the
+    # download. A Hub that is slow on several files can pass the limit: the step then fails with no
+    # error of the loader, and is reported all the same.
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -76,7 +77,7 @@ jobs:
       - run: uv sync --locked --no-dev
         timeout-minutes: 3
       - run: uv run --no-sync python -m web.build data/site
-        timeout-minutes: 8
+        timeout-minutes: 10
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         timeout-minutes: 3
         with:
