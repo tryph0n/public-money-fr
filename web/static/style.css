@@ -595,9 +595,14 @@ main > * + .table-exhibit {
   margin-top: var(--space-4);
 }
 
+/* The borders are not collapsed: in a collapsed table the sticky cells of the row names paint over
+   the rules that they share with the cells beside them, and some rules, half of the double rule of
+   a total among them, were thinned or lost, on screen and on paper (Chromium). The border under the
+   row above a total is dropped, so that the double rule stands alone. */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
   line-height: 1.375rem;
@@ -649,6 +654,10 @@ tbody tr:last-child > * {
   border-bottom: 1px solid var(--ink);
 }
 
+tbody tr:has(+ .total) > * {
+  border-bottom: 0;
+}
+
 .number {
   text-align: right;
 }
@@ -658,11 +667,14 @@ tbody tr:last-child > * {
   color: var(--ink-2);
 }
 
-/* The row names stay in view when a wide table scrolls, over the page colour. */
+/* The row names stay in view when a wide table scrolls, over the page colour. Their right edge is a
+   rule, because a figure cut under them has no other visible edge and « -17 769,0 » reads as
+   « 17 769,0 ». It also shows in forced colours. */
 tbody th,
 thead th:first-child {
   position: sticky;
   left: 0;
+  border-inline-end: 1px solid var(--line-strong);
   background: var(--surface);
 }
 
@@ -675,7 +687,9 @@ thead th:first-child {
 /* Under 30rem the row names wrap at 8rem and the figures take a little less room. A table of four
    years with the words « pas de valeur » in its last column shows that column with no scroll up to
    999,9 at 360 px, 9 999,9 at 390 px, 99 999,9 at 412 px, 123 456,7 at 430 px and 1 234 567,8 at
-   479 px (tried in Chromium). A larger figure scrolls the table: a page gives such amounts in Md€. */
+   479 px (tried in Chromium). From 480 px, where this rule stops, to 523 px the table of
+   1 234 567,8 scrolls; it fits again from 524 px. A larger figure scrolls the table up to 430 px: a page gives
+   such amounts in Md€. */
 @media (max-width: 29.99rem) {
   table {
     font-size: var(--step--2);
@@ -778,5 +792,10 @@ thead th:first-child {
 
   .table-scroll {
     overflow: visible;
+  }
+
+  tbody th,
+  thead th:first-child {
+    border-inline-end: 0;
   }
 }

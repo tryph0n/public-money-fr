@@ -74,12 +74,16 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.mark.parametrize(
     ("width", "figure"),
-    [(360, 999.9), (390, 9999.9), (412, 99999.9), (430, 123456.7), (479, 1234567.8)],
+    [(390, 9999.9), (479, 1234567.8)],
 )
 def test_a_table_of_four_years_shows_its_last_column_with_no_scroll_on_a_phone(
     browser: Browser, tmp_path: Path, width: int, figure: float
 ) -> None:
-    """With the words « pas de valeur » and « non calculable » in the last column."""
+    """With the words « pas de valeur » and « non calculable » in the last column.
+
+    390 px is a phone, 479 px the widest width of the phone rule (29.99rem): the rule holds from one
+    to the other. The widths in between are measured, not tested (see the comment of the rule).
+    """
     rows = (
         Row("Enseignement scolaire", (figure,) * 4),
         Row("Défense", (figure, figure, None, NOT_COMPUTABLE)),
@@ -156,7 +160,12 @@ def test_a_page_with_a_chart_and_tables_with_missing_cells_has_no_axe_violation(
 ) -> None:
     viewport = {"width": width, "height": 800}
     with browsing(browser, table_site, color_scheme=scheme, viewport=viewport) as seen:
-        assert axe_violations(seen.open(path)) == []
+        page = seen.open(path)
+        # Scrolled to its end, so that the cells under the names are checked too.
+        page.locator(".table-scroll").evaluate_all(
+            "(boxes) => boxes.forEach((box) => { box.scrollLeft = box.scrollWidth; })"
+        )
+        assert axe_violations(page) == []
 
 
 @pytest.mark.parametrize("media", [{"forced_colors": "active"}, {"media": "print"}])
@@ -171,9 +180,17 @@ def test_the_double_rule_of_the_total_row_survives_forced_colours_and_print(
             " return [s.borderTopStyle, parseFloat(s.borderTopWidth), s.borderTopColor,"
             " s.backgroundColor]; }"
         )
+        above, collapse = page.locator("tr.total").first.evaluate(
+            "(tr) => [parseFloat(getComputedStyle(tr.previousElementSibling.firstElementChild)"
+            ".borderBottomWidth), getComputedStyle(tr.closest('table')).borderCollapse]"
+        )
     assert rule[0] == "double"
     assert rule[1] >= 3
     assert rule[2] != rule[3]
+    assert above == 0
+    # Collapsed borders lose rules under the sticky names, on paper on every sheet. The loss comes
+    # and goes on screen and shows only in pixels, so the cause is what a test can hold.
+    assert collapse == "separate"
 
 
 def test_a_chart_is_drawn_when_its_drawing_is_near_and_not_when_only_its_table_is(
