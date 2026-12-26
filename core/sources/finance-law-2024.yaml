@@ -1,0 +1,37 @@
+id: finance-law-2024
+title: 'Loi n° 2023-1322 du 29 décembre 2023 de finances pour 2024'
+producer: French Parliament (Assemblée nationale)
+access:
+  kind: manual
+  page_url: https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance
+  download_url: https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance.pdf
+  sha256: b1b845cc872785550d7cd83098de96d49d0b277db5796915eba7a7f6715217f2
+licence:
+  name: notspecified
+  url: https://www.assemblee-nationale.fr/dyn/info-site
+  read_on: 2026-12-26
+  basis: >-
+    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2023-12-30
+  url: https://www.senat.fr/dossier-legislatif/pjlf2024.html
+  where: 'Publication date of the law in the Journal officiel (JORF n°303 du 30 décembre 2023) on the legislative file of senat.fr, which gives the number and the date of the law and the number of the Journal officiel. The law is dated 29 décembre 2023.'
+  read_on: 2026-12-26
+  files:
+    l16t0223_texte-adopte-seance.pdf: b1b845cc872785550d7cd83098de96d49d0b277db5796915eba7a7f6715217f2
+grain: PDF of the text adopted of the initial finance law for 2024, with its article liminaire (the planned balance of general government)
+years:
+  first: 2024
+  last: 2024
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The pinned file is the text n° 223 of the Assemblée nationale, adopted definitively in the final reading (lecture définitive) on 21 December 2023; the Government had engaged its responsibility under article 49, paragraph 3, of the Constitution for the readings of 9 November and 18 December 2023, downloaded from assemblee-nationale.fr on 26 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the text that the Parliament adopted at its last reading, which the law of 29 décembre 2023 promulgates.'
+- 'The Conseil constitutionnel found the law partly contrary to the Constitution (decision n° 2023-862 DC); the decision, read on 26 December 2026 on conseil-constitutionnel.fr, censures no part of the article liminaire.'
+- 'The article liminaire of the Journal officiel (JORF n°303 du 30 décembre 2023), read on 26 December 2026 in the open data of the DILA (https://echanges.dila.gouv.fr/OPENDATA/JORF/), prints the same value for the line that is typed. A rectificatif of 17 February 2024 (JORF n°40) changes article 33, not the article liminaire.'
+- 'Légifrance answers HTTP 403 to a script on 26 December 2026, so the text of the Journal officiel is not pinned.'
+- 'The article liminaire (table on PDF page 3, which equals the printed page) gives the planned structural and effective balance of general government in points of GDP for the execution of year 2022, the estimate of year 2023 and the forecast of 2024, and, in a fourth column, the forecast for 2024 of the programming law or bill, which is not read. Only the line "Solde effectif (1 + 2 + 3)" of the column of the finance law for 2024 is typed (column group "Loi de finances pour 2024", column 2024).'
+status: verified
+verified_on: 2026-12-26

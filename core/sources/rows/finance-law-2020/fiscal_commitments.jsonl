@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2020", "table": "fiscal_commitments", "sha256": "e2480e1fd7251ee9dd5e4d7e31f33549d0323ea59dca01acc7131512266bb6e6", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2019-1479 du 28 décembre 2019 de finances pour 2020", "document_date": "2019-12-28", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2020, "indicator": "net_lending", "value": -2.2, "unit": "pct_gdp", "source_id": "finance-law-2020"}

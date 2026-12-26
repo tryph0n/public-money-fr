@@ -6,6 +6,8 @@ import pytest
 
 from core.sources.manifest import load_manifest
 from core.tables.fiscal_commitments import assemble
+from core.tables.fiscal_commitments_finance_laws import SOURCE_IDS as FINANCE_LAW_IDS
+from core.tables.fiscal_commitments_finance_laws import finance_law_rows
 from core.tables.fiscal_commitments_laws import SOURCE_IDS as LAW_IDS
 from core.tables.fiscal_commitments_laws import law_rows
 from core.tables.fiscal_commitments_rows import TABLE, frame_of
@@ -166,7 +168,10 @@ DOCUMENTS = {
 
 
 def committed_files() -> dict[str, list[Path]]:
-    return {i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)] for i in (*SOURCE_IDS, *LAW_IDS)}
+    return {
+        i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)]
+        for i in (*SOURCE_IDS, *LAW_IDS, *FINANCE_LAW_IDS)
+    }
 
 
 @pytest.mark.parametrize("source_id", DOCUMENTS)
@@ -254,6 +259,42 @@ def test_programming_law_gives_its_planned_balance_and_debt_with_their_article(
     assert set(rows["document"]) == {load_manifest()[source_id].title}
 
 
+#: Year -> (law date, planned effective balance) of each initial finance law, read in the
+#: "Solde effectif" line of the column of the law for its own year, on page 3 of the pinned text.
+FINANCE_LAWS = {
+    2014: (datetime.date(2013, 12, 29), -3.6),
+    2015: (datetime.date(2014, 12, 29), -4.1),
+    2016: (datetime.date(2015, 12, 29), -3.3),
+    2017: (datetime.date(2016, 12, 29), -2.7),
+    2018: (datetime.date(2017, 12, 30), -2.8),
+    2019: (datetime.date(2018, 12, 28), -3.2),
+    2020: (datetime.date(2019, 12, 28), -2.2),
+    2021: (datetime.date(2020, 12, 29), -8.5),
+    2022: (datetime.date(2021, 12, 30), -5.0),
+    2023: (datetime.date(2022, 12, 30), -5.0),
+    2024: (datetime.date(2023, 12, 29), -4.4),
+    2025: (datetime.date(2025, 2, 14), -5.4),
+    2026: (datetime.date(2026, 2, 19), -5.0),
+}
+
+
+def test_finance_law_gives_one_planned_balance_for_its_year_with_its_article_and_page() -> None:
+    rows = frame_of(finance_law_rows(committed_files()))
+    by_year = rows.set_index("target_year")
+    assert by_year["value"].to_dict() == {y: v for y, (_, v) in FINANCE_LAWS.items()}
+    assert by_year["document_date"].to_dict() == {y: d for y, (d, _) in FINANCE_LAWS.items()}
+    assert by_year["source_id"].to_dict() == {y: f"finance-law-{y}" for y in FINANCE_LAWS}
+    assert set(rows["commitment_type"]) == {"finance_law"}
+    assert set(rows["indicator"]) == {"net_lending"}
+    assert set(rows["unit"]) == {"pct_gdp"}
+    assert set(rows["entry_method"]) == {"hand"}
+    assert set(rows["reference"]) == {"art. liminaire, p. 3"}
+    titles = load_manifest()
+    assert by_year["document"].to_dict() == {
+        y: titles[f"finance-law-{y}"].title for y in FINANCE_LAWS
+    }
+
+
 def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
     tmp_path: Path,
 ) -> None:
@@ -264,5 +305,5 @@ def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
         SHEET,
     )
     whole = assemble({**committed_files(), SOURCE_ID: [path]}, load_manifest())
-    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS, *LAW_IDS}
+    assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS, *LAW_IDS, *FINANCE_LAW_IDS}
     assert (whole["commitment_type"] == "medium_term_plan").sum() == 57

@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2017", "table": "fiscal_commitments", "sha256": "73d2efba6a1cacfa50db2330d7dbecb1f54f3ecc19c938c1f2ea86a20c596f59", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2016-1917 du 29 décembre 2016 de finances pour 2017", "document_date": "2016-12-29", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2017, "indicator": "net_lending", "value": -2.7, "unit": "pct_gdp", "source_id": "finance-law-2017"}
