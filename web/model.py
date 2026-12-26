@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from core.publish.mart import Mart
 
@@ -64,7 +64,74 @@ class LinkLine:
     link: Link
 
 
-Block = Paragraph | Question | LinkLine
+@dataclass(frozen=True)
+class Option:
+    """One choice of a control: the value that the charts and the tables read, and its text."""
+
+    value: str | float
+    text: str
+
+
+@dataclass(frozen=True)
+class Select:
+    """A filter control of a page: a list with one choice.
+
+    The control stands on its own in the page, not in a chart, so a table, a download and a chart
+    drawn by another tool read it too: by its element, on the `input` event.
+
+    Attributes:
+        name: Name of the control and of the chart parameter that reads it, an ASCII identifier.
+        label: Text of the label.
+        options: The choices, all with a number or all with a text as their value.
+        chosen: The value chosen when the page opens.
+    """
+
+    name: str
+    label: str
+    options: tuple[Option, ...]
+    chosen: str | float
+
+    def __post_init__(self) -> None:
+        if not (self.name.isascii() and self.name.isidentifier()):
+            raise ValueError(f"control {self.name!r}: Vega needs an ASCII identifier as the name")
+        values = [option.value for option in self.options]
+        if self.chosen not in values:
+            raise ValueError(f"control {self.name}: {self.chosen!r} is not one of its options")
+        if len({isinstance(value, str) for value in values}) > 1:
+            raise ValueError(f"control {self.name}: its values mix texts and numbers")
+
+    @property
+    def element_id(self) -> str:
+        """The id of the HTML element of the control."""
+        return f"filtre-{self.name}"
+
+    @property
+    def is_numeric(self) -> bool:
+        """Whether the values are numbers, which the HTML element gives back as texts."""
+        return not isinstance(self.chosen, str)
+
+
+@dataclass(frozen=True)
+class Chart:
+    """A chart with its title and its controls, made by `web.charts.chart`.
+
+    Attributes:
+        title: Text of the caption.
+        spec: The spec, as the JSON object that vega-embed draws.
+        options: The options of vega-embed.
+        texts: The French form of each string of the spec that is not in French typography. The
+            page shows it in place of the string, which stays the key of the rows.
+        controls: The controls that the chart reads.
+    """
+
+    title: str
+    spec: Mapping[str, Any]
+    options: Mapping[str, Any]
+    texts: Mapping[str, str]
+    controls: tuple[Select, ...] = ()
+
+
+Block = Paragraph | Question | LinkLine | Chart
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,8 @@ Vega and vega-embed are the latest releases of the major version that Altair nam
 `d3-time-format-fr-FR.json` holds the names of the days and months and the date formats of
 `d3-time-format`, the package that formats the dates of Vega. It is `locale/fr-FR.json` of the npm
 tarball, unchanged, at the version of the package that the bundle of Vega holds, checked against
-`dist.integrity` in the same way (2026-12-26).
+`dist.integrity` in the same way (2026-12-26). `web/charts.py` gives it to vega-embed with each
+chart.
 
 | File | Version | Tarball | SHA-256 of the file | `dist.integrity` of the tarball |
 | --- | --- | --- | --- | --- |

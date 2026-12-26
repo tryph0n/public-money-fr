@@ -224,11 +224,14 @@ def test_a_page_that_reaches_the_build_is_detected_with_the_way_to_the_loader_an
     ]
 
 
-def test_a_page_may_import_altair_a_card_and_the_type_of_a_mart(site_copy: Path) -> None:
+def test_a_page_may_import_altair_the_layout_of_a_chart_a_card_and_the_type_of_a_mart(
+    site_copy: Path,
+) -> None:
     (site_copy / "web/pages/scratch.py").write_text(
         "import altair\n"
         "from core.publish.card import licence_label\n"
         "from core.publish.mart import Mart\n"
+        "from web.charts import chart\n"
         "from web.marts import mart_blocks\n"
         "from web.model import Page\n"
     )

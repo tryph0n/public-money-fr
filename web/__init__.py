@@ -1,8 +1,8 @@
 """The static site: pages as data, one writer that turns them into HTML files.
 
 The seam: the module of a page names the marts that it reads and gives a function that returns its
-content as data (`web.model`: sections, text, links); it writes no HTML and reads no file and no
-network. The build (`web.build`) is the one place that reads the marts, with the loader
+content as data (`web.model`: sections, text, links, charts); it writes no HTML and reads no file
+and no network. The build (`web.build`) is the one place that reads the marts, with the loader
 `core.publish.reader`, and it gives them to the function of the page. One writer (`web.writer`)
 turns the content into HTML. So:
 
@@ -10,9 +10,9 @@ turns the content into HTML. So:
   (`socket`, `http.client`, `urllib.request`, `requests`, `httpx`), or calls `read_parquet`.
 - No page module imports the loader, the writer or the template engine, itself or through a module
   of this package such as `web.build`.
-- A page may import `web.model`, `web.marts`, Altair, and what it needs of `core` except the
-  loader: `core.publish.mart` for the type `Mart` of its rows, `core.publish.hub`,
-  `core.publish.card`.
+- A page may import `web.model`, `web.marts`, `web.charts` (the layout of a chart), Altair, and what
+  it needs of `core` except the loader: `core.publish.mart` for the type `Mart` of its rows,
+  `core.publish.hub`, `core.publish.card`.
 
 `tests/test_site_seam.py` reads these imports by name, and the tests build the site with the
 network blocked, so a page that opens a connection through `core` or a library fails too.
