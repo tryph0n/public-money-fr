@@ -204,10 +204,10 @@ where it went. Its rules, each with its reason:
   l'Union européenne`) are two outflows, because the State collects this money and passes it on.
 - **The fonds de concours** (`Fonds de concours et attribution de produits`) are an inflow, because
   the executed spending holds what they pay.
-- **The deficit** is `Solde budgétaire` with its sign reversed, one inflow named « déficit ». It is
-  not the balance of the budget général with its sign reversed, because `Solde budgétaire` also
-  holds the special accounts and the annex budgets. It is not the borrowing of the year either: the
-  State also borrows to repay the debt that falls due.
+- **The deficit** is `Solde budgétaire` with its sign reversed, one inflow named « déficit
+  budgétaire de l’État ». It is not the balance of the budget général with its sign reversed,
+  because `Solde budgétaire` also holds the special accounts and the annex budgets. It is not the
+  borrowing of the year either: the State also borrows to repay the debt that falls due.
 
 ```text
 inflows  = taxes + non-tax revenue + fonds de concours + deficit + balances above zero

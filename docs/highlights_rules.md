@@ -8,7 +8,7 @@ page gives each rule, its threshold with the reason, and the number of items tha
 - An item gives the rule, the year, the object (a programme, a revenue line, a total or a year), the
   figures that triggered the rule, and links to the page that shows them and to their sources. It
   has no adjective, and gives no cause, because the rules measure a gap and not why it exists
-  (wording rules).
+  ([wording rules](wording_rules.md)).
 - "More than" is strict: a figure equal to the threshold gives no item.
 - The comparison uses the values of the tables, not the rounded values of the page.
 - A figure that is « non calculable » gives no item, because a rule cannot be checked on it.
