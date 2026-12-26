@@ -45,8 +45,8 @@ makes between a mart that is not published yet and an error.
 
 - It reads the imports of each module of `web/` by name, and follows those of a page inside `web/`.
   Its message gives the module, the import and what to do instead. It does not follow the modules of
-  `core` and of the libraries, because Altair and pandas load `socket`, and `core.publish.card`
-  imports the HTTP client of `core`.
+  `core` and of the libraries: Altair and pandas load `socket`, and `core.publish.card` loads the
+  HTTP client of `core` (through `core.fetch.adapters`).
 - The tests build the site with the network blocked, so a page that opens a connection through one
   of these modules fails, also when it catches the error. The block (`no_network` in
   `tests/conftest.py`) covers every test. It refuses a connection to another machine and the

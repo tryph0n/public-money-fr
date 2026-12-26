@@ -8,7 +8,7 @@ Two rules on the imports of the package `web`, read by name from the source, so 
   through a module of the package that it imports. So a page that imports `web.build` fails.
 
 The scan does not follow the modules of `core` and of the libraries: Altair and pandas load
-`socket`, and `core.publish.card` imports the HTTP client of `core`, and a page may use all three.
+`socket`, `core.publish.card` loads the HTTP client of `core`, and a page may use all three.
 What a page then does with them is the matter of the second half: the tests build the site with
 the network blocked (`no_network` in `tests/conftest.py`).
 
