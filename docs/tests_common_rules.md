@@ -11,7 +11,7 @@ two values for one fact.
 | 2 | Is the voted budget consistent with the public finances? | the voted budget and rules A, B and C | [Test 2: the voted budget](test_2_voted_budget.md) |
 | 3 | Is the execution consistent with the public finances? | the outturn and rules A, B and C | [Test 3: the execution](test_3_execution.md) |
 
-The page Highlights gives the thresholds of the list of the largest gaps, and
+The page [Highlights](highlights_rules.md) gives the thresholds of the list of the largest gaps, and
 the page Wording rules the words that the site uses and does not use.
 
 ## Which rule serves which test

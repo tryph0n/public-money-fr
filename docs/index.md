@@ -85,6 +85,7 @@ tests_common_rules
 test_1_vote_and_execution
 test_2_voted_budget
 test_3_execution
+highlights_rules
 import_boundary
 ```
 

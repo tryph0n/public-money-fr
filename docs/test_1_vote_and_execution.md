@@ -156,7 +156,7 @@ Five limits come from the source, the files of the DGFiP, and the site says so w
   17 ([Check of the tax totals](revenue_sources.md#check-of-the-tax-totals)). The site leaves this
   row out of the comparison by section.
 - Four totals of `legislative_texts` differ from the sum of their lines. The site shows them with a
-  mark (rule 4 of the highlights).
+  mark ([rule 4 of the highlights](highlights_rules.md#rule-4-totals-that-differ-from-their-lines)).
 
 ## Staff
 
