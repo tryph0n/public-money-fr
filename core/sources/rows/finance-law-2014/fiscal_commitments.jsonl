@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2014", "table": "fiscal_commitments", "sha256": "cbb5c76e52a4180f0a5eeee7aedb437036524e2bd4bb644f63f1167c4b64709f", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2013-1278 du 29 décembre 2013 de finances pour 2014", "document_date": "2013-12-29", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2014, "indicator": "net_lending", "value": -3.6, "unit": "pct_gdp", "source_id": "finance-law-2014"}

@@ -412,11 +412,18 @@ FISCAL_COMMITMENTS = _schema(
     "fiscal_commitments",
     {
         "commitment_type": _text(
-            "Type of commitment: stability_programme, programming_law, or medium_term_plan "
+            "Type of commitment: stability_programme, programming_law, medium_term_plan "
             "(a medium-term fiscal-structural plan of the EU framework of 2024 and its annual "
             "progress reports, which replace the stability programmes and are not stability "
-            "programmes).",
-            allowed=("stability_programme", "programming_law", "medium_term_plan"),
+            "programmes), or finance_law (an initial finance law, which votes the balance of "
+            "the year in its article liminaire; it is the voted budget, not a plan of several "
+            "years).",
+            allowed=(
+                "stability_programme",
+                "programming_law",
+                "medium_term_plan",
+                "finance_law",
+            ),
         ),
         "document": _text(
             "Title of the document or law as published; for the rows of a file that gives no "

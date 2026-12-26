@@ -5,8 +5,10 @@ of the table. Each source adds a function that returns its rows as `Row`
 (`core.tables.fiscal_commitments_rows`), and `assemble` joins them: the workbook of the European
 Commission (`core.tables.fiscal_commitments_scp`) is the first, and the ten programmes, the plan of
 2024 and its two progress reports, typed by hand (`core.tables.fiscal_commitments_typed`), the
-second, and the six programming laws (`core.tables.fiscal_commitments_laws`), typed by hand, the
-third. A source that comes later adds one call to `assemble`, its source ids to `SOURCE_IDS`
+second, the six programming laws (`core.tables.fiscal_commitments_laws`), typed by hand, the third,
+and the thirteen initial finance laws of 2014 to 2026
+(`core.tables.fiscal_commitments_finance_laws`), typed by hand, the fourth. A source that comes
+later adds one call to `assemble`, its source ids to `SOURCE_IDS`
 and its change notes to `CHANGES`.
 """
 
@@ -17,6 +19,8 @@ import pandas as pd
 
 from core.sources.manifest import Source
 from core.tables.build import Builder
+from core.tables.fiscal_commitments_finance_laws import SOURCE_IDS as FINANCE_LAW_IDS
+from core.tables.fiscal_commitments_finance_laws import finance_law_frames, finance_law_rows
 from core.tables.fiscal_commitments_laws import SOURCE_IDS as LAW_IDS
 from core.tables.fiscal_commitments_laws import law_frames, law_rows
 from core.tables.fiscal_commitments_rows import frame_of
@@ -28,7 +32,7 @@ from core.tables.fiscal_commitments_typed import typed_frames, typed_rows
 
 TABLE = "fiscal_commitments"
 DATASET = "core"
-SOURCE_IDS = (SCP_ID, *TYPED_IDS, *LAW_IDS)
+SOURCE_IDS = (SCP_ID, *TYPED_IDS, *LAW_IDS, *FINANCE_LAW_IDS)
 CHANGES: dict[str, str] = {**SCP_CHANGES}
 
 
@@ -45,7 +49,14 @@ def assemble(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
     Raises:
         ValueError: If a source breaks a rule of its reader.
     """
-    return frame_of([*scp_rows(files, sources), *typed_rows(files), *law_rows(files)])
+    return frame_of(
+        [
+            *scp_rows(files, sources),
+            *typed_rows(files),
+            *law_rows(files),
+            *finance_law_rows(files),
+        ]
+    )
 
 
 def builders() -> list[Builder]:
@@ -57,6 +68,6 @@ def builders() -> list[Builder]:
             SOURCE_IDS,
             assemble,
             changes=CHANGES,
-            manual_frames=(*typed_frames(), *law_frames()),
+            manual_frames=(*typed_frames(), *law_frames(), *finance_law_frames()),
         )
     ]
