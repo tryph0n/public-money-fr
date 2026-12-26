@@ -559,18 +559,18 @@ input). A `cancelled` job is not reported (a person stopped the run), nor a `ski
 (`deploy` after a failed build, which `build` already reported; `build` for a start that is not
 allowed).
 
-The build reads the marts that the pages name from Hugging Face (see
-[Marts of the site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies
-only (job `site`), so that a page that imports a dev-only package fails before the merge, and
-checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its
-`name` (`CI`, `data-refresh`): a rename stops the deploys, and a test of
-`tests/test_pages_workflow.py` fails first. The setting "Source: GitHub Actions" of Pages and the
-environment `github-pages` (deploys from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
-`main` whatever the commit that it builds, so the rule of the environment does not check that
+The build reads the marts that the pages name from Hugging Face (see [Marts of the
+site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies only (job
+`site`), so that a page that imports a dev-only package fails before the merge, and checks the
+workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name`
+(`CI`, `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py`
+fails first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages`
+(deploys from `main` only) are repository settings, not files. A run started by `workflow_run` runs
+on `main` whatever the commit that it builds, so the rule of the environment does not check that
 commit: the conditions of the jobs do. A `CI` run of a commit that is no longer the last of `main`
-deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old
-run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
-`main`, run `pages` by hand.
+deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old run
+of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
+run `pages` by hand.
 
 ## Marts of the site
 
