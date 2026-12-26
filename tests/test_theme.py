@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from web.build import main
-from web.theme import COLOURS, Pair, tokens_css
+from web.theme import COLOURS, LINE_ONLY_TONES, TONES, Pair, tokens_css
 
 MIN_TEXT_CONTRAST = {"ink": 4.5, "ink-2": 4.5, "link": 4.5, "focus": 3.0, "line-strong": 3.0}
 
@@ -71,3 +71,27 @@ def test_changing_one_colour_changes_tokens_css_and_the_favicon(
         text = (tmp_path / name).read_text()
         assert "#010203" in text and "#fafbfc" in text
     assert ".ink { fill: #010203; }" in (tmp_path / "favicon.svg").read_text()
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+@pytest.mark.parametrize("tone", list(TONES))
+def test_a_chart_tone_is_3_to_1_on_the_surface_and_4_5_to_1_when_it_colours_text(
+    tone: str, mode: str
+) -> None:
+    ratio = contrast(getattr(TONES[tone], mode), getattr(COLOURS["surface"], mode))
+    assert ratio >= 3.0
+    if tone not in LINE_ONLY_TONES:
+        assert ratio >= 4.5
+
+
+def test_the_tones_that_are_for_lines_only_are_those_under_4_5_to_1_in_a_theme() -> None:
+    under = {
+        tone
+        for tone, pair in TONES.items()
+        if min(
+            contrast(pair.light, COLOURS["surface"].light),
+            contrast(pair.dark, COLOURS["surface"].dark),
+        )
+        < 4.5
+    }
+    assert under == LINE_ONLY_TONES

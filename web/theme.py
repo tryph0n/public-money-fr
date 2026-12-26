@@ -34,6 +34,25 @@ COLOURS: dict[str, Pair] = {
 meaning for data. `rule` draws decoration only; `line-strong` draws the lines that must stay
 visible."""
 
+TONES: dict[str, Pair] = {
+    "debt": Pair("#2d5fb4", "#6f9ae8"),
+    "balance": Pair("#913e4b", "#cf6b78"),
+    "spending": Pair("#2da68e", "#32b699"),
+    "revenue": Pair("#865602", "#b97c17"),
+    "announced-0": Pair("#8c919a", "#6d727b"),
+    "announced-1": Pair("#6b717b", "#8f949d"),
+    "announced-2": Pair("#4b515c", "#b6bac2"),
+}
+"""Tones of the charts: one pair for each concept, the same on every page, so a reader learns that
+one colour means one concept. The three `announced` tones are the laws, oldest to latest: the older
+the law, the fainter the grey. Each tone is at least 3:1 on the surface in both themes (WCAG 2.2,
+success criterion 1.4.11); `LINE_ONLY_TONES` are the ones under 4.5:1 in a theme, which colour no
+text (1.4.3)."""
+
+LINE_ONLY_TONES = frozenset({"spending", "announced-0"})
+"""The tones that draw lines and areas, never text: `spending` is 3.02:1 on the light surface and
+the faintest law 3.17:1."""
+
 THEME_KEY = "public-money-fr.theme"
 """Key of `localStorage` that holds the chosen theme. The project sites of one GitHub account share
 an origin, so a short key such as `theme` would collide with another site."""

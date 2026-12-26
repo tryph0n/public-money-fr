@@ -13,6 +13,7 @@ import pytest
 from fontTools.ttLib import TTFont
 
 from tests.site_support import EXPECTED_PATHS, read
+from web.theme import FONT_TEXT, FONT_UI
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
@@ -208,3 +209,13 @@ def test_style_sheet_declares_each_font_with_swap_the_weight_axis_and_the_subset
         assert "font-weight: 200 900;" in face
         assert "font-display: swap;" in face
         assert f"unicode-range: {script.UNICODES};" in face
+
+
+@pytest.mark.parametrize(
+    ("stack", "role"), [(FONT_TEXT, "serif"), (FONT_UI, "sans")], ids=["text", "ui"]
+)
+def test_a_font_stack_of_the_theme_starts_with_the_family_that_the_script_builds(
+    stack: str, role: str
+) -> None:
+    [family] = [f for f in script.FAMILIES if f"-{role}-" in f.font_file]
+    assert stack.startswith(f'"{family.name}", ')
