@@ -89,6 +89,12 @@ def test_a_chart_with_data_from_a_url_is_refused(spec: ChartType) -> None:
         chart("impots", "Impôts", spec)
 
 
+def test_the_menu_has_the_vega_editor_only_when_the_chart_reads_no_control() -> None:
+    menus = [chart("a", "A", NEAR, controls).options["actions"] for controls in ((), (YEAR,))]
+
+    assert [menu["editor"] for menu in menus] == [True, False]
+
+
 @pytest.mark.parametrize(
     ("name", "options", "message"),
     [
