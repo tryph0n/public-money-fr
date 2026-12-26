@@ -335,4 +335,5 @@ one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links
 The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
 releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,
 BSD-3-Clause and Unlicense licences. The text of each licence is in `LICENSES-<script>.txt` next to
-the script, and `README.md` of that folder gives the source and the SHA-256 of each file.
+the script, and `README.md` of that folder gives the source and the SHA-256 of each file. The French
+date locale of the same folder comes from `d3-time-format`, one of these packages (ISC).

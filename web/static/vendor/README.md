@@ -22,6 +22,19 @@ changes nothing for the page.
 All three releases are under the BSD-3-Clause licence. Vega-Lite is the exact version of Altair;
 Vega and vega-embed are the latest releases of the major version that Altair names.
 
+## The French dates
+
+`d3-time-format-fr-FR.json` holds the names of the days and months and the date formats of
+`d3-time-format`, the package that formats the dates of Vega. It is `locale/fr-FR.json` of the npm
+tarball, unchanged, at the version of the package that the bundle of Vega holds, checked against
+`dist.integrity` in the same way (2026-12-26).
+
+| File | Version | Tarball | SHA-256 of the file | `dist.integrity` of the tarball |
+| --- | --- | --- | --- | --- |
+| `d3-time-format-fr-FR.json` | `4.1.1` | `https://registry.npmjs.org/d3-time-format/-/d3-time-format-4.1.1.tgz` | `f17a2b11880dac733f07527623e17bcb3362c83064611a687c2d23376a2c67a0` | `sha512-22XaqjyCjpqgda20erhsOjGmC3vvYwTNYniKAd45W5UWLDF43moeOuV9qYpRqobIlsnK0UhnKZjUUJm3VgORUA==` |
+
+It is under the ISC licence, whose text is the block of `d3-time-format` in `LICENSES-vega.txt`.
+
 ## Licence notices
 
 `LICENSES-vega.txt`, `LICENSES-vega-lite.txt` and `LICENSES-vega-embed.txt` hold the licence text
@@ -45,4 +58,6 @@ of a package, whose licence text is the same.
 When Dependabot updates Altair, take the new versions from the installed Altair, download the three
 tarballs from the npm registry, check each against its `dist.integrity`, extract them in an empty
 folder (run no code of them), copy the three `build/*.min.js` files here, rebuild the three notice
-files from the new dependency lists, and change this table.
+files from the new dependency lists, and change the table of the scripts. When the new
+`LICENSES-vega.txt` names another version of `d3-time-format`, take `locale/fr-FR.json` from the
+tarball of that version in the same way, and change its table.

@@ -101,7 +101,7 @@ line, then run `gh pr create --title "..." --body-file <file>`.
 
 ## Licence of a contribution
 
-- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1, and the chart scripts of `web/static/vendor/`, which are copies of npm releases under their own licences (BSD-3-Clause for the three scripts).
+- Code and documentation are accepted under Apache-2.0, except the font files of `web/static/fonts/`, which are under the SIL OFL 1.1, and the chart scripts of `web/static/vendor/`, which are copies of npm releases under their own licences (BSD-3-Clause for the three scripts, ISC for the French date locale next to them).
 - Rows of data are accepted under Licence Ouverte 2.0. Each row has a public source and a date.
 
 ## Other reports
