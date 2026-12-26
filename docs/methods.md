@@ -740,7 +740,7 @@ has the sector `S13`, unit `eur` (the amount in billions times one billion), no 
 `is_forecast` false, one row for each year from 1995: the value of the fourth quarter, the stock at
 31 December (2025: 3242.8 billion euros, 3.2428e12 in the table). A year whose fourth quarter is
 after `through` gives no row. The allowed values of `sector` are `SECTORS` in `core.tables.schemas`:
-`S13`, `S1311`, `S1313`, `S1314`, `state` and null.
+`S13`, `S1311`, `S1313`, `S1314`, `state`, `odac` and null.
 
 The two workbooks of Insee by sub-sector, the entries `insee-deficit-sector` and `insee-debt-sector`
 (national accounts, base 2020), are sources of kind `manual`: the
@@ -752,11 +752,39 @@ of euros, stored in euros) and `Figure 2` (points of GDP, `pct_gdp`) and stops w
 sheet and the cell when the unit line, the years of row 4, a label of rows 5 to 10 or an amount
 is not the one expected. It gives `net_lending` (deficit file, negative for a net borrowing, from
 1949) and `gross_debt` (debt file, the debt at 31 December, from 1978) for general government
-(`S13`, the row Ensemble), central government (`S1311`), the State (`state`), local government
-(`S1313`) and social security funds (`S1314`), with no month and `is_forecast` false. The
-organismes divers d'administration centrale are not read, and a cell `nd` (not available: the
-State before 1959) gives no row. These rows have their own `source_id`, so they sit beside the
-AMECO rows of `S13`, which can differ after a revision.
+(`S13`, the row Ensemble), central government (`S1311`), the State (`state`), the organismes
+divers d'administration centrale (`odac`), local government (`S1313`) and social security funds
+(`S1314`), with no month and `is_forecast` false. A cell `nd` (not available) gives no row, except
+from 1978 in central government, the State and the ODAC, where it stops `extract` (see below). These
+rows have their own `source_id`, so they sit beside the AMECO rows of `S13`, which can differ after
+a revision.
+
+The State and the ODAC start in 1978, in both files. In the deficit file, central government
+minus the State and the ODAC is, in each year from 1959 to 1977, from 1.126 to 6.502 billion euros
+(0.5 to 5.0 points of GDP; 1974: -2.272 + -2.552 = -4.824 against +1.678), so one of the two rows
+is wrong and the file does not say which; from 1978 the gap is at most 0.001 billion euros and 0.1
+point (0.0018 and 0.1 in the debt file). A table that readers use without its card must not hold a
+value that its own source contradicts, so the two rows of 1959 to 1977 are not published; the
+other sectors keep all their years, because their rows add up to general government. The parser
+checks, for each year from 1978, both files and both sheets, that central government equals the
+State plus the ODAC within 0.1 billion euros or 0.1 point (the rounding of the cells: a cell with
+one decimal can differ from a third by 0.1). `extract` stops with a `SectorFileError` when the gap is
+larger (the message names the file, the sheet, the year and the three amounts) or when a cell is
+`nd` (it names the file, the sheet, the cell and the year). The first year is one constant, not
+found from the identity, so that a year from 1978 that breaks it is not dropped in silence; if Insee
+corrects 1959 to 1977, the State and the ODAC start in 1978 until a person changes it.
+
+The early years that stay carry their limit in the texts only, because `macro_fr` has no column for
+a limit. Insee gives the years of base 2020 before 2019 by a back cast (fiche méthodologique
+n°17), and documents the revisions of base 2020 of the deficit and the debt from 1995 only (note of
+March 2024). The AMECO gross debt (`gross_debt`, `gross_debt_linked`) starts in 1977 and is back
+cast before the ESA 2010 series, which usually start in 1995, with a warning of limited quality in
+the reference metadata; in 1978 to 1994 `UDGG` in euros is 6.1 to 18.5 billion euros (2 to 8 %)
+above the Insee debt of base 2020, and from 1995 the two are equal within 0.011 billion euros, so
+`macro_fr` holds three values of the debt of general government for one year and a reader selects
+one source. The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995, mostly
+the debt of the EPFR, created by law n° 95-1251 of 28 November 1995 and classed by Insee in the
+ODAC: a real event, not a change of definition.
 
 The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
 the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
@@ -792,7 +820,11 @@ error. The text `NA` is missing and gives no row. The file stores single-precisi
 value is rounded to two decimals, and a value that is not within 0.0001 of such a number stops the
 build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the manifest entry gives
 the proof). `document` is one text that names the file and its producer, because the file gives no
-title for each programme.
+title for each programme. Four `net_lending` cells of the file are a surplus where the Commission's
+press releases on the programmes (IP/99/113 and IP/00/229) give a deficit: 1.2 for 2002 in December
+1998, and 2.1, 1.7 and 0.5 for 1999, 2000 and 2003 in March 2000. `scp_rows` gives them as -1.2,
+-2.1, -1.7 and -0.5, from a fixed list, because a programme can plan a surplus; a listed cell that
+no longer holds its printed value stops the build.
 
 The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
 April 2015 to April 2024, the plan of October 2024 and its two progress reports, whose values no
