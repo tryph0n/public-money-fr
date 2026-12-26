@@ -2,7 +2,7 @@
 
 import re
 from decimal import ROUND_HALF_UP, Decimal
-from numbers import Real
+from typing import SupportsFloat
 
 NO_BREAK_SPACE = "\u00a0"
 NARROW_NO_BREAK_SPACE = "\u202f"
@@ -34,7 +34,7 @@ def french(text: str) -> str:
     return text
 
 
-def number(value: Real | Decimal, decimals: int) -> str:
+def number(value: SupportsFloat, decimals: int) -> str:
     """Return a number in the form of the site: decimal comma, U+202F between thousands, U+2212.
 
     The charts write numbers with the locale `NUMBER_LOCALE` of `web.charts` (d3-format), and a page

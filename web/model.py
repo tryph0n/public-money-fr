@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from enum import Enum
 from numbers import Real
-from typing import Any, Protocol
+from typing import Any, Protocol, SupportsFloat
 
 from core.publish.mart import Mart
 
@@ -174,7 +174,7 @@ class NotComputable(Enum):
 NOT_COMPUTABLE = NotComputable.VALUE
 """The value of a cell that cannot be computed: the inputs of the result are missing."""
 
-Value = Real | Decimal | str | NotComputable | None
+Value = SupportsFloat | str | NotComputable | None
 
 
 @dataclass(frozen=True)
@@ -246,8 +246,8 @@ class Table:
         if not (self.columns and self.rows):
             raise ValueError("a table has at least one column and one row")
         _check_text("the header of the row names", self.header)
-        for row in self.rows:
-            _check_text("a row name", row.name)
+        for place, row in enumerate(self.rows, 1):
+            _check_text(f"the name of row {place}", row.name)
             if len(row.values) != len(self.columns):
                 raise ValueError(f"row {row.name!r}: {len(row.values)} values for the columns")
             for column, value in zip(self.columns, row.values, strict=True):
@@ -266,7 +266,10 @@ def _check_value(row: str, column: Column, value: Value) -> None:
         return
     where = f"row {row!r}, column {column.header!r}"
     if column.decimals is None:
-        _check_text(f"{where}: a text", value)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"{where}: a column of texts holds {value!r}; give None for a missing value"
+            )
     elif isinstance(value, bool) or not isinstance(value, Real | Decimal):
         raise ValueError(
             f"{where}: a column of numbers holds {value!r}; give None for a missing value"

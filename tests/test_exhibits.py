@@ -3,6 +3,7 @@
 import dataclasses
 import math
 import re
+from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import altair as alt
 import numpy as np
 import pandas as pd
 import pytest
+from mypy import api as mypy_api
 
 from tests.site_support import CHART_TABLE, PageReader, link_problems, read
 from web.charts import chart
@@ -233,10 +235,18 @@ def test_a_series_with_its_own_years_is_one_row_with_its_years_and_no_missing_ce
         pytest.param(
             (Column("A", 1),), (Row("x", (Decimal("NaN"),)),), "not a number", id="nan-decimal"
         ),
-        pytest.param((Column("A", 1),), (Row(pd.NA, (1.0,)),), "a row name", id="row-name-na"),  # type: ignore[arg-type]
-        pytest.param((Column("A"),), (Row("x", ("",)),), "a text", id="empty-text-cell"),
+        pytest.param((Column("A", 1),), (Row(pd.NA, (1.0,)),), "name of row 1", id="row-name-na"),  # type: ignore[arg-type]
+        pytest.param(
+            (Column("A"),),
+            (Row("x", ("",)),),
+            "a column of texts holds ''; give None",
+            id="empty-text-cell",
+        ),
+        pytest.param((Column("A"),), (Row("x", (pd.NA,)),), "give None", id="pandas-na-in-texts"),
         pytest.param((Column("A", 1),), (Row("x", ("12",)),), "holds '12'", id="text-in-numbers"),
-        pytest.param((Column("A"),), (Row("x", (12.0,)),), "not 12.0", id="number-in-texts"),
+        pytest.param(
+            (Column("A"),), (Row("x", (12.0,)),), "texts holds 12.0", id="number-in-texts"
+        ),
         pytest.param((Column("A", 1),), (Row("x", (1.0, 2.0)),), "2 values", id="too-many"),
         pytest.param((Column("A", 1), Column("B")), (Row("x", (1.0,)),), "1 values", id="too-few"),
         pytest.param((), (Row("x", ()),), "at least one", id="no-column"),
@@ -250,9 +260,20 @@ def test_a_table_that_does_not_fit_its_columns_stops_the_build(
         Table("Mission", columns, rows, "Un")
 
 
-def test_a_column_refuses_an_empty_header() -> None:
-    with pytest.raises(ValueError, match="a column header"):
-        Column("")
+@pytest.mark.parametrize(
+    ("build", "message"),
+    [
+        pytest.param(lambda: Column(""), "a column header", id="column"),
+        pytest.param(
+            lambda: Table(" ", (Column("A", 1),), (Row("x", (1.0,)),), "Un"),
+            "the header of the row names",
+            id="row-names",
+        ),
+    ],
+)
+def test_a_header_that_is_empty_stops_the_build(build: Callable[[], object], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        build()
 
 
 def test_a_column_refuses_decimals_out_of_range() -> None:
@@ -270,3 +291,18 @@ def test_the_style_sheet_hides_text_in_one_class_and_no_rule_hides_a_caption_on_
     ]
     assert hiding == [".visually-hidden"]
     assert not [s for s, body in rules if "caption" in s and re.search(r"display:\s*none", body)]
+
+
+def test_a_page_module_with_plain_int_float_decimal_and_numpy_values_type_checks(
+    tmp_path: Path,
+) -> None:
+    """mypy reads `web`, not `tests`: a page is written as this module, which is checked here."""
+    page = tmp_path / "page.py"
+    page.write_text(
+        "from decimal import Decimal\n"
+        "import numpy as np\n"
+        "from web.model import Row\n"
+        'Row("x", (1, 2.5, Decimal("3.5"), np.float64(4.5), "2019 à 2025", None))\n'
+    )
+    out, err, status = mypy_api.run(["--strict", "--no-incremental", str(page)])
+    assert status == 0, out + err
