@@ -82,7 +82,7 @@ def test_a_table_of_four_years_shows_its_last_column_with_no_scroll_on_a_phone(
     """With the words « pas de valeur » and « non calculable » in the last column.
 
     390 px is a phone, 479 px the widest width of the phone rule (29.99rem): the rule holds from one
-    to the other. The widths in between are measured, not tested (see the comment of the rule).
+    to the other.
     """
     rows = (
         Row("Enseignement scolaire", (figure,) * 4),
@@ -122,6 +122,12 @@ def test_a_wide_table_scrolls_in_its_box_and_not_in_the_page_and_keeps_its_capti
         assert cap_left >= box_left
         assert cap_right <= box_right
         assert name_left == box_left
+        # The edges of a cut figure: without them « 123 457 » cut after its first digit reads « 1 ».
+        assert (
+            page.locator("tbody th").first.evaluate("(th) => getComputedStyle(th).borderRightWidth")
+            != "0px"
+        )
+        assert box.evaluate("(box) => getComputedStyle(box).backgroundImage") != "none"
         assert page.locator("td.missing").all_inner_texts() == ["pas de valeur", "non calculable"]
         last = page.locator("thead th").last.bounding_box()
         assert last is not None

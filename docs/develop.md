@@ -842,12 +842,10 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   reaches and which the caption names. The caption wraps at the width of the box and the column of
   the row names stays in view while the box scrolls. A row with `total=True` sits under a double
   rule. The borders are not collapsed, because the sticky names painted over the shared rules and
-  some were lost; a rule at the right of the names shows where a scrolled figure is cut.
-- Under 30rem the row names wrap at 8rem. A table of four years, with a « pas de valeur » in its last
-  column, shows that column with no scroll up to `999,9` at 360 px, `9 999,9` at 390 px,
-  `99 999,9` at 412 px, `123 456,7` at 430 px and `1 234 567,8` at 479 px (tried in Chromium). From 480 px,
-  where this rule stops, to 523 px the table of `1 234 567,8` scrolls; it fits again from 524 px. A
-  larger figure scrolls the table up to 430 px, so a page gives such amounts in Md€.
+  some were lost; a rule at the right of the names, and one at the right of the box while the table goes on, show where a figure is cut.
+- Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
+  of four years shows its last column on a phone when its amounts are short. The longest word of the
+  row names and the largest amount decide the width, so a page gives large amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
