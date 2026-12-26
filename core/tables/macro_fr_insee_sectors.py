@@ -7,8 +7,9 @@ and `Figure 2` (points of GDP), with the years in row 4 and the sectors in rows 
 `sector_parser` reads one workbook into rows of `macro_fr`, `extract` commits them, and
 `insee_sector_rows` reads the committed rows at the build.
 
-A cell `nd` (no data available) gives no row. The amounts of `Figure 1` are multiplied by one
-billion to give the unit `eur`; those of `Figure 2` are the unit `pct_gdp`. The sign is kept: the
+A cell `nd` (no data available) gives no row, except from 1978 in central government, the State and
+the ODAC, where it stops `extract`. The amounts of `Figure 1` are multiplied by one billion to give
+the unit `eur`; those of `Figure 2` are the unit `pct_gdp`. The sign is kept: the
 deficit file gives net lending, negative for a net borrowing.
 
 The State and the ODAC rows start in 1978: before, in the deficit file, central government is not
@@ -85,7 +86,8 @@ CHANGES: dict[str, str] = {
         "for general government, central government, the State, the organismes divers "
         "d'administration centrale (odac), local government and social security funds. The "
         "amounts in billions of euros are multiplied by one billion to give euros, and the "
-        "points of GDP are kept as pct_gdp. A cell nd (no data available) gives no row. "
+        "points of GDP are kept as pct_gdp. A cell nd (no data available) gives no row, except "
+        "from 1978 in central government, the State and the ODAC, where the extraction stops. "
         "Source limit (Insee, file econ-fin-pub-deficit-secteur.xlsx): in each year from 1959 "
         "to 1977, central government differs from the State plus the ODAC by 1.126 to 6.502 "
         "billion euros (0.5 to 5.0 points of GDP), so one of the two rows is wrong and the file "
