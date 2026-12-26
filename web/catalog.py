@@ -4,6 +4,8 @@ from web.model import MenuGroup, Site
 from web.pages import (
     a_propos_des_donnees,
     administrations_publiques,
+    budget_execute,
+    budget_vote,
     ce_que_l_etat_possede_et_doit,
     depenses,
     ecarts_marquants,
@@ -24,6 +26,8 @@ SITE = Site(
                 finances_publiques.PAGE,
                 depenses.PAGE,
                 recettes_et_solde.PAGE,
+                budget_vote.PAGE,
+                budget_execute.PAGE,
                 ce_que_l_etat_possede_et_doit.PAGE,
                 administrations_publiques.PAGE,
                 ecarts_marquants.PAGE,

@@ -383,6 +383,8 @@ def test_the_menu_shows_the_pages_of_the_finance_project_under_one_heading(site:
         ("finances-publiques.html", "Finances publiques"),
         ("depenses.html", f"Dépenses{NO_BREAK_SPACE}: voté et exécuté"),
         ("recettes-et-solde.html", "Recettes et solde"),
+        ("budget-vote.html", f"Test 2{NO_BREAK_SPACE}: le budget voté"),
+        ("budget-execute.html", f"Test 3{NO_BREAK_SPACE}: l’exécution"),
         ("ce-que-l-etat-possede-et-doit.html", "Ce que l’État possède et doit"),
         ("administrations-publiques.html", "Administrations publiques"),
         ("ecarts-marquants.html", "Écarts marquants"),
@@ -611,7 +613,7 @@ def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
     texts = [module.QUESTION.text for module in PROJECTS]
     typed = [
         node.value
-        for path in PAGE_MODULES_DIR.glob("*.py")
+        for path in PAGE_MODULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     ]

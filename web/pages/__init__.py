@@ -4,5 +4,7 @@
 content from them (`web.model.PageFunction` says how). The docstring of `web` says what a page may
 import, and `web.catalog` puts each page in the menu.
 
-`construction` gives no page: it is the paragraph of a page that shows no data yet.
+The other modules give no page: `construction`, the paragraph of a page that shows no data yet;
+`rules`, one module for each of rules A, B and C; and `budget_tests`, which puts the three rules
+together for the pages of test 2 and test 3.
 """

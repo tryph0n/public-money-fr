@@ -1,0 +1,32 @@
+"""What the pages of test 2 and test 3 share: the sections of rules A, B and C, in this order."""
+
+from web.model import Content, MartRef, Marts, Section
+from web.pages.construction import under_construction
+from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+
+
+def rule_marts() -> tuple[MartRef, ...]:
+    """Return the marts that the three rules read, for `Page.marts` of both pages."""
+    return (*commitments.MARTS, *debt_arithmetic.MARTS, *forecast_realism.MARTS)
+
+
+def rules_content(marts: Marts, test: BudgetTest, what_it_will_show: str) -> Content:
+    """Return the section of each rule for one test.
+
+    A rule with no block has no section, so the page never shows a heading with nothing under it.
+    While no rule has a block, the page says that it is in construction.
+
+    Args:
+        marts: The marts of the page.
+        test: The test that the page shows.
+        what_it_will_show: The sentence of `under_construction`.
+    """
+    rules = (
+        (commitments.HEADING, commitments.blocks(marts, test)),
+        (debt_arithmetic.HEADING, debt_arithmetic.blocks(marts, test)),
+        (forecast_realism.HEADING, forecast_realism.blocks(marts, test)),
+    )
+    sections = tuple(Section(heading, blocks) for heading, blocks in rules if blocks)
+    if sections:
+        return Content(sections=sections)
+    return Content(blocks=(under_construction(what_it_will_show),))

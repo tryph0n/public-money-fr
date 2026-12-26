@@ -11,6 +11,8 @@ EXPECTED_PATHS = [
     "finances-publiques.html",
     "depenses.html",
     "recettes-et-solde.html",
+    "budget-vote.html",
+    "budget-execute.html",
     "ce-que-l-etat-possede-et-doit.html",
     "administrations-publiques.html",
     "ecarts-marquants.html",
