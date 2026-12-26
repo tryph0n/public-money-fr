@@ -81,6 +81,8 @@ Report a data error <https://github.com/tryph0n/public-money-fr/issues/new?templ
 
 methods
 state_budget_model
+tests_common_rules
+test_1_vote_and_execution
 import_boundary
 ```
 
