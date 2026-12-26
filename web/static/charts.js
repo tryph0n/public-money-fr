@@ -16,7 +16,7 @@
     const forms = Object.entries(texts).sort(([a], [b]) => b.length - a.length);
     return function show(value) {
       if (typeof value === "string") {
-        return forms.reduce((text, [raw, form]) => text.replaceAll(raw, form), value);
+        return forms.reduce((text, [raw, form]) => text.replaceAll(raw, () => form), value);
       }
       if (Array.isArray(value)) return value.map(show);
       if (value && Object.getPrototypeOf(value) === Object.prototype) {
