@@ -47,16 +47,34 @@ def test_a_page_has_no_axe_violation_in_the_four_states_of_the_theme_switch(
     assert seen.foreign == []
 
 
+@pytest.mark.parametrize(
+    ("body", "violation"),
+    [
+        pytest.param(
+            '<img src="x.png">',
+            {"id": "image-alt", "impact": "critical", "targets": ["img"]},
+            id="rule-on-by-default",
+        ),
+        pytest.param(
+            '<style>button {all: unset}</style><button id="a">a</button><button id="b">b</button>',
+            {"id": "target-size", "impact": "serious", "targets": ["#a", "#b"]},
+            id="target-size-turned-on-here",
+        ),
+    ],
+)
 def test_axe_reports_a_violation_of_a_page_that_has_one(
-    browser: Browser, serve_site: Callable[[Path], str], tmp_path: Path
+    browser: Browser,
+    serve_site: Callable[[Path], str],
+    tmp_path: Path,
+    body: str,
+    violation: dict[str, Any],
 ) -> None:
     (tmp_path / "bad.html").write_text(
-        '<!DOCTYPE html><html lang="fr"><title>Page</title><main><img src="x.png"></main>',
-        encoding="utf-8",
+        f'<!DOCTYPE html><html lang="fr"><title>Page</title><main>{body}</main>', encoding="utf-8"
     )
     with browsing(browser, serve_site(tmp_path)) as seen:
         found = axe_violations(seen.open("bad.html"))
-    assert {"id": "image-alt", "impact": "critical", "targets": ["img"]} in found
+    assert violation in found
 
 
 WATCH_THEME = """
