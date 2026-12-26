@@ -395,7 +395,8 @@ MACRO_FR = _schema(
         ),
         "indicator": _text("Project name of the series."),
         "sector": _text(
-            "Sector: S13 and its ESA 2010 sub-sectors, state, or null for a series of no sector.",
+            "Sector: S13 and its ESA 2010 sub-sectors, state, odac (organismes divers "
+            "d'administration centrale), or null for a series of no sector.",
             nullable=True,
             allowed=SECTORS,
         ),
