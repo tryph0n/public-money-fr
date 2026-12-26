@@ -328,8 +328,8 @@ html:not(.js) .js-only {
   }
 }
 
-/* Page body: the frame holds a text column of 37rem; the margin column stays empty until the
-   data pages fill it. */
+/* Page body: the frame holds a text column of 37rem and a margin column, which stays empty on a page
+   with no facts, no key point and no key figure. */
 
 main {
   flex: 1;
@@ -392,6 +392,148 @@ li {
 
 h1 + p {
   margin-top: var(--space-5);
+}
+
+/* The opening of a data page: key points, key figures, then the margin column. The HTML has this
+   order and so has the reading on one column; from 62rem the margin column sits at the right of the
+   first two, and the order of the keyboard stays that of the screen (no `order`, no grid area). A
+   chart or a table below keeps the full width of the frame. */
+
+.opening {
+  max-width: none;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.opening h2 {
+  font-size: var(--step-1);
+  line-height: 1.75rem;
+  letter-spacing: 0;
+}
+
+.key-points ul {
+  margin-block: var(--space-3) 0;
+  padding-inline-start: 1.25rem;
+}
+
+.key-points li + li {
+  margin-top: var(--space-3);
+}
+
+.key-figures {
+  max-width: none;
+  margin-top: var(--space-5);
+  border-top: 1px solid var(--ink);
+}
+
+.key-figures ul {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key-figures li {
+  margin: 0;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The number and its unit are one text that never breaks over two lines. */
+.figure-value {
+  display: block;
+  font-size: var(--step-3);
+  font-weight: 600;
+  line-height: 2.5rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.figure-sentence {
+  display: block;
+  max-width: var(--measure);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.margin {
+  margin-top: var(--space-6);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.margin > * + * {
+  margin-top: var(--space-5);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--rule);
+}
+
+.facts > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font-size: var(--step--2);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.contents p {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-2);
+  font-size: var(--step--2);
+}
+
+.contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: block;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+section[id] {
+  scroll-margin-top: var(--space-5);
+}
+
+@media (min-width: 62rem) {
+  .opening {
+    display: grid;
+    grid-template-columns: var(--measure) var(--margin);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .margin {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .figure-value {
+    font-size: var(--step-4);
+    line-height: 2.75rem;
+  }
 }
 
 /* Sections: a rule over the full width of the frame, ink above the first, hairlines after. */
@@ -584,18 +726,14 @@ main > * + .table-exhibit {
 }
 
 /* A table wider than the screen scrolls in this box and not in the page. The box is a stop of the
-   keyboard, and its caption names it. */
+   keyboard, and its caption names it. The rule at its right is always there: a figure cut at the
+   edge of the box has no other edge, and « 123 457 » cut after its first digit reads « 1 ». The
+   rule is permanent because a line that goes at the end of the scroll left a trace at a fractional
+   device scale and hid the text contrast from axe-core. */
 .table-scroll {
   max-width: 100%;
   overflow-x: auto;
   container-type: inline-size;
-}
-
-/* A rule at the right of the box, always: a figure cut at the edge of the box has no other edge, and
-   « 123 457 » cut after its first digit reads « 1 ». The rule is permanent because a line that goes
-   at the end of the scroll left a trace at a fractional device scale and hid the text contrast from
-   axe-core. */
-.table-scroll {
   border-inline-end: 1px solid var(--line-strong);
 }
 
@@ -798,6 +936,25 @@ thead th:first-child {
   .table-scroll {
     overflow: visible;
     border-inline-end: 0;
+  }
+
+  /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */
+  .contents {
+    display: none;
+  }
+
+  .opening {
+    display: block;
+  }
+
+  .margin {
+    margin-top: var(--space-5);
+  }
+
+  .key-points li,
+  .key-figures li,
+  .facts > div {
+    break-inside: avoid;
   }
 
   th:last-child,
