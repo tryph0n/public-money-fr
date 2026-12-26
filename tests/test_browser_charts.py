@@ -220,7 +220,13 @@ def test_a_chart_that_fails_shows_the_sentence_and_the_others_still_draw(
         assert page.locator(".chart:has(.chart-error:visible) figcaption").all_inner_texts() == [
             "Le graphique expression"
         ]
-        assert [len(c["marks"]) for c in drawing(page)][0] == 1
+        before, problems = drawing(page), list(seen.problems)
+        assert len(before[0]["marks"]) == 1
+
+        page.emulate_media(color_scheme="dark")
+        wait_for_drawing(page, before, same=False)
+        assert sentences.all_inner_texts() == [ERROR_SENTENCE]
+        assert seen.problems == problems
 
 
 def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_shows_no_sentence(

@@ -8,9 +8,11 @@
  * chart (titles and labels of axes, legends and facets, and text marks) in one Vega function. A chart
  * has no tooltip: web/charts.py refuses one.
  *
- * A chart draws with the config of the theme in force (`window.chartThemes`, from chart-themes.js),
- * after the font of the site has loaded or 3 s at most, because Vega measures a text with the font
- * that it finds.
+ * A chart is drawn when the reader comes near it, and again when the theme in force changes: its
+ * colours are in the drawing, which the style sheet does not repaint. It draws with the config of
+ * that theme (`window.chartThemes`, from chart-themes.js; `window.themeInForce`, from theme.js), after
+ * the font of the site has loaded or 3 s at most, because Vega measures a text with the font that it
+ * finds.
  */
 (() => {
   const FUNCTION = "frenchText";
@@ -58,91 +60,166 @@
     return group;
   }
 
+  /* The state of each chart: `theme` is the theme of its drawing, `clear` takes the drawing down,
+     `near` tells that the reader sees the chart or soon will, `busy` that a drawing is under way,
+     and `failed` that no other drawing may start. */
   const charts = [...document.querySelectorAll(".chart")].map((chart) => ({
     chart,
     data: JSON.parse(chart.querySelector("script").textContent),
+    theme: null,
+    clear: () => {},
+    near: false,
+    busy: false,
+    failed: false,
   }));
   /* One function for the page: a function of a Vega expression is global, like the locales. */
   const show = frenchText(Object.assign({}, ...charts.map(({ data }) => data.texts)));
 
   /* Put the sentence of failure in the place of a chart. This holds for the life of the page: after
      an error, Vega can leave a drawing that does not follow the controls. */
-  function fail(chart, ...errors) {
+  function fail(state, ...errors) {
     console.error(...errors);
-    chart.querySelector(".chart-view").hidden = true;
-    chart.querySelector(".chart-error").hidden = false;
+    state.failed = true;
+    state.chart.querySelector(".chart-view").hidden = true;
+    state.chart.querySelector(".chart-error").hidden = false;
   }
 
   /* Return the logger of a chart. Vega does not throw an error of an expression, at the first
      drawing or after a new choice in a control: it only gives it to the logger. */
-  function loggerOf(chart) {
+  function loggerOf(state) {
     return Object.assign(vega.logger(vega.Warn), {
       error(...errors) {
-        fail(chart, ...errors);
+        fail(state, ...errors);
         return this;
       },
     });
-  }
-
-  /* Return the theme of the page now: the stored choice, else the system theme. */
-  function themeInForce() {
-    const stored = document.documentElement.dataset.theme;
-    if (stored === "light" || stored === "dark") return stored;
-    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
 
   /* Wait for the text font of the charts, in the two weights that they use (one file holds both). A
      font that does not load leaves the fallback font, which Vega then measures: draw all the same.
      So does a font with no answer after 3 s, the time that CSS Fonts 4 (section 4.9, `block`)
      recommends for a text that waits for its font: without a limit, the chart would never draw. */
-  function fontsLoaded(config) {
-    const loads = ["400", "600"].map((weight) => document.fonts.load(`${weight} 14px ${config.font}`));
+  async function fontsLoaded() {
+    const { font } = window.chartThemes[window.themeInForce()];
+    const loads = ["400", "600"].map((weight) => document.fonts.load(`${weight} 14px ${font}`));
     const limit = new Promise((resolve) => setTimeout(resolve, 3000));
-    return Promise.race([Promise.all(loads), limit]).catch((error) => console.warn(error));
+    await Promise.race([Promise.all(loads), limit]).catch((error) => console.warn(error));
   }
 
   /* Leave the caption as the one name of a chart. Vega names its frame in English ("Vega
      visualization"), whatever `config.aria` says. A drawing wider than the page scrolls in its
      frame, which must then be a stop of the keyboard, with the name of the chart; a drawing that
-     fits needs no stop. */
+     fits needs no stop. Return the observer that follows the two widths. */
   function nameDrawing(chart, frame) {
     const svg = frame.querySelector("svg");
     svg.setAttribute("aria-hidden", "true");
     for (const name of ["role", "aria-label", "aria-roledescription"]) frame.removeAttribute(name);
     const stop = { role: "group", "aria-labelledby": chart.querySelector("figcaption").id, tabindex: "0" };
-    const observer = new ResizeObserver(() => {
+    function setStop() {
       const scrolls = frame.scrollWidth > frame.clientWidth;
       for (const [name, value] of Object.entries(stop)) {
         if (scrolls) frame.setAttribute(name, value);
         else frame.removeAttribute(name);
       }
-    });
+    }
+    setStop();
+    const observer = new ResizeObserver(setStop);
     observer.observe(frame);
     observer.observe(svg);
+    return observer;
   }
 
-  async function draw(chart, { spec, options }) {
-    const theme = window.chartThemes[themeInForce()];
-    await fontsLoaded(theme);
+  /* Read what the reader did in the drawing of a chart, and return the function that does it again in
+     the next one: the open menu, the scroll of the frame and the focus. A choice in a control is not
+     in it, because Vega reads the control at each drawing. The place of the drawing keeps its height
+     between the two: Vega measures the page then, and a page that is shorter at that time scrolls up a
+     reader who is at its end. */
+  function placeIn(view) {
+    const stops = () => [...view.querySelectorAll(".chart-wrapper, summary, .vega-actions a")];
+    const open = view.querySelector("details").open;
+    const { scrollLeft } = view.querySelector(".chart-wrapper");
+    const focused = stops().indexOf(document.activeElement);
+    view.style.minHeight = `${view.offsetHeight}px`;
+    return () => {
+      view.style.minHeight = "";
+      view.querySelector("details").open = open;
+      view.querySelector(".chart-wrapper").scrollLeft = scrollLeft;
+      stops()[focused]?.focus({ preventScroll: true });
+    };
+  }
+
+  /* Draw a chart in the theme in force, in place of its drawing if it has one. The browser paints
+     no empty frame between the two: `vegaEmbed` waits for no task when the rows are in the spec. */
+  async function draw(state) {
+    const { chart, data: { spec, options } } = state;
+    const view = chart.querySelector(".chart-view");
+    const putBack = state.theme ? placeIn(view) : () => {};
+    state.theme = window.themeInForce();
+    const colours = window.chartThemes[state.theme];
     /* The config goes in the spec, not in the options, so the code that the menu shows draws the
        same chart. The spec has a config of its own for the size of its view. */
-    const config = { ...theme, view: { ...theme.view, ...spec.config?.view } };
-    const { view } = await vegaEmbed(chart.querySelector(".chart-view"), { ...spec, config }, {
+    const config = { ...colours, view: { ...colours.view, ...spec.config?.view } };
+    state.clear();
+    const embedded = await vegaEmbed(view, { ...spec, config }, {
       ...options,
-      logger: loggerOf(chart),
+      logger: loggerOf(state),
       expressionFunctions: { [FUNCTION]: show },
       patch: (compiled) => wrapTexts(compiled, show),
     });
-    nameDrawing(chart, view.container());
-    chart.querySelector("summary").textContent = options.i18n.CLICK_TO_VIEW_ACTIONS;
+    const observer = nameDrawing(chart, embedded.view.container());
+    state.clear = () => {
+      observer.disconnect();
+      embedded.finalize();
+    };
+    view.querySelector("summary").textContent = options.i18n.CLICK_TO_VIEW_ACTIONS;
+    putBack();
   }
 
-  for (const filters of document.querySelectorAll(".chart-filters")) filters.hidden = false;
-  for (const { chart, data } of charts) {
-    draw(chart, data)
-      .catch((error) => fail(chart, error))
-      .finally(() => {
-        chart.querySelector(".chart-wait").hidden = true;
-      });
+  /* One wait for the page, from its start: a chart drawn after a scroll finds the font. */
+  const fonts = fontsLoaded();
+  /* Draw a chart, unless it has the theme in force. One drawing of a chart runs at a time; it reads
+     the theme when it starts, and a theme that changes meanwhile starts the next one. */
+  async function update(state) {
+    if (state.busy) return;
+    state.busy = true;
+    try {
+      await fonts;
+      while (!state.failed && state.theme !== window.themeInForce()) await draw(state);
+    } catch (error) {
+      fail(state, error);
+    }
+    state.busy = false;
+    state.chart.querySelector(".chart-wait").hidden = true;
   }
+
+  for (const { chart, data: { spec } } of charts) {
+    const filters = chart.querySelector(".chart-filters");
+    if (filters) filters.hidden = false;
+    if (spec.height > 0) chart.style.setProperty("--plot-height", `${spec.height}px`);
+  }
+
+  /* Draw a chart when it is within one screen of the reader. A chart takes its real height when it
+     is drawn: scroll anchoring then keeps in place what the reader sees below it. A browser with
+     no scroll anchoring draws no chart above the screen, so a link to a place of the page lands on
+     it. */
+  const above = CSS.supports("overflow-anchor", "auto") ? "100%" : "0px";
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const state = charts.find(({ chart }) => chart === target);
+        state.near = isIntersecting;
+        if (state.near) update(state);
+      }
+    },
+    { rootMargin: `${above} 0px 100%` },
+  );
+  for (const { chart } of charts) observer.observe(chart);
+
+  /* A chart far from the reader waits for its turn to take a new theme. */
+  window.addEventListener("themechange", () => {
+    for (const state of charts) if (state.near) update(state);
+  });
+  /* A printed page has all its charts. The browser prints when the listener and the drawings that it
+     starts have ended, as they wait for no task. */
+  window.addEventListener("beforeprint", () => charts.forEach(update));
 })();

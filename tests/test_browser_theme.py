@@ -5,18 +5,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from playwright.sync_api import Browser, Page, Route
+from playwright.sync_api import Browser, Route
 
-from tests.browser_support import BASE_URL, axe_violations, browsing
+from tests.browser_support import BASE_URL, axe_violations, browsing, choose_theme
 from tests.site_support import EXPECTED_PATHS
 from web.theme import THEME_KEY
 
 SURFACE = "getComputedStyle(document.body).backgroundColor"
 THEME = "document.documentElement.dataset.theme ?? null"
-
-
-def choose_theme(page: Page, name: str) -> None:
-    page.locator(".theme-switch label", has_text=name).click()
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)

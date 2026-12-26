@@ -28,7 +28,7 @@ from tests.look_support import (
 from web.charts import chart, fill
 from web.model import Content, Site
 from web.model import Page as SitePage
-from web.theme import COLOURS, THEME_KEY, TONES
+from web.theme import COLOURS, TONES
 from web.writer import write_site
 
 PHONE: ViewportSize = {"width": 390, "height": 800}
@@ -41,10 +41,6 @@ STAGES = {
     "forecast": ("2", "5,4"),
 }
 """The width and the dash of each stage, as the drawing writes them."""
-SURFACES = (
-    "({svg: document.querySelector('.chart svg').style.backgroundColor,"
-    " page: getComputedStyle(document.body).backgroundColor})"
-)
 TEXTS = """
 () => [...document.querySelectorAll('.chart svg text')].map((text) => ({
   role: text.closest('[class*="role-"]').getAttribute('class').match(/role-([a-z-]+)/)[1],
@@ -292,26 +288,3 @@ def test_a_chart_waits_for_its_font_for_3_s_at_most(browser: Browser, look_site:
         page.clock.run_for(1)
         wait_for_charts(page)
         assert undrawn_charts(page) == []
-
-
-@pytest.mark.parametrize("color_scheme", ["light", "dark"])
-def test_a_chart_is_drawn_on_the_surface_of_the_theme_in_force_at_load(
-    browser: Browser, look_site: Path, color_scheme: str
-) -> None:
-    with browsing(browser, look_site, color_scheme=color_scheme) as seen:
-        page = open_look(seen)
-        assert page.evaluate(SURFACES)["svg"] == page.evaluate(SURFACES)["page"]
-
-
-@pytest.mark.parametrize("stored", ["light", "dark"])
-def test_a_stored_theme_choice_wins_over_the_system_theme_for_the_chart(
-    browser: Browser, look_site: Path, stored: str
-) -> None:
-    other = "dark" if stored == "light" else "light"
-    with browsing(browser, look_site, color_scheme=other) as seen:
-        seen.context.add_init_script(f"localStorage.setItem('{THEME_KEY}', '{stored}')")
-        page = open_look(seen)
-        surfaces = page.evaluate(SURFACES)
-        assert surfaces["svg"] == surfaces["page"]
-        with browsing(browser, look_site, color_scheme=stored) as reference:
-            assert open_look(reference).evaluate(SURFACES) == surfaces

@@ -511,6 +511,14 @@ main > * + .chart {
   margin-top: var(--space-4);
 }
 
+/* The place of a drawing until it is there: the plot, then its axis and the line of the actions. */
+.chart-wait {
+  min-height: calc(var(--plot-height, 300px) + 6.25rem);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
 /* A chart wider than the page scrolls in its own frame, so the page never scrolls sideways. */
 .chart-view .chart-wrapper {
   overflow-x: auto;
@@ -597,5 +605,13 @@ main > * + .chart {
   .menu summary[aria-current] {
     border-bottom-color: Highlight;
     text-decoration-color: Highlight;
+  }
+}
+
+/* On paper a drawing wider than the sheet is made smaller, because a frame does not scroll there. */
+@media print {
+  .chart-view svg {
+    max-width: 100%;
+    height: auto;
   }
 }

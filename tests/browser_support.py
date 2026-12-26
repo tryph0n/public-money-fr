@@ -130,11 +130,19 @@ def wait_for_drawing(page: Page, expected: list[dict[str, Any]], *, same: bool =
     )
 
 
+def choose_theme(page: Page, name: str) -> None:
+    page.locator(".theme-switch label", has_text=name).click()
+
+
 def wait_for_charts(page: Page) -> None:
-    """Wait until each chart has drawn or has shown its sentence of failure."""
-    page.wait_for_function(
-        "[...document.querySelectorAll('.chart-wait')].every((wait) => wait.hidden)"
-    )
+    """Wait until each chart has drawn or has shown its sentence of failure.
+
+    A chart is drawn when the reader comes near it, so this scrolls to each one, then to the top.
+    """
+    for wait in page.locator(".chart-wait").element_handles():
+        wait.evaluate("(wait) => wait.closest('.chart').scrollIntoView()")
+        page.wait_for_function("(wait) => wait.hidden", arg=wait)
+    page.evaluate("scrollTo(0, 0)")
 
 
 def undrawn_charts(page: Page) -> list[str]:

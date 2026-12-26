@@ -771,6 +771,36 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
+- Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
+  keeps that place until the chart is drawn. A chart whose height comes from its rows (a bar for each
+  name, `alt.Step`) has no number to give, so the page keeps 300 px for it.
+
+### When a chart is drawn
+
+`web/static/charts.js` draws a chart when it is within one screen of the reader, so a page with many
+charts does not draw them all in one long task when it opens. A chart that is already drawn is drawn
+again, in the same place, when the theme in force changes, because its colours are in the drawing.
+The new drawing keeps the choices in the controls, the open menu of the chart, its sideways scroll
+and the focus. A chart far from the reader takes the new theme when they come near it.
+
+- **The position of the reader.** Until a chart is drawn, the page keeps its place: the height of the
+  spec, or 300 px, and the axis and the line of the actions. A chart that takes another height is drawn
+  above the screen or below it, and
+  [scroll anchoring](https://www.w3.org/TR/css-scroll-anchoring-1/) keeps what the reader sees in
+  place. So a link to a chart (`#legende-graphique-4`) lands on it and stays there. A browser without
+  scroll anchoring (Safari before version 27) draws no chart above the screen: the link lands too, but
+  a reader who scrolls up sees the text move once if a chart takes less than its place. In every
+  browser, a chart on the first screen that takes another height than its place moves the text below
+  it when the page opens.
+- **Print.** Before a print, or a "save as PDF", every chart of the page is drawn, in the light theme
+  (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
+  is there: the rows are in the page. A page printed before the font has loaded prints the sentence
+  « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
+  made smaller.
+- **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
+  sentence.
+- **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
+  them all drawn. `undrawn_charts` uses it: the test of the built pages checks each chart of each page.
 
 ## Committed rows of manual sources
 
