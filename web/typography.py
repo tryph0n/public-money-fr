@@ -1,6 +1,7 @@
 """French typography of the site: spaces before signs, units and apostrophes, and the minus sign."""
 
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 NO_BREAK_SPACE = "\u00a0"
 NARROW_NO_BREAK_SPACE = "\u202f"
@@ -30,3 +31,20 @@ def french(text: str) -> str:
     for pattern, replacement in _RULES:
         text = pattern.sub(replacement, text)
     return text
+
+
+def number(value: float, decimals: int) -> str:
+    """Return a number in the form of the site: decimal comma, U+202F between thousands, U+2212.
+
+    The charts write numbers with the locale `NUMBER_LOCALE` of `web.charts` (d3-format), and a page
+    shows both next to each other, so a table gives the same text. d3-format rounds the exact value
+    of the number and an exact tie away from zero; so does this, where `format` rounds a tie to the
+    even digit. A negative number that rounds to zero has no sign, as in d3-format.
+
+    Args:
+        value: A finite number.
+        decimals: The number of decimals, the same for each value of a column.
+    """
+    rounded = Decimal(abs(value)).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP)
+    text = f"{rounded:,f}".replace(",", NARROW_NO_BREAK_SPACE).replace(".", ",")
+    return f"{MINUS_SIGN}{text}" if value < 0 and rounded else text

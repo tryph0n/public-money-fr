@@ -7,7 +7,7 @@ from markupsafe import Markup
 from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
-from web.typography import french
+from web.typography import MINUS_SIGN, french, number
 from web.writer import ENVIRONMENT, render_page
 
 NNBSP = "\u202f"
@@ -130,3 +130,32 @@ def test_template_guard_accepts_text_and_marked_outputs() -> None:
 @pytest.mark.parametrize("template", sorted(TEMPLATES_DIR.glob("*.html")), ids=lambda p: p.name)
 def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: Path) -> None:
     assert unmarked_outputs(template.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    ("value", "decimals", "expected"),
+    [
+        (1234.5, 1, f"1{NNBSP}234,5"),
+        (1234567.891, 2, f"1{NNBSP}234{NNBSP}567,89"),
+        (999.0, 0, "999"),
+        (0.0, 1, "0,0"),
+        (-2.5, 0, f"{MINUS_SIGN}3"),
+        (0.5, 0, "1"),
+        (0.125, 2, "0,13"),
+        (-0.0004, 0, "0"),
+        (-1234.56, 1, f"{MINUS_SIGN}1{NNBSP}234,6"),
+    ],
+    ids=[
+        "thousands",
+        "millions",
+        "no-separator",
+        "zero",
+        "tie-away-from-zero-negative",
+        "tie-away-from-zero",
+        "tie-exact-binary",
+        "negative-rounded-to-zero",
+        "negative-thousands",
+    ],
+)
+def test_number_has_the_form_of_the_charts(value: float, decimals: int, expected: str) -> None:
+    assert number(value, decimals) == expected
