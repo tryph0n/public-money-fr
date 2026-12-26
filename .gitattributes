@@ -1,3 +1,4 @@
 tests/fixtures/** -text
 web/static/fonts/** -text
 web/static/vendor/** -text
+tests/axe/** -text

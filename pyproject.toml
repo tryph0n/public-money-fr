@@ -23,6 +23,7 @@ dev = [
     "httpx2>=2.16.2",
     "mypy",
     "pandas-stubs>=3.1.0.261029",
+    "playwright>=1.66.1",
     "pre-commit",
     "pytest",
     "ruff",
@@ -81,6 +82,9 @@ testpaths = ["tests"]
 # A failure in a thread, such as a connection that `no_network` (tests/conftest.py) refuses, ends in
 # that thread: without this line the test passes with a warning.
 filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
+markers = [
+    "browser: starts a browser (Playwright); `-m 'not browser'` leaves these tests out",
+]
 
 [[tool.mypy.overrides]]
 module = ["fontTools", "fontTools.*"]
