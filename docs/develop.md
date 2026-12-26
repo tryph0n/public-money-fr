@@ -831,7 +831,7 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and
   an A4 page in portrait holds 11 year columns of figures like `1 234,5` and 9 of figures like
   `123 456,7`, and Chromium already makes the page smaller for them (tried in Chromium, margins of 0
-  and 1 cm, three lengths of row names).
+  and 1 cm, four lengths of row names).
 - A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
   the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
   `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
@@ -842,10 +842,11 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   reaches and which the caption names. The caption wraps at the width of the box and the column of
   the row names stays in view while the box scrolls. A row with `total=True` sits under a double
   rule. The borders are not collapsed, because the sticky names painted over the shared rules and
-  some were lost; a rule at the right of the names, and one at the right of the box while the table goes on, show where a figure is cut.
+  some were lost. A rule at the right of the names and a rule at the right of the box, always shown
+  on the screen, show where a figure is cut; on paper the sticky names and the rule are off.
 - Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
-  of four years shows its last column on a phone when its amounts are short. The longest word of the
-  row names and the largest amount decide the width, so a page gives large amounts in Md€.
+  of four years can show its last column on a phone. The longest word of the row names, the words of
+  a cell with no value and the largest amount decide the width, so a page gives large amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 

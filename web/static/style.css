@@ -591,23 +591,12 @@ main > * + .table-exhibit {
   container-type: inline-size;
 }
 
-/* A line at the right of the box, while the table goes on to the right: a figure cut there has no
-   other edge, and « 123 457 » cut after its first digit reads « 1 ». The second layer is the line,
-   fixed to the box; the first is the colour of the page, fixed to the end of the content, so it
-   covers the line when the box is at its end and when the table does not scroll. Forced colours
-   remove backgrounds, so the line is a border there, at rest as well. */
-@media screen {
-  .table-scroll {
-    background:
-      linear-gradient(var(--surface) 0 0) right / 1px 100% no-repeat local,
-      linear-gradient(var(--line-strong) 0 0) right / 1px 100% no-repeat scroll;
-  }
-}
-
-@media screen and (forced-colors: active) {
-  .table-scroll {
-    border-inline-end: 1px solid;
-  }
+/* A rule at the right of the box, always: a figure cut at the edge of the box has no other edge, and
+   « 123 457 » cut after its first digit reads « 1 ». The rule is permanent because a line that goes
+   at the end of the scroll left a trace at a fractional device scale and hid the text contrast from
+   axe-core. */
+.table-scroll {
+  border-inline-end: 1px solid var(--line-strong);
 }
 
 .chart .table-scroll {
@@ -655,7 +644,7 @@ td:first-child {
 
 th:last-child,
 td:last-child {
-  padding-inline-end: 0;
+  padding-inline-end: var(--space-2);
 }
 
 thead th {
@@ -704,8 +693,8 @@ thead th:first-child {
 }
 
 /* Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
-   of four years shows its last column on a phone when its amounts are short. The longest word of the
-   row names and the largest amount decide the width: a page gives large amounts in Md€. */
+   of four years can show its last column on a phone. The longest word of the row names, the words of
+   a cell with no value and the largest amount decide the width: a page gives large amounts in Md€. */
 @media (max-width: 29.99rem) {
   table {
     font-size: var(--step--2);
@@ -808,10 +797,23 @@ thead th:first-child {
 
   .table-scroll {
     overflow: visible;
+    border-inline-end: 0;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-inline-end: 0;
   }
 
   tbody th,
   thead th:first-child {
     border-inline-end: 0;
+  }
+
+  /* A box scrolled on the screen keeps its offset on paper, and the names covered the figures. */
+  caption,
+  tbody th,
+  thead th:first-child {
+    position: static;
   }
 }

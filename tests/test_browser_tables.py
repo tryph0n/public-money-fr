@@ -127,11 +127,16 @@ def test_a_wide_table_scrolls_in_its_box_and_not_in_the_page_and_keeps_its_capti
             page.locator("tbody th").first.evaluate("(th) => getComputedStyle(th).borderRightWidth")
             != "0px"
         )
-        assert box.evaluate("(box) => getComputedStyle(box).backgroundImage") != "none"
+        assert box.evaluate("(box) => getComputedStyle(box).borderRightWidth") == "1px"
         assert page.locator("td.missing").all_inner_texts() == ["pas de valeur", "non calculable"]
         last = page.locator("thead th").last.bounding_box()
         assert last is not None
         assert last["x"] + last["width"] <= PHONE["width"]
+        # On paper a box scrolled on the screen keeps its offset: the names must not stay sticky.
+        page.emulate_media(media="print")
+        assert page.locator("tbody th").first.evaluate("(th) => getComputedStyle(th).position") == (
+            "static"
+        )
 
 
 def test_under_30rem_the_row_header_is_at_most_about_8rem_so_the_numbers_keep_their_width(
