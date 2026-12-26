@@ -449,13 +449,15 @@ def test_a_page_with_a_chart_links_the_licences_of_its_scripts(chart_site: Path)
     assert link_problems(chart_site, "page.html") == []
 
 
-def test_the_data_block_of_a_chart_holds_its_spec_when_a_value_looks_like_html(
+def test_the_data_block_of_a_chart_holds_its_rows_and_french_texts_when_a_value_looks_like_html(
     chart_site: Path,
 ) -> None:
     blocks = data_blocks(read(chart_site, "page.html"))
     assert [block["spec"]["data"]["values"] for block in blocks] == [
         [{"annee": 2024, "impot": HOSTILE_LABEL, "montant": -1234.5}]
     ] * 2
+    french_form = "l\u2019État </script><!-- <script>"
+    assert [block["texts"] for block in blocks] == [{HOSTILE_LABEL: french_form}] * 2
 
 
 def test_a_control_of_two_charts_is_in_the_page_once_and_both_charts_read_its_element(

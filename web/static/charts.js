@@ -10,9 +10,10 @@
 (() => {
   const FUNCTION = "frenchText";
 
-  /* Return the function that gives the French form of a value to show. */
+  /* Return the function that gives the French form of a value to show. The longest texts come
+     first: a short text inside a long one would change it, and the long one would no longer match. */
   function frenchText(texts) {
-    const forms = Object.entries(texts);
+    const forms = Object.entries(texts).sort(([a], [b]) => b.length - a.length);
     return function show(value) {
       if (typeof value === "string") {
         return forms.reduce((text, [raw, form]) => text.replaceAll(raw, form), value);
