@@ -619,8 +619,9 @@ unit, no-break space around `:` and the guillemets) to each plain-text value of 
 through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
 a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
 script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
-unmarked output in a tag, a `<script>` or a `<style>`. The two spaces are constants of
-`web/typography.py`, for the number format of the charts.
+unmarked output in a tag, a `<script>` or a `<style>`. The two spaces and the minus sign are constants
+of `web/typography.py`, which the number format of the charts reads (see [Add a chart to a
+page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
@@ -674,6 +675,44 @@ the latest releases of the major versions `VEGA_VERSION` and `VEGAEMBED_VERSION`
 Vega-Lite version, so the pull request of the monthly Dependabot update of Altair must also update
 the scripts. The README of that folder gives the steps. The colour scan of
 `tests/test_site.py` leaves this folder out: its files are releases, not code of the site.
+
+### Add a chart to a page
+
+The docstring of `web/charts.py` holds the rule on charts: which tool draws a chart, and when another
+one may come. A page puts the block that `chart` returns among its blocks:
+
+```python
+YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
+
+bars = (
+    alt.Chart(mart.rows, width="container")
+    .mark_bar()
+    .encode(
+        x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
+        y=alt.Y("mission:N", title="Mission de l'État"),
+    )
+    .transform_filter(alt.datum.exercice == chosen(YEAR))
+)
+chart("depenses-par-mission", "Dépenses de l'État par mission", bars, (YEAR,))
+```
+
+- A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
+  writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
+  binds to that element. So a table or a download of the page reads the same control: by the id
+  `Select.element_id`, on the event `input`. The value of an HTML element is a text: compare it with
+  a number only after a conversion, as `chosen` does.
+- To make one control filter several charts, give the same `Select` to each `chart`. The page shows
+  it once, with the first of them. Two different controls with one name stop the build.
+- Write the texts with plain spaces and straight apostrophes, as in the rest of the page. `chart` sets
+  the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
+  legend, label), so the rows and the field names keep their characters. A text typed inside an
+  expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
+- Give each field a title. Without one, the chart shows the field name, and a field name with an
+  apostrophe shows the backslash that Vega-Lite needs to read it.
+- The numbers and the dates are French: use the formats of d3 (`$,.0f` gives an amount in euros,
+  `.1%` a rate). A page gives no option of vega-embed; `web/charts.py` holds them all, with the config
+  that every chart shares.
+- Only a page with a chart loads the chart scripts and links their licences.
 
 ## Committed rows of manual sources
 

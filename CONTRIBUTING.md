@@ -49,7 +49,7 @@ docs gives the steps.
 
 | Path | Content |
 | --- | --- |
-| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`: the path, the title, the menu label, the marts that the page reads and the function that makes its content from them) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), the message of a mart that is not published yet in `web/marts.py`, and the build `uv run python -m web.build` (reads the marts, writes `data/site/`) |
+| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`: the path, the title, the menu label, the marts that the page reads and the function that makes its content from them) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the layout of a chart in `web/charts.py` (its docstring holds the rule on charts), the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), the message of a mart that is not published yet in `web/marts.py`, and the build `uv run python -m web.build` (reads the marts, writes `data/site/`) |
 | `scripts/` | scripts that rebuild committed files from pinned inputs: `scripts/build_fonts.py` writes the fonts and their licence files in `web/static/fonts/` |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
