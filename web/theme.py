@@ -89,10 +89,12 @@ def tokens_css() -> str:
         [
             "@supports not (color: light-dark(#000, #fff)) {",
             _block(":root", _values("light"), "  "),
-            "  @media (prefers-color-scheme: dark) {",
+            "  @media screen and (prefers-color-scheme: dark) {",
             _block(':root:not([data-theme="light"])', _values("dark"), "    "),
             "  }",
-            _block(':root[data-theme="dark"]', _values("dark"), "  "),
+            "  @media screen {",
+            _block(':root[data-theme="dark"]', _values("dark"), "    "),
+            "  }",
             "}",
         ]
     )

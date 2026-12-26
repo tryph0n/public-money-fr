@@ -35,10 +35,13 @@ def test_contrast_formula_gives_the_values_of_the_ticket_table() -> None:
 
 
 def fallback_blocks(css: str) -> dict[str, str]:
-    """Split the `@supports not` part of `tokens.css` into its three blocks."""
+    """Split the `@supports not` part of `tokens.css` into its three blocks.
+
+    The two dark ones are for the screen only, so that a printed page is light.
+    """
     fallback = css.split("@supports not", 1)[1]
-    root, rest = fallback.split("@media (prefers-color-scheme: dark)", 1)
-    system_dark, stored_dark = rest.split(':root[data-theme="dark"]', 1)
+    root, rest = fallback.split("@media screen and (prefers-color-scheme: dark)", 1)
+    system_dark, stored_dark = rest.split("@media screen {", 1)
     return {"light": root, "system dark": system_dark, "stored dark": stored_dark}
 
 
@@ -52,6 +55,7 @@ def test_each_token_has_its_value_in_every_block_of_tokens_css(token: str) -> No
     assert f"--{token}: {pair.dark};" in blocks["system dark"]
     assert ':root:not([data-theme="light"])' in blocks["system dark"]
     assert f"--{token}: {pair.dark};" in blocks["stored dark"]
+    assert ':root[data-theme="dark"]' in blocks["stored dark"]
 
 
 def test_a_stored_choice_sets_the_colour_scheme_and_the_system_scheme_allows_both() -> None:
