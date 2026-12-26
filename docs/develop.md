@@ -735,8 +735,23 @@ bars = (
     )
     .transform_filter(alt.datum.exercice == chosen(YEAR))
 )
-chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,))
+chart(
+    "depenses-par-mission",
+    "Dépenses de l’État par mission",
+    bars,
+    (YEAR,),
+    table=Table(
+        "Mission",
+        (Column("2024", 1), Column("2025", 1)),
+        (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
+    ),
+)
 ```
+
+- A chart has its table, and the build refuses a chart with none: the drawing is hidden from screen
+  readers and absent without JavaScript, so the table gives the values. The table of a chart has no
+  caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
+  number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
 
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
@@ -767,7 +782,7 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   rule. That module makes the two looks (light and dark) from `web/theme.py`, and the build writes
   them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py`, with its
   contrast.
-- A chart has no tooltip: the table of the page gives the values. A page gives no option of
+- A chart has no tooltip: its table gives the values. A page gives no option of
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
@@ -775,9 +790,41 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
 
+### Tables and citations
+
+`web/model.py` holds the blocks and `web/typography.py` the form of a number; a page writes no HTML
+and no text for a number.
+
+```python
+Table(
+    "Loi de programmation",
+    (Column("Années"), Column("Crédits (Md€)", 1)),
+    (Row("LPM 2024-2030", ("2024 à 2030", 413.3)), Row("Total", ("", 413.3), total=True)),
+    caption="Les lois de programmation militaire",
+)
+Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur évolution.")
+```
+
+- A `Column` with `decimals` (0 to 6) holds numbers, shown with the same decimals in each row; a
+  `Column` with none holds texts. A number is made by `web.typography.number`: decimal comma, U+202F
+  between thousands and U+2212 as the minus sign, the form of the French locale of the charts. A page
+  gives the number, not a text.
+- A missing value is `None`, shown as a dash that screen readers skip, with the visually hidden text
+  « pas de valeur ». Zero is a number. `NaN` and infinity stop the build.
+- A series that covers its own years takes one row with its years in a text column (`"2024 à
+  2030"`), not a column for each year of the page, which would leave empty cells.
+- A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
+  the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
+  `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
+  may come before the exhibit. A `Cite` of an exhibit that is not on the page, an exhibit put twice
+  and a table with a caption inside a chart stop the build.
+- The headers are `th` with `scope`, the caption is a `caption`, the numbers are aligned to the right
+  with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
+  reaches and which the caption names. A row with `total=True` sits under a double rule.
+
 ### When a chart is drawn
 
-`web/static/charts.js` draws a chart when it is within one screen of the reader, so a page with many
+`web/static/charts.js` draws a chart when its drawing is within one screen of the reader (the place of the drawing, not the whole figure: the table below it may be long), so a page with many
 charts does not draw them all in one long task when it opens. A chart that is already drawn is drawn
 again, in the same place, when the theme in force changes, because its colours are in the drawing.
 The new drawing keeps the choices in the controls, the open menu of the chart, its sideways scroll
@@ -787,7 +834,7 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   spec, or 300 px, and the axis and the line of the actions. A chart that takes another height is drawn
   above the screen or below it, and
   [scroll anchoring](https://www.w3.org/TR/css-scroll-anchoring-1/) keeps what the reader sees in
-  place. So a link to a chart (`#legende-graphique-4`) lands on it and stays there. A browser without
+  place. So a link to a chart (`#graphique-4`) lands on it and stays there. A browser without
   scroll anchoring (Safari before version 27) draws no chart above the screen: the link lands too, but
   a reader who scrolls up sees the text move once if a chart takes another height than its place. In
   every browser, a chart that is in view when it is drawn (the first screen, a link, the End key) and
@@ -796,7 +843,7 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller.
+  made smaller. A caption stays on the sheet of its figure or table (`break-after: avoid`).
 - **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
   sentence.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
