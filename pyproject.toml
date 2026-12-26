@@ -26,6 +26,7 @@ dev = [
     "playwright>=1.66.1",
     "pre-commit",
     "pytest",
+    "pytest-xdist>=3.9.0",
     "ruff",
     "types-pyyaml>=6.0.12.20261122",
 ]

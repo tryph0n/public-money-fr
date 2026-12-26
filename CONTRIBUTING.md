@@ -22,10 +22,13 @@ uv run playwright install --only-shell chromium
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
-uv run pytest
+uv run pytest -n auto
 uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 uvx --from actionlint-py==1.7.12.25 actionlint
 ```
+
+`-n auto` (pytest-xdist) runs the tests in one process for each core; without it, they run in one process,
+and a debugger works.
 
 The tests marked `browser` (`tests/test_browser_*.py`) start a headless Chromium through Playwright, so
 `playwright install` comes once before the first `pytest` (on Linux without the system packages of the
