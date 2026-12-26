@@ -93,7 +93,7 @@ lines with no cell at the end of the file (the bill files of 2018 end with the l
 
 Missions and programmes, the two levels of the vote, are defined by article 7 of the organic law
 n° 2001-692 of 1 August 2001 on finance laws (loi organique relative aux lois de finances, LOLF;
-[text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)):
+[version quoted](tests_common_rules.md#version-of-the-lolf)):
 
 - A mission is a set of programmes that serve one public policy: *"Une mission comprend un ensemble
   de programmes concourant à une politique publique définie."* It can group programmes of several

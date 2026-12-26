@@ -43,8 +43,7 @@ of one world only, and its title or its caption names that world.
 
 The first two are the two sets of accounts of article 27 of the organic law on finance laws
 (LOLF): *"L'Etat tient une comptabilité des recettes et des dépenses budgétaires et une
-comptabilité générale de l'ensemble de ses opérations."*
-([text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)).
+comptabilité générale de l'ensemble de ses opérations."* ([version quoted](#version-of-the-lolf)).
 
 Reason: one word has a different value in each world. The balance of 2024 is an example:
 
@@ -133,6 +132,23 @@ the gaps reads as a ranking of the governments, and the tests do not measure tha
 government can prepare a budget that another one executes, and a gap also has causes that no
 government decides, for example the growth of the year. Showing the governments as neutral date bands
 is an open option ([issue 322](https://github.com/tryph0n/public-money-fr/issues/322)).
+
+(version-of-the-lolf)=
+## Version of the LOLF
+
+The LOLF is the organic law n° 2001-692 of 1 August 2001 on finance laws. The pages of the tests and
+the [State budget model](state_budget_model.md) quote its French text from the
+[page of the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html), which gives the
+version after the organic law n° 2013-906 of 11 October 2013.
+
+The organic law n° 2021-1836 of 28 December 2021 changed the LOLF for the finance laws from 2023. It
+leaves each sentence quoted from the page of the Senate as it was. This was checked in the two texts
+that the Assemblée nationale adopted,
+[n° 647](https://www.assemblee-nationale.fr/dyn/15/textes/l15t0647_texte-adopte-seance.pdf) at the
+first reading, for the articles that the Senate adopted unchanged, and
+[n° 694](https://www.assemblee-nationale.fr/dyn/15/textes/l15t0694_texte-adopte-seance.pdf) for the
+others. The Conseil constitutionnel then struck out only words about article 26
+([decision n° 2021-831 DC](https://www.conseil-constitutionnel.fr/decision/2021/2021831DC.htm)).
 
 (data-of-the-examples)=
 ## Data of the worked examples

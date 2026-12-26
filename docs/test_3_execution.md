@@ -53,8 +53,7 @@ year t and is dated strictly before 1 October of year t − 1. This day is the c
 - **Why a cut.** A document that comes after the budget bill did not guide it. It can repeat the
   figures of the bill, and the rule would then compare the budget with itself.
 - **Why 1 October.** The bill of year t is filed *"au plus tard le premier mardi d'octobre"* of year
-  t − 1 (LOLF, article 39,
-  [text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)), and 1
+  t − 1 (LOLF, article 39, [version quoted](tests_common_rules.md#version-of-the-lolf)), and 1
   October is the earliest day that this can be. The cut is the same each year, so it does not move
   with a late bill, such as the bill for 2025, filed on 10 October 2024. The exact day weighs little:
   no document of the table is from August or September.

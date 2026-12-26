@@ -31,10 +31,8 @@ gap_pct = gap_eur / voted × 100
   compares with the first vote of the year. They are a step of the
   [path](#path-from-the-voted-to-the-opened-credits).
 - The grain is the programme, because *"Les crédits sont spécialisés par programme ou par
-  dotation"* (LOLF, article 7, II,
-  [text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)): the
-  money of one programme cannot pay for another without a formal act. A figure by mission is the
-  sum of its programmes.
+  dotation"* (LOLF, article 7, II, [version quoted](tests_common_rules.md#version-of-the-lolf)): the
+  money of one programme cannot pay for another without a formal act.
 - The title group separates the staff costs (`T2`) from the other titles (`other`). An amount with
   no title in the file is `unsplit`: a programme with an `unsplit` amount is compared on its total
   only.
