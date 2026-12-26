@@ -541,9 +541,10 @@ request from a fork branch named `main`) its jobs are skipped. Each of its two j
 repository and the commit of the run that started it, because `workflow_run` also follows the runs
 of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
 with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online. `CI` also builds the site with the runtime dependencies
-only (job `site`), so that a page that imports a dev-only package fails before the merge, and
-checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
+nothing, so the last site stays online. The build reads the marts that the pages name from
+Hugging Face (see [Marts of the site](#marts-of-the-site)). `CI` also builds the site with the
+runtime dependencies only (job `site`), so that a page that imports a dev-only package fails before
+the merge, and checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
 `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
 first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
 from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
@@ -552,6 +553,35 @@ commit: the conditions of the jobs do. A `CI` run of a commit that is no longer 
 deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old
 run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
 `main`, run `pages` by hand.
+
+## Marts of the site
+
+A page module names each mart that it reads in `Page.marts`: the dataset, the table and the
+columns. The build (`web/build.py`) reads them with the loader `core/publish/reader.py` and gives
+them to the function of the page, which returns its content; no page calls the loader. The loader
+downloads each file from the public datasets on Hugging Face, with no token. To build the site from
+the tables of your working copy instead, give the folder that `build` writes:
+
+```bash
+PUBLIC_MONEY_MARTS_DIR=data/build uv run python -m web.build
+```
+
+The build then reads `<folder>/<dataset>/<table>.parquet` and never falls back to Hugging Face. The
+tests of the site use the same setting with a folder of fixture marts.
+
+What the build does when a mart is missing:
+
+- The dataset does not hold the file yet, or the file lacks a column that the page reads: the build
+  writes the page, each part that reads the mart says in French that its data are not published
+  yet, and the log has a warning that names the page, the dataset, the file and the missing columns.
+  The reason: the site deploys on each merge, before the next run of `data-refresh` publishes the
+  marts of a new page.
+- Any other error (Hugging Face does not answer or refuses the access, the file cannot be read): the
+  build writes no file and exits 1 with an error that names the dataset and the file. A site built
+  then would replace the pages that show data with pages that show none.
+
+The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
+returns the message in place of the part when one of its marts is not published yet.
 
 ## Site typography
 

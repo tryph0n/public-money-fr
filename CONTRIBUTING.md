@@ -27,8 +27,9 @@ uvx --from actionlint-py==1.7.12.25 actionlint
 ```
 
 The job `site` installs without the dev group, so a page that imports a dev-only package fails
-there. To run it without removing the dev tools of your working copy, give the install its own
-environment:
+there. It reads the marts that the pages name from Hugging Face, as the deploy does: when Hugging
+Face does not answer, the job fails, and a new run passes. To run it without removing the dev
+tools of your working copy, give the install its own environment:
 
 ```sh
 export UV_PROJECT_ENVIRONMENT="$(mktemp -d)"
@@ -48,7 +49,7 @@ docs gives the steps.
 
 | Path | Content |
 | --- | --- |
-| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), and the build `uv run python -m web.build` (writes `data/site/`) |
+| `web/` | the static site: one module per page in `web/pages/` (each gives `PAGE`: the path, the title, the menu label, the marts that the page reads and the function that makes its content from them) plus `construction.py`, the state paragraph of the project pages, the writer `web/writer.py`, the French spaces and apostrophes of the text in `web/typography.py`, the colours and fonts in `web/theme.py` (the only file that holds a colour; the build writes `tokens.css` and `favicon.svg` from it), the message of a mart that is not published yet in `web/marts.py`, and the build `uv run python -m web.build` (reads the marts, writes `data/site/`) |
 | `scripts/` | scripts that rebuild committed files from pinned inputs: `scripts/build_fonts.py` writes the fonts and their licence files in `web/static/fonts/` |
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
