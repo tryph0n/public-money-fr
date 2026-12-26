@@ -90,7 +90,7 @@ def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 ERROR_SENTENCE = "Ce graphique n’a pas pu s’afficher."
-SCRIPT_SENTENCE = "Ce graphique s’affiche avec JavaScript."
+WAITING_SENTENCE = "Ce graphique n’est pas encore affiché."
 TEXTS_OF_A_CHART = (
     "figcaption, .chart-filters, svg text, .vega-actions a, .chart-error, .chart-wait"
 )
@@ -167,7 +167,7 @@ def test_the_back_button_leaves_the_list_and_the_charts_on_the_same_year(
     ("blocked", "sentence"),
     [
         ("vendor/vega-embed.min.js", ERROR_SENTENCE),
-        ("charts.js", SCRIPT_SENTENCE),
+        ("charts.js", WAITING_SENTENCE),
     ],
     ids=["a chart script is blocked", "the script of the page is blocked"],
 )
@@ -187,6 +187,25 @@ def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
         visible = page.locator(".chart p:visible").all_inner_texts()
         assert page.locator(".chart-view:visible").count() == 0
     assert visible == [sentence, sentence]
+
+
+def test_without_javascript_a_chart_leaves_its_caption_and_its_table(
+    browser: Browser, chart_site: Path
+) -> None:
+    """No block of the site writes a table yet, so the test puts one in each figure."""
+    table = "<table><tr><td>120 M€</td></tr></table></figure>"
+    html = (chart_site / "chart.html").read_text("utf-8").replace("</figure>", table)
+    with browsing(browser, chart_site, java_script_enabled=False) as seen:
+        seen.context.route(
+            "**/chart.html", lambda route: route.fulfill(body=html, content_type="text/html")
+        )
+        page = seen.open("chart.html")
+        assert page.locator(".chart > :visible").all_inner_texts() == [
+            "Le graphique barres",
+            "120 M€",
+            "Le graphique textes",
+            "120 M€",
+        ]
 
 
 def test_a_chart_that_fails_shows_the_sentence_and_the_others_still_draw(

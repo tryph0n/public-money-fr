@@ -669,6 +669,9 @@ sheet follows a change by itself. A script that draws with the colours of a them
 window, which comes only when the theme in force is another one. It never reads the stored choice or
 a media query itself.
 
+The inline script in the head of a page puts the class `js` on `<html>` before the first paint. An
+element that only a script fills has the class `js-only`: without JavaScript it takes no place.
+
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
 `web/static/fonts/`: two `.woff2` files and, byte for byte as Adobe publishes them, the two

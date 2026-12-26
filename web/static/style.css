@@ -121,6 +121,12 @@ code {
   transform: none;
 }
 
+/* What a script fills, such as a chart and its legend: without the class `js`, which the inline
+   script of the head sets, it takes no place and says nothing. */
+html:not(.js) .js-only {
+  display: none;
+}
+
 .bar {
   width: min(100% - 2 * var(--pad), var(--page));
   margin-inline: auto;
@@ -456,11 +462,16 @@ main > * + .chart {
   line-height: 1.625rem;
 }
 
-.chart-filters:not([hidden]) {
+.js .chart-filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
   margin-top: var(--space-2);
+}
+
+/* The row keeps its place until charts.js shows it, and stays empty when that script does not load. */
+.js .chart-filters[hidden] {
+  visibility: hidden;
 }
 
 .chart-filters > div {
