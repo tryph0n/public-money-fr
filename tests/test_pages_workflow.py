@@ -33,15 +33,26 @@ def evaluate(expression: str, context: dict[str, Any]) -> Any:
     A stand-in of the project, not GitHub: `==` and `contains` are case-sensitive here and not
     on GitHub, and a missing property is an empty object, which equals no string, as null does.
     It reads only `&&`, `||`, `==`, `contains`, `fromJSON`, `always()` and `${{ }}`.
+    As GitHub does, an expression with no status function also needs `success()`: each job in
+    `needs` succeeded.
     """
     code = re.sub(r"^\s*\$\{\{(.*)\}\}\s*$", r"\1", expression)
-    code = code.replace("&&", " and ").replace("||", " or ").replace("always()", "True")
+    code = code.replace("&&", " and ").replace("||", " or ")
     code = re.sub(r"\bfromJSON\b", "json.loads", code)
+    needs_context = ctx(context.get("needs", {}))
+
+    def success() -> bool:
+        return all(need.result == "success" for need in needs_context.values())
+
+    if not re.search(r"\b(always|success|failure|cancelled)\(\)", code):
+        code = f"success() and ({code})"
     names = {
         "json": json,
         "contains": lambda a, b: b in a,
         "github": ctx(context),
-        "needs": ctx(context.get("needs", {})),
+        "needs": needs_context,
+        "success": success,
+        "always": lambda: True,
     }
     return eval(code, names)  # noqa: S307
 

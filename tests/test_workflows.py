@@ -268,12 +268,25 @@ def test_each_step_with_an_id_runs_its_command_through_run_logged(job_name: str)
             assert step["run"].startswith(f"bash .github/scripts/run-logged.sh {step['id']} ")
 
 
-@pytest.mark.parametrize("job_name", REPORTING_JOBS)
+SITE_JOBS = load("pages.yml")["jobs"]
+
+
+@pytest.mark.parametrize(
+    ("job", "all_steps"),
+    [
+        *[
+            pytest.param(job, False, id=f"data-refresh-{name}")
+            for name, job in REFRESH_JOBS.items()
+            if name in REPORTING_JOBS
+        ],
+        *[pytest.param(job, True, id=f"pages-{name}") for name, job in SITE_JOBS.items()],
+    ],
+)
 def test_each_reporting_step_has_a_limit_and_the_limits_sum_below_the_job_limit(
-    job_name: str,
+    job: dict[str, Any], all_steps: bool
 ) -> None:
-    job = load("data-refresh.yml")["jobs"][job_name]
-    limits = [step.get("timeout-minutes") for step in job["steps"] if "id" in step]
+    """A job that passes its own limit is cancelled and opens no issue: a step fails first."""
+    limits = [step.get("timeout-minutes") for step in job["steps"] if all_steps or "id" in step]
     assert limits
     assert all(isinstance(limit, int) and limit > 0 for limit in limits), limits
     assert sum(limits) < job["timeout-minutes"]
