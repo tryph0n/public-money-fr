@@ -11,7 +11,7 @@ from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
 from tests.publish_support import use_hub, write_macro
 from web import build
-from web.build import build_site, main
+from web.build import build_site, main, read_marts
 from web.marts import mart_blocks
 from web.model import Block, Content, MartRef, Marts, Page, PageFunction, Paragraph, Section
 from web.pages import home, securite
@@ -140,3 +140,20 @@ def test_a_page_that_reads_a_column_that_it_does_not_name_fails(tmp_path: Path) 
 
     with pytest.raises(KeyError, match="value"):
         build_site([home.PAGE, page], tmp_path)
+
+
+def test_a_part_that_changes_a_column_leaves_the_rows_of_the_next_part() -> None:
+    def in_thousands(mart: Mart) -> tuple[Block, ...]:
+        mart.rows["value"] = mart.rows["value"] / 1000
+        return year_rows(mart)
+
+    marts = read_marts(fixture_page(lambda marts: Content(), PUBLISHED))
+
+    assert mart_blocks(marts, in_thousands, PUBLISHED) == (
+        Paragraph("2020 = 0.0075"),
+        Paragraph("2021 = 0.002"),
+    )
+    assert mart_blocks(marts, year_rows, PUBLISHED) == (
+        Paragraph("2020 = 7.5"),
+        Paragraph("2021 = 2.0"),
+    )

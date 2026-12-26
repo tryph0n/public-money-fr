@@ -136,8 +136,7 @@ class PageFunction(Protocol):
         writes the message of a mart that is not published yet in place of that part only.
 
         Args:
-            marts: The marts that the page names. Its parts share the rows of a mart, so none
-                changes them in place.
+            marts: The marts that the page names.
         """
 
 

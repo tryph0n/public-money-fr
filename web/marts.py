@@ -1,5 +1,6 @@
 """The blocks of a part of a page that reads marts, or a message while one is not published yet."""
 
+import dataclasses
 from collections.abc import Callable
 
 from web.model import Block, MartRef, Marts, Paragraph
@@ -14,8 +15,14 @@ def mart_blocks(
 
     Args:
         marts: The marts that the build gave to the page.
-        make: Called with the `Mart` of each reference, in the order of `refs`.
+        make: Called with the `Mart` of each reference, in the order of `refs`. The rows are its
+            own copy, so a column that it changes stays the same in the other parts of the page.
         refs: The marts that this part of the page reads, each one named in `Page.marts`.
     """
-    published = [mart for ref in refs if (mart := marts[ref]) is not None]
+    # pandas copies the values of a shallow copy only when one side changes them.
+    published = [
+        dataclasses.replace(mart, rows=mart.rows.copy(deep=False))
+        for ref in refs
+        if (mart := marts[ref]) is not None
+    ]
     return make(*published) if len(published) == len(refs) else (NOT_PUBLISHED,)
