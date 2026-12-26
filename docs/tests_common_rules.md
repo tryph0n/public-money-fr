@@ -78,15 +78,18 @@ market rate is the price of a new loan, not the rate that is paid on the whole d
 (signs)=
 ## Signs
 
-Each gap is what happened minus what was voted or planned, so a positive gap always means "more
-than voted or planned". The site keeps the sign of the tables, because a figure with a changed sign
-cannot be found again in the download.
+Each gap is what happened minus what was voted or planned, so a positive gap means "more than voted
+or planned", with one exception in the table below, the levies on revenue. The site keeps the sign
+of the tables, because a figure with a changed sign cannot be found again in the download. A
+percentage divides the gap by the voted amount without its sign, so it always has the sign of the
+gap.
 
 | Figure | Positive | Negative |
 | --- | --- | --- |
 | Balance (`net_lending`, `primary_balance`, `Solde budgétaire`) | surplus | deficit |
 | Debt (`gross_debt`, `state_debt`) | always positive | |
 | Test 1: `gap_eur`, `gap_pct` | more spent, collected or employed than voted | less |
+| Test 1, levies on revenue in `state_revenue_lines`, which holds them as negative amounts | less passed on than voted | [more passed on than voted](test_1_vote_and_execution.md#revenue) |
 | Rule A, balance | a smaller deficit, or a larger surplus, than planned | a larger deficit than planned |
 | Rule A, debt | more debt than planned | less debt than planned |
 | Rule B: `pb - pb*` | the primary balance is above the one that keeps the debt ratio stable | it is below |
@@ -104,6 +107,9 @@ balance and a larger debt for the debt. So each chart says in words what its pos
   did not take place.
 - A percentage of a voted amount of zero is « non calculable » too, because a division by zero has
   no result. The gap in euros stays, because it has one.
+- A total stays calculable when one of its programmes is in one stage only, because it adds all the
+  rows of each stage. The site names that programme next to the total
+  ([totals](test_1_vote_and_execution.md#totals)).
 - A chart shows a missing year as an empty place with its reason, never as a bar of height zero and
   never as a line that joins the years on each side.
 

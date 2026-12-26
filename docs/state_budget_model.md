@@ -439,6 +439,7 @@ initial credits and the total, with `Recyclage_d'AE` in BACEA AE (difference 0);
 BACEA AE the stages do not add up to `opened`, and the rows of the other stages of a BACEA AE
 title are short of `opened` by its `Recyclage_d'AE`.
 
+(voted-2010-2015-and-2023)=
 ### Voted 2010, 2015 and 2023
 
 `voted` of a year comes from the file of that year. The previous-year columns of a later file
@@ -451,11 +452,28 @@ is 20,000,000 euros lower. There are three exceptions.
   `AELF 2010` and `CPLF 2010` of the attachment of the 2011 annex budget dataset. It has no
   `bill` and no `amendments`. In the
   budget général dataset these columns use the 2011 programmes: programmes 332, 333 and 334, new
-  in 2011, give 0. Programmes executed in 2010 with no row in this file give no voted 2010 row:
-  108, 171, 188, 189, 210, 213, 306, 311, 312, and 315 to 331 (credits opened by amending laws).
+  in 2011, give 0, and the credits of a programme that ended in 2010 are on the programmes of 2011
+  that took them over. So a voted amount of 2010 can cover another scope than the executed amount
+  with the same code. Example: programme 124 has 1,569,942,626 euros in CP, against 1,140,118,360 in
+  état B of the finance law for 2010
+  ([text adopted n° 383](https://www.assemblee-nationale.fr/13/pdf/ta/ta0383.pdf), p. 229 of the PDF
+  file), because it holds the credits of programme 210 too.
   Totals of the budget général: AE 378,607,060,452 euros (title 2: 116,894,561,224; other
   titles: 261,712,499,228); CP 375,318,937,490 euros (title 2: 116,894,561,224; other titles:
-  258,424,376,266).
+  258,424,376,266). They are the totals of the law (AE 380,947,060,452; CP 379,420,937,490)
+  without its mission « Plan de relance de l’économie » (AE 2,340,000,000; CP 4,102,000,000), which
+  has no record in the 2011 dataset.
+  26 programmes executed in 2010 have no voted 2010 row:
+  - 319 to 331: a law of March 2010 opened their credits, after the finance law
+    ([Senate, report n° 674 of 2010-2011](https://www.senat.fr/rap/l10-674-1/l10-674-11.pdf),
+    p. 74);
+  - 315, 316 and 317: they are the mission « Plan de relance de l’économie »;
+  - 171, 210, 213, 311, 312 and 318: their voted credits are on programmes of 2011;
+  - 108, 188, 189 and 306: their executed amount is 0.
+
+  In the CAS dataset, programme 723 holds the voted amounts of 722 and 723 (870,000,000 euros in
+  CP). Because of these scopes, [test 1](test_1_vote_and_execution.md#the-budget-general-of-2010)
+  computes no gap for the budget général of 2010.
 - **Voted 2015** comes from the 2015 columns of the 2016 files (budget général and CCF;
   `core.tables.voted_2015_2017`), because it has no other source. Its `bill` comes from the
   files of the bill for 2015 (`core.tables.bill_2015_2018` and `core.tables.bill_annex`), and it
