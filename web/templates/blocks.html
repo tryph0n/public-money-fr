@@ -16,7 +16,9 @@
 {% endif %}
 <div>
 <label for="{{ control.element_id|e }}">{{ control.label }}</label>
-<select id="{{ control.element_id|e }}" name="{{ control.name|e }}">
+{# Without `autocomplete="off"`, the Back button brings the last choice back in the list after the
+   chart has read the first one, and the two differ. #}
+<select id="{{ control.element_id|e }}" name="{{ control.name|e }}" autocomplete="off">
 {% for option in control.options %}
 <option value="{{ option.value|e }}"{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
 {% endfor %}
