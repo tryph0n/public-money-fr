@@ -21,6 +21,23 @@ def test_the_tests_have_one_site_fixture_and_import_nothing_from_test_site() -> 
     assert imports == []
 
 
+def test_only_conftest_starts_playwright() -> None:
+    starters = {"sync_playwright", "async_playwright"}
+    files = []
+    for name, text in SOURCES.items():
+        names = set()
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.ImportFrom):
+                names |= {alias.name for alias in node.names}
+            elif isinstance(node, ast.Name):
+                names.add(node.id)
+            elif isinstance(node, ast.Attribute):
+                names.add(node.attr)
+        if names & starters:
+            files.append(name)
+    assert files == ["conftest.py"]
+
+
 def functions_that_ask_for_a_browser() -> set[tuple[str, str]]:
     """Return the file and the name of each test function that has a browser fixture as argument."""
     found = set()
