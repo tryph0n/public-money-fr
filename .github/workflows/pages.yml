@@ -84,3 +84,44 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Reports a failed build or deploy in an issue (see .github/scripts/report-site-failure.sh). It
+  # is the only job that can write issues. It checks out the default branch, never `head_sha`:
+  # it holds a token that writes issues, and a run of `CI` can also come from a fork. Its
+  # condition repeats the start checks of `build`, because a YAML alias cannot join a longer
+  # expression; `tests/test_pages_workflow.py` checks both against the same starts. Reported:
+  # `failure` of `build` or of `deploy` (a time limit is a failure). Not reported: `cancelled`,
+  # because a person stopped the run on purpose; `skipped`, because `deploy` is skipped after a
+  # failed build (reported through `build`) or a cancelled one, and `build` is skipped for a
+  # start that is not allowed.
+  report:
+    needs: [build, deploy]
+    if: >-
+      ${{ always() && (needs.build.result == 'failure' || needs.deploy.result == 'failure')
+      && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event_name == 'workflow_run'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && ((github.event.workflow_run.name == 'CI'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_sha == github.sha)
+      || (github.event.workflow_run.name == 'data-refresh'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: bash .github/scripts/report-site-failure.sh
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          STARTED_BY: ${{ github.event.workflow_run.name || 'a manual run' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1117,3 +1117,25 @@ def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
     assert [row["host"] for row in rows] == ["a-down.test", "b-down.test"]
     other_sources = 3 * 60
     assert clock.now + other_sources <= 60 * fetch_step(job_name)["timeout-minutes"]
+
+
+@pytest.mark.parametrize(
+    ("build_result", "job"), [("failure", "build"), ("success", "deploy")], ids=["build", "deploy"]
+)
+def test_the_issue_of_a_failed_site_names_the_failed_job_and_joins_the_open_one(
+    tmp_path: Path, build_result: str, job: str
+) -> None:
+    env = {
+        **install_fake_gh(tmp_path),
+        "BUILD_RESULT": build_result,
+        "STARTED_BY": "CI",
+        "RUN_URL": "https://example.test/run/1",
+        "OPEN_ISSUE": "7",
+    }
+    script = WORKFLOWS.parent / "scripts" / "report-site-failure.sh"
+    subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True)
+    posted = Path(env["POSTED"]).read_text(encoding="utf-8")
+    calls = Path(env["CALLS"]).read_text(encoding="utf-8")
+    assert posted.startswith(f"Job: {job}\nStarted by: CI\nRun: https://example.test/run/1\n")
+    assert "Site build or deploy failed" in calls
+    assert "issue comment 7" in calls

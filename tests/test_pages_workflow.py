@@ -32,12 +32,17 @@ def evaluate(expression: str, context: dict[str, Any]) -> Any:
 
     A stand-in of the project, not GitHub: `==` and `contains` are case-sensitive here and not
     on GitHub, and a missing property is an empty object, which equals no string, as null does.
-    It reads only `&&`, `||`, `==`, `contains`, `fromJSON` and `${{ }}`.
+    It reads only `&&`, `||`, `==`, `contains`, `fromJSON`, `always()` and `${{ }}`.
     """
     code = re.sub(r"^\s*\$\{\{(.*)\}\}\s*$", r"\1", expression)
-    code = code.replace("&&", " and ").replace("||", " or ")
+    code = code.replace("&&", " and ").replace("||", " or ").replace("always()", "True")
     code = re.sub(r"\bfromJSON\b", "json.loads", code)
-    names = {"json": json, "contains": lambda a, b: b in a, "github": ctx(context)}
+    names = {
+        "json": json,
+        "contains": lambda a, b: b in a,
+        "github": ctx(context),
+        "needs": ctx(context.get("needs", {})),
+    }
     return eval(code, names)  # noqa: S307
 
 
@@ -171,3 +176,50 @@ def test_the_workflows_that_start_the_site_are_named_as_their_files() -> None:
         for name in re.findall(r"workflow_run\.name == '([^']+)'", job["if"])
     }
     assert compared == names
+
+
+def needs(build: str, deploy: str) -> dict[str, Any]:
+    return {"needs": {"build": {"result": build}, "deploy": {"result": deploy}}}
+
+
+@pytest.mark.parametrize(("context", "allowed"), STARTS)
+def test_the_report_runs_for_a_failed_build_only_for_the_starts_that_the_ticket_allows(
+    context: dict[str, Any], allowed: bool
+) -> None:
+    assert holds(JOBS["report"]["if"], {**context, **needs("failure", "skipped")}) is allowed
+
+
+@pytest.mark.parametrize(
+    ("build", "deploy", "reported"),
+    [
+        pytest.param("failure", "skipped", True, id="build-failed"),
+        pytest.param("success", "failure", True, id="deploy-failed"),
+        pytest.param("success", "success", False, id="both-passed"),
+        pytest.param("cancelled", "skipped", False, id="build-cancelled"),
+        pytest.param("success", "cancelled", False, id="deploy-cancelled"),
+        pytest.param("skipped", "skipped", False, id="start-not-allowed"),
+    ],
+)
+def test_the_report_runs_after_a_failed_build_or_deploy_not_after_a_cancelled_or_skipped_one(
+    build: str, deploy: str, reported: bool
+) -> None:
+    context = {**run_of("data-refresh", "schedule"), **needs(build, deploy)}
+    assert holds(JOBS["report"]["if"], context) is reported
+
+
+def test_only_the_report_can_write_issues_and_it_checks_out_the_default_branch() -> None:
+    writers = [name for name, job in JOBS.items() if "issues" in job.get("permissions", {})]
+    assert writers == ["report"]
+    assert JOBS["report"]["permissions"] == {"contents": "read", "issues": "write"}
+    assert PAGES["permissions"] == {}
+    checkout = next(
+        s for s in JOBS["report"]["steps"] if s.get("uses", "").startswith("actions/checkout@")
+    )
+    assert checkout["with"]["ref"] == "${{ github.event.repository.default_branch }}"
+    assert checkout["with"]["persist-credentials"] is False
+
+
+def test_the_report_puts_no_value_of_the_event_in_a_shell_line() -> None:
+    runs = [s["run"] for s in JOBS["report"]["steps"] if "run" in s]
+    assert runs
+    assert not any("${{" in run for run in runs)
