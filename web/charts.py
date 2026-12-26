@@ -56,7 +56,7 @@ ACTION_LABELS = {
     "SVG_ACTION": "Enregistrer en SVG",
     "PNG_ACTION": "Enregistrer en PNG",
     "SOURCE_ACTION": "Voir le code Vega-Lite",
-    "EDITOR_ACTION": "Ouvrir dans l'éditeur de Vega (autre site)",
+    "EDITOR_ACTION": "Ouvrir dans l’éditeur de Vega (autre site)",
 }
 
 CONFIG: dict[str, Any] = {
