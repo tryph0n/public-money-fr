@@ -6,7 +6,8 @@ template marks every other value (URL, path, code text) with `|e`. The templates
 sheet are files of this package, so a page loads nothing from another host.
 
 A chart comes out as its controls and one JSON data block, which `static/charts.js` draws; only a
-page with a chart loads the chart scripts.
+page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
+build makes from `web.theme`, as it makes `tokens.css`.
 """
 
 import shutil
@@ -16,6 +17,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
+from web.charts import themes_script
 from web.model import (
     SITE_NAME,
     Block,
@@ -81,6 +83,7 @@ ENVIRONMENT.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "allow_nan":
 GENERATED: dict[str, Callable[[], str]] = {
     "tokens.css": theme.tokens_css,
     "favicon.svg": theme.favicon_svg,
+    "chart-themes.js": themes_script,
 }
 
 

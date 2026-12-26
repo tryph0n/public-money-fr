@@ -5,7 +5,11 @@
  *
  * The rows of a chart keep their strings as they are, because filters and scales read them as
  * keys. The French form comes in when a text is drawn: `patch` wraps each text of the compiled
- * chart (titles and labels of axes, legends and facets, text marks, tooltips) in one Vega function.
+ * chart (titles and labels of axes, legends and facets, and text marks) in one Vega function. A chart
+ * has no tooltip: web/charts.py refuses one.
+ *
+ * A chart draws with the config of the theme in force (`window.chartThemes`, from chart-themes.js),
+ * after the font of the site has loaded, because Vega measures a text with the font that it finds.
  */
 (() => {
   const FUNCTION = "frenchText";
@@ -47,7 +51,6 @@
     for (const mark of group.marks ?? []) {
       for (const set of Object.values(mark.encode ?? {})) {
         if (set.text) set.text = wrapped(set.text, show);
-        if (set.tooltip) set.tooltip = wrapped(set.tooltip, show);
       }
       wrapTexts(mark, show);
     }
@@ -80,13 +83,33 @@
     });
   }
 
+  /* Return the theme of the page now: the stored choice, else the system theme. */
+  function themeInForce() {
+    const stored = document.documentElement.dataset.theme;
+    if (stored === "light" || stored === "dark") return stored;
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  /* Wait for the text font of the charts, in the two weights that they use (one file holds both). A
+     font that does not load leaves the fallback font, which Vega then measures: draw all the same. */
+  function fontsLoaded(config) {
+    const loads = ["400", "600"].map((weight) => document.fonts.load(`${weight} 14px ${config.font}`));
+    return Promise.all(loads).catch((error) => console.warn(error));
+  }
+
   async function draw(chart, { spec, options }) {
-    await vegaEmbed(chart.querySelector(".chart-view"), spec, {
+    const config = window.chartThemes[themeInForce()];
+    await fontsLoaded(config);
+    const { view } = await vegaEmbed(chart.querySelector(".chart-view"), spec, {
       ...options,
+      config,
       logger: loggerOf(chart),
       expressionFunctions: { [FUNCTION]: show },
       patch: (compiled) => wrapTexts(compiled, show),
     });
+    /* Vega names its drawing in English ("Vega visualization") on each view, whatever `config.aria`
+       says. The figure already has its French name, the caption, and its table gives the values. */
+    view.container().setAttribute("aria-hidden", "true");
     chart.querySelector("summary").textContent = options.i18n.CLICK_TO_VIEW_ACTIONS;
   }
 

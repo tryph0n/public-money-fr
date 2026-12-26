@@ -744,8 +744,15 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
   (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
   `7 janv. 2024`.
-- A page gives no option of vega-embed; `web/charts.py` holds them all, with the config that every
-  chart shares. The rows are in the page: `chart` refuses data given by a URL.
+- A page names a concept and a stage, never a colour, a width or a dash: `mark_line(**look("debt",
+  "forecast"))`, `look("announced", "announced", rank=1)` for a law, `label("debt")` for the text at
+  the end of a line, `threshold()` for a limit. A wrong name, a mark that sets its own colour or
+  width, a page `config` and a tooltip stop the build. The two looks (light and dark) are in
+  `web/charts.py`, made from `web/theme.py`, and the build writes them once as `chart-themes.js`.
+  A colour of a chart goes in `TONES` of `web/theme.py`, with its contrast.
+- A chart has no tooltip: the table of the page gives the values. A page gives no option of
+  vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
+  a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
 
 ## Committed rows of manual sources

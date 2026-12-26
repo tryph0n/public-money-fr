@@ -481,6 +481,7 @@ def test_a_page_with_a_chart_loads_its_scripts_from_the_site(chart_site: Path) -
         "vendor/vega.min.js",
         "vendor/vega-lite.min.js",
         "vendor/vega-embed.min.js",
+        "chart-themes.js",
         "charts.js",
     ]
     assert load_problems(chart_site, "page.html") == []
