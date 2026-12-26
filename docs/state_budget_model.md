@@ -91,6 +91,28 @@ lines with no cell at the end of the file (the bill files of 2018 end with the l
 - An empty source cell gives no row: it is never a zero, because an empty cell is not a
   published zero. A `0` cell is a published amount and gives a row. Negative amounts are kept.
 
+Missions and programmes, the two levels of the vote, are defined by article 7 of the organic law
+n° 2001-692 of 1 August 2001 on finance laws (loi organique relative aux lois de finances, LOLF;
+[text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)):
+
+- A mission is a set of programmes that serve one public policy: *"Une mission comprend un ensemble
+  de programmes concourant à une politique publique définie."* It can group programmes of several
+  ministries. Parliament votes the credits of the budget général by mission (article 43). Example:
+  the mission « Sécurités ».
+- A programme is a part of a mission. It groups the credits of one ministry for one action or a
+  consistent set of actions, with its own objectives and expected results: *"Un programme regroupe
+  les crédits destinés à mettre en oeuvre une action ou un ensemble cohérent d'actions relevant d'un
+  même ministère"*. The credits are opened by programme, and the money of one programme cannot pay
+  for another without a formal act. Example: programme 176, « Police nationale », of the mission
+  « Sécurités ».
+- Two missions hold « dotations » and no programme: the credits of the public powers (Parliament,
+  the presidency) and the credits for unforeseen spending and general pay measures. The tables give
+  each dotation as a programme with its own code, for example 511, « Assemblée nationale ».
+
+The finance laws of a year set its missions and programmes, so a mission or a programme can change
+its name, its content or its code from one year to the next
+([Programme and mission changes](nomenclature_changes.md)).
+
 Code columns:
 
 | Column | Table | Definition |
