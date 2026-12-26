@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2025", "table": "fiscal_commitments", "sha256": "97d6ec27ebeee9e0db04b6bd0c6273498a7571e57489f0f3e7592beb75f9233a", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2025-127 du 14 février 2025 de finances pour 2025", "document_date": "2025-02-14", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2025, "indicator": "net_lending", "value": -5.4, "unit": "pct_gdp", "source_id": "finance-law-2025"}

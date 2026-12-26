@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2016", "table": "fiscal_commitments", "sha256": "fadc41acb89937ef506d97d51cbdffee47b373ef90925ccc5a68a236bc2af667", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2015-1785 du 29 décembre 2015 de finances pour 2016", "document_date": "2015-12-29", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2016, "indicator": "net_lending", "value": -3.3, "unit": "pct_gdp", "source_id": "finance-law-2016"}

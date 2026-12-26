@@ -340,6 +340,23 @@ def test_shipped_programming_law_rests_on_the_notice_of_the_assembly_that_hosts_
     assert licence.decision.startswith("Project owner")
 
 
+@pytest.mark.parametrize("year", [2014, 2018, 2025, 2026])
+def test_shipped_finance_law_rests_on_the_notice_of_the_assembly_that_hosts_its_text(
+    year: int,
+) -> None:
+    licence = load_manifest(MANIFEST_DIR)[f"finance-law-{year}"].licence
+    assert licence.name == "notspecified"
+    assert licence.url == (
+        "https://www.senat.fr/mentions-legales.html"
+        if year == 2025
+        else "https://www.assemblee-nationale.fr/dyn/info-site"
+    )
+    assert licence.basis is not None
+    assert "L.122-5 du code de la propriété intellectuelle" in licence.basis
+    assert licence.decision is not None
+    assert licence.decision.startswith("Project owner")
+
+
 def test_shipped_2015_stability_programme_is_under_the_licence_of_budget_gouv() -> None:
     licence = load_manifest(MANIFEST_DIR)["stability-programme-france-2015"].licence
     assert licence.name == "Licence Ouverte v2.0 (Etalab)"

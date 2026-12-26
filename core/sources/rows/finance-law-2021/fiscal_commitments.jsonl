@@ -1,0 +1,2 @@
+{"source_id": "finance-law-2021", "table": "fiscal_commitments", "sha256": "4f792382004731b106f9c556e5d26a42d904913b776ae3f92e46dca68394e5c1", "place_column": "reference"}
+{"commitment_type": "finance_law", "document": "Loi n° 2020-1721 du 29 décembre 2020 de finances pour 2021", "document_date": "2020-12-29", "reference": "art. liminaire, p. 3", "entry_method": "hand", "target_year": 2021, "indicator": "net_lending", "value": -8.5, "unit": "pct_gdp", "source_id": "finance-law-2021"}
