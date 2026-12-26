@@ -58,7 +58,7 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
         blocks=(Paragraph("Ça va ?", Link("l'ami", url), PageLink("p", path)),),
         closing=(Paragraph(Code("l'a ?")),),
     )
-    page = Page(path=path, menu_label="Menu", title="Titre", content=lambda _: content)
+    page = Page(path=path, title="Titre", content=lambda _: content)
     html = render_page(page, content, PAGES[0], (page,))
     assert f'href="{url}"'.replace("'", "&#39;") in html
     assert f'href="{path}"'.replace("'", "&#39;") in html

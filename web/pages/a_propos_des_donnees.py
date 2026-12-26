@@ -38,7 +38,6 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="a-propos-des-donnees.html",
-    menu_label="À propos des données",
     title="À propos des données",
     content=content,
 )

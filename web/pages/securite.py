@@ -14,7 +14,6 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="securite.html",
-    menu_label="Sécurité",
     title="Sécurité",
     content=content,
 )

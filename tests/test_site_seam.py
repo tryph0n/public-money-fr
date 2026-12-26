@@ -292,7 +292,7 @@ def test_a_page_that_opens_a_connection_fails_the_build_even_when_it_catches_the
             reach()
         return Content()
 
-    page = Page("essai.html", "Essai", "Essai", content=content)
+    page = Page("essai.html", "Essai", content=content)
 
     with pytest.raises(pytest.fail.Exception, match=re.escape(host)):
         build_site([home.PAGE, page], tmp_path)

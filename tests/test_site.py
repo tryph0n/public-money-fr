@@ -1,6 +1,7 @@
 import ast
 import json
 import re
+import runpy
 from pathlib import Path
 from typing import Any
 
@@ -307,17 +308,12 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
         closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    page = Page(
-        path="x.html",
-        menu_label="<script>menu</script>",
-        title="<script>title</script>",
-        content=lambda _: content,
-    )
+    page = Page(path="x.html", title="<script>title</script>", content=lambda _: content)
     html = render_page(page, content, PAGES[0], (page,))
     reader = PageReader()
     reader.feed(html)
     assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
-    for label in ["menu", "title", "intro", "h", "alert(1)", "end"]:
+    for label in ["title", "intro", "h", "alert(1)", "end"]:
         assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
         assert f"<script>{label}</script>" not in html
 
@@ -341,11 +337,33 @@ def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, pa
     assert "Code source sur GitHub" in " ".join(page.text)
 
 
+def menu_labels(html: str) -> list[tuple[str, str]]:
+    """Return the path and the text of each menu entry in a part of a page."""
+    return re.findall(r'<li><a href="([^"]*)"[^>]*>(.*?)</a></li>', html)
+
+
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_page_title_ends_with_the_site_name_except_on_the_home_page(site: Path, path: str) -> None:
     title = read(site, path).title
-    page = next(p for p in PAGES if p.path == path)
-    assert title == ("Argent public" if path == "index.html" else f"{page.title} – Argent public")
+    names = dict(menu_labels((site / path).read_text(encoding="utf-8")))
+    assert title == ("Argent public" if path == "index.html" else f"{names[path]} – Argent public")
+
+
+def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer_of_each_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("web.model.SITE_NAME", "Nouveau nom")
+    monkeypatch.setattr("web.writer.SITE_NAME", "Nouveau nom")
+    renamed_home = runpy.run_path(str(PAGE_MODULES_DIR / "home.py"))["PAGE"]
+
+    build_site([renamed_home, *PAGES[1:]], tmp_path)
+
+    assert read(tmp_path, "index.html").title == "Nouveau nom"
+    page = read(tmp_path, "securite.html")
+    assert page.title == "Sécurité – Nouveau nom"
+    assert page.text.count("Nouveau nom") == 2, "the wordmark and the footer"
+    shown = [path for path in EXPECTED_PATHS if "Argent public" in (tmp_path / path).read_text()]
+    assert shown == []
 
 
 def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:
@@ -390,7 +408,7 @@ def fixture_chart(name: str, *controls: Select) -> Chart:
 
 
 def write_page(folder: Path, content: Content) -> PageReader:
-    page = Page("page.html", "Page", "Page", lambda _: content)
+    page = Page("page.html", "Page", lambda _: content)
     write_site([(page, content)], folder)
     return read(folder, "page.html")
 

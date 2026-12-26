@@ -52,7 +52,7 @@ def read_by_year(name: str, mark: str) -> Chart:
 
 
 def write(folder: Path, pages: dict[str, Content]) -> None:
-    entries = [(SitePage(path, path, path, lambda _: Content()), c) for path, c in pages.items()]
+    entries = [(SitePage(path, path, lambda _: Content()), c) for path, c in pages.items()]
     write_site(entries, folder)
 
 

@@ -18,7 +18,6 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="finances-publiques.html",
-    menu_label="Finances publiques",
     title="Finances publiques",
     content=content,
 )

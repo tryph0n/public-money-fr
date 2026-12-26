@@ -13,7 +13,6 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="election-2027.html",
-    menu_label="Élection 2027",
     title="Élection 2027",
     content=content,
 )

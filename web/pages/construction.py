@@ -13,6 +13,6 @@ def under_construction(what_it_will_show: str = "") -> Paragraph:
     return Paragraph(
         Strong("En construction."),
         f" Elle n'affiche pas encore de données.{sentence} La page « ",
-        PageLink(about.menu_label, about.path),
+        PageLink(about.title, about.path),
         " » dit d'où viennent les données.",
     )

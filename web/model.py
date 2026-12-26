@@ -6,6 +6,10 @@ from typing import Any, Protocol
 
 from core.publish.mart import Mart
 
+SITE_NAME = "Argent public"
+"""The name of the site: the title of the home page, the end of the other titles, the wordmark and
+the footer."""
+
 
 @dataclass(frozen=True)
 class Link:
@@ -208,19 +212,18 @@ class PageFunction(Protocol):
 class Page:
     """One page of the site.
 
-    The menu and the home page read the path, the label and the title without the marts.
+    The menu and the home page read the path and the title without the marts.
 
     Attributes:
         path: File name of the page, in ASCII, for example `index.html`.
-        menu_label: Text of the page in the menu.
-        title: Text of the `<title>` element.
+        title: The name of the page: its text in the menu, in the links of the other pages and in
+            the `<title>` element, so a page has no name that the site does not show.
         content: The function that makes the content of the page from its marts.
         marts: The marts that the page reads.
         heading: Text of the first-level heading (the title when `None`).
     """
 
     path: str
-    menu_label: str
     title: str
     content: PageFunction
     marts: tuple[MartRef, ...] = ()

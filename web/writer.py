@@ -17,6 +17,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
 from web.model import (
+    SITE_NAME,
     Block,
     Chart,
     Code,
@@ -121,6 +122,7 @@ def render_page(page: Page, content: Content, home: Page, menu: Sequence[Page]) 
     """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
     charts = charts_of(content)
     return ENVIRONMENT.get_template("page.html").render(
+        site_name=SITE_NAME,
         page=page,
         content=content,
         home=home,

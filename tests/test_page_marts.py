@@ -63,6 +63,6 @@ def test_a_page_that_names_a_wrong_mart_is_reported(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ref: MartRef, error: str
 ) -> None:
     monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path))
-    page = Page("essai.html", "Essai", "Essai", content=lambda marts: Content(), marts=(ref,))
+    page = Page("essai.html", "Essai", content=lambda marts: Content(), marts=(ref,))
 
     assert mart_errors(page) == [error]

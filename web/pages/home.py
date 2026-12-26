@@ -1,4 +1,4 @@
-from web.model import Content, Marts, Page, PageLink, Paragraph, Section
+from web.model import SITE_NAME, Content, Marts, Page, PageLink, Paragraph, Section
 from web.pages import a_propos_des_donnees, election_2027, finances_publiques, securite
 
 PROJECTS = (finances_publiques, securite, election_2027)
@@ -20,7 +20,7 @@ def content(marts: Marts) -> Content:
         closing=(
             Paragraph(
                 "Voir aussi la page « ",
-                PageLink(a_propos_des_donnees.PAGE.menu_label, a_propos_des_donnees.PAGE.path),
+                PageLink(a_propos_des_donnees.PAGE.title, a_propos_des_donnees.PAGE.path),
                 " ».",
             ),
         ),
@@ -29,8 +29,7 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="index.html",
-    menu_label="Accueil",
-    title="Argent public",
-    heading="Argent public de la France",
+    title=SITE_NAME,
+    heading=f"{SITE_NAME} de la France",
     content=content,
 )

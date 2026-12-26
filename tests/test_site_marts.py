@@ -33,7 +33,6 @@ def own_marts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def fixture_page(content: PageFunction, *marts: MartRef) -> Page:
     return Page(
         path="essai.html",
-        menu_label="Essai",
         title="Une page d’essai",
         content=content,
         marts=marts,
@@ -102,7 +101,7 @@ def test_the_menu_and_the_home_page_name_a_page_whose_mart_is_not_published(
     build_site([home.PAGE, page], tmp_path)
 
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert '<li><a href="essai.html">Essai</a></li>' in html
+    assert '<li><a href="essai.html">Une page d’essai</a></li>' in html
     assert '<h2><a href="essai.html">Une page d’essai</a></h2>' in html
     assert MESSAGE in (tmp_path / "essai.html").read_text(encoding="utf-8")
 
