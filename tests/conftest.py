@@ -49,20 +49,25 @@ def refuse_another_machine(host: str | None) -> None:
         )
 
 
-@pytest.fixture(scope="session", autouse=True)
-def no_network() -> Iterator[None]:
+def no_network(config: pytest.Config) -> None:
     """Fail a test that reaches another machine, for example through a page that the build calls.
 
-    It covers the whole run, for the reason that `fixture_marts` gives. Three calls are guarded:
-    `connect` and `connect_ex` of a socket, through which every client written in Python passes
-    (TLS and `asyncio` included), and `getaddrinfo`, because the lookup of a name already sends a
-    request, and comes first, so the message names the host and not its address.
+    It covers the whole run, for the reason that `fixture_marts` gives. It starts before pytest
+    imports the test modules, because they import the pages, and a page can open a connection at
+    its import; a fixture would start after that.
+
+    Three calls are guarded: `connect` and `connect_ex` of a socket, through which every client
+    written in Python passes (TLS and `asyncio` included), and `getaddrinfo`, because the lookup of
+    a name already sends a request, and comes first, so the message names the host and not its
+    address.
 
     The loopback addresses stay open, because tests start a server on 127.0.0.1 and read it. A
     test can serve the built site there too, for a browser.
 
     Not covered: another process (a browser, `curl`), a library that opens its sockets outside
-    Python (Arrow, `hf_xet`), and a proxy that listens on this machine.
+    Python (Arrow, `hf_xet`), a proxy that listens on this machine, a lookup by
+    `socket.gethostbyname`, a datagram (`sendto`), and code that hides the failure with a bare
+    `except` or `except BaseException`, or does not read the result of a thread pool.
     """
     real_getaddrinfo = socket.getaddrinfo
 
@@ -78,11 +83,15 @@ def no_network() -> Iterator[None]:
 
         return connect
 
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(socket, "getaddrinfo", getaddrinfo)
-        patch.setattr(socket.socket, "connect", guard(socket.socket.connect))
-        patch.setattr(socket.socket, "connect_ex", guard(socket.socket.connect_ex))
-        yield
+    patch = pytest.MonkeyPatch()
+    config.add_cleanup(patch.undo)
+    patch.setattr(socket, "getaddrinfo", getaddrinfo)
+    patch.setattr(socket.socket, "connect", guard(socket.socket.connect))
+    patch.setattr(socket.socket, "connect_ex", guard(socket.socket.connect_ex))
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    no_network(config)
 
 
 def refuse_check(repo_id: str, content: str) -> None:

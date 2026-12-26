@@ -257,6 +257,22 @@ def connect_with_an_error_code() -> None:
         connection.connect_ex((ADDRESS, 443))
 
 
+def refusal_of(reach: Callable[[], None]) -> str:
+    try:
+        reach()
+    except pytest.fail.Exception as refusal:
+        return str(refusal)
+    return "no refusal"
+
+
+# At the import of this module, which is when pytest imports the pages too: before any fixture.
+REFUSED_AT_IMPORT = refusal_of(connect_with_an_error_code)
+
+
+def test_the_network_is_blocked_when_the_pages_are_imported() -> None:
+    assert ADDRESS in REFUSED_AT_IMPORT
+
+
 @pytest.mark.parametrize(
     ("reach", "host"),
     [
