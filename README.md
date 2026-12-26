@@ -284,8 +284,10 @@ of the download URL, else the last part of its path); rename or link a file that
 under another name.
 
 Build the static site: `uv run python -m web.build`, which writes the five pages into `data/site/`
-(git-ignored). Preview it: `uv run python -m http.server -d data/site`, then open
-<http://localhost:8000>. The server does not exit: it serves the site until it is stopped.
+(git-ignored). The build reads the tables that the pages name from Hugging Face; set
+`PUBLIC_MONEY_MARTS_DIR=data/build` to read the tables that `build` wrote instead. Preview it:
+`uv run python -m http.server -d data/site`, then open <http://localhost:8000>. The server does not
+exit: it serves the site until it is stopped.
 <!-- docs/getting_started.md includes up to here -->
 
 ## The three questions
