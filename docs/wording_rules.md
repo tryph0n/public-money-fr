@@ -74,8 +74,10 @@ label in the file.
 
 These words say that a fact is good or bad, or give an intention to a person. The site does not use
 them. The list goes in both directions, because a word that praises judges as much as a word that
-blames. It is one block with one entry for each form, because the check of the texts of the site reads
-it as one list and compares whole words, without regard to upper or lower case.
+blames. It is one block with one entry for each form, because the check of the texts of the site
+reads it as one list and compares whole words, without regard to upper or lower case. An apostrophe,
+`’` or `'`, separates two words: the check finds « effondrent » in « s’effondrent » and « échec » in
+« l’échec ».
 
 ```text
 dérapage, dérapages, déraper, dérape, dérapent, dérapé, dérive, dérives, dériver, dérivé,
