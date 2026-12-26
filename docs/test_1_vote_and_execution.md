@@ -112,7 +112,9 @@ gap_eur of a total = sum of its executed rows - sum of its voted rows
   compare with.
 - **The site names these programmes next to the total**, with their amount: those that have a row in
   one stage only, and those whose voted amount is zero and whose executed amount is not. The reader
-  then sees which part of the gap had no first vote.
+  then sees which part of the gap had no first vote. The list « Écarts marquants » gives the
+  programmes with no first vote that spent more than 100 million euros in a year
+  ([rule 5 of the highlights](highlights_rules.md#rule-5-programmes-with-no-credits-in-the-voted-budget)).
 
 Example: the budget général in 2020, `CP`.
 
