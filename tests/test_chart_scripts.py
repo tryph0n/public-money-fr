@@ -9,8 +9,6 @@ import pytest
 from altair.vegalite.v6.display import VEGA_VERSION, VEGAEMBED_VERSION
 from altair.vegalite.v6.schema import SCHEMA_VERSION
 
-from web.build import main
-
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "web" / "static" / "vendor"
 SCRIPTS = ["vega", "vega-lite", "vega-embed"]
@@ -32,13 +30,6 @@ PACKAGES_IN_NOTICE = {
     "vega-lite": {"vega-lite": "BSD-3-Clause", "vega-util": "BSD-3-Clause"},
     "vega-embed": {"semver": "ISC", "fast-json-patch": "MIT", "vega-embed": "BSD-3-Clause"},
 }
-
-
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    folder = tmp_path_factory.mktemp("site")
-    assert main([str(folder)]) == 0
-    return folder
 
 
 def record() -> dict[str, dict[str, str]]:

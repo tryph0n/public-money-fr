@@ -1,21 +1,21 @@
 import ast
 import json
 import re
-from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
 import altair as alt
 import pytest
 
+from tests.site_support import EXPECTED_PATHS, PageReader, read
 from tests.test_import_boundaries import ROOT
-from web.build import build_site, main
+from web.build import build_site
 from web.catalog import PAGES
 from web.charts import chart, chosen
 from web.model import Chart, Content, Option, Page, Paragraph, Section, Select
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
-from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE
+from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, STRAIGHT_APOSTROPHE
 from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
@@ -31,60 +31,7 @@ NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
     "Républicains",
     "Parti socialiste",
 ]
-EXPECTED_PATHS = [
-    "index.html",
-    "finances-publiques.html",
-    "securite.html",
-    "election-2027.html",
-    "a-propos-des-donnees.html",
-]
 PAGE_MODULES_DIR = ROOT / "web" / "pages"
-
-
-class PageReader(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
-        self.tags: list[tuple[str, dict[str, str | None]]] = []
-        self.text: list[str] = []
-        self.title = ""
-        self.headings: list[str] = []
-        self.scripts: list[str] = []
-        self._stack: list[str] = []
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.tags.append((tag, dict(attrs)))
-        self._stack.append(tag)
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag in self._stack:
-            while self._stack.pop() != tag:
-                pass
-
-    def handle_data(self, data: str) -> None:
-        if self._stack and self._stack[-1] == "script":
-            self.scripts.append(data)
-        elif "title" in self._stack:
-            self.title += data
-        elif "head" not in self._stack:
-            self.text.append(data)
-            if "h2" in self._stack:
-                self.headings.append(data)
-
-    def attrs_of(self, tag: str) -> list[dict[str, str | None]]:
-        return [attrs for name, attrs in self.tags if name == tag]
-
-
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    folder = tmp_path_factory.mktemp("site")
-    assert main([str(folder)]) == 0
-    return folder
-
-
-def read(site: Path, path: str) -> PageReader:
-    reader = PageReader()
-    reader.feed((site / path).read_text(encoding="utf-8"))
-    return reader
 
 
 def test_build_writes_each_page_at_its_path(site: Path) -> None:
@@ -302,6 +249,41 @@ def test_no_colour_value_in_the_site_files_outside_theme() -> None:
 def test_page_has_no_lfi_in_its_visible_text(site: Path, path: str) -> None:
     page = read(site, path)
     assert not LFI.search(" ".join([page.title, *page.text]))
+
+
+def straight_apostrophes(page: PageReader) -> list[str]:
+    """Return each visible text of a page that has a straight apostrophe between two letters.
+
+    The visible texts are the title, the text outside `<code>` and the attributes that a reader
+    sees or hears. A template literal of a script does not pass through `finalize`, so the check
+    reads the page that the browser gets, not the source of its texts.
+    """
+    attributes = ("aria-label", "alt", "title", "placeholder")
+    shown = [page.title, *page.prose]
+    shown += [value for _, attrs in page.tags for key in attributes if (value := attrs.get(key))]
+    return [text for text in shown if STRAIGHT_APOSTROPHE.search(text)]
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_page_has_no_straight_apostrophe_in_its_visible_text(site: Path, path: str) -> None:
+    assert straight_apostrophes(read(site, path)) == [], f"page {path}"
+
+
+def test_the_apostrophe_check_names_each_text_and_leaves_out_code_and_other_marks(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "page.html").write_text(
+        "<html><head><title>L'État</title></head><body>"
+        "<p>d\u2019accord, mais l'impôt</p><p>5'</p><p>'quoted'</p>"
+        '<p><code>core.get("l\'etat")</code></p><button aria-label="l\'État">x</button>'
+        "</body></html>",
+        encoding="utf-8",
+    )
+    assert straight_apostrophes(read(tmp_path, "page.html")) == [
+        "L'État",
+        "d\u2019accord, mais l'impôt",
+        "l'État",
+    ]
 
 
 def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:

@@ -2,6 +2,7 @@ import dataclasses
 import ipaddress
 import socket
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -27,6 +28,16 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield
+
+
+@pytest.fixture(scope="session")
+def site(tmp_path_factory: pytest.TempPathFactory, fixture_marts: None) -> Path:
+    """The site that `web.build` writes from the fixture marts: one build for the run."""
+    from web.build import main
+
+    folder = tmp_path_factory.mktemp("site")
+    assert main([str(folder)]) == 0
+    return folder
 
 
 def refuse_another_machine(host: str | None) -> None:
