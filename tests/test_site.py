@@ -1,8 +1,5 @@
 import ast
-import json
 import re
-import subprocess
-import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -35,16 +32,6 @@ EXPECTED_PATHS = [
     "securite.html",
     "election-2027.html",
     "a-propos-des-donnees.html",
-]
-FORBIDDEN_LOADED_BY_A_PAGE = [
-    "web.writer",
-    "jinja2",
-    "huggingface_hub",
-    "requests",
-    "httpx",
-    "socket",
-    "http.client",
-    "urllib.request",
 ]
 PAGE_MODULES_DIR = ROOT / "web" / "pages"
 
@@ -394,62 +381,6 @@ def test_the_scripts_of_the_site_hold_no_url(site: Path) -> None:
 )
 def test_script_url_check_detects_a_url(text: str) -> None:
     assert URL_IN_SCRIPT.search(text)
-
-
-def forbidden_loaded_by(module: str, extra_path: Path) -> list[str]:
-    """Import `module` in a fresh interpreter; return the forbidden modules it loaded."""
-    code = (
-        "import importlib, json, sys\n"
-        f"sys.path[:0] = [{str(ROOT)!r}, {str(extra_path)!r}]\n"
-        f"importlib.import_module({module!r})\n"
-        f"print(json.dumps([m for m in {FORBIDDEN_LOADED_BY_A_PAGE!r} if m in sys.modules]))\n"
-    )
-    result = subprocess.run(
-        [sys.executable, "-I", "-c", code], capture_output=True, text=True, check=True
-    )
-    loaded: list[str] = json.loads(result.stdout)
-    return loaded
-
-
-PAGE_MODULES = [
-    f"web.pages.{path.stem}"
-    for path in sorted(PAGE_MODULES_DIR.glob("*.py"))
-    if path.stem != "__init__"
-]
-
-
-@pytest.mark.parametrize("module", PAGE_MODULES)
-def test_page_module_loads_neither_the_writer_nor_a_network_module(
-    module: str, tmp_path: Path
-) -> None:
-    assert forbidden_loaded_by(module, tmp_path) == []
-
-
-@pytest.mark.parametrize(
-    ("statement", "loaded"),
-    [
-        ("from web.writer import render_page", "web.writer"),
-        ("from web.build import main", "web.writer"),
-        ("from core.fetch.http import HttpClient", "urllib.request"),
-        ("import jinja2", "jinja2"),
-        ("import huggingface_hub", "huggingface_hub"),
-    ],
-    ids=["writer", "writer-through-build", "network-through-core", "template-engine", "hub"],
-)
-def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
-    tmp_path: Path, statement: str, loaded: str
-) -> None:
-    (tmp_path / "scratch_page.py").write_text(statement + "\n")
-    assert loaded in forbidden_loaded_by("scratch_page", tmp_path)
-
-
-def test_a_page_module_that_loads_the_model_and_the_blocks_of_marts_is_not_flagged(
-    tmp_path: Path,
-) -> None:
-    (tmp_path / "scratch_page.py").write_text(
-        "from web.marts import mart_blocks\nfrom web.model import Page\n"
-    )
-    assert forbidden_loaded_by("scratch_page", tmp_path) == []
 
 
 PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]

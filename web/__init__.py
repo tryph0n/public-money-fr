@@ -4,11 +4,19 @@ The seam: the module of a page names the marts that it reads and gives a functio
 content as data (`web.model`: sections, text, links); it writes no HTML and reads no file and no
 network. The build (`web.build`) is the one place that reads the marts, with the loader
 `core.publish.reader`, and it gives them to the function of the page. One writer (`web.writer`)
-turns the content into HTML. So a page module loads, directly or through the modules it imports,
-nothing of the writer, the template engine, `huggingface_hub` or a module that reads the network
-(`socket`, `http.client`, `urllib.request`, `requests`, `httpx`). A page may import `web.model`,
-`web.marts` and the modules of `core` that load none of these, such as `core.publish.hub`. A test
-imports each page module in a fresh interpreter and reads `sys.modules`.
+turns the content into HTML. So:
+
+- No module of this package imports `huggingface_hub`, `pyarrow.parquet` or a network module
+  (`socket`, `http.client`, `urllib.request`, `requests`, `httpx`), or calls `read_parquet`.
+- No page module imports the loader, the writer or the template engine, itself or through a module
+  of this package such as `web.build`.
+- A page may import `web.model`, `web.marts`, Altair, and what it needs of `core` except the
+  loader: `core.publish.mart` for the type `Mart` of its rows, `core.publish.hub`,
+  `core.publish.card`.
+
+`tests/test_site_seam.py` reads these imports by name, and the tests build the site with the
+network blocked, so a page that opens a connection through `core` or a library fails too.
+`docs/import_boundary.md` says what the two checks do not see.
 
 Reason: the marts stay on Hugging Face, so a server application can come back if a later feature
 needs compute at the time of a visit. It then replaces the writer and keeps the pages and the
