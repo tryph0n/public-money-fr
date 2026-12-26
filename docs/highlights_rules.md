@@ -51,9 +51,9 @@ standard says how large a gap, or how many years of it, a list must hold.
 The rules on programmes give one entry for a series of years, not one item for each year:
 
 - A series is a run of calendar years with no break, of one programme code. A year that fails the
-  rule ends the series, and a new code is a new entry, because the tables use the code as key. A
-  programme that leaves the thresholds and comes back has one entry for each series: two for 177,
-  731, 821 and 852, three for 851.
+  rule, is excluded or has no `executed` row ends the series. A new code is a new entry, because the
+  tables use the code as key. A programme that leaves the thresholds and comes back has one entry
+  for each series: two for 177, 731, 821 and 852, three for 851.
 - An entry names all its years above the thresholds. For rule 1, they run from the first year of
   the first group of three years to the last year: programme 203 has one entry, 2011 to 2025. For
   rule 5, one year is enough, so they run from the first year of the series to the last: programme
@@ -98,7 +98,7 @@ Scope:
   The entry stays, because the vote did not hold this money, and the rule never uses the gap without
   it to select. When the stage `funds_attached` has no row for the programme and the year, as for
   each year before 2023, the page says « non disponible ». 17 of the 38 entries end in 2023 or later
-  and show both gaps.
+  and show both gaps; the 21 others show « non disponible ».
 
 Reasons:
 
@@ -200,9 +200,9 @@ levies on revenue are not either, because they are money that the State passes o
 Reasons:
 
 - **0.5 point of GDP for the total.** It is the size that the LOLF calls important for the balance
-  of one year (article 62, II, quoted at [rule 3](#rule-3-the-three-rules-disagree)), so the project
-  does not choose the number. The article is about the balance of the public finances, not about
-  revenue, so using its figure for revenue is a choice of the project. The threshold lists five
+  of one year (article 62, II, quoted at [rule 3](#rule-3-the-three-rules-disagree)), so the number
+  comes from the law. The article is about the balance of the public finances, not about revenue, so
+  using its number for revenue is a choice of the project. The threshold lists five
   years, and it is not sensitive: each threshold from 0.5 to 0.7 point gives the same five years
   (the next gap is 0.46 point, in 2014, and the smallest listed is 0.71).
 - **10 % for a line.** The gaps of the lines are larger than the gap of the total, because they
@@ -479,7 +479,7 @@ crise sanitaire », mission « Plan d’urgence face à la crise sanitaire »
 
 | Year | `voted`, euros | `executed`, euros | `gap_eur` | `gap_pct` | Initial law |
 | --- | --- | --- | --- | --- | --- |
-| 2020 | no row | 17,806,210,860.95 | +17,806,210,860.95 | « non calculable » | absent: no mission « Plan d’urgence face à la crise sanitaire » in état B, p. 487 to 493 of the PDF file |
+| 2020 | no row | 17,806,210,860.95 | +17,806,210,860.95 | « non calculable » | absent: no mission « Plan d’urgence face à la crise sanitaire » in état B, p. 487 to 492 |
 | 2021 | no row | 2,601,087,108.95 | +2,601,087,108.95 | « non calculable » | 0 and 0, état B, p. 373 |
 | 2022 | no row | 100,903,437.41 | +100,903,437.41 | « non calculable » | 0 and 0, état B, p. 271 |
 
