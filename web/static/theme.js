@@ -73,4 +73,7 @@
   window.addEventListener("storage", (event) => {
     if (event.key === KEY) apply(event.newValue);
   });
+  /* After the Back button, the browser puts back the radio that was checked when the reader left,
+     which is not the theme in force if they chose another one on the next page. */
+  window.addEventListener("pageshow", () => apply(root.dataset.theme));
 })();
