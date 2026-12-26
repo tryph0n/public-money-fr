@@ -331,3 +331,8 @@ licence; the card of each dataset gives their credit and disclaimer.
 The font files of `web/static/fonts/` are not under Apache-2.0: they are renamed subsets of Source
 Serif 4 and Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The licence text of each
 one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links to both.
+
+The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
+releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,
+BSD-3-Clause and Unlicense licences. The text of each licence is in `LICENSES-<script>.txt` next to
+the script, and `README.md` of that folder gives the source and the SHA-256 of each file.

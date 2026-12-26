@@ -658,6 +658,23 @@ these rules, the size limit of 60 KB and the hash of each licence file on the co
 Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
 lining, so PMF Sans needs none.
 
+## Chart scripts
+
+The charts are Vega-Lite specs written with Altair and drawn in the browser by vega-embed. The site
+serves the three scripts itself, in `web/static/vendor/`, because a page may not load a file from
+another host: `vega.min.js`, `vega-lite.min.js` and `vega-embed.min.js`, each with the licence
+notices of the packages that its bundle holds (`LICENSES-<script>.txt`). They are committed, like the
+fonts, and Altair is a dependency of the project (not of a group), because the Pages build installs
+the runtime dependencies only.
+
+`web/static/vendor/README.md` records the source tarball, the version and the SHA-256 of each file.
+Vega-Lite is the exact version of `SCHEMA_VERSION` in the installed Altair; Vega and vega-embed are
+the latest releases of the major versions `VEGA_VERSION` and `VEGAEMBED_VERSION`.
+`tests/test_chart_scripts.py` fails when a file differs from its record or when Altair names another
+Vega-Lite version, so the pull request of the monthly Dependabot update of Altair must also update
+the scripts. The README of that folder gives the steps. The colour scan of
+`tests/test_site.py` leaves this folder out: its files are releases, not code of the site.
+
 ## Committed rows of manual sources
 
 The runner has no copy of a file of kind `manual`, and raw files are never committed. So the
