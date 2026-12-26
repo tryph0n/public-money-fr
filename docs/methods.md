@@ -854,6 +854,29 @@ to check that the tables of the trajectory are the same in the adopted text and 
 published. The two rectificatifs (laws of 31 December 2012 and 22 January 2018) change no figure. No law of programming of public finances is newer than the law of 18 December
 2023 (checked on 25 December 2026 on the open data of the Journal officiel up to 24 December 2026).
 
+The fourth, {py:func}`core.tables.fiscal_commitments_finance_laws.finance_law_rows`, reads the
+thirteen initial finance laws for 2014 to 2026 (`finance-law-2014` to `finance-law-2026`), typed by
+hand in the same way, with `commitment_type` `finance_law`. Unlike a plan, a finance law is the
+budget that the Parliament voted: its article liminaire gives the planned effective balance of
+general government for the year of the law, in points of GDP, and this is the voted value that a
+plan can be compared with. Each law gives one row: `net_lending` in `pct_gdp`, negative for a
+deficit, `target_year` the year of the law, `document_date` the date of the law and `reference`
+`art. liminaire, p. 3` (the page of the pinned file, which equals the printed page). The first
+initial finance law that has an article liminaire is the law for 2014 (law 2013-1278 of 29
+December 2013, article liminaire, page 3 of text adopted n° 267 of the Assemblée nationale), so
+the years before 2014 have no row: no voted value in points of GDP exists for them. The article
+liminaire prints several columns; only the line "Solde effectif" of the column of the finance
+law for its own year is typed. For 2023 to 2026 the table also gives the forecast of the
+programming law or bill for the same year, which is not typed: the column of the programming law
+of 2023 gives -3.2 for 2026 in its article 3, and the law for 2026 prints -2.7 in its own plan
+column. The structural balance and the Maastricht debt of the table are not typed. The amending
+laws have an article liminaire too and are not read. The text of each law is the one that the
+Parliament adopted at its last reading (the Sénat for the law for 2025, the Assemblée nationale
+for the others; the texts for 2023, 2024, 2025 and 2026 follow the use of article 49, paragraph 3,
+of the Constitution), saved under the name that the manifest gives. A reader that wants a plan
+filters on `commitment_type` (`stability_programme`, `programming_law`, `medium_term_plan`) and
+leaves out `finance_law`.
+
 ### Growth forecasts of the budget bills
 
 `projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
