@@ -772,8 +772,8 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
 - Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
-  keeps that place until the chart is drawn. A chart whose height comes from its rows (a bar for each
-  name, `alt.Step`) has no number to give, so the page keeps 300 px for it.
+  keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
+  facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
 
 ### When a chart is drawn
 
@@ -789,9 +789,9 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   [scroll anchoring](https://www.w3.org/TR/css-scroll-anchoring-1/) keeps what the reader sees in
   place. So a link to a chart (`#legende-graphique-4`) lands on it and stays there. A browser without
   scroll anchoring (Safari before version 27) draws no chart above the screen: the link lands too, but
-  a reader who scrolls up sees the text move once if a chart takes less than its place. In every
-  browser, a chart on the first screen that takes another height than its place moves the text below
-  it when the page opens.
+  a reader who scrolls up sees the text move once if a chart takes another height than its place. In
+  every browser, a chart that is in view when it is drawn (the first screen, a link, the End key) and
+  takes another height moves the text below it.
 - **Print.** Before a print, or a "save as PDF", every chart of the page is drawn, in the light theme
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence

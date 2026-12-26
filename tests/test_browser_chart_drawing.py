@@ -133,6 +133,10 @@ def test_a_new_drawing_follows_the_system_theme_and_the_switch_and_keeps_what_th
         assert [len(c["marks"]) for c in drawing(page)] == [3, 3]
         choose_theme(page, "Système")
         wait_for_themes(page, ["light", "light"])
+        page.emulate_media(color_scheme="dark")
+        wait_for_themes(page, ["dark", "dark"])
+        choose_theme(page, "Clair")
+        wait_for_themes(page, ["light", "light"])
         assert readers_of(page, "#filtre-annee") == 2
         assert seen.problems == []
 
