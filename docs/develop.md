@@ -717,7 +717,7 @@ YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), c
 
 bars = (
     alt.Chart(mart.rows, width="container")
-    .mark_bar()
+    .mark_bar(**fill("spending"))
     .encode(
         x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
         y=alt.Y("mission:N", title="Mission de l’État"),
@@ -744,12 +744,18 @@ chart("depenses-par-mission", "Dépenses de l’État par mission", bars, (YEAR,
   in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
   (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
   `7 janv. 2024`.
-- A page names a concept and a stage, never a colour, a width or a dash: `mark_line(**look("debt",
-  "forecast"))`, `look("announced", "announced", rank=1)` for a law, `label("debt")` for the text at
-  the end of a line, `threshold()` for a limit. A wrong name, a mark that sets its own colour or
-  width, a page `config` and a tooltip stop the build. The two looks (light and dark) are in
-  `web/charts.py`, made from `web/theme.py`, and the build writes them once as `chart-themes.js`.
-  A colour of a chart goes in `TONES` of `web/theme.py`, with its contrast.
+- A page names a concept and a stage, never a colour, a font, a text size, a line width or a dash.
+  Four functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or
+  a rule, `look("announced", "announced", rank=1)` for the line of a law, `fill("spending", "voted")`
+  for a bar, an area or another filled mark (full for `outturn`, an outline for the other stages),
+  `label("debt")` for the text at the end of a line, `threshold()` for a limit. A mark with none of
+  them is in ink, and a colour read from a field is a grey.
+- A look that the page writes itself stops the build, on a mark, an axis, a legend, a title or a
+  channel, and so do a wrong name, a function that does not fit the mark, a page `config` and a
+  tooltip. The message says what to write. `look_problems` in `web/chart_look.py` gives the exact
+  rule. That module makes the two looks (light and dark) from `web/theme.py`, and the build writes
+  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py`, with its
+  contrast.
 - A chart has no tooltip: the table of the page gives the values. A page gives no option of
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.
