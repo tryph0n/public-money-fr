@@ -97,8 +97,9 @@ Built on `main`:
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
-  report a data error); explanation
-  pages (the methods of fetch, parse and check, the State budget model, the import boundary); and
+  report a data error); explanation pages (the methods of fetch, parse and check, the State budget
+  model, the rules of the three tests of project 2, the thresholds of its highlights, the wording
+  rules of the site, the import boundary); and
   reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
   of the State budget, the pipeline reference, the revenue sources and the staff sources with the

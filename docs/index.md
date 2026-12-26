@@ -20,14 +20,21 @@ Where to start:
   programme, the nomenclature of the programmes, the balance sheet of the State, the budget
   situation of the State month by month and the totals of each year by legislative text), the
   macro-economic series of France (general government and its sub-sectors, GDP, the negotiable
-  debt of the State and the long-term interest rate) and the targets of the stability programmes,
-  of the medium-term plan and its progress reports, and of the programming laws; the dataset of
-  project 2, [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
+  debt of the State and the long-term interest rate), the targets of the stability programmes, of
+  the medium-term plan and its progress reports, and of the programming laws, and the voted balance
+  of the finance laws; the dataset of project 2,
+  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
   the growth forecasts of the budget bills against the growth that happened. The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of
   its tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page
-  [Methods](methods.md) how each table is read from the files of its sources. The page
+  [Methods](methods.md) how each table is read from the files of its sources. The
+  [common rules of the three tests](tests_common_rules.md) of project 2 say how its figures compare
+  the vote, the execution and the state of the public finances, with one page for each test:
+  [vote and execution](test_1_vote_and_execution.md), [the voted budget](test_2_voted_budget.md) and
+  [the execution](test_3_execution.md). The page [Highlights](highlights_rules.md) gives the
+  thresholds of the list of the largest gaps, and the page [Wording rules](wording_rules.md) the
+  words of the site. The page
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
   State budget tables hold, why the other cells are empty, and the traps of each source. The
   [State budget model](state_budget_model.md) gives the rules that turn the budget files into
@@ -81,6 +88,12 @@ Report a data error <https://github.com/tryph0n/public-money-fr/issues/new?templ
 
 methods
 state_budget_model
+tests_common_rules
+test_1_vote_and_execution
+test_2_voted_budget
+test_3_execution
+highlights_rules
+wording_rules
 import_boundary
 ```
 
