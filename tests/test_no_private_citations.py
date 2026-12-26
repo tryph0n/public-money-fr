@@ -57,12 +57,32 @@ def test_citing_lines(text: str, expected: list[int]) -> None:
     assert citing_lines(text) == expected
 
 
+def own_tracked_files() -> list[str]:
+    """Returns the tracked files of this project, without the files of other projects.
+
+    A file that `.gitattributes` marks `linguist-vendored` (a minified library, a font) is the
+    work of another project and cannot cite the private log.
+    """
+    output = subprocess.run(
+        ["git", "ls-files", "-z", "--", ".", ":(exclude,attr:linguist-vendored)"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return list(filter(None, output.split("\0")))
+
+
+def test_the_vendored_files_are_left_out_and_their_readmes_are_read() -> None:
+    names = own_tracked_files()
+    assert "tests/axe/axe.min.js" not in names
+    assert "web/static/vendor/vega.min.js" not in names
+    assert {"tests/axe/README.md", "web/static/vendor/README.md"} <= set(names)
+
+
 def test_tracked_files_cite_no_private_decision() -> None:
-    names = subprocess.run(
-        ["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True, text=True
-    ).stdout.split("\0")
     found = []
-    for name in filter(None, names):
+    for name in own_tracked_files():
         path = ROOT / name
         if not path.is_file():
             continue
