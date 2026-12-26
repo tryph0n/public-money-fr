@@ -6,8 +6,11 @@ NO_BREAK_SPACE = "\u00a0"
 NARROW_NO_BREAK_SPACE = "\u202f"
 MINUS_SIGN = "\u2212"
 
+STRAIGHT_APOSTROPHE = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
+"""A straight apostrophe between two letters, which `french` sets as U+2019."""
+
 _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])"), "\u2019"),
+    (STRAIGHT_APOSTROPHE, "\u2019"),
     (re.compile(r" (?=[?!;])"), NARROW_NO_BREAK_SPACE),
     (re.compile(r" (?=[:\u00bb])|(?<=\u00ab) "), NO_BREAK_SPACE),
     (re.compile(r"(?<=\d) (?=%|(?:Md)?\u20ac)"), NARROW_NO_BREAK_SPACE),
