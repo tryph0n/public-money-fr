@@ -9,7 +9,7 @@ from huggingface_hub.errors import LocalEntryNotFoundError
 
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
-from tests.publish_support import use_hub
+from tests.publish_support import use_hub, write_macro
 from web import build
 from web.build import build_site, main
 from web.marts import mart_blocks
@@ -19,6 +19,15 @@ from web.pages import home, securite
 PUBLISHED = MartRef("core", "macro_fr", ("year", "value"))
 NOT_THERE = MartRef("finance", "voted_vs_executed", ("year", "voted"))
 MESSAGE = "Les données de cette partie ne sont pas encore publiées."
+
+
+@pytest.fixture(autouse=True)
+def own_marts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give these tests a folder of their own, so that the marts of the real pages can change."""
+    folder = tmp_path / "marts"
+    write_macro(folder / "core" / "macro_fr.parquet", value=7.5)
+    monkeypatch.setenv(MARTS_DIR_ENV, str(folder))
+    return folder
 
 
 def fixture_page(content: PageFunction, *marts: MartRef) -> Page:
@@ -54,7 +63,7 @@ def year_rows(mart: Mart, *others: Mart) -> tuple[Block, ...]:
 )
 def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_published(
     tmp_path: Path,
-    fixture_marts: Path,
+    own_marts: Path,
     caplog: pytest.LogCaptureFixture,
     unpublished: MartRef,
     file: str,
@@ -80,7 +89,7 @@ def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_publi
     ]
     (warning,) = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert f"'{unpublished.dataset}'" in warning
-    assert str(fixture_marts / file) in warning
+    assert str(own_marts / file) in warning
     assert named in warning
 
 

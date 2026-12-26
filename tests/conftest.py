@@ -1,28 +1,29 @@
 import dataclasses
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 
 from core.publish import card_check, publisher
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.reader import MARTS_DIR_ENV
-from tests.publish_support import write_macro
 
 
 @pytest.fixture(scope="session", autouse=True)
-def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """Make every test read the marts from a folder of fixture marts, never from the Hub.
+def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Make every test read the marts of the site from a local folder, never from the Hub.
 
     It covers the whole run, because a test module builds the site once in a fixture of its own
-    scope, and a new one that forgot the setting would read the Hub without notice. A page that
-    names a mart with no file here shows its message.
+    scope, and a new one that forgot the setting would read the Hub without notice.
+
+    Each mart that a page of the site names needs its file here, at `<dataset>/<table>.parquet`,
+    written by `write_table`, which checks the schema. The tests then run the function of each part
+    of the page, which the build does not call while a mart is not published.
+    `tests/test_page_marts.py` fails when a file is missing.
     """
     folder = tmp_path_factory.mktemp("marts")
-    write_macro(folder / "core" / "macro_fr.parquet", value=7.5)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
-        yield folder
+        yield
 
 
 def refuse_check(repo_id: str, content: str) -> None:
