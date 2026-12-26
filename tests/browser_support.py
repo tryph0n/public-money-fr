@@ -3,7 +3,7 @@
 The network block of the tests (`no_network` in `tests/conftest.py`) sees the sockets of Python,
 not those of a browser, so the browser tests keep the rule themselves. No server runs: the context
 answers each request to the site from the folder of the built site, which is at the base URL
-`http://site.test/` (`.test` is reserved, RFC 6761 section 6.2, so no DNS resolves it and a request
+`https://site.test/` (`.test` is reserved, RFC 6761 section 6.2, so no DNS resolves it and a request
 that the context misses reaches nothing). The context records each request that the page makes, and
 a request to another host is refused and fails the test that asked for it.
 
@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Browser, BrowserContext, Page, Route
 
 AXE = Path(__file__).resolve().parent / "axe" / "axe.min.js"
-BASE_URL = "http://site.test/"
+BASE_URL = "https://site.test/"
 
 
 @dataclass
@@ -34,7 +34,7 @@ class Browsing:
 
     @property
     def foreign(self) -> list[str]:
-        """Each requested URL that is on the network and not on the served site."""
+        """Each requested URL that is on the network and not on the site."""
         host = urlsplit(BASE_URL).netloc
         return [
             url
@@ -73,7 +73,8 @@ def browsing(
     """Open a context for the built site in `folder`, at `BASE_URL`; close it at the end.
 
     A test that adds its own `context.route` runs it before this one: the last route added is the
-    first asked.
+    first asked. A `download` link to a file of the site does not pass through the route, so its
+    download is cancelled here; a download made from a `Blob` works.
     """
     context = browser.new_context(color_scheme=color_scheme, **options)  # type: ignore[arg-type]
     seen = Browsing(context)
