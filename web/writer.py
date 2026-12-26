@@ -17,7 +17,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
-from web.charts import themes_script
+from web.chart_look import themes_script
 from web.model import (
     SITE_NAME,
     Block,

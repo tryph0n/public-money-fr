@@ -1,8 +1,8 @@
 """The colours and fonts of the site: the one place to change them.
 
-The writer turns this module into `tokens.css` and `favicon.svg` at each build, and the style
-sheet reads colours only through `var(--...)`. A change of colour is therefore one edit here, and
-the charts of the application take their tones from the same module, so a page and its charts
+The writer turns this module into `tokens.css`, `favicon.svg` and, through `web/chart_look.py`, the
+two looks of the charts (`chart-themes.js`) at each build, and the style sheet reads colours only
+through `var(--...)`. A change of colour is therefore one edit here, and a page and its charts
 always share their colours. Each colour is a pair (light theme, dark theme) chosen for its own
 surface, not computed: an inverted colour on a dark surface reads as a neon accent.
 """

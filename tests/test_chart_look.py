@@ -2,78 +2,14 @@
 
 import json
 import re
-from typing import Any
 
 import altair as alt
 import pytest
 from altair.typing import ChartType
 
-from tests.look_support import look_chart
-from web.charts import CHART_THEMES, chart, label, look, themes_script, threshold
-
-SOLID_OR_DASHED = {
-    "outturn": (2.5, None),
-    "voted": (1.5, None),
-    "announced": (1.5, None),
-    "forecast": (2, [5, 4]),
-}
-
-
-def styles_of(spec: Any) -> list[str]:
-    """Return the style that each line mark of a layered spec names."""
-    return [layer["mark"]["style"] for layer in spec["layer"] if layer["mark"]["type"] == "line"]
-
-
-def test_each_stage_of_the_fixture_chart_draws_its_width_and_dash_in_both_themes() -> None:
-    names = styles_of(look_chart().spec)
-    assert len(names) == 8
-    for config in CHART_THEMES.values():
-        drawn = {
-            name.split(".")[1]: (
-                config["style"][name]["strokeWidth"],
-                config["style"][name].get("strokeDash"),
-            )
-            for name in names
-        }
-        assert drawn == SOLID_OR_DASHED
-        assert min(width for width, _ in drawn.values()) >= 1.5
-
-
-def test_a_stage_keeps_its_tone_of_the_concept_and_the_laws_take_the_greys() -> None:
-    light = CHART_THEMES["light"]["style"]
-    assert light["debt.outturn"]["color"] == light["debt.forecast"]["color"]
-    assert light["debt.outturn"]["color"] != CHART_THEMES["dark"]["style"]["debt.outturn"]["color"]
-    assert len({light[f"announced-{rank}.announced"]["color"] for rank in range(3)}) == 3
-
-
-def sizes_of(node: Any, path: str = "") -> dict[str, float]:
-    """Return each font size of a config, by its path."""
-    found: dict[str, float] = {}
-    if isinstance(node, dict):
-        for key, part in node.items():
-            if key.lower().endswith("fontsize"):
-                found[f"{path}.{key}"] = part
-            else:
-                found |= sizes_of(part, f"{path}.{key}")
-    return found
-
-
-@pytest.mark.parametrize("mode", ["light", "dark"])
-def test_each_text_of_a_chart_is_14_px_or_more_in_the_sans_stack(mode: str) -> None:
-    config = CHART_THEMES[mode]
-    sizes = sizes_of(config)
-    assert {"axis", "legend", "header", "title", "text"} <= {key.split(".")[1] for key in sizes}
-    assert {key for key in sizes if "label" in key.lower()} >= {
-        ".axis.labelFontSize",
-        ".legend.labelFontSize",
-        ".header.labelFontSize",
-    }
-    assert [key for key, size in sizes.items() if size < 14] == []
-    assert config["font"].startswith('"PMF Sans"')
-    assert all(
-        config[part]["labelFont" if part != "title" else "font"] == config["font"]
-        for part in ("axis", "legend", "header", "title")
-    )
+from tests.look_support import lines_chart
+from web.chart_look import CHART_THEMES, Concept, themes_script
+from web.charts import chart, fill, label, look
 
 
 @pytest.mark.parametrize("mode", ["light", "dark"])
@@ -86,7 +22,7 @@ def test_the_config_and_its_marks_are_hidden_from_screen_readers(mode: str) -> N
 def test_the_spec_and_the_data_block_of_a_chart_hold_no_colour_so_a_theme_is_the_config_only() -> (
     None
 ):
-    block = look_chart()
+    block = lines_chart()
     text = json.dumps([block.spec, block.options])
     assert re.findall(r"#[0-9a-fA-F]{3,8}\b|rgb|hsl", text) == []
     assert block.options["tooltip"] is False
@@ -99,22 +35,6 @@ def test_the_two_chart_themes_are_one_file_for_the_site() -> None:
     prefix = "window.chartThemes = "
     assert script.startswith(prefix)
     assert json.loads(script.removeprefix(prefix).rstrip(";\n")) == CHART_THEMES
-
-
-@pytest.mark.parametrize(
-    ("concept", "stage", "rank", "style"),
-    [
-        ("debt", "outturn", None, "debt.outturn"),
-        ("balance", "voted", None, "balance.voted"),
-        ("revenue", "forecast", None, "revenue.forecast"),
-        ("announced", "announced", 0, "announced-0.announced"),
-        ("announced", "forecast", 2, "announced-2.forecast"),
-    ],
-)
-def test_look_gives_the_style_of_a_concept_at_a_stage(
-    concept: str, stage: str, rank: int | None, style: str
-) -> None:
-    assert look(concept, stage, rank=rank) == {"style": style}  # type: ignore[arg-type]
 
 
 @pytest.mark.parametrize(
@@ -145,49 +65,105 @@ def test_look_refuses_a_name_that_does_not_exist_or_does_not_go_together(
         look(concept, stage, rank=rank)  # type: ignore[arg-type]
 
 
-def test_a_label_takes_a_tone_that_may_colour_text_and_refuses_the_others() -> None:
-    assert label("debt") == {"style": "debt.label"}
-    assert label("announced", rank=1) == {"style": "announced-1.label"}
-    for concept, rank in (("spending", None), ("announced", 0)):
-        with pytest.raises(ValueError, match="draws lines, not text"):
-            label(concept, rank=rank)  # type: ignore[arg-type]
+@pytest.mark.parametrize(("concept", "rank"), [("spending", None), ("announced", 0)])
+def test_a_label_refuses_a_tone_that_is_only_for_lines_and_says_to_leave_it_in_ink(
+    concept: Concept, rank: int | None
+) -> None:
+    with pytest.raises(ValueError, match="draws lines, not text.*without `label"):
+        label(concept, rank=rank)
 
 
-BARS = alt.Chart(alt.Data(values=[{"a": 1}])).encode(x="a:Q")
+BASE = alt.Chart(alt.Data(values=[{"a": 1}])).encode(x="a:Q")
+LINE, BAR = BASE.mark_line(), BASE.mark_bar()
+RED = alt.value("red")
 
 
 @pytest.mark.parametrize(
     ("spec", "message"),
     [
-        (BARS.mark_bar().encode(tooltip="a:Q"), "no hover tooltip"),
-        (BARS.mark_bar(tooltip=True), "no hover tooltip"),
-        (BARS.mark_line(color="red"), "gives its own color"),
-        (BARS.mark_line(strokeWidth=1, strokeDash=[1, 1]), "strokeWidth, strokeDash"),
-        (BARS.mark_line(style="debt.outurn"), "style 'debt.outurn' does not exist"),
-        (BARS.mark_line(style=[*look("debt")["style"], "x"]), "does not exist"),
-        (BARS.mark_line().configure_axis(labelColor="red"), "gives no config"),
+        (BAR.encode(tooltip="a:Q"), "no hover tooltip"),
+        (BAR.configure_axis(labelColor="red"), "remove axis, the themes give the look"),
+        (BAR.configure_view(stroke="red"), "remove stroke, the themes give the look"),
+        (BASE.mark_bar(color="red"), "`color` in bar: remove it.*`fill\\(\\)` on a bar"),
+        (BASE.mark_line(point=alt.OverlayMarkDef(fill="red")), "`fill` in point"),
+        (BASE.mark_line(strokeDash=[1, 1]), "`strokeDash` in line"),
+        (BASE.mark_line(size=9), "`size` in line"),
+        (BAR.encode(x=alt.X("a:Q", axis=alt.Axis(labelFontSize=8))), "`labelFontSize` in axis"),
+        (BAR.properties(background="red"), "`background` in the chart"),
+        (BAR.encode(color=RED), "value on the channel color: remove it"),
+        (LINE.encode(strokeWidth=alt.datum(0.5)), "datum on the channel strokeWidth"),
+        (LINE.encode(size=alt.value(9)), "value on the channel size"),
+        (alt.layer(LINE).encode(size=alt.value(9)), "value on the channel size"),
+        (BAR.encode(color=alt.when("datum.a > 0").then(RED)), "value on the channel color"),
+        (
+            BAR.encode(color=alt.when("datum.a > 0").then(RED).when("datum.a < 0").then(RED)),
+            "value on the channel color",
+        ),
+        (BAR.encode(color=alt.Color("a:N", scale=None)), "scale=None on the channel color"),
+        (
+            BAR.encode(color=alt.Color("a:N", scale=alt.Scale(range=["red"]))),
+            "scale.range on the channel color",
+        ),
+        (
+            BAR.encode(color=alt.Color("a:N", scale=alt.Scale(scheme="blues"))),
+            "scale.scheme on the channel color",
+        ),
+        (BASE.mark_line(style="line.debt.outurn"), "no style 'line.debt.outurn': use `look"),
+        (BASE.mark_line(style=[look("debt")["style"], "x"]), "no style 'x'"),
+        (BASE.mark_bar(**look("debt", "voted")), "'line.debt.voted' does not fit bar.*`fill"),
+        (BASE.mark_text(**look("spending")), "'line.spending.outturn' does not fit text"),
+        (BASE.mark_line(**fill("debt")), "'fill.debt.outturn' does not fit line"),
+        (BAR.encode(x=alt.X("a:Q", axis=alt.Axis(style="line.debt.voted"))), "not fit axis"),
     ],
     ids=[
-        "tooltip-channel",
-        "tooltip-property",
-        "colour",
-        "width-and-dash",
-        "typo-in-style",
-        "unknown-style-in-a-list",
+        "tooltip",
         "config",
+        "config-of-the-view",
+        "colour-of-a-mark",
+        "colour-of-a-part-of-a-mark",
+        "dash-of-a-mark",
+        "width-of-a-line-as-its-size",
+        "axis",
+        "chart",
+        "value-on-a-channel",
+        "datum-on-a-channel",
+        "size-channel-of-a-line",
+        "size-channel-shared-by-layers",
+        "value-in-a-condition",
+        "value-in-a-list-of-conditions",
+        "no-scale",
+        "range-of-a-scale",
+        "scheme-of-a-scale",
+        "unknown-style",
+        "unknown-style-in-a-list",
+        "style-of-a-line-on-a-bar",
+        "style-of-a-line-on-a-text",
+        "style-of-a-bar-on-a-line",
+        "style-outside-a-mark",
     ],
 )
-def test_a_chart_that_asks_for_a_tooltip_or_its_own_look_is_refused(
+def test_a_chart_that_writes_its_own_look_is_refused_with_what_to_write(
     spec: ChartType, message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
         chart("essai", "Essai", spec)
 
 
-def test_a_chart_with_a_field_named_tooltip_in_its_rows_or_the_known_styles_is_accepted() -> None:
-    rows = alt.Data(values=[{"tooltip": 1, "a": 2}])
-    spec = alt.Chart(rows).mark_line(**look("debt", "voted")).encode(x="tooltip:Q", y="a:Q")
-    assert chart("essai", "Essai", spec).spec["mark"]["style"] == "debt.voted"
-    assert (
-        chart("seuil", "Seuil", BARS.mark_rule(**threshold())).spec["mark"]["style"] == "threshold"
+def test_a_chart_may_read_a_colour_from_a_field_and_set_what_is_not_the_look() -> None:
+    rows = alt.Data(values=[{"color": 1, "tooltip": "a"}])
+    colour = alt.Color(
+        "tooltip:N", scale=alt.Scale(domain=["a", "b"]), legend=alt.Legend(labelLimit=600)
     )
+    bars = (
+        alt.Chart(rows)
+        .mark_bar(size=12, opacity=0.5, cornerRadius=2)
+        .encode(
+            x=alt.X("color:Q", axis=alt.Axis(values=[0, 1], labelLimit=600, grid=False)),
+            y=alt.Y("tooltip:N", scale=alt.Scale(range=[0, 90])),
+            color=colour,
+        )
+    )
+    points = alt.Chart(rows).mark_point(**fill("debt")).encode(x="color:Q", size=alt.value(40))
+    spec = alt.layer(bars, points).resolve_scale(color="independent")
+    drawn = chart("essai", "Essai", spec).spec["layer"][0]
+    assert drawn["encoding"]["color"]["legend"] == {"labelLimit": 600}

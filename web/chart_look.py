@@ -1,0 +1,384 @@
+"""The look of a chart: the styles that a mark names, the two chart themes, the check of a spec.
+
+A page does not import this module: `web.charts` gives it `look`, `fill`, `label` and `threshold`,
+and puts each spec through `look_problems`.
+
+The values of the look sit only in the two chart themes, one Vega-Lite config for the light theme
+and one for the dark, made from `web/theme.py` and written once for the site (`chart-themes.js`),
+not in the data block of each chart. `web/static/charts.js` draws a chart with the config of the
+theme in force, so a change of theme is a new drawing with the other config and nothing else. A mark
+names a style of the config (`config.style`), and not one parameter of the config for each value,
+because a style gives the colour, the width and the dash together.
+
+One concept has one tone on every page. One table gives the line of each stage (`STAGE_LINES`), so
+that the stage reads without colour (WCAG 2.2, success criterion 1.4.1). On a line: `outturn` thick
+and solid, `voted` thin and solid, `announced` thin in the grey of its law, `forecast` dashed. On a
+bar or an area: `outturn` is filled with the tone, and the other stages are an outline in the tone,
+with the width and the dash of the line of that stage. A tone that colours text is at least 4.5:1
+on the surface (1.4.3): `label` refuses the tones that are only for lines, and the text of a chart
+is in ink or grey by default. A mark that names no look is in ink, and a colour read from a field is
+a grey, because a tone means one concept.
+
+The themes set the sans stack of `web/theme.py` and text of 14 px at least ("The minimum font size
+for chart text elements is 14 pixels (px) for legibility.", ONS Service Manual, Typography, "Default
+styling for all text"): the title and the labels of an axis, a legend and the header of a facet
+each have their own size key in the config, `font` alone does not set a size. The marks are hidden
+from screen readers (`"aria": false` on the config and on its marks): the caption of the figure
+names the chart and its table gives the values, because a drawing of 237 marks with English labels,
+2 of them with no name, is noise (WCAG 2.2, 1.1.1 and 3.1.2).
+"""
+
+import json
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import Any, Literal, get_args
+
+from web.theme import COLOURS, FONT_UI, LINE_ONLY_TONES, TONES
+from web.typography import NO_BREAK_SPACE
+
+Concept = Literal["debt", "balance", "spending", "revenue", "announced"]
+CONCEPTS = get_args(Concept)
+Stage = Literal["outturn", "voted", "announced", "forecast"]
+
+
+@dataclass(frozen=True)
+class Line:
+    """The width in px and the dash (on, off) of a line, or of the outline of a filled mark."""
+
+    width: float
+    dash: tuple[int, int] | None = None
+
+
+MIN_WIDTH = 1.5
+"""The least width in px of the line of a mark: a thinner one is hard to see."""
+
+STAGE_LINES: dict[str, Line] = {
+    "outturn": Line(2.5),
+    "voted": Line(MIN_WIDTH),
+    "announced": Line(MIN_WIDTH),
+    "forecast": Line(2, (5, 4)),
+}
+"""One line per stage of the budget, read by every chart, for its lines and its filled marks."""
+
+THRESHOLD = Line(MIN_WIDTH, (2, 3))
+MIN_FONT_SIZE = 14
+"""The smallest text of a chart, in px (ONS Service Manual, Typography)."""
+
+FORMATS: dict[str, Any] = {
+    "timeFormat": "%-d %B %Y",
+    "axisTemporal": {
+        "format": {
+            "week": "%-d %b",
+            "date": "%-d %b",
+            "hours": f"%-H{NO_BREAK_SPACE}h",
+            "minutes": "%H:%M",
+        }
+    },
+}
+"""The formats of the config of each chart, the same in both themes.
+The date formats replace those of Vega, which keep the order of American English (`janv. 07`, `12
+PM`) with any locale. A date with a time unit outside an axis, or on a discrete axis (`:O`), takes
+neither: give it a format."""
+
+
+def _goes_with(concept: str, stage: str) -> bool:
+    """Whether a concept has figures at a stage: the laws are announced figures or forecasts."""
+    return stage == "forecast" or (concept == "announced") == (stage == "announced")
+
+
+def _tone(concept: str, rank: int | None) -> str:
+    """Return the name of the tone of a concept in `web.theme.TONES`, or raise `ValueError`."""
+    if concept == "announced":
+        if rank not in (0, 1, 2):
+            raise ValueError(f"the laws have a rank from 0 (oldest) to 2 (latest), not {rank!r}")
+        return f"announced-{rank}"
+    if concept not in CONCEPTS:
+        raise ValueError(f"no concept {concept!r}: use one of {', '.join(CONCEPTS)}")
+    if rank is not None:
+        raise ValueError(f"only the laws of the concept announced have a rank, not {concept}")
+    return concept
+
+
+def _staged(kind: str, concept: str, stage: str, rank: int | None) -> dict[str, str]:
+    """Return the style of a kind (`line` or `fill`) for a concept at a stage."""
+    tone = _tone(concept, rank)
+    if stage not in STAGE_LINES:
+        raise ValueError(f"no stage {stage!r}: use one of {', '.join(STAGE_LINES)}")
+    if not _goes_with(concept, stage):
+        raise ValueError(
+            f"the stage {stage} does not go with the concept {concept}: the stage announced is for "
+            "the concept announced, and the concept announced has no other stage than forecast"
+        )
+    return {"style": f"{kind}.{tone}.{stage}"}
+
+
+def look(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, str]:
+    """Return the properties of a line or a rule for a concept at a stage of the budget.
+
+    Use it as `alt.Chart(rows).mark_line(**look("debt", "voted"))`. The concept `announced` is the
+    figures of the laws, in the greys of `web.theme.TONES`: it takes the stage `announced` or
+    `forecast` and the `rank` of the law, from 0 (the oldest, the faintest) to 2 (the latest). The
+    stage `announced` takes the concept `announced` only.
+
+    Args:
+        concept: What the line is about.
+        stage: The stage of the figures. A forecast is dashed at any concept.
+        rank: The rank of a law, for the concept `announced` only.
+
+    Raises:
+        ValueError: If a name does not exist, or the concept and the stage do not go together.
+    """
+    return _staged("line", concept, stage, rank)
+
+
+def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, str]:
+    """Return the properties of a bar, an area or another filled mark, as `look` for a line.
+
+    Use it as `alt.Chart(rows).mark_bar(**fill("spending", "voted"))`. The stage `outturn` is filled
+    with the tone; another stage is an outline in the tone, dashed for a forecast.
+
+    Raises:
+        ValueError: As `look`.
+    """
+    return _staged("fill", concept, stage, rank)
+
+
+def label(concept: Concept, *, rank: int | None = None) -> dict[str, str]:
+    """Return the properties of a text mark in the tone of a concept, for a label at a line end.
+
+    Raises:
+        ValueError: If a name does not exist, or the tone is only for lines: `spending` and the
+            oldest law are under 4.5:1 on a surface, so their label is in ink (name no style).
+    """
+    tone = _tone(concept, rank)
+    if tone in LINE_ONLY_TONES:
+        raise ValueError(
+            f"the tone {tone} is under 4.5:1: it draws lines, not text. Write the mark without "
+            "`label()`: its text is then in ink"
+        )
+    return {"style": f"label.{tone}"}
+
+
+def threshold() -> dict[str, str]:
+    """Return the properties of a rule mark that draws a threshold: ink, dashed."""
+    return {"style": "line.threshold"}
+
+
+def _styles(mode: str) -> dict[str, dict[str, Any]]:
+    """Return the `config.style` of a theme. The first word of a name is the kind of the style."""
+
+    def drawn(line: Line, colour: str) -> dict[str, Any]:
+        dash = {"strokeDash": list(line.dash)} if line.dash else {}
+        return {"color": colour, "strokeWidth": line.width, **dash}
+
+    styles = {"line.threshold": drawn(THRESHOLD, getattr(COLOURS["ink"], mode))}
+    for tone, pair in TONES.items():
+        colour = getattr(pair, mode)
+        for stage, line in STAGE_LINES.items():
+            if _goes_with(tone.split("-")[0], stage):
+                styles[f"line.{tone}.{stage}"] = drawn(line, colour)
+                styles[f"fill.{tone}.{stage}"] = (
+                    {"color": colour, "filled": True}
+                    if stage == "outturn"
+                    else {**drawn(line, colour), "filled": False}
+                )
+        if tone not in LINE_ONLY_TONES:
+            styles[f"label.{tone}"] = {"color": colour}
+    return styles
+
+
+def chart_config(mode: str) -> dict[str, Any]:
+    """Return the Vega-Lite config of a chart in a theme, `light` or `dark`.
+
+    Each colour comes from `web.theme`. The page surface is the background, so a chart that a
+    reader saves looks like the page, and the frame, the shadow and the round corners of the
+    default look are off. A plain rule and a plain tick have a style with the name of the mark: the
+    ink of the `mark` key does not reach a rule, and a width in the `rule` key would win over the
+    width of the style that a mark names.
+    """
+    ink, ink_2, strong, rule, surface = (
+        getattr(COLOURS[name], mode) for name in ("ink", "ink-2", "line-strong", "rule", "surface")
+    )
+    text = {"font": FONT_UI, "fontSize": MIN_FONT_SIZE, "color": ink}
+    label_text = {"labelFont": FONT_UI, "labelFontSize": MIN_FONT_SIZE, "labelColor": ink_2}
+    title_text = {
+        "titleFont": FONT_UI,
+        "titleFontSize": MIN_FONT_SIZE,
+        "titleFontWeight": 600,
+        "titleColor": ink,
+    }
+    greys = {"scheme": [strong, ink_2, ink]}
+    return {
+        **FORMATS,
+        "background": surface,
+        "font": FONT_UI,
+        "aria": False,
+        "view": {"stroke": None},
+        "mark": {"aria": False, "color": ink},
+        "text": text,
+        "title": {
+            "aria": False,
+            **text,
+            "fontSize": 16,
+            "fontWeight": 600,
+            "anchor": "start",
+            "subtitleFont": FONT_UI,
+            "subtitleFontSize": MIN_FONT_SIZE,
+            "subtitleColor": ink_2,
+        },
+        "axis": {
+            "aria": False,
+            **label_text,
+            **title_text,
+            "domainColor": strong,
+            "tickColor": strong,
+            "gridColor": rule,
+        },
+        "legend": {
+            "aria": False,
+            **label_text,
+            **title_text,
+            "symbolType": "square",
+        },
+        "header": {**label_text, **title_text},
+        "range": {
+            "category": [ink, ink_2, strong],
+            **dict.fromkeys(("ordinal", "ramp", "heatmap", "diverging"), greys),
+        },
+        "scale": {"minStrokeWidth": MIN_WIDTH, "minFontSize": MIN_FONT_SIZE},
+        "style": {
+            "rule": {"color": ink, "strokeWidth": MIN_WIDTH},
+            "tick": {"thickness": MIN_WIDTH},
+            **_styles(mode),
+        },
+    }
+
+
+CHART_THEMES = {mode: chart_config(mode) for mode in ("light", "dark")}
+
+
+def themes_script() -> str:
+    """Return `chart-themes.js`: the two chart configs, once for the pages of the site.
+
+    The file sets `window.chartThemes`; `charts.js` draws a chart with the config of the theme in
+    force. Each page loads it once, from the cache after the first, and no data block repeats it.
+    """
+    return f"window.chartThemes = {json.dumps(CHART_THEMES, ensure_ascii=False)};\n"
+
+
+KIND_OF_MARK = {
+    "line": "line",
+    "rule": "line",
+    "text": "label",
+    **dict.fromkeys(
+        ("arc", "area", "bar", "circle", "geoshape", "point", "rect", "square", "tick", "trail"),
+        "fill",
+    ),
+}
+"""The kind of style that each mark takes. A trail takes `fill`: Vega draws it as a filled shape, so
+the width and the dash of a line do not show on it. A mark made of several marks (`boxplot`,
+`errorbar`, `errorband`) takes no style in the schema of Vega-Lite."""
+
+WHICH = (
+    "`look()` or `threshold()` on a line or a rule, `fill()` on a bar, an area, a point or another "
+    "filled mark, `label()` on a text"
+)
+LOOK_PROPERTY = re.compile(
+    "font|dash$|(color|fill|stroke|strokewidth|background|filled|(domain|grid|tick)width)$"
+    "|^thickness$",
+    re.IGNORECASE,
+)
+"""The names, in a Vega-Lite spec, of a colour, a font, a text size or weight, a width of a line and
+a dash. `filled` is one of them, because full or outline is the stage of a filled mark."""
+LOOK_CHANNELS = {"color", "fill", "stroke", "strokeWidth", "strokeDash"}
+SIZE_IS_LOOK = {"line", "rule", "text", "trail", ""}
+"""The marks whose `size` is the width of a line or the size of a text; on a bar or a point it is
+the size of the mark. The empty name is a channel shared by layers of several marks."""
+NOT_READ = {"data", "datasets", "resolve"}
+"""What the check does not read: the rows, whose fields may have any name, and `resolve`, which only
+says which scales the parts of a chart share."""
+
+
+def look_problems(node: Any, name: str = "", mark: str = "") -> Iterator[str]:
+    """Yield what a part of a spec holds against the look, each time with what to write.
+
+    One rule holds for the whole spec: a page names a look, and the themes give the values. So a
+    property of the look (`LOOK_PROPERTY`, and the `size` of a line or a text) is refused wherever
+    it stands: a mark, a part of a mark, an axis, a legend, a title, a header, the chart. A channel
+    of the look (`LOOK_CHANNELS`, and `size` in the same way) takes a field: a constant (`value`,
+    `datum`), also in a condition, a range, a scheme or no scale is refused. A style is refused when
+    it does not exist or does not fit its mark. A tooltip is refused, and a config beyond the size
+    of the view.
+
+    Nothing else is refused, for example the opacity, the size of a bar or a point, round corners,
+    the domain of a scale, a hidden axis or legend, and the place, the angle and the length limit
+    (`labelLimit`) of a text.
+
+    Args:
+        node: The part of the spec.
+        name: The key that holds the part.
+        mark: The type of the mark of the view that the part is in, when it is known.
+    """
+    if isinstance(node, list):
+        for item in node:
+            yield from look_problems(item, name, mark)
+    if not isinstance(node, dict):
+        return
+    if "mark" in node:
+        mark = node["mark"].get("type", "") if isinstance(node["mark"], dict) else node["mark"]
+    holder = node.get("type", name) if name == "mark" else name
+    for key, part in node.items():
+        if key == "tooltip" and part not in (None, False):
+            yield "no hover tooltip: remove it, the table and the end labels give the values"
+        elif key == "config":
+            yield from _config_problems(part)
+        elif key == "style":
+            yield from _style_problems(part, holder)
+        elif name == "encoding" and (
+            key in LOOK_CHANNELS or key == "size" and mark in SIZE_IS_LOOK
+        ):
+            yield from _channel_problems(key, part)
+            yield from look_problems(part, key, mark)
+        elif name != "encoding" and (
+            LOOK_PROPERTY.search(key) or key == "size" and holder in SIZE_IS_LOOK
+        ):
+            yield (
+                f"`{key}` in {holder or 'the chart'}: remove it, the themes give the look; a mark "
+                f"names its own with {WHICH}"
+            )
+        elif key not in NOT_READ:
+            yield from look_problems(part, key, mark)
+
+
+def _config_problems(config: dict[str, Any]) -> Iterator[str]:
+    """Yield the parts of a config of the page beyond the size of the view, which Altair writes."""
+    size = {"continuousWidth", "continuousHeight"}
+    if extra := {key for key in config if key != "view"} | set(config.get("view", {})) - size:
+        yield f"a page gives no config: remove {', '.join(sorted(extra))}, the themes give the look"
+
+
+def _style_problems(styles: str | list[str], holder: str) -> Iterator[str]:
+    """Yield each style that does not exist, or that is not of the kind that its mark takes."""
+    for style in [styles] if isinstance(styles, str) else styles:
+        if style not in CHART_THEMES["light"]["style"]:
+            yield f"no style {style!r}: use {WHICH}"
+        elif style.split(".")[0] != KIND_OF_MARK.get(holder):
+            yield f"the style {style!r} does not fit {holder}: use {WHICH}, and none elsewhere"
+
+
+def _channel_problems(channel: str, definition: dict[str, Any]) -> Iterator[str]:
+    """Yield what a channel of the look, or a condition of it, holds beside a field."""
+    conditions = definition.get("condition", [])
+    for part in [definition, *(conditions if isinstance(conditions, list) else [conditions])]:
+        scale = part.get("scale", {})
+        written = [key for key in ("value", "datum") if key in part] + (
+            ["scale=None"]
+            if scale is None
+            else [f"scale.{key}" for key in scale if key.startswith("range") or key == "scheme"]
+        )
+        if written:
+            yield (
+                f"{', '.join(written)} on the channel {channel}: remove it, the channel reads a "
+                f"field and the themes give its values; a mark names its look with {WHICH}"
+            )
