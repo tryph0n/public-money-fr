@@ -2,14 +2,18 @@ import dataclasses
 import ipaddress
 import socket
 from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from core.publish import card_check, publisher
 from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.reader import MARTS_DIR_ENV
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -147,3 +151,44 @@ def test_tables_text(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give `core` a default table that the test tables hold, for tests that publish them."""
     core = dataclasses.replace(DATASET_TEXTS["core"], default_table="macro_fr")
     monkeypatch.setitem(DATASET_TEXTS, "core", core)
+
+
+BROWSER_FIXTURES = frozenset({"browser", "serve_site"})
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Give the marker `browser` to each test that asks for a browser or for a served site.
+
+    A test author does not add it, so `-m 'not browser'` leaves out every test that needs a browser
+    (the job `test` of `data-refresh` installs none), also one that a later ticket adds.
+    """
+    for item in items:
+        if BROWSER_FIXTURES & set(getattr(item, "fixturenames", ())):
+            item.add_marker(pytest.mark.browser)
+
+
+@pytest.fixture(scope="session")
+def browser() -> "Iterator[Browser]":
+    """One headless Chromium for the run: each test opens its own context in it."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        chromium = playwright.chromium.launch()
+        yield chromium
+        chromium.close()
+
+
+@pytest.fixture(scope="session")
+def serve_site() -> Iterator[Callable[[Path], str]]:
+    """Give a function that serves a folder on 127.0.0.1 and returns its base URL."""
+    from tests.browser_support import serve
+
+    urls: dict[Path, str] = {}
+    with ExitStack() as stack:
+
+        def serve_folder(folder: Path) -> str:
+            if folder not in urls:
+                urls[folder] = stack.enter_context(serve(folder))
+            return urls[folder]
+
+        yield serve_folder
