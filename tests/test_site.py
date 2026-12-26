@@ -278,8 +278,13 @@ COLOUR_IN_PYTHON = re.compile(rf"#(?:[0-9a-fA-F]{{6}}|[0-9a-fA-F]{{8}})\b|{FUNCT
 
 def test_no_colour_value_in_the_site_files_outside_theme() -> None:
     web = ROOT / "web"
+    vendor = web / "static" / "vendor"
     found = []
+    # The scripts of `vendor` are copies of npm releases that `tests/test_chart_scripts.py` checks
+    # against their record, not code of the site, and they hold colour values of their own.
     for path in sorted(web.rglob("*")):
+        if vendor in path.parents:
+            continue
         pattern = {".py": COLOUR_IN_PYTHON}.get(path.suffix)
         if path.suffix in {".css", ".html", ".js", ".svg"}:
             pattern = COLOUR_IN_FILE
