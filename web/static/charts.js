@@ -60,11 +60,12 @@
     return group;
   }
 
-  /* The state of each chart: `theme` is the theme of its drawing, `clear` takes the drawing down,
-     `near` tells that the reader sees the chart or soon will, `busy` that a drawing is under way,
-     and `failed` that no other drawing may start. */
+  /* The state of each chart: `place` is the box of its drawing, `theme` the theme of its drawing,
+     `clear` takes the drawing down, `near` tells that the reader sees the place or soon will, `busy`
+     that a drawing is under way, and `failed` that no other drawing may start. */
   const charts = [...document.querySelectorAll(".chart")].map((chart) => ({
     chart,
+    place: chart.querySelector(".chart-place"),
     data: JSON.parse(chart.querySelector("script").textContent),
     theme: null,
     clear: () => {},
@@ -198,22 +199,24 @@
     if (spec.height > 0) chart.style.setProperty("--plot-height", `${spec.height}px`);
   }
 
-  /* Draw a chart when it is within one screen of the reader. A chart takes its real height when it
-     is drawn: scroll anchoring then keeps in place what the reader sees below it. A browser with
-     no scroll anchoring draws no chart above the screen, so a link to a place of the page lands on
-     it. */
+  /* Draw a chart when its place is within one screen of the reader. The place is the box of the
+     drawing, not the figure: the figure holds the table of the chart, which is much taller, so a
+     reader far below the drawing, in a row of the table, would count as near it. A chart takes its
+     real height when it is drawn: scroll anchoring then keeps in place what the reader sees below
+     it. A browser with no scroll anchoring draws no chart above the screen, so a link to a place of
+     the page lands on it. */
   const above = CSS.supports("overflow-anchor", "auto") ? "100%" : "0px";
   const observer = new IntersectionObserver(
     (entries) => {
       for (const { target, isIntersecting } of entries) {
-        const state = charts.find(({ chart }) => chart === target);
+        const state = charts.find(({ place }) => place === target);
         state.near = isIntersecting;
         if (state.near) update(state);
       }
     },
     { rootMargin: `${above} 0px 100%` },
   );
-  for (const { chart } of charts) observer.observe(chart);
+  for (const { place } of charts) observer.observe(place);
 
   /* A chart far from the reader waits for its turn to take a new theme. */
   window.addEventListener("themechange", () => {

@@ -552,6 +552,129 @@ main > * + .chart {
   color: var(--ink);
 }
 
+/* Exhibits: a number before the caption, and tables set as in printed public accounts, with rules in
+   ink and no box, fill or colour. */
+
+.exhibit-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hidden from the eye, read by a screen reader: the caption of the table of a chart, which the
+   caption of the figure says above it, and the words that replace a dash. This class is the only
+   place that hides text this way. `position: relative` on `.table-scroll` keeps the hidden text
+   from widening the box that scrolls. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table-exhibit {
+  max-width: none;
+  font-family: var(--font-ui);
+}
+
+section > * + .table-exhibit,
+main > * + .table-exhibit {
+  margin-top: var(--space-6);
+}
+
+/* A table wider than the screen scrolls in this box and not in the page. The box is a stop of the
+   keyboard, and its caption names it. */
+.table-scroll {
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chart .table-scroll {
+  margin-top: var(--space-4);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.375rem;
+}
+
+caption {
+  padding-bottom: var(--space-2);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.625rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th:first-child,
+td:first-child {
+  padding-inline-start: 0;
+}
+
+th:last-child,
+td:last-child {
+  padding-inline-end: 0;
+}
+
+thead th {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 1px solid var(--ink);
+}
+
+.number {
+  text-align: right;
+}
+
+/* A total sits over a double rule, as in an account book: 3px is the least that shows two lines. */
+.total > * {
+  border-top: 3px double var(--ink);
+  font-weight: 600;
+}
+
+/* A phone shows the last column of a table of four years with no scroll: the row names wrap at 8rem
+   and the figures take a little less room. */
+@media (max-width: 25.99rem) {
+  table {
+    font-size: var(--step--2);
+  }
+
+  th,
+  td {
+    padding-inline: var(--space-2);
+  }
+
+  tbody th,
+  thead th:first-child {
+    width: 8rem;
+    max-width: 8rem;
+  }
+}
+
 /* Footer: on the page surface, under a rule. */
 
 .site-footer {
@@ -613,5 +736,24 @@ main > * + .chart {
   .chart-view svg {
     max-width: 100%;
     height: auto;
+  }
+}
+
+/* On paper a caption stays on the sheet of what it names, and a row is not cut between two sheets.
+   A table is not cut by a box that scrolls. */
+@media print {
+  figcaption,
+  caption,
+  .chart-filters {
+    break-after: avoid;
+  }
+
+  .chart-place,
+  tr {
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
   }
 }

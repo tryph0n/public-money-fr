@@ -7,6 +7,7 @@ import pytest
 from playwright.sync_api import Browser, Page, Route, ViewportSize
 
 from tests.browser_support import BASE_URL, browsing, choose_theme, drawing, wait_for_charts
+from tests.site_support import tabled
 from web.charts import chart, chosen
 from web.model import Chart, Content, Option, Paragraph, Select, Site
 from web.model import Page as SitePage
@@ -18,7 +19,7 @@ WIDE: ViewportSize = {"width": 1280, "height": 900}
 SHORT: ViewportSize = {"width": 1280, "height": 300}
 YEARS = Select("annee", "Année", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024)
 ROWS = [{"annee": year, "nom": nom} for year in (2023, 2024) for nom in "abc"[: year - 2021]]
-LONG_TEXT = Paragraph("Un texte entre deux graphiques, que le lecteur lit en premier. " * 14)
+LONG_TEXT = Paragraph("Un texte entre deux graphiques, que le lecteur lit en premier. " * 11)
 
 
 def names(name: str, width: int) -> Chart:
@@ -49,7 +50,7 @@ def drawing_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "pair.html": Content(blocks=(names("large", 700), names("étroit", 200))),
         "long.html": Content(blocks=tuple(b for item in charts for b in (LONG_TEXT, item))),
     }
-    write_site(Site(pair, (long,)), contents, folder)
+    write_site(Site(pair, (long,)), {k: tabled(v) for k, v in contents.items()}, folder)
     return folder
 
 

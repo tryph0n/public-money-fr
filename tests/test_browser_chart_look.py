@@ -25,15 +25,20 @@ from tests.look_support import (
     lines_chart,
     panels_chart,
 )
+from tests.site_support import tabled
 from web.charts import chart, fill
 from web.model import Content, Site
 from web.model import Page as SitePage
 from web.theme import COLOURS, TONES
+from web.typography import NO_BREAK_SPACE as NBSP
 from web.writer import write_site
 
 PHONE: ViewportSize = {"width": 390, "height": 800}
 WIDE: ViewportSize = {"width": 1280, "height": 900}
-CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION]
+CAPTIONS = [
+    f"Graphique{NBSP}{number} – {caption}"
+    for number, caption in enumerate([LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION], 1)
+]
 STAGES = {
     "outturn": ("2.5", None),
     "voted": ("1.5", None),
@@ -97,7 +102,7 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             )
         ),
     }
-    write_site(Site(look, (neutral,)), contents, folder)
+    write_site(Site(look, (neutral,)), {k: tabled(v) for k, v in contents.items()}, folder)
     return folder
 
 
@@ -243,11 +248,12 @@ def test_a_chart_has_its_caption_as_name_and_no_node_for_what_it_draws_and_no_ax
         page = open_look(seen)
         nodes = accessible(page)
         texts = set(page.locator(".chart svg text").all_text_contents())
+        table_texts = set(page.locator(".chart table *").all_text_contents())
         assert page.locator(".chart [title]:not(details)").count() == 0
         assert axe_violations(page) == []
     assert [node["name"] for node in nodes if node["role"] == "figure"] == CAPTIONS
     assert {"Dette, voté", "Secteur"} <= texts
-    assert [node for node in nodes if node["name"] in texts] == []
+    assert [node for node in nodes if node["name"] in texts - table_texts] == []
     assert [n for n in nodes if n["role"] == "image" or n["role"].startswith("graphics")] == []
 
 
@@ -259,7 +265,7 @@ def test_a_drawing_is_a_stop_of_the_keyboard_with_its_name_only_while_it_scrolls
         page = open_look(seen)
         page.wait_for_selector(stops)
         groups = [n["name"] for n in accessible(page) if n["role"] == "group" and n["focusable"]]
-        assert groups == [PANELS_CAPTION]
+        assert groups == [CAPTIONS[2]]
         assert axe_violations(page) == []
         page.set_viewport_size(WIDE)
         page.wait_for_selector(stops, state="detached")
