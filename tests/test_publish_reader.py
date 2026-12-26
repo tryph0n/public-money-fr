@@ -2,10 +2,11 @@ import inspect
 from pathlib import Path
 
 import httpx2
+import pandas as pd
 import pytest
 from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import (
-    HfHubHTTPError,
+    GatedRepoError,
     LocalEntryNotFoundError,
     RemoteEntryNotFoundError,
     RepositoryNotFoundError,
@@ -13,7 +14,7 @@ from huggingface_hub.errors import (
 )
 
 from core.publish import hub, reader
-from core.publish.reader import HubUnreachable, MartNotPublished, load_mart
+from core.publish.reader import HubUnreachable, MartError, MartNotPublished, load_mart
 from tests.publish_support import AMECO, write_macro
 
 RESPONSE = httpx2.Response(
@@ -96,12 +97,12 @@ def test_a_missing_local_file_names_the_file_and_does_not_fall_back_to_the_hub(
             id="repository-with-no-commit",
         ),
         pytest.param(
-            LocalEntryNotFoundError("no network, or a 5xx or a 429 after one retry"),
+            LocalEntryNotFoundError("no network, or a 5xx or a 429 after the retries"),
             HubUnreachable,
             id="hub-does-not-answer",
         ),
         pytest.param(
-            HfHubHTTPError("401", response=RESPONSE), HubUnreachable, id="refused-by-the-hub"
+            GatedRepoError("401", response=RESPONSE), HubUnreachable, id="gated-repository"
         ),
     ],
 )
@@ -162,3 +163,26 @@ def test_an_unknown_dataset_is_refused_before_any_read(monkeypatch: pytest.Monke
         load_mart("financee", "macro_fr")
 
     assert fake.calls == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [b"not parquet", None],
+    ids=["not-a-parquet-file", "no-metadata-of-this-project"],
+)
+def test_a_file_that_cannot_be_read_stops_with_an_error_that_names_dataset_and_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes | None
+) -> None:
+    path = tmp_path / "cached.parquet"
+    if content is None:
+        pd.DataFrame({"value": [1.0]}).to_parquet(path)
+    else:
+        path.write_bytes(content)
+    use_hub(monkeypatch, path)
+
+    with pytest.raises(MartError) as caught:
+        load_mart("finance", "macro_fr")
+
+    assert type(caught.value) is MartError
+    assert "'finance'" in str(caught.value)
+    assert "data/macro_fr.parquet" in str(caught.value)

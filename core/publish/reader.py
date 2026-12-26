@@ -11,23 +11,26 @@ from `<folder>/<dataset>/<table>.parquet`, and a missing file never falls back t
 
 Two failures are told apart, because a caller does different things with them:
 
-- `MartNotPublished`: the dataset, its main branch or the file is not on the Hub (or not in the
-  local folder), or the file lacks a column that the caller reads. A deploy that runs before the
-  monthly publish meets it; the caller may go on without the mart.
-- `HubUnreachable`: the Hub did not answer (no network, timeout, a 5xx, a 429, a refusal such
-  as 401). The caller should stop: a site built now would show no data.
+- `MartNotPublished`: the file is not there yet. A deploy that runs before the monthly publish
+  meets it, and the caller may go on without the mart. It covers a missing file, repository or
+  commit (`RemoteEntryNotFoundError`, `RepositoryNotFoundError`, `RevisionNotFoundError`), a
+  missing local file, and a file that lacks a column that the caller reads. An anonymous reader
+  cannot tell a private repository from a missing one, so a private one gives it too.
+- `HubUnreachable`: the Hub gave no usable answer (no network, a timeout, a 5xx, a 429 after the
+  retries of the library, a 401, a gated repository). The caller should stop: a site built now
+  would show no data. `LocalEntryNotFoundError`, which the library raises for the network cases,
+  is a sibling of `RemoteEntryNotFoundError` under `EntryNotFoundError`, so a catch of
+  `EntryNotFoundError` would take it for a missing file.
 
-What `hf_hub_download` of `huggingface_hub` 2.7.0 raises for each case:
+A file that is unreadable or has no metadata of this project is a plain `MartError`.
 
-- missing file: `RemoteEntryNotFoundError`; missing repository: `RepositoryNotFoundError`; a
-  repository with no commit: `RevisionNotFoundError`. All three give `MartNotPublished`.
-- no network, timeout, a 5xx or a 429 (also after one retry): `LocalEntryNotFoundError`. It
-  subclasses `EntryNotFoundError`, as `RemoteEntryNotFoundError` does, so a catch of
-  `EntryNotFoundError` would take a Hub that does not answer for a mart not published yet.
-  It gives `HubUnreachable`, like any other `OSError` (a 401, a corrupt answer, a cache error).
-- the file is in the local cache while the Hub does not answer: the call returns the cached
-  file with no error, so the build reads the last file that this machine downloaded.
-- a proxy error (`httpx2.ProxyError`) is not caught by the library, nor here: it stops the build.
+Limits (`huggingface_hub` 2.7.0):
+
+- When the file is in the local cache and the Hub does not answer, the library returns the
+  cached file with no error.
+- A proxy that refuses the connection with a 407 raises `httpx2.ProxyError`, which is not caught
+  here (`httpx2` is not a runtime dependency of the project): the build stops with that error. A
+  proxy that is down gives `HubUnreachable`.
 """
 
 import functools
@@ -38,9 +41,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
+import pyarrow as pa
 import pyarrow.parquet as pq
 from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import (
+    GatedRepoError,
     RemoteEntryNotFoundError,
     RepositoryNotFoundError,
     RevisionNotFoundError,
@@ -48,7 +53,7 @@ from huggingface_hub.errors import (
 
 from core.publish import hub
 from core.tables.build import table_path
-from core.tables.writer import TableMetadata, read_metadata
+from core.tables.writer import TableError, TableMetadata, read_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +80,7 @@ class MartNotPublished(MartError):
 
 
 class HubUnreachable(MartError):
-    """The Hub did not answer, so nothing is known about the mart."""
+    """The Hub gave no usable answer (no answer, an error, a refusal), so the mart is unknown."""
 
 
 @dataclass(frozen=True)
@@ -94,13 +99,17 @@ def _download(dataset: str, table: str) -> Path:
     file = hub.table_file(table)
     try:
         path = hf_hub_download(hub.repo_id(dataset), file, repo_type="dataset", token=False)
+    except GatedRepoError as error:
+        raise HubUnreachable(
+            dataset, file, "the Hub refuses the access (gated repository)"
+        ) from error
     except (RemoteEntryNotFoundError, RepositoryNotFoundError, RevisionNotFoundError) as error:
         raise MartNotPublished(
             dataset, file, f"the Hub does not hold it yet ({type(error).__name__})"
         ) from error
     except OSError as error:
         raise HubUnreachable(
-            dataset, file, f"the Hub did not answer ({type(error).__name__}: {error})"
+            dataset, file, f"the Hub gave no usable answer ({type(error).__name__}: {error})"
         ) from error
     return Path(path)
 
@@ -130,14 +139,21 @@ def load_mart(dataset: str, table: str, columns: Sequence[str] = ()) -> Mart:
         MartNotPublished: If the file is not in the dataset (or in the local folder named by
             `PUBLIC_MONEY_MARTS_DIR`, with no fall back to the Hub), or lacks a column of
             `columns`; `missing_columns` lists them.
-        HubUnreachable: If the Hub did not answer.
-        TableError: If the file has no metadata of this project.
+        HubUnreachable: If the Hub gave no usable answer.
+        MartError: If the file is not readable Parquet or has no metadata of this project.
     """
     if dataset not in hub.DATASET_NAMES:
         raise ValueError(f"unknown dataset {dataset!r}; known: {', '.join(hub.DATASET_NAMES)}")
     folder = os.environ.get(MARTS_DIR_ENV)
     path = _local_file(dataset, table, Path(folder)) if folder else _download(dataset, table)
-    missing = [name for name in columns if name not in pq.read_schema(path).names]
+    try:
+        names = pq.read_schema(path).names
+        metadata = read_metadata(path)
+    except (pa.ArrowException, TableError) as error:
+        raise MartError(
+            dataset, hub.table_file(table), f"the file cannot be read: {error}"
+        ) from error
+    missing = [name for name in columns if name not in names]
     if missing:
         raise MartNotPublished(
             dataset,
@@ -145,4 +161,4 @@ def load_mart(dataset: str, table: str, columns: Sequence[str] = ()) -> Mart:
             f"the file lacks the columns {', '.join(missing)}",
             missing,
         )
-    return Mart(dataset, table, pd.read_parquet(path), read_metadata(path))
+    return Mart(dataset, table, pd.read_parquet(path), metadata)
