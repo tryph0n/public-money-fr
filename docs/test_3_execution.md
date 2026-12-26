@@ -54,12 +54,11 @@ year t − 1. This day is the cut.
   scenario, and a mix of two documents is a scenario that nobody planned. No rule of this page needs
   this today: rule A computes one deviation for each indicator, and rules B and C read no value of
   this table. In the tables the balance and the debt come from the same document in each year.
-
 - **Which documents count.** Those whose `commitment_type` is `stability_programme`,
   `programming_law` or `medium_term_plan` (the plan and its progress reports). In each, the State
   sets targets for several years. The list is closed, and a new type counts only when this page adds
-  it: a value of a finance law can enter the same table
-  ([issue 321](https://github.com/tryph0n/public-money-fr/issues/321)), and it is a vote, not a plan.
+  it. The type `finance_law` of the same table does not count: it is the balance that a finance
+  law voted, a vote and not a plan.
 - **Why a cut.** A document that comes after the budget bill did not guide it. It can repeat the
   figures of the bill, and the rule would then compare the budget with itself.
 - **Why 1 October.** The bill of year t is filed *"au plus tard le premier mardi d'octobre"* of year

@@ -19,7 +19,7 @@ Reason: the commitments of the State are about general government. The budget of
 
 | Rule | Inputs for the vote | Result |
 | --- | --- | --- |
-| A, balance | voted: the « solde effectif » of general government in the article liminaire of the finance law, in points of GDP, which no table holds before [issue 321](https://github.com/tryph0n/public-money-fr/issues/321); planned: `fiscal_commitments`, `net_lending`, `pct_gdp` | « non calculable » until a table holds the voted values, then calculable from the finance law for 2014 |
+| A, balance | voted: `fiscal_commitments`, `commitment_type` `finance_law`, `net_lending`, `pct_gdp` (the « solde effectif » of general government in the article liminaire of the finance law); planned: `fiscal_commitments`, `net_lending`, `pct_gdp`, the [plan of the year](test_3_execution.md#rule-a-the-commitments) | calculable from the finance law for 2014 |
 | A, debt | none | « non calculable »: a debt ratio is a stock, so its gap to the plan does not measure the budget that the law votes |
 | A, net primary expenditure | planned: `fiscal_commitments`, `net_primary_expenditure_growth` and `net_primary_expenditure_growth_council`; no voted value | « non calculable »: no table holds a voted value or an outturn of this indicator |
 | B | none | « non calculable »: the rule needs the interest, the primary balance and the GDP that the law plans, and no table holds them |
@@ -50,14 +50,14 @@ deviation(t) = voted balance(t) - planned balance(t)          points of GDP
 - **Planned balance.** The value that [rule A of test 3](test_3_execution.md#rule-a-the-commitments)
   chooses, with the same cut. Reason: with one plan for both tests, the difference between their
   two deviations is the difference between the vote and the outturn.
-- **A value of a finance law never counts as a plan**, also when `fiscal_commitments` holds one,
-  because the finance law is the vote that the rule compares.
+- **A value of a finance law never counts as a plan.** `fiscal_commitments` holds it with the type
+  `finance_law`, and it is the vote that the rule compares.
 
 Example: the finance law for 2025.
 
 | Input | Value | Where |
 | --- | --- | --- |
-| Voted balance of 2025 | −5.4 | finance law for 2025 (law n° 2025-127 of 14 February 2025), article liminaire, column « Loi de finances pour 2025 », row « Solde effectif », page 3 of the [text adopted by the Assemblée nationale](https://www.assemblee-nationale.fr/dyn/17/textes/l17t0042_texte-adopte-seance.pdf) |
+| Voted balance of 2025 | −5.4 | `fiscal_commitments`, `finance_law`, target year 2025, `net_lending`, `pct_gdp`, source `finance-law-2025`; finance law for 2025 (law n° 2025-127 of 14 February 2025), article liminaire, column « Loi de finances pour 2025 », row « Solde effectif », page 3 of the [text adopted by the Assemblée nationale](https://www.assemblee-nationale.fr/dyn/17/textes/l17t0042_texte-adopte-seance.pdf) |
 | Planned balance of 2025 | −4.1 | `fiscal_commitments`, target year 2025, `net_lending`, `pct_gdp`, source `stability-programme-france-2024` (stability programme of April 2024, p. 66, tableau 2A) |
 
 −5.4 − (−4.1) = −1.3 points of GDP: the law plans a larger deficit than the last plan before the

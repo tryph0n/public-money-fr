@@ -133,7 +133,8 @@ explain why its figures are not those of the example:
 - The bill leaves out the refunds (programmes 200 and 201). Without them the table gives the same
   389.7 billion executed, and 337.7 voted.
 - The bill adds the forecast of the fonds de concours to the voted amount, and `voted` does not have
-  it. This is the difference of 6.0 billion between 343.7 and 337.7.
+  it. This is the difference of 6.0 billion between 343.7 and 337.7
+  ([report n° 4195](https://www.assemblee-nationale.fr/15/pdf/rapports/r4195.pdf), p. 31).
 
 A programme of the budget général with a vote and no execution is a real case, not a hole in the
 data. In 2020, 551 and 552 hold provisions that go to other programmes during the year, and 351
@@ -146,7 +147,7 @@ The two sides cancel in the total of the budget général. They do not cancel in
 mission, because the two programmes are in two missions.
 
 The execution files of 2016 to 2022 give no row for a programme of the budget général that spent
-nothing. The files before and after give 0. So the gap of programme 337 is −100.0 % in 2015 and
+nothing. The files before and after give 0 for each programme with a voted amount above zero. So the gap of programme 337 is −100.0 % in 2015 and
 « non calculable » in 2016 and 2017 for the same fact.
 
 A missing row that is a hole of the source is another matter, and the site computes no gap with it.
@@ -166,8 +167,8 @@ lacks one of the two amounts.
 | `executed` | 2010 to 2025 | 2010 to 2025 | 2010 to 2025 | 2017 to 2025 |
 | the five stages of the path, and `opened` | 2023 to 2025 | 2023 to 2025 | 2023 to 2025 | 2023 to 2025, without `carried_over` and `funds_attached` |
 
-So the longest series of gaps over the same parts is the budget général, alone or with the loan
-accounts, and it starts in 2011. The reason of each empty cell is on the page
+So the gaps of the budget général, alone or with the loan accounts, run from 2011 to 2025 without
+a hole. Those of the loan accounts alone start in 2010. The reason of each empty cell is on the page
 [Coverage and quality](_generated/coverage.md) and in the section
 [Voted 2010, 2015 and 2023](state_budget_model.md#voted-2010-2015-and-2023) of the State budget
 model.
@@ -188,6 +189,12 @@ for 2010, so the voted amounts come from the column of the year before in the fi
 - **It leaves out the mission « Plan de relance de l’économie »**, 4,102,000,000 euros, which the
   law for 2011 does not have. The law for 2010 gives 379,420,937,490 euros in total and the table
   375,318,937,490.00: the difference is this mission.
+
+The limit comes from the source. The Direction du budget publishes no dataset of the finance law
+for 2010, and its dataset of the law for 2011 (`loi-de-finances-intiale-2011-budget-general`,
+columns `aelf_2010` and `cplf_n1`) gives the amounts of 2010 in the programmes of 2011. To compute
+no gap at all is a choice of the project: 104 of the 124 programmes with a voted amount have the
+amount of the law, but the file does not say which ones, and a total of both kinds is not the vote.
 
 Programmes 722 and 723 of the special accounts are « non calculable » in 2010 for the first reason:
 the table gives the voted amount of both on programme 723. The gaps of the other special accounts,

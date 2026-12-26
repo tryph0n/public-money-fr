@@ -108,15 +108,16 @@ total of a year:  |gap_pct| > 4 %      `Total recettes nettes du budget généra
 line:             |gap_pct| > 10 %     the lines below
 ```
 
-The lines are, for 2013 to 2025, the five tax lines of `legislative_texts` and
-`Total recettes non fiscales`; and, for 2024, the sections of `state_revenue_lines` (level 3) that
-give the detail of two of these lines: 12, 14 and 17 are parts of `Autres recettes fiscales`, and 21
-to 26 add up to `Total recettes non fiscales`. Sections 11, 13, 15 and 16 are left out, because each holds the tax
-of one of the other lines, and the same gap would be listed twice. A section can be an item when the
-line that holds it is not, because the gaps of the sections partly cancel each other: in 2024 the
-two lines are +1.0 % and +2.2 % from their forecast. The fonds de concours are not a line of the
-rule, because the finance law gives them a voted amount of 0 before 2024. The levies on revenue are
-not either, because they are money that the State passes on.
+The lines are, for 2013 to 2025, the five tax lines of `legislative_texts` and `Total recettes non
+fiscales`; and, for 2024, the sections of `state_revenue_lines` (level 3) that give the detail of
+two of these lines: 12, 14 and 17 are parts of `Autres recettes fiscales`, and 21 to 26 add up to
+`Total recettes non fiscales`. Sections 11, 13, 15 and 16 are left out, because each holds the tax
+of one of the other lines, and the same gap would be listed twice. A section can be an item when
+the line that holds it is not, because the gaps of the sections partly cancel each other: in 2024
+the two lines are +1.0 % and +2.2 % from their forecast. The fonds de concours are not a line of
+the rule, because the file of the DGFiP gives 0 as their voted amount before 2024, although the
+State forecasts them (6.0 billion euros for 2020, [test 1](test_1_vote_and_execution.md#totals)).
+The levies on revenue are not either, because they are money that the State passes on.
 
 Reasons:
 

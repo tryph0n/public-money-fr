@@ -22,7 +22,7 @@ same conditions. They differ only in the figure that they compare. A pair with n
 
 | Rule | Question | Test 2, the voted budget | Test 3, the execution |
 | --- | --- | --- | --- |
-| A, commitments | Is the balance, or the debt, the one that the State planned? | balance: from the voted balance of each finance law, which no table holds yet ([issue 321](https://github.com/tryph0n/public-money-fr/issues/321)); debt: « non calculable » | balance and debt: calculable |
+| A, commitments | Is the balance, or the debt, the one that the State planned? | balance: calculable from the finance law for 2014; debt: « non calculable » | balance and debt: calculable |
 | B, arithmetic of the debt | Is the primary balance high enough to keep the debt ratio stable? | « non calculable » | calculable |
 | C, realism of the forecasts | Was the forecast of the budget close to what happened? | calculable | calculable, the same figures as in test 2 |
 
@@ -159,6 +159,10 @@ others. The Conseil constitutionnel then struck out only words about article 26
 Two articles that the page [Highlights](highlights_rules.md) uses did change or are new in 2021:
 article 15, II, on the credits carried over, and article 62, on the deviations of the balance. That
 page cites them from text n° 694.
+
+The organic law n° 2024-1177 of 13 December 2024 then changed article 2 only, which these pages do
+not quote ([decision n° 2024-873
+DC](https://www.conseil-constitutionnel.fr/decision/2024/2024873DC.htm)).
 
 (data-of-the-examples)=
 ## Data of the worked examples

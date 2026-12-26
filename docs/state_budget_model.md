@@ -465,8 +465,8 @@ is 20,000,000 euros lower. There are three exceptions.
   has no record in the 2011 dataset.
   26 programmes executed in 2010 have no voted 2010 row:
   - 319 to 331: a law of March 2010 opened their credits, after the finance law
-    ([Senate, report n° 674 of 2010-2011](https://www.senat.fr/rap/l10-674-1/l10-674-11.pdf),
-    p. 74);
+    ([text adopted n° 422](https://www.assemblee-nationale.fr/13/pdf/ta/ta0422.pdf), état B,
+    p. 34 to 36 of the PDF file);
   - 315, 316 and 317: they are the mission « Plan de relance de l’économie »;
   - 171, 210, 213, 311, 312 and 318: their voted credits are on programmes of 2011;
   - 108, 188, 189 and 306: their executed amount is 0.
