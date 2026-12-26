@@ -1,8 +1,10 @@
 import inspect
+import io
 from pathlib import Path
 
 import httpx2
-import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import (
@@ -15,6 +17,7 @@ from huggingface_hub.errors import (
 
 from core.publish import hub, reader
 from core.publish.reader import HubUnreachable, MartError, MartNotPublished, load_mart
+from core.tables.writer import METADATA_KEY
 from tests.publish_support import AMECO, write_macro
 
 RESPONSE = httpx2.Response(
@@ -50,6 +53,12 @@ def use_hub(monkeypatch: pytest.MonkeyPatch, result: Path | Exception) -> FakeHu
     fake = FakeHub(result)
     monkeypatch.setattr(reader, "hf_hub_download", fake)
     return fake
+
+
+def parquet_with_metadata(metadata: dict[bytes, bytes]) -> bytes:
+    file = io.BytesIO()
+    pq.write_table(pa.table({"value": [1.0]}).replace_schema_metadata(metadata), file)
+    return file.getvalue()
 
 
 def test_the_local_folder_gives_the_rows_and_the_metadata_of_a_mart(
@@ -156,6 +165,21 @@ def test_a_file_that_lacks_a_column_of_the_caller_is_a_mart_not_published_yet(
     assert load_mart("finance", "macro_fr", columns=["value"]).table == "macro_fr"
 
 
+def test_a_missing_column_is_reported_before_the_metadata_and_names_the_local_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "finance" / "macro_fr.parquet"
+    path.parent.mkdir()
+    path.write_bytes(parquet_with_metadata({}))
+    monkeypatch.setenv(reader.MARTS_DIR_ENV, str(tmp_path))
+
+    with pytest.raises(MartNotPublished) as caught:
+        load_mart("finance", "macro_fr", columns=["growth"])
+
+    assert caught.value.missing_columns == ("growth",)
+    assert str(path) in str(caught.value)
+
+
 def test_an_unknown_dataset_is_refused_before_any_read(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = use_hub(monkeypatch, AssertionError("the Hub was read"))
 
@@ -167,17 +191,18 @@ def test_an_unknown_dataset_is_refused_before_any_read(monkeypatch: pytest.Monke
 
 @pytest.mark.parametrize(
     "content",
-    [b"not parquet", None],
-    ids=["not-a-parquet-file", "no-metadata-of-this-project"],
+    [
+        b"not parquet",
+        parquet_with_metadata({}),
+        parquet_with_metadata({METADATA_KEY: b'{"table": "macro_fr"}'}),
+    ],
+    ids=["not-a-parquet-file", "no-metadata-of-this-project", "incomplete-metadata"],
 )
 def test_a_file_that_cannot_be_read_stops_with_an_error_that_names_dataset_and_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes | None
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes
 ) -> None:
     path = tmp_path / "cached.parquet"
-    if content is None:
-        pd.DataFrame({"value": [1.0]}).to_parquet(path)
-    else:
-        path.write_bytes(content)
+    path.write_bytes(content)
     use_hub(monkeypatch, path)
 
     with pytest.raises(MartError) as caught:

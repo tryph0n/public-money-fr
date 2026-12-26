@@ -22,7 +22,7 @@ Two failures are told apart, because a caller does different things with them:
   is a sibling of `RemoteEntryNotFoundError` under `EntryNotFoundError`, so a catch of
   `EntryNotFoundError` would take it for a missing file.
 
-A file that is unreadable or has no metadata of this project is a plain `MartError`.
+A file that is unreadable, or whose metadata is missing or incomplete, is a plain `MartError`.
 
 Limits (`huggingface_hub` 2.7.0):
 
@@ -140,25 +140,26 @@ def load_mart(dataset: str, table: str, columns: Sequence[str] = ()) -> Mart:
             `PUBLIC_MONEY_MARTS_DIR`, with no fall back to the Hub), or lacks a column of
             `columns`; `missing_columns` lists them.
         HubUnreachable: If the Hub gave no usable answer.
-        MartError: If the file is not readable Parquet or has no metadata of this project.
+        MartError: If the file is not readable Parquet, or its metadata is missing or incomplete.
     """
     if dataset not in hub.DATASET_NAMES:
         raise ValueError(f"unknown dataset {dataset!r}; known: {', '.join(hub.DATASET_NAMES)}")
     folder = os.environ.get(MARTS_DIR_ENV)
-    path = _local_file(dataset, table, Path(folder)) if folder else _download(dataset, table)
+    if folder:
+        path = _local_file(dataset, table, Path(folder))
+        file = str(path)
+    else:
+        path = _download(dataset, table)
+        file = hub.table_file(table)
     try:
         names = pq.read_schema(path).names
-        metadata = read_metadata(path)
-    except (pa.ArrowException, TableError) as error:
+        missing = [name for name in columns if name not in names]
+        if missing:
+            raise MartNotPublished(
+                dataset, file, f"the file lacks the columns {', '.join(missing)}", missing
+            )
+        return Mart(dataset, table, pd.read_parquet(path), read_metadata(path))
+    except (pa.ArrowException, TableError, ValueError, KeyError, OSError) as error:
         raise MartError(
-            dataset, hub.table_file(table), f"the file cannot be read: {error}"
+            dataset, file, f"the file cannot be read ({type(error).__name__}: {error})"
         ) from error
-    missing = [name for name in columns if name not in names]
-    if missing:
-        raise MartNotPublished(
-            dataset,
-            hub.table_file(table),
-            f"the file lacks the columns {', '.join(missing)}",
-            missing,
-        )
-    return Mart(dataset, table, pd.read_parquet(path), metadata)
