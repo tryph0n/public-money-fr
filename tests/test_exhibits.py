@@ -11,7 +11,6 @@ import altair as alt
 import numpy as np
 import pandas as pd
 import pytest
-from mypy import api as mypy_api
 
 from tests.site_support import CHART_TABLE, PageReader, link_problems, read
 from web.charts import chart
@@ -291,18 +290,3 @@ def test_the_style_sheet_hides_text_in_one_class_and_no_rule_hides_a_caption_on_
     ]
     assert hiding == [".visually-hidden"]
     assert not [s for s, body in rules if "caption" in s and re.search(r"display:\s*none", body)]
-
-
-def test_a_page_module_with_plain_int_float_decimal_and_numpy_values_type_checks(
-    tmp_path: Path,
-) -> None:
-    """mypy reads `web`, not `tests`: a page is written as this module, which is checked here."""
-    page = tmp_path / "page.py"
-    page.write_text(
-        "from decimal import Decimal\n"
-        "import numpy as np\n"
-        "from web.model import Row\n"
-        'Row("x", (1, 2.5, Decimal("3.5"), np.float64(4.5), "2019 à 2025", None))\n'
-    )
-    out, err, status = mypy_api.run(["--strict", "--no-incremental", str(page)])
-    assert status == 0, out + err
