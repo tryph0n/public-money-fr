@@ -586,6 +586,9 @@ A page that shows no data yet says so with `under_construction` (`web/pages/cons
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
+The home page says that the pages of the projects are still empty (`web/pages/home.py`). The first
+page that gets a mart makes this sentence false: change it in the same pull request.
+
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
 execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
