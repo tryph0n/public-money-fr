@@ -73,9 +73,9 @@ year t − 1. This day is the cut.
   show. The progress report of April 2025 then replaces it for 2026, so the plan of October 2024 is
   the plan of no year. A programming law voted in December is not the plan of the next year either.
 - **How the cut reads the dates.** `document_date` is the date of the law for a programming law, and
-  the first day of the month for the other documents. The plan of October 2024 has the date
-  2024-10-01, the day of the cut for 2025, so the comparison is strict: a document of that day is
-  not taken. A strict cut on the first day of a month needs only the month of a document, so the
+  the first day of the month for the other documents that count. The plan of October 2024 has the
+  date 2024-10-01, the day of the cut for 2025, so the comparison is strict: a document of that day
+  is not taken. A strict cut on the first day of a month needs only the month of a document, so the
   days that are not known change no result.
 - **Never an estimate.** The files of the Commission also give the year before each programme, which
   is an estimate and not a target. The cut leaves these rows out by itself, because a document dated

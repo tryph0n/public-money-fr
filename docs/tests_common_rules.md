@@ -78,11 +78,11 @@ market rate is the price of a new loan, not the rate that is paid on the whole d
 (signs)=
 ## Signs
 
-Each gap is what happened minus what was voted or planned, so a positive gap means "more than voted
-or planned", with one exception in the table below, the levies on revenue. The site keeps the sign
-of the tables, because a figure with a changed sign cannot be found again in the download. A
-percentage divides the gap by the voted amount without its sign, so it always has the sign of the
-gap.
+Each gap is what happened minus what was voted or planned (for rule A of test 2, what was voted
+minus what was planned), so a positive gap means "more than voted or planned", with one exception in
+the table below, the levies on revenue. The site keeps the sign of the tables, because a figure with
+a changed sign cannot be found again in the download. A percentage divides the gap by the voted
+amount without its sign, so it always has the sign of the gap.
 
 | Figure | Positive | Negative |
 | --- | --- | --- |
@@ -174,6 +174,10 @@ the tables published on 25 December 2026, or from a document with its page:
   revision `54be4698515e59d3151d1f177b6e56f09c4710ca`;
 - [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance/tree/e75decfafb9106dbdf3a999bee664fbd0616752e),
   revision `e75decfafb9106dbdf3a999bee664fbd0616752e`, for `budget_growth_forecasts`.
+
+The revision of `public-money-core` does not hold the rows `finance_law` of `fiscal_commitments`,
+which the project added after that publish. [Test 2](test_2_voted_budget.md) uses one of them, and
+gives the document and its page for it.
 
 A later publish can change a number, because the producers revise past years. The revision keeps
 the example computable: DuckDB and polars read

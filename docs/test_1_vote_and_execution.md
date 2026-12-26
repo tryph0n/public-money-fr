@@ -146,9 +146,9 @@ p. 45 and note 109). Programme 217 then has 2,269,350,641.00 voted and 3,022,826
 The two sides cancel in the total of the budget général. They do not cancel in the total of a
 mission, because the two programmes are in two missions.
 
-The execution files of 2016 to 2022 give no row for a programme of the budget général that spent
-nothing. The files before and after give 0 for each programme with a voted amount above zero. So the gap of programme 337 is −100.0 % in 2015 and
-« non calculable » in 2016 and 2017 for the same fact.
+The execution files of 2016 to 2022 give no row for a programme of the budget général that has a
+voted amount above zero and spent nothing. The files before and after give 0 for it. So the gap of
+programme 337 is −100.0 % in 2015 and « non calculable » in 2016 and 2017 for the same fact.
 
 A missing row that is a hole of the source is another matter, and the site computes no gap with it.
 The two next sections give these cases.
@@ -193,8 +193,8 @@ for 2010, so the voted amounts come from the column of the year before in the fi
 The limit comes from the source. The Direction du budget publishes no dataset of the finance law
 for 2010, and its dataset of the law for 2011 (`loi-de-finances-intiale-2011-budget-general`,
 columns `aelf_2010` and `cplf_n1`) gives the amounts of 2010 in the programmes of 2011. To compute
-no gap at all is a choice of the project: 104 of the 124 programmes with a voted amount have the
-amount of the law, but the file does not say which ones, and a total of both kinds is not the vote.
+no gap at all is a choice of the project: most programmes have the amount of the law, but the file
+does not say which ones, and a total of both kinds is not the vote.
 
 Programmes 722 and 723 of the special accounts are « non calculable » in 2010 for the first reason:
 the table gives the voted amount of both on programme 723. The gaps of the other special accounts,
