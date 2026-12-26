@@ -42,8 +42,18 @@ same names, and `macro_fr` also holds the two indicators in euros. The growth th
 
 ### The plan of a year
 
-The planned value of year t is the one of the latest document of `fiscal_commitments` that gives
-year t and is dated strictly before 1 October of year t − 1. This day is the cut.
+The planned value of an indicator for year t is the one of the latest document of
+`fiscal_commitments` that gives this indicator for year t and is dated strictly before 1 October of
+year t − 1. This day is the cut.
+
+- **One plan for each indicator.** Some documents give year t for the growth only: the document of
+  March 2000 for 2002, and the progress report of April 2026 for 2027 to 2029. They do not replace
+  the plan of the balance or of the debt, because they give no value for it.
+- **Two planned values in one computation come from one document**: the latest before the cut that
+  gives both, else the result is « non calculable ». Reason: the figures of a document form one
+  scenario, and a mix of two documents is a scenario that nobody planned. No rule of this page needs
+  this today: rule A computes one deviation for each indicator, and rules B and C read no value of
+  this table. In the tables the balance and the debt come from the same document in each year.
 
 - **Which documents count.** Those whose `commitment_type` is `stability_programme`,
   `programming_law` or `medium_term_plan` (the plan and its progress reports). In each, the State
@@ -72,9 +82,10 @@ year t and is dated strictly before 1 October of year t − 1. This day is the c
   is an estimate and not a target. The cut leaves these rows out by itself, because a document dated
   before 1 October of t − 1 comes before year t starts.
 
-The first year is 2002, because no document of the table dated before the cut gives an earlier year.
-The site shows the document and its date for each year, because a plan can be old: the plan of 2021
-is the programme of April 2019, the latest one before the cut that gives 2021.
+The first year is 2002, because no document of the table dated before the cut gives `net_lending` or
+`gross_debt` for an earlier year. The site shows the document and its date for each planned value,
+because a plan can be old: the plan of 2021 is the programme of April 2019, and the plan of 2002 the
+document of December 1998.
 
 ### The outturn
 
