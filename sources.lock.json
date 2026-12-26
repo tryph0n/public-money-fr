@@ -482,6 +482,110 @@
         "size": 1862
       }
     },
+    "finance-law-2014": {
+      "ta0267.pdf": {
+        "path": "ta0267.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "cbb5c76e52a4180f0a5eeee7aedb437036524e2bd4bb644f63f1167c4b64709f",
+        "size": 962342
+      }
+    },
+    "finance-law-2015": {
+      "ta0459.pdf": {
+        "path": "ta0459.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "c8e5736a3a8d0d2833ec99105379473e3535d7c4b4640bd7b7c49d25abd5eda7",
+        "size": 639749
+      }
+    },
+    "finance-law-2016": {
+      "ta0648.pdf": {
+        "path": "ta0648.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "fadc41acb89937ef506d97d51cbdffee47b373ef90925ccc5a68a236bc2af667",
+        "size": 1273250
+      }
+    },
+    "finance-law-2017": {
+      "ta0865.pdf": {
+        "path": "ta0865.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "73d2efba6a1cacfa50db2330d7dbecb1f54f3ecc19c938c1f2ea86a20c596f59",
+        "size": 973400
+      }
+    },
+    "finance-law-2018": {
+      "l15t0065_texte-adopte-seance.pdf": {
+        "path": "l15t0065_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "d17e69bbb8ccdbbe40d5bf8b3a7c026d27f5f2b2c20581de464e7892c7a2d941",
+        "size": 1303633
+      }
+    },
+    "finance-law-2019": {
+      "l15t0213_texte-adopte-seance.pdf": {
+        "path": "l15t0213_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "5117fcc4fef1b505a5377d24b39dfbb032fdb813cc316025c54f10d08322cdd0",
+        "size": 1567013
+      }
+    },
+    "finance-law-2020": {
+      "l15t0374_texte-adopte-seance.pdf": {
+        "path": "l15t0374_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "e2480e1fd7251ee9dd5e4d7e31f33549d0323ea59dca01acc7131512266bb6e6",
+        "size": 1991336
+      }
+    },
+    "finance-law-2021": {
+      "l15t0538_texte-adopte-seance.pdf": {
+        "path": "l15t0538_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "4f792382004731b106f9c556e5d26a42d904913b776ae3f92e46dca68394e5c1",
+        "size": 1883716
+      }
+    },
+    "finance-law-2022": {
+      "l15t0737_texte-adopte-seance.pdf": {
+        "path": "l15t0737_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "b361fdb6f01453543840ac1326eb1c26242a61ef617cc252243bc1ad12a7b35c",
+        "size": 1411534
+      }
+    },
+    "finance-law-2023": {
+      "l16t0051_texte-adopte-seance.pdf": {
+        "path": "l16t0051_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "5f85e2d08e09786651bd6cdc3159df3d512d993372724d6a87d5e28b3029ff8b",
+        "size": 1718565
+      }
+    },
+    "finance-law-2024": {
+      "l16t0223_texte-adopte-seance.pdf": {
+        "path": "l16t0223_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "b1b845cc872785550d7cd83098de96d49d0b277db5796915eba7a7f6715217f2",
+        "size": 2909314
+      }
+    },
+    "finance-law-2025": {
+      "tas24-048.pdf": {
+        "path": "tas24-048.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "97d6ec27ebeee9e0db04b6bd0c6273498a7571e57489f0f3e7592beb75f9233a",
+        "size": 3484108
+      }
+    },
+    "finance-law-2026": {
+      "l17t0227_texte-adopte-seance.pdf": {
+        "path": "l17t0227_texte-adopte-seance.pdf",
+        "retrieved_on": "2026-12-26",
+        "sha256": "c3c411e821f35ae5d7867a71f8de454e12c743b077ce3d92f6139489e79dbcfa",
+        "size": 2238483
+      }
+    },
     "insee-debt-sector": {
       "econ-fin-pub-dette-adm-pub.xlsx": {
         "path": "econ-fin-pub-dette-adm-pub.xlsx",
