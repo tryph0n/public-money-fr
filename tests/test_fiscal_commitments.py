@@ -97,6 +97,59 @@ def test_a_value_with_three_decimals_stops_instead_of_being_rounded(tmp_path: Pa
         read(tmp_path, ["FR", "2015", "April 2014", "-3.123", "90", "1"])
 
 
+def test_a_listed_surplus_becomes_a_deficit_and_an_unlisted_one_keeps_its_sign(
+    tmp_path: Path,
+) -> None:
+    rows = read(
+        tmp_path,
+        ["FR", "1999", "March 2000", "2.0999999046325684", "60.3", "2.8"],
+        ["FR", "2001", "March 2000", "0.4", "58", "3"],
+    )
+    assert [(r.target_year, r.indicator, r.value) for r in rows] == [
+        (1999, "net_lending", -2.1),
+        (1999, "gross_debt", 60.3),
+        (1999, "real_growth", 2.8),
+        (2001, "net_lending", 0.4),
+        (2001, "gross_debt", 58.0),
+        (2001, "real_growth", 3.0),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cell", "held"),
+    [
+        pytest.param("-2.1", "-2.1", id="already-a-deficit"),
+        pytest.param("2.2", "2.2", id="another-number"),
+        pytest.param("NA", "None", id="missing"),
+    ],
+)
+def test_a_listed_cell_that_changed_stops_with_its_place_and_both_values(
+    tmp_path: Path, cell: str, held: str
+) -> None:
+    message = (
+        rf"March 2000, 1999, net_lending: the file holds {held}, "
+        r"not the printed value 2\.1 of the sign correction"
+    )
+    with pytest.raises(ValueError, match=message):
+        read(tmp_path, ["FR", "1999", "March 2000", cell, "60", "2"])
+
+
+def test_pinned_file_gives_the_four_deficits_that_the_file_prints_as_surpluses() -> None:
+    require_pinned(SOURCE_ID)
+    rows = scp_rows({SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}, load_manifest())
+    net_lending = {
+        (r.document_date, r.target_year): r.value for r in rows if r.indicator == "net_lending"
+    }
+    december, march = datetime.date(1998, 12, 1), datetime.date(2000, 3, 1)
+    assert [net_lending[december, 2002]] + [net_lending[march, y] for y in (1999, 2000, 2003)] == [
+        -1.2,
+        -2.1,
+        -1.7,
+        -0.5,
+    ]
+    assert not [key for key, value in net_lending.items() if value > 0]
+
+
 def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
     require_pinned(SOURCE_ID)
     files = {**committed_files(), SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}

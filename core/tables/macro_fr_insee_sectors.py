@@ -7,9 +7,14 @@ and `Figure 2` (points of GDP), with the years in row 4 and the sectors in rows 
 `sector_parser` reads one workbook into rows of `macro_fr`, `extract` commits them, and
 `insee_sector_rows` reads the committed rows at the build.
 
-A cell `nd` (no data available) gives no row. The amounts of `Figure 1` are multiplied by one
-billion to give the unit `eur`; those of `Figure 2` are the unit `pct_gdp`. The sign is kept: the
+A cell `nd` (no data available) gives no row, except from 1978 in central government, the State and
+the ODAC, where it stops `extract`. The amounts of `Figure 1` are multiplied by one billion to give
+the unit `eur`; those of `Figure 2` are the unit `pct_gdp`. The sign is kept: the
 deficit file gives net lending, negative for a net borrowing.
+
+The State and the ODAC rows start in 1978: before, in the deficit file, central government is not
+the State plus the ODAC, so one of the two is wrong and the file does not say which. From 1978 the
+parser checks that identity in each year, and stops when it breaks.
 """
 
 from collections.abc import Mapping
@@ -32,12 +37,11 @@ DEBT_ID = "insee-debt-sector"
 INDICATORS = {DEFICIT_ID: "net_lending", DEBT_ID: "gross_debt"}
 INSEE_SECTOR_IDS = tuple(INDICATORS)
 
-#: The label of rows 5 to 10 (compared without the spaces at both ends) and the sector of each;
-#: the ODAC (row 7) has none, because no ticket reads it.
-_ROWS: tuple[tuple[str, str | None], ...] = (
+#: The label of rows 5 to 10 (compared without the spaces at both ends) and the sector of each.
+_ROWS: tuple[tuple[str, str], ...] = (
     ("Administration publique centrale", "S1311"),
     ("État", "state"),
-    ("Organismes divers d'administration centrale", None),
+    ("Organismes divers d'administration centrale", "odac"),
     ("Administrations publiques locales", "S1313"),
     ("Administrations de sécurité sociale", "S1314"),
     ("Ensemble", GENERAL_GOVERNMENT),
@@ -46,6 +50,11 @@ _FIRST_ROW = 5
 _YEAR_ROW = 4
 _UNIT_ROW = 3
 _NO_DATA = "nd"
+#: The first year of the State and the ODAC rows and of the check that central government is
+#: the State plus the ODAC. A fixed year, not found from the identity: a year from 1978 that
+#: breaks it must stop `extract`, not drop its rows.
+FIRST_YEAR_STATE_ODAC = 1978
+_STATE_ODAC_SECTORS = frozenset({"state", "odac"})
 
 
 class SectorFileError(ParserLayoutError):
@@ -60,30 +69,50 @@ class Sheet:
     unit_line: str
     unit: str
     factor: Decimal
+    #: Largest gap, in the unit of the sheet, between central government and the State plus the
+    #: ODAC (the rounding of the cells).
+    tolerance: Decimal
 
 
 SHEETS = (
-    Sheet("Figure 1", "en milliards d'euros", "eur", BILLION),
-    Sheet("Figure 2", "en % du PIB", "pct_gdp", Decimal(1)),
+    Sheet("Figure 1", "en milliards d'euros", "eur", BILLION, Decimal("0.1")),
+    Sheet("Figure 2", "en % du PIB", "pct_gdp", Decimal(1), Decimal("0.1")),
 )
 
 CHANGES: dict[str, str] = {
     DEFICIT_ID: (
         "The net lending (+) or net borrowing (-) of the sheets Figure 1 and Figure 2 of the "
         "workbook of Insee (national accounts, base 2020) is read "
-        "for general government, central government, the State, local government and social "
-        "security funds; the organismes divers d'administration centrale are not read. The "
+        "for general government, central government, the State, the organismes divers "
+        "d'administration centrale (odac), local government and social security funds. The "
         "amounts in billions of euros are multiplied by one billion to give euros, and the "
-        "points of GDP are kept as pct_gdp. A cell nd (no data available) gives no row. "
+        "points of GDP are kept as pct_gdp. A cell nd (no data available) gives no row, except "
+        "from 1978 in central government, the State and the ODAC, where the extraction stops. "
+        "Source limit (Insee, file econ-fin-pub-deficit-secteur.xlsx): in each year from 1959 "
+        "to 1977, central government differs from the State plus the ODAC by 1.126 to 6.502 "
+        "billion euros (0.5 to 5.0 points of GDP), so one of the two rows is wrong and the file "
+        "does not say which; from 1978 the gap is at most 0.001 billion euros and 0.1 point. "
+        "Choice of the project: the State and the ODAC start in 1978, so that the table holds no "
+        "value that its own source contradicts, and the parser stops when the identity breaks "
+        "from 1978 (more than 0.1 billion euros or 0.1 point). "
+        "Source limit (Insee, file fichemethodo17_B2020_retropolation.pdf, fiche "
+        "méthodologique n°17): the years of base 2020 before 2019 are given by a back cast, "
+        "not by the usual production process, and the revisions of base 2020 that Insee "
+        "documents (note of March 2024) start in 1995. "
         "The provisional and semi-definitive years that the page marks are not marked."
     ),
     DEBT_ID: (
         "The Maastricht debt at 31 December of the sheets Figure 1 and Figure 2 of the workbook "
         "of Insee (national accounts, base 2020) is read for general "
-        "government, central government, the State, local government and social security funds; "
-        "the organismes divers d'administration centrale are not read. The amounts in billions "
-        "of euros are multiplied by one billion to give euros, and the points of GDP are kept as "
-        "pct_gdp. The provisional and semi-definitive years that the page marks are not marked."
+        "government, central government, the State, the organismes divers d'administration "
+        "centrale (odac, read from 1978 like the State), local government and social security "
+        "funds. The amounts in billions of euros are multiplied by one billion to give euros, "
+        "and the points of GDP are kept as pct_gdp. "
+        "Source limit (Insee, file fichemethodo17_B2020_retropolation.pdf, fiche "
+        "méthodologique n°17): the years of base 2020 before 2019 are given by a back cast, "
+        "not by the usual production process, and the revisions of base 2020 that Insee "
+        "documents (note of March 2024) start in 1995. "
+        "The provisional and semi-definitive years that the page marks are not marked."
     ),
 }
 
@@ -135,6 +164,38 @@ def _amount(cell: Any, where: str) -> Decimal | None:
     return Decimal(repr(cell))
 
 
+def _check_central_government(
+    frame: pd.DataFrame, sheet: Sheet, path: Path, years: list[int]
+) -> None:
+    """Check that central government is the State plus the ODAC in each year from 1978.
+
+    The cells are compared as `Decimal`, in the unit of the sheet.
+
+    Raises:
+        SectorFileError: If one of the three cells of a year is `nd` or not a number, or if the
+            gap is above the tolerance of the sheet.
+    """
+    for column, year in enumerate(years, start=1):
+        if year < FIRST_YEAR_STATE_ODAC:
+            continue
+        amounts = []
+        for number in (_FIRST_ROW, _FIRST_ROW + 1, _FIRST_ROW + 2):
+            where = _place(path, sheet.name, number, column)
+            amount = _amount(_cell(frame, number, column), where)
+            if amount is None:
+                raise SectorFileError(
+                    f"{where}: nd in {year}, so central government cannot be checked against "
+                    "the State plus the ODAC"
+                )
+            amounts.append(amount)
+        central, state, odac = amounts
+        if abs(central - state - odac) > sheet.tolerance:
+            raise SectorFileError(
+                f"{path.name}, sheet {sheet.name}, year {year}: central government {central} is "
+                f"not the State {state} plus the ODAC {odac} within {sheet.tolerance}"
+            )
+
+
 def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -> list[Row]:
     """Read the rows of one sheet of a workbook.
 
@@ -145,12 +206,15 @@ def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -
         source_id: The source id of the rows.
 
     Returns:
-        One row for each sector, year and amount that is not `nd`.
+        One row for each sector, year and amount that is not `nd`, without the State and the
+        ODAC before 1978.
 
     Raises:
         SectorFileError: If the unit line is not the one expected, the years are not consecutive
             whole years, a label of rows 5 to 10 is missing or in another row, or an amount is
-            neither a number nor `nd`; the message gives the file, the sheet and the cell.
+            neither a number nor `nd`, or, from 1978, central government, the State or the ODAC
+            is `nd`, or central government differs from the State plus the ODAC by more than the
+            tolerance of the sheet; the message gives the file, the sheet and the cell or year.
     """
     unit_cell = _cell(frame, _UNIT_ROW, 0)
     if _text(unit_cell) != sheet.unit_line:
@@ -164,12 +228,11 @@ def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -
         if _text(found) != label:
             where = _place(path, sheet.name, number, 0)
             raise SectorFileError(f"{where}: the label is {found!r}, not {label!r}")
-        if sector is None:
-            continue
         for column, year in enumerate(years, start=1):
             where = _place(path, sheet.name, number, column)
             amount = _amount(_cell(frame, number, column), where)
-            if amount is not None:
+            too_early = sector in _STATE_ODAC_SECTORS and year < FIRST_YEAR_STATE_ODAC
+            if amount is not None and not too_early:
                 value = float(amount * sheet.factor)
                 rows.append(
                     Row(
@@ -183,6 +246,7 @@ def parse_sheet(frame: pd.DataFrame, sheet: Sheet, path: Path, source_id: str) -
                         source_id,
                     )
                 )
+    _check_central_government(frame, sheet, path, years)
     return rows
 
 

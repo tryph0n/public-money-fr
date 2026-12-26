@@ -17,12 +17,23 @@ null before the builder sees a cell.
 The file stores single-precision numbers (`-2.900000095367` for -2.9), so each value is rounded
 to two decimals; a value that is not within `ROUNDING_TOLERANCE` of a number with two decimals
 stops the build, because it would not be a single-precision copy of one.
+
+Four `net_lending` cells of France hold a surplus where the Commission's own assessments of the
+programmes give a deficit (`SIGN_CORRECTIONS`): the target 2002 of December 1998 (press release
+IP/99/113), and the estimate 1999 and the targets 2000 and 2003 of March 2000 (IP/00/229). The
+file prints 1.2, 2.1, 1.7 and 0.5; `scp_rows` gives -1.2, -2.1, -1.7 and -0.5, the sign of a
+deficit in this table, and keeps the size of each value, which is the one of the scenario that the
+file uses in the same row. The corrections are a fixed list and not a rule on the sign, because a
+programme can plan a surplus (April 2018 plans +0.3 for 2022). A listed cell that no longer holds
+its printed value stops the build: the file changed, and a correction applied to another value
+could publish a wrong sign.
 """
 
 import datetime
 import re
 from collections.abc import Mapping
 from pathlib import Path
+from typing import NamedTuple
 
 from core.parse.workbook import is_empty, read_sheet
 from core.sources.manifest import Source
@@ -63,6 +74,42 @@ MONTHS = (
     "nov",
     "dec",
 )
+
+
+class SignCorrection(NamedTuple):
+    """A cell of the file whose sign contradicts the assessment of the Commission."""
+
+    printed: float
+    value: float
+    source: str
+
+
+_IP_99_113 = (
+    "press release IP/99/113 of 16 February 1999, https://ec.europa.eu/economy_finance/"
+    "economic_governance/sgp/pdf/20_scps/1998-99/03_commission/fr_1999-02-16_recommendation_en.pdf"
+)
+_IP_00_229 = (
+    "press release IP/00/229 of 8 March 2000, https://ec.europa.eu/economy_finance/"
+    "economic_governance/sgp/pdf/20_scps/1999-00/03_commission/fr_2000-03-08_recommendation_en.pdf"
+)
+#: The cells of France that the file prints as a surplus and that the Commission's assessments give
+#: as a deficit, by vintage (`document_date`), target year and indicator, read on 26 December 2026.
+#: Only the sign changes: the size is the one of the scenario of the same row.
+SIGN_CORRECTIONS: dict[tuple[datetime.date, int, str], SignCorrection] = {
+    (datetime.date(1998, 12, 1), 2002, "net_lending"): SignCorrection(
+        1.2, -1.2, f"{_IP_99_113}: deficit between 0.8% and 1.2% of GDP in 2002"
+    ),
+    (datetime.date(2000, 3, 1), 1999, "net_lending"): SignCorrection(
+        2.1, -2.1, f"{_IP_00_229}: deficit outcome for 1999 lower than the 2.1% of GDP estimated"
+    ),
+    (datetime.date(2000, 3, 1), 2000, "net_lending"): SignCorrection(
+        1.7, -1.7, f"{_IP_00_229}: deficit of 1.7% of GDP in 2000"
+    ),
+    (datetime.date(2000, 3, 1), 2003, "net_lending"): SignCorrection(
+        0.5, -0.5, f"{_IP_00_229}: deficit between 0.3% and 0.5% of GDP by 2003"
+    ),
+}
+
 _WORD = re.compile(r"[A-Za-z]+")
 _YEAR = re.compile(r"\d{4}")
 
@@ -114,11 +161,14 @@ def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
 
     Returns:
         One row for each France row of the sheet and each variable of `INDICATORS` that has a
-        value; a cell that is missing gives no row.
+        value; a cell that is missing gives no row. The four cells of `SIGN_CORRECTIONS` give
+        their corrected value, a deficit; every other value keeps its sign.
 
     Raises:
         ValueError: If a `Publication_date` text holds no month or no year, or a value is not a
-            number with at most two decimals once the single-precision noise is gone.
+            number with at most two decimals once the single-precision noise is gone, or a cell
+            of `SIGN_CORRECTIONS` does not hold its printed value (the message names the vintage,
+            the target year, the indicator, the printed value and the value of the file).
         KeyError: If the sheet lacks a column that it reads.
     """
     (path,) = files[SOURCE_ID]
@@ -130,6 +180,14 @@ def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
         for indicator, unit in INDICATORS.items():
             where = f"{SOURCE_ID}: {record['Publication_date']}, {year}, {indicator}"
             value = _value(record[indicator], where)
+            correction = SIGN_CORRECTIONS.get((date, year, indicator))
+            if correction is not None:
+                if value != correction.printed:
+                    raise ValueError(
+                        f"{where}: the file holds {value!r}, not the printed value "
+                        f"{correction.printed!r} of the sign correction; the file changed"
+                    )
+                value = correction.value
             if value is not None:
                 rows.append(
                     Row(
@@ -156,6 +214,16 @@ CHANGES: dict[str, str] = {
         "it names, which is the vintage of the programme (document_date). Each value is rounded "
         "to two decimals, because the file stores single-precision numbers. The text NA is read "
         "as missing and gives no row. The document column names the file and its producer, the "
-        "same on every row, because the file gives no title for each programme."
+        "same on every row, because the file gives no title for each programme. "
+        "Source error (European Commission, file scp_database.xlsx): four net_lending cells of "
+        "France hold a surplus where the Commission's assessments give a deficit: 1.2 for 2002 "
+        "in the programme of December 1998 (press release IP/99/113 of 16 February 1999: "
+        "deficit between 0.8% and 1.2% of GDP in 2002), and 2.1 for 1999, 1.7 for 2000 and 0.5 "
+        "for 2003 in the programme of March 2000 (press release IP/00/229 of 8 March 2000: "
+        "deficit outcome for 1999 lower than the 2.1% estimated, deficit of 1.7% in 2000, "
+        "between 0.3% and 0.5% by 2003). Project choice: these four values are -1.2, -2.1, -1.7 "
+        "and -0.5, because net_lending is negative for a deficit in this table and only the sign "
+        "is wrong: the size is the one of the scenario that the file uses in the same row. The "
+        "other values keep their sign, because a programme can plan a surplus."
     )
 }
