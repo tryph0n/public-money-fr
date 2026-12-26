@@ -661,6 +661,14 @@ writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only throu
 change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
 the layout are custom properties at the top of `web/static/style.css`.
 
+`web/static/theme.js` is the one owner of the theme in force: the choice that the reader stored with
+the switch, else the theme of the system. Under forced colours it is the theme of the system whatever
+the choice, because the page then has the colours of the system. A printed page is light. The style
+sheet follows a change by itself. A script that draws with the colours of a theme reads
+`window.themeInForce()` (`"light"` or `"dark"`), and draws again on the event `themechange` of the
+window, which comes only when the theme in force is another one. It never reads the stored choice or
+a media query itself.
+
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
 `web/static/fonts/`: two `.woff2` files and, byte for byte as Adobe publishes them, the two

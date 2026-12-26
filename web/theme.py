@@ -79,6 +79,9 @@ def tokens_css() -> str:
     A browser without `light-dark()` drops each pair, so a fallback under `@supports not` gives
     the light values, the dark values under `prefers-color-scheme: dark` when no light choice is
     stored, and the dark values for a stored dark choice.
+
+    A printed page is light in each theme, because browsers leave the backgrounds out by default,
+    and light ink does not read on white.
     """
     pairs = [f"--{name}: light-dark({p.light}, {p.dark});" for name, p in COLOURS.items()]
     fonts = [f"--{name}: {stack};" for name, stack in FONTS.items()]
@@ -98,6 +101,9 @@ def tokens_css() -> str:
             _block(":root", ["color-scheme: light dark;", *pairs, *fonts]),
             _block(':root[data-theme="light"]', ["color-scheme: light;"]),
             _block(':root[data-theme="dark"]', ["color-scheme: dark;"]),
+            "@media print {",
+            _block(":root, :root[data-theme]", ["color-scheme: light;"], "  "),
+            "}",
             fallback,
             "",
         ]
