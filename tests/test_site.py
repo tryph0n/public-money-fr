@@ -482,6 +482,13 @@ def test_two_controls_with_one_name_stop_the_build(tmp_path: Path) -> None:
         write_page(tmp_path, content)
 
 
+def test_one_chart_at_two_places_of_a_page_stops_the_build(tmp_path: Path) -> None:
+    same = fixture_chart("a", YEARS)
+    content = Content(blocks=(same,), closing=(same,))
+    with pytest.raises(ValueError, match="the page has the chart 'Le graphique a' twice"):
+        write_page(tmp_path, content)
+
+
 def test_a_chart_with_a_value_that_json_does_not_have_stops_the_build(tmp_path: Path) -> None:
     rows = alt.Data(values=[{"montant": float("nan")}])
     content = Content(blocks=(chart("a", "A", alt.Chart(rows).mark_bar()),))

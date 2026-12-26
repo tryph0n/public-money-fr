@@ -83,10 +83,19 @@ GENERATED: dict[str, Callable[[], str]] = {
 
 
 def charts_of(content: Content) -> list[Chart]:
-    """Return the charts of a page in reading order."""
+    """Return the charts of a page in reading order.
+
+    Raises:
+        ValueError: If the page has one chart twice, because the id of its controls would be on the
+            page twice.
+    """
     in_sections = [block for section in content.sections for block in section.blocks]
     blocks = [*content.blocks, *in_sections, *content.closing]
-    return [block for block in blocks if isinstance(block, Chart)]
+    charts = [block for block in blocks if isinstance(block, Chart)]
+    for place, chart in enumerate(charts):
+        if chart in charts[:place]:
+            raise ValueError(f"the page has the chart {chart.title!r} twice")
+    return charts
 
 
 def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
