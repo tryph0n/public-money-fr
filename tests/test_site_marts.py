@@ -80,7 +80,7 @@ def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_publi
     build_site(Site(home.PAGE, (fixture_page(content, PUBLISHED, unpublished),)), tmp_path)
 
     html = (tmp_path / "essai.html").read_text(encoding="utf-8")
-    sections = re.findall(r"<section>\n<h2>(.*?)</h2>\n(.*?)</section>", html, re.DOTALL)
+    sections = re.findall(r'<section id="[^"]*">\n<h2>(.*?)</h2>\n(.*?)</section>', html, re.DOTALL)
     assert [(name, re.findall(r"<p>(.*?)</p>", body)) for name, body in sections] == [
         ("Solde", ["2020 = 7.5", "2021 = 2.0"]),
         ("Emplois", [MESSAGE]),
