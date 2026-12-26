@@ -1,5 +1,8 @@
 import dataclasses
-from collections.abc import Iterator
+import ipaddress
+import socket
+from collections.abc import Callable, Iterator
+from typing import Any
 
 import pytest
 
@@ -23,6 +26,62 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     folder = tmp_path_factory.mktemp("marts")
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
+        yield
+
+
+def refuse_another_machine(host: str | None) -> None:
+    """Fail the test unless the host is this machine.
+
+    `pytest.fail` raises an exception that is not an `Exception`, so the code under test cannot
+    catch it with its own network errors and go on.
+    """
+    if host is None or host == "localhost":
+        return
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = False
+    if not loopback:
+        pytest.fail(
+            f"connection to {host!r}: the tests run with the network blocked (`no_network` in "
+            "tests/conftest.py). A page of the site reads no network: it names its marts in "
+            "`Page.marts`, and the build gives it their rows"
+        )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def no_network() -> Iterator[None]:
+    """Fail a test that reaches another machine, for example through a page that the build calls.
+
+    It covers the whole run, for the reason that `fixture_marts` gives. Three calls are guarded:
+    `connect` and `connect_ex` of a socket, through which every client written in Python passes
+    (TLS and `asyncio` included), and `getaddrinfo`, because the lookup of a name already sends a
+    request, and comes first, so the message names the host and not its address.
+
+    The loopback addresses stay open, because tests start a server on 127.0.0.1 and read it. A
+    test can serve the built site there too, for a browser.
+
+    Not covered: another process (a browser, `curl`), a library that opens its sockets outside
+    Python (Arrow, `hf_xet`), and a proxy that listens on this machine.
+    """
+    real_getaddrinfo = socket.getaddrinfo
+
+    def getaddrinfo(host: str | None, *args: Any, **kwargs: Any) -> Any:
+        refuse_another_machine(host)
+        return real_getaddrinfo(host, *args, **kwargs)
+
+    def guard(real: Callable[..., Any]) -> Callable[..., Any]:
+        def connect(self: socket.socket, address: Any) -> Any:
+            if self.family in (socket.AF_INET, socket.AF_INET6):
+                refuse_another_machine(address[0])
+            return real(self, address)
+
+        return connect
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(socket, "getaddrinfo", getaddrinfo)
+        patch.setattr(socket.socket, "connect", guard(socket.socket.connect))
+        patch.setattr(socket.socket, "connect_ex", guard(socket.socket.connect_ex))
         yield
 
 
