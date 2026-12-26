@@ -2,24 +2,25 @@
 
 The page « Écarts marquants » of the site lists the gaps of project 2 that fixed rules select. It
 does not list the largest gaps of the budget: some large gaps are in no rule
-([limit of the list](#limit-of-the-list)). Four rules make the list, each with a threshold, and
+([limit of the list](#limit-of-the-list)). Rules 1 to 3 make the list, and rule 4 has its own block
+([« Anomalies des sources »](#the-block-of-the-source-anomalies)). Each rule has a threshold, and
 nothing else adds an entry or removes one. Reason: a list that a person chooses is an opinion, and a
 list from fixed rules can be checked and computed again. This page gives each rule, its threshold
 with the reason, and the number of entries that it gives.
 
-- An entry gives the rule, the year, the object (a programme, a revenue line, a total or a year),
-  the figures that triggered the rule, and links to the page that shows them and to their sources.
-  It has no adjective, and gives no cause, because the rules measure a gap and not why it exists
-  ([wording rules](wording_rules.md)).
+- An entry gives the rule, the year (for rule 1, the first and the last year), the object (a
+  programme, a revenue line, a total or a year), the figures that triggered the rule, and links to
+  the page that shows them and to their sources. It has no adjective, and gives no cause, because
+  the rules measure a gap and not why it exists ([wording rules](wording_rules.md)).
 - "More than" is strict: a figure equal to the threshold gives no entry.
 - The comparison uses the values of the tables, not the rounded values of the page.
 - A figure that is « non calculable » gives no entry, because a rule cannot be checked on it.
-- The list is in the order of the rules, then from the largest gap to the smallest. The size of the
-  gap is the absolute `gap_eur` for rules 1, 2 and 4 (for rule 1, the `gap_eur` of the last year of
-  the entry), and for rule 3 the distance between the largest and the smallest of its three
-  figures.
-- The thresholds are a choice of the project, except where a rule says that a law gives its figure:
-  no law or standard sets a gap for one programme or one revenue line.
+- The list is in the order of rules 1 to 3, then from the largest gap to the smallest, and so is the
+  block of rule 4. The size of the gap is the absolute `gap_eur` for rules 1, 2 and 4 (for rule 1,
+  the `gap_eur` of the last year of the entry), and for rule 3 the distance between the largest and
+  the smallest of its three figures.
+- The thresholds are a choice of the project, because no law or standard sets a gap for one
+  programme or one revenue line. Rules 2 and 3 borrow a figure of article 62 of the LOLF.
 
 The counts of this page come from the tables of the
 [worked examples](tests_common_rules.md#data-of-the-examples). A later publish can change them, and
@@ -39,9 +40,9 @@ the page, [« Anomalies des sources »](#the-block-of-the-source-anomalies).
 
 The list is not the largest gaps. Programme 367 in 2022 (748 million euros voted, 11,457 million
 spent) and programme 357 in 2021 (5,600 million voted, 26,772 million spent) are in no rule: each
-has a vote, so rule 1 can read its gap, but the gap is above the thresholds in one year only. A rule
-for such a case would need a threshold with no source, because no law or standard says how large a
-gap, or how many years of it, a list must hold.
+has a voted amount above zero in that year only, so rule 1 reads one gap for each, and a series
+needs three years. A rule for such a case would need a threshold with no source, because no law or
+standard says how large a gap, or how many years of it, a list must hold.
 
 ## Series and entries
 
@@ -49,7 +50,8 @@ The rules on programmes give one entry for a series of years, not one item for e
 
 - A series is a run of calendar years with no break, of one programme code. A year that fails the
   rule ends the series, and a new code is a new entry, because the tables use the code as key. A
-  programme that leaves the thresholds and comes back has two entries (177, 731, 821, 851 and 852).
+  programme that leaves the thresholds and comes back has one entry for each series: two for 177,
+  731, 821 and 852, three for 851.
 - An entry names all its years above the thresholds. For rule 1, they run from the first year of
   the first group of three years to the last year: programme 203 has one entry, 2011 to 2025. A
   series that reaches the last year of the tables has no special mark, and the page does not say
@@ -90,10 +92,10 @@ Scope:
   gap without = executed − voted − funds_attached      in euros, and in percent of voted
   ```
 
-  The entry stays, because the vote did not hold this money, and the rule never uses the gap
-  without it to select. For the years before 2023 the page says « non disponible », because the
-  stage `funds_attached` has no row for them. 17 of the 38 entries end in 2023 or later and show
-  both gaps.
+  The entry stays, because the vote did not hold this money, and the rule never uses the gap without
+  it to select. When the stage `funds_attached` has no row for the programme and the year, as for
+  each year before 2023, the page says « non disponible ». 17 of the 38 entries end in 2023 or later
+  and show both gaps.
 
 Reasons:
 
@@ -125,9 +127,9 @@ Reasons:
 Entries by last year, 2012 to 2025: 3, 1, 0, 1, 3, 3, 1, 2, 1, 2, 4, 4, 6, 7. The budget général
 has no entry that includes 2010, because its gaps of 2010 are
 [« non calculable »](test_1_vote_and_execution.md#the-budget-general-of-2010). No entry of the
-special accounts includes 2015, because they have no voted amount in 2015, and the annex budgets
-have no entry, because they have no executed amount before 2017
-([budget parts of each year](test_1_vote_and_execution.md#budget-parts-of-each-year)).
+special accounts includes 2015, because they have no voted amount in 2015
+([budget parts of each year](test_1_vote_and_execution.md#budget-parts-of-each-year)). The annex
+budgets have no entry, because none of their gaps is above both thresholds in any year.
 
 Limits of the rule, which the site gives next to its entries:
 
@@ -192,8 +194,8 @@ levies on revenue are not either, because they are money that the State passes o
 Reasons:
 
 - **0.5 point of GDP for the total.** It is the size that the LOLF calls important for the balance
-  of one year (article 62, II, quoted at [rule 3](#rule-3-the-three-rules-disagree)), so the rule
-  has one chosen number less. The article is about the balance of the public finances, not about
+  of one year (article 62, II, quoted at [rule 3](#rule-3-the-three-rules-disagree)), so the project
+  does not choose the number. The article is about the balance of the public finances, not about
   revenue, so using its figure for revenue is a choice of the project. The threshold lists five
   years, and it is not sensitive: each threshold from 0.5 to 0.7 point gives the same five years
   (the next gap is 0.46 point, in 2014, and the smallest listed is 0.71).
