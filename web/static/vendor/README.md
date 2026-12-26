@@ -9,6 +9,10 @@ Each file is the minified build of the release (`build/<name>.min.js` in the npm
 The tarball of each release was checked against the `dist.integrity` of the npm registry
 (2026-12-26) before the file was taken from it.
 
+The last line of `vega-lite.min.js` and `vega-embed.min.js` names a source map (`.map`) that is not
+copied here: a browser asks for it only when its developer tools are open, and a missing map then
+changes nothing for the page.
+
 | Script | Version | Tarball | SHA-256 of the file | `dist.integrity` of the tarball |
 | --- | --- | --- | --- | --- |
 | `vega.min.js` | `6.4.5` | `https://registry.npmjs.org/vega/-/vega-6.4.5.tgz` | `847bc1e2cd1564ed8448133e3c733699d91aad1f01aacdbff91914ee91fc46c5` | `sha512-9PI9uKAZTvbLhY+SLcEv4jRaMtca5TNmfZi+YfOhtDASHtuV7IKV/+m7tH+0b5Fm4SwaqC56CS64fsfcco8gZA==` |

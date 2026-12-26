@@ -73,7 +73,7 @@ def test_vega_and_vega_embed_have_the_major_version_that_altair_names(
 
 
 @pytest.mark.parametrize("name", SCRIPTS)
-def test_built_site_holds_the_script_and_the_notice_of_each_package_of_its_bundle(
+def test_built_site_holds_the_script_and_a_notice_with_the_licence_of_some_packages_of_its_bundle(
     site: Path, name: str
 ) -> None:
     assert (site / "vendor" / f"{name}.min.js").read_bytes() == (
