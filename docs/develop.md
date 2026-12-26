@@ -567,21 +567,30 @@ PUBLIC_MONEY_MARTS_DIR=data/build uv run python -m web.build
 ```
 
 The build then reads `<folder>/<dataset>/<table>.parquet` and never falls back to Hugging Face. The
-tests of the site use the same setting with a folder of fixture marts.
+tests use the same setting with a folder of fixture marts.
 
 What the build does when a mart is missing:
 
 - The dataset does not hold the file yet, or the file lacks a column that the page reads: the build
   writes the page, each part that reads the mart says in French that its data are not published
-  yet, and the log has a warning that names the page, the dataset, the file and the missing columns.
-  The reason: the site deploys on each merge, before the next run of `data-refresh` publishes the
-  marts of a new page.
+  yet, and the log has a warning that names the page, the dataset, the file and the missing
+  columns, if any. The reason: the site deploys on each merge, before the next run of
+  `data-refresh` publishes the marts of a new page.
 - Any other error (Hugging Face does not answer or refuses the access, the file cannot be read): the
   build writes no file and exits 1 with an error that names the dataset and the file. A site built
-  then would replace the pages that show data with pages that show none.
+  then would replace the pages that show data with pages that show none. On a machine that already
+  downloaded the file, the build uses that copy with no error when Hugging Face does not answer.
 
 The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
-returns the message in place of the part when one of its marts is not published yet.
+returns the message in place of the part when one of its marts is not published yet. Each part gets
+its own copy of the rows and can change them.
+
+A typing error in the name of a table or a column would look like a mart that is not published yet,
+and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
+`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
+a table that no builder makes, a column that is not in its schema, or a mart with no file in the
+fixture.
 
 ## Site typography
 
