@@ -2,14 +2,16 @@
 
 A report cites its exhibits by number, and a number written by hand goes false when an exhibit is
 added above it. So a page never writes a number or an id: it puts a `Cite` of the block in a
-paragraph, and this module gives the number (« Graphique 2 », « Tableau 1 ») and the id
-(`graphique-2`) that the writer sets on the exhibit and on the link. The table of a chart is a part
-of the exhibit of the chart and has no number of its own.
+paragraph, a key point or the sentence of a key figure, and this module gives the number
+(« Graphique 2 », « Tableau 1 ») and the id (`graphique-2`) that the writer sets on the exhibit and
+on the link. The table of a chart is a part of the exhibit of the chart and has no number of
+its own.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
-from web.model import Block, Chart, Cite, Content, Paragraph, Table
+from web.model import Block, Chart, Cite, Content, Inline, Paragraph, Table
 from web.typography import NO_BREAK_SPACE
 
 KINDS = ((Chart, "Graphique"), (Table, "Tableau"))
@@ -75,11 +77,21 @@ def exhibits_of(content: Content) -> Exhibits:
         if table.caption is None:
             raise ValueError(f"a table that stands alone needs a caption (header {table.header!r})")
     exhibits = Exhibits(charts, tables)
-    for block in blocks:
-        for part in block.parts if isinstance(block, Paragraph) else ():
-            if isinstance(part, Cite) and not _holds(exhibits, part.target):
-                raise ValueError(f"the page cites {_name(part.target)}, which is not on the page")
+    for part in _sentences(content, blocks):
+        if isinstance(part, Cite) and not _holds(exhibits, part.target):
+            raise ValueError(f"the page cites {_name(part.target)}, which is not on the page")
     return exhibits
+
+
+def _sentences(content: Content, blocks: list[Block]) -> Iterator[Inline]:
+    """Yield each inline part of the page that can hold a citation: paragraphs and key content."""
+    for block in blocks:
+        if isinstance(block, Paragraph):
+            yield from block.parts
+    for point in content.key_points:
+        yield from point.parts
+    for figure in content.key_figures:
+        yield from figure.sentence.parts
 
 
 def _holds(exhibits: Exhibits, target: Chart | Table) -> bool:

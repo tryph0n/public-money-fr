@@ -9,7 +9,8 @@ A chart comes out as its controls and one JSON data block, which `static/charts.
 page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
 build makes from `web.theme`, as it makes `tokens.css`. Each chart comes with its table, which gives
 the values to a reader that the drawing does not reach. The numbers of the exhibits and the form of
-each number of a table are made here and in `web.exhibits` and `web.typography`, never by a page.
+each number of a table or of a key figure are made here and in `web.exhibits` and `web.typography`,
+never by a page. The ids of the sections and the contents come from `web.layout`.
 """
 
 import shutil
@@ -22,6 +23,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from web import theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
+from web.layout import opening_of, section_ids
 from web.model import (
     SITE_NAME,
     Block,
@@ -31,6 +33,7 @@ from web.model import (
     Column,
     Content,
     Inline,
+    KeyFigure,
     Link,
     LinkLine,
     NotComputable,
@@ -143,6 +146,17 @@ def table_rows(table: Table) -> list[tuple[Row, list[Cell]]]:
 ENVIRONMENT.globals["table_rows"] = table_rows
 
 
+def figure_text(figure: KeyFigure) -> str:
+    """Return the number of a key figure and its unit, as the one text that the page keeps whole.
+
+    The typography of the site then sets the space between them (`web.typography.french`).
+    """
+    return f"{typography.number(figure.value, figure.decimals)} {figure.unit}"
+
+
+ENVIRONMENT.globals["figure_text"] = figure_text
+
+
 def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
     """Return the first chart that reads each control, by the name of the control.
 
@@ -166,6 +180,7 @@ def render_page(site: Site, page: Page, content: Content) -> str:
     """Return the HTML of `page`, one of the pages of `site`."""
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
+    ids = section_ids(content, exhibits)
     return ENVIRONMENT.get_template("page.html").render(
         site_name=SITE_NAME,
         site=site,
@@ -174,6 +189,8 @@ def render_page(site: Site, page: Page, content: Content) -> str:
         theme_key=theme.THEME_KEY,
         charts=charts,
         exhibits=exhibits,
+        section_ids=ids,
+        opening=opening_of(content, ids),
         first_readers=first_readers(charts),
     )
 

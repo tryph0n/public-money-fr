@@ -281,6 +281,68 @@ def _check_value(row: str, column: Column, value: Value) -> None:
 Block = Paragraph | Question | LinkLine | Chart | Table
 
 
+@dataclass(frozen=True, init=False)
+class KeyPoint:
+    """One sentence of the list « Ce qu’il faut retenir », with a citation of an exhibit.
+
+    The citation is what proves the sentence, and it carries the number of the exhibit, so a point
+    never writes one by hand.
+
+    Raises:
+        ValueError: If the sentence has no `Cite`.
+    """
+
+    parts: tuple[Inline, ...]
+
+    def __init__(self, *parts: Inline) -> None:
+        if not any(isinstance(part, Cite) for part in parts):
+            raise ValueError("a key point cites an exhibit of the page, which proves its sentence")
+        object.__setattr__(self, "parts", parts)
+
+
+@dataclass(frozen=True)
+class KeyFigure:
+    """A number with its unit, then the sentence that starts with its subject.
+
+    The page gives the number, its decimals and its unit; the site sets the number in the form of
+    the site (`web.typography.number`) and keeps it with its unit on one line.
+
+    Attributes:
+        value: A finite number.
+        decimals: The number of decimals shown.
+        unit: The text after the number, for example `% du PIB` or `Md€`. Not empty.
+        sentence: The sentence, which starts with its subject: « La dette publique ... ».
+
+    Raises:
+        ValueError: If the value is not a finite number, the decimals are out of range, the unit
+            is empty or the sentence has no part.
+    """
+
+    value: SupportsFloat
+    decimals: int
+    unit: str
+    sentence: Paragraph
+
+    def __post_init__(self) -> None:
+        if self.value is None or isinstance(self.value, NotComputable):
+            raise ValueError(f"a key figure has a number, not {self.value!r}")
+        _check_value("key figure", Column(self.unit, self.decimals), self.value)
+        if not self.sentence.parts:
+            raise ValueError(f"the key figure of {self.unit!r} has no sentence")
+
+
+@dataclass(frozen=True)
+class Fact:
+    """A name and its value in the margin column, for example « Dernière année » and « 2025 »."""
+
+    name: str
+    value: str
+
+    def __post_init__(self) -> None:
+        _check_text("the name of a fact", self.name)
+        _check_text(f"the value of the fact {self.name!r}", self.value)
+
+
 @dataclass(frozen=True)
 class Section:
     """A part of a page under its own heading.
@@ -304,11 +366,17 @@ class Content:
         blocks: The content before the first section.
         sections: The sections, each with its heading.
         closing: The content after the last section.
+        key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
+        key_figures: The numbers that the page shows first, after the key points.
+        facts: The name and value pairs of the margin column, for example the last year.
     """
 
     blocks: tuple[Block, ...] = ()
     sections: tuple[Section, ...] = ()
     closing: tuple[Block, ...] = ()
+    key_points: tuple[KeyPoint, ...] = ()
+    key_figures: tuple[KeyFigure, ...] = ()
+    facts: tuple[Fact, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -59,11 +59,66 @@
 </header>
 <main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
+{% if opening.shown %}
+<div class="opening">
+{% if opening.lead %}
+<div class="lead">
+{% if content.key_points %}
+<section class="key-points" aria-labelledby="points">
+<h2 id="points">Ce qu’il faut retenir</h2>
+<ul>
+{% for point in content.key_points %}
+<li>{% for part in point.parts %}{{ blocks.inline(part) }}{% endfor %}</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if content.key_figures %}
+<section class="key-figures" aria-labelledby="chiffres">
+<h2 id="chiffres" class="visually-hidden">Chiffres clés</h2>
+<ul>
+{% for figure in content.key_figures %}
+<li>
+<span class="figure-value">{{ figure_text(figure) }}</span>
+<span class="figure-sentence">{% for part in figure.sentence.parts %}{{ blocks.inline(part) }}{% endfor %}</span>
+</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+</div>
+{% endif %}
+{% if opening.margin %}
+<aside class="margin" aria-label="Repères de la page">
+{% if content.facts %}
+<dl class="facts">
+{% for fact in content.facts %}
+<div>
+<dt>{{ fact.name }}</dt>
+<dd>{{ fact.value }}</dd>
+</div>
+{% endfor %}
+</dl>
+{% endif %}
+{% if opening.contents %}
+<nav class="contents" aria-labelledby="sommaire">
+<p id="sommaire">Sommaire</p>
+<ul>
+{% for id, heading in opening.contents %}
+<li><a href="#{{ id|e }}">{{ heading }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+{% endif %}
+</aside>
+{% endif %}
+</div>
+{% endif %}
 {% for block in content.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}
 {% for section in content.sections %}
-<section>
+<section id="{{ section_ids[loop.index0]|e }}">
 <h2>{% if section.path %}<a href="{{ section.path|e }}">{{ section.heading }}</a>{% else %}{{ section.heading }}{% endif %}</h2>
 {% for block in section.blocks %}
 {{ blocks.block(block) }}
