@@ -72,7 +72,8 @@ CONFIG: dict[str, Any] = {
 }
 """The Vega-Lite config under the config of each chart: the look that every chart shares goes here.
 The date formats replace those of Vega, which keep the order of American English (`janv. 07`, `12
-PM`) with any locale. A date with a time unit outside an axis takes neither: give it a format."""
+PM`) with any locale. A date with a time unit outside an axis, or on a discrete axis (`:O`), takes
+neither: give it a format."""
 
 TEXT_KEYS = ("title", "text", "subtitle")
 ROW_KEYS = ("data", "datasets")
@@ -93,15 +94,19 @@ def chart(name: str, title: str, spec: ChartType, controls: tuple[Select, ...] =
         name: Short name in ASCII, for the image that a reader saves (`solde-public`).
         title: Text of the caption, which names the chart.
         spec: The chart, written with Altair. A Vega spec written by hand (step 2 of the rule)
-            also enters here, when a page first needs one; its controls are then `signals`.
+            also enters here, when a page first needs one; its controls are then `signals`, and its
+            `data` a list, which `_data_urls` must then read.
         controls: The controls that the chart reads.
 
     Raises:
-        ValueError: If the spec holds options of vega-embed.
+        ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
+            of the reader would then ask another host for it.
     """
     parts = _with_french_titles(spec.to_dict())
     if "embedOptions" in parts.get("usermeta", {}):
         raise ValueError(f"chart {name}: a page gives no embed option (`usermeta.embedOptions`)")
+    if urls := list(_data_urls(parts)):
+        raise ValueError(f"chart {name}: a page takes no data from a URL ({', '.join(urls)})")
     parts["params"] = [*map(_parameter, controls), *parts.get("params", [])]
     return Chart(
         title=title,
@@ -155,6 +160,19 @@ def _embed_options(name: str, controls: tuple[Select, ...]) -> dict[str, Any]:
         "defaultStyle": False,
         "forceActionsMenu": True,
     }
+
+
+def _data_urls(node: Any) -> Iterator[str]:
+    """Yield the URL of each `data` of a part of a spec: a chart, a layer, the table of a lookup."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _data_urls(item)
+    elif isinstance(node, dict):
+        for name, part in node.items():
+            if name == "data" and isinstance(part, dict) and "url" in part:
+                yield part["url"]
+            elif name not in ROW_KEYS:
+                yield from _data_urls(part)
 
 
 def _with_french_titles(node: Any, key: str = "") -> Any:
