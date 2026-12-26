@@ -9,7 +9,7 @@ from types import ModuleType
 import pytest
 
 from web.model import Block, MartRef, Marts, Page, Paragraph, Section, Strong
-from web.pages import budget_execute, budget_vote
+from web.pages import budget_execute, budget_tests, budget_vote
 from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
 
 RULES = {"A": commitments, "B": debt_arithmetic, "C": forecast_realism}
@@ -86,3 +86,15 @@ def test_a_test_page_reads_the_marts_of_the_three_rules(
     built = runpy.run_path(str(page.__file__))["PAGE"]
 
     assert set(built.marts) == set(refs.values())
+
+
+def test_a_mart_that_two_rules_read_is_listed_once_in_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    shared = MartRef("finance", "shared", ("year",))
+    own = MartRef("finance", "own", ("year",))
+    monkeypatch.setattr(commitments, "MARTS", (shared,))
+    monkeypatch.setattr(debt_arithmetic, "MARTS", (own, shared))
+    monkeypatch.setattr(forecast_realism, "MARTS", (shared,))
+
+    assert budget_tests.rule_marts() == (shared, own)

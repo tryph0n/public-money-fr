@@ -6,8 +6,12 @@ from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_r
 
 
 def rule_marts() -> tuple[MartRef, ...]:
-    """Return the marts that the three rules read, for `Page.marts` of both pages."""
-    return (*commitments.MARTS, *debt_arithmetic.MARTS, *forecast_realism.MARTS)
+    """Return the marts that the three rules read, each once, for `Page.marts` of both pages.
+
+    Two rules may name the same mart, and the build reads each mart once.
+    """
+    marts = (*commitments.MARTS, *debt_arithmetic.MARTS, *forecast_realism.MARTS)
+    return tuple(dict.fromkeys(marts))
 
 
 def rules_content(marts: Marts, test: BudgetTest, what_it_will_show: str) -> Content:
