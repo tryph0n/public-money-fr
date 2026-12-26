@@ -156,6 +156,10 @@ first reading, for the articles that the Senate adopted unchanged, and
 others. The Conseil constitutionnel then struck out only words about article 26
 ([decision n° 2021-831 DC](https://www.conseil-constitutionnel.fr/decision/2021/2021831DC.htm)).
 
+Two articles that the page [Highlights](highlights_rules.md) uses did change or are new in 2021:
+article 15, II, on the credits carried over, and article 62, on the deviations of the balance. That
+page cites them from text n° 694.
+
 (data-of-the-examples)=
 ## Data of the worked examples
 

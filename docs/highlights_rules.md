@@ -22,7 +22,7 @@ the thresholds stay.
 
 | Rule | Threshold | Items |
 | --- | --- | --- |
-| [1, programmes](#rule-1-a-programme-far-from-its-vote-three-years-running) | more than 10 % and more than 100 million euros, in each of three years running | 99 (33 programmes), 2012 to 2025 |
+| [1, programmes](#rule-1-a-programme-far-from-its-vote-three-years-running) | more than 10 % and more than 100 million euros, in each of three years running | 98 (33 programmes), 2012 to 2025 |
 | [2, revenue](#rule-2-revenue-far-from-its-voted-forecast) | total of a year: more than 4 %; line: more than 10 % | 5 totals, 21 lines from 2013 to 2025 and 4 sections of 2024 |
 | [3, rules A, B and C](#rule-3-the-three-rules-disagree) | one figure above +0.5 point and one below −0.5 point | 6 years of 24, 2002 to 2025 |
 | [4, totals](#rule-4-totals-that-differ-from-their-lines) | more than 1 euro | 4 totals of 77, 2013 to 2025 |
@@ -46,28 +46,45 @@ Reasons:
 - **Three years running**, because one year can have one cause, such as a crisis or a late payment,
   while three years show that the vote does not describe the programme.
 - **10 %.** During the year the government can move up to 2 % of the credits of a programme to
-  another one of the same ministry (LOLF, article 12), and carry over up to 3 % of them to the next
-  year (article 15, II)
-  ([text published by the Senate](https://www.senat.fr/reglement/pouvoirs_publics75.html)). So a gap
-  of 5 % can come from the ordinary management of the credits, and 10 % is twice that. In the
-  tables, half of the gaps of a programme and year are below 3.5 %, 42 % are above 5 % and 28 % are
-  above 10 %.
-- **100 million euros**, because a percent alone lists small programmes: 254 items instead of 99.
-  This floor leaves out half of the gaps above 10 % (372 of 719), but only 4 % of their euros.
+  another one of the same ministry (LOLF, article 12,
+  [version quoted](tests_common_rules.md#version-of-the-lolf)), and carry over up to 3 % of them to
+  the next year, a ceiling that a finance law can raise (article 15, II,
+  [text n° 694 of 2021](https://www.assemblee-nationale.fr/dyn/15/textes/l15t0694_texte-adopte-seance.pdf)).
+  So a gap of 5 % can come from the ordinary management of the credits, and 10 % is twice that.
+  Where a finance law raises the ceiling, a larger gap can come from the credits carried over too.
+  The item then stays, because the rule measures the gap and not its cause. In the tables, half of
+  the gaps of a programme and year are below 3.5 %, 42 % are above 5 % and 28 % are above 10 %.
+- **100 million euros**, because a percent alone lists small programmes: 249 items instead of 98.
+  This floor leaves out half of the gaps above 10 % (355 of 683), but only 4 % of their euros.
 
 | Threshold tested | Items | Programmes |
 | --- | --- | --- |
-| 5 % and 100 million | 145 | 39 |
-| **10 % and 100 million** | **99** | **33** |
-| 15 % and 100 million | 75 | 25 |
-| 10 %, no amount | 254 | 69 |
-| 10 % and 50 million | 141 | 46 |
-| 10 % and 200 million | 66 | 24 |
+| 5 % and 100 million | 143 | 39 |
+| **10 % and 100 million** | **98** | **33** |
+| 15 % and 100 million | 74 | 25 |
+| 10 %, no amount | 249 | 69 |
+| 10 % and 50 million | 138 | 46 |
+| 10 % and 200 million | 65 | 24 |
 
-Items by last year, 2012 to 2025: 5, 3, 4, 7, 8, 6, 4, 5, 5, 10, 11, 12, 11, 8. The special
+Items by last year, 2012 to 2025: 4, 3, 4, 7, 8, 6, 4, 5, 5, 10, 11, 12, 11, 8. The budget général
+gives no item in 2012, because its gaps of 2010 are
+[« non calculable »](test_1_vote_and_execution.md#the-budget-general-of-2010). The special
 accounts give no item in 2015 to 2017, because they have no voted amount in 2015, and the annex
 budgets give none before 2019, because they have no executed amount before 2017
-([budget parts of each year](test_1_vote_and_execution.md#spending)).
+([budget parts of each year](test_1_vote_and_execution.md#budget-parts-of-each-year)).
+
+Limits of the rule, which the site gives next to its items:
+
+- **A programme with no first vote is never an item**, whatever it spent. Its voted amount is zero
+  or has no row, so its `gap_pct` is « non calculable ». Examples: programmes 356, 357 and 358,
+  opened for the health crisis (17,806.2, 11,809.3 and 8,304.0 million euros executed in 2020, no
+  voted row), programme 854 (4,448.5 million executed in 2010, zero voted) and programme 362
+  (1,215.1 million executed in 2025, zero voted). The reader finds this spending on the page of test
+  1: it is in the gap of the total of the year, and the list next to the total names each programme
+  with its amount ([totals](test_1_vote_and_execution.md#totals)).
+- **A transfer between two programmes can make two items.** Programmes 337 (2015) and 217 (2015 to
+  2017) are on the list because the credits voted on the first are spent on the second
+  ([totals](test_1_vote_and_execution.md#totals)).
 
 Example: programme 203, « Infrastructures et services de transports », year 2024
 (`state_budget_lines`, `CP`, stages `voted` and `executed`).
@@ -93,17 +110,20 @@ line:             |gap_pct| > 10 %     the lines below
 
 The lines are, for 2013 to 2025, the five tax lines of `legislative_texts` and
 `Total recettes non fiscales`; and, for 2024, the sections of `state_revenue_lines` (level 3) that
-these lines do not already hold: 12, 14, 17 and 21 to 26. A section and a line of the same tax would
-be the same gap listed twice. The fonds de concours are not a line of the rule, because the finance
-law gives them a voted amount of 0 before 2024. The levies on revenue are not either, because they
-are money that the State passes on.
+give the detail of two of these lines: 12, 14 and 17 are parts of `Autres recettes fiscales`, and 21
+to 26 add up to `Total recettes non fiscales`. Sections 11, 13, 15 and 16 are left out, because each holds the tax
+of one of the other lines, and the same gap would be listed twice. A section can be an item when the
+line that holds it is not, because the gaps of the sections partly cancel each other: in 2024 the
+two lines are +1.0 % and +2.2 % from their forecast. The fonds de concours are not a line of the
+rule, because the finance law gives them a voted amount of 0 before 2024. The levies on revenue are
+not either, because they are money that the State passes on.
 
 Reasons:
 
 - **4 % for the total.** It lists the five years in which the gap is more than 0.5 point of GDP
-  (2013, 2020, 2021, 2022 and 2024), the size that the LOLF calls important for the balance (rule
-  3). A percent is used and not points of GDP, because the reader of the page sees the percent. The
-  list is not sensitive: each threshold from 3.4 % to 4.8 % gives the same five years.
+  (2013, 2020, 2021, 2022 and 2024), the size that the LOLF calls important for the balance of one
+  year (rule 3). A percent is used and not points of GDP, because the reader of the page sees the
+  percent. The list is not sensitive: each threshold from 3.4 % to 4.8 % gives the same five years.
 - **10 % for a line.** The gaps of the lines are larger than the gap of the total, because they
   partly cancel each other. 10 % is the percent of rule 1, so one figure means "far from the vote"
   on both sides of the budget.
@@ -149,10 +169,13 @@ it adds the gaps of earlier years. A year is checked only when the three figures
 
 Reason for 0.5 point: a sign alone is not enough, because a gap of 0.02 point has a sign and says
 nothing. The LOLF calls a gap of the structural balance important when it is *"au moins 0,5 % du
-produit intérieur brut sur une année donnée"* (article 62, II, quoted in the
-[report on the correction mechanism](https://www.assemblee-nationale.fr/dyn/contenu/visualisation/1087936/file/Rapport%20sur%20le%20m%C3%A9canisme%20de%20correction_PLF%202026_vdef.pdf)).
-The rule takes this size for its three figures. The law uses it for the structural balance, so using
-it for A, B and C is a choice of the project.
+produit intérieur brut sur une année donnée ou au moins 0,25 % du produit intérieur brut par an en
+moyenne sur deux années consécutives"* (article 62, II,
+[text n° 694 of 2021](https://www.assemblee-nationale.fr/dyn/15/textes/l15t0694_texte-adopte-seance.pdf),
+p. 31 and 32). The rule checks one year at a time, so it takes the size that the law gives for one
+year, for its three figures. The size of 0.25 point is for an average over two years; the table
+gives its result for one year. The law uses both for the structural balance, so using one for A, B
+and C is a choice of the project.
 
 | Threshold tested | Years | Which |
 | --- | --- | --- |
