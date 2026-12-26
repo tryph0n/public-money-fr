@@ -537,23 +537,30 @@ the site after a run of `CI` that was a push on `main`, passed, and ran on the l
 conclusion, because a run fails after the publish when a host did not answer; and by hand on
 `main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
 (`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
-request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have the same conditions, on the event, the branch, the
-repository and the commit of the run that started it, because `workflow_run` also follows the runs
-of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
-with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online.
+request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have
+the same conditions, on the event, the branch, the repository and the commit of the run that
+started it, because `workflow_run` also follows the runs of pull requests. The job `build` reads
+the repository and installs the runtime dependencies only, with no package cache; the job `deploy`
+runs no code of the repository. A failed build deploys nothing, so the last site stays online.
 
 The job `report` opens the issue "Site build or deploy failed", or comments on the open one
 (`.github/scripts/report-site-failure.sh`, which shares `open-or-comment-issue.sh` with
-`data-refresh`), when `build` or `deploy` ends with `failure` (a time limit is one), so that a Hub
-that does not answer or a mart that cannot be read does not leave the site at its last build with
-no one told. It is the only job with `issues: write`, it has the start checks of `build`, and it
-checks out the default branch, not the commit that `build` built, because it holds that token.
-A `cancelled` job is not reported (a person stopped it), nor a `skipped` one (`deploy` after a
-failed build, which `build` already reported; `build` for a start that is not allowed). The build reads the marts that the pages name from
-Hugging Face (see [Marts of the site](#marts-of-the-site)). `CI` also builds the site with the
-runtime dependencies only (job `site`), so that a page that imports a dev-only package fails before
-the merge, and checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
+`data-refresh`), when `build` or `deploy` ends with `failure`, so that a Hub that does not answer
+or a mart that cannot be read does not leave the site at its last build with no one told. It is
+the only job with `issues: write`, it has the start checks of `build`, and it checks out the
+default branch, not the commit that `build` built, because it holds that token. A step that passes
+its own `timeout-minutes` fails and is reported; a job that passes its own limit is `cancelled`
+and is not. So each step has a limit and the limits of a job add up to less than the limit of the
+job, as in `data-refresh`; the build step outlasts the worst case of the loader (about 3 minutes
+for the file that stops it), so that the loader ends with its own error that names the cause, and
+`actions/deploy-pages` fails by itself after 10 minutes (its `timeout` input). A `cancelled` job
+is not reported (a person stopped the run), nor a `skipped` one (`deploy` after a failed build,
+which `build` already reported; `build` for a start that is not allowed).
+
+The build reads the marts that the pages name from Hugging Face (see
+[Marts of the site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies
+only (job `site`), so that a page that imports a dev-only package fails before the merge, and
+checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
 `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
 first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
 from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
