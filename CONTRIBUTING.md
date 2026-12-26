@@ -28,7 +28,7 @@ uvx --from actionlint-py==1.7.12.25 actionlint
 
 The job `site` installs without the dev group, so a page that imports a dev-only package fails
 there. It reads the marts that the pages name from Hugging Face, as the deploy does: when Hugging
-Face does not answer, the job fails, and a new run passes. To run it without removing the dev
+Face does not answer, the job fails, and a later run can pass. To run it without removing the dev
 tools of your working copy, give the install its own environment:
 
 ```sh

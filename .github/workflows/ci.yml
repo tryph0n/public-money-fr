@@ -56,6 +56,6 @@ jobs:
       # fails here, before the merge, and not in the deploy. It is its own job, because
       # `--no-dev` removes the dev tools that the steps of `check` use. It sets no folder of local
       # marts, so it checks the pages against the marts on the Hub. When the Hub does not answer,
-      # the job fails and a new run passes.
+      # the job fails, and a later run can pass.
       - run: uv sync --locked --no-dev
       - run: uv run --no-sync python -m web.build data/site
