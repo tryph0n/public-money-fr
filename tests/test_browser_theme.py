@@ -151,3 +151,15 @@ def test_a_choice_made_in_one_tab_reaches_a_second_tab_and_the_system_choice_und
         assert second.is_checked("input[value=system]")
         assert second.evaluate(SURFACE) == start
     assert dark != start
+
+
+def test_the_back_button_shows_the_choice_made_on_another_page(
+    browser: Browser, site: Path
+) -> None:
+    with browsing(browser, site) as seen:
+        page = seen.open("index.html")
+        page.goto(f"{BASE_URL}securite.html")
+        choose_theme(page, "Sombre")
+        page.go_back()
+        assert page.evaluate(THEME) == "dark"
+        assert page.is_checked("input[value=dark]")
