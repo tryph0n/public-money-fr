@@ -6,6 +6,9 @@ No HTML, no file, no network.
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
+from enum import Enum
+from numbers import Real
 from typing import Any, Protocol
 
 from core.publish.mart import Mart
@@ -158,12 +161,28 @@ class Chart:
 MAX_DECIMALS = 6
 
 
+class NotComputable(Enum):
+    """The marker of a result with no input, not `None` (a value that the source lacks).
+
+    A table shows it as the words « non calculable ». A page says the reason in a sentence under the
+    exhibit (`docs/wording_rules.md`).
+    """
+
+    VALUE = "non calculable"
+
+
+NOT_COMPUTABLE = NotComputable.VALUE
+"""The value of a cell that cannot be computed: the inputs of the result are missing."""
+
+Value = Real | Decimal | str | NotComputable | None
+
+
 @dataclass(frozen=True)
 class Column:
     """A column of a table that follows the column of the row names.
 
     Attributes:
-        header: Text of the header, with its unit when the values have one.
+        header: Text of the header, with its unit when the values have one. Not empty.
         decimals: The number of decimals of each value, the same for the whole column; the values
             are numbers. None for a column of texts, such as the years that a series covers.
     """
@@ -172,6 +191,7 @@ class Column:
     decimals: int | None = None
 
     def __post_init__(self) -> None:
+        _check_text("a column header", self.header)
         if self.decimals is not None and not 0 <= self.decimals <= MAX_DECIMALS:
             raise ValueError(f"column {self.header!r}: decimals must be 0 to {MAX_DECIMALS}")
 
@@ -181,14 +201,16 @@ class Row:
     """A row of a table: its name and one value for each column.
 
     Attributes:
-        name: Text of the row header.
-        values: The value of each column: a number (its decimals are the column's), a text for a
-            column of texts, or None when the source has no value, which is not zero.
+        name: Text of the row header. Not empty.
+        values: The value of each column: a number (an `int`, a `float`, a `Decimal` or a NumPy
+            number; its decimals are the column's), a text for a column of texts, `None` when the
+            source has no value (not zero; `web.marts.none_if_missing` turns a missing value of a
+            mart into it), or `NOT_COMPUTABLE` when the result has no input.
         total: Whether the row is a total, which the table sets over a double rule.
     """
 
     name: str
-    values: tuple[float | str | None, ...]
+    values: tuple[Value, ...]
     total: bool = False
 
 
@@ -209,9 +231,10 @@ class Table:
         caption: Text of the caption, without the number; None for the table of a chart.
 
     Raises:
-        ValueError: If a row has not one value for each column, a column of numbers holds a text
-            or the reverse, or a number is not finite (NaN and the infinities stop the build, and
-            a missing value is None).
+        ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
+            build), a row has not one value for each column, a column of numbers holds a text or
+            the reverse, or a number is not finite (NaN and the infinities stop the build, and a
+            missing value is None).
     """
 
     header: str
@@ -222,23 +245,32 @@ class Table:
     def __post_init__(self) -> None:
         if not (self.columns and self.rows):
             raise ValueError("a table has at least one column and one row")
+        _check_text("the header of the row names", self.header)
         for row in self.rows:
+            _check_text("a row name", row.name)
             if len(row.values) != len(self.columns):
                 raise ValueError(f"row {row.name!r}: {len(row.values)} values for the columns")
             for column, value in zip(self.columns, row.values, strict=True):
                 _check_value(row.name, column, value)
 
 
-def _check_value(row: str, column: Column, value: float | str | None) -> None:
+def _check_text(what: str, text: object) -> None:
+    """Raise `ValueError` if `text` is not a non-empty `str`: a missing name would be published."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"{what} must be a non-empty text, not {text!r}")
+
+
+def _check_value(row: str, column: Column, value: Value) -> None:
     """Raise `ValueError` if a value does not fit its column."""
-    if value is None:
+    if value is None or value is NOT_COMPUTABLE:
         return
     where = f"row {row!r}, column {column.header!r}"
     if column.decimals is None:
-        if not isinstance(value, str):
-            raise ValueError(f"{where}: a column of texts holds {value!r}")
-    elif isinstance(value, bool) or not isinstance(value, int | float):
-        raise ValueError(f"{where}: a column of numbers holds {value!r}")
+        _check_text(f"{where}: a text", value)
+    elif isinstance(value, bool) or not isinstance(value, Real | Decimal):
+        raise ValueError(
+            f"{where}: a column of numbers holds {value!r}; give None for a missing value"
+        )
     elif not math.isfinite(value):
         raise ValueError(f"{where}: {value!r} is not a number; give None for a missing value")
 

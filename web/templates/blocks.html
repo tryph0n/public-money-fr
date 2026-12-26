@@ -31,11 +31,7 @@
 <tr{% if row.total %} class="total"{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
-{% if cell.text is none %}
-<td class="missing{% if cell.number %} number{% endif %}"><span aria-hidden="true">–</span><span class="visually-hidden">pas de valeur</span></td>
-{% else %}
-<td{% if cell.number %} class="number"{% endif %}>{{ cell.text }}</td>
-{% endif %}
+<td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>
 {% endfor %}
 </tr>
 {% endfor %}

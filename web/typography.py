@@ -2,6 +2,7 @@
 
 import re
 from decimal import ROUND_HALF_UP, Decimal
+from numbers import Real
 
 NO_BREAK_SPACE = "\u00a0"
 NARROW_NO_BREAK_SPACE = "\u202f"
@@ -33,7 +34,7 @@ def french(text: str) -> str:
     return text
 
 
-def number(value: float, decimals: int) -> str:
+def number(value: Real | Decimal, decimals: int) -> str:
     """Return a number in the form of the site: decimal comma, U+202F between thousands, U+2212.
 
     The charts write numbers with the locale `NUMBER_LOCALE` of `web.charts` (d3-format), and a page
@@ -42,9 +43,10 @@ def number(value: float, decimals: int) -> str:
     even digit. A negative number that rounds to zero has no sign, as in d3-format.
 
     Args:
-        value: A finite number.
+        value: A finite number. A `Decimal` becomes a float first, as in the data of a chart.
         decimals: The number of decimals, the same for each value of a column.
     """
-    rounded = Decimal(abs(value)).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP)
+    as_float = float(value)
+    rounded = Decimal(abs(as_float)).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP)
     text = f"{rounded:,f}".replace(",", NARROW_NO_BREAK_SPACE).replace(".", ",")
-    return f"{MINUS_SIGN}{text}" if value < 0 and rounded else text
+    return f"{MINUS_SIGN}{text}" if as_float < 0 and rounded else text

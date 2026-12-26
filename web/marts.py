@@ -2,6 +2,9 @@
 
 import dataclasses
 from collections.abc import Callable
+from typing import Any
+
+import pandas as pd
 
 from web.model import Block, MartRef, Marts, Paragraph
 
@@ -26,3 +29,11 @@ def mart_blocks(
         if (mart := marts[ref]) is not None
     ]
     return make(*published) if len(published) == len(refs) else (NOT_PUBLISHED,)
+
+
+def none_if_missing(value: Any) -> Any:
+    """Return `None` for the missing value of a mart (`NaN`, `pd.NA`, `NaT`, `None`), else `value`.
+
+    A table takes `None` for a value that the source lacks, and refuses `NaN` and `pd.NA`.
+    """
+    return None if pd.isna(value) else value

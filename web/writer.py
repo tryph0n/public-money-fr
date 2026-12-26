@@ -33,6 +33,7 @@ from web.model import (
     Inline,
     Link,
     LinkLine,
+    NotComputable,
     Page,
     PageLink,
     Paragraph,
@@ -42,6 +43,7 @@ from web.model import (
     Site,
     Strong,
     Table,
+    Value,
 )
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -97,22 +99,33 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
+NO_VALUE = "pas de valeur"
+"""The words of a cell for which the source gives no value."""
+
+
 @dataclass(frozen=True)
 class Cell:
     """A cell of a table as the template writes it.
 
     Attributes:
-        text: The text of the value, or None when the source has no value.
-        number: Whether the cell holds a number, which is set on the right.
+        text: The text of the value, or the words that say why there is none.
+        number: Whether the cell is in a column of numbers, which is set on the right.
+        missing: Whether the cell shows words in place of a value.
     """
 
-    text: str | None
+    text: str
     number: bool
+    missing: bool = False
 
 
-def _cell(column: Column, value: float | str | None) -> Cell:
-    if value is None or isinstance(value, str):
-        return Cell(value, column.decimals is not None)
+def _cell(column: Column, value: Value) -> Cell:
+    number = column.decimals is not None
+    if value is None:
+        return Cell(NO_VALUE, number, missing=True)
+    if isinstance(value, NotComputable):
+        return Cell(value.value, number, missing=True)
+    if isinstance(value, str):
+        return Cell(value, number)
     return Cell(typography.number(value, column.decimals or 0), True)
 
 

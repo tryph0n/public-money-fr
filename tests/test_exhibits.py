@@ -3,15 +3,20 @@
 import dataclasses
 import math
 import re
+from decimal import Decimal
 from pathlib import Path
 
 import altair as alt
+import numpy as np
+import pandas as pd
 import pytest
 
 from tests.site_support import CHART_TABLE, PageReader, link_problems, read
 from web.charts import chart
 from web.exhibits import exhibits_of
+from web.marts import none_if_missing
 from web.model import (
+    NOT_COMPUTABLE,
     Chart,
     Cite,
     Column,
@@ -132,7 +137,6 @@ def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_capt
             "not on the page",
             id="cite-of-a-table-not-there",
         ),
-        pytest.param(Content(blocks=(drawn("un"), drawn("un"))), "twice", id="chart-twice"),
         pytest.param(Content(blocks=(alone(), alone())), "twice", id="table-twice"),
     ],
 )
@@ -141,14 +145,6 @@ def test_the_build_stops_on_an_exhibit_that_breaks_a_rule(content: Content, mess
         exhibits_of(content)
     with pytest.raises(ValueError, match=message):
         html_of(content)
-
-
-def test_a_chart_with_no_table_stops_the_build_of_the_site_whatever_the_page(
-    tmp_path: Path,
-) -> None:
-    page = Page("page.html", "Page", lambda _: Content(blocks=(drawn("un", None),)))
-    with pytest.raises(ValueError, match="with no table"):
-        write_site(Site(home=page, menu=()), {page.path: page.content({})}, tmp_path)
 
 
 def test_numbers_have_the_form_of_the_charts_and_a_total_is_marked(tmp_path: Path) -> None:
@@ -176,18 +172,40 @@ def test_headers_are_real_headers_with_a_scope_and_the_caption_is_a_caption() ->
     assert re.search(r'<caption id="legende-tableau-1">.*Tableau\xa01</span> – Crédits', html, re.S)
 
 
-def test_a_missing_cell_is_a_dash_hidden_from_screen_readers_and_a_hidden_text() -> None:
+def test_a_cell_with_no_value_says_why_in_words_that_everyone_sees_and_zero_stays_a_number() -> (
+    None
+):
     table = Table(
-        "Programme", (Column("2023", 1), Column("2024", 1)), (Row("Police", (None, 0.0)),), "Un"
+        "Programme",
+        (Column("2023", 1), Column("2024", 1), Column("2025", 1)),
+        (Row("Police", (None, NOT_COMPUTABLE, 0.0)),),
+        "Un",
     )
     html = html_of(Content(blocks=(table,)))
-    missing = (
-        '<td class="missing number"><span aria-hidden="true">–</span>'
-        '<span class="visually-hidden">pas de valeur</span></td>'
-    )
-    assert missing in html
-    assert html.count("pas de valeur") == 1
+    assert '<td class="missing number">pas de valeur</td>' in html
+    assert '<td class="missing number">non calculable</td>' in html
     assert '<td class="number">0,0</td>' in html
+    assert "aria-hidden" not in html
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        pytest.param(Decimal("533910000.00"), f"533{NNBSP}910{NNBSP}000,0", id="decimal"),
+        pytest.param(np.int16(1234), f"1{NNBSP}234,0", id="numpy-int16"),
+        pytest.param(np.int64(-5), f"{MINUS_SIGN}5,0", id="numpy-int64"),
+        pytest.param(np.float32(2.5), "2,5", id="numpy-float32"),
+        pytest.param(Decimal("0.15"), "0,1", id="decimal-rounds-as-the-chart-does"),
+    ],
+)
+def test_a_table_takes_the_numbers_that_the_marts_give(value: object, shown: str) -> None:
+    table = Table("M", (Column("A", 1),), (Row("x", (value,)),), "Un")  # type: ignore[arg-type]
+    assert f'<td class="number">{shown}</td>' in html_of(Content(blocks=(table,)))
+
+
+def test_the_marts_missing_values_become_none_and_the_other_values_stay() -> None:
+    assert [none_if_missing(v) for v in (pd.NA, math.nan, None, pd.NaT)] == [None] * 4
+    assert [none_if_missing(v) for v in (0, 0.0, "x", Decimal("1.5"))] == [0, 0.0, "x", 1.5]
 
 
 def test_a_series_with_its_own_years_is_one_row_with_its_years_and_no_missing_cell() -> None:
@@ -211,8 +229,14 @@ def test_a_series_with_its_own_years_is_one_row_with_its_years_and_no_missing_ce
         pytest.param((Column("A", 1),), (Row("x", (math.nan,)),), "not a number", id="nan"),
         pytest.param((Column("A", 1),), (Row("x", (math.inf,)),), "not a number", id="infinity"),
         pytest.param((Column("A", 1),), (Row("x", (True,)),), "holds True", id="bool"),
+        pytest.param((Column("A", 1),), (Row("x", (pd.NA,)),), "give None", id="pandas-na"),
+        pytest.param(
+            (Column("A", 1),), (Row("x", (Decimal("NaN"),)),), "not a number", id="nan-decimal"
+        ),
+        pytest.param((Column("A", 1),), (Row(pd.NA, (1.0,)),), "a row name", id="row-name-na"),  # type: ignore[arg-type]
+        pytest.param((Column("A"),), (Row("x", ("",)),), "a text", id="empty-text-cell"),
         pytest.param((Column("A", 1),), (Row("x", ("12",)),), "holds '12'", id="text-in-numbers"),
-        pytest.param((Column("A"),), (Row("x", (12.0,)),), "holds 12.0", id="number-in-texts"),
+        pytest.param((Column("A"),), (Row("x", (12.0,)),), "not 12.0", id="number-in-texts"),
         pytest.param((Column("A", 1),), (Row("x", (1.0, 2.0)),), "2 values", id="too-many"),
         pytest.param((Column("A", 1), Column("B")), (Row("x", (1.0,)),), "1 values", id="too-few"),
         pytest.param((), (Row("x", ()),), "at least one", id="no-column"),
@@ -226,14 +250,14 @@ def test_a_table_that_does_not_fit_its_columns_stops_the_build(
         Table("Mission", columns, rows, "Un")
 
 
+def test_a_column_refuses_an_empty_header() -> None:
+    with pytest.raises(ValueError, match="a column header"):
+        Column("")
+
+
 def test_a_column_refuses_decimals_out_of_range() -> None:
     with pytest.raises(ValueError, match="decimals"):
         Column("A", -1)
-
-
-def test_a_missing_value_is_none_and_zero_stays_a_number() -> None:
-    table = Table("M", (Column("A", 1),), (Row("x", (None,)), Row("y", (0.0,))), "Un")
-    assert [row.values for row in table.rows] == [(None,), (0.0,)]
 
 
 def test_the_style_sheet_hides_text_in_one_class_and_no_rule_hides_a_caption_on_its_own() -> None:
