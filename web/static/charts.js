@@ -9,7 +9,8 @@
  * has no tooltip: web/charts.py refuses one.
  *
  * A chart draws with the config of the theme in force (`window.chartThemes`, from chart-themes.js),
- * after the font of the site has loaded, because Vega measures a text with the font that it finds.
+ * after the font of the site has loaded or 3 s at most, because Vega measures a text with the font
+ * that it finds.
  */
 (() => {
   const FUNCTION = "frenchText";
@@ -91,25 +92,48 @@
   }
 
   /* Wait for the text font of the charts, in the two weights that they use (one file holds both). A
-     font that does not load leaves the fallback font, which Vega then measures: draw all the same. */
+     font that does not load leaves the fallback font, which Vega then measures: draw all the same.
+     So does a font with no answer after 3 s, the time that CSS Fonts 4 (section 4.9, `block`)
+     recommends for a text that waits for its font: without a limit, the chart would never draw. */
   function fontsLoaded(config) {
     const loads = ["400", "600"].map((weight) => document.fonts.load(`${weight} 14px ${config.font}`));
-    return Promise.all(loads).catch((error) => console.warn(error));
+    const limit = new Promise((resolve) => setTimeout(resolve, 3000));
+    return Promise.race([Promise.all(loads), limit]).catch((error) => console.warn(error));
+  }
+
+  /* Leave the caption as the one name of a chart. Vega names its frame in English ("Vega
+     visualization"), whatever `config.aria` says. A drawing wider than the page scrolls in its
+     frame, which must then be a stop of the keyboard, with the name of the chart; a drawing that
+     fits needs no stop. */
+  function nameDrawing(chart, frame) {
+    const svg = frame.querySelector("svg");
+    svg.setAttribute("aria-hidden", "true");
+    for (const name of ["role", "aria-label", "aria-roledescription"]) frame.removeAttribute(name);
+    const stop = { role: "group", "aria-labelledby": chart.querySelector("figcaption").id, tabindex: "0" };
+    const observer = new ResizeObserver(() => {
+      const scrolls = frame.scrollWidth > frame.clientWidth;
+      for (const [name, value] of Object.entries(stop)) {
+        if (scrolls) frame.setAttribute(name, value);
+        else frame.removeAttribute(name);
+      }
+    });
+    observer.observe(frame);
+    observer.observe(svg);
   }
 
   async function draw(chart, { spec, options }) {
-    const config = window.chartThemes[themeInForce()];
-    await fontsLoaded(config);
-    const { view } = await vegaEmbed(chart.querySelector(".chart-view"), spec, {
+    const theme = window.chartThemes[themeInForce()];
+    await fontsLoaded(theme);
+    /* The config goes in the spec, not in the options, so the code that the menu shows draws the
+       same chart. The spec has a config of its own for the size of its view. */
+    const config = { ...theme, view: { ...theme.view, ...spec.config?.view } };
+    const { view } = await vegaEmbed(chart.querySelector(".chart-view"), { ...spec, config }, {
       ...options,
-      config,
       logger: loggerOf(chart),
       expressionFunctions: { [FUNCTION]: show },
       patch: (compiled) => wrapTexts(compiled, show),
     });
-    /* Vega names its drawing in English ("Vega visualization") on each view, whatever `config.aria`
-       says. The figure already has its French name, the caption, and its table gives the values. */
-    view.container().setAttribute("aria-hidden", "true");
+    nameDrawing(chart, view.container());
     chart.querySelector("summary").textContent = options.i18n.CLICK_TO_VIEW_ACTIONS;
   }
 

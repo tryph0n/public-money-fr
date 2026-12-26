@@ -8,8 +8,9 @@
 {%- endif -%}
 {%- endmacro %}
 {% macro chart(item) -%}
-<figure class="chart">
-<figcaption>{{ item.title }}</figcaption>
+{%- set caption = "legende-graphique-%d"|format(charts.index(item) + 1) %}
+<figure class="chart" aria-labelledby="{{ caption|e }}">
+<figcaption id="{{ caption|e }}">{{ item.title }}</figcaption>
 {% for control in item.controls if first_readers[control.name] is sameas item %}
 {% if loop.first %}
 <div class="chart-filters" hidden>

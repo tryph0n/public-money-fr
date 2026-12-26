@@ -1,14 +1,17 @@
 """The look of the fixture charts in a browser: what is drawn, in each theme, and what is said."""
 
 from pathlib import Path
+from typing import Any
 
 import altair as alt
 import pytest
-from playwright.sync_api import Browser, Page
+from playwright.sync_api import Browser, Page, ViewportSize
 
 from tests.browser_support import (
+    BASE_URL,
     MARKS,
     Browsing,
+    axe_violations,
     browsing,
     undrawn_charts,
     wait_for_charts,
@@ -17,6 +20,7 @@ from tests.look_support import (
     FILLS_CAPTION,
     LINES_CAPTION,
     LOOKS,
+    PANELS_CAPTION,
     fills_chart,
     lines_chart,
     panels_chart,
@@ -27,6 +31,9 @@ from web.model import Page as SitePage
 from web.theme import COLOURS, THEME_KEY, TONES
 from web.writer import write_site
 
+PHONE: ViewportSize = {"width": 390, "height": 800}
+WIDE: ViewportSize = {"width": 1280, "height": 900}
+CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION]
 STAGES = {
     "outturn": ("2.5", None),
     "voted": ("1.5", None),
@@ -45,6 +52,14 @@ TEXTS = """
   font: getComputedStyle(text).fontFamily,
 }))
 """
+DRAW_THE_FIRST_CHART = """
+() => vegaEmbed(
+  document.createElement('div'),
+  JSON.parse(document.querySelector('.chart script').textContent).spec,
+).then(() => null)
+"""
+
+
 ROWS = alt.Data(values=[{"nom": "abc"[i], "valeur": i, "ecart": i - 1} for i in range(3)])
 BARS = alt.Chart(ROWS).mark_bar().encode(x="nom:N", y="valeur:Q")
 COLOURED = {
@@ -183,10 +198,78 @@ def test_each_text_of_a_chart_is_drawn_at_14_px_or_more_in_the_sans_stack(
     assert [t for t in texts if t["size"] < 14 or not t["font"].startswith('"PMF Sans"')] == []
 
 
+def accessible(page: Page) -> list[dict[str, Any]]:
+    """Return the role, the name and the focus of each node of the accessibility tree of Chrome.
+
+    `aria_snapshot` of Playwright computes a tree of its own, which names a figure by its caption;
+    the tree of Chrome does not, and it is the one that a screen reader gets.
+    """
+    session = page.context.new_cdp_session(page)
+    nodes = session.send("Accessibility.getFullAXTree")["nodes"]
+    return [
+        {
+            "role": node["role"]["value"],
+            "name": node.get("name", {}).get("value", ""),
+            "focusable": any(p["name"] == "focusable" for p in node.get("properties", [])),
+        }
+        for node in nodes
+        if not node["ignored"]
+    ]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_a_chart_has_its_caption_as_name_and_no_node_for_what_it_draws_and_no_axe_violation(
+    browser: Browser, look_site: Path, theme: str
+) -> None:
+    with browsing(browser, look_site, color_scheme=theme, viewport=WIDE) as seen:
+        page = open_look(seen)
+        nodes = accessible(page)
+        texts = set(page.locator(".chart svg text").all_text_contents())
+        assert page.locator(".chart [title]:not(details)").count() == 0
+        assert axe_violations(page) == []
+    assert [node["name"] for node in nodes if node["role"] == "figure"] == CAPTIONS
+    assert {"Dette, voté", "Secteur"} <= texts
+    assert [node for node in nodes if node["name"] in texts] == []
+    assert [n for n in nodes if n["role"] == "image" or n["role"].startswith("graphics")] == []
+
+
+def test_a_drawing_is_a_stop_of_the_keyboard_with_its_name_only_while_it_scrolls(
+    browser: Browser, look_site: Path
+) -> None:
+    stops = ".chart-wrapper[tabindex]"
+    with browsing(browser, look_site, viewport=PHONE) as seen:
+        page = open_look(seen)
+        page.wait_for_selector(stops)
+        groups = [n["name"] for n in accessible(page) if n["role"] == "group" and n["focusable"]]
+        assert groups == [PANELS_CAPTION]
+        assert axe_violations(page) == []
+        page.set_viewport_size(WIDE)
+        page.wait_for_selector(stops, state="detached")
+
+
 def test_the_fixture_charts_are_found_drawn(browser: Browser, look_site: Path) -> None:
     """The marks of a layer and of a facet have a group with another name than those of one view."""
     with browsing(browser, look_site) as seen:
         assert undrawn_charts(seen.open("look.html")) == []
+
+
+def test_a_chart_waits_for_its_font_for_3_s_at_most(browser: Browser, look_site: Path) -> None:
+    """The first chart, drawn by hand after the script of the site, tells that a drawing had time.
+
+    The fonts get no answer, and the clock of the page moves only when the test moves it.
+    """
+    with browsing(browser, look_site) as seen:
+        seen.context.route("**/*.woff2", lambda route: None)
+        page = seen.context.new_page()
+        page.clock.install(time=0)
+        page.clock.pause_at(1000)
+        page.goto(BASE_URL + "look.html", wait_until="domcontentloaded")
+        page.clock.run_for(2999)
+        page.evaluate(DRAW_THE_FIRST_CHART)
+        assert page.locator(".chart svg").count() == 0
+        page.clock.run_for(1)
+        wait_for_charts(page)
+        assert undrawn_charts(page) == []
 
 
 @pytest.mark.parametrize("color_scheme", ["light", "dark"])
