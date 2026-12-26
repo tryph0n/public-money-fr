@@ -2,7 +2,9 @@
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
 the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
-bills). The methods of the other indicators of each project are not written yet.
+bills). The rules of the three tests of project 2 are on the page
+[Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
+written yet.
 
 ## Fetch
 
