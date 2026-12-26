@@ -77,6 +77,9 @@ files = ["core", "web", "projects", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A failure in a thread, such as a connection that `no_network` (tests/conftest.py) refuses, ends in
+# that thread: without this line the test passes with a warning.
+filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
 
 [[tool.mypy.overrides]]
 module = ["fontTools", "fontTools.*"]
