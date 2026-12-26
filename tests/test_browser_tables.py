@@ -8,7 +8,7 @@ from playwright.sync_api import Browser
 
 from tests.browser_support import axe_violations, browsing
 from web.charts import NUMBER_LOCALE, chart
-from web.model import Column, Content, Paragraph, Row, Site, Table
+from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Site, Table
 from web.model import Page as SitePage
 from web.typography import number
 from web.writer import write_site
@@ -28,6 +28,17 @@ def bars(table: Table) -> alt.Chart:
 
 
 LONG_NAMES = tuple(f"Remboursements et dégrèvements d’impôts locaux {i}" for i in range(3))
+LONG_CAPTION = "Les crédits de paiement de chaque mission du budget général, de 2013 à 2024, en M€"
+WIDE = Table(
+    "Mission",
+    tuple(Column(str(year), 1) for year in range(2013, 2025)),
+    (
+        Row("Enseignement scolaire", (1234567.8,) * 12),
+        Row("Défense", (1.0,) * 10 + (None, NOT_COMPUTABLE)),
+        Row("Total", (1234567.8,) * 12, total=True),
+    ),
+    LONG_CAPTION,
+)
 TALL = Table("Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(300)))
 
 
@@ -48,6 +59,7 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
                 Table("A", (Column("B", 0),), (Row(LONG_NAMES[0] * 2, (1.0,)),), "Deux colonnes"),
             )
         ),
+        "wide.html": Content(blocks=(WIDE,)),
         "tall.html": Content(
             blocks=(
                 chart("haut", "Le graphique du haut", bars(TALL), table=TALL),
@@ -60,22 +72,59 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return folder
 
 
-def test_the_last_year_of_a_table_is_in_the_page_at_390_px_with_no_scroll_of_the_table(
+@pytest.mark.parametrize(
+    ("width", "figure"),
+    [(360, 999.9), (390, 9999.9), (412, 99999.9), (430, 123456.7), (479, 1234567.8)],
+)
+def test_a_table_of_four_years_shows_its_last_column_with_no_scroll_on_a_phone(
+    browser: Browser, tmp_path: Path, width: int, figure: float
+) -> None:
+    """With the words « pas de valeur » and « non calculable » in the last column."""
+    rows = (
+        Row("Enseignement scolaire", (figure,) * 4),
+        Row("Défense", (figure, figure, None, NOT_COMPUTABLE)),
+        Row("Total", (figure,) * 4, total=True),
+    )
+    page = SitePage("index.html", title="Page", content=lambda _: Content())
+    content = Content(blocks=(Table("Mission", YEARS, rows, "Les crédits"),))
+    write_site(Site(page, ()), {"index.html": content}, tmp_path)
+    with browsing(browser, tmp_path, viewport={"width": width, "height": 800}) as seen:
+        page_ = seen.open("index.html")
+        scroll_width, client_width = page_.locator(".table-scroll").evaluate(
+            "(box) => [box.scrollWidth, box.clientWidth]"
+        )
+        assert scroll_width <= client_width
+        last = page_.locator("thead th").nth(len(YEARS)).bounding_box()
+        assert last is not None
+        assert last["x"] + last["width"] <= width
+
+
+def test_a_wide_table_scrolls_in_its_box_and_not_in_the_page_and_keeps_its_caption_and_names(
     browser: Browser, table_site: Path
 ) -> None:
     with browsing(browser, table_site, viewport=PHONE) as seen:
-        page = seen.open("index.html")
-        box = page.locator(".table-scroll").first
-        measure = "(box) => [box.scrollWidth, box.clientWidth]"
-        scroll_width, client_width = box.evaluate(measure)
-        assert scroll_width <= client_width
-        last = page.locator("thead th").nth(len(YEARS)).bounding_box()
+        page = seen.open("wide.html")
+        box = page.locator(".table-scroll")
+        box_width, scroll_width = box.evaluate("(box) => [box.clientWidth, box.scrollWidth]")
+        assert page.evaluate("document.documentElement.scrollWidth") == PHONE["width"]
+        assert scroll_width > 2 * box_width
+        assert axe_violations(page) == []
+        box.evaluate("(box) => { box.scrollLeft = box.scrollWidth; }")
+        edges = page.evaluate(
+            "() => [...document.querySelectorAll('.table-scroll, caption, tbody th')]"
+            ".map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right])"
+        )
+        (box_left, box_right), (cap_left, cap_right), (name_left, _) = edges[:3]
+        assert cap_left >= box_left
+        assert cap_right <= box_right
+        assert name_left == box_left
+        assert page.locator("td.missing").all_inner_texts() == ["pas de valeur", "non calculable"]
+        last = page.locator("thead th").last.bounding_box()
         assert last is not None
         assert last["x"] + last["width"] <= PHONE["width"]
-        assert page.evaluate("document.documentElement.scrollWidth") <= PHONE["width"]
 
 
-def test_under_26rem_the_row_header_is_at_most_about_8rem_so_the_numbers_keep_their_width(
+def test_under_30rem_the_row_header_is_at_most_about_8rem_so_the_numbers_keep_their_width(
     browser: Browser, table_site: Path
 ) -> None:
     with browsing(browser, table_site, viewport=PHONE) as seen:
@@ -99,15 +148,15 @@ def test_under_26rem_the_row_header_is_at_most_about_8rem_so_the_numbers_keep_th
         assert wide > widths[0]
 
 
-def test_a_table_has_no_axe_violation_light_or_dark_at_390_and_1280_px(
-    browser: Browser, table_site: Path
+@pytest.mark.parametrize("path", ["index.html", "wide.html"])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_page_with_a_chart_and_tables_with_missing_cells_has_no_axe_violation(
+    browser: Browser, table_site: Path, path: str, scheme: str, width: int
 ) -> None:
-    for scheme in ("light", "dark"):
-        for width in (390, 1280):
-            viewport = {"width": width, "height": 800}
-            with browsing(browser, table_site, color_scheme=scheme, viewport=viewport) as seen:
-                page = seen.open("long.html")
-                assert axe_violations(page) == []
+    viewport = {"width": width, "height": 800}
+    with browsing(browser, table_site, color_scheme=scheme, viewport=viewport) as seen:
+        assert axe_violations(seen.open(path)) == []
 
 
 @pytest.mark.parametrize("media", [{"forced_colors": "active"}, {"media": "print"}])

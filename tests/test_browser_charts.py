@@ -200,10 +200,7 @@ def test_without_javascript_a_chart_leaves_its_caption_and_its_table(
             f"Graphique{NBSP}1 – Le graphique barres",
             f"Graphique{NBSP}2 – Le graphique textes",
         ]
-        assert (
-            page.locator(".chart-view:visible, .chart-wait:visible, .chart-filters:visible").count()
-            == 0
-        )
+        assert page.locator(".chart-place > :visible, .chart-filters:visible").count() == 0
         assert page.locator(".chart td:visible").all_inner_texts() == ["120,5", "200,0"] * 2
 
 

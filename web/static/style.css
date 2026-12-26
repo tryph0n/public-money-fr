@@ -560,9 +560,7 @@ main > * + .chart {
 }
 
 /* Hidden from the eye, read by a screen reader: the caption of the table of a chart, which the
-   caption of the figure says above it, and the words that replace a dash. This class is the only
-   place that hides text this way. `position: relative` on `.table-scroll` keeps the hidden text
-   from widening the box that scrolls. */
+   caption of the figure says above it. This class is the only place that hides text this way. */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -588,9 +586,9 @@ main > * + .table-exhibit {
 /* A table wider than the screen scrolls in this box and not in the page. The box is a stop of the
    keyboard, and its caption names it. */
 .table-scroll {
-  position: relative;
   max-width: 100%;
   overflow-x: auto;
+  container-type: inline-size;
 }
 
 .chart .table-scroll {
@@ -605,7 +603,12 @@ table {
   line-height: 1.375rem;
 }
 
+/* The caption wraps at the width of the box and stays in view when the box scrolls: without the
+   limit it takes the width of the table, and a long caption is cut on a phone. */
 caption {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
   padding-bottom: var(--space-2);
   font-size: var(--step-0);
   font-weight: 600;
@@ -650,15 +653,30 @@ tbody tr:last-child > * {
   text-align: right;
 }
 
+/* A cell with words in place of a value says why there is none. */
+.missing {
+  color: var(--ink-2);
+}
+
+/* The row names stay in view when a wide table scrolls, over the page colour. */
+tbody th,
+thead th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
+}
+
 /* A total sits over a double rule, as in an account book: 3px is the least that shows two lines. */
 .total > * {
   border-top: 3px double var(--ink);
   font-weight: 600;
 }
 
-/* A phone shows the last column of a table of four years with no scroll: the row names wrap at 8rem
-   and the figures take a little less room. */
-@media (max-width: 25.99rem) {
+/* Under 30rem the row names wrap at 8rem and the figures take a little less room. A table of four
+   years with the words « pas de valeur » in its last column shows that column with no scroll up to
+   999,9 at 360 px, 9 999,9 at 390 px, 99 999,9 at 412 px, 123 456,7 at 430 px and 1 234 567,8 at
+   479 px (tried in Chromium). A larger figure scrolls the table: a page gives such amounts in Md€. */
+@media (max-width: 29.99rem) {
   table {
     font-size: var(--step--2);
   }
@@ -744,8 +762,13 @@ tbody tr:last-child > * {
 @media print {
   figcaption,
   caption,
+  thead,
   .chart-filters {
     break-after: avoid;
+  }
+
+  .total {
+    break-before: avoid;
   }
 
   .chart-place,
