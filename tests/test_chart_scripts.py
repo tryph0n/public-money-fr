@@ -9,6 +9,8 @@ import pytest
 from altair.vegalite.v6.display import VEGA_VERSION, VEGAEMBED_VERSION
 from altair.vegalite.v6.schema import SCHEMA_VERSION
 
+from web.build import main
+
 ROOT = Path(__file__).resolve().parent.parent
 VENDOR = ROOT / "web" / "static" / "vendor"
 SCRIPTS = ["vega", "vega-lite", "vega-embed"]
@@ -20,6 +22,21 @@ ROW = re.compile(
 NOTICE_HEADER = re.compile(
     r"^==== (?P<package>\S+) (?P<version>\S+) \((?P<licence>[^)]+)\) ====$", re.M
 )
+
+# Packages that a bundle holds, with their licence, for the examples of the ticket and one
+# package of the Vega-Lite and Vega bundles.
+PACKAGES_IN_NOTICE = {
+    "vega": {"d3-array": "ISC", "d3-scale": "ISC", "vega-util": "BSD-3-Clause"},
+    "vega-lite": {"vega-lite": "BSD-3-Clause", "vega-util": "BSD-3-Clause"},
+    "vega-embed": {"semver": "ISC", "fast-json-patch": "MIT", "vega-embed": "BSD-3-Clause"},
+}
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    folder = tmp_path_factory.mktemp("site")
+    assert main([str(folder)]) == 0
+    return folder
 
 
 def record() -> dict[str, dict[str, str]]:
@@ -53,6 +70,20 @@ def test_vega_and_vega_embed_have_the_major_version_that_altair_names(
     name: str, major: str
 ) -> None:
     assert record()[f"{name}.min.js"]["version"].split(".")[0] == major
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_built_site_holds_the_script_and_the_notice_of_each_package_of_its_bundle(
+    site: Path, name: str
+) -> None:
+    assert (site / "vendor" / f"{name}.min.js").read_bytes() == (
+        VENDOR / f"{name}.min.js"
+    ).read_bytes()
+    notice = (site / "vendor" / f"LICENSES-{name}.txt").read_text("utf-8")
+    blocks = notice.split("==== ")[1:]
+    licences = {m["package"]: m["licence"] for m in NOTICE_HEADER.finditer(notice)}
+    assert PACKAGES_IN_NOTICE[name].items() <= licences.items()
+    assert all(len(block.split("\n\n", 1)[1].strip()) > 100 for block in blocks)
 
 
 def test_altair_is_a_dependency_of_the_project_and_not_of_a_group() -> None:
