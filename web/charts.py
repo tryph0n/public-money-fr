@@ -64,6 +64,8 @@ Rules for the charts of the page tickets, each with its reason:
 - Each claim of a chart title, a key point or a text alternative is checked against the years that
   the chart draws, because a prototype title said the deficit went under 3 % only in 2018 and 2019
   while its chart drew 2006 and 2007 under 3 % too.
+- A voted bar stands next to the executed one (`yOffset` or `xOffset`), not over it, because its
+  outline has the same tone and disappears inside a longer executed bar.
 - When two charts read one control, the page shows it once, with the first: the title or the
   subtitle of the later chart says which value it draws, because a reader who sees one control
   above the first chart cannot tell that it also drives the second.

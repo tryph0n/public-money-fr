@@ -195,7 +195,8 @@ def chart_config(mode: str) -> dict[str, Any]:
     reader saves looks like the page, and the frame, the shadow and the round corners of the
     default look are off. A plain rule and a plain tick have a style with the name of the mark: the
     ink of the `mark` key does not reach a rule, and a width in the `rule` key would win over the
-    width of the style that a mark names.
+    width of the style that a mark names. The opacity is set, because Vega-Lite draws a point, a
+    circle, a square and a tick at 0.7, which takes their tone under 3:1 on the surface.
     """
     ink, ink_2, strong, rule, surface = (
         getattr(COLOURS[name], mode) for name in ("ink", "ink-2", "line-strong", "rule", "surface")
@@ -215,7 +216,7 @@ def chart_config(mode: str) -> dict[str, Any]:
         "font": FONT_UI,
         "aria": False,
         "view": {"stroke": None},
-        "mark": {"aria": False, "color": ink},
+        "mark": {"aria": False, "color": ink, "opacity": 1},
         "text": text,
         "title": {
             "aria": False,

@@ -25,7 +25,7 @@ from tests.look_support import (
     lines_chart,
     panels_chart,
 )
-from web.charts import chart
+from web.charts import chart, fill
 from web.model import Content, Site
 from web.model import Page as SitePage
 from web.theme import COLOURS, THEME_KEY, TONES
@@ -75,6 +75,15 @@ SIZED = alt.layer(
     BARS.mark_text().encode(text="nom:N", size="valeur:Q"),
 )
 
+SMALL_MARKS = alt.layer(
+    *(
+        alt.Chart(ROWS, mark=alt.MarkDef(type=mark, **fill("spending"))).encode(
+            x="nom:N", y="valeur:Q"
+        )
+        for mark in ("point", "circle", "square", "tick")
+    )
+)
+
 
 @pytest.fixture(scope="module")
 def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
@@ -88,6 +97,7 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
                 chart("sans-champ", "sans-champ", BARS),
                 *(chart(name, name, spec) for name, spec in COLOURED.items()),
                 chart("tailles", "tailles", SIZED),
+                chart("petites-marques", "petites-marques", SMALL_MARKS),
             )
         ),
     }
@@ -179,6 +189,18 @@ def test_a_width_or_a_text_size_read_from_a_field_starts_at_the_least_that_reads
             ".filter((mark) => mark.textContent).map((mark) => getComputedStyle(mark).fontSize)"
         )
     assert (widths[0], sizes[0]) == ("1.5", "14px")
+
+
+def test_a_point_a_circle_a_square_and_a_tick_have_their_full_tone(
+    browser: Browser, look_site: Path
+) -> None:
+    with browsing(browser, look_site) as seen:
+        page = open_look(seen, "neutral.html")
+        opacities = page.locator("figure.chart", has_text="petites-marques").evaluate(
+            f"(chart) => [...chart.querySelectorAll('{MARKS}')]"
+            ".map((mark) => getComputedStyle(mark).opacity)"
+        )
+    assert opacities == ["1"] * 12
 
 
 def test_each_text_of_a_chart_is_drawn_at_14_px_or_more_in_the_sans_stack(
