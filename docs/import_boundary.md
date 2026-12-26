@@ -47,11 +47,12 @@ makes between a mart that is not published yet and an error.
   Its message gives the module, the import and what to do instead. It does not follow the modules of
   `core` and of the libraries: Altair and pandas load `socket`, and `core.publish.card` loads the
   HTTP client of `core` (through `core.fetch.adapters`).
-- The tests build the site with the network blocked, so a page that opens a connection through one
-  of these modules fails, also when it catches the error. The block (`no_network` in
-  `tests/conftest.py`) covers every test. It refuses a connection to another machine and the
-  lookup of its name, and leaves the loopback addresses open, because tests start a server on
-  127.0.0.1.
+- The tests import the pages and build the site with the network blocked, so a page that opens a
+  connection through one of these modules fails, also at its import, in a thread, or when it catches
+  the error with `except Exception`. The block (`no_network` in `tests/conftest.py`) covers every
+  test. It refuses a connection to another machine and the lookup of its name by
+  `socket.getaddrinfo`, which the Python clients use, and leaves the loopback addresses open,
+  because tests start a server on 127.0.0.1.
 
 What the two checks do not see:
 
@@ -60,4 +61,7 @@ What the two checks do not see:
 - a module of `core`, other than the loader, that reads the network or a file for a page: the import
   passes, and only a connection to another machine fails;
 - a connection opened by another process, by a library outside Python (Arrow, `hf_xet`), or through
-  a proxy on the same machine.
+  a proxy on the same machine;
+- a name lookup by `socket.gethostbyname`, or a datagram (`sendto`);
+- a connection whose failure the page hides with a bare `except` or `except BaseException`, or
+  leaves in a thread pool by not reading the result.
