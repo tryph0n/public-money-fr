@@ -850,6 +850,50 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
+### Key points, key figures and facts
+
+A data page starts with what it shows. Its key points, key figures and facts are fields of its
+`Content`, not blocks that a page puts where it likes: their place is a rule of the layout
+(`web/layout.py`, `page.html` and `style.css`), the same on each data page.
+
+```python
+Content(
+    key_points=(KeyPoint("La dette dépasse 110 % du PIB : ", Cite(debt_chart), "."),),
+    key_figures=(
+        KeyFigure(115.7, 1, "% du PIB", Paragraph("La dette publique atteint ce niveau en 2025.")),
+    ),
+    facts=(Fact("Dernière année", "2025"),),
+    blocks=(debt_chart,),
+    sections=(Section("Dépenses", ...), Section("Recettes", ...)),
+)
+```
+
+- A `KeyPoint` is one sentence (the inline parts of the model) with at least one `Cite` of an exhibit
+  of the page, so its number is never written by hand. `KeyPoint` refuses a sentence with none, and
+  the build stops on a `Cite` of an exhibit that is not on the page, in a key point or in the
+  sentence of a key figure.
+- A `KeyFigure` is a number, its decimals, its unit and its sentence, which starts with its subject
+  (« La dette publique ... »). The page gives the number and not a text: the site sets it with
+  `web.typography.number`, and the number and the unit are one element that does not break over two
+  lines. So a unit stays short (`% du PIB`, `Md€`): a long one would run out of a phone screen.
+- The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
+  named « Sommaire » that the site makes from the headings of the sections, when the page has an
+  opening and at least two sections; a page never writes them. Each section has an id made from its
+  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit
+  or the layout already has, stop the build.
+- The place: the opening comes right after the heading, before the other blocks, so before any chart.
+  The order of the HTML is key points, key figures, facts, contents, which is also the order of a
+  single column (WCAG 2.2, 1.3.2). From 62rem the facts and the contents sit in the margin column at
+  the right of the key points and the key figures; the order of the keyboard stays the order of the
+  HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart or a table
+  below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
+  nowhere, and the facts stay.
+- A page that gives none of the three has no opening: it looks as before.
+- The key figures come after the key points, and both before any chart. The test
+  `tests/test_browser_opening.py` shows a key figure on the first screen of a phone for a fixture of
+  three key points and two key figures; a page with longer key points may push it down, and the
+  key figures can then go first.
+
 ### When a chart is drawn
 
 `web/static/charts.js` draws a chart when its drawing is within one screen of the reader (the place of
