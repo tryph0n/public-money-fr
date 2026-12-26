@@ -29,8 +29,9 @@
 {% endif %}
 {% endfor %}
 <div class="chart-view"></div>
-<p class="chart-error" hidden>Ce graphique n’a pas pu s’afficher.</p>
-<noscript><p>Ce graphique s’affiche avec JavaScript.</p></noscript>
+{# `charts.js` hides this sentence: it stays without JavaScript, or when the script does not load. #}
+<p class="chart-wait">Ce graphique s’affiche avec JavaScript.</p>
+<p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}

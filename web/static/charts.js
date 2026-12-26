@@ -61,9 +61,29 @@
   /* One function for the page: a function of a Vega expression is global, like the locales. */
   const show = frenchText(Object.assign({}, ...charts.map(({ data }) => data.texts)));
 
+  /* Put the sentence of failure in the place of a chart. This holds for the life of the page: after
+     an error, Vega can leave a drawing that does not follow the controls. */
+  function fail(chart, ...errors) {
+    console.error(...errors);
+    chart.querySelector(".chart-view").hidden = true;
+    chart.querySelector(".chart-error").hidden = false;
+  }
+
+  /* Return the logger of a chart. Vega does not throw an error of an expression, at the first
+     drawing or after a new choice in a control: it only gives it to the logger. */
+  function loggerOf(chart) {
+    return Object.assign(vega.logger(vega.Warn), {
+      error(...errors) {
+        fail(chart, ...errors);
+        return this;
+      },
+    });
+  }
+
   async function draw(chart, { spec, options }) {
     await vegaEmbed(chart.querySelector(".chart-view"), spec, {
       ...options,
+      logger: loggerOf(chart),
       expressionFunctions: { [FUNCTION]: show },
       patch: (compiled) => wrapTexts(compiled, show),
     });
@@ -72,9 +92,10 @@
 
   for (const filters of document.querySelectorAll(".chart-filters")) filters.hidden = false;
   for (const { chart, data } of charts) {
-    draw(chart, data).catch((error) => {
-      console.error(error);
-      chart.querySelector(".chart-error").hidden = false;
-    });
+    draw(chart, data)
+      .catch((error) => fail(chart, error))
+      .finally(() => {
+        chart.querySelector(".chart-wait").hidden = true;
+      });
   }
 })();
