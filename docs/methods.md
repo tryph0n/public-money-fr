@@ -870,12 +870,16 @@ law for its own year is typed. For 2023 to 2026 the table also gives the forecas
 programming law or bill for the same year, which is not typed: the column of the programming law
 of 2023 gives -3.2 for 2026 in its article 3, and the law for 2026 prints -2.7 in its own plan
 column. The structural balance and the Maastricht debt of the table are not typed. The amending
-laws have an article liminaire too and are not read. The text of each law is the one that the
-Parliament adopted at its last reading (the Sénat for the law for 2025, the Assemblée nationale
-for the others; the texts for 2023, 2024, 2025 and 2026 follow the use of article 49, paragraph 3,
-of the Constitution), saved under the name that the manifest gives. A reader that wants a plan
-filters on `commitment_type` (`stability_programme`, `programming_law`, `medium_term_plan`) and
-leaves out `finance_law`.
+laws have an article liminaire too and are not read. The table of the law for 2026 leaves out about
+2 billion euros of new spending, because of a clerical error that the Conseil constitutionnel noted
+without a censure (decision 2026-901 DC, paragraphs 25 to 28); the row keeps the value that the law
+prints. The text of each law is the one that the Parliament adopted at its last reading (the Sénat
+for the law for 2025, the Assemblée nationale for the others; the texts for 2023, 2024, 2025 and
+2026 follow the use of article 49, paragraph 3, of the Constitution), saved under the name that the
+manifest gives. The Journal officiel prints the same thirteen values, and no rectificatif changes
+an article liminaire (read on 26 December 2026 in the open data of the DILA). A reader that wants a
+plan filters on `commitment_type` (`stability_programme`, `programming_law`, `medium_term_plan`)
+and leaves out `finance_law`.
 
 ### Growth forecasts of the budget bills
 

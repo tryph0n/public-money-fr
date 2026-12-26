@@ -30,7 +30,7 @@ generation: not applicable
 traps:
 - 'The pinned file is the text n° 865 of the Assemblée nationale, adopted definitively in the final reading (lecture définitive) on 20 December 2016, downloaded from assemblee-nationale.fr on 26 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the text that the Parliament adopted at its last reading, which the law of 29 décembre 2016 promulgates.'
 - 'The Conseil constitutionnel found the law partly contrary to the Constitution (decision n° 2016-744 DC); the decision, read on 26 December 2026 on conseil-constitutionnel.fr, censures no part of the article liminaire.'
-- 'The text of the Journal officiel (JORF n°0303 du 30 décembre 2016) was not compared with the pinned file.'
+- 'The article liminaire of the Journal officiel (JORF n°0303 du 30 décembre 2016), read on 26 December 2026 in the open data of the DILA (https://echanges.dila.gouv.fr/OPENDATA/JORF/), prints the same value for the line that is typed. No rectificatif of this law was found there.'
 - 'Légifrance answers HTTP 403 to a script on 26 December 2026, so the text of the Journal officiel is not pinned.'
 - 'The article liminaire (table on PDF page 3, which equals the printed page) gives the planned structural and effective balance of general government in points of GDP for the execution of year 2015, the estimate of year 2016 and the forecast of 2017. Only the line "Solde effectif (1 + 2 + 3)" of the column of the finance law for 2017 is typed (column header "Prévision 2017").'
 status: verified
