@@ -62,21 +62,14 @@ class SectorFileError(ParserLayoutError):
 
 @dataclass(frozen=True)
 class Sheet:
-    """One sheet of the two workbooks.
-
-    Attributes:
-        name: The name of the sheet.
-        unit_line: The unit line of row 3.
-        unit: The unit of its rows in the table.
-        factor: The factor from the amounts of the sheet to that unit.
-        tolerance: The largest gap, in the unit of the sheet, between central government and the
-            State plus the ODAC (the rounding of the cells).
-    """
+    """One sheet of the two workbooks: its unit line, its unit in the table and its factor."""
 
     name: str
     unit_line: str
     unit: str
     factor: Decimal
+    #: Largest gap, in the unit of the sheet, between central government and the State plus the
+    #: ODAC (the rounding of the cells).
     tolerance: Decimal
 
 
@@ -110,9 +103,9 @@ CHANGES: dict[str, str] = {
         "The Maastricht debt at 31 December of the sheets Figure 1 and Figure 2 of the workbook "
         "of Insee (national accounts, base 2020) is read for general "
         "government, central government, the State, the organismes divers d'administration "
-        "centrale (odac), local government and social security funds. The amounts in billions "
-        "of euros are multiplied by one billion to give euros, and the points of GDP are kept as "
-        "pct_gdp. "
+        "centrale (odac, read from 1978 like the State), local government and social security "
+        "funds. The amounts in billions of euros are multiplied by one billion to give euros, "
+        "and the points of GDP are kept as pct_gdp. "
         "Source limit (Insee, file fichemethodo17_B2020_retropolation.pdf, fiche "
         "méthodologique n°17): the years of base 2020 before 2019 are given by a back cast, "
         "not by the usual production process, and the revisions of base 2020 that Insee "

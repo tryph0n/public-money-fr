@@ -752,7 +752,8 @@ is not the one expected. It gives `net_lending` (deficit file, negative for a ne
 1949) and `gross_debt` (debt file, the debt at 31 December, from 1978) for general government
 (`S13`, the row Ensemble), central government (`S1311`), the State (`state`), the organismes
 divers d'administration centrale (`odac`), local government (`S1313`) and social security funds
-(`S1314`), with no month and `is_forecast` false. A cell `nd` (not available) gives no row. These
+(`S1314`), with no month and `is_forecast` false. A cell `nd` (not available) gives no row, except
+from 1978 in central government, the State and the ODAC, where it stops `extract` (see below). These
 rows have their own `source_id`, so they sit beside the AMECO rows of `S13`, which can differ after
 a revision.
 
@@ -765,11 +766,11 @@ value that its own source contradicts, so the two rows of 1959 to 1977 are not p
 other sectors keep all their years, because their rows add up to general government. The parser
 checks, for each year from 1978, both files and both sheets, that central government equals the
 State plus the ODAC within 0.1 billion euros or 0.1 point (the rounding of the cells: a cell with
-one decimal can differ from a third by 0.1), and `extract` stops with a `SectorFileError` that names the
-file, the sheet, the year and the three amounts when the gap is larger or a cell is `nd`. The first
-year is one constant, not found from the identity, so that a year from 1978 that breaks it is not
-dropped in silence; if Insee corrects 1959 to 1977, the State and the ODAC start in 1978 until a
-person changes it.
+one decimal can differ from a third by 0.1). `extract` stops with a `SectorFileError` when the gap is
+larger (the message names the file, the sheet, the year and the three amounts) or when a cell is
+`nd` (it names the file, the sheet, the cell and the year). The first year is one constant, not
+found from the identity, so that a year from 1978 that breaks it is not dropped in silence; if Insee
+corrects 1959 to 1977, the State and the ODAC start in 1978 until a person changes it.
 
 The early years that stay carry their limit in the texts only, because `macro_fr` has no column for
 a limit. Insee gives the years of base 2020 before 2019 by a back cast (fiche méthodologique
