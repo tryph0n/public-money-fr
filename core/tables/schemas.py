@@ -18,8 +18,9 @@ from pandera.engines import pandas_engine
 BUDGET_PARTS = ("BG", "BA", "CAS", "CCF")
 UNITS = ("eur", "pct_gdp", "pct")
 #: The sectors of `macro_fr`: general government (ESA 2010 code S13), central government, local
-#: government, social security funds, and the State alone, which has no ESA 2010 code.
-SECTORS = ("S13", "S1311", "S1313", "S1314", "state")
+#: government, social security funds, and the State and the ODAC (organismes divers
+#: d'administration centrale) alone, which have no ESA 2010 code.
+SECTORS = ("S13", "S1311", "S1313", "S1314", "state", "odac")
 #: The stages that each table with a budget part allows.
 BUDGET_STAGES = (
     "bill",
