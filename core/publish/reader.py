@@ -34,10 +34,8 @@ Limits (`huggingface_hub` 2.7.0):
 """
 
 import functools
-import logging
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
 import pandas as pd
@@ -52,10 +50,9 @@ from huggingface_hub.errors import (
 )
 
 from core.publish import hub
+from core.publish.mart import Mart
 from core.tables.build import table_path
-from core.tables.writer import TableError, TableMetadata, read_metadata
-
-logger = logging.getLogger(__name__)
+from core.tables.writer import TableError, read_metadata
 
 MARTS_DIR_ENV = "PUBLIC_MONEY_MARTS_DIR"
 
@@ -81,16 +78,6 @@ class MartNotPublished(MartError):
 
 class HubUnreachable(MartError):
     """The Hub gave no usable answer (no answer, an error, a refusal), so the mart is unknown."""
-
-
-@dataclass(frozen=True)
-class Mart:
-    """The rows of a table and what its file says about itself."""
-
-    dataset: str
-    table: str
-    rows: pd.DataFrame
-    metadata: TableMetadata
 
 
 @functools.cache
