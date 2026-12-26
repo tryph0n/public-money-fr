@@ -385,6 +385,50 @@ def test_the_package_cache_check_fails_closed(step: dict[str, Any], expected: bo
     assert restores_package_cache(step) is expected
 
 
+NOT_BROWSER = re.compile(r"""(?:^|\s)-m\s+(['"]?)not browser\1(?=\s|$)""")
+
+
+def leaves_out_browser_tests(run: str) -> bool:
+    """Say whether a `pytest` command line leaves out the marker of the browser tests."""
+    return bool(re.search(r"\bpytest\b", run)) and bool(NOT_BROWSER.search(run))
+
+
+def installs_browser(run: str) -> bool:
+    """Say whether a `run` script installs or starts a browser through Playwright."""
+    return bool(re.search(r"\bplaywright\b", run))
+
+
+@pytest.mark.parametrize(
+    ("run", "left_out", "installs"),
+    [
+        ("uv run --no-sync pytest -rsfE -m 'not browser'", True, False),
+        ('bash run-logged.sh tests uv run pytest -m "not browser" -rsfE', True, False),
+        ("uv run pytest -m not browser", True, False),
+        ("uv run --no-sync pytest -rsfE", False, False),
+        ("uv run pytest -m browser", False, False),
+        ("uv run pytest -m 'not browsers'", False, False),
+        ("uv run pytest -k 'not browser'", False, False),
+        ("echo -m 'not browser'", False, False),
+        ("uv run playwright install --with-deps --only-shell chromium", False, True),
+        ("uv run python -m playwright install chromium", False, True),
+    ],
+)
+def test_the_checks_of_the_browser_marker_and_of_the_browser_install_fail_closed(
+    run: str, left_out: bool, installs: bool
+) -> None:
+    assert leaves_out_browser_tests(run) is left_out
+    assert installs_browser(run) is installs
+
+
+def test_the_refresh_tests_leave_out_the_browser_tests_and_install_no_browser() -> None:
+    steps = REFRESH_JOBS["test"]["steps"]
+    runs = [step["run"] for step in steps if "run" in step]
+    pytest_runs = [run for run in runs if re.search(r"\bpytest\b", run)]
+    assert pytest_runs
+    assert all(leaves_out_browser_tests(run) for run in pytest_runs)
+    assert not any(installs_browser(run) for run in runs)
+
+
 def jobs_where(keep: Callable[[dict[str, Any]], bool]) -> list[Any]:
     return [
         pytest.param(job, id=f"{name}:{job_name}")
