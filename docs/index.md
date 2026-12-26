@@ -83,6 +83,8 @@ methods
 state_budget_model
 tests_common_rules
 test_1_vote_and_execution
+test_2_voted_budget
+test_3_execution
 import_boundary
 ```
 

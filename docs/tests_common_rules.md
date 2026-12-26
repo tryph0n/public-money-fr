@@ -8,8 +8,8 @@ two values for one fact.
 | Test | Question | What it compares | Method |
 | --- | --- | --- | --- |
 | 1 | Does the execution follow the vote? | the voted budget and its execution, for the spending, the revenue and the staff | [Test 1: vote and execution](test_1_vote_and_execution.md) |
-| 2 | Is the voted budget consistent with the public finances? | the voted budget and rules A, B and C | Test 2: the voted budget |
-| 3 | Is the execution consistent with the public finances? | the outturn and rules A, B and C | Test 3: the execution |
+| 2 | Is the voted budget consistent with the public finances? | the voted budget and rules A, B and C | [Test 2: the voted budget](test_2_voted_budget.md) |
+| 3 | Is the execution consistent with the public finances? | the outturn and rules A, B and C | [Test 3: the execution](test_3_execution.md) |
 
 The page Highlights gives the thresholds of the list of the largest gaps, and
 the page Wording rules the words that the site uses and does not use.
@@ -74,7 +74,7 @@ financial debts of the balance sheet are 2,648.4 (`state_balance_sheet`, 2024, s
 `liabilities`, `Total dettes financières`) and the debt of general government is 3,306.1
 (`macro_fr`, 2024, `gross_debt`, `S13`, `eur`, source `insee-debt-sector`). In the same way, the
 market rate is the price of a new loan, not the rate that is paid on the whole debt, which is the
-`r` of rule B.
+`r` of [rule B](test_3_execution.md#rule-b-the-arithmetic-of-the-debt).
 
 (signs)=
 ## Signs
