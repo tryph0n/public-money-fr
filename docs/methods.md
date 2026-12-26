@@ -790,7 +790,11 @@ error. The text `NA` is missing and gives no row. The file stores single-precisi
 value is rounded to two decimals, and a value that is not within 0.0001 of such a number stops the
 build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the manifest entry gives
 the proof). `document` is one text that names the file and its producer, because the file gives no
-title for each programme.
+title for each programme. Four `net_lending` cells of the file are a surplus where the Commission's
+press releases on the programmes (IP/99/113 and IP/00/229) give a deficit: 1.2 for 2002 in December
+1998, and 2.1, 1.7 and 0.5 for 1999, 2000 and 2003 in March 2000. `scp_rows` gives them as -1.2,
+-2.1, -1.7 and -0.5, from a fixed list, because a programme can plan a surplus; a listed cell that
+no longer holds its printed value stops the build.
 
 The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
 April 2015 to April 2024, the plan of October 2024 and its two progress reports, whose values no
