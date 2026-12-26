@@ -10,7 +10,7 @@ page with a chart loads the chart scripts.
 """
 
 import shutil
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -30,6 +30,7 @@ from web.model import (
     Paragraph,
     Question,
     Select,
+    Site,
     Strong,
 )
 
@@ -118,32 +119,33 @@ def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
     return readers
 
 
-def render_page(page: Page, content: Content, home: Page, menu: Sequence[Page]) -> str:
-    """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
+def render_page(site: Site, page: Page, content: Content) -> str:
+    """Return the HTML of `page`, one of the pages of `site`."""
     charts = charts_of(content)
     return ENVIRONMENT.get_template("page.html").render(
         site_name=SITE_NAME,
+        site=site,
         page=page,
         content=content,
-        home=home,
-        menu=menu,
         theme_key=theme.THEME_KEY,
         charts=charts,
         first_readers=first_readers(charts),
     )
 
 
-def write_site(pages: Sequence[tuple[Page, Content]], folder: Path) -> list[Path]:
+def write_site(site: Site, contents: Mapping[str, Content], folder: Path) -> list[Path]:
     """Write the pages, the static tree and the files made from `web.theme`; return them all.
 
-    The first page is the home page, and the others make the menu in their order.
+    Args:
+        site: The pages and the menu.
+        contents: The content of each page of the site, by the path of the page.
+        folder: The folder to write into.
     """
     folder.mkdir(parents=True, exist_ok=True)
     written = []
-    home, *menu = [page for page, _ in pages]
-    for page, content in pages:
+    for page in site.pages:
         target = folder / page.path
-        target.write_text(render_page(page, content, home, menu), encoding="utf-8")
+        target.write_text(render_page(site, page, contents[page.path]), encoding="utf-8")
         written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

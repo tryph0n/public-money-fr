@@ -8,10 +8,9 @@ import pytest
 from playwright.sync_api import Browser, Page, Route
 
 from tests.browser_support import axe_violations, browsing
-from web.catalog import PAGES
+from tests.site_support import EXPECTED_PATHS
 from web.theme import THEME_KEY
 
-PATHS = [page.path for page in PAGES]
 SURFACE = "getComputedStyle(document.body).backgroundColor"
 THEME = "document.documentElement.dataset.theme ?? null"
 
@@ -20,7 +19,7 @@ def choose_theme(page: Page, name: str) -> None:
     page.locator(".theme-switch label", has_text=name).click()
 
 
-@pytest.mark.parametrize("path", PATHS)
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_a_page_has_no_axe_violation_in_the_four_states_of_the_theme_switch(
     browser: Browser, serve_site: Callable[[Path], str], site: Path, path: str
 ) -> None:

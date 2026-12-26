@@ -16,9 +16,9 @@ from tests.browser_support import (
     wait_for_charts,
     wait_for_drawing,
 )
-from web.catalog import PAGES
+from web.catalog import SITE
 from web.charts import chart, chosen
-from web.model import Chart, Content, Option, PageLink, Paragraph, Select
+from web.model import Chart, Content, Option, PageLink, Paragraph, Select, Site
 from web.model import Page as SitePage
 from web.typography import STRAIGHT_APOSTROPHE
 from web.writer import write_site
@@ -52,8 +52,8 @@ def read_by_year(name: str, mark: str) -> Chart:
 
 
 def write(folder: Path, pages: dict[str, Content]) -> None:
-    entries = [(SitePage(path, path, lambda _: Content()), c) for path, c in pages.items()]
-    write_site(entries, folder)
+    home, *others = [SitePage(path, title=path, content=lambda _: Content()) for path in pages]
+    write_site(Site(home, tuple(others)), pages, folder)
 
 
 @pytest.fixture(scope="module")
@@ -230,7 +230,7 @@ def test_each_chart_of_a_built_page_draws_a_mark_with_its_first_choices(
     No built page has a chart yet, so this holds for the pages that a later ticket adds, with no
     change here.
     """
-    pages = [p.path for p in PAGES if 'class="chart"' in (site / p.path).read_text("utf-8")]
+    pages = [p.path for p in SITE.pages if 'class="chart"' in (site / p.path).read_text("utf-8")]
     undrawn = {}
     with browsing(browser, serve_site(site)) as seen:
         for path in pages:

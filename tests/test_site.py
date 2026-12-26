@@ -11,12 +11,17 @@ import pytest
 from tests.site_support import EXPECTED_PATHS, PageReader, read
 from tests.test_import_boundaries import ROOT
 from web.build import build_site
-from web.catalog import PAGES
+from web.catalog import SITE
 from web.charts import chart, chosen
-from web.model import Chart, Content, Option, Page, Paragraph, Section, Select
+from web.model import Chart, Content, MenuGroup, Option, Page, Paragraph, Section, Select, Site
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
-from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, STRAIGHT_APOSTROPHE
+from web.typography import (
+    MINUS_SIGN,
+    NARROW_NO_BREAK_SPACE,
+    NO_BREAK_SPACE,
+    STRAIGHT_APOSTROPHE,
+)
 from web.writer import render_page, write_site
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
@@ -36,7 +41,7 @@ PAGE_MODULES_DIR = ROOT / "web" / "pages"
 
 
 def test_build_writes_each_page_at_its_path(site: Path) -> None:
-    assert [page.path for page in PAGES] == EXPECTED_PATHS
+    assert [page.path for page in SITE.pages] == EXPECTED_PATHS
     assert all((site / path).is_file() for path in EXPECTED_PATHS)
     assert (site / "style.css").is_file()
 
@@ -216,7 +221,7 @@ def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
     (static / "fonts" / "deep" / "f.bin").write_bytes(b"\x00\x01")
     monkeypatch.setattr("web.writer.STATIC_DIR", static)
     out = tmp_path / "out"
-    written = build_site(PAGES, out)
+    written = build_site(SITE, out)
     assert (out / "fonts" / "deep" / "f.bin").read_bytes() == b"\x00\x01"
     assert out / "fonts" / "deep" / "f.bin" in written
     assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
@@ -309,11 +314,12 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
     page = Page(path="x.html", title="<script>title</script>", content=lambda _: content)
-    html = render_page(page, content, PAGES[0], (page,))
+    group = MenuGroup(heading="<script>group</script>", pages=(page,))
+    html = render_page(Site(home=SITE.home, menu=(group,)), page, content)
     reader = PageReader()
     reader.feed(html)
     assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
-    for label in ["title", "intro", "h", "alert(1)", "end"]:
+    for label in ["group", "title", "intro", "h", "alert(1)", "end"]:
         assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
         assert f"<script>{label}</script>" not in html
 
@@ -356,7 +362,7 @@ def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer
     monkeypatch.setattr("web.writer.SITE_NAME", "Nouveau nom")
     renamed_home = runpy.run_path(str(PAGE_MODULES_DIR / "home.py"))["PAGE"]
 
-    build_site([renamed_home, *PAGES[1:]], tmp_path)
+    build_site(Site(home=renamed_home, menu=SITE.menu), tmp_path)
 
     assert read(tmp_path, "index.html").title == "Nouveau nom"
     page = read(tmp_path, "securite.html")
@@ -364,6 +370,45 @@ def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer
     assert page.text.count("Nouveau nom") == 2, "the wordmark and the footer"
     shown = [path for path in EXPECTED_PATHS if "Argent public" in (tmp_path / path).read_text()]
     assert shown == []
+
+
+def test_the_menu_shows_the_pages_of_the_finance_project_under_one_heading(site: Path) -> None:
+    html = (site / "index.html").read_text(encoding="utf-8")
+    menu = re.search(r'<nav class="menu".*?</nav>', html, re.DOTALL)
+    assert menu
+    [(heading, grouped)] = re.findall(
+        r"<summary[^>]*>(.*?)</summary>(.*?)</details>", menu[0], re.DOTALL
+    )
+    finance_pages = [
+        ("finances-publiques.html", "Finances publiques"),
+        ("depenses.html", f"Dépenses{NO_BREAK_SPACE}: voté et exécuté"),
+        ("recettes-et-solde.html", "Recettes et solde"),
+        ("ce-que-l-etat-possede-et-doit.html", "Ce que l’État possède et doit"),
+        ("administrations-publiques.html", "Administrations publiques"),
+        ("ecarts-marquants.html", "Écarts marquants"),
+    ]
+    assert heading == "Finances publiques"
+    assert menu_labels(grouped) == finance_pages
+    assert menu_labels(menu[0]) == [
+        *finance_pages,
+        ("securite.html", "Sécurité"),
+        ("election-2027.html", "Élection 2027"),
+        ("a-propos-des-donnees.html", "À propos des données"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "marks"),
+    [
+        pytest.param("depenses.html", ["true"], id="page-of-the-group"),
+        pytest.param("securite.html", [None], id="page-outside-the-group"),
+    ],
+)
+def test_the_heading_of_the_menu_is_marked_on_the_pages_of_its_group(
+    site: Path, path: str, marks: list[str | None]
+) -> None:
+    summaries = read(site, path).attrs_of("summary")
+    assert [attrs.get("aria-current") for attrs in summaries] == marks
 
 
 def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:
@@ -409,7 +454,7 @@ def fixture_chart(name: str, *controls: Select) -> Chart:
 
 def write_page(folder: Path, content: Content) -> PageReader:
     page = Page("page.html", "Page", lambda _: content)
-    write_site([(page, content)], folder)
+    write_site(Site(home=page, menu=()), {page.path: content}, folder)
     return read(folder, "page.html")
 
 
@@ -522,7 +567,7 @@ def test_each_label_of_the_menu_has_a_key_that_vega_embed_reads(chart_site: Path
 PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]
 
 
-@pytest.mark.parametrize("path", PROJECT_PATHS)
+@pytest.mark.parametrize("path", ["securite.html", "election-2027.html"])
 def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
     site: Path, path: str
 ) -> None:
@@ -531,16 +576,18 @@ def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
     assert question
     assert not question[1].startswith("Question")
     assert question[2] == "En construction."
-    assert "Elle n’affiche pas encore de données." in question[3]
+    assert "Cette page n’affiche pas encore de données." in question[3]
     assert "dit d’où viennent les données." in question[3]
     assert '<a href="a-propos-des-donnees.html">À propos des données</a>' in question[3]
     assert 'class="note"' not in html
 
 
-def test_only_the_finance_page_says_what_it_will_show(site: Path) -> None:
-    sentence = "Cette page comparera le budget voté et l’exécution."
-    shown = [p for p in PROJECT_PATHS if sentence in (site / p).read_text(encoding="utf-8")]
-    assert shown == ["finances-publiques.html"]
+def test_a_page_of_the_menu_says_that_it_is_in_construction_until_it_reads_a_mart(
+    site: Path,
+) -> None:
+    said = {path for path in EXPECTED_PATHS if "En construction." in read(site, path).text}
+    without_mart = {page.path for page in SITE.pages if not page.marts}
+    assert said == without_mart - {"index.html", "a-propos-des-donnees.html"}
 
 
 def test_home_links_each_project_heading_to_its_page_with_its_question(site: Path) -> None:

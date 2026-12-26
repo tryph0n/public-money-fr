@@ -135,12 +135,11 @@ code {
 
 .site-header .bar {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "brand menu theme";
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "brand theme" "menu menu";
   align-items: center;
   gap: var(--space-2) var(--space-5);
-  min-height: 4.25rem;
-  padding-block: var(--space-2);
+  padding-block: var(--space-3) 0;
 }
 
 /* The site name over a double rule, the rule under the total of an account. */
@@ -164,36 +163,65 @@ code {
 
 .menu {
   grid-area: menu;
-  justify-self: end;
 }
 
 .menu ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.menu a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
+.menu > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.menu a,
+.menu summary {
+  width: fit-content;
+  padding-block: calc((var(--target) - 1.25rem) / 2);
   color: var(--ink-2);
   font-size: var(--step--1);
+  line-height: 1.25rem;
   text-decoration: none;
   text-underline-offset: 0.45em;
 }
 
-.menu a:hover {
+.menu a {
+  display: block;
+}
+
+.menu summary {
+  cursor: pointer;
+}
+
+.menu a:hover,
+.menu summary:hover {
   color: var(--ink);
   text-decoration: underline 1px;
 }
 
-.menu a[aria-current="page"] {
+.menu a[aria-current],
+.menu summary[aria-current] {
   color: var(--ink);
   text-decoration: underline 2px var(--ink);
+}
+
+/* An open group takes a row of its own, and the entries after it go under its list: the page moves
+   down and nothing is covered, so the list needs no script to close it. */
+.menu > ul > li:has(> details[open]) {
+  flex-basis: 100%;
+}
+
+.menu details ul {
+  columns: 14rem;
+  column-gap: var(--space-5);
+  padding-left: var(--space-4);
+}
+
+.menu details li {
+  break-inside: avoid;
 }
 
 /* Theme switch: three words; the chosen one in bold over a 2px ink rule. */
@@ -271,21 +299,9 @@ code {
   outline-offset: 3px;
 }
 
-/* The header steps down at 62rem and 36rem, about 90px before its rows stop fitting (about 900px
-   and 482px with the fonts of the site): the margin keeps the header from overflowing under the
-   text spacing of WCAG 1.4.12 or a larger default font size. */
-@media (max-width: 61.99rem) {
-  .site-header .bar {
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "brand theme" "menu menu";
-    padding-block: var(--space-3) 0;
-  }
-
-  .menu {
-    justify-self: stretch;
-  }
-}
-
+/* The header steps down at 36rem, about 90px before its first row stops fitting (482px with the
+   fonts of the site): the margin keeps the header from overflowing under the text spacing of
+   WCAG 1.4.12 or a larger default font size. */
 @media (max-width: 35.99rem) {
   .site-header .bar {
     grid-template-columns: 1fr;
@@ -295,12 +311,6 @@ code {
 
   .brand {
     margin-bottom: var(--space-2);
-  }
-
-  .menu ul {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    column-gap: var(--space-4);
   }
 
   .theme-switch:not([hidden]) {
@@ -346,7 +356,7 @@ h1 {
 }
 
 /* The home title, the one display title of the site, steps up on wide screens with media queries
-   (not viewport units), at the widths where the header steps. */
+   (not viewport units). */
 @media (min-width: 36rem) {
   .home > h1 {
     font-size: var(--step-5);
@@ -572,7 +582,8 @@ main > * + .chart {
 
 @media (forced-colors: active) {
   .theme-switch input:checked + span,
-  .menu a[aria-current="page"] {
+  .menu a[aria-current],
+  .menu summary[aria-current] {
     border-bottom-color: Highlight;
     text-decoration-color: Highlight;
   }

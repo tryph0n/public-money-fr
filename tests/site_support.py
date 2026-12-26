@@ -9,6 +9,11 @@ from pathlib import Path
 EXPECTED_PATHS = [
     "index.html",
     "finances-publiques.html",
+    "depenses.html",
+    "recettes-et-solde.html",
+    "ce-que-l-etat-possede-et-doit.html",
+    "administrations-publiques.html",
+    "ecarts-marquants.html",
     "securite.html",
     "election-2027.html",
     "a-propos-des-donnees.html",

@@ -1,4 +1,7 @@
-"""A page as data: what it is, the marts it reads, its content. No HTML, no file, no network."""
+"""The site and its pages as data: what a page is, the marts it reads, its content, the menu.
+
+No HTML, no file, no network.
+"""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -228,3 +231,34 @@ class Page:
     content: PageFunction
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
+
+
+@dataclass(frozen=True)
+class MenuGroup:
+    """Pages that the menu shows under one heading, in a list that the reader opens."""
+
+    heading: str
+    pages: tuple[Page, ...]
+
+
+@dataclass(frozen=True)
+class Site:
+    """The pages of the site and their place in the menu.
+
+    Attributes:
+        home: The home page, which the site name links on each page. The menu leaves it out.
+        menu: The entries of the menu in order: a page, or a group of pages under a heading.
+    """
+
+    home: Page
+    menu: tuple[Page | MenuGroup, ...]
+
+    @property
+    def pages(self) -> tuple[Page, ...]:
+        """The home page, then each page of the menu in the order of the menu."""
+        in_menu = (
+            page
+            for entry in self.menu
+            for page in (entry.pages if isinstance(entry, MenuGroup) else (entry,))
+        )
+        return (self.home, *in_menu)

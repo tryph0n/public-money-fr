@@ -11,7 +11,10 @@ def content(marts: Marts) -> Content:
     return Content(
         blocks=(
             QUESTION,
-            under_construction("Cette page comparera le budget voté et l'exécution."),
+            under_construction(
+                "Elle comparera ce que l’État a encaissé, ce que le budget voté prévoyait de "
+                "dépenser et ce que l’État a dépensé."
+            ),
         ),
     )
 

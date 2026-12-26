@@ -13,7 +13,7 @@ from tests.publish_support import use_hub, write_macro
 from web import build
 from web.build import build_site, main, read_marts
 from web.marts import mart_blocks
-from web.model import Block, Content, MartRef, Marts, Page, PageFunction, Paragraph, Section
+from web.model import Block, Content, MartRef, Marts, Page, PageFunction, Paragraph, Section, Site
 from web.pages import home, securite
 
 PUBLISHED = MartRef("core", "macro_fr", ("year", "value"))
@@ -77,7 +77,7 @@ def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_publi
             )
         )
 
-    build_site([home.PAGE, fixture_page(content, PUBLISHED, unpublished)], tmp_path)
+    build_site(Site(home.PAGE, (fixture_page(content, PUBLISHED, unpublished),)), tmp_path)
 
     html = (tmp_path / "essai.html").read_text(encoding="utf-8")
     sections = re.findall(r"<section>\n<h2>(.*?)</h2>\n(.*?)</section>", html, re.DOTALL)
@@ -98,7 +98,7 @@ def test_the_menu_and_the_home_page_name_a_page_whose_mart_is_not_published(
     page = fixture_page(lambda marts: Content(mart_blocks(marts, year_rows, NOT_THERE)), NOT_THERE)
     monkeypatch.setattr(securite, "PAGE", page)
 
-    build_site([home.PAGE, page], tmp_path)
+    build_site(Site(home.PAGE, (page,)), tmp_path)
 
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert '<li><a href="essai.html">Une page d’essai</a></li>' in html
@@ -122,7 +122,7 @@ def test_a_mart_that_cannot_be_read_stops_the_build_before_it_writes_a_file(
     monkeypatch.delenv(MARTS_DIR_ENV)
     use_hub(monkeypatch, answer)
     page = fixture_page(lambda marts: Content(), NOT_THERE)
-    monkeypatch.setattr(build, "PAGES", (home.PAGE, page))
+    monkeypatch.setattr(build, "SITE", Site(home.PAGE, (page,)))
     folder = tmp_path / "site"
 
     assert main([str(folder)]) == 1
@@ -138,7 +138,7 @@ def test_a_page_that_reads_a_column_that_it_does_not_name_fails(tmp_path: Path) 
     page = fixture_page(lambda marts: Content(mart_blocks(marts, year_rows, only_year)), only_year)
 
     with pytest.raises(KeyError, match="value"):
-        build_site([home.PAGE, page], tmp_path)
+        build_site(Site(home.PAGE, (page,)), tmp_path)
 
 
 def test_a_part_that_changes_a_column_leaves_the_rows_of_the_next_part() -> None:

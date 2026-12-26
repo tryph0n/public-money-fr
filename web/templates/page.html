@@ -1,11 +1,14 @@
 {% import "blocks.html" as blocks with context %}
+{% macro menu_page(entry) %}
+<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{{ page.title }}{% if page.path != home.path %} – {{ site_name }}{% endif %}</title>
+<title>{{ page.title }}{% if page.path != site.home.path %} – {{ site_name }}{% endif %}</title>
 <script>try{var t=localStorage.getItem("{{ theme_key|e }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preload" href="fonts/pmf-serif-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,11 +27,24 @@
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header">
 <div class="bar">
-<a class="brand" href="{{ home.path|e }}"{% if page.path == home.path %} aria-current="page"{% endif %}>{{ site_name }}</a>
+<a class="brand" href="{{ site.home.path|e }}"{% if page.path == site.home.path %} aria-current="page"{% endif %}>{{ site_name }}</a>
 <nav class="menu" aria-label="Menu principal">
 <ul>
-{% for entry in menu %}
-<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
+{% for entry in site.menu %}
+{% if entry.pages is defined %}
+<li>
+<details>
+<summary{% if page in entry.pages %} aria-current="true"{% endif %}>{{ entry.heading }}</summary>
+<ul>
+{% for grouped in entry.pages %}
+{{ menu_page(grouped) }}
+{% endfor %}
+</ul>
+</details>
+</li>
+{% else %}
+{{ menu_page(entry) }}
+{% endif %}
 {% endfor %}
 </ul>
 </nav>
@@ -40,7 +56,7 @@
 </fieldset>
 </div>
 </header>
-<main id="contenu"{% if page.path == home.path %} class="home"{% endif %}>
+<main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
 {% for block in content.blocks %}
 {{ blocks.block(block) }}

@@ -5,8 +5,8 @@ import pytest
 from markupsafe import Markup
 
 from tests.test_import_boundaries import ROOT
-from web.catalog import PAGES
-from web.model import Code, Content, Link, Page, PageLink, Paragraph
+from web.catalog import SITE
+from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
 from web.typography import french
 from web.writer import ENVIRONMENT, render_page
 
@@ -59,7 +59,7 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
         closing=(Paragraph(Code("l'a ?")),),
     )
     page = Page(path=path, title="Titre", content=lambda _: content)
-    html = render_page(page, content, PAGES[0], (page,))
+    html = render_page(Site(page, menu=()), page, content)
     assert f'href="{url}"'.replace("'", "&#39;") in html
     assert f'href="{path}"'.replace("'", "&#39;") in html
     assert "<code>l&#39;a ?</code>" in html
@@ -68,8 +68,7 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
 
 
 def test_built_home_page_shows_the_rules() -> None:
-    home, *menu = PAGES
-    html = render_page(home, home.content({}), home, menu)
+    html = render_page(SITE, SITE.home, SITE.home.content({}))
     assert f"construction{NBSP}:" in html
     assert f"{NNBSP}?" in html
     assert "l\u2019" in html

@@ -8,7 +8,7 @@ from core.publish.reader import MARTS_DIR_ENV
 from core.tables.build import load_builders
 from core.tables.schemas import SCHEMAS
 from web.build import read_marts
-from web.catalog import PAGES
+from web.catalog import SITE
 from web.model import Content, MartRef, Page
 
 COLUMNS = {
@@ -36,7 +36,7 @@ def mart_errors(page: Page) -> list[str]:
 
 
 def test_each_mart_of_the_site_is_a_registered_table_with_a_fixture_mart() -> None:
-    assert [error for page in PAGES for error in mart_errors(page)] == []
+    assert [error for page in SITE.pages for error in mart_errors(page)] == []
 
 
 @pytest.mark.parametrize(

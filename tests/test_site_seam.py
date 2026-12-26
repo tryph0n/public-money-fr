@@ -31,7 +31,7 @@ import pytest
 from core.fetch.http import HttpClient
 from tests.test_import_boundaries import ROOT, imported_modules, is_in
 from web.build import build_site
-from web.model import Content, Marts, Page
+from web.model import Content, Marts, Page, Site
 from web.pages import home
 
 TAKE_ROWS = (
@@ -295,4 +295,4 @@ def test_a_page_that_opens_a_connection_fails_the_build_even_when_it_catches_the
     page = Page("essai.html", "Essai", content=content)
 
     with pytest.raises(pytest.fail.Exception, match=re.escape(host)):
-        build_site([home.PAGE, page], tmp_path)
+        build_site(Site(home.PAGE, (page,)), tmp_path)

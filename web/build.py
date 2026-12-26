@@ -13,13 +13,12 @@ page. The marts come from the Hub, or from a local folder when the setting of th
 import argparse
 import dataclasses
 import logging
-from collections.abc import Sequence
 from pathlib import Path
 
 from core.publish.mart import Mart
 from core.publish.reader import MartError, MartNotPublished, load_mart
-from web.catalog import PAGES
-from web.model import MartRef, Marts, Page
+from web.catalog import SITE
+from web.model import MartRef, Marts, Page, Site
 from web.writer import write_site
 
 DEFAULT_FOLDER = Path("data/site")
@@ -45,10 +44,8 @@ def read_marts(page: Page) -> Marts:
     return marts
 
 
-def build_site(pages: Sequence[Page], folder: Path) -> list[Path]:
-    """Write the site into a folder: the home page first, then the pages of the menu in order.
-
-    Every mart is read before the first file is written.
+def build_site(site: Site, folder: Path) -> list[Path]:
+    """Write the site into a folder. Every mart is read before the first file is written.
 
     Returns:
         The written files.
@@ -56,7 +53,8 @@ def build_site(pages: Sequence[Page], folder: Path) -> list[Path]:
     Raises:
         MartError: If a mart cannot be read for another reason than "not published yet".
     """
-    return write_site([(page, page.content(read_marts(page))) for page in pages], folder)
+    contents = {page.path: page.content(read_marts(page)) for page in site.pages}
+    return write_site(site, contents, folder)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -72,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     folder = parser.parse_args(argv).folder
     try:
-        written = build_site(PAGES, folder)
+        written = build_site(SITE, folder)
     except MartError as error:
         logger.error("no site written: %s", error)
         return 1
