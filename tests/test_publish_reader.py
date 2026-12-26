@@ -1,4 +1,3 @@
-import inspect
 import io
 from pathlib import Path
 
@@ -6,7 +5,6 @@ import httpx2
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from huggingface_hub import hf_hub_download
 from huggingface_hub.errors import (
     GatedRepoError,
     LocalEntryNotFoundError,
@@ -18,41 +16,17 @@ from huggingface_hub.errors import (
 from core.publish import hub, reader
 from core.publish.reader import HubUnreachable, MartError, MartNotPublished, load_mart
 from core.tables.writer import METADATA_KEY
-from tests.publish_support import AMECO, write_macro
+from tests.publish_support import AMECO, use_hub, write_macro
 
 RESPONSE = httpx2.Response(
     503, request=httpx2.Request("GET", "https://huggingface.co/datasets/sam-bot/x")
 )
-DOWNLOAD_SIGNATURE = inspect.signature(hf_hub_download)
-
-
-class FakeHub:
-    """A `hf_hub_download` that checks each call against the real signature."""
-
-    def __init__(self, result: Path | Exception) -> None:
-        self.result = result
-        self.calls: list[tuple[str, str]] = []
-
-    def __call__(self, *args: object, **kwargs: object) -> str:
-        bound = DOWNLOAD_SIGNATURE.bind(*args, **kwargs)
-        self.calls.append((str(bound.arguments["repo_id"]), str(bound.arguments["filename"])))
-        assert bound.arguments["token"] is False
-        assert bound.arguments["repo_type"] == "dataset"
-        if isinstance(self.result, Exception):
-            raise self.result
-        return str(self.result)
 
 
 @pytest.fixture(autouse=True)
-def fresh_download_cache(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv(reader.MARTS_DIR_ENV, raising=False)
-    reader._download.cache_clear()
-
-
-def use_hub(monkeypatch: pytest.MonkeyPatch, result: Path | Exception) -> FakeHub:
-    fake = FakeHub(result)
-    monkeypatch.setattr(reader, "hf_hub_download", fake)
-    return fake
+def no_local_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Take away the folder of fixture marts that `tests/conftest.py` sets for every test."""
+    monkeypatch.delenv(reader.MARTS_DIR_ENV)
 
 
 def parquet_with_metadata(metadata: dict[bytes, bytes]) -> bytes:
