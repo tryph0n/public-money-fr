@@ -381,8 +381,9 @@ tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.y
 jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed). The job
 `test` has no secret: it installs the runtime dependencies only, fetches with `--skip-manual`,
 checks the pinned files and saves `data/raw` in the Actions cache, under a key made of the run id
-and the run attempt. Only then does it install the development dependencies and run `pytest` on the
-files that it fetched: a cache cannot change after its save, so a development tool cannot write into
+and the run attempt. Only then does it install the development dependencies and run `pytest -m 'not browser'`
+on the files that it fetched (it installs no browser, so the tests that start one are left out; the
+workflow `ci.yml` runs them): a cache cannot change after its save, so a development tool cannot write into
 it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
 and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because

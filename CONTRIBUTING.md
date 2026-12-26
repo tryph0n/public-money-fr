@@ -13,11 +13,12 @@ The reference for a developer is the page [Pipeline reference](https://public-mo
 ## Checks
 
 Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
-pytest and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
+pytest (the browser tests included) and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
 the build of the static site with the runtime dependencies only (job `site`), on each pull request and on each push to `main`. Run the same checks;
 on a clean clone, each one exits 0:
 
 ```sh
+uv run playwright install --only-shell chromium
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy
@@ -25,6 +26,12 @@ uv run pytest
 uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html
 uvx --from actionlint-py==1.7.12.25 actionlint
 ```
+
+The tests marked `browser` (`tests/test_browser_*.py`) start a headless Chromium through Playwright, so
+`playwright install` comes once before the first `pytest` (on Linux without the system packages of the
+browser, add `--with-deps`; it needs root). Leave them out with `uv run pytest -m 'not browser'`: the
+workflow `data-refresh.yml` does so, and installs no browser. A test gets the marker when it asks for
+the fixture `browser` or `serve_site` in `tests/conftest.py`; a test checks that none is missed.
 
 The job `site` installs without the dev group, so a page that imports a dev-only package fails
 there. It reads the marts that the pages name from Hugging Face, as the deploy does: when Hugging
@@ -54,7 +61,7 @@ docs gives the steps.
 | `core/` | the shared package: command line, fetch, parse, tables, publish, and the source manifest in `core/sources/` |
 | `projects/` | one package for each project |
 | `docs/` | the documentation that Read the Docs builds with Sphinx |
-| `tests/` | the pytest tests and their fixtures |
+| `tests/` | the pytest tests and their fixtures; the browser tests (marker `browser`) and the axe-core file they inject (`tests/axe/`) |
 | `.github/` | the workflows, the scripts that report a failed refresh and a changed pin (`.github/scripts/`), the issue form, the pull request template and the Dependabot settings |
 | `sources.lock.json` | the size and SHA-256 of each fetched file, and the series checksum of a file of kind `archive` |
 | `data/` | the raw files and the built tables, made by the commands; git-ignored |
