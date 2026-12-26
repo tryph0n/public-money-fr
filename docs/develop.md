@@ -537,11 +537,20 @@ the site after a run of `CI` that was a push on `main`, passed, and ran on the l
 conclusion, because a run fails after the publish when a host did not answer; and by hand on
 `main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
 (`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
-request from a fork branch named `main`) its jobs are skipped. Each of its two jobs has the same conditions, on the event, the branch, the
+request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have the same conditions, on the event, the branch, the
 repository and the commit of the run that started it, because `workflow_run` also follows the runs
 of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
 with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online. The build reads the marts that the pages name from
+nothing, so the last site stays online.
+
+The job `report` opens the issue "Site build or deploy failed", or comments on the open one
+(`.github/scripts/report-site-failure.sh`, which shares `open-or-comment-issue.sh` with
+`data-refresh`), when `build` or `deploy` ends with `failure` (a time limit is one), so that a Hub
+that does not answer or a mart that cannot be read does not leave the site at its last build with
+no one told. It is the only job with `issues: write`, it has the start checks of `build`, and it
+checks out the default branch, not the commit that `build` built, because it holds that token.
+A `cancelled` job is not reported (a person stopped it), nor a `skipped` one (`deploy` after a
+failed build, which `build` already reported; `build` for a start that is not allowed). The build reads the marts that the pages name from
 Hugging Face (see [Marts of the site](#marts-of-the-site)). `CI` also builds the site with the
 runtime dependencies only (job `site`), so that a page that imports a dev-only package fails before
 the merge, and checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
