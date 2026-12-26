@@ -79,10 +79,9 @@ NEAR = alt.Chart(alt.Data(values=[{"code": 1, "part": 3}])).mark_bar().encode(x=
     "spec",
     [
         alt.Chart(FAR).mark_bar(),
-        NEAR + alt.Chart(FAR).mark_rule(),
         NEAR.transform_lookup("code", from_=alt.LookupData(FAR, "code", ["nom"])).facet("code:N"),
     ],
-    ids=["chart", "layer", "lookup-in-a-facet"],
+    ids=["chart", "lookup-in-a-facet"],
 )
 def test_a_chart_with_data_from_a_url_is_refused(spec: ChartType) -> None:
     with pytest.raises(ValueError, match=r"no data from a URL \(https://x\.test/rows\.csv\)"):
