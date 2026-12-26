@@ -820,15 +820,18 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   Reasons: `docs/wording_rules.md` forbids the dash, which does not say why and looks the same for
   both cases; no standard of statistics gives the dash for a missing value (Insee writes « … » for a
   datum that is not available and « /// » for an absence due to the nature of things, *Tableaux de
-  l’économie française*, édition 2020, « Signes conventionnels utilisés »), and the statistical
-  service of the United Kingdom does not recommend symbols, because they can be difficult to see. The
+  l’économie française*, édition 2020, « Signes conventionnels utilisés »,
+  <https://www.insee.fr/fr/statistiques/fichier/4318291/TEF2020.pdf>), and the statistical service
+  of the United Kingdom does not recommend symbols, because they can be difficult to see
+  (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and
-  an A4 page in portrait holds 12 year columns of figures like `1 234,5` and 10 of figures like
-  `123 456,7` (tried in Chromium).
+  an A4 page in portrait holds 11 year columns of figures like `1 234,5` and 9 of figures like
+  `123 456,7`, and Chromium already makes the page smaller for them (tried in Chromium, margins of 0
+  and 1 cm, three lengths of row names).
 - A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
   the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
   `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
@@ -838,11 +841,13 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
   reaches and which the caption names. The caption wraps at the width of the box and the column of
   the row names stays in view while the box scrolls. A row with `total=True` sits under a double
-  rule.
+  rule. The borders are not collapsed, because the sticky names painted over the shared rules and
+  some were lost; a rule at the right of the names shows where a scrolled figure is cut.
 - Under 30rem the row names wrap at 8rem. A table of four years, with a « pas de valeur » in its last
   column, shows that column with no scroll up to `999,9` at 360 px, `9 999,9` at 390 px,
-  `99 999,9` at 412 px, `123 456,7` at 430 px and `1 234 567,8` at 479 px (tried in Chromium). A
-  larger figure scrolls the table, so a page gives such amounts in Md€.
+  `99 999,9` at 412 px, `123 456,7` at 430 px and `1 234 567,8` at 479 px (tried in Chromium). From 480 px,
+  where this rule stops, to 523 px the table of `1 234 567,8` scrolls; it fits again from 524 px. A
+  larger figure scrolls the table up to 430 px, so a page gives such amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
