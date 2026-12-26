@@ -13,12 +13,12 @@ from web.model import (
     KeyFigure,
     KeyPoint,
     Paragraph,
-    Question,
     Section,
     Site,
     Table,
 )
 from web.model import Page as SitePage
+from web.pages.finances_publiques import QUESTION
 from web.writer import write_site
 
 DEBT = chart(
@@ -31,7 +31,6 @@ BALANCE = Table(
     CHART_TABLE.header, CHART_TABLE.columns, CHART_TABLE.rows, caption="Le solde, en M€"
 )
 
-QUESTION = "La dette de l’État est-elle soutenable, et que finance-t-elle ?"
 POINTS = (
     KeyPoint(
         "La dette publique a dépassé 110 % du PIB en 2024, un niveau jamais atteint hors guerre : ",
@@ -60,7 +59,8 @@ FACTS = (Fact("Dernière année", "2025"), Fact("Source", "Insee, comptes nation
 def opening_content(**changes: object) -> Content:
     """Return a data page: key points, key figures, facts, a chart, a table and three sections."""
     fields: dict[str, object] = {
-        "blocks": (Question(QUESTION), DEBT),
+        "question": QUESTION,
+        "blocks": (DEBT,),
         "sections": (
             Section("Dépenses de l’État", (Paragraph("Les dépenses."), BALANCE)),
             Section("Recettes et solde", (Paragraph("Les recettes."),)),

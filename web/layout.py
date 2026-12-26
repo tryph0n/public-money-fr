@@ -1,9 +1,9 @@
 """The opening of a data page: the ids of its sections and the contents that the site makes of them.
 
-A page gives its key points, its key figures and its facts as fields of its content (`web.model`);
-their place is a rule of the layout, the same on each data page, set by the template and the style
-sheet. The contents are never written by a page: they are the headings of its sections, and each
-section gets an id made from its heading.
+A page gives its question, its key points, its key figures and its facts as fields of its content
+(`web.model`); their place is a rule of the layout, the same on each data page, set by the template
+and the style sheet. The contents are never written by a page: they are the headings of its
+sections, and each section gets an id made from its heading.
 """
 
 import re
@@ -59,13 +59,14 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
 
     Raises:
         ValueError: If two sections give one id, or an id is one that the page already has (the id
-            of an exhibit, of its caption or of a part of the layout).
+            of an exhibit, of its caption, of a control of a chart or of a part of the layout).
     """
     taken = {*RESERVED_IDS}
     every: list[Chart | Table] = [*exhibits.charts, *exhibits.tables]
     for exhibit in every:
         anchor = exhibits.anchor(exhibit)
         taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau"}
+    taken |= {control.element_id for chart in exhibits.charts for control in chart.controls}
     ids: list[str] = []
     for section in content.sections:
         found = section_id(section.heading)

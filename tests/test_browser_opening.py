@@ -20,14 +20,16 @@ def box(page: Page, selector: str) -> dict[str, float]:
     return found
 
 
-def test_a_phone_shows_a_key_figure_on_its_first_screen_and_keeps_its_unit_on_its_line(
+def test_a_phone_shows_a_key_figure_and_its_sentence_under_the_question_on_one_line_each(
     browser: Browser, opening_site: Path
 ) -> None:
     with browsing(browser, opening_site, viewport={"width": 390, "height": 844}) as seen:
         page = seen.open("index.html")
 
-        figure = box(page, ".figure-value")
-        assert figure["y"] + figure["height"] <= 844
+        assert box(page, ".question")["y"] < box(page, ".key-points")["y"]
+        for selector in (".figure-value", ".figure-sentence"):
+            shown = box(page, selector)
+            assert shown["y"] + shown["height"] <= 844
         for value in page.locator(".figure-value").all():
             lines = value.evaluate(
                 "(e) => Math.round(e.getBoundingClientRect().height / parseFloat("

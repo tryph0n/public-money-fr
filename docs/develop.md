@@ -852,12 +852,13 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 
 ### Key points, key figures and facts
 
-A data page starts with what it shows. Its key points, key figures and facts are fields of its
-`Content`, not blocks that a page puts where it likes: their place is a rule of the layout
+A data page starts with its question, then what it shows. Its question, key points, key figures and
+facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a rule of the layout
 (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
 
 ```python
 Content(
+    question=Question("Comment la dette évolue-t-elle ?"),
     key_points=(KeyPoint("La dette dépasse 110 % du PIB : ", Cite(debt_chart), "."),),
     key_figures=(
         KeyFigure(115.7, 1, "% du PIB", Paragraph("La dette publique atteint ce niveau en 2025.")),
@@ -881,18 +882,22 @@ Content(
   opening and at least two sections; a page never writes them. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit
   or the layout already has, stop the build.
-- The place: the opening comes right after the heading, before the other blocks, so before any chart.
-  The order of the HTML is key points, key figures, facts, contents, which is also the order of a
-  single column (WCAG 2.2, 1.3.2). From 62rem the facts and the contents sit in the margin column at
-  the right of the key points and the key figures; the order of the keyboard stays the order of the
+- The question is a field too (`Content.question`): it comes directly under the heading, above the
+  opening, so a reader sees what the page answers before the answers. Do not put a `Question` in
+  `blocks`; only a section holds one as a block (the home page lists the question of each project).
+- The place: the opening comes right after the question, before the other blocks, so before any
+  chart. The order of the HTML is key figures, key points, facts, contents, which is also the order of
+  a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
+  sentence, under a question of the length of the real ones. From 62rem the facts and the contents
+  sit in the margin column at the right of the key figures and the key points; the order of the keyboard stays the order of the
   HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart or a table
   below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
   nowhere, and the facts stay.
-- A page that gives none of the three has no opening: it looks as before.
-- The key figures come after the key points, and both before any chart. The test
-  `tests/test_browser_opening.py` shows a key figure on the first screen of a phone for a fixture of
-  three key points and two key figures; a page with longer key points may push it down, and the
-  key figures can then go first.
+- A page that gives no key point, key figure or fact has no opening; its question, if any, stays
+  under the heading and the blocks follow.
+- The test `tests/test_browser_opening.py` shows, on a phone, the first key figure and its sentence
+  whole on the first screen under the question of `web/pages/finances_publiques.py`. The order is
+  fixed, so a page that pushes them down must shorten its question or its first figure's sentence.
 
 ### When a chart is drawn
 

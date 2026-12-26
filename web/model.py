@@ -363,11 +363,14 @@ class Content:
     """What a page shows under its first-level heading.
 
     Attributes:
+        question: The question that the page answers, set directly under the heading, before the
+            key points. Give it here, not in `blocks`; only a section holds one as a block (the
+            home page lists the question of each project).
         blocks: The content before the first section.
         sections: The sections, each with its heading.
         closing: The content after the last section.
         key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
-        key_figures: The numbers that the page shows first, after the key points.
+        key_figures: The numbers that the page shows first, after its question.
         facts: The name and value pairs of the margin column, for example the last year.
     """
 
@@ -377,6 +380,7 @@ class Content:
     key_points: tuple[KeyPoint, ...] = ()
     key_figures: tuple[KeyFigure, ...] = ()
     facts: tuple[Fact, ...] = ()
+    question: Question | None = None
 
 
 @dataclass(frozen=True)

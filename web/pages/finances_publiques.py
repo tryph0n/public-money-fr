@@ -9,8 +9,8 @@ QUESTION = Question(
 
 def content(marts: Marts) -> Content:
     return Content(
+        question=QUESTION,
         blocks=(
-            QUESTION,
             under_construction(
                 "Elle comparera ce que l’État a encaissé, ce que le budget voté prévoyait de "
                 "dépenser et ce que l’État a dépensé."

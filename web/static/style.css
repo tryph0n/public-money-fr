@@ -394,10 +394,12 @@ h1 + p {
   margin-top: var(--space-5);
 }
 
-/* The opening of a data page: key points, key figures, then the margin column. The HTML has this
-   order and so has the reading on one column; from 62rem the margin column sits at the right of the
-   first two, and the order of the keyboard stays that of the screen (no `order`, no grid area). A
-   chart or a table below keeps the full width of the frame. */
+/* The opening of a data page: the key figures, then the key points, then the margin column; the
+   question of the page is above it, right under the heading. The HTML has this order and so has the
+   reading on one column. From 62rem the margin column sits at the right of the first two, and the
+   order of the keyboard stays that of the screen (no `order`, no grid area). The figures come
+   first so that a phone shows one with its sentence under a question of the length of a real one.
+   A chart or a table below keeps the full width of the frame. */
 
 .opening {
   max-width: none;
@@ -423,8 +425,10 @@ h1 + p {
 
 .key-figures {
   max-width: none;
+}
+
+.key-figures + .key-points {
   margin-top: var(--space-5);
-  border-top: 1px solid var(--ink);
 }
 
 .key-figures ul {

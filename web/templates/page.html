@@ -59,20 +59,13 @@
 </header>
 <main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
+{% if content.question %}
+{{ blocks.block(content.question) }}
+{% endif %}
 {% if opening.shown %}
 <div class="opening">
 {% if opening.lead %}
 <div class="lead">
-{% if content.key_points %}
-<section class="key-points" aria-labelledby="points">
-<h2 id="points">Ce qu’il faut retenir</h2>
-<ul>
-{% for point in content.key_points %}
-<li>{% for part in point.parts %}{{ blocks.inline(part) }}{% endfor %}</li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
 {% if content.key_figures %}
 <section class="key-figures" aria-labelledby="chiffres">
 <h2 id="chiffres" class="visually-hidden">Chiffres clés</h2>
@@ -82,6 +75,16 @@
 <span class="figure-value">{{ figure_text(figure) }}</span>
 <span class="figure-sentence">{% for part in figure.sentence.parts %}{{ blocks.inline(part) }}{% endfor %}</span>
 </li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if content.key_points %}
+<section class="key-points" aria-labelledby="points">
+<h2 id="points">Ce qu’il faut retenir</h2>
+<ul>
+{% for point in content.key_points %}
+<li>{% for part in point.parts %}{{ blocks.inline(part) }}{% endfor %}</li>
 {% endfor %}
 </ul>
 </section>

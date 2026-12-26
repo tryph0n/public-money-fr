@@ -8,7 +8,7 @@ QUESTION = Question(
 
 
 def content(marts: Marts) -> Content:
-    return Content(blocks=(QUESTION, under_construction()))
+    return Content(question=QUESTION, blocks=(under_construction(),))
 
 
 PAGE = Page(

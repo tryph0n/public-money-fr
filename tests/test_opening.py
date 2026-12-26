@@ -17,13 +17,14 @@ from tests.site_support import link_problems, read
 from web.layout import section_id
 from web.model import (
     NOT_COMPUTABLE,
-    Chart,
     Cite,
     Content,
     KeyFigure,
     KeyPoint,
+    Option,
     Paragraph,
     Section,
+    Select,
     Site,
 )
 from web.model import Page as SitePage
@@ -105,7 +106,7 @@ def test_a_key_figure_without_a_sentence_is_refused() -> None:
         KeyFigure(1.0, 1, "%", Paragraph())
 
 
-def test_the_html_reads_key_points_then_key_figures_then_facts_then_contents(
+def test_the_html_reads_the_question_then_key_figures_then_key_points_then_facts_then_contents(
     tmp_path: Path,
 ) -> None:
     folder = write_opening_site(tmp_path)
@@ -113,10 +114,17 @@ def test_the_html_reads_key_points_then_key_figures_then_facts_then_contents(
 
     places = [
         html.index(marker)
-        for marker in ('id="points"', 'id="chiffres"', 'class="facts"', 'class="contents"')
+        for marker in (
+            "</h1>",
+            'class="question"',
+            'id="chiffres"',
+            'id="points"',
+            'class="facts"',
+            'class="contents"',
+            'class="chart"',
+        )
     ]
     assert places == sorted(places)
-    assert html.index('class="contents"') < html.index('class="question"')
     assert re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", html) == [
         (fact.name, fact.value) for fact in FACTS
     ]
@@ -175,14 +183,15 @@ def test_a_heading_with_no_ascii_letter_gives_no_id() -> None:
 
 @pytest.mark.parametrize(
     "headings",
-    [("Dette", "dette"), ("Graphique 1",), ("Contenu",), ("Sommaire",)],
-    ids=["equal-ids", "exhibit-id", "main-id", "layout-id"],
+    [("Dette", "dette"), ("Graphique 1",), ("Contenu",), ("Sommaire",), ("Filtre année",)],
+    ids=["equal-ids", "exhibit-id", "main-id", "layout-id", "control-id"],
 )
 def test_the_build_stops_on_a_section_id_that_the_page_already_has(
     headings: tuple[str, ...],
 ) -> None:
     sections = tuple(Section(heading, (Paragraph("Texte."),)) for heading in headings)
-    chart: Chart = DEBT
+    year = Select("annee", "Année", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024)
+    chart = dataclasses.replace(DEBT, controls=(year,))
 
     with pytest.raises(ValueError, match="which is not new"):
         html_of(Content(blocks=(chart,), sections=sections))
