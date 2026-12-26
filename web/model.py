@@ -2,12 +2,9 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import Protocol
 
-if TYPE_CHECKING:
-    # For the annotations only: the module of `Mart` loads pandas, which a page with no mart
-    # does not need.
-    from core.publish.mart import Mart
+from core.publish.mart import Mart
 
 
 @dataclass(frozen=True)
