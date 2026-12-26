@@ -742,7 +742,7 @@ chart(
     (YEAR,),
     table=Table(
         "Mission",
-        (Column("2024", 1), Column("2025", 1)),
+        (Column("2024 (M€)", 1), Column("2025 (M€)", 1)),
         (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
     ),
 )
@@ -752,7 +752,6 @@ chart(
   readers and absent without JavaScript, so the table gives the values. The table of a chart has no
   caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
-
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
@@ -799,7 +798,11 @@ and no text for a number.
 Table(
     "Loi de programmation",
     (Column("Années"), Column("Crédits (Md€)", 1)),
-    (Row("LPM 2024-2030", ("2024 à 2030", 413.3)), Row("Total", ("", 413.3), total=True)),
+    (
+        Row("LPM 2024-2030", ("2024 à 2030", 413.3)),
+        Row("LPM 2019-2025", ("2019 à 2025", None)),
+        Row("Total", ("2019 à 2030", NOT_COMPUTABLE), total=True),
+    ),
     caption="Les lois de programmation militaire",
 )
 Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur évolution.")
@@ -808,11 +811,24 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - A `Column` with `decimals` (0 to 6) holds numbers, shown with the same decimals in each row; a
   `Column` with none holds texts. A number is made by `web.typography.number`: decimal comma, U+202F
   between thousands and U+2212 as the minus sign, the form of the French locale of the charts. A page
-  gives the number, not a text.
-- A missing value is `None`, shown as a dash that screen readers skip, with the visually hidden text
-  « pas de valeur ». Zero is a number. `NaN` and infinity stop the build.
+  gives the number, not a text: an `int`, a `float`, a `Decimal` or a NumPy number. The names, the
+  headers and the texts are not empty (a `pandas.NA` stops the build).
+- A cell with no value shows words that everyone sees, in the secondary ink, never a dash or a
+  hidden text. `None` shows « pas de valeur » (the source gives none) and `NOT_COMPUTABLE` shows
+  « non calculable » (the result has no input). Zero is a number. `NaN` and infinity stop the build:
+  `web.marts.none_if_missing` turns the missing value of a mart (`NaN`, `pd.NA`) into `None`.
+  Reasons: `docs/wording_rules.md` forbids the dash, which does not say why and looks the same for
+  both cases; no standard of statistics gives the dash for a missing value (Insee writes « … » for a
+  datum that is not available and « /// » for an absence due to the nature of things, *Tableaux de
+  l’économie française*, édition 2020, « Signes conventionnels utilisés »), and the statistical
+  service of the United Kingdom does not recommend symbols, because they can be difficult to see. The
+  table does not say who gives no value, in which file, or why a result cannot be computed: the page
+  says it in a sentence under the exhibit.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
-  2030"`), not a column for each year of the page, which would leave empty cells.
+  2030"`), not a column for each year of the page, which would leave empty cells. A long series
+  takes one row for each year, not one column: a table does not hold more columns than a sheet, and
+  an A4 page in portrait holds 12 year columns of figures like `1 234,5` and 10 of figures like
+  `123 456,7` (tried in Chromium).
 - A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
   the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
   `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
@@ -820,13 +836,22 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   and a table with a caption inside a chart stop the build.
 - The headers are `th` with `scope`, the caption is a `caption`, the numbers are aligned to the right
   with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
-  reaches and which the caption names. A row with `total=True` sits under a double rule.
+  reaches and which the caption names. The caption wraps at the width of the box and the column of
+  the row names stays in view while the box scrolls. A row with `total=True` sits under a double
+  rule.
+- Under 30rem the row names wrap at 8rem. A table of four years, with a « pas de valeur » in its last
+  column, shows that column with no scroll up to `999,9` at 360 px, `9 999,9` at 390 px,
+  `99 999,9` at 412 px, `123 456,7` at 430 px and `1 234 567,8` at 479 px (tried in Chromium). A
+  larger figure scrolls the table, so a page gives such amounts in Md€.
+- On paper a caption and the head stay with the first row, the total stays with the row above it,
+  and a row is not cut between two sheets.
 
 ### When a chart is drawn
 
-`web/static/charts.js` draws a chart when its drawing is within one screen of the reader (the place of the drawing, not the whole figure: the table below it may be long), so a page with many
-charts does not draw them all in one long task when it opens. A chart that is already drawn is drawn
-again, in the same place, when the theme in force changes, because its colours are in the drawing.
+`web/static/charts.js` draws a chart when its drawing is within one screen of the reader (the place of
+the drawing, not the whole figure: the table below it may be long), so a page with many charts does
+not draw them all in one long task when it opens. A chart that is already drawn is drawn again, in
+the same place, when the theme in force changes, because its colours are in the drawing.
 The new drawing keeps the choices in the controls, the open menu of the chart, its sideways scroll
 and the focus. A chart far from the reader takes the new theme when they come near it.
 
