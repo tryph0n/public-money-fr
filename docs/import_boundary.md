@@ -60,8 +60,13 @@ What the two checks do not see:
   module read as an attribute of its package (`import pyarrow`, then `pyarrow.parquet`);
 - a module of `core`, other than the loader, that reads the network or a file for a page: the import
   passes, and only a connection to another machine fails;
+- a connection that a module opens at its own import, when `tests/conftest.py` imports that module
+  (`core.publish.card`, `core.publish.hub` and `core.publish.mart` are among them): pytest reads
+  that file before the block starts. So that file must not import `web`;
 - a connection opened by another process, by a library outside Python (Arrow, `hf_xet`), or through
   a proxy on the same machine;
 - a name lookup by `socket.gethostbyname`, or a datagram (`sendto`);
 - a connection whose failure the page hides with a bare `except` or `except BaseException`, or
-  leaves in a thread pool by not reading the result.
+  leaves in a thread pool or an `asyncio` task by not reading the result;
+- a connection in a thread that the page does not wait for, when it ends after the last test.
+  Earlier in the run, the failure can fall on a later test.

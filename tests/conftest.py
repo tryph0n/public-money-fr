@@ -54,7 +54,8 @@ def no_network(config: pytest.Config) -> None:
 
     It covers the whole run, for the reason that `fixture_marts` gives. It starts before pytest
     imports the test modules, because they import the pages, and a page can open a connection at
-    its import; a fixture would start after that.
+    its import; a fixture would start after that. The modules that this file imports load before the
+    block, so it must not import `web`.
 
     Three calls are guarded: `connect` and `connect_ex` of a socket, through which every client
     written in Python passes (TLS and `asyncio` included), and `getaddrinfo`, because the lookup of
@@ -67,7 +68,8 @@ def no_network(config: pytest.Config) -> None:
     Not covered: another process (a browser, `curl`), a library that opens its sockets outside
     Python (Arrow, `hf_xet`), a proxy that listens on this machine, a lookup by
     `socket.gethostbyname`, a datagram (`sendto`), and code that hides the failure with a bare
-    `except` or `except BaseException`, or does not read the result of a thread pool.
+    `except` or `except BaseException`, does not read the result of a thread pool or of an
+    `asyncio` task, or leaves a thread that ends after the last test.
     """
     real_getaddrinfo = socket.getaddrinfo
 
