@@ -1,4 +1,4 @@
-"""The writer: turns the content of a page (`web.model`) into an HTML file.
+"""The writer: turns a page and its content (`web.model`) into an HTML file.
 
 The engine escapes every text (`autoescape=True`): a label from an outside source that holds
 `<script>` comes out as text. The `finalize` hook sets the French typography of each plain text; a
@@ -7,7 +7,7 @@ sheet are files of this package, so a page loads nothing from another host.
 """
 
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -16,6 +16,7 @@ from web import theme, typography
 from web.model import (
     Block,
     Code,
+    Content,
     Inline,
     Link,
     LinkLine,
@@ -71,21 +72,24 @@ GENERATED: dict[str, Callable[[], str]] = {
 }
 
 
-def render_page(page: Page, home: Page, menu: tuple[Page, ...]) -> str:
+def render_page(page: Page, content: Content, home: Page, menu: Sequence[Page]) -> str:
     """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
     return ENVIRONMENT.get_template("page.html").render(
-        page=page, home=home, menu=menu, theme_key=theme.THEME_KEY
+        page=page, content=content, home=home, menu=menu, theme_key=theme.THEME_KEY
     )
 
 
-def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
-    """Write the pages, the static tree and the files made from `web.theme`; return them all."""
+def write_site(pages: Sequence[tuple[Page, Content]], folder: Path) -> list[Path]:
+    """Write the pages, the static tree and the files made from `web.theme`; return them all.
+
+    The first page is the home page, and the others make the menu in their order.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     written = []
-    home, *menu = pages
-    for page in pages:
+    home, *menu = [page for page, _ in pages]
+    for page, content in pages:
         target = folder / page.path
-        target.write_text(render_page(page, home, tuple(menu)), encoding="utf-8")
+        target.write_text(render_page(page, content, home, menu), encoding="utf-8")
         written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

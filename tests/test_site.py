@@ -9,12 +9,12 @@ from pathlib import Path
 import pytest
 
 from tests.test_import_boundaries import ROOT
-from web.build import main
+from web.build import build_site, main
 from web.catalog import PAGES
-from web.model import Page, Paragraph, Section
+from web.model import Content, Page, Paragraph, Section
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
-from web.writer import render_page, write_site
+from web.writer import render_page
 
 LFI = re.compile(r"\bLFI\b", re.IGNORECASE)
 NAMES_FORBIDDEN_ON_ELECTION_PAGE = [
@@ -276,7 +276,7 @@ def test_build_copies_the_sub_folders_of_the_static_folder_and_lists_them(
     (static / "fonts" / "deep" / "f.bin").write_bytes(b"\x00\x01")
     monkeypatch.setattr("web.writer.STATIC_DIR", static)
     out = tmp_path / "out"
-    written = write_site(PAGES, out)
+    written = build_site(PAGES, out)
     assert (out / "fonts" / "deep" / "f.bin").read_bytes() == b"\x00\x01"
     assert out / "fonts" / "deep" / "f.bin" in written
     assert {out / "tokens.css", out / "favicon.svg", out / "style.css"} <= set(written)
@@ -323,16 +323,18 @@ def test_election_page_names_no_candidate(site: Path) -> None:
 
 
 def test_text_with_a_script_tag_comes_out_escaped() -> None:
-    home = Page(path="index.html", menu_label="Accueil", title="Argent public")
-    page = Page(
-        path="x.html",
-        menu_label="<script>menu</script>",
-        title="<script>title</script>",
+    content = Content(
         blocks=(Paragraph("<script>intro</script>"),),
         closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    html = render_page(page, home, (page,))
+    page = Page(
+        path="x.html",
+        menu_label="<script>menu</script>",
+        title="<script>title</script>",
+        content=lambda _: content,
+    )
+    html = render_page(page, content, PAGES[0], (page,))
     reader = PageReader()
     reader.feed(html)
     assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
@@ -441,8 +443,12 @@ def test_a_page_module_that_loads_the_writer_or_the_network_is_detected(
     assert loaded in forbidden_loaded_by("scratch_page", tmp_path)
 
 
-def test_a_page_module_that_loads_only_the_model_is_not_flagged(tmp_path: Path) -> None:
-    (tmp_path / "scratch_page.py").write_text("from web.model import Page\n")
+def test_a_page_module_that_loads_the_model_and_the_blocks_of_marts_is_not_flagged(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "scratch_page.py").write_text(
+        "from web.marts import mart_blocks\nfrom web.model import Page\n"
+    )
     assert forbidden_loaded_by("scratch_page", tmp_path) == []
 
 

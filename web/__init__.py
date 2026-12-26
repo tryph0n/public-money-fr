@@ -1,13 +1,14 @@
 """The static site: pages as data, one writer that turns them into HTML files.
 
-The seam: the module of a page gives its content as data (`web.model.Page`: title, sections,
-text, links) and writes no HTML. One writer (`web.writer`) turns that content into HTML. A page
-reads no file and no network: the rows of a mart reach it only through the loader of the data
-layer (#317). So a page module loads, directly or through the modules it imports, nothing of
-the writer, the template engine, `huggingface_hub` or a module that reads the network (`socket`,
-`http.client`, `urllib.request`, `requests`, `httpx`). A page may import `web.model` and the
-modules of `core` that load none of these, such as `core.publish.hub`. A test imports each page
-module in a fresh interpreter and reads `sys.modules`.
+The seam: the module of a page names the marts that it reads and gives a function that returns its
+content as data (`web.model`: sections, text, links); it writes no HTML and reads no file and no
+network. The build (`web.build`) is the one place that reads the marts, with the loader
+`core.publish.reader`, and it gives them to the function of the page. One writer (`web.writer`)
+turns the content into HTML. So a page module loads, directly or through the modules it imports,
+nothing of the writer, the template engine, `huggingface_hub` or a module that reads the network
+(`socket`, `http.client`, `urllib.request`, `requests`, `httpx`). A page may import `web.model`,
+`web.marts` and the modules of `core` that load none of these, such as `core.publish.hub`. A test
+imports each page module in a fresh interpreter and reads `sys.modules`.
 
 Reason: the marts stay on Hugging Face, so a server application can come back if a later feature
 needs compute at the time of a visit. It then replaces the writer and keeps the pages and the

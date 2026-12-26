@@ -6,7 +6,7 @@ from markupsafe import Markup
 
 from tests.test_import_boundaries import ROOT
 from web.catalog import PAGES
-from web.model import Code, Link, Page, PageLink, Paragraph
+from web.model import Code, Content, Link, Page, PageLink, Paragraph
 from web.typography import french
 from web.writer import ENVIRONMENT, render_page
 
@@ -54,15 +54,12 @@ def test_a_markup_value_reaches_the_page_unchanged() -> None:
 def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set() -> None:
     url = "https://x.test/l'a ;b?x=1 %"
     path = "l'a ?.html"
-    home = Page(path="index.html", menu_label="Accueil", title="Argent public")
-    page = Page(
-        path=path,
-        menu_label="Menu",
-        title="Titre",
+    content = Content(
         blocks=(Paragraph("Ça va ?", Link("l'ami", url), PageLink("p", path)),),
         closing=(Paragraph(Code("l'a ?")),),
     )
-    html = render_page(page, home, (page,))
+    page = Page(path=path, menu_label="Menu", title="Titre", content=lambda _: content)
+    html = render_page(page, content, PAGES[0], (page,))
     assert f'href="{url}"'.replace("'", "&#39;") in html
     assert f'href="{path}"'.replace("'", "&#39;") in html
     assert "<code>l&#39;a ?</code>" in html
@@ -72,7 +69,7 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
 
 def test_built_home_page_shows_the_rules() -> None:
     home, *menu = PAGES
-    html = render_page(home, home, tuple(menu))
+    html = render_page(home, home.content({}), home, menu)
     assert f"construction{NBSP}:" in html
     assert f"{NNBSP}?" in html
     assert "l\u2019" in html
