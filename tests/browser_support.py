@@ -119,7 +119,8 @@ def axe_violations(page: Page) -> list[dict[str, Any]]:
     """
     page.add_script_tag(content=AXE.read_text("utf-8"))
     result = page.evaluate(
-        "axe.run(document, {rules: {'target-size': {enabled: true}}}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact,"
+        "axe.run(document, {rules: {'target-size': {enabled: true}}})"
+        ".then(r => r.violations.map(v => ({id: v.id, impact: v.impact,"
         " targets: v.nodes.map(n => n.target.join(' '))})))"
     )
     return list(result)
