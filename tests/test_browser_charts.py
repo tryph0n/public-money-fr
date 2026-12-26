@@ -1,7 +1,6 @@
 """A built page with charts, opened in a browser: what it draws, asks for and shows on failure."""
 
 import re
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -110,9 +109,9 @@ def shown_texts(page: Page) -> list[str]:
 
 
 def test_a_chart_page_asks_for_no_other_host_and_draws_its_texts_in_french(
-    browser: Browser, serve_site: Callable[[Path], str], chart_site: Path
+    browser: Browser, chart_site: Path
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         page = seen.open("chart.html")
         wait_for_charts(page)
 
@@ -132,9 +131,9 @@ def choose(page: Page, year: str, before: list[dict[str, Any]]) -> list[dict[str
 
 
 def test_a_filter_changes_both_charts_and_choosing_the_first_year_again_draws_the_first_drawing(
-    browser: Browser, serve_site: Callable[[Path], str], chart_site: Path
+    browser: Browser, chart_site: Path
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         page = seen.open("chart.html")
         wait_for_charts(page)
         first = drawing(page)
@@ -150,9 +149,9 @@ def test_a_filter_changes_both_charts_and_choosing_the_first_year_again_draws_th
 
 
 def test_the_back_button_leaves_the_list_and_the_charts_on_the_same_year(
-    browser: Browser, serve_site: Callable[[Path], str], chart_site: Path
+    browser: Browser, chart_site: Path
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         page = seen.open("chart.html")
         wait_for_charts(page)
         first = drawing(page)
@@ -176,12 +175,11 @@ def test_the_back_button_leaves_the_list_and_the_charts_on_the_same_year(
 )
 def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
     browser: Browser,
-    serve_site: Callable[[Path], str],
     chart_site: Path,
     blocked: str,
     sentence: str,
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         seen.context.route(f"**/{blocked}", lambda route: route.abort())
         page = seen.open("chart.html")
         page.wait_for_function(
@@ -194,9 +192,9 @@ def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
 
 
 def test_a_chart_that_fails_shows_the_sentence_and_the_others_still_draw(
-    browser: Browser, serve_site: Callable[[Path], str], chart_site: Path
+    browser: Browser, chart_site: Path
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         page = seen.open("faulty.html")
         wait_for_charts(page)
         sentences = page.locator(".chart-error:visible")
@@ -209,9 +207,9 @@ def test_a_chart_that_fails_shows_the_sentence_and_the_others_still_draw(
 
 
 def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_shows_no_sentence(
-    browser: Browser, serve_site: Callable[[Path], str], chart_site: Path
+    browser: Browser, chart_site: Path
 ) -> None:
-    with browsing(browser, serve_site(chart_site)) as seen:
+    with browsing(browser, chart_site) as seen:
         page = seen.open("faulty.html")
         assert undrawn_charts(page) == [
             "Le graphique expression",
@@ -223,7 +221,7 @@ def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_
 
 
 def test_each_chart_of_a_built_page_draws_a_mark_with_its_first_choices(
-    browser: Browser, serve_site: Callable[[Path], str], site: Path
+    browser: Browser, site: Path
 ) -> None:
     """Open each built page that has a chart; a page without chart is not opened.
 
@@ -232,7 +230,7 @@ def test_each_chart_of_a_built_page_draws_a_mark_with_its_first_choices(
     """
     pages = [p.path for p in SITE.pages if 'class="chart"' in (site / p.path).read_text("utf-8")]
     undrawn = {}
-    with browsing(browser, serve_site(site)) as seen:
+    with browsing(browser, site) as seen:
         for path in pages:
             if charts := undrawn_charts(seen.open(path)):
                 undrawn[path] = charts

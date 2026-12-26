@@ -1,18 +1,16 @@
-"""What the browser tests share: the server of a built site, the browser, and the checks of a page.
+"""What the browser tests share: the context of the browser, and the checks of a page.
 
 The network block of the tests (`no_network` in `tests/conftest.py`) sees the sockets of Python,
-not those of a browser, so the browser tests keep the rule themselves: a site is served on
-127.0.0.1, the context of the browser records each request that the page makes, and a request to
-another host is refused and fails the test that asked for it.
+not those of a browser, so the browser tests keep the rule themselves. No server runs: the context
+answers each request to the site from the folder of the built site, which is at the base URL
+`http://site.test/` (`.test` is reserved, RFC 6761 section 6.2, so no DNS resolves it and a request
+that the context misses reaches nothing). The context records each request that the page makes, and
+a request to another host is refused and fails the test that asked for it.
 
-A test that asks for the fixture `browser` or `serve_site` (`tests/conftest.py`) gets the marker
-`browser` from the collection hook there, so `-m 'not browser'` leaves it out.
+A test that asks for the fixture `browser` (`tests/conftest.py`) gets the marker `browser` from the
+collection hook there, so `-m 'not browser'` leaves it out.
 """
 
-import functools
-import http.server
-import socketserver
-import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -23,41 +21,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Browser, BrowserContext, Page, Route
 
 AXE = Path(__file__).resolve().parent / "axe" / "axe.min.js"
-LOOPBACK = "127.0.0.1"
-
-
-class QuietHandler(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, format: str, *args: Any) -> None:
-        return None
-
-
-class SiteServer(http.server.ThreadingHTTPServer):
-    """Serve a folder on a free port of 127.0.0.1, with no reverse lookup of the address."""
-
-    daemon_threads = True
-
-    def server_bind(self) -> None:
-        socketserver.TCPServer.server_bind(self)
-        self.server_name, self.server_port = LOOPBACK, self.server_address[1]
-
-    def handle_error(self, request: Any, client_address: Any) -> None:
-        """Drop the error of a connection that the browser closed (a request that it aborted)."""
-        return None
-
-
-@contextmanager
-def serve(folder: Path) -> Iterator[str]:
-    """Serve `folder` on 127.0.0.1 and give its base URL, with a final slash."""
-    handler = functools.partial(QuietHandler, directory=str(folder))
-    server = SiteServer((LOOPBACK, 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://{LOOPBACK}:{server.server_port}/"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join()
+BASE_URL = "http://site.test/"
 
 
 @dataclass
@@ -65,14 +29,13 @@ class Browsing:
     """One browser context that records its requests and refuses those to another host."""
 
     context: BrowserContext
-    base_url: str
     requests: list[str] = field(default_factory=list)
     problems: list[str] = field(default_factory=list)
 
     @property
     def foreign(self) -> list[str]:
         """Each requested URL that is on the network and not on the served site."""
-        host = urlsplit(self.base_url).netloc
+        host = urlsplit(BASE_URL).netloc
         return [
             url
             for url in self.requests
@@ -85,26 +48,37 @@ class Browsing:
         page = self.context.new_page()
         page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda error: self.problems.append(str(error)))
-        page.goto(self.base_url + path)
+        page.goto(BASE_URL + path)
         return page
 
 
-def refuse_foreign(base_url: str, route: Route) -> None:
-    if urlsplit(route.request.url).netloc == urlsplit(base_url).netloc:
-        route.fallback()
-    else:
+def answer(folder: Path, route: Route) -> None:
+    """Answer a request to the site from `folder` (404 when no file is there), abort any other."""
+    url = urlsplit(route.request.url)
+    if url.netloc != urlsplit(BASE_URL).netloc:
         route.abort()
+        return
+    root = folder.resolve()
+    file = (root / (url.path.lstrip("/") or "index.html")).resolve()
+    if file.is_file() and file.is_relative_to(root):
+        route.fulfill(path=file)
+    else:
+        route.fulfill(status=404, content_type="text/plain", body="not found")
 
 
 @contextmanager
 def browsing(
-    browser: Browser, base_url: str, *, color_scheme: str = "light", **options: Any
+    browser: Browser, folder: Path, *, color_scheme: str = "light", **options: Any
 ) -> Iterator[Browsing]:
-    """Open a context for a site served at `base_url`; close it at the end."""
+    """Open a context for the built site in `folder`, at `BASE_URL`; close it at the end.
+
+    A test that adds its own `context.route` runs it before this one: the last route added is the
+    first asked.
+    """
     context = browser.new_context(color_scheme=color_scheme, **options)  # type: ignore[arg-type]
-    seen = Browsing(context, base_url)
+    seen = Browsing(context)
     context.on("request", lambda request: seen.requests.append(request.url))
-    context.route("http*://**/*", lambda route: refuse_foreign(base_url, route))
+    context.route("http*://**/*", lambda route: answer(folder, route))
     try:
         yield seen
     finally:

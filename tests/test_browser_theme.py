@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, Page, Route
 
-from tests.browser_support import axe_violations, browsing
+from tests.browser_support import BASE_URL, axe_violations, browsing
 from tests.site_support import EXPECTED_PATHS
 from web.theme import THEME_KEY
 
@@ -21,9 +21,9 @@ def choose_theme(page: Page, name: str) -> None:
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_a_page_has_no_axe_violation_in_the_four_states_of_the_theme_switch(
-    browser: Browser, serve_site: Callable[[Path], str], site: Path, path: str
+    browser: Browser, site: Path, path: str
 ) -> None:
-    with browsing(browser, serve_site(site), color_scheme="light") as seen:
+    with browsing(browser, site, color_scheme="light") as seen:
         page = seen.open(path)
         light = page.evaluate(SURFACE)
         violations = {"system light": axe_violations(page)}
@@ -63,7 +63,6 @@ def test_a_page_has_no_axe_violation_in_the_four_states_of_the_theme_switch(
 )
 def test_axe_reports_a_violation_of_a_page_that_has_one(
     browser: Browser,
-    serve_site: Callable[[Path], str],
     tmp_path: Path,
     body: str,
     violation: dict[str, Any],
@@ -71,7 +70,7 @@ def test_axe_reports_a_violation_of_a_page_that_has_one(
     (tmp_path / "bad.html").write_text(
         f'<!DOCTYPE html><html lang="fr"><title>Page</title><main>{body}</main>', encoding="utf-8"
     )
-    with browsing(browser, serve_site(tmp_path)) as seen:
+    with browsing(browser, tmp_path) as seen:
         found = axe_violations(seen.open("bad.html"))
     assert violation in found
 
@@ -85,17 +84,23 @@ new MutationObserver((records, observer) => {
 """
 
 
-def without_inline_script(route: Route) -> None:
-    """Serve the page without its first inline script; fail when the page has none."""
-    response = route.fetch()
-    before, opening, rest = response.text().partition("<script>")
-    _, closing, after = rest.partition("</script>")
-    assert opening and closing, "the page has no inline script to cut out"
-    route.fulfill(response=response, body=before + after)
+def without_inline_script(folder: Path) -> Callable[[Route], None]:
+    """Give a route handler that serves the home page without its first inline script.
+
+    It fails when the page has none.
+    """
+
+    def handler(route: Route) -> None:
+        before, opening, rest = (folder / "index.html").read_text("utf-8").partition("<script>")
+        _, closing, after = rest.partition("</script>")
+        assert opening and closing, "the page has no inline script to cut out"
+        route.fulfill(body=before + after, content_type="text/html")
+
+    return handler
 
 
 def theme_when_first_set(
-    browser: Browser, base_url: str, *, keep_inline_script: bool
+    browser: Browser, folder: Path, *, keep_inline_script: bool
 ) -> dict[str, Any] | None:
     """Open the home page with a stored 'dark', `theme.js` blocked, and say when the theme was set.
 
@@ -103,40 +108,40 @@ def theme_when_first_set(
     first set, or None when nothing set it.
     """
     stored = {
-        "origin": base_url.rstrip("/"),
+        "origin": BASE_URL.rstrip("/"),
         "localStorage": [{"name": THEME_KEY, "value": "dark"}],
     }
     with browsing(
         browser,
-        base_url,
+        folder,
         color_scheme="light",
         storage_state={"cookies": [], "origins": [stored]},
     ) as seen:
         seen.context.add_init_script(WATCH_THEME)
         seen.context.route("**/theme.js", lambda route: route.abort())
         if not keep_inline_script:
-            seen.context.route("**/index.html", without_inline_script)
+            seen.context.route("**/index.html", without_inline_script(folder))
         page = seen.open("index.html")
         return page.evaluate("window.themeWhenSet ?? null")  # type: ignore[no-any-return]
 
 
 def test_a_stored_choice_applies_before_the_body_is_parsed_without_theme_js(
-    browser: Browser, serve_site: Callable[[Path], str], site: Path
+    browser: Browser, site: Path
 ) -> None:
-    when = theme_when_first_set(browser, serve_site(site), keep_inline_script=True)
+    when = theme_when_first_set(browser, site, keep_inline_script=True)
     assert when == {"theme": "dark", "bodyParsed": False}
 
 
 def test_the_check_of_the_stored_choice_fails_when_the_inline_script_of_the_head_is_removed(
-    browser: Browser, serve_site: Callable[[Path], str], site: Path
+    browser: Browser, site: Path
 ) -> None:
-    assert theme_when_first_set(browser, serve_site(site), keep_inline_script=False) is None
+    assert theme_when_first_set(browser, site, keep_inline_script=False) is None
 
 
 def test_a_choice_made_in_one_tab_reaches_a_second_tab_and_the_system_choice_undoes_it(
-    browser: Browser, serve_site: Callable[[Path], str], site: Path
+    browser: Browser, site: Path
 ) -> None:
-    with browsing(browser, serve_site(site)) as seen:
+    with browsing(browser, site) as seen:
         first, second = seen.open("index.html"), seen.open("securite.html")
         start = second.evaluate(SURFACE)
 

@@ -31,7 +31,7 @@ The tests marked `browser` (`tests/test_browser_*.py`) start a headless Chromium
 `playwright install` comes once before the first `pytest` (on Linux without the system packages of the
 browser, add `--with-deps`; it needs root). Leave them out with `uv run pytest -m 'not browser'`: the
 workflow `data-refresh.yml` does so, and installs no browser. A test gets the marker when it asks for
-the fixture `browser` or `serve_site` in `tests/conftest.py`; a test checks that none is missed.
+the fixture `browser` in `tests/conftest.py`; a test checks that none is missed.
 
 The job `site` installs without the dev group, so a page that imports a dev-only package fails
 there. It reads the marts that the pages name from Hugging Face, as the deploy does: when Hugging
