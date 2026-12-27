@@ -49,6 +49,7 @@ state_monthly = "core.tables.state_monthly:builders"
 legislative_texts = "core.tables.legislative_texts:builders"
 budget_growth_forecasts = "projects.public_finance.growth_forecasts:builders"
 revenue_balance = "projects.public_finance.revenue_balance:builders"
+three_way = "projects.public_finance.three_way:builders"
 
 [build-system]
 requires = ["hatchling"]
