@@ -123,7 +123,8 @@ BUILDER = Builder(
   `build_tables` runs the builder a second time on fresh copies of the frames, without the rows of
   the undeclared sources, and compares the two results. A difference, or an error of the builder on
   those rows, stops the build with a message that names the mart, the table that is read and the
-  ids to declare (the ones that change the result alone, else all the undeclared ones), and the error of the builder if it failed.
+  ids to declare (the ones that change the result alone, else all the undeclared ones), and the
+  error of the builder if it failed.
 - The check sees a source through the `source_id` of the rows of the table that is read. A
   listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
   the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
