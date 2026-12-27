@@ -32,6 +32,26 @@ def test_the_hand_example_of_2025_gives_its_rate_growth_stable_balance_and_gap()
     assert row["stock_flow_adjustment"] == pytest.approx(0.134, abs=1e-3)
 
 
+def test_another_interest_leaves_the_gap_unchanged_when_the_balance_moves_with_it() -> None:
+    debt, gdp = (
+        series(y2024=3_300_000_000_000),
+        series(y2024=2_900_000_000_000, y2025=2_990_000_000_000),
+    )
+    net_lending = -5.5
+
+    def gap_with(interest: float) -> float:
+        result = debt_arithmetic(
+            interest=series(y2025=interest),
+            debt=debt,
+            gdp=gdp,
+            debt_ratio=series(y2024=100 * debt[2024] / gdp[2024], y2025=115.0),
+            primary_balance=series(y2025=net_lending + 100 * interest / gdp[2025]),
+        )
+        return float(result["gap"].iloc[0])
+
+    assert gap_with(65_700_000_000) == pytest.approx(gap_with(64_700_000_000), abs=1e-9)
+
+
 def test_the_first_year_of_a_series_has_no_row_because_the_year_before_is_missing() -> None:
     years = {y: 1.0 for y in (2023, 2024)}
     result = debt_arithmetic(
