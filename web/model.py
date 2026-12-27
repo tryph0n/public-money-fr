@@ -62,7 +62,18 @@ class Cite:
     target: "Chart | Table"
 
 
-Inline = str | Code | Link | PageLink | Strong | Cite
+@dataclass(frozen=True)
+class SectionLink:
+    """A link to a section of the page: the site writes the id, which it makes from the heading.
+
+    A page that does not hold the section stops the build.
+    """
+
+    text: str
+    section: "Section"
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink
 
 
 @dataclass(frozen=True, init=False)

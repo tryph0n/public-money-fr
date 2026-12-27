@@ -10,8 +10,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from web.exhibits import Exhibits
-from web.model import Chart, Content, Table
+from web.exhibits import Exhibits, sentences
+from web.model import Chart, Content, SectionLink, Table
 
 SOURCES_ID = "sources"
 SOURCES_HEADING = "Sources et méthode"
@@ -63,7 +63,8 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
 
     Raises:
         ValueError: If two sections give one id, or an id is one that the page already has (the id
-            of an exhibit, of its caption, of a control of a chart or of a part of the layout).
+            of an exhibit, of its caption, of a control of a chart or of a part of the layout), or
+            a `SectionLink` names a section that is not on the page.
     """
     taken = {*RESERVED_IDS}
     every: list[Chart | Table] = [*exhibits.charts, *exhibits.tables]
@@ -79,6 +80,11 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
                 f"the section {section.heading!r} gives the id {found!r}, which is not new"
             )
         ids.append(found)
+    for part in sentences(content):
+        if isinstance(part, SectionLink) and part.section not in content.sections:
+            raise ValueError(
+                f"the page links to the section {part.section.heading!r}, which is not on the page"
+            )
     return tuple(ids)
 
 

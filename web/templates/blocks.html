@@ -5,6 +5,7 @@
 {%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
+{%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}

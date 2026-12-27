@@ -1017,7 +1017,8 @@ Content(
   opening and at least two sections; a page never writes them. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
-  already has, stop the build.
+  already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
+  section that is not on the page stops the build.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
