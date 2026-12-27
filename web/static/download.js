@@ -54,9 +54,18 @@
       for (const row of rows) {
         const keys = JSON.parse(row.dataset.keys);
         row.hidden = !Object.entries(keys).every(([name, key]) => keeps(picked.get(name), key));
-        row.classList.remove("last-shown");
+        row.classList.remove("last-shown", "before-total");
       }
-      rows.findLast((row) => !row.hidden)?.classList.add("last-shown");
+      const open = rows.filter((row) => !row.hidden);
+      open.at(-1)?.classList.add("last-shown");
+      /* The row above a shown total loses its rule also when hidden rows lie between them. */
+      open.forEach((row, place) => {
+        if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
+      });
+      const empty = body.closest(".table-scroll")?.nextElementSibling;
+      if (empty?.classList.contains("table-empty")) {
+        empty.textContent = open.length ? "" : "Aucune ligne ne correspond à vos choix.";
+      }
     }
   }
 

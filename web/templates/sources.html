@@ -34,7 +34,7 @@
 {% for item in content.downloads %}
 <li class="download" data-download="{{ item.name|e }}">
 <button type="button">Télécharger : {{ item.title }} (CSV)</button>
-<p class="download-note">{% if item.filters %}Le fichier contient les lignes que la page affiche avec vos choix{% else %}Le fichier contient toutes les lignes de «&nbsp;{{ item.title }}&nbsp;», quels que soient vos choix{% endif %}, précédées des sources et des licences.</p>
+<p class="download-note">Le fichier contient {% if item.filters %}les lignes de «&nbsp;{{ item.title }}&nbsp;» qui correspondent à vos choix{% else %}toutes les lignes de «&nbsp;{{ item.title }}&nbsp;», quels que soient vos choix{% endif %}, précédées des sources et des licences.</p>
 <p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
 </li>
 {% endfor %}

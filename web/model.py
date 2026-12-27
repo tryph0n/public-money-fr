@@ -262,13 +262,21 @@ class Row:
             control: `{"annee": 2024}` for a row of the year 2024. The page then shows the row only
             when the reader has chosen that value, or the value that keeps every row
             (`Filter.unfiltered`), the same test as the file of the download. A table has keys on
-            each row or on none; the total of the rows of one year has that year as its key.
+            each row or on none; the total of the rows of one year has that year as its key, and
+            the unfiltered value of each other control: `{"annee": 2024, "famille": "tous"}`. A
+            NumPy number is written as a plain number.
     """
 
     name: str
     values: tuple[Value, ...]
     total: bool = False
     keys: Mapping[str, str | float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        plain = {
+            name: key.item() if hasattr(key, "item") else key for name, key in self.keys.items()
+        }
+        object.__setattr__(self, "keys", plain)
 
 
 @dataclass(frozen=True)
@@ -305,7 +313,8 @@ class Table:
         _check_text("the header of the row names", self.header)
         if len({bool(row.keys) for row in self.rows}) > 1:
             raise ValueError(
-                "some rows have `keys` and some have none: give them to each or to none"
+                f"table {self.header!r}: some rows have `keys` and some have none: give them to "
+                "each or to none"
             )
         for place, row in enumerate(self.rows, 1):
             _check_text(f"the name of row {place}", row.name)

@@ -38,6 +38,9 @@
 </tbody>
 </table>
 </div>
+{% if item.rows[0].keys %}
+<p class="table-empty" role="status"></p>
+{% endif %}
 {%- endmacro %}
 {% macro chart(item) -%}
 {%- set label = exhibits.label(item) %}

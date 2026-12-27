@@ -26,6 +26,7 @@ import re
 from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
+from numbers import Real
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -45,10 +46,14 @@ MAX_EXACT = 2**53
 class DownloadError(ValueError):
     """The download of a page is declared in a way that the script could not apply.
 
-    The cases: a name that is not ASCII, a filter whose column the rows lack or whose values are not
-    of the kind of its options, a filter that no chart of the page shows or that a chart shows and
-    the declaration leaves out, a value that a JSON number does not hold exactly, a page with no
-    block « Sources et méthode ». The build stops on it as on a `SourceError`.
+    The cases: a name that is not ASCII or is used twice, a filter whose column the rows lack or
+    whose values are not of the kind of its options, a filter that no chart of the page shows, a
+    control that a chart shows and no download declares, two downloads that give a control a
+    different `unfiltered` value, a key of a table row that names no control of the page, is of
+    another kind than its options or is not one of them, a download with none of its marts
+    published or that names a mart the page does not declare, a value that a JSON number does not
+    hold exactly, a page with no block « Sources et méthode » or that shows a chart or a table and
+    declares no download. The build stops on it as on a `SourceError`.
     """
 
 
@@ -192,7 +197,7 @@ def _check_keys(page: Page, table: Table, controls: dict[str, Select]) -> None:
             control = controls.get(name)
             if control is None:
                 raise DownloadError(f"{where}: no control of the page has this name")
-            numeric = isinstance(key, int | float) and not isinstance(key, bool)
+            numeric = isinstance(key, Real) and not isinstance(key, bool)
             if numeric != control.is_numeric:
                 kind = "numbers" if control.is_numeric else "texts"
                 raise DownloadError(f"{where}: the options of the control are {kind}, not {key!r}")
