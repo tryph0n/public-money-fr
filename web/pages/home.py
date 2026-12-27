@@ -1,5 +1,11 @@
 from web.model import SITE_NAME, Content, Marts, Page, PageLink, Paragraph, Section
-from web.pages import a_propos_des_donnees, election_2027, finances_publiques, securite
+from web.pages import (
+    a_propos_des_donnees,
+    election_2027,
+    finances_publiques,
+    recettes_et_solde,
+    securite,
+)
 
 PROJECTS = (finances_publiques, securite, election_2027)
 
@@ -10,7 +16,9 @@ def content(marts: Marts) -> Content:
             Paragraph(
                 "Trois projets de données ouvertes sur l’argent public. "
                 "Chacun répond à une question. Le site est en construction : "
-                "les pages des projets sont encore vides."
+                "seule la page « ",
+                PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
+                " » montre des données, les autres pages des projets sont encore vides.",
             ),
         ),
         sections=tuple(
