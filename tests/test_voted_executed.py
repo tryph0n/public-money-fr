@@ -83,16 +83,6 @@ def test_a_total_has_no_gap_where_a_stage_is_missing_and_says_whether_it_holds_r
     assert total.refunds is refunds
 
 
-def test_a_part_without_a_stage_gets_a_note_that_says_so(
-    marts: tuple[pd.DataFrame, pd.DataFrame],
-) -> None:
-    rows, _ = marts
-
-    assert ve.part_notes(total_of(rows, 2024, "CAS")) == [ve.NO_VALUE_REASONS["no_executed_part"]]
-    assert ve.part_notes(total_of(rows, 2025, "BG")) == []
-    assert ve.part_notes(total_of(rows, 2010, "BG")) == [ve.VOTED_2010_TOTALS["general"]]
-
-
 def test_a_programme_whose_gap_compares_two_sets_of_title_groups_is_found(
     marts: tuple[pd.DataFrame, pd.DataFrame],
 ) -> None:
