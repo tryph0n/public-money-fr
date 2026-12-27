@@ -293,7 +293,7 @@ def test_the_builders_read_tables_that_the_shared_builders_make() -> None:
     check_builders([*others, *ours])
 
 
-def test_the_sections_mart_credits_the_execution_report_only_and_the_others_keep_their_source() -> (
+def test_the_sections_mart_credits_the_execution_report_only_and_the_vote_mart_its_one_source() -> (
     None
 ):
     builders = load_builders()

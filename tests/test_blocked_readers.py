@@ -146,7 +146,7 @@ def test_a_reader_is_blocked_by_the_dataset_of_the_table_it_reads_not_by_a_table
 
 
 def test_a_changed_source_of_core_blocks_a_reader_that_does_not_declare_it() -> None:
-    declared = dataclasses.replace(BUILDERS[0], uses_sources={BASE_X: (X,)})
+    declared = dataclasses.replace(BUILDERS[0], uses_sources={BASE_X: ()})
     builders = [declared, *BUILDERS[1:]]
     check_builders(builders)
 

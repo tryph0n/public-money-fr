@@ -9,6 +9,7 @@ never names a project. The shared tables register the same way.
 reads those files back and checks them before a publish.
 """
 
+import logging
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -42,6 +43,8 @@ from core.tables.writer import (
     validate_table,
     write_table,
 )
+
+logger = logging.getLogger(__name__)
 
 BUILDER_GROUP = "public_money_fr.builders"
 DEFAULT_BUILD_DIR = Path("data/build")
@@ -163,8 +166,8 @@ class Builder:
     #: pinned file and typed into a note is allowed: a changed pin blocks the publish of the
     #: datasets that read its source until a pull request pins it, and that pull request reads
     #: the note again. `write_table` refuses a note for a source id that is not a source of the
-    #: table (`table_sources`: its `source_ids` and those of the tables that it reads), and an
-    #: empty note.
+    #: table (`table_sources`: its `source_ids` and those of the tables that it reads, less the
+    #: ones that `uses_sources` leaves out), and an empty note.
     changes: Mapping[str, str] = field(default_factory=dict)
     #: Name of a folder of the build folder, beside the dataset folders, for the lists that the
     #: builder writes next to its table; None if it writes none.
@@ -174,7 +177,8 @@ class Builder:
     #: a change of the frame cannot reach another reader. `build_tables` builds a table that is
     #: read before each reader, and builds it too when it runs the reader alone. Its `source_ids`
     #: list only the sources that the builder reads from raw files; `table_sources` adds those of
-    #: the tables that it reads, for the metadata and the page "Coverage and quality".
+    #: the tables that it reads, for the metadata and the page "Coverage and quality" (less the
+    #: sources that `uses_sources` leaves out).
     reads: tuple[TableRef, ...] = ()
     #: For a table of `reads`, the source ids of that table that the builder uses: the
     #: metadata then lists these ones and their notes, and no other source of that table. A
@@ -643,20 +647,28 @@ def check_declared_sources(
             kept = tables[read][~tables[read]["source_id"].isin(ids)]
             tables[read] = kept.reset_index(drop=True)
         try:
-            return not result.equals(run(tables))
+            again = run(tables).reset_index(drop=True)
         except Exception:
+            logger.exception(
+                "table %r: the builder failed without rows of %s", builder.table, skipped
+            )
             return True
+        return not result.reset_index(drop=True).equals(again)
 
     if not left_out or not differs(left_out):
         return
     alone = {read: [i for i in ids if differs({read: [i]})] for read, ids in left_out.items()}
     needed = {read: ids for read, ids in alone.items() if ids}
-    parts = [
-        f"table {read.table!r} of {read.dataset}: declare {', '.join(ids)} in uses_sources, "
-        "because the table of the mart changes without the rows of "
-        f"{'this source' if needed else 'these sources, none of which changes it alone'}"
-        for read, ids in (needed or left_out).items()
-    ]
+    parts = []
+    for read, ids in (needed or left_out).items():
+        if not needed:
+            reason = "these sources, none of which changes it alone"
+        else:
+            reason = "each of these sources" if len(ids) > 1 else "this source"
+        parts.append(
+            f"table {read.table!r} of {read.dataset}: declare {', '.join(ids)} in uses_sources, "
+            f"because the table of the mart changes without the rows of {reason}"
+        )
     raise BuildError("; ".join(parts))
 
 
@@ -699,7 +711,9 @@ def build_tables(
             names the table and the source), a source has no file in the raw cache (the message
             names it and says to run `fetch`), the committed rows of a manual source are
             missing or come from another file than the one the manifest pins (the message names
-            the source and both checksums), or a builder fails (the message names the table).
+            the source and both checksums), a builder fails (the message names the table), or a
+            source that `Builder.uses_sources` leaves out gives a number (see
+            `check_declared_sources`).
     """
     all_builders = registered or builders
     builders = build_order(builders, all_builders)

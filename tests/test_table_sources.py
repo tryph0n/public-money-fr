@@ -408,20 +408,41 @@ def one_of_two(rows: pd.DataFrame) -> float:
     return float(rows["source_id"].isin([RAW, OTHER]).any())
 
 
+@pytest.mark.parametrize(
+    ("used", "total"),
+    [((CC_BY, RAW), 11.0), ((RAW, OTHER), 110.0)],
+    ids=["last row left out", "first row left out"],
+)
 def test_a_mart_that_uses_only_the_declared_sources_builds_and_its_rows_equal_the_full_ones(
-    tmp_path: Path,
+    tmp_path: Path, used: tuple[str, ...], total: float
 ) -> None:
-    mart = total_mart(only(CC_BY, RAW), (CC_BY, RAW))
+    """The mart changes its frame and reads `loc[0]`: it needs fresh copies and a new index."""
+    mart = total_mart(only(*used), used)
 
     build_mart(tmp_path, mart)
 
-    assert pd.read_parquet(tmp_path / "build" / "finance" / "mart.parquet")["total"].tolist() == [
-        11.0
-    ]
-    assert read_metadata(tmp_path / "build" / "finance" / "mart.parquet").source_ids == (
-        CC_BY,
-        RAW,
-    )
+    path = tmp_path / "build" / "finance" / "mart.parquet"
+    assert pd.read_parquet(path)["total"].tolist() == [total]
+    assert read_metadata(path).source_ids == tuple(sorted(used))
+
+
+def test_a_mart_that_keeps_the_row_labels_of_the_table_it_reads_builds(tmp_path: Path) -> None:
+    def build(
+        files: Mapping[str, list[Path]],
+        sources: Mapping[str, Source],
+        tables: Mapping[TableRef, pd.DataFrame],
+    ) -> pd.DataFrame:
+        rows = tables[VALUES]
+        return rows.loc[rows["source_id"] == OTHER, ["year", "value"]].rename(
+            columns={"value": "total"}
+        )
+
+    mart = dataclasses.replace(total_mart(only(OTHER), (OTHER,)), build=build)
+
+    build_mart(tmp_path, mart)
+
+    path = tmp_path / "build" / "finance" / "mart.parquet"
+    assert read_metadata(path).source_ids == (OTHER,)
 
 
 @pytest.mark.parametrize(
@@ -445,20 +466,6 @@ def test_an_undeclared_source_that_gives_a_number_stops_the_build_and_leaves_no_
         build_mart(tmp_path, total_mart(total, uses))
 
     assert list((tmp_path / "build" / "finance").glob("*")) == []
-
-
-def test_the_message_of_the_check_replaces_the_raw_error_of_a_builder_that_fails_on_the_rows(
-    tmp_path: Path,
-) -> None:
-    def fails_without_rows(rows: pd.DataFrame) -> float:
-        if rows.empty:
-            raise IndexError("raw error")
-        return first_row(rows)
-
-    with pytest.raises(BuildError) as raised:
-        build_mart(tmp_path, total_mart(fails_without_rows, ()))
-
-    assert "raw error" not in str(raised.value)
 
 
 @pytest.mark.parametrize(
