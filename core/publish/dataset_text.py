@@ -88,10 +88,10 @@ FINANCE_SUMMARY = (
     "Table legislative_totals_check: for each year and each text (initial finance law, last "
     "amending law, execution), each total that the table legislative_texts of the dataset core "
     "gives for the levies on revenue, the net spending of the general budget and the tax revenue, "
-    "the sum of its lines, and a mark when the two differ by more than 1 euro; the totals are "
+    "the sum of its lines, and a mark when they differ; the totals are "
     "kept as published, in the budget accounting of the State.",
     "Table revenue_vote_execution: for each year and each revenue line of the initial finance "
-    "law (the net revenue, the tax revenue, five tax lines, the non-tax revenue, the fonds de "
+    "law (the net revenue, the tax revenue, each tax line, the non-tax revenue, the fonds de "
     "concours and the levies on revenue), the voted amount, the executed amount, and their gap in "
     "euros and in per cent of the voted amount; a line has no gap, with a reason, when its voted "
     "amount is not a forecast or when it belongs to a total that does not equal its lines "
