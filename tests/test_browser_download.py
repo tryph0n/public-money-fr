@@ -87,9 +87,14 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
         one_choice = shown(page)
         name, text = taken(page, SPENDING_BUTTON)
 
+        choose(page, "2023", "Éducation, culture")
+        wait_for_rows(page, 0)
+        none_kept = page.locator(".table-empty").inner_text()
+
         choose(page, "0", "tous")
         wait_for_rows(page, 4)
         undone = shown(page)
+        sentence_after = page.locator(".table-empty").inner_text()
         again_name, again = taken(page, SPENDING_BUTTON)
 
     assert (first_name, name, again_name) == (
@@ -103,6 +108,8 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["table"] == sorted(["Soutien, logistique", "C# et F#"])
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
+    assert none_kept == "Aucune ligne ne correspond à vos choix."
+    assert sentence_after == ""
     assert undone == everything
     assert again == first
 

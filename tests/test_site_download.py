@@ -6,6 +6,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -116,6 +117,19 @@ def test_a_row_with_keys_carries_them_for_the_script(tmp_path: Path) -> None:
     html = (site / "depenses.html").read_text(encoding="utf-8")
 
     assert """data-keys='{"annee": 2024, "famille": "Défense"}'""" in html
+
+
+def test_a_numpy_number_as_a_key_is_accepted_and_written_as_a_plain_number(tmp_path: Path) -> None:
+    table = Table(
+        "Programme",
+        (Column("Montant (M€)", 2),),
+        (Row("Défense", (1.0,), keys={"annee": np.int16(2024)}),),
+    )
+    page = page_with((bars(table, YEAR, FAMILY),), (one(),))
+
+    site = build(tmp_path / "site", page)
+
+    assert """data-keys='{"annee": 2024}'""" in (site / "depenses.html").read_text(encoding="utf-8")
 
 
 def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Path) -> None:
@@ -327,7 +341,7 @@ def test_a_key_of_a_row_that_no_control_can_choose_stops_the_build(
 
 
 def test_a_table_where_only_some_rows_have_keys_is_refused() -> None:
-    with pytest.raises(ValueError, match="some rows have `keys`"):
+    with pytest.raises(ValueError, match="table 'Programme': some rows have `keys`"):
         Table(
             "Programme",
             (Column("Montant (M€)", 2),),
