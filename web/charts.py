@@ -8,8 +8,8 @@ new dependency must earn its place:
 2. A chart type that Vega-Lite has no mark for is first drawn by the same scripts: a Vega spec
    written by hand, where Vega has a layout transform for it (treemap, partition for a sunburst or
    an icicle, tree), or a layout computed by the build in Python and drawn with Vega-Lite marks
-   (Sankey, alluvial). Reason: this adds no script and no licence, and keeps the same locale,
-   controls and tests.
+   (Sankey, alluvial): `web/flow_chart.py` does this for the flows of the budget. Reason: this adds
+   no script and no licence, and keeps the same locale, controls and tests.
 3. Another tool comes only when step 2 fails a need that its pull request states. It is loaded on
    the page of that chart only, it is the lightest tool that does the job (d3-sankey before ECharts
    or Plotly.js), and the page stays within the page-weight limit of the site. Its pull request
@@ -82,11 +82,21 @@ import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
-from web.chart_look import fill, label, look, look_problems, threshold
+from web.chart_look import Concept, fill, label, look, look_problems, threshold
 from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
-__all__ = ["break_rule", "chart", "chosen", "fill", "five_years", "label", "look", "threshold"]
+__all__ = [
+    "Concept",
+    "break_rule",
+    "chart",
+    "chosen",
+    "fill",
+    "five_years",
+    "label",
+    "look",
+    "threshold",
+]
 
 NUMBER_LOCALE = {
     "decimal": ",",
