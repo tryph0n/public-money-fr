@@ -69,15 +69,10 @@ LINE_18_LABEL = (
     "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total) (total)"
 )
 #: Rows of 2024 whose voted amount is not comparable with the collected one because of line 18:
-#: the file gives line 18 in a row of its own with a voted amount of 0, and the voted amount of
-#: section 17 and of the tax total is 7.79 billion above the finance law (état A).
-LINE_18_ROWS = frozenset(
-    {
-        (3, LINE_18_LABEL),
-        (3, "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"),
-        (4, "Recettes fiscales (total)"),
-    }
-)
+#: the row of line 18 itself, with a voted amount of 0, and the tax total, whose voted amount is
+#: 7.79 billion above the finance law (état A). Section 17 is not one of them: its voted amount
+#: is the law's, and line 18 is a row of its own in both columns.
+LINE_18_ROWS = frozenset({(3, LINE_18_LABEL), (4, "Recettes fiscales (total)")})
 REASON_FONDS = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
 REASON_NO_FORECAST = "forecast_not_in_file"
@@ -201,9 +196,9 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
             checks=pa.Check.isin(list(SECTION_REASONS)),
             description="Why the line has no gap although it has a voted and a collected row: "
             f"`{REASON_FONDS}` (the fonds de concours compare on their total, level 4) or "
-            f"`{REASON_LINE_18}` (the row is line 18, section 17 or the tax total: the file "
-            "gives line 18 in its own row with no voted amount, and the voted amount of section "
-            "17 and of the tax total is 7.79 billion above the finance law, so no gap is "
+            f"`{REASON_LINE_18}` (the row is line 18 or the tax total: the file "
+            "gives line 18 in its own row with no voted amount, and the voted amount of the tax "
+            "total is 7.79 billion above the finance law, so no gap is "
             "right; `revenue_vote_execution` gives the right gap of the tax total). Missing "
             "when the gap is computed.",
         ),
@@ -226,9 +221,8 @@ BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
         "year": _YEAR,
         "voted_eur": euros_column(
             "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
-            "deficit; missing if the law gives none. It holds the special accounts and the annex "
-            "budgets as well as the budget général, so it is not net revenue minus net "
-            "spending.",
+            "deficit; missing if the law gives none. It is the line of the law, not "
+            "net revenue minus net spending.",
             nullable=True,
         ),
         "executed_eur": euros_column(

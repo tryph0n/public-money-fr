@@ -164,9 +164,11 @@ def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_o
     )
     levy = rows.loc["31 - Levies (total)"]
     assert (levy["gap_eur"], levy["gap_pct"]) == (Decimal("-10.00"), -10.0)
-    for label in (rb.LINE_18_LABEL, SECTION_17, "Recettes fiscales (total)"):
+    for label in (rb.LINE_18_LABEL, "Recettes fiscales (total)"):
         row = rows.loc[label]
         assert pd.isna(row["gap_eur"]) and row["no_gap_reason"] == rb.REASON_LINE_18
+    section_17 = rows.loc[SECTION_17]
+    assert section_17["gap_eur"] == Decimal("11.00") and pd.isna(section_17["no_gap_reason"])
     split = rows.loc["Prélèvements (total)"]
     assert pd.isna(split["gap_eur"]) and split["no_gap_reason"] == rb.REASON_FONDS
     total = rows.loc[fonds + " (total)"]
