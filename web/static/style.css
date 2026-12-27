@@ -806,7 +806,8 @@ tbody th {
   font-weight: 400;
 }
 
-tbody tr:last-child > * {
+tbody tr:last-child > *,
+tbody tr.last-shown > * {
   border-bottom: 1px solid var(--ink);
 }
 
@@ -1038,12 +1039,22 @@ thead th:first-child {
 }
 
 /* The download of the rows shown, at the end of the block of sources: a text button in the type and
-   the rules of the site, square, with no icon. download.js shows it; without the script it stays
-   hidden, and the block links the datasets. */
-.download {
+   the rules of the site, square, with no icon. download.js shows the list; without the script it
+   stays hidden, and the block links the datasets. */
+.downloads {
   max-width: var(--measure);
   margin-top: var(--space-4);
   font-family: var(--font-ui);
+}
+
+.download-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.download-list > li + li {
+  margin-top: var(--space-4);
 }
 
 .download button {
@@ -1081,7 +1092,7 @@ thead th:first-child {
 }
 
 @media print {
-  .download {
+  .downloads {
     display: none;
   }
 }
