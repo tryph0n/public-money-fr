@@ -25,7 +25,15 @@ import pandera.pandas as pa
 
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
-from projects.public_finance.totals_check import CHECK_COLUMNS, check_totals, euros_column
+from projects.public_finance.totals_check import (
+    CHECK_COLUMNS,
+    PSR_LINES,
+    PSR_TOTAL,
+    TAX_LINES,
+    TAX_TOTAL,
+    check_totals,
+    euros_column,
+)
 
 DATASET = "finance"
 TEXTS = TableRef("core", "legislative_texts")
@@ -35,21 +43,19 @@ MONTHLY = TableRef("core", "state_monthly")
 VOTED_TEXT = "LFI"
 EXECUTED_TEXT = "Exécution"
 BALANCE = "Solde budgétaire"
+NET_REVENUE_TOTAL = "Total recettes nettes du budget général"
+NON_TAX_TOTAL = "Total recettes non fiscales"
+FONDS_LABEL = "Fonds de concours et attribution de produits"
 #: Revenue lines of `legislative_texts`, by label: the totals, the five tax lines, the fonds de
-#: concours and the levies on revenue. Labels copied from `main`.
+#: concours and the levies on revenue.
 REVENUE_LABELS = (
-    "Total recettes nettes du budget général",
-    "Total recettes fiscales",
-    "Impôt sur le revenu",
-    "Impôt sur les sociétés",
-    "Taxe intérieure de consommation sur les produits énergétiques",
-    "Taxe sur la valeur ajoutée",
-    "Autres recettes fiscales",
-    "Total recettes non fiscales",
-    "Fonds de concours et attribution de produits",
-    "Total prélèvements sur recettes",
-    "PSR au profit des collectivités territoriales",
-    "PSR au profit de l'Union européenne",
+    NET_REVENUE_TOTAL,
+    TAX_TOTAL,
+    *TAX_LINES,
+    NON_TAX_TOTAL,
+    FONDS_LABEL,
+    PSR_TOTAL,
+    *PSR_LINES,
 )
 SECTION_LEVELS = (3, 4)
 #: Category of the fonds de concours in `state_revenue_lines`: at level 3 their voted amount is on
@@ -62,9 +68,20 @@ FONDS_CATEGORY = "Fonds de concours et attributions de produits"
 LINE_18_LABEL = (
     "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total) (total)"
 )
+#: Rows of 2024 whose voted amount is not comparable with the collected one because of line 18:
+#: the file gives line 18 in a row of its own with a voted amount of 0, and the voted amount of
+#: section 17 and of the tax total is 7.79 billion above the finance law (état A).
+LINE_18_ROWS = frozenset(
+    {
+        (3, LINE_18_LABEL),
+        (3, "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"),
+        (4, "Recettes fiscales (total)"),
+    }
+)
 REASON_FONDS = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
-NO_GAP_REASONS = (REASON_FONDS, REASON_LINE_18)
+REASON_NO_FORECAST = "finance_law_gave_no_forecast"
+SECTION_REASONS = (REASON_FONDS, REASON_LINE_18)
 
 _YEAR = pa.Column("int16", description="Year of the budget.")
 _SOURCE = pa.Column(
@@ -103,23 +120,43 @@ CHECK_SCHEMA = pa.DataFrameSchema(
 )
 CHECK_KEY = ("year", "legislative_text", "total_label")
 
+_NET_REVENUE_SCOPE = (
+    "`Total recettes nettes du budget général` is net of the refunds and tax relief of the "
+    "State, and before 2023 also of those of local taxes (break 2022/2023, "
+    "`docs/revenue_sources.md`); it holds the tax and the non-tax revenue, not the levies on "
+    "revenue nor the fonds de concours."
+)
+
 REVENUE_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
         "line_label": pa.Column("string", description="Label of the revenue line, as published."),
         "voted_eur": euros_column(
             "Amount of the line in the initial finance law (`LFI`), in euros; missing if the law "
-            "gives none.",
+            "gives none, 0 for the fonds de concours before 2024 (the law gave no forecast). "
+            + _NET_REVENUE_SCOPE,
             nullable=True,
         ),
         "executed_eur": euros_column(
-            "Amount of the line in the execution of the year, in euros; missing if none.",
+            "Amount of the line in the execution of the year, in euros; missing if none. "
+            "The levies on revenue are positive here.",
             nullable=True,
         ),
         "gap_eur": euros_column(
-            "Executed minus voted, in euros; missing when an amount is missing.", nullable=True
+            "Executed minus voted, in euros; missing when an amount is missing or "
+            "`no_gap_reason` is set.",
+            nullable=True,
         ),
         "gap_pct": pa.Column("float64", nullable=True, description=_GAP_PCT),
+        "no_gap_reason": pa.Column(
+            "string",
+            nullable=True,
+            checks=pa.Check.isin([REASON_NO_FORECAST]),
+            description="Why the line has no gap although it has a voted and an executed amount: "
+            f"`{REASON_NO_FORECAST}` (only for the line `{FONDS_LABEL}`: its voted amount is 0 "
+            "because the finance law gave no forecast, so the executed amount is not a gap "
+            "from a forecast). Missing when the gap is computed.",
+        ),
         "source_id": _SOURCE,
     },
     strict=True,
@@ -139,7 +176,11 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
             "string", nullable=True, description="Code of the line; missing for a category total."
         ),
         "voted_eur": euros_column(
-            "Voted amount (stage `voted`), in euros; missing if the line has none.", nullable=True
+            "Voted amount (stage `voted`), in euros; missing if the line has none. The levies on "
+            "revenue are negative here, unlike in `revenue_vote_execution`. Net revenue is net of "
+            "the refunds and tax relief of the State only: the tax lines are the sections of "
+            "`Recettes fiscales`.",
+            nullable=True,
         ),
         "collected_eur": euros_column(
             "Amount collected, net of the refunds and tax reliefs of the State (stage "
@@ -156,11 +197,14 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
         "no_gap_reason": pa.Column(
             "string",
             nullable=True,
-            checks=pa.Check.isin(list(NO_GAP_REASONS)),
+            checks=pa.Check.isin(list(SECTION_REASONS)),
             description="Why the line has no gap although it has a voted and a collected row: "
             f"`{REASON_FONDS}` (the fonds de concours compare on their total, level 4) or "
-            f"`{REASON_LINE_18}` (the file gives no voted amount for line 18, so its 0 is not a "
-            "forecast). Missing when the gap is computed.",
+            f"`{REASON_LINE_18}` (the row is line 18, section 17 or the tax total: the file "
+            "gives line 18 in its own row with no voted amount, and the voted amount of section "
+            "17 and of the tax total is 7.79 billion above the finance law, so no gap is "
+            "right; `revenue_vote_execution` gives the right gap of the tax total). Missing "
+            "when the gap is computed.",
         ),
         "voted_source_id": pa.Column(
             "string", nullable=True, description="Source file of the voted row; missing if none."
@@ -181,7 +225,9 @@ BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
         "year": _YEAR,
         "voted_eur": euros_column(
             "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
-            "deficit; missing if the law gives none.",
+            "deficit; missing if the law gives none. It holds the special accounts and the annex "
+            "budgets as well as the budget général, so it is not net revenue minus net "
+            "spending.",
             nullable=True,
         ),
         "executed_eur": euros_column(
@@ -283,14 +329,21 @@ def vote_against_execution(texts: pd.DataFrame, labels: tuple[str, ...]) -> list
 def revenue_rows(texts: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of `revenue_vote_execution`."""
     rows = vote_against_execution(texts, REVENUE_LABELS)
+    for row in rows:
+        row["no_gap_reason"] = None
+        if (
+            row["line_label"] == FONDS_LABEL
+            and row["voted_eur"] == 0
+            and row["executed_eur"] is not None
+        ):
+            row.update(no_gap_reason=REASON_NO_FORECAST, gap_eur=None, gap_pct=None)
     return pd.DataFrame(rows, columns=list(REVENUE_SCHEMA.columns)).astype({"year": "int16"})
 
 
 def balance_year_rows(texts: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of `budget_balance_years`."""
     rows = vote_against_execution(texts, (BALANCE,))
-    frame = pd.DataFrame(rows, columns=list(REVENUE_SCHEMA.columns)).astype({"year": "int16"})
-    return frame[list(BALANCE_YEARS_SCHEMA.columns)]
+    return pd.DataFrame(rows, columns=list(BALANCE_YEARS_SCHEMA.columns)).astype({"year": "int16"})
 
 
 def section_rows(lines: pd.DataFrame) -> pd.DataFrame:
@@ -331,7 +384,7 @@ def section_rows(lines: pd.DataFrame) -> pd.DataFrame:
         if voted is not None and collected is not None:
             if level == 3 and category == FONDS_CATEGORY:
                 reason = REASON_FONDS
-            elif label == LINE_18_LABEL:
+            elif (level, label) in LINE_18_ROWS:
                 reason = REASON_LINE_18
         voted_eur = voted["amount_eur"] if voted is not None else None
         collected_eur = collected["amount_eur"] if collected is not None else None

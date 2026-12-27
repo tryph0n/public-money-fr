@@ -31,8 +31,12 @@ def test_the_revenue_of_a_year_gives_the_gap_and_a_missing_amount_stays_missing(
             text_row(2023, "Exécution", NET, "150.00"),
             text_row(2023, "Dernière LFR/LFG", NET, "999.00"),
             text_row(2024, "Exécution", NET, "80.00"),
-            text_row(2025, "LFI", "Fonds de concours et attribution de produits", "0.00"),
-            text_row(2025, "Exécution", "Fonds de concours et attribution de produits", "7.00"),
+            text_row(2022, "LFI", rb.FONDS_LABEL, "0.00"),
+            text_row(2022, "Exécution", rb.FONDS_LABEL, "7.00"),
+            text_row(2024, "LFI", rb.FONDS_LABEL, "6.00"),
+            text_row(2024, "Exécution", rb.FONDS_LABEL, "8.00"),
+            text_row(2025, "LFI", "Impôt sur le revenu", "0.00"),
+            text_row(2025, "Exécution", "Impôt sur le revenu", "3.00"),
             text_row(2025, "LFI", "Solde budgétaire", "-5.00"),
         ]
     )
@@ -50,9 +54,22 @@ def test_the_revenue_of_a_year_gives_the_gap_and_a_missing_amount_stays_missing(
     assert both["gap_pct"] == -25.0
     only_executed = rows.loc[(2024, NET)]
     assert pd.isna(only_executed["voted_eur"]) and pd.isna(only_executed["gap_eur"])
-    zero_voted = rows.loc[(2025, "Fonds de concours et attribution de produits")]
-    assert zero_voted["gap_eur"] == Decimal("7.00") and pd.isna(zero_voted["gap_pct"])
-    assert len(rows) == 3
+    no_forecast = rows.loc[(2022, rb.FONDS_LABEL)]
+    assert no_forecast["voted_eur"] == Decimal("0.00")
+    assert no_forecast["executed_eur"] == Decimal("7.00")
+    assert pd.isna(no_forecast["gap_eur"]) and pd.isna(no_forecast["gap_pct"])
+    assert no_forecast["no_gap_reason"] == rb.REASON_NO_FORECAST
+    forecast = rows.loc[(2024, rb.FONDS_LABEL)]
+    assert (forecast["gap_eur"], forecast["gap_pct"]) == (
+        Decimal("2.00"),
+        pytest.approx(33.33, abs=0.01),
+    )
+    assert pd.isna(forecast["no_gap_reason"])
+    other_zero = rows.loc[(2025, "Impôt sur le revenu")]
+    assert other_zero["gap_eur"] == Decimal("3.00") and pd.isna(other_zero["gap_pct"])
+    assert pd.isna(other_zero["no_gap_reason"])
+    assert pd.isna(both["no_gap_reason"])
+    assert len(rows) == 5
 
 
 def test_the_check_mart_gives_sum_and_mark_with_lines_and_none_for_totals_only() -> None:
@@ -74,6 +91,9 @@ def test_the_check_mart_gives_sum_and_mark_with_lines_and_none_for_totals_only()
     assert rows.loc["LFI", "is_marked"]
     assert pd.isna(rows.loc["Dernière LFR/LFG", "lines_sum_eur"])
     assert not rows.loc["Dernière LFR/LFG", "is_marked"]
+
+
+SECTION_17 = "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"
 
 
 def revenue_line(
@@ -105,6 +125,14 @@ def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_o
             revenue_line(2024, "collected", 2, tax, "Below a section", "0.00", "1101"),
             revenue_line(2024, "voted", 3, tax, rb.LINE_18_LABEL, "0.00", "17"),
             revenue_line(2024, "collected", 3, tax, rb.LINE_18_LABEL, "-8.00", "17"),
+            revenue_line(2024, "voted", 3, tax, SECTION_17, "30.00", "17"),
+            revenue_line(2024, "collected", 3, tax, SECTION_17, "41.00", "17"),
+            revenue_line(
+                2024, "voted", 4, tax + " (total)", "Recettes fiscales (total)", "9.00", None
+            ),
+            revenue_line(
+                2024, "collected", 4, tax + " (total)", "Recettes fiscales (total)", "8.00", None
+            ),
             revenue_line(2024, "voted", 3, fonds, "Prélèvements (total)", "7.00", None),
             revenue_line(2024, "collected", 3, fonds, "Prélèvements (total)", "0.00", None),
             revenue_line(2024, "voted", 4, fonds + " (total)", fonds + " (total)", "7.00", None),
@@ -131,8 +159,9 @@ def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_o
         normal["voted_source_id"] == "voted-file"
         and normal["collected_source_id"] == "collected-file"
     )
-    line_18 = rows.loc[rb.LINE_18_LABEL]
-    assert pd.isna(line_18["gap_eur"]) and line_18["no_gap_reason"] == rb.REASON_LINE_18
+    for label in (rb.LINE_18_LABEL, SECTION_17, "Recettes fiscales (total)"):
+        row = rows.loc[label]
+        assert pd.isna(row["gap_eur"]) and row["no_gap_reason"] == rb.REASON_LINE_18
     split = rows.loc["Prélèvements (total)"]
     assert pd.isna(split["gap_eur"]) and split["no_gap_reason"] == rb.REASON_FONDS
     total = rows.loc[fonds + " (total)"]

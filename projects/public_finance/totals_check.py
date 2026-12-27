@@ -31,36 +31,34 @@ class CoveredTotal:
     lines: tuple[str, ...]
 
 
-#: Labels copied from `legislative_texts` on `main`: they use two kinds of apostrophe
-#: (`Charges de la dette de l’Etat`, `PSR au profit de l'Union européenne`). A line is selected by
-#: its label and its text, not by its level, because the level of a label differs between texts.
+#: Labels of `legislative_texts` as published: they use two kinds of apostrophe
+#: (`Charges de la dette de l’Etat`, `PSR au profit de l'Union européenne`), so import them, do not
+#: type them again. A line is selected by its label and its text, not by its level, because the
+#: level of a label differs between texts.
+PSR_TOTAL = "Total prélèvements sur recettes"
+PSR_LINES = ("PSR au profit des collectivités territoriales", "PSR au profit de l'Union européenne")
+SPENDING_TOTAL = "Total dépenses nettes du budget général"
+SPENDING_LINES = (
+    "Dotation des pouvoirs publics",
+    "Dépenses de personnel",
+    "Dépenses de fonctionnement",
+    "Charges de la dette de l’Etat",
+    "Dépenses d’investissement",
+    "Dépenses d’intervention",
+    "Dépenses d’opérations financières",
+)
+TAX_TOTAL = "Total recettes fiscales"
+TAX_LINES = (
+    "Impôt sur le revenu",
+    "Impôt sur les sociétés",
+    "Taxe intérieure de consommation sur les produits énergétiques",
+    "Taxe sur la valeur ajoutée",
+    "Autres recettes fiscales",
+)
 COVERED_TOTALS = (
-    CoveredTotal(
-        "Total prélèvements sur recettes",
-        ("PSR au profit des collectivités territoriales", "PSR au profit de l'Union européenne"),
-    ),
-    CoveredTotal(
-        "Total dépenses nettes du budget général",
-        (
-            "Dotation des pouvoirs publics",
-            "Dépenses de personnel",
-            "Dépenses de fonctionnement",
-            "Charges de la dette de l’Etat",
-            "Dépenses d’investissement",
-            "Dépenses d’intervention",
-            "Dépenses d’opérations financières",
-        ),
-    ),
-    CoveredTotal(
-        "Total recettes fiscales",
-        (
-            "Impôt sur le revenu",
-            "Impôt sur les sociétés",
-            "Taxe intérieure de consommation sur les produits énergétiques",
-            "Taxe sur la valeur ajoutée",
-            "Autres recettes fiscales",
-        ),
-    ),
+    CoveredTotal(PSR_TOTAL, PSR_LINES),
+    CoveredTotal(SPENDING_TOTAL, SPENDING_LINES),
+    CoveredTotal(TAX_TOTAL, TAX_LINES),
 )
 
 CHECK_COLUMNS = (
