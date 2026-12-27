@@ -747,6 +747,16 @@ main > * + .table-exhibit {
   border-inline-end: 1px solid var(--line-strong);
 }
 
+/* The sentence under a table whose choices keep no row; empty, it takes no room. */
+.table-empty {
+  margin: 0;
+}
+
+.table-empty:not(:empty) {
+  margin-top: var(--space-3);
+  color: var(--ink-2);
+}
+
 .chart .table-scroll {
   margin-top: var(--space-4);
 }
@@ -806,11 +816,13 @@ tbody th {
   font-weight: 400;
 }
 
-tbody tr:last-child > * {
+tbody tr:last-child > *,
+tbody tr.last-shown > * {
   border-bottom: 1px solid var(--ink);
 }
 
-tbody tr:has(+ .total) > * {
+tbody tr:has(+ .total:not([hidden])) > *,
+tbody tr.before-total > * {
   border-bottom: 0;
 }
 
@@ -983,5 +995,115 @@ thead th:first-child {
   tbody th,
   thead th:first-child {
     position: static;
+  }
+}
+
+/* Sources and method: the source note of a printed account, set in the body type under the exhibits.
+   One entry for each producer and licence, with a hairline between entries, and no box. */
+.sources-list {
+  max-width: var(--measure);
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.sources-list li {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.sources-list li:first-child {
+  border-top-color: var(--line-strong);
+}
+
+.sources-intro {
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.source-line {
+  display: block;
+}
+
+.source-name {
+  font-weight: 600;
+}
+
+.source-name a {
+  font-weight: 400;
+}
+
+.sources-list a {
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .sources-list li {
+    break-inside: avoid;
+  }
+
+  .sources-list a {
+    text-decoration: none;
+  }
+}
+
+/* The download of the rows shown, at the end of the block of sources: a text button in the type and
+   the rules of the site, square, with no icon. download.js shows the list; without the script it
+   stays hidden, and the block links the datasets. */
+.downloads {
+  max-width: var(--measure);
+  margin-top: var(--space-4);
+  font-family: var(--font-ui);
+}
+
+.download-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.download-list > li + li {
+  margin-top: var(--space-4);
+}
+
+.download button {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.download button:hover {
+  border-color: var(--ink);
+}
+
+.download-note,
+.download-error {
+  margin-block: var(--space-2) 0;
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.download-note {
+  color: var(--ink-2);
+}
+
+@media (forced-colors: active) {
+  .download button {
+    border-color: ButtonText;
+  }
+}
+
+@media print {
+  .downloads {
+    display: none;
   }
 }

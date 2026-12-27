@@ -5,11 +5,13 @@ No HTML, no file, no network.
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
 from numbers import Real
 from typing import Any, Protocol, SupportsFloat
+
+import pandas as pd
 
 from core.publish.mart import Mart
 
@@ -135,6 +137,55 @@ class Select:
 
 
 @dataclass(frozen=True)
+class Filter:
+    """A control of a page, as the download and the tables read it: the column that it filters.
+
+    A row is kept when its value in the column named like the control (`Select.name`) is the value
+    chosen, or when the choice is `unfiltered`.
+
+    Attributes:
+        control: The control. A chart of the page shows it and reads it (`web.charts.chart`).
+        unfiltered: The value of the option that keeps every row, such as « Toutes les années »;
+            None when no option does. It is one of the options of the control. Each download that
+            declares the control gives the same value.
+    """
+
+    control: Select
+    unfiltered: str | float | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class Download:
+    """One CSV file of a page: its rows, the marts they come from, and the filters that choose.
+
+    A page has one for each set of rows that a reader may want (revenue of every year, the balance
+    of one year), in `Content.downloads`. The build writes the rows in a data file of the site, and
+    the browser makes the file from the rows that the choices of the reader keep
+    (`web/static/download.js`).
+
+    Attributes:
+        name: Start of the name of the file, in lower-case ASCII letters, digits and hyphens
+            (`depenses`); the choices of the reader follow (`depenses-2024.csv`). Two downloads
+            of a page have two names.
+        title: What the file holds, for the button and the credit (`Recettes de chaque année`).
+        rows: The rows of the file, with its columns. A column holds numbers, texts, booleans or
+            dates; a missing value is `None` or `NaN`. The values are written as they are, with
+            no French typography.
+        marts: The marts that the rows come from, among the marts of the page. The credit lines of
+            the file name the sources of these marts and no others.
+        filters: The controls that choose among the rows. The controls of all the downloads of a
+            page together are those that its charts show, no more and no fewer: a control left out
+            would let a file hold rows that the page does not show.
+    """
+
+    name: str
+    title: str
+    rows: pd.DataFrame
+    marts: tuple["MartRef", ...]
+    filters: tuple[Filter, ...] = ()
+
+
+@dataclass(frozen=True)
 class Chart:
     """A chart with its title and its controls, made by `web.charts.chart`.
 
@@ -207,11 +258,25 @@ class Row:
             source has no value (not zero; `web.marts.none_if_missing` turns a missing value of a
             mart into it), or `NOT_COMPUTABLE` when the result has no input.
         total: Whether the row is a total, which the table sets over a double rule.
+        keys: The choice of each control of the page that the row belongs to, by the name of the
+            control: `{"annee": 2024}` for a row of the year 2024. The page then shows the row only
+            when the reader has chosen that value, or the value that keeps every row
+            (`Filter.unfiltered`), the same test as the file of the download. A table has keys on
+            each row or on none; the total of the rows of one year has that year as its key, and
+            the unfiltered value of each other control: `{"annee": 2024, "famille": "tous"}`. A
+            NumPy number is written as a plain number.
     """
 
     name: str
     values: tuple[Value, ...]
     total: bool = False
+    keys: Mapping[str, str | float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        plain = {
+            name: key.item() if hasattr(key, "item") else key for name, key in self.keys.items()
+        }
+        object.__setattr__(self, "keys", plain)
 
 
 @dataclass(frozen=True)
@@ -234,7 +299,7 @@ class Table:
         ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
             build), a row has not one value for each column, a column of numbers holds a text or
             the reverse, or a number is not finite (NaN and the infinities stop the build, and a
-            missing value is None).
+            missing value is None), or only some rows have `keys`.
     """
 
     header: str
@@ -246,6 +311,11 @@ class Table:
         if not (self.columns and self.rows):
             raise ValueError("a table has at least one column and one row")
         _check_text("the header of the row names", self.header)
+        if len({bool(row.keys) for row in self.rows}) > 1:
+            raise ValueError(
+                f"table {self.header!r}: some rows have `keys` and some have none: give them to "
+                "each or to none"
+            )
         for place, row in enumerate(self.rows, 1):
             _check_text(f"the name of row {place}", row.name)
             if len(row.values) != len(self.columns):
@@ -384,6 +454,10 @@ class Content:
         key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
         key_figures: The numbers that the page shows first, after its question.
         facts: The name and value pairs of the margin column, for example the last year.
+        downloads: The files that a reader can take, one for each set of rows that the page shows.
+            The build refuses a download on a page with no block « Sources et méthode », which
+            gives the credit lines, and a page with a chart or a table, a block of sources and no
+            download.
     """
 
     blocks: tuple[Block, ...] = ()
@@ -393,6 +467,7 @@ class Content:
     key_figures: tuple[KeyFigure, ...] = ()
     facts: tuple[Fact, ...] = ()
     question: Question | None = None
+    downloads: tuple[Download, ...] = ()
 
     def __post_init__(self) -> None:
         if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):
@@ -441,6 +516,30 @@ class PageFunction(Protocol):
         """
 
 
+class MethodPage(Enum):
+    """A method page of `docs/` that the block « Sources et méthode » of a page links.
+
+    The value is the name of the file of `docs/` without its extension, and the text of the link.
+    `tests/test_site_sources.py` fails when a file is missing, so a link of the site never leads
+    to a page that does not exist.
+    """
+
+    COMMON_RULES = ("tests_common_rules", "Règles communes des trois tests")
+    VOTE_AND_EXECUTION = ("test_1_vote_and_execution", "Test 1 : vote et exécution")
+    VOTED_BUDGET = ("test_2_voted_budget", "Test 2 : le budget voté")
+    EXECUTION = ("test_3_execution", "Test 3 : l’exécution")
+
+    @property
+    def stem(self) -> str:
+        """The name of the file of `docs/`, without its extension."""
+        return self.value[0]
+
+    @property
+    def label(self) -> str:
+        """The text of the link."""
+        return self.value[1]
+
+
 @dataclass(frozen=True)
 class Page:
     """One page of the site.
@@ -454,6 +553,9 @@ class Page:
         content: The function that makes the content of the page from its marts.
         marts: The marts that the page reads.
         heading: Text of the first-level heading (the title when `None`).
+        method: The method page that the block « Sources et méthode » links. A page that names
+            marts must set it (the build refuses a page that does not): there is no default, so
+            that the page of a test cannot link the common rules by omission.
     """
 
     path: str
@@ -461,6 +563,7 @@ class Page:
     content: PageFunction
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
+    method: MethodPage | None = None
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-from web.model import Content, Marts, Page
+from web.model import Content, Marts, MethodPage, Page
 from web.pages.budget_tests import rule_marts, rules_content
 from web.pages.rules import BudgetTest
 
@@ -17,4 +17,5 @@ PAGE = Page(
     title="Test 2 : le budget voté",
     content=content,
     marts=rule_marts(),
+    method=MethodPage.VOTED_BUDGET,
 )

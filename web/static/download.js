@@ -1,0 +1,154 @@
+/*
+ * The download of the rows that a page shows, as CSV files, and the rows of its tables that follow
+ * the choices of the reader. web/download.py writes, for a page that declares downloads, a data
+ * file next to the page for each (`<page>.<name>.data.json`: the columns and the rows) and the
+ * settings read here: the controls of the page (the `<select>` that the charts read, with the value
+ * that keeps every row), and for each file its data file, its filters and its credit lines.
+ *
+ * A row of a table that has `data-keys` (`{"annee": 2024}`) is hidden when a choice drops it, at
+ * opening and at each `input`. A file keeps the rows that the same test keeps. Without JavaScript
+ * every row shows and no button shows.
+ *
+ * A data file is read when the reader asks for its file, not when the page opens: a page of many
+ * rows would send them to each reader.
+ *
+ * The file follows RFC 4180: commas, CRLF, a field with a comma, a quote or a line break between
+ * quotes, a quote doubled. The credit lines come first, each with the prefix `#`, then the header.
+ * A field with a `#` is between quotes too: a reader that takes `#` as a comment (pandas
+ * `comment="#"`) would cut the row. A byte order mark opens the file: Excel on Windows reads a file
+ * as UTF-8 only with it. A number is written as JavaScript writes it (a point, no space, the full
+ * value), a missing value is an empty field, and a text is the value of the mart, with no French
+ * typography.
+ */
+(() => {
+  const found = document.getElementById("download-settings");
+  if (!found) return;
+  const settings = JSON.parse(found.textContent);
+  const BOM = "\ufeff";
+  const controls = new Map(settings.controls.map((control) => [control.name, control]));
+  const tables = new Map();
+
+  /* Return the choice of each control now: its value, as text and as number, and whether it keeps
+     every row. */
+  function choices() {
+    const picked = new Map();
+    for (const control of controls.values()) {
+      const value = document.getElementById(control.element).value;
+      const number = Number(value);
+      const all = control.unfiltered !== null &&
+        (control.numeric ? number === control.unfiltered : value === control.unfiltered);
+      picked.set(control.name, { control, value, number, all });
+    }
+    return picked;
+  }
+
+  /* Whether a choice keeps a row whose value for the control is `key`. */
+  function keeps(choice, key) {
+    return choice.all || (choice.control.numeric ? choice.number === key : choice.value === key);
+  }
+
+  function showRows() {
+    const picked = choices();
+    for (const body of document.querySelectorAll("tbody")) {
+      const rows = [...body.querySelectorAll(":scope > tr[data-keys]")];
+      for (const row of rows) {
+        const keys = JSON.parse(row.dataset.keys);
+        row.hidden = !Object.entries(keys).every(([name, key]) => keeps(picked.get(name), key));
+        row.classList.remove("last-shown", "before-total");
+      }
+      const open = rows.filter((row) => !row.hidden);
+      open.at(-1)?.classList.add("last-shown");
+      /* The row above a shown total loses its rule also when hidden rows lie between them. */
+      open.forEach((row, place) => {
+        if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
+      });
+      const empty = body.closest(".table-scroll")?.nextElementSibling;
+      if (empty?.classList.contains("table-empty")) {
+        empty.textContent = open.length ? "" : "Aucune ligne ne correspond à vos choix.";
+      }
+    }
+  }
+
+  /* Read the data file of a download once, relative to the page: the site is online under a
+     folder. */
+  async function load(item) {
+    if (tables.has(item.id)) return tables.get(item.id);
+    const response = await fetch(new URL(item.data, document.baseURI));
+    if (!response.ok) throw new Error(`${response.url}: status ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data.columns) || !Array.isArray(data.rows)) {
+      throw new Error(`${response.url}: not a table of columns and rows`);
+    }
+    for (const name of item.filters) {
+      if (!data.columns.includes(name)) throw new Error(`${response.url}: no column ${name}`);
+    }
+    tables.set(item.id, data);
+    return data;
+  }
+
+  /* Return the rows of a file that the choices keep. */
+  function keptRows(item, { columns, rows }, picked) {
+    const active = item.filters.map((name) => picked.get(name)).filter((choice) => !choice.all);
+    const places = active.map((choice) => columns.indexOf(choice.control.name));
+    return rows.filter((row) => active.every((choice, at) => keeps(choice, row[places[at]])));
+  }
+
+  /* Return a text in lower-case ASCII letters and digits, with single hyphens: « Défense » gives
+     `defense`. */
+  function slug(text) {
+    return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  function fileName(item, picked) {
+    const parts = item.filters.map((name) => picked.get(name)).filter((choice) => !choice.all)
+      .map((choice) => slug(choice.control.numeric ? String(choice.number) : choice.value))
+      .filter(Boolean);
+    return `${[item.id, ...parts].join("-")}.csv`;
+  }
+
+  function field(value) {
+    const text = value === null ? "" : String(value);
+    return /[",\r\n#]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }
+
+  function csv(item, columns, rows) {
+    const lines = [...item.credit, columns.map(field).join(","), ...rows.map((row) => row.map(field).join(","))];
+    return BOM + lines.map((line) => `${line}\r\n`).join("");
+  }
+
+  /* The choices are read once, at the click: the name and the rows then come from the same ones,
+     whatever the reader changes while the data file loads. */
+  async function download(item) {
+    const picked = choices();
+    const name = fileName(item, picked);
+    const data = await load(item);
+    const blob = new Blob([csv(item, data.columns, keptRows(item, data, picked))], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.href = url;
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    /* The browser reads the Blob after the click: free it a little later. */
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  showRows();
+  document.addEventListener("input", showRows);
+  for (const item of settings.downloads) {
+    const entry = document.querySelector(`.download[data-download="${item.id}"]`);
+    const failure = entry.querySelector(".download-error");
+    entry.querySelector("button").addEventListener("click", async () => {
+      try {
+        await download(item);
+        failure.hidden = true;
+      } catch (error) {
+        console.error(error);
+        failure.hidden = false;
+      }
+    });
+  }
+  document.querySelector(".download-list").hidden = false;
+})();

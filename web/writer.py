@@ -20,10 +20,11 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from web import theme, typography
+from core.publish.hub import dataset_url, repo_id
+from web import download, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
-from web.layout import opening_of, section_ids
+from web.layout import SOURCES_HEADING, opening_of, section_ids
 from web.model import (
     SITE_NAME,
     Block,
@@ -48,6 +49,7 @@ from web.model import (
     Table,
     Value,
 )
+from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -90,6 +92,7 @@ ENVIRONMENT = Environment(
     lstrip_blocks=True,
 )
 ENVIRONMENT.globals["kind"] = kind
+ENVIRONMENT.globals["long_date"] = typography.long_date
 # `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
 # that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
 # for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
@@ -176,11 +179,33 @@ def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
     return readers
 
 
-def render_page(site: Site, page: Page, content: Content) -> str:
-    """Return the HTML of `page`, one of the pages of `site`."""
+def render_page(
+    site: Site,
+    page: Page,
+    content: Content,
+    sources: SourcesNote | None = None,
+    file_sources: Mapping[str, SourcesNote] | None = None,
+) -> str:
+    """Return the HTML of `page`, one of the pages of `site`.
+
+    Args:
+        site: The pages and the menu.
+        page: The page to write.
+        content: What the page shows.
+        sources: The block « Sources et méthode », which the build makes from the marts of the
+            page; None for a page with no published mart. The download buttons of the page are in
+            it.
+        file_sources: The credit of each file of the page, by the name of its download: the
+            sources of its marts.
+    """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
     ids = section_ids(content, exhibits)
+    settings = (
+        download.settings(page, content, file_sources or {})
+        if content.downloads and sources is not None
+        else None
+    )
     return ENVIRONMENT.get_template("page.html").render(
         site_name=SITE_NAME,
         site=site,
@@ -190,25 +215,63 @@ def render_page(site: Site, page: Page, content: Content) -> str:
         charts=charts,
         exhibits=exhibits,
         section_ids=ids,
-        opening=opening_of(content, ids),
+        opening=opening_of(content, ids, sources is not None),
+        sources_heading=SOURCES_HEADING,
         first_readers=first_readers(charts),
+        sources=sources,
+        download=settings,
+        datasets=[
+            (repo_id(dataset), dataset_url(repo_id(dataset)))
+            for dataset in dict.fromkeys(ref.dataset for ref in page.marts)
+        ],
     )
 
 
-def write_site(site: Site, contents: Mapping[str, Content], folder: Path) -> list[Path]:
+def write_site(
+    site: Site,
+    contents: Mapping[str, Content],
+    folder: Path,
+    sources: Mapping[str, SourcesNote] | None = None,
+    file_sources: Mapping[str, Mapping[str, SourcesNote]] | None = None,
+) -> list[Path]:
     """Write the pages, the static tree and the files made from `web.theme`; return them all.
 
     Args:
         site: The pages and the menu.
         contents: The content of each page of the site, by the path of the page.
         folder: The folder to write into.
+        sources: The block « Sources et méthode » of each page that has one, by the path of the
+            page.
+        file_sources: The credit of each file of each page, by the path of the page and the name of
+            its download.
+
+    Raises:
+        DownloadError: If a download or a table of a page is not usable
+            (`web.download.data_tables`). It stops the build before the first file is written.
     """
+    notes = sources or {}
+    files = file_sources or {}
+    tables = {
+        page.path: download.data_tables(
+            page, contents[page.path], notes.get(page.path), files.get(page.path, {})
+        )
+        for page in site.pages
+    }
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     for page in site.pages:
         target = folder / page.path
-        target.write_text(render_page(site, page, contents[page.path]), encoding="utf-8")
+        target.write_text(
+            render_page(
+                site, page, contents[page.path], notes.get(page.path), files.get(page.path)
+            ),
+            encoding="utf-8",
+        )
         written.append(target)
+        for item in contents[page.path].downloads:
+            target = folder / download.data_file(page, item)
+            target.write_text(download.data_text(tables[page.path][item.name]), encoding="utf-8")
+            written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():
             target = folder / asset.relative_to(STATIC_DIR)

@@ -642,9 +642,121 @@ tests of the site then build the page with rows. `tests/test_page_marts.py` fail
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
 fixture.
 
+### The block « Sources et méthode »
+
+A page that names a published mart gets the block « Sources et méthode » at its end, with no line in
+its module: the build (`web/build.py`) makes it from the marts of the page (`web/sources.py`), so
+a page cannot forget the credit that a licence asks for. The facts of the sources are one value,
+`SourcesNote`, with no HTML and no French sentence; the writer reads it (`web/templates/sources.html`).
+
+- The source ids and the change notes come from the metadata of each mart, which the loader returns
+  with its rows (`web/sources.py` opens no file), and not from the `core` tables. The producer, the
+  title, the licence and the date come from the manifest. `web/sources.py` reuses `is_cc_by`,
+  `source_page`, `group_changes` and `duties_of` of `core/publish/card.py`, so the block and the
+  dataset card give one credit.
+- The manifest is in English and the block is read by people who know nothing of the project.
+  `web/source_names.py` gives the official French name of each producer (with the site that gives
+  the file, when it is not the body's own), a French name and one page for each licence, and the ids
+  of the sources whose title is English. A producer or a licence that is not there stops the build,
+  and `tests/test_site_sources.py` fails on a producer or a licence of the manifest that has no
+  entry, so a person who adds a source sees it in CI ([Add a source](add_source.md)).
+- A page with two marts has one block, with each source once. A page with no published mart has no
+  block; a page with one published mart and one that is not has the block of the published one.
+- A source whose licence asks that changes be indicated (CC BY 4.0, Eurostat) shows the change notes
+  of the marts, which are in English, and the disclaimer of the licence; a mart that declares no
+  change note for such a source stops the build. A source with no declared licence shows the date
+  of its last update after its id, linked to the page of the producer that states it. The block
+  says in French which of its texts are in English (titles, licence names, notices, disclaimers,
+  change notes), and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
+- The sources that share the producer, the licence and the same notes are one line, with their ids
+  in a row; each line links its licence.
+- The block is the last entry of the « Sommaire » of a page that has one.
+- The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`. It
+  has no default: the build refuses a page that names marts and no method page, so the page of a
+  test cannot link the common rules by omission. A value of that list is a file of `docs/`, which
+  `tests/test_site_sources.py` checks, so no link leads nowhere.
+- A published mart with no source id, a source id that the manifest does not hold, a licence that
+  `core/publish/licence_duties.py` does not record, a producer or a licence with no French name, or
+  a source with no declared licence and no date of last update stops the build before it writes a
+  file, with an error and a log entry that name the mart and the source id
+  (`web.sources.SourceError`).
+
+### The download of the rows of a page
+
+A page that shows rows lists its files in `Content.downloads`, and the reader gets each one as a CSV
+file. A page has as many downloads as it needs, each with its title, its rows and its filters, and a
+page ticket changes only its own page module (in Python, with no change of a shared file). A page
+with a chart that follows two controls and a second file with no filter writes this, and nothing
+else:
+
+```python
+Content(
+    blocks=(chart("depenses", "Les dépenses", spec, (YEAR, FAMILY), table),),
+    downloads=(
+        Download(
+            "depenses",
+            "Dépenses par programme",
+            spending,
+            (MART,),
+            (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous")),
+        ),
+        Download("recettes", "Recettes de chaque année", revenue, (OTHER_MART,)),
+    ),
+)
+```
+
+where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "family": "Défense"}), ...))`.
+
+- `Download.name` is the name of the file and is unique on the page. `title` is the label of the
+  button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
+  names the sources of these marts, not of the whole page. Each `Filter` wraps the `Select` of a
+  control; the column that it filters has the name of the control, and `unfiltered` is the option
+  that keeps every row (two downloads that use one control agree on it). The build stops, with an
+  error that names the page and the file, for a filter whose column the rows lack, a control of a
+  chart that no download declares, a filter that no chart shows, options of another kind
+  than the column, an `unfiltered` that is not an option, two files of one name, a mart that the
+  page does not declare, and an integer above 2**53 (the browser would round it).
+- A page that shows a chart or a table, has a block « Sources et méthode » and declares no download
+  is refused. Declare a download only when its mart is published (`marts[ref]` is not `None`): a
+  download whose marts are all unpublished is a build error. The rule modules of the pages of tests
+  2 and 3 (`web/pages/rules/*.py`) each give their own `downloads(marts, test)`, and
+  `rules_content` collects them.
+- A table follows the choices through a key on each row: `Row(..., keys={"year": 2024})`, written
+  on the `<tr>` as `data-keys`. The shared script hides the rows that the choices drop, at opening
+  and at each `input` of a control, with the same test as the file (a key is the value of the
+  control of that name), and reads no data file. The build refuses a key that no control of the
+  page has, a key of another kind than the options, and a table where only some rows have keys.
+  With JavaScript off every row shows. So the name of the row, or a column, also gives its choices
+  (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
+- The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
+  page, and the script `download.js` reads that file, by a relative address, when the reader asks
+  for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
+  the click, and uses them for the rows and for the name, so a change during the load gives no
+  file whose name and rows differ.
+- The file follows RFC 4180: commas, CRLF, doubled quotes, `text/csv; charset=utf-8`. A number has
+  a point, no space and its full precision; a missing value is an empty field; a field that holds
+  `#` is quoted, so a reader of comments does not cut the row. The first lines are the credit of
+  the sources of this file, each one starting with `# ` (the comment prefix of W3C CSV on the Web,
+  section 8), then the header. The credit comes from `SourcesNote`, so the file and the block say
+  the same; for a file with filters, « Les lignes sont celles que la page affiche avec les choix
+  du lecteur », else « Ce fichier ne dépend d’aucun choix de la page ». The name of the file is the
+  `name` of the download and one word for each choice that is not `unfiltered`:
+  `depenses-2024-defense.csv`.
+- The file starts with a UTF-8 byte order mark: Excel on Windows opens a CSV as UTF-8 normally
+  when it was saved with one (Microsoft, "Opening CSV UTF-8 files correctly in Excel",
+  <https://support.microsoft.com/en-us/office/opening-csv-utf-8-files-correctly-in-excel-8a935af5-3416-4edd-ba7e-3dfd2bc4a032>);
+  without it the page gives the Power Query and the Text Import Wizard. pandas reads the file with
+  `pd.read_csv(path, comment="#")`; `encoding` needs no change. A French spreadsheet reads a comma
+  as text, so the file opens in one column on a double click: use Data, From text/CSV, with the
+  comma as delimiter, UTF-8, and the point as decimal sign.
+- If a data file cannot be read, the sentence of that file in the block says so (`role="alert"`),
+  no file comes, and the sentence goes away after a later success. The block always links the
+  Hugging Face datasets; the buttons show only with JavaScript.
+
 ## Site typography
 
-Page modules write plain spaces and the typographic apostrophe (’). The writer applies
+Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
+passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer applies
 `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
 before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets) to each
 plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook

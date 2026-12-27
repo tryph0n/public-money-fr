@@ -1,0 +1,46 @@
+<section id="sources" aria-labelledby="sources-titre">
+<h2 id="sources-titre">{{ sources_heading }}</h2>
+<p class="sources-intro">Pour la méthode, voir «&nbsp;<a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a>&nbsp;» (page en anglais).</p>
+<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ sources.about_path|e }}">À propos des données</a> dit où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
+<ul class="sources-list">
+{% for group in sources.groups %}
+{% set first = group[0] %}
+<li>
+<span class="source-line source-name">{{ first.producer }}{% if group|length == 1 %}, <a href="{{ first.page_url|e }}"{% if first.title_english %} lang="en"{% endif %}>{{ first.title }}</a>{% endif %}</span>
+{% if first.licence_url %}
+<span class="source-line">Licence&nbsp;: <a href="{{ first.licence_url|e }}"{% if first.licence_english %} lang="en"{% endif %}>{{ first.licence }}</a></span>
+{% else %}
+<span class="source-line">{{ first.licence }}</span>
+{% endif %}
+{% if first.credit %}
+<span class="source-line">Crédit&nbsp;: {{ first.credit }}</span>
+{% endif %}
+{% if first.notice %}
+<span class="source-line" lang="en">{{ first.notice }}</span>
+{% endif %}
+{% if first.disclaimer %}
+<span class="source-line" lang="en">{{ first.disclaimer }}</span>
+{% endif %}
+{% for note in first.changes %}
+<span class="source-line">{% if loop.first %}Modifications faites par ce site&nbsp;: {% endif %}<span lang="en">{{ note }}</span></span>
+{% endfor %}
+<span class="source-line">{% if group|length == 1 %}Identifiant{% else %}Identifiants{% endif %}{% if first.last_update %} et dernière mise à jour du producteur{% endif %}&nbsp;: {% for source in group %}{% if group|length > 1 %}<a href="{{ source.page_url|e }}"><code>{{ source.id }}</code></a>{% else %}<code>{{ source.id }}</code>{% endif %}{% if source.last_update %} (<a href="{{ source.last_update_url|e }}">{{ long_date(source.last_update) }}</a>){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+</li>
+{% endfor %}
+</ul>
+{% if download %}
+<div class="downloads">
+<ul class="download-list" hidden>
+{% for item in content.downloads %}
+<li class="download" data-download="{{ item.name|e }}">
+<button type="button">Télécharger : {{ item.title }} (CSV)</button>
+<p class="download-note">Le fichier contient {% if item.filters %}les lignes de «&nbsp;{{ item.title }}&nbsp;» qui correspondent à vos choix{% else %}toutes les lignes de «&nbsp;{{ item.title }}&nbsp;», quels que soient vos choix{% endif %}, précédées des sources et des licences.</p>
+<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
+</li>
+{% endfor %}
+</ul>
+<script type="application/json" id="download-settings">{{ download|tojson }}</script>
+<p class="download-note">Les tables entières sont dans {% for dataset, url in datasets %}{% if not loop.first %}, {% endif %}<a href="{{ url|e }}" hreflang="en">le jeu de données <code>{{ dataset }}</code> sur Hugging Face</a>{% endfor %}.</p>
+</div>
+{% endif %}
+</section>

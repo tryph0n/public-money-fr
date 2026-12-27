@@ -1,0 +1,374 @@
+"""The downloads of a page: what the build checks, and what it writes in the page and beside it."""
+
+import dataclasses
+import datetime
+import json
+from decimal import Decimal
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from core.publish.reader import MARTS_DIR_ENV
+from tests.download_support import (
+    FAMILY,
+    FILTERS,
+    OTHER_MART,
+    SPENDING,
+    YEAR,
+    bars,
+    build,
+    credit_of,
+    page_with,
+    plain_table,
+    settings_of,
+    two_files,
+    with_chart,
+    with_text,
+)
+from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
+from web.download import DownloadError
+from web.model import (
+    Column,
+    Download,
+    Filter,
+    MartRef,
+    MethodPage,
+    Option,
+    Page,
+    Row,
+    Select,
+    Table,
+)
+from web.pages.budget_tests import rule_marts, rules_content
+from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+
+
+@pytest.fixture(autouse=True)
+def marts_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    folder = tmp_path / "marts"
+    monkeypatch.setenv(MARTS_DIR_ENV, str(folder))
+    write_mart(folder, MART, [AMECO, OPEN])
+    write_mart(folder, OTHER_MART, [PLAIN])
+    return folder
+
+
+def test_the_credit_of_each_file_names_the_sources_of_its_own_marts_with_a_link_each(
+    tmp_path: Path,
+) -> None:
+    site = build(tmp_path / "site", with_chart(*two_files()))
+
+    spending = credit_of(site, "depenses")
+    revenue = credit_of(site, "recettes")
+
+    assert "# Identifiant : ameco-net-lending, https://" in spending
+    assert "# Identifiant : open-file, https://" in spending
+    assert "plain-file" not in spending
+    assert (
+        "# Licence : Creative Commons Attribution 4.0 International (CC BY 4.0), https://"
+        in spending
+    )
+    assert "# Crédit : Commission européenne" in spending
+    assert "# Modifications (en anglais) : Kept one series and wrote one row per year." in spending
+    assert "# Licence : Licence Ouverte v2.0 (Etalab), https://" in spending
+    assert "Les lignes sont celles que la page affiche avec les choix du lecteur." in spending
+    assert "# Licence non déclarée par le producteur\n" in revenue
+    assert (
+        "# Identifiant et dates : plain-file (dernière mise à jour du producteur : 2026-03-01), "
+        "https://" in revenue
+    )
+    assert "ameco-net-lending" not in revenue and "open-file" not in revenue
+    assert "». Ce fichier ne dépend d’aucun choix de la page.\n" in revenue
+    assert all(line.startswith("# ") for line in (spending + revenue).split("\n"))
+    assert "\u00a0" not in spending + revenue and "'" not in spending + revenue
+
+
+def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_address(
+    tmp_path: Path,
+) -> None:
+    site = build(tmp_path / "site", with_chart(*two_files()))
+
+    settings = settings_of((site / "depenses.html").read_text(encoding="utf-8"))
+    spending = json.loads((site / "depenses.depenses.data.json").read_text(encoding="utf-8"))
+    revenue = json.loads((site / "depenses.recettes.data.json").read_text(encoding="utf-8"))
+
+    assert [d["data"] for d in settings["downloads"]] == [
+        "depenses.depenses.data.json",
+        "depenses.recettes.data.json",
+    ]
+    assert spending["columns"] == ["annee", "famille", "programme", "montant"]
+    assert spending["rows"][0] == [2023, "Défense", 'Équipement "spécial"', 1234.5]
+    assert spending["rows"][2][3] is None
+    assert revenue == {
+        "columns": ["annee", "recettes"],
+        "rows": [[2022, 10.5], [2023, 11.0], [2024, 12.25]],
+    }
+    assert settings["controls"] == [
+        {"name": "annee", "element": "filtre-annee", "numeric": True, "unfiltered": 0},
+        {"name": "famille", "element": "filtre-famille", "numeric": False, "unfiltered": "tous"},
+    ]
+    assert [d["filters"] for d in settings["downloads"]] == [["annee", "famille"], []]
+
+
+def test_a_row_with_keys_carries_them_for_the_script(tmp_path: Path) -> None:
+    site = build(tmp_path / "site", with_chart(*two_files()))
+
+    html = (site / "depenses.html").read_text(encoding="utf-8")
+
+    assert """data-keys='{"annee": 2024, "famille": "Défense"}'""" in html
+
+
+def test_a_numpy_number_as_a_key_is_accepted_and_written_as_a_plain_number(tmp_path: Path) -> None:
+    table = Table(
+        "Programme",
+        (Column("Montant (M€)", 2),),
+        (Row("Défense", (1.0,), keys={"annee": np.int16(2024)}),),
+    )
+    page = page_with((bars(table, YEAR, FAMILY),), (one(),))
+
+    site = build(tmp_path / "site", page)
+
+    assert """data-keys='{"annee": 2024}'""" in (site / "depenses.html").read_text(encoding="utf-8")
+
+
+def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Path) -> None:
+    rows = pd.DataFrame(
+        {
+            "entier": pd.array([1, None], dtype="Int16"),
+            "texte": pd.array(["a", None], dtype="string"),
+            "float": [float("nan"), 2.5],
+            "montant": [Decimal("12.50"), Decimal("0.10")],
+            "jour": [datetime.date(2024, 1, 2), None],
+            "vrai": [True, False],
+        }
+    )
+    page = with_text(Download("depenses", "Tout", rows, (MART,)))
+
+    site = build(tmp_path / "site", page)
+
+    data = json.loads((site / "depenses.depenses.data.json").read_text(encoding="utf-8"))
+    assert data["rows"] == [
+        [1, "a", None, 12.5, "2024-01-02", True],
+        [None, None, 2.5, 0.1, None, False],
+    ]
+
+
+def test_a_page_with_no_published_mart_has_no_download_and_no_data_file(tmp_path: Path) -> None:
+    page = page_with((bars(plain_table()),), (), (NOT_THERE,))
+
+    site = build(tmp_path / "site", page)
+
+    assert "download-settings" not in (site / "depenses.html").read_text(encoding="utf-8")
+    assert [path.name for path in site.glob("*.data.json")] == []
+
+
+def test_a_page_with_a_chart_and_no_mart_needs_no_download(tmp_path: Path) -> None:
+    page = page_with((bars(plain_table()),), (), ())
+
+    site = build(tmp_path / "site", page)
+
+    assert (site / "depenses.html").exists()
+
+
+def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(commitments, "MARTS", (MART,))
+    monkeypatch.setattr(commitments, "blocks", lambda marts, test: (bars(plain_table()),))
+    monkeypatch.setattr(
+        commitments,
+        "downloads",
+        lambda marts, test: (Download("engagements", "Engagements", SPENDING, (MART,)),),
+    )
+    monkeypatch.setattr(debt_arithmetic, "MARTS", (OTHER_MART,))
+    monkeypatch.setattr(
+        debt_arithmetic,
+        "blocks",
+        lambda marts, test: (
+            Table("Année", (Column("Dette (%)", 1),), (Row("2024", (110.0,)),), caption="La dette"),
+        ),
+    )
+    monkeypatch.setattr(
+        debt_arithmetic,
+        "downloads",
+        lambda marts, test: (Download("dette", "Dette", SPENDING, (OTHER_MART,)),),
+    )
+    page = Page(
+        "depenses.html",
+        "Test 3",
+        lambda marts: rules_content(marts, BudgetTest.EXECUTION, "x"),
+        rule_marts(),
+        method=MethodPage.COMMON_RULES,
+    )
+
+    site = build(tmp_path / "site", page)
+
+    assert "ameco-net-lending" in credit_of(site, "engagements")
+    assert "plain-file" not in credit_of(site, "engagements")
+    assert "plain-file" in credit_of(site, "dette")
+    assert "ameco-net-lending" not in credit_of(site, "dette")
+    assert forecast_realism.downloads({}, BudgetTest.EXECUTION) == ()
+
+
+NO_COLUMN = Select("mission", "Mission", (Option("x", "x"),), "x")
+TEXT_YEAR = Select("annee", "Année", (Option("2024", "2024"),), "2024")
+BIG = pd.DataFrame({"annee": [2**53 + 1], "famille": ["Défense"]})
+
+
+def one(name: str = "x", **fields: object) -> Download:
+    return dataclasses.replace(Download(name, "Titre", SPENDING, (MART,), FILTERS), **fields)
+
+
+@pytest.mark.parametrize(
+    ("downloads", "controls", "message"),
+    [
+        (
+            (one(filters=(Filter(NO_COLUMN),)),),
+            (NO_COLUMN,),
+            "download 'x', filter 'mission': the rows of the download have no column",
+        ),
+        (
+            (one(filters=(FILTERS[0],)),),
+            (YEAR, FAMILY),
+            "page 'depenses.html', filter 'famille': a chart shows this control and no download "
+            "declares it",
+        ),
+        (
+            (one(),),
+            (YEAR,),
+            "page 'depenses.html', download 'x', filter 'famille': no chart of the page shows this "
+            "control",
+        ),
+        (
+            (one(filters=(Filter(TEXT_YEAR),)),),
+            (TEXT_YEAR,),
+            "download 'x', filter 'annee': its options are texts and the column holds 2023",
+        ),
+        (
+            (one(filters=(Filter(YEAR, unfiltered=1999), FILTERS[1])),),
+            (YEAR, FAMILY),
+            "download 'x', filter 'annee': 1999 is not one of its options",
+        ),
+        (
+            (one(filters=(FILTERS[0], FILTERS[0])),),
+            (YEAR,),
+            "download 'x', filter 'annee': declared twice",
+        ),
+        (
+            (one("a"), one("b", filters=(Filter(YEAR, unfiltered=2024), FILTERS[1]))),
+            (YEAR, FAMILY),
+            "filter 'annee': two downloads give it a different `unfiltered`",
+        ),
+        (
+            (one("a"), one("a")),
+            (YEAR, FAMILY),
+            "page 'depenses.html': two downloads are named 'a'",
+        ),
+        (
+            (one(rows=BIG),),
+            (YEAR, FAMILY),
+            "column 'annee': 9007199254740993 is larger than 2**53",
+        ),
+        (
+            (one("Dépenses 2024"),),
+            (YEAR, FAMILY),
+            "page 'depenses.html': the download name 'Dépenses 2024'",
+        ),
+        (
+            (one(title=" "),),
+            (YEAR, FAMILY),
+            "download 'x': the title is empty",
+        ),
+        (
+            (one(marts=()),),
+            (YEAR, FAMILY),
+            "download 'x': it names no mart",
+        ),
+        (
+            (one(marts=(MartRef("core", "other", ("a",)),)),),
+            (YEAR, FAMILY),
+            "download 'x': the mart 'other' is not one of the marts of the page",
+        ),
+    ],
+    ids=[
+        "a filter on a column that the rows lack",
+        "a control of a chart that no download declares",
+        "a filter that no chart shows",
+        "options of another kind than the column",
+        "an unfiltered value that is not an option",
+        "a filter declared twice",
+        "two downloads that give one control two unfiltered values",
+        "two downloads with one name",
+        "an integer that the browser would round",
+        "a name that is not ASCII",
+        "an empty title",
+        "a download with no mart",
+        "a download of a mart that the page does not read",
+    ],
+)
+def test_a_download_that_the_script_could_not_apply_stops_the_build_and_names_its_place(
+    tmp_path: Path,
+    downloads: tuple[Download, ...],
+    controls: tuple[Select, ...],
+    message: str,
+) -> None:
+    page = page_with((bars(plain_table(), *controls),), downloads)
+
+    with pytest.raises(DownloadError, match=message.replace("*", r"\*").replace("`", ".")):
+        build(tmp_path / "site", page)
+
+    assert not (tmp_path / "site").exists()
+
+
+@pytest.mark.parametrize(
+    ("keys", "message"),
+    [
+        ({"mois": 1}, "key 'mois': no control of the page has this name"),
+        ({"annee": "2024"}, "key 'annee': the options of the control are numbers, not '2024'"),
+        ({"annee": 2030}, "key 'annee': 2030 is not one of the options of the control"),
+    ],
+    ids=["a control that the page lacks", "a key of another kind", "a value that is no option"],
+)
+def test_a_key_of_a_row_that_no_control_can_choose_stops_the_build(
+    tmp_path: Path, keys: dict[str, object], message: str
+) -> None:
+    table = Table("Programme", (Column("Montant (M€)", 2),), (Row("Défense", (1.0,), keys=keys),))
+    page = page_with((bars(table, YEAR, FAMILY),), (one(),))
+
+    with pytest.raises(DownloadError, match=message):
+        build(tmp_path / "site", page)
+
+
+def test_a_table_where_only_some_rows_have_keys_is_refused() -> None:
+    with pytest.raises(ValueError, match="table 'Programme': some rows have `keys`"):
+        Table(
+            "Programme",
+            (Column("Montant (M€)", 2),),
+            (Row("A", (1.0,), keys={"annee": 2024}), Row("B", (2.0,))),
+        )
+
+
+def test_a_download_with_none_of_its_marts_published_stops_the_build(tmp_path: Path) -> None:
+    page = page_with(
+        (bars(plain_table(), YEAR, FAMILY),), (one(marts=(NOT_THERE,)),), (MART, NOT_THERE)
+    )
+
+    with pytest.raises(DownloadError, match="download 'x': none of its marts is published"):
+        build(tmp_path / "site", page)
+
+
+def test_a_download_on_a_page_with_no_block_of_sources_stops_the_build(tmp_path: Path) -> None:
+    page = with_text(one(filters=()), marts=())
+
+    with pytest.raises(DownloadError, match="page 'depenses.html' declares a download and has no"):
+        build(tmp_path / "site", page)
+
+
+def test_a_page_with_a_chart_or_a_table_and_sources_but_no_download_stops_the_build(
+    tmp_path: Path,
+) -> None:
+    page = page_with((bars(plain_table()),), ())
+
+    with pytest.raises(DownloadError, match="page 'depenses.html' shows a chart or a table"):
+        build(tmp_path / "site", page)

@@ -28,7 +28,7 @@
 </thead>
 <tbody>
 {% for row, cells in table_rows(item) %}
-<tr{% if row.total %} class="total"{% endif %}>
+<tr{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
 <td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>
@@ -38,6 +38,9 @@
 </tbody>
 </table>
 </div>
+{% if item.rows[0].keys %}
+<p class="table-empty" role="status"></p>
+{% endif %}
 {%- endmacro %}
 {% macro chart(item) -%}
 {%- set label = exhibits.label(item) %}

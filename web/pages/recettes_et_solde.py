@@ -1,4 +1,4 @@
-from web.model import Content, Marts, Page
+from web.model import Content, Marts, MethodPage, Page
 from web.pages.construction import under_construction
 
 
@@ -17,4 +17,5 @@ PAGE = Page(
     path="recettes-et-solde.html",
     title="Recettes et solde",
     content=content,
+    method=MethodPage.VOTE_AND_EXECUTION,
 )

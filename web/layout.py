@@ -13,7 +13,11 @@ from dataclasses import dataclass
 from web.exhibits import Exhibits
 from web.model import Chart, Content, Table
 
-RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire"})
+SOURCES_ID = "sources"
+SOURCES_HEADING = "Sources et méthode"
+"""The id and the heading of the block that the build adds at the end of a page with marts."""
+
+RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire", SOURCES_ID, "sources-titre"})
 """The ids that the layout sets itself, which no section takes."""
 
 
@@ -78,10 +82,16 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     return tuple(ids)
 
 
-def opening_of(content: Content, ids: tuple[str, ...]) -> Opening:
-    """Return the opening of a page: what its top shows, and the contents made from its sections."""
+def opening_of(content: Content, ids: tuple[str, ...], has_sources: bool = False) -> Opening:
+    """Return the opening of a page: what its top shows, and the contents made from its sections.
+
+    The block « Sources et méthode » is a section of the page, so the contents end with it when the
+    page has one.
+    """
     lead = bool(content.key_points or content.key_figures)
     shown = lead or bool(content.facts)
     headings = [section.heading for section in content.sections]
     contents = tuple(zip(ids, headings, strict=True)) if shown and len(ids) > 1 else ()
+    if contents and has_sources:
+        contents += ((SOURCES_ID, SOURCES_HEADING),)
     return Opening(lead, bool(content.facts or contents), contents)

@@ -13,7 +13,18 @@ from tests.publish_support import use_hub, write_macro
 from web import build
 from web.build import build_site, main, read_marts
 from web.marts import mart_blocks
-from web.model import Block, Content, MartRef, Marts, Page, PageFunction, Paragraph, Section, Site
+from web.model import (
+    Block,
+    Content,
+    MartRef,
+    Marts,
+    MethodPage,
+    Page,
+    PageFunction,
+    Paragraph,
+    Section,
+    Site,
+)
 from web.pages import home, securite
 
 PUBLISHED = MartRef("core", "macro_fr", ("year", "value"))
@@ -36,6 +47,7 @@ def fixture_page(content: PageFunction, *marts: MartRef) -> Page:
         title="Une page d’essai",
         content=content,
         marts=marts,
+        method=MethodPage.COMMON_RULES,
     )
 
 

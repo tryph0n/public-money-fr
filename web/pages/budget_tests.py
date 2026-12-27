@@ -19,7 +19,8 @@ def rules_content(marts: Marts, test: BudgetTest, what_it_will_show: str) -> Con
     """Return the section of each rule for one test.
 
     A rule with no block has no section, so the page never shows a heading with nothing under it.
-    While no rule has a block, the page says that it is in construction.
+    While no rule has a block, the page says that it is in construction. The files of the rules
+    (`downloads` of each rule module) are the downloads of the page.
 
     Args:
         marts: The marts of the page.
@@ -33,5 +34,10 @@ def rules_content(marts: Marts, test: BudgetTest, what_it_will_show: str) -> Con
     )
     sections = tuple(Section(heading, blocks) for heading, blocks in rules if blocks)
     if sections:
-        return Content(sections=sections)
+        files = (
+            *commitments.downloads(marts, test),
+            *debt_arithmetic.downloads(marts, test),
+            *forecast_realism.downloads(marts, test),
+        )
+        return Content(sections=sections, downloads=files)
     return Content(blocks=(under_construction(what_it_will_show),))
