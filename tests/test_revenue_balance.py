@@ -72,6 +72,40 @@ def test_the_revenue_of_a_year_gives_the_gap_and_a_missing_amount_stays_missing(
     assert len(rows) == 5
 
 
+def test_the_lines_of_a_marked_total_have_no_gap_and_the_total_keeps_its_own() -> None:
+    texts = pd.DataFrame(
+        [
+            text_row(2022, "LFI", PSR, "70.00"),
+            text_row(2022, "LFI", LINES[0], "4.00"),
+            text_row(2022, "LFI", LINES[1], "70.00"),
+            text_row(2022, "Exécution", PSR, "67.00"),
+            text_row(2022, "Exécution", LINES[0], "43.00"),
+            text_row(2022, "Exécution", LINES[1], "24.00"),
+            text_row(2023, "LFI", PSR, "60.00"),
+            text_row(2023, "LFI", LINES[0], "40.00"),
+            text_row(2023, "LFI", LINES[1], "20.00"),
+            text_row(2023, "Exécution", PSR, "62.00"),
+            text_row(2023, "Exécution", LINES[0], "41.00"),
+            text_row(2023, "Exécution", LINES[1], "21.00"),
+        ]
+    )
+
+    result = rb.revenue_rows(texts)
+    rb.REVENUE_SCHEMA.validate(result)
+    rows = result.set_index(["year", "line_label"])
+
+    for line in LINES:
+        marked = rows.loc[(2022, line)]
+        assert pd.isna(marked["gap_eur"]) and pd.isna(marked["gap_pct"])
+        assert marked["no_gap_reason"] == rb.REASON_LINES_DIFFER
+        assert pd.notna(marked["voted_eur"]) and pd.notna(marked["executed_eur"])
+    assert rows.loc[(2022, PSR), "gap_eur"] == Decimal("-3.00")
+    assert pd.isna(rows.loc[(2022, PSR), "no_gap_reason"])
+    for line in LINES:
+        assert pd.notna(rows.loc[(2023, line), "gap_eur"])
+        assert pd.isna(rows.loc[(2023, line), "no_gap_reason"])
+
+
 def test_the_check_mart_gives_sum_and_mark_with_lines_and_none_for_totals_only() -> None:
     texts = pd.DataFrame(
         [

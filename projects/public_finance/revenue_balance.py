@@ -27,6 +27,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from projects.public_finance.totals_check import (
     CHECK_COLUMNS,
+    COVERED_TOTALS,
     PSR_LINES,
     PSR_TOTAL,
     TAX_LINES,
@@ -76,6 +77,7 @@ LINE_18_ROWS = frozenset({(3, LINE_18_LABEL), (4, "Recettes fiscales (total)")})
 REASON_FONDS = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
 REASON_NO_FORECAST = "forecast_not_in_file"
+REASON_LINES_DIFFER = "lines_differ_from_total"
 SECTION_REASONS = (REASON_FONDS, REASON_LINE_18)
 
 _YEAR = pa.Column("int16", description="Year of the budget.")
@@ -147,11 +149,14 @@ REVENUE_SCHEMA = pa.DataFrameSchema(
         "no_gap_reason": pa.Column(
             "string",
             nullable=True,
-            checks=pa.Check.isin([REASON_NO_FORECAST]),
+            checks=pa.Check.isin([REASON_NO_FORECAST, REASON_LINES_DIFFER]),
             description="Why the line has no gap although it has a voted and an executed amount: "
             f"`{REASON_NO_FORECAST}` (only for the line `{FONDS_LABEL}`: its voted amount is 0 "
             "in the file, which is not read as a forecast, so the executed amount is not a gap "
-            "from a forecast). Missing when the gap is computed.",
+            f"from a forecast) or `{REASON_LINES_DIFFER}` (the line is one of those of a total "
+            "that the table `legislative_totals_check` marks for `LFI` or `Exécution`: the lines "
+            "of the text do not add up to their published total, so at least one published "
+            "value is wrong). The total keeps its own gap. Missing when the gap is computed.",
         ),
         "source_id": _SOURCE,
     },
@@ -169,19 +174,21 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
         "category": pa.Column("string", description="Category as published."),
         "line_label": pa.Column("string", description="Label of the line, as published."),
         "line_code": pa.Column(
-            "string", nullable=True, description="Code of the line; missing for a category total."
+            "string",
+            nullable=True,
+            description="Code of the line, as published; missing for a category total and for "
+            "the voted row of the fonds de concours. The row of line 18 has code 17.",
         ),
         "voted_eur": euros_column(
             "Voted amount (stage `voted`), in euros; missing if the line has none. The levies on "
-            "revenue are negative here, unlike in `revenue_vote_execution`. Net revenue is net of "
-            "the refunds and tax relief of the State only: the tax lines are the sections of "
-            "`Recettes fiscales`.",
+            "revenue are negative here, unlike in `revenue_vote_execution`.",
             nullable=True,
         ),
         "collected_eur": euros_column(
             "Amount collected, net of the refunds and tax reliefs of the State (stage "
             "`collected`), in euros; missing if the line has none. Levies on revenue are "
-            "negative, as published.",
+            "negative, as published. The refunds of lines 12, 14 and 17 are on the row of line "
+            "18.",
             nullable=True,
         ),
         "gap_eur": euros_column(
@@ -221,7 +228,7 @@ BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
         "year": _YEAR,
         "voted_eur": euros_column(
             "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
-            "deficit; missing if the law gives none. It is the line of the law, not "
+            "deficit; missing if the law gives none. As published by the DGFiP, not "
             "net revenue minus net spending.",
             nullable=True,
         ),
@@ -321,11 +328,37 @@ def vote_against_execution(texts: pd.DataFrame, labels: tuple[str, ...]) -> list
     return rows
 
 
+def lines_of_marked_totals(texts: pd.DataFrame) -> set[tuple[int, str]]:
+    """Return the (year, label) of the lines of a total that `check_totals` marks.
+
+    Only the texts that the revenue mart reads (`LFI` and `Exécution`) count. The lines of such a
+    total do not add up to it, so at least one published value is wrong, and the check does not
+    say which.
+    """
+    checked = check_totals(texts)
+    marked = checked[
+        checked["is_marked"] & checked["legislative_text"].isin([VOTED_TEXT, EXECUTED_TEXT])
+    ]
+    lines = {covered.label: covered.lines for covered in COVERED_TOTALS}
+    return {
+        (int(row["year"]), line)
+        for row in marked.to_dict("records")
+        for line in lines[row["total_label"]]
+    }
+
+
 def revenue_rows(texts: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of `revenue_vote_execution`."""
     rows = vote_against_execution(texts, REVENUE_LABELS)
+    doubtful = lines_of_marked_totals(texts)
     for row in rows:
         row["no_gap_reason"] = None
+        if (
+            (row["year"], row["line_label"]) in doubtful
+            and row["voted_eur"] is not None
+            and row["executed_eur"] is not None
+        ):
+            row.update(no_gap_reason=REASON_LINES_DIFFER, gap_eur=None, gap_pct=None)
         if (
             row["line_label"] == FONDS_LABEL
             and row["voted_eur"] == 0
