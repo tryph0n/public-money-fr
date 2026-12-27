@@ -30,6 +30,7 @@ from web.model import (
     Download,
     Fact,
     Filter,
+    Inline,
     KeyFigure,
     KeyPoint,
     MartRef,
@@ -413,6 +414,8 @@ MONTHS_FILE = "Solde budgétaire de chaque mois, toutes les années"
 def coverage(years: list[int], every: list[int]) -> str:
     """Return which years have a line by line detail, and why the others have only totals."""
     named = " et ".join(str(y) for y in years)
+    if not every:
+        return f"Le détail par ligne n’existe ici que pour {named}."
     others = f" de {every[0]} à {every[-1]}" if len(every) > 1 else ""
     if len(years) > 1:
         return (
@@ -502,17 +505,26 @@ def sections_part(mart: Mart, law: Mart | None) -> tuple[Table, tuple[Block, ...
     return table, tuple(blocks)
 
 
-def levies_positive(marked: pd.DataFrame) -> str:
-    """Return the sentence on the sign of the levies, when a levy total is in the table."""
-    if (marked["total_label"] == LEVIES).any():
-        return (
-            " Les prélèvements sur les recettes sont comptés en positif dans ce tableau, comme "
-            "dans les totaux de la loi, et en négatif dans le tableau 2."
-        )
-    return ""
+def levies_positive(marked: pd.DataFrame, detail: Table | None) -> tuple[Inline, ...]:
+    """Return the sentence on the sign of the levies, when a levy total is in the table.
+
+    Args:
+        marked: The totals of the table.
+        detail: The table of the lines of a year, where the levies are negative; `None` when it
+            is not published.
+    """
+    if not (marked["total_label"] == LEVIES).any():
+        return ()
+    positive = (
+        " Les prélèvements sur les recettes sont comptés en positif dans ce tableau, comme dans "
+        "les totaux de la loi"
+    )
+    if detail is None:
+        return (f"{positive}.",)
+    return (f"{positive}, et en négatif dans le détail ligne par ligne (", Cite(detail), ").")
 
 
-def check_part(mart: Mart) -> tuple[Table | None, tuple[Block, ...]]:
+def check_part(mart: Mart, detail: Table | None) -> tuple[Table | None, tuple[Block, ...]]:
     """Return the totals whose lines do not add up, and how many totals the source lets us check."""
     rows = mart.rows
     detailed = int(rows["lines_sum_eur"].notna().sum())
@@ -551,7 +563,8 @@ def check_part(mart: Mart) -> tuple[Table | None, tuple[Block, ...]]:
         f"euro : l’écart est de {md(abs(float(small['gap_eur'])), 2)} Md€ au plus petit "
         f"({small['year']}) et de {md(abs(float(large['gap_eur'])), 2)} Md€ au plus grand "
         f"({large['year']}). Nous montrons les deux nombres tels que la source les publie, sans "
-        f"les corriger.{levies_positive(marked)}"
+        "les corriger.",
+        *levies_positive(marked, detail),
     )
     return table, (intro, reason, table)
 
@@ -678,9 +691,12 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
             "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
             "celui de décembre est le solde de l’année. Le solde d’un mois est celui de ce "
             "mois seul : les douze mois s’additionnent au total de décembre, mais deux totaux "
-            "depuis janvier ne s’additionnent pas. Le choix de l’année, au-dessus du graphique 3, "
-            "vaut aussi pour le graphique 4. Sous chaque graphique, le tableau donne le dernier "
-            f"mois publié de chaque année ; le fichier CSV « {MONTHS_FILE} » les donne tous."
+            "depuis janvier ne s’additionnent pas. Le choix de l’année, au-dessus du ",
+            Cite(total),
+            ", vaut aussi pour le ",
+            Cite(flow),
+            ". Sous chaque graphique, le tableau donne le dernier "
+            f"mois publié de chaque année ; le fichier CSV « {MONTHS_FILE} » les donne tous.",
         ),
         total,
         flow,
@@ -881,11 +897,13 @@ def balance_blocks(years: tuple[Block, ...], months: tuple[Block, ...]) -> tuple
 
 def content(marts: Marts) -> Content:
     revenue, revenue_blocks = run(marts, REVENUE, revenue_part)
-    _, section_blocks = run(marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE]))
+    detail_table, section_blocks = run(
+        marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE])
+    )
     years, year_blocks = run(marts, BALANCE_YEARS, balance_years_part)
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     total, year = months if months is not None else (None, None)
-    check, check_blocks = run(marts, CHECK, check_part)
+    check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
     figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
     by_line = marts[SECTIONS]
     detail = (
