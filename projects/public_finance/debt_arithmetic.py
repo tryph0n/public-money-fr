@@ -30,6 +30,7 @@ import pandera.pandas as pa
 
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
+from projects.public_finance.macro_series import closed_series
 
 TABLE = "debt_arithmetic"
 DATASET = "finance"
@@ -171,25 +172,11 @@ def _previous(series: pd.Series, years: pd.Index) -> pd.Series:
 
 
 def pick(macro: pd.DataFrame, name: str) -> pd.Series:
-    """Return one series of `macro_fr` by year, for the closed years: see `SERIES`.
-
-    Raises:
-        ValueError: If two rows give one year, because the result would depend on the row that
-            comes first.
-    """
+    """Return one series of `SERIES` by year, for the closed years (`closed_series`)."""
     indicator, sector, unit, source_id = SERIES[name]
-    rows = macro[
-        (macro["indicator"] == indicator)
-        & (macro["sector"] == sector if sector else macro["sector"].isna())
-        & (macro["unit"] == unit)
-        & (macro["source_id"] == source_id)
-        & macro["month"].isna()
-        & ~macro["is_forecast"]
-    ]
-    repeated = sorted(int(year) for year in rows.loc[rows["year"].duplicated(), "year"].unique())
-    if repeated:
-        raise ValueError(f"macro_fr gives several {name} rows for the years {repeated}")
-    return rows.set_index(rows["year"].astype("int64"))["value"].astype("float64")
+    return closed_series(
+        macro, name, indicator, unit, sector=sector, source_id=source_id, annual=True
+    )
 
 
 def rows_of(macro: pd.DataFrame) -> pd.DataFrame:
