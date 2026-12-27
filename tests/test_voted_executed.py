@@ -90,7 +90,7 @@ def test_a_part_without_a_stage_gets_a_note_that_says_so(
 
     assert ve.part_notes(total_of(rows, 2024, "CAS")) == [ve.NO_VALUE_REASONS["no_executed_part"]]
     assert ve.part_notes(total_of(rows, 2025, "BG")) == []
-    assert ve.part_notes(total_of(rows, 2010, "BG")) == [ve.NO_VALUE_REASONS["voted_2010"]]
+    assert ve.part_notes(total_of(rows, 2010, "BG")) == [ve.VOTED_2010_TOTALS["general"]]
 
 
 def test_a_programme_whose_gap_compares_two_sets_of_title_groups_is_found(
@@ -136,3 +136,98 @@ def test_a_programme_of_two_families_lists_both_and_a_family_without_label_takes
     assert listed["150"] == ("Family A", "Family Z")
     assert names["Family Z"] == "Plan de relance"
     assert names["Family A"] == "Éducation"
+
+
+def holes(
+    year: int, part: str, *rows: tuple[str, str | None, str | None, str | None]
+) -> pd.DataFrame:
+    """Programme rows `(code, voted, executed, no_gap_reason)` of one year and part, in euros."""
+    return ve.prepare(
+        pd.DataFrame(
+            {
+                "year": year,
+                "budget_part": part,
+                "programme_code": [r[0] for r in rows],
+                "programme_label": "Programme",
+                "voted": [None if r[1] is None else Decimal(r[1]) for r in rows],
+                "executed": [None if r[2] is None else Decimal(r[2]) for r in rows],
+                "no_gap_reason": [r[3] for r in rows],
+            }
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    ("group", "part", "notes"),
+    [
+        pytest.param(
+            holes(2010, "BG", ("150", "5", "6", "voted_2010")),
+            "BG",
+            [ve.VOTED_2010_TOTALS["general"]],
+            id="general-budget-2010-says-what-the-file-leaves-out",
+        ),
+        pytest.param(
+            holes(2010, "CAS", ("760", "5", "6", "voted_2010")),
+            "CAS",
+            [ve.NO_VALUE_REASONS["voted_2010"]],
+            id="another-part-2010",
+        ),
+        pytest.param(
+            holes(2010, "BG", ("315", None, "6", "voted_2010")),
+            "Economic recovery plan 2009",
+            [ve.VOTED_2010_TOTALS["recovery"]],
+            id="mission-2010-that-the-file-leaves-out",
+        ),
+        pytest.param(
+            holes(2016, "BA", ("612", "5", None, "no_executed_part")),
+            "BA",
+            [ve.NO_VALUE_REASONS["no_executed_part"]],
+            id="line-with-no-spending-in-the-files",
+        ),
+        pytest.param(
+            holes(2015, "CAS", ("760", None, "5", "no_voted_part")),
+            "CAS",
+            [ve.NO_VALUE_REASONS["no_voted_part"]],
+            id="line-with-no-vote-in-the-files",
+        ),
+        pytest.param(
+            holes(2018, "BG", ("337", "5", None, "no_executed_row")),
+            "Mission",
+            [],
+            id="mission-with-a-zero-is-not-a-hole",
+        ),
+    ],
+)
+def test_a_total_says_what_the_files_lack_only_where_its_rows_carry_that_reason(
+    group: pd.DataFrame, part: str, notes: list[str]
+) -> None:
+    assert ve.part_notes(ve.summarise(group, int(group["year"][0]), part)) == notes
+
+
+def test_a_programme_with_a_zero_amount_is_not_named_under_a_total() -> None:
+    group = holes(
+        2016,
+        "BG",
+        ("100", "0", None, "no_executed_row"),
+        ("101", "7", None, "no_executed_row"),
+        ("102", None, "0", "no_voted_row"),
+    )
+
+    total = ve.summarise(group, 2016, "BG")
+
+    assert [i.code for i in total.voted_only] == ["101"]
+    assert total.executed_only == ()
+
+
+def test_a_total_gives_the_amount_by_which_the_voted_file_is_above_the_law() -> None:
+    annex = holes(
+        2010,
+        "BA",
+        ("611", "5", None, "no_executed_part"),
+        ("613", "5", None, "no_executed_part"),
+        ("614", "5", None, "no_executed_part"),
+    )
+    elsewhere = holes(2015, "BA", ("613", "5", None, "no_executed_part"))
+
+    assert ve.summarise(annex, 2010, "BA").above_the_law == Decimal(143_155_948)
+    assert ve.summarise(elsewhere, 2015, "BA").above_the_law is None

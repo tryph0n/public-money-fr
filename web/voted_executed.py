@@ -44,17 +44,31 @@ PATH_STEPS = (
 PATH_TOLERANCE = Decimal(1)
 """A path that misses the opened credits by one euro or less is complete: amounts are rounded."""
 
+RECOVERY_MISSION = "Plan de relance de l’économie"
+RECOVERY_VOTED = "4,1 Md€"
+"""The vote of 2010 for the mission `RECOVERY_MISSION`, which the voted file of 2010 does not hold
+(4,102,000,000 euros; `docs/test_1_vote_and_execution.md`, « The budget général of 2010 »)."""
+
+VOTED_2010_FILE = (
+    "Le budget voté de 2010 vient du fichier de la loi de finances pour 2011, qui donne les "
+    "montants de 2010 dans les programmes de 2011"
+)
+NOT_COMPUTABLE_END = " : l’écart n’est pas calculable."
+
 NO_VALUE_REASONS = {
-    "voted_2010": (
-        "Le budget voté de 2010 vient de la colonne « 2010 » de la loi de finances pour 2011, qui "
-        "reprend les programmes de 2011 : l’écart n’est pas calculable."
-    ),
+    "voted_2010": VOTED_2010_FILE + NOT_COMPUTABLE_END,
     "no_voted_no_executed": "Ni budget voté ni budget dépensé : il n’y a rien à comparer.",
-    "no_voted_part": "Ce budget n’a pas de budget voté cette année dans les données.",
+    "no_voted_part": (
+        "Les fichiers utilisés ici ne donnent pas le budget voté de cette ligne cette année-là, "
+        "mais la loi de finances le contient" + NOT_COMPUTABLE_END
+    ),
     "no_voted_row": (
         "Pas de budget voté pour ce programme cette année : l’écart n’est pas calculable."
     ),
-    "no_executed_part": "Ce budget n’a pas de budget dépensé cette année dans les données.",
+    "no_executed_part": (
+        "Les fichiers utilisés ici ne donnent pas le budget dépensé de cette ligne cette "
+        "année-là, mais le projet de loi de règlement le contient" + NOT_COMPUTABLE_END
+    ),
     "no_executed_row": (
         "Pas de budget dépensé pour ce programme cette année : l’écart n’est pas calculable."
     ),
@@ -64,6 +78,37 @@ NO_VALUE_REASONS = {
     ),
 }
 """One sentence for each `no_gap_reason` of the programme mart, the only place that words them."""
+
+VOTED_2010_TOTALS = {
+    "general": (
+        VOTED_2010_FILE + f" et ne contient pas la mission « {RECOVERY_MISSION} » "
+        f"({RECOVERY_VOTED} votés)" + NOT_COMPUTABLE_END
+    ),
+    "recovery": (
+        f"La loi de finances pour 2010 a voté {RECOVERY_VOTED} pour cette mission, mais le "
+        "fichier utilisé ici ne la contient pas" + NOT_COMPUTABLE_END
+    ),
+}
+"""The reason of 2010 for the total of the general budget and for the total of the mission that the
+voted file leaves out; the other totals of 2010 give `NO_VALUE_REASONS["voted_2010"]`."""
+
+ABOVE_THE_LAW = {
+    (2010, "611"): Decimal(22_568_000),
+    (2010, "613"): Decimal(121_552_948),
+    (2010, "614"): Decimal(-965_000),
+    (2011, "613"): Decimal(160_000_000),
+    (2012, "613"): Decimal(160_000_000),
+    (2013, "613"): Decimal(192_000_000),
+    (2014, "613"): Decimal(165_500_000),
+    (2016, "613"): Decimal(160_000_000),
+}
+"""The voted amount of an annex budget programme, in payment credits, minus état C of the finance
+law, for the years where the official file differs from the law (`docs/methods.md`, sections on the
+voted annex budgets; `core.tables.state_budget.NOTE_613`; the laws of 2014 and 2016 were read
+again). The file is kept as published, so the page says that it differs."""
+
+TOTAL_REASONS = frozenset({"voted_2010", "no_voted_part", "no_executed_part"})
+"""The `no_gap_reason` values that say what the data lacks for a whole line."""
 
 BASIS_NAMES = {"pdf_extraction": "extrait d’un PDF"}
 """The sentence part for an amount whose `basis` is not `budget`."""
@@ -97,7 +142,10 @@ class Total:
         voted_zero: The programmes whose voted amount is zero and whose executed amount is above
             zero.
         refunds: Whether the total holds the programmes of the refunds and rebates of taxes.
-        voted_2010: Whether the voted amounts are those of 2010 on the programmes of 2011.
+        reasons: The reasons that the rows of the total carry in the mart, among `voted_2010`,
+            `no_voted_part` and `no_executed_part`: what the data lacks for the whole line.
+        above_the_law: The amount by which the voted amounts of the rows exceed the finance law
+            (`ABOVE_THE_LAW`), or None where none does.
     """
 
     year: int
@@ -109,7 +157,8 @@ class Total:
     executed_only: tuple[Listed, ...]
     voted_zero: tuple[Listed, ...]
     refunds: bool
-    voted_2010: bool
+    reasons: frozenset[str]
+    above_the_law: Decimal | None
 
 
 def each(frame: pd.DataFrame) -> list[Any]:
@@ -142,7 +191,9 @@ def sum_of(values: pd.Series) -> Decimal | None:
     return sum(kept, Decimal(0)) if kept else None
 
 
-def _listed(rows: pd.DataFrame) -> tuple[Listed, ...]:
+def _listed(rows: pd.DataFrame, stage: str) -> tuple[Listed, ...]:
+    """Return the programmes of `rows` with a `stage` amount that is not zero, by code."""
+    rows = rows[_where(rows[stage], lambda v: v != 0)]
     return tuple(
         Listed(r.programme_code, r.programme_label, r.voted, r.executed)
         for r in each(rows.sort_values("programme_code"))
@@ -158,8 +209,13 @@ def summarise(group: pd.DataFrame, year: int, part: str) -> Total:
         part: The budget part, or the key of another set of rows that a page names itself.
     """
     voted, executed = sum_of(group["voted"]), sum_of(group["executed"])
-    voted_2010 = "voted_2010" in set(group["no_gap_reason"].dropna())
-    comparable = voted is not None and executed is not None and not voted_2010
+    reasons = frozenset(group["no_gap_reason"].dropna()) & TOTAL_REASONS
+    comparable = voted is not None and executed is not None and "voted_2010" not in reasons
+    off = [
+        ABOVE_THE_LAW[r.year, r.programme_code]
+        for r in each(group)
+        if (r.year, r.programme_code) in ABOVE_THE_LAW
+    ]
     zero = group[_where(group["voted"], lambda v: v == 0)]
     return Total(
         year=year,
@@ -167,11 +223,12 @@ def summarise(group: pd.DataFrame, year: int, part: str) -> Total:
         voted=voted,
         executed=executed,
         gap=executed - voted if comparable else None,  # type: ignore[operator]
-        voted_only=_listed(group[group["no_gap_reason"] == "no_executed_row"]),
-        executed_only=_listed(group[group["no_gap_reason"] == "no_voted_row"]),
-        voted_zero=_listed(zero[_where(zero["executed"], lambda e: e > 0)]),
+        voted_only=_listed(group[group["no_gap_reason"] == "no_executed_row"], "voted"),
+        executed_only=_listed(group[group["no_gap_reason"] == "no_voted_row"], "executed"),
+        voted_zero=_listed(zero[_where(zero["executed"], lambda e: e > 0)], "executed"),
         refunds=bool(group["programme_code"].isin(REFUND_PROGRAMMES).any()),
-        voted_2010=voted_2010,
+        reasons=reasons,
+        above_the_law=sum(off, Decimal(0)) if off else None,
     )
 
 
@@ -188,13 +245,22 @@ def totals(rows: pd.DataFrame) -> list[Total]:
 
 
 def part_notes(total: Total) -> list[str]:
-    """Return what a stage lacks in a total, as the reasons of the mart say it."""
+    """Return what the data lacks for a whole total, when its rows carry that reason in the mart.
+
+    A mission whose programmes have no spending, where the other missions of the part do, has no
+    such note: the bills show no spending there, a real zero and not a hole of the files.
+    """
     notes = []
-    if total.voted is None:
+    if "no_voted_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_voted_part"])
-    elif total.voted_2010:
-        notes.append(NO_VALUE_REASONS["voted_2010"])
-    if total.executed is None:
+    if "voted_2010" in total.reasons:
+        if total.voted is None:
+            notes.append(VOTED_2010_TOTALS["recovery"])
+        elif total.part == "BG":
+            notes.append(VOTED_2010_TOTALS["general"])
+        else:
+            notes.append(NO_VALUE_REASONS["voted_2010"])
+    if "no_executed_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_executed_part"])
     return notes
 
