@@ -63,6 +63,7 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "tall.html": Content(
             blocks=(
                 chart("haut", "Le graphique du haut", bars(TALL), table=TALL),
+                *[Paragraph("Un texte qui fait la page haute. " * 30)] * 40,
                 chart("bas", "Le graphique du bas", bars(TALL), table=years_table(None, ("A",))),
             )
         ),
@@ -207,7 +208,7 @@ def test_the_double_rule_of_the_total_row_survives_forced_colours_and_print(
 def test_a_chart_is_drawn_when_its_drawing_is_near_and_not_when_only_its_table_is(
     browser: Browser, table_site: Path
 ) -> None:
-    """The reader stands at the end of a table of 300 rows: the chart above is far."""
+    """The reader stands at the end of a tall page: the chart above is far."""
     with browsing(browser, table_site, viewport=PHONE) as seen:
         seen.context.add_init_script(
             "document.addEventListener('DOMContentLoaded', () => scrollTo(0, 1e7));"
