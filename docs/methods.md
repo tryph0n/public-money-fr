@@ -1,8 +1,8 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
-bills). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (sections Growth forecasts of the budget bills and State
+stock marts). The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 
@@ -982,7 +982,8 @@ does not give no row, because a row with a gap would read as zero.
   `SITUATION NETTE (III = I - II)`): other lines repeat their label in a year and section. General
   accounting of the State, in euros.
 - `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros
-  at nominal value, one row for each month. The sector `state` in euros also holds the yearly
+  at nominal value, one row for each month; for the securities indexed to inflation, the value
+  counts the rise of the capital accrued so far (« valeur actualisée » in the budget documents). The sector `state` in euros also holds the yearly
   `gross_debt` and `net_lending` of Insee, so the series is chosen by its indicator. The page
   does not add this debt to the liabilities of the balance sheet: the same securities are in both,
   counted with other rules.

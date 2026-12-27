@@ -24,7 +24,9 @@ Where to start:
   the medium-term plan and its progress reports, and of the programming laws, and the voted balance
   of the finance laws; the dataset of project 2,
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
-  the growth forecasts of the budget bills against the growth that happened. The page of each
+  the growth forecasts of the budget bills against the growth that happened, the totals of the
+  balance sheet of the State, its negotiable debt, its debt charge and the long-term interest rate.
+  The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of
   its tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page

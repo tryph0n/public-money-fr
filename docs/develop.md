@@ -195,8 +195,8 @@ counted table of another dataset gets its own section, without the counts.
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table
-    of a dataset adds its text. A summary is two to four sentences with no year range and no
-    count. An extra statement is a heading and a text, for example about personal data.
+    of a dataset adds its text. A summary is two to four sentences, or an opening and one line for each table, with no year
+    range and no count. An extra statement is a heading and a text, for example about personal data.
   - Display name: English, not the slug, with no wording that suggests an official publication,
     because the Licence Ouverte 2.0 forbids a credit that gives the reuse an official character.
     The card prints it as the YAML key `pretty_name` and as its title.
@@ -634,11 +634,15 @@ What the build does when a mart is missing:
 
 The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
 returns the message in place of the part when one of its marts is not published yet. Each part gets
-its own copy of the rows and can change them.
+its own copy of the rows and can change them. A page that draws one chart for each mart may use
+`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Ce que l’État possède et
+doit » does; then the notes that speak of the chart or of its file go with the chart, so that a page
+with no mart does not speak of a table that is not there.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
-`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+`write_table`, which checks the schema, in the support module of the page (`tests/state_stock_marts_support.py` for the page of the stock
+of the State), which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
 fixture.

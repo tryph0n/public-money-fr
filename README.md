@@ -25,7 +25,7 @@ reuse in a publication.
 ## Status
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
-[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and one,
+[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and five,
 `budget_growth_forecasts`, `state_balance_totals`, `state_negotiable_debt`,
 `state_debt_interest` and `long_term_rate_monthly`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
@@ -99,7 +99,7 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a static site on GitHub Pages, in French (`web/`). The page « Ce que l’État possède et
-  doit » shows the tables of the stock of the State; the other pages do not show tables yet;
+  doit » shows its tables (balance sheet, negotiable debt, debt charge, rate); the other pages do not show tables yet;
   the page "À propos des données" links to the files of each published dataset. It is deployed
   after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
@@ -132,7 +132,7 @@ Not built yet:
   pandas. `sam-bot` is the Hugging Face account of the author.
 - Dataset of project 2: the page of
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
-  on Hugging Face shows its card, a viewer of its table, and how to read it with DuckDB and pandas.
+  on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. One page, « Ce que l’État possède et doit »,
   shows tables; the others do not yet.
