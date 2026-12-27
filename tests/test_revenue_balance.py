@@ -114,6 +114,7 @@ def revenue_line(
 def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_only() -> None:
     tax = "Recettes fiscales"
     fonds = rb.FONDS_CATEGORY
+    levies = "Prélèvements sur les recettes de l'État"
     lines = pd.DataFrame(
         [
             revenue_line(2023, "voted", 3, tax, "11 - Impôt sur le revenu (total)", "50.00", "11"),
@@ -140,6 +141,8 @@ def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_o
                 2024, "collected", 4, fonds + " (total)", fonds + " (total)", "8.00", None
             ),
             revenue_line(2024, "collected", 3, tax, "Only collected", "4.00", "99"),
+            revenue_line(2024, "voted", 3, levies, "31 - Levies (total)", "-100.00", "31"),
+            revenue_line(2024, "collected", 3, levies, "31 - Levies (total)", "-110.00", "31"),
         ]
     )
 
@@ -159,6 +162,8 @@ def test_the_sections_compare_voted_with_collected_for_a_year_with_both_stages_o
         normal["voted_source_id"] == "voted-file"
         and normal["collected_source_id"] == "collected-file"
     )
+    levy = rows.loc["31 - Levies (total)"]
+    assert (levy["gap_eur"], levy["gap_pct"]) == (Decimal("-10.00"), -10.0)
     for label in (rb.LINE_18_LABEL, SECTION_17, "Recettes fiscales (total)"):
         row = rows.loc[label]
         assert pd.isna(row["gap_eur"]) and row["no_gap_reason"] == rb.REASON_LINE_18

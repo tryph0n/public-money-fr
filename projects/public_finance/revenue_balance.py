@@ -80,7 +80,7 @@ LINE_18_ROWS = frozenset(
 )
 REASON_FONDS = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
-REASON_NO_FORECAST = "finance_law_gave_no_forecast"
+REASON_NO_FORECAST = "forecast_not_in_file"
 SECTION_REASONS = (REASON_FONDS, REASON_LINE_18)
 
 _YEAR = pa.Column("int16", description="Year of the budget.")
@@ -88,8 +88,9 @@ _SOURCE = pa.Column(
     "string", description="Manifest id of the source file that the rows of the year come from."
 )
 _GAP_PCT = (
-    "The gap as a percentage of the voted amount; missing when the gap is missing or the voted "
-    "amount is 0."
+    "The gap as a percentage of the absolute voted amount (so it has the sign of the gap, also "
+    "for the levies on revenue, which are negative in the sections); missing when the gap is "
+    "missing or the voted amount is 0."
 )
 
 CHECK_SCHEMA = pa.DataFrameSchema(
@@ -133,8 +134,8 @@ REVENUE_SCHEMA = pa.DataFrameSchema(
         "line_label": pa.Column("string", description="Label of the revenue line, as published."),
         "voted_eur": euros_column(
             "Amount of the line in the initial finance law (`LFI`), in euros; missing if the law "
-            "gives none, 0 for the fonds de concours before 2024 (the law gave no forecast). "
-            + _NET_REVENUE_SCOPE,
+            "gives none, 0 for the fonds de concours before 2024 (the file gives 0, which is not "
+            "read as a forecast). " + _NET_REVENUE_SCOPE,
             nullable=True,
         ),
         "executed_eur": euros_column(
@@ -154,7 +155,7 @@ REVENUE_SCHEMA = pa.DataFrameSchema(
             checks=pa.Check.isin([REASON_NO_FORECAST]),
             description="Why the line has no gap although it has a voted and an executed amount: "
             f"`{REASON_NO_FORECAST}` (only for the line `{FONDS_LABEL}`: its voted amount is 0 "
-            "because the finance law gave no forecast, so the executed amount is not a gap "
+            "in the file, which is not read as a forecast, so the executed amount is not a gap "
             "from a forecast). Missing when the gap is computed.",
         ),
         "source_id": _SOURCE,
@@ -272,7 +273,7 @@ def _gap(voted: Decimal | None, other: Decimal | None) -> Decimal | None:
 def _gap_pct(gap: Decimal | None, voted: Decimal | None) -> float | None:
     if gap is None or voted is None or voted == 0:
         return None
-    return float(gap / voted * 100)
+    return float(gap / abs(voted) * 100)
 
 
 def _one_source(*ids: str | None) -> str:

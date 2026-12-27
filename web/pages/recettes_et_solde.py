@@ -112,7 +112,7 @@ SHORT_MONTHS = (
 )
 REASON_FONDS_TOTAL = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
-REASON_NO_FORECAST = "finance_law_gave_no_forecast"
+REASON_NO_FORECAST = "forecast_not_in_file"
 TEXT_NAMES = {
     "LFI": "budget voté",
     "Exécution": "budget exécuté",
