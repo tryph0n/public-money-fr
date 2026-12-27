@@ -98,7 +98,7 @@ LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopt
 RAW_FILE = "Ce que l’État avait, le budget voté et ce que l’État a dépensé, chaque année"
 VIEW_FILE = "Les montants de la vue choisie, chaque année"
 SERIES_NAMES = (HAD, DECIDED, DONE)
-NOT_CHECKABLE = "Pas vérifiable : la source ne donne pas les lignes de ce total."
+TOTAL_WORDS = {HAD: "« Avait »", DECIDED: "voté", DONE: "dépensé"}
 LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
 QUESTION = Question(
     "Comment se comparent ce qu’annoncent les gouvernements successifs, ce que vote le Parlement "
@@ -196,8 +196,6 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
         f"{WORLD}, budget général, en euros de chaque année. Le trait vertical marque la rupture "
         f"de {BREAK_YEAR}."
     )
-    if any(frame[f"blind_{name}"].any() for name in SERIES_NAMES):
-        title += f" {NOT_CHECKABLE}"
     return chart(
         "trois-montants",
         title,
@@ -318,6 +316,25 @@ def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
     )
 
 
+def uncheckable_sentence(mart: Mart) -> tuple[Block, ...]:
+    """Return one sentence for each series that has a total with no lines in the source, if any."""
+    rows = mart.rows
+    blind = rows[rows["amount_eur"].notna() & rows["lines_sum_eur"].isna()]
+    sentences = []
+    for name in SERIES_NAMES:
+        years = sorted({int(y) for y in blind[blind["series"] == name]["year"]})
+        if not years:
+            continue
+        many = len(years) > 1
+        sentences.append(
+            f"{'Les totaux' if many else 'Le total'} {TOTAL_WORDS[name]}{'s' if many else ''} de "
+            f"{list_of([str(y) for y in years])} "
+            f"{'ne sont pas vérifiables' if many else 'n’est pas vérifiable'} : la source ne "
+            f"donne pas {'leurs' if many else 'ses'} lignes."
+        )
+    return (Paragraph(" ".join(sentences)),) if sentences else ()
+
+
 def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, ...]]:
     """Return the chart of the three amounts and the blocks that explain what it draws."""
     frame = wide(mart)
@@ -337,6 +354,7 @@ def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, .
             "mesure."
         ),
         *ring_sentence(mart, table),
+        *uncheckable_sentence(mart),
         drawn,
     )
 

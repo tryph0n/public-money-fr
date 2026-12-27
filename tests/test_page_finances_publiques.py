@@ -175,14 +175,18 @@ def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_char
 def test_the_table_of_the_chart_gives_the_three_series_of_each_year_and_marks_the_doubtful_one(
     content_of: Any,
 ) -> None:
-    drawn = drawn_chart(content_of())
+    content = content_of()
+    drawn = drawn_chart(content)
 
     rows = {r.name: r.values for r in drawn.table.rows}
     assert rows["2024"] == (340.0, 400.0, 420.0, "dépensé")
     assert rows["2025"] == (310.0, 420.0, 425.0, "non")
     assert rows["2022"] == (320.0, 370.0, None, "non")
     assert rows["2023"] == (330.0, 380.0, 390.0, "pas vérifiable")
-    assert page.NOT_CHECKABLE in drawn.title
+    assert "Pas vérifiable" not in drawn.title
+    assert "Le total voté de 2023 n’est pas vérifiable : la source ne donne pas ses lignes." in [
+        text_of(b.parts) for b in blocks(content) if isinstance(b, Paragraph)
+    ]
 
 
 def test_a_total_that_differs_from_its_lines_is_shown_as_published_with_the_sum_beside_it(
