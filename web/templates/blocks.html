@@ -15,7 +15,7 @@
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
    stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
 {% macro table(item, label, text, caption, hidden) -%}
-<div class="table-scroll" role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+<div class="table-scroll{% if item.rows|length > long_table %} long{% endif %}" role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
@@ -27,8 +27,8 @@
 </tr>
 </thead>
 <tbody>
-{% for row, cells in table_rows(item) %}
-<tr{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
+{% for row, cells, off in table_rows(item, opening_choices) %}
+<tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
 <td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>

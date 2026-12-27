@@ -757,6 +757,25 @@ main > * + .table-exhibit {
   color: var(--ink-2);
 }
 
+/* A table of many rows (`long`) scrolls in a box of its own with its header in view: on a phone, the
+   rows of one year would otherwise take many screens of the page, and the reader would scroll past
+   the sections after the table. The box takes the keys of the keyboard (`tabindex`). */
+.table-scroll.long {
+  max-height: 32rem;
+  overflow-y: auto;
+}
+
+.table-scroll.long thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.table-scroll.long thead th:first-child {
+  z-index: 2;
+}
+
 .chart .table-scroll {
   margin-top: var(--space-4);
 }
@@ -957,6 +976,7 @@ thead th:first-child {
   }
 
   .table-scroll {
+    max-height: none;
     overflow: visible;
     border-inline-end: 0;
   }

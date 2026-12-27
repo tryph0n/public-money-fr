@@ -40,6 +40,7 @@
 {% endfor %}
 </ul>
 <script type="application/json" id="download-settings">{{ download|tojson }}</script>
+<noscript><p class="download-note">Sans JavaScript, le tableau montre les lignes du choix d’ouverture de la page. Toutes les lignes sont dans {% for file in download.downloads %}{% if not loop.first %}, {% endif %}<a href="{{ file.data|e }}">{{ content.downloads[loop.index0].title }} (fichier JSON)</a>{% endfor %}.</p></noscript>
 <p class="download-note">Les tables entières sont dans {% for dataset, url in datasets %}{% if not loop.first %}, {% endif %}<a href="{{ url|e }}" hreflang="en">le jeu de données <code>{{ dataset }}</code> sur Hugging Face</a>{% endfor %}.</p>
 </div>
 {% endif %}

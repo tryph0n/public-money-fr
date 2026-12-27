@@ -190,6 +190,33 @@ def _unfiltered(page: Page, downloads: tuple[Download, ...]) -> dict[str, str | 
     return values
 
 
+def opening_choices(
+    page: Page, content: Content
+) -> dict[str, tuple[str | float, str | float | None]]:
+    """Return the choice of each control at opening, with the value that keeps every row.
+
+    The writer hides, in the HTML, the rows of a table that these choices drop, so a page read
+    without JavaScript shows the rows of the opening choices, as `download.js` does with it.
+    """
+    unfiltered = _unfiltered(page, content.downloads)
+    return {
+        control.name: (control.chosen, unfiltered[control.name])
+        for chart in exhibits_of(content).charts
+        for control in chart.controls
+    }
+
+
+def row_shown(
+    keys: Mapping[str, str | float],
+    choices: Mapping[str, tuple[str | float, str | float | None]],
+) -> bool:
+    """Whether the choices keep a row with these keys: the same test as `keeps` of `download.js`."""
+    return all(
+        name not in choices or choices[name][0] in (key, choices[name][1])
+        for name, key in keys.items()
+    )
+
+
 def _check_keys(page: Page, table: Table, controls: dict[str, Select]) -> None:
     for row in table.rows:
         for name, key in row.keys.items():

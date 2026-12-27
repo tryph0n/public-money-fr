@@ -7,7 +7,8 @@
  *
  * A row of a table that has `data-keys` (`{"annee": 2024}`) is hidden when a choice drops it, at
  * opening and at each `input`. A file keeps the rows that the same test keeps. Without JavaScript
- * every row shows and no button shows.
+ * the HTML already hides the rows that the choices at opening drop, no button shows, and a
+ * link gives the data file.
  *
  * A control that follows another (`follows` in the settings) keeps only the options that go with
  * the choice of the leader (`data-of` on the option: a JSON list of values of the leader); a

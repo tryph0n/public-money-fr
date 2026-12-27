@@ -23,6 +23,7 @@ from tests.download_support import (
     page_with,
     plain_table,
     settings_of,
+    spending_table,
     two_files,
     with_chart,
     with_text,
@@ -43,6 +44,7 @@ from web.model import (
 )
 from web.pages.budget_tests import rule_marts, rules_content
 from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+from web.writer import table_rows
 
 
 @pytest.fixture(autouse=True)
@@ -384,3 +386,21 @@ def test_a_page_with_a_chart_or_a_table_and_sources_but_no_download_stops_the_bu
 
     with pytest.raises(DownloadError, match="page 'depenses.html' shows a chart or a table"):
         build(tmp_path / "site", page)
+
+
+@pytest.mark.parametrize(
+    ("opening", "hidden"),
+    [
+        ({"annee": (0, 0), "famille": ("tous", "tous")}, [False, False, False, False]),
+        ({"annee": (2024, 0), "famille": ("tous", "tous")}, [True, False, False, False]),
+        ({"annee": (2024, 0), "famille": ("Défense", "tous")}, [True, False, True, False]),
+        ({}, [False, False, False, False]),
+    ],
+    ids=["every-row", "one-year", "one-year-and-one-family", "no-control"],
+)
+def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
+    opening: dict[str, tuple[str | float, str | float | None]], hidden: list[bool]
+) -> None:
+    rows = table_rows(spending_table(), opening)
+
+    assert [off for _, _, off in rows] == hidden
