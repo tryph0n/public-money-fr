@@ -41,7 +41,7 @@ from web.model import (
     Table,
     Value,
 )
-from web.typography import number
+from web.typography import french, number
 
 STAFF = MartRef(
     "finance",
@@ -95,13 +95,13 @@ TRANSFER_COURT = Link(
 """The note of the Cour des comptes on the mission « Égalité des territoires et logement » of 2017.
 
 The page printed 43 is the page 43 of the PDF: « En gestion, l’ensemble des moyens de ce programme
-est transféré vers le programme 217 » (programme 337, section 2.1). Some viewers number the file
-from its cover and give 45."""
+est transféré vers le programme 217 » (programme 337, section 2.1). Page 45 says it again, with the
+decree n° 2017-681 of 28 April 2017 and, in note 109, the 12 288 ETPT."""
 TRANSFER_CITY_YEAR = 2022
 TRANSFER_CITY = "147"
 TRANSFER_CITY_ETPT = 264.5
 TRANSFER_RAP = Link(
-    "rapport annuel de performances 2023",
+    "rapport annuel de performances 2023, p. 217",
     "https://questions.assemblee-nationale.fr/dyn/contenu/visualisation/826932/file/"
     "Coh%C3%A9sion%20des%20territoires",
 )
@@ -126,7 +126,7 @@ def _capital(text: str) -> str:
 
 def _wrapped(name: str) -> str:
     """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
-    return "\n".join(textwrap.wrap(name, NAME_WIDTH))
+    return "\n".join(textwrap.wrap(french(name), NAME_WIDTH))
 
 
 def general_budget_only(rows: pd.DataFrame) -> str:
@@ -239,7 +239,17 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                 "m:N",
                 title=None,
                 sort="x",
-                axis=alt.Axis(labelLimit=NO_LABEL_LIMIT, labelExpr="split(datum.label, '\\n')"),
+                axis=alt.Axis(
+                    labelLimit=NO_LABEL_LIMIT,
+                    labelExpr="split(datum.label, '\\n')",
+                    labelOffset={
+                        "condition": [
+                            {"test": "length(split(datum.label, '\\n')) == 2", "value": -8},
+                            {"test": "length(split(datum.label, '\\n')) == 3", "value": -16},
+                        ],
+                        "value": 0,
+                    },
+                ),
             ),
             x=alt.X("gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f")),
         )
@@ -262,17 +272,18 @@ def transfers(rows: pd.DataFrame, names: dict[str, str]) -> Paragraph | None:
     source, target = one(TRANSFER_YEAR, TRANSFER_FROM), one(TRANSFER_YEAR, TRANSFER_TO)
     city = one(TRANSFER_CITY_YEAR, TRANSFER_CITY)
     parts: list[str | Link] = [
-        "Des emplois votés pour un programme peuvent passer à un autre pendant l’année : "
-        "l’écart des missions contient alors ce transfert."
+        "Des emplois votés pour un programme peuvent passer, pendant l’année, à un programme "
+        "d’une autre mission : l’écart des deux missions contient alors ce transfert."
     ]
     if source is not None and target is not None and pd.notna(source["voted"]):
         parts += [
             f" En {TRANSFER_YEAR}, l’ensemble des moyens du programme {TRANSFER_FROM} "
             f"({number(source['voted'], 0)} ETPT votés) est transféré au programme {TRANSFER_TO} (",
             TRANSFER_COURT,
-            f"). Dans le tableau, le premier est dans la mission "
+            f"). Dans le tableau par mission, le premier est dans la mission "
             f"« {names[source['mission_family']]} » et le second dans la mission "
-            f"« {names[target['mission_family']]} ».",
+            f"« {names[target['mission_family']]} ». Ces emplois sont comptés dans l’exécution du "
+            f"programme {TRANSFER_TO} : ils sont donc dans les deux totaux de l’État.",
         ]
     if city is not None and pd.notna(city["voted"]):
         parts += [
@@ -417,8 +428,8 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     if notes:
         blocks.append(
             Paragraph(
-                "Programmes dont les fichiers ne donnent qu’un des deux chiffres, et qui "
-                "comptent donc dans un seul des deux totaux : " + " ".join(notes)
+                "Programmes dont les fichiers ne donnent qu’un des deux chiffres : "
+                + " ".join(notes)
             )
         )
     blocks += [

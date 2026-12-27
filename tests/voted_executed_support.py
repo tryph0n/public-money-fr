@@ -44,7 +44,7 @@ LABELS = {
     "162": ("Étapes en trop", "Défense", "Family B"),
     "200": ("Remboursements et dégrèvements", "Gestion des finances", "Family C"),
     "760": ("Compte spécial", "Comptes", "Family D"),
-    "900": ("Budget annexe", "Contrôle", "Family E"),
+    "900": ("Budget annexe", "Contrôle et exploitation aériens des budgets annexes", "Family E"),
 }
 
 
