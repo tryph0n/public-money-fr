@@ -1,0 +1,122 @@
+"""What the tests of the built site share: the list of its pages and the reader of a page.
+
+The built site itself is the fixture `site` of `tests/conftest.py`.
+"""
+
+import dataclasses
+import re
+from decimal import Decimal
+from html.parser import HTMLParser
+from pathlib import Path
+
+from web.model import Block, Chart, Column, Content, Row, Table
+
+EXPECTED_PATHS = [
+    "index.html",
+    "finances-publiques.html",
+    "depenses.html",
+    "recettes-et-solde.html",
+    "budget-vote.html",
+    "budget-execute.html",
+    "ce-que-l-etat-possede-et-doit.html",
+    "administrations-publiques.html",
+    "ecarts-marquants.html",
+    "securite.html",
+    "election-2027.html",
+    "a-propos-des-donnees.html",
+]
+
+
+class PageReader(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.tags: list[tuple[str, dict[str, str | None]]] = []
+        self.text: list[str] = []
+        self.prose: list[str] = []
+        self.title = ""
+        self.headings: list[str] = []
+        self.scripts: list[str] = []
+        self._stack: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.tags.append((tag, dict(attrs)))
+        self._stack.append(tag)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._stack:
+            while self._stack.pop() != tag:
+                pass
+
+    def handle_data(self, data: str) -> None:
+        if self._stack and self._stack[-1] == "script":
+            self.scripts.append(data)
+        elif "title" in self._stack:
+            self.title += data
+        elif "head" not in self._stack:
+            self.text.append(data)
+            if "code" not in self._stack:
+                self.prose.append(data)
+            if "h2" in self._stack:
+                self.headings.append(data)
+
+    def attrs_of(self, tag: str) -> list[dict[str, str | None]]:
+        return [attrs for name, attrs in self.tags if name == tag]
+
+
+def read(site: Path, path: str) -> PageReader:
+    reader = PageReader()
+    reader.feed((site / path).read_text(encoding="utf-8"))
+    return reader
+
+
+def is_built_relative_path(folder: Path, value: str) -> bool:
+    """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
+        return False
+    return (folder / value).is_file()
+
+
+def link_problems(folder: Path, path: str) -> list[str]:
+    """Return the `a` links of the page at `path` that break the rules of the site."""
+    page = read(folder, path)
+    ids = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
+    problems = []
+    for attrs in page.attrs_of("a"):
+        href = attrs.get("href") or ""
+        if href.startswith("https://"):
+            continue
+        if href.startswith("#"):
+            if href[1:] not in ids:
+                problems.append(f"no id for {href}")
+        elif not is_built_relative_path(folder, href):
+            problems.append(f"link to {href}")
+    return problems
+
+
+CHART_TABLE = Table(
+    "Année", (Column("Montant (M€)", 1),), (Row("2023", (120.5,)), Row("2024", (Decimal("200"),)))
+)
+"""The table that `tabled` gives a chart that has none."""
+
+
+def tabled(content: Content) -> Content:
+    """Return the content of a page with `CHART_TABLE` in each chart that has no table.
+
+    The build refuses a chart with no table (`web.exhibits`), and most tests of charts are about
+    the drawing, so they build their pages through this and write no table each.
+    """
+
+    def give(blocks: tuple[Block, ...]) -> tuple[Block, ...]:
+        return tuple(
+            dataclasses.replace(block, table=CHART_TABLE)
+            if isinstance(block, Chart) and block.table is None
+            else block
+            for block in blocks
+        )
+
+    return dataclasses.replace(
+        content,
+        blocks=give(content.blocks),
+        sections=tuple(dataclasses.replace(s, blocks=give(s.blocks)) for s in content.sections),
+        closing=give(content.closing),
+    )

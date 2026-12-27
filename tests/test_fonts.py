@@ -12,8 +12,8 @@ from types import ModuleType
 import pytest
 from fontTools.ttLib import TTFont
 
-from tests.test_site import EXPECTED_PATHS, read
-from web.build import main
+from tests.site_support import EXPECTED_PATHS, read
+from web.theme import FONT_TEXT, FONT_UI
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
@@ -156,13 +156,6 @@ def test_download_error_names_the_file_that_did_not_download(
         script.download("https://example.invalid/NO-SUCH-FILE.md")
 
 
-@pytest.fixture(scope="module")
-def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    folder = tmp_path_factory.mktemp("site")
-    assert main([str(folder)]) == 0
-    return folder
-
-
 def characters_missing_from_the_fonts(folder: Path, path: str) -> set[str]:
     """Return the characters of the visible text and the title of a built page that a font lacks."""
     page = read(folder, path)
@@ -216,3 +209,13 @@ def test_style_sheet_declares_each_font_with_swap_the_weight_axis_and_the_subset
         assert "font-weight: 200 900;" in face
         assert "font-display: swap;" in face
         assert f"unicode-range: {script.UNICODES};" in face
+
+
+@pytest.mark.parametrize(
+    ("stack", "role"), [(FONT_TEXT, "serif"), (FONT_UI, "sans")], ids=["text", "ui"]
+)
+def test_a_font_stack_of_the_theme_starts_with_the_family_that_the_script_builds(
+    stack: str, role: str
+) -> None:
+    [family] = [f for f in script.FAMILIES if f"-{role}-" in f.font_file]
+    assert stack.startswith(f'"{family.name}", ')

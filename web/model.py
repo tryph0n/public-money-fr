@@ -1,6 +1,21 @@
-"""The content of a page as data: no HTML, no file, no network."""
+"""The site and its pages as data: what a page is, the marts it reads, its content, the menu.
 
+No HTML, no file, no network.
+"""
+
+import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
+from enum import Enum
+from numbers import Real
+from typing import Any, Protocol, SupportsFloat
+
+from core.publish.mart import Mart
+
+SITE_NAME = "Argent public"
+"""The name of the site: the title of the home page, the end of the other titles, the wordmark and
+the footer."""
 
 
 @dataclass(frozen=True)
@@ -33,7 +48,19 @@ class Strong:
     text: str
 
 
-Inline = str | Code | Link | PageLink | Strong
+@dataclass(frozen=True)
+class Cite:
+    """A link to an exhibit of the page: the site writes its number and its id.
+
+    The sentence names the block that it cites, never « graphique 2 » or `#graphique-2`, because a
+    number written by hand goes false when a chart is added above it. The exhibit may come later on
+    the page. A page that does not hold it stops the build.
+    """
+
+    target: "Chart | Table"
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite
 
 
 @dataclass(frozen=True, init=False)
@@ -60,7 +87,272 @@ class LinkLine:
     link: Link
 
 
-Block = Paragraph | Question | LinkLine
+@dataclass(frozen=True)
+class Option:
+    """One choice of a control: the value that the charts and the tables read, and its text."""
+
+    value: str | float
+    text: str
+
+
+@dataclass(frozen=True)
+class Select:
+    """A filter control of a page: a list with one choice.
+
+    The control stands on its own in the page, not in a chart, so a table, a download and a chart
+    drawn by another tool read it too: by its element, on the `input` event.
+
+    Attributes:
+        name: Name of the control and of the chart parameter that reads it, an ASCII identifier.
+        label: Text of the label.
+        options: The choices, all with a number or all with a text as their value.
+        chosen: The value chosen when the page opens.
+    """
+
+    name: str
+    label: str
+    options: tuple[Option, ...]
+    chosen: str | float
+
+    def __post_init__(self) -> None:
+        if not (self.name.isascii() and self.name.isidentifier()):
+            raise ValueError(f"control {self.name!r}: Vega needs an ASCII identifier as the name")
+        values = [option.value for option in self.options]
+        if self.chosen not in values:
+            raise ValueError(f"control {self.name}: {self.chosen!r} is not one of its options")
+        if len({isinstance(value, str) for value in values}) > 1:
+            raise ValueError(f"control {self.name}: its values mix texts and numbers")
+
+    @property
+    def element_id(self) -> str:
+        """The id of the HTML element of the control."""
+        return f"filtre-{self.name}"
+
+    @property
+    def is_numeric(self) -> bool:
+        """Whether the values are numbers, which the HTML element gives back as texts."""
+        return not isinstance(self.chosen, str)
+
+
+@dataclass(frozen=True)
+class Chart:
+    """A chart with its title and its controls, made by `web.charts.chart`.
+
+    Attributes:
+        title: Text of the caption.
+        spec: The spec, as the JSON object that vega-embed draws.
+        options: The options of vega-embed.
+        texts: The French form of each string of the spec that is not in French typography. The
+            page shows it in place of the string, which stays the key of the rows.
+        controls: The controls that the chart reads.
+        table: The values that the chart draws. The build refuses a chart with none, because the
+            drawing is hidden from screen readers and a page without JavaScript shows no drawing.
+            Its caption is the title of the chart, so it has no caption of its own.
+    """
+
+    title: str
+    spec: Mapping[str, Any]
+    options: Mapping[str, Any]
+    texts: Mapping[str, str]
+    controls: tuple[Select, ...] = ()
+    table: "Table | None" = None
+
+
+MAX_DECIMALS = 6
+
+
+class NotComputable(Enum):
+    """The marker of a result with no input, not `None` (a value that the source lacks).
+
+    A table shows it as the words « non calculable ». A page says the reason in a sentence under the
+    exhibit (`docs/wording_rules.md`).
+    """
+
+    VALUE = "non calculable"
+
+
+NOT_COMPUTABLE = NotComputable.VALUE
+"""The value of a cell that cannot be computed: the inputs of the result are missing."""
+
+Value = SupportsFloat | str | NotComputable | None
+
+
+@dataclass(frozen=True)
+class Column:
+    """A column of a table that follows the column of the row names.
+
+    Attributes:
+        header: Text of the header, with its unit when the values have one. Not empty.
+        decimals: The number of decimals of each value, the same for the whole column; the values
+            are numbers. None for a column of texts, such as the years that a series covers.
+    """
+
+    header: str
+    decimals: int | None = None
+
+    def __post_init__(self) -> None:
+        _check_text("a column header", self.header)
+        if self.decimals is not None and not 0 <= self.decimals <= MAX_DECIMALS:
+            raise ValueError(f"column {self.header!r}: decimals must be 0 to {MAX_DECIMALS}")
+
+
+@dataclass(frozen=True)
+class Row:
+    """A row of a table: its name and one value for each column.
+
+    Attributes:
+        name: Text of the row header. Not empty.
+        values: The value of each column: a number (an `int`, a `float`, a `Decimal` or a NumPy
+            number; its decimals are the column's), a text for a column of texts, `None` when the
+            source has no value (not zero; `web.marts.none_if_missing` turns a missing value of a
+            mart into it), or `NOT_COMPUTABLE` when the result has no input.
+        total: Whether the row is a total, which the table sets over a double rule.
+    """
+
+    name: str
+    values: tuple[Value, ...]
+    total: bool = False
+
+
+@dataclass(frozen=True)
+class Table:
+    """A table of numbers. A page gives numbers and decimals; the writer sets their form.
+
+    Its caption is a real `caption`. The table of a chart has none of its own (see `Chart.table`);
+    a table that stands alone has one, and the site numbers it « Tableau N ».
+
+    A series that covers years of its own (a programming law) is a row with its years in a column of
+    texts, not a column for each year, because a screen reader reads each empty cell of a grid.
+
+    Attributes:
+        header: Text of the header of the column of the row names.
+        columns: The other columns.
+        rows: The rows.
+        caption: Text of the caption, without the number; None for the table of a chart.
+
+    Raises:
+        ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
+            build), a row has not one value for each column, a column of numbers holds a text or
+            the reverse, or a number is not finite (NaN and the infinities stop the build, and a
+            missing value is None).
+    """
+
+    header: str
+    columns: tuple[Column, ...]
+    rows: tuple[Row, ...]
+    caption: str | None = None
+
+    def __post_init__(self) -> None:
+        if not (self.columns and self.rows):
+            raise ValueError("a table has at least one column and one row")
+        _check_text("the header of the row names", self.header)
+        for place, row in enumerate(self.rows, 1):
+            _check_text(f"the name of row {place}", row.name)
+            if len(row.values) != len(self.columns):
+                raise ValueError(f"row {row.name!r}: {len(row.values)} values for the columns")
+            for column, value in zip(self.columns, row.values, strict=True):
+                _check_value(row.name, column, value)
+
+
+def _check_text(what: str, text: object) -> None:
+    """Raise `ValueError` if `text` is not a non-empty `str`: a missing name would be published."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"{what} must be a non-empty text, not {text!r}")
+
+
+def _check_value(row: str, column: Column, value: Value) -> None:
+    """Raise `ValueError` if a value does not fit its column."""
+    if value is None or value is NOT_COMPUTABLE:
+        return
+    where = f"row {row!r}, column {column.header!r}"
+    if column.decimals is None:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"{where}: a column of texts holds {value!r}; give None for a missing value"
+            )
+    elif isinstance(value, bool) or not isinstance(value, Real | Decimal):
+        raise ValueError(
+            f"{where}: a column of numbers holds {value!r}; give None for a missing value"
+        )
+    elif not math.isfinite(value):
+        raise ValueError(f"{where}: {value!r} is not a number; give None for a missing value")
+
+
+Block = Paragraph | Question | LinkLine | Chart | Table
+
+
+@dataclass(frozen=True, init=False)
+class KeyPoint:
+    """One sentence of the list « Ce qu’il faut retenir », with a citation of an exhibit.
+
+    The citation is what proves the sentence, and it carries the number of the exhibit, so a point
+    never writes one by hand.
+
+    Raises:
+        ValueError: If the sentence has no `Cite`.
+    """
+
+    parts: tuple[Inline, ...]
+
+    def __init__(self, *parts: Inline) -> None:
+        if not any(isinstance(part, Cite) for part in parts):
+            raise ValueError("a key point cites an exhibit of the page, which proves its sentence")
+        object.__setattr__(self, "parts", parts)
+
+
+@dataclass(frozen=True)
+class KeyFigure:
+    """A number with its unit, then the sentence that starts with its subject.
+
+    The page gives the number, its decimals and its unit; the site sets the number in the form of
+    the site (`web.typography.number`) and keeps it with its unit on one line.
+
+    Attributes:
+        value: A finite number.
+        decimals: The number of decimals shown.
+        unit: The text after the number, for example `% du PIB` or `Md€`. Not empty.
+        sentence: The sentence, which starts with its subject: « La dette publique ... ».
+
+    Raises:
+        ValueError: If the value is not a finite number (a figure with no value is left out, not
+            given as `None`), the decimals are out of range, the unit is empty or the sentence has
+            no part.
+    """
+
+    value: SupportsFloat
+    decimals: int
+    unit: str
+    sentence: Paragraph
+
+    def __post_init__(self) -> None:
+        value = self.value
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Real | Decimal)
+            or not math.isfinite(value)
+        ):
+            raise ValueError(
+                f"a key figure is a finite number, not {value!r}; a figure with no value is not a "
+                "key figure: leave it out"
+            )
+        if not isinstance(self.unit, str) or not self.unit.strip():
+            raise ValueError(f"the unit of the key figure {value!r} must be a non-empty text")
+        if not 0 <= self.decimals <= MAX_DECIMALS:
+            raise ValueError(f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}")
+        if not self.sentence.parts:
+            raise ValueError(f"the key figure of {self.unit!r} has no sentence")
+
+
+@dataclass(frozen=True)
+class Fact:
+    """A name and its value in the margin column, for example « Dernière année » and « 2025 »."""
+
+    name: str
+    value: str
+
+    def __post_init__(self) -> None:
+        _check_text("the name of a fact", self.name)
+        _check_text(f"the value of the fact {self.name!r}", self.value)
 
 
 @dataclass(frozen=True)
@@ -79,23 +371,124 @@ class Section:
 
 
 @dataclass(frozen=True)
-class Page:
-    """One page of the site.
+class Content:
+    """What a page shows under its first-level heading.
 
     Attributes:
-        path: File name of the page, in ASCII, for example `index.html`.
-        menu_label: Text of the page in the menu.
-        title: Text of the `<title>` element.
-        heading: Text of the first-level heading (the title when `None`).
+        question: The question that the page answers, set directly under the heading, before the
+            key points. Give it here, not in `blocks`; only a section holds one as a block (the
+            home page lists the question of each project).
         blocks: The content before the first section.
         sections: The sections, each with its heading.
         closing: The content after the last section.
+        key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
+        key_figures: The numbers that the page shows first, after its question.
+        facts: The name and value pairs of the margin column, for example the last year.
     """
 
-    path: str
-    menu_label: str
-    title: str
     blocks: tuple[Block, ...] = ()
     sections: tuple[Section, ...] = ()
     closing: tuple[Block, ...] = ()
+    key_points: tuple[KeyPoint, ...] = ()
+    key_figures: tuple[KeyFigure, ...] = ()
+    facts: tuple[Fact, ...] = ()
+    question: Question | None = None
+
+    def __post_init__(self) -> None:
+        if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):
+            raise ValueError(
+                "give the question in `Content.question`, not in `blocks` or `closing`"
+            )
+
+
+@dataclass(frozen=True)
+class MartRef:
+    """A mart that a page reads.
+
+    Attributes:
+        dataset: Name of the dataset, one of `core.publish.hub.DATASET_NAMES`.
+        table: Name of the table.
+        columns: Each column that the page reads. The page gets these columns and no other, so a
+            column that is missing here fails on the first build and not only after a change of
+            the published file.
+    """
+
+    dataset: str
+    table: str
+    columns: tuple[str, ...]
+
+
+type Marts = Mapping[MartRef, Mart | None]
+"""The marts of a page by their reference; None for a mart that is not published yet."""
+
+
+class PageFunction(Protocol):
+    """The function of a page module that makes the content of the page."""
+
+    def __call__(self, marts: Marts, /) -> Content:
+        """Return the content of the page.
+
+        A page names its marts in `Page.marts`, one `MartRef` for each: the dataset, the table
+        and the columns that the page reads. The build (`web.build`) reads them and calls this
+        function with them, so a page never calls the loader. A page that reads no mart names
+        none and gets an empty mapping.
+
+        A part of the page that reads marts takes its blocks from `web.marts.mart_blocks`, which
+        writes the message of a mart that is not published yet in place of that part only.
+
+        Args:
+            marts: The marts that the page names.
+        """
+
+
+@dataclass(frozen=True)
+class Page:
+    """One page of the site.
+
+    The menu and the home page read the path and the title without the marts.
+
+    Attributes:
+        path: File name of the page, in ASCII, for example `index.html`.
+        title: The name of the page: its text in the menu, in the links of the other pages and in
+            the `<title>` element, so a page has no name that the site does not show.
+        content: The function that makes the content of the page from its marts.
+        marts: The marts that the page reads.
+        heading: Text of the first-level heading (the title when `None`).
+    """
+
+    path: str
+    title: str
+    content: PageFunction
+    marts: tuple[MartRef, ...] = ()
     heading: str | None = None
+
+
+@dataclass(frozen=True)
+class MenuGroup:
+    """Pages that the menu shows under one heading, in a list that the reader opens."""
+
+    heading: str
+    pages: tuple[Page, ...]
+
+
+@dataclass(frozen=True)
+class Site:
+    """The pages of the site and their place in the menu.
+
+    Attributes:
+        home: The home page, which the site name links on each page. The menu leaves it out.
+        menu: The entries of the menu in order: a page, or a group of pages under a heading.
+    """
+
+    home: Page
+    menu: tuple[Page | MenuGroup, ...]
+
+    @property
+    def pages(self) -> tuple[Page, ...]:
+        """The home page, then each page of the menu in the order of the menu."""
+        in_menu = (
+            page
+            for entry in self.menu
+            for page in (entry.pages if isinstance(entry, MenuGroup) else (entry,))
+        )
+        return (self.home, *in_menu)

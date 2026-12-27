@@ -252,8 +252,8 @@ refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-r
 gives the edge cases.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub and Jinja2; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
-for the docs.
+huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
+the checks; Sphinx, MyST-Parser and Furo for the docs.
 
 ## Publishing
 
@@ -284,9 +284,11 @@ hand: its access kind in the manifest is `manual`) has its file in `data/manual/
 of the download URL, else the last part of its path); rename or link a file that the browser saved
 under another name.
 
-Build the static site: `uv run python -m web.build`, which writes the five pages into `data/site/`
-(git-ignored). Preview it: `uv run python -m http.server -d data/site`, then open
-<http://localhost:8000>. The server does not exit: it serves the site until it is stopped.
+Build the static site: `uv run python -m web.build`, which writes the pages into `data/site/`
+(git-ignored). The build reads the tables that the pages name from Hugging Face; set
+`PUBLIC_MONEY_MARTS_DIR=data/build` to read the tables that `build` wrote instead. Preview it:
+`uv run python -m http.server -d data/site`, then open <http://localhost:8000>. The server does not
+exit: it serves the site until it is stopped.
 <!-- docs/getting_started.md includes up to here -->
 
 ## The three questions
@@ -330,3 +332,10 @@ licence; the card of each dataset gives their credit and disclaimer.
 The font files of `web/static/fonts/` are not under Apache-2.0: they are renamed subsets of Source
 Serif 4 and Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The licence text of each
 one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links to both.
+
+The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
+releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,
+BSD-3-Clause and Unlicense licences, and the ColorBrewer colour schemes under Apache-2.0. The text
+of each licence is in `LICENSES-<script>.txt` next to the script, and `README.md` of that folder
+gives the source and the SHA-256 of each file. The French date locale of the same folder comes from
+`d3-time-format`, one of these packages (ISC).

@@ -1,8 +1,8 @@
 """The colours and fonts of the site: the one place to change them.
 
-The writer turns this module into `tokens.css` and `favicon.svg` at each build, and the style
-sheet reads colours only through `var(--...)`. A change of colour is therefore one edit here, and
-the charts of the application take their tones from the same module, so a page and its charts
+The writer turns this module into `tokens.css`, `favicon.svg` and, through `web/chart_look.py`, the
+two looks of the charts (`chart-themes.js`) at each build, and the style sheet reads colours only
+through `var(--...)`. A change of colour is therefore one edit here, and a page and its charts
 always share their colours. Each colour is a pair (light theme, dark theme) chosen for its own
 surface, not computed: an inverted colour on a dark surface reads as a neon accent.
 """
@@ -34,6 +34,25 @@ COLOURS: dict[str, Pair] = {
 meaning for data. `rule` draws decoration only; `line-strong` draws the lines that must stay
 visible."""
 
+TONES: dict[str, Pair] = {
+    "debt": Pair("#2d5fb4", "#6f9ae8"),
+    "balance": Pair("#913e4b", "#cf6b78"),
+    "spending": Pair("#2da68e", "#32b699"),
+    "revenue": Pair("#865602", "#b97c17"),
+    "announced-0": Pair("#8c919a", "#6d727b"),
+    "announced-1": Pair("#6b717b", "#8f949d"),
+    "announced-2": Pair("#4b515c", "#b6bac2"),
+}
+"""Tones of the charts: one pair for each concept, the same on every page, so a reader learns that
+one colour means one concept. The three `announced` tones are the laws, oldest to latest: the older
+the law, the fainter the grey. Each tone is at least 3:1 on the surface in both themes (WCAG 2.2,
+success criterion 1.4.11); `LINE_ONLY_TONES` are the ones under 4.5:1 in a theme, which colour no
+text (1.4.3)."""
+
+LINE_ONLY_TONES = frozenset({"spending", "announced-0"})
+"""The tones that draw lines and areas, never text: `spending` is 3.02:1 on the light surface and
+the faintest law 3.17:1."""
+
 THEME_KEY = "public-money-fr.theme"
 """Key of `localStorage` that holds the chosen theme. The project sites of one GitHub account share
 an origin, so a short key such as `theme` would collide with another site."""
@@ -60,6 +79,9 @@ def tokens_css() -> str:
     A browser without `light-dark()` drops each pair, so a fallback under `@supports not` gives
     the light values, the dark values under `prefers-color-scheme: dark` when no light choice is
     stored, and the dark values for a stored dark choice.
+
+    A printed page is light in each theme, because browsers leave the backgrounds out by default,
+    and light ink does not read on white.
     """
     pairs = [f"--{name}: light-dark({p.light}, {p.dark});" for name, p in COLOURS.items()]
     fonts = [f"--{name}: {stack};" for name, stack in FONTS.items()]
@@ -67,10 +89,12 @@ def tokens_css() -> str:
         [
             "@supports not (color: light-dark(#000, #fff)) {",
             _block(":root", _values("light"), "  "),
-            "  @media (prefers-color-scheme: dark) {",
+            "  @media screen and (prefers-color-scheme: dark) {",
             _block(':root:not([data-theme="light"])', _values("dark"), "    "),
             "  }",
-            _block(':root[data-theme="dark"]', _values("dark"), "  "),
+            "  @media screen {",
+            _block(':root[data-theme="dark"]', _values("dark"), "    "),
+            "  }",
             "}",
         ]
     )
@@ -79,6 +103,9 @@ def tokens_css() -> str:
             _block(":root", ["color-scheme: light dark;", *pairs, *fonts]),
             _block(':root[data-theme="light"]', ["color-scheme: light;"]),
             _block(':root[data-theme="dark"]', ["color-scheme: dark;"]),
+            "@media print {",
+            _block(":root, :root[data-theme]", ["color-scheme: light;"], "  "),
+            "}",
             fallback,
             "",
         ]

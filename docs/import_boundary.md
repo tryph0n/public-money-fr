@@ -21,10 +21,53 @@ is not done, because the pin check must read the builders of the tables and the 
 and `unavailable` read the report of the blocked datasets through `core.tables.blocked`.
 
 A third rule keeps the static site on one side. No module of `core/` or `projects/` imports the
-package `web`, because the site depends on the data and not the reverse. In the other direction,
-a page module of `web/pages/` may import `web.model`, another page module (the home page reads
-the question of each project from its page module, so each question is typed once) and modules
-of `core` that read no network, but it must load no writer, template engine, `huggingface_hub`
-or network module (`socket`, `http.client`, `urllib.request`, `requests`, `httpx`).
-`tests/test_site.py` imports each page module in a fresh interpreter and reads `sys.modules`, so
-a module that reaches the network through another module is caught.
+package `web`, because the site depends on the data and not the reverse.
+
+## The seam of the site
+
+In the other direction, the site reads the published tables in one way, through the loader
+`core.publish.reader`, and only its writer makes HTML. A second way to read Hugging Face would
+bypass the local folder of marts (`PUBLIC_MONEY_MARTS_DIR`) and the difference that the loader
+makes between a mart that is not published yet and an error.
+
+- No module of `web/` imports `huggingface_hub`, a module that reads Parquet files
+  (`pyarrow.parquet`, `pyarrow.dataset`) or a module that reads the network (`socket`,
+  `http.client`, `urllib.request`, `requests`, `httpx`, `httpx2`, `urllib3`, `fsspec`), and none
+  calls `read_parquet` or `scan_parquet`. The build (`web/build.py`) imports the loader.
+- No page module (`web/pages/`) imports the loader, the writer (`web.writer`) or the template engine
+  (`jinja2`), itself or through a module of `web/`: a page that imports `web.build` reaches both.
+- A page module may import `web.model`, `web.marts`, `web.charts` (the layout of a chart), another
+  page module (the home page reads the question of each project from its page module, so each
+  question is typed once), Altair, and what it needs of `core` except the loader. It names the marts
+  that it reads, and the build gives it their rows; it takes the type of a mart from
+  `core.publish.mart` (`Mart`) for its annotations.
+
+`tests/test_site_seam.py` checks the rule in two ways:
+
+- It reads the imports of each module of `web/` by name, and follows those of a page inside `web/`.
+  Its message gives the module, the import and what to do instead. It does not follow the modules of
+  `core` and of the libraries: Altair and pandas load `socket`, and `core.publish.card` loads the
+  HTTP client of `core` (through `core.fetch.adapters`).
+- The tests import the pages and build the site with the network blocked, so a page that opens a
+  connection through one of these modules fails, also at its import, in a thread, or when it catches
+  the error with `except Exception`. The block (`no_network` in `tests/conftest.py`) covers every
+  test. It refuses a connection to another machine and the lookup of its name by
+  `socket.getaddrinfo`, which the Python clients use, and leaves the loopback addresses open,
+  because tests start a server on 127.0.0.1.
+
+What the two checks do not see:
+
+- a name computed at run time, a relative dynamic import (`import_module(".writer", "web")`), or a
+  module read as an attribute of its package (`import pyarrow`, then `pyarrow.parquet`);
+- a module of `core`, other than the loader, that reads the network or a file for a page: the import
+  passes, and only a connection to another machine fails;
+- a connection that a module opens at its own import, when `tests/conftest.py` imports that module
+  (`core.publish.card`, `core.publish.hub` and `core.publish.mart` are among them): pytest reads
+  that file before the block starts. So that file must not import `web`;
+- a connection opened by another process, by a library outside Python (Arrow, `hf_xet`), or through
+  a proxy on the same machine;
+- a name lookup by `socket.gethostbyname`, or a datagram (`sendto`);
+- a connection whose failure the page hides with a bare `except` or `except BaseException`, or
+  leaves in a thread pool or an `asyncio` task by not reading the result;
+- a connection in a thread that the page does not wait for, when it ends after the last test.
+  Earlier in the run, the failure can fall on a later test.

@@ -381,10 +381,11 @@ tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.y
 jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed). The job
 `test` has no secret: it installs the runtime dependencies only, fetches with `--skip-manual`,
 checks the pinned files and saves `data/raw` in the Actions cache, under a key made of the run id
-and the run attempt. Only then does it install the development dependencies and run `pytest` on the
-files that it fetched: a cache cannot change after its save, so a development tool cannot write into
-it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
-and a test compares the lockfile with the manifest. No job of this workflow or of
+and the run attempt. Only then does it install the development dependencies and run
+`pytest -m 'not browser'` on the files that it fetched (it installs no browser, so the tests that
+start one are left out; the workflow `ci.yml` runs them): a cache cannot change after its save, so a
+development tool cannot write into it. Before the tests, it puts the committed
+`sources.lock.json` back, because the fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
 CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
 passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
@@ -537,32 +538,121 @@ the site after a run of `CI` that was a push on `main`, passed, and ran on the l
 conclusion, because a run fails after the publish when a host did not answer; and by hand on
 `main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
 (`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
-request from a fork branch named `main`) its jobs are skipped. Each of its two jobs has the same conditions, on the event, the branch, the
-repository and the commit of the run that started it, because `workflow_run` also follows the runs
-of pull requests. The job `build` reads the repository and installs the runtime dependencies only,
-with no package cache; the job `deploy` runs no code of the repository. A failed build deploys
-nothing, so the last site stays online. `CI` also builds the site with the runtime dependencies
-only (job `site`), so that a page that imports a dev-only package fails before the merge, and
-checks the workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name` (`CI`,
-`data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py` fails
-first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages` (deploys
-from `main` only) are repository settings, not files. A run started by `workflow_run` runs on
-`main` whatever the commit that it builds, so the rule of the environment does not check that
+request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have
+the same conditions, on the event, the branch, the repository and the commit of the run that
+started it, because `workflow_run` also follows the runs of pull requests. The job `build` reads
+the repository and installs the runtime dependencies only, with no package cache; the job `deploy`
+runs no code of the repository. A failed build deploys nothing, so the last site stays online.
+
+The job `report` opens the issue "Site build or deploy failed", or comments on the open one
+(`.github/scripts/report-site-failure.sh`, which shares `open-or-comment-issue.sh` with
+`data-refresh`), when `build` or `deploy` ends with `failure`, so that a Hub that does not answer
+or a mart that cannot be read does not leave the site at its last build with no one told. It is
+the only job with `issues: write`, it has the start checks of `build`, and it checks out the
+default branch, not the commit that `build` built, because it holds that token. A step that passes
+its own `timeout-minutes` fails and is reported; a job that passes its own limit is `cancelled`
+and is not. So each step has a limit and the limits of a job add up to less than the limit of the
+job, as in `data-refresh`. The limit of the build step (10 minutes) leaves room for the retries on
+one file that does not answer (up to about 8 minutes), so that the loader ends with its own error,
+which names the cause; a Hub that is slow on several files can pass the limit, and the step then
+fails with no such error. `actions/deploy-pages` fails by itself after 10 minutes (its `timeout`
+input). A `cancelled` job is not reported (a person stopped the run), nor a `skipped` one
+(`deploy` after a failed build, which `build` already reported; `build` for a start that is not
+allowed).
+
+The build reads the marts that the pages name from Hugging Face (see [Marts of the
+site](#marts-of-the-site)). `CI` also builds the site with the runtime dependencies only (job
+`site`), so that a page that imports a dev-only package fails before the merge, and checks the
+workflow files with actionlint (job `workflows`). `workflow_run` names a workflow by its `name`
+(`CI`, `data-refresh`): a rename stops the deploys, and a test of `tests/test_pages_workflow.py`
+fails first. The setting "Source: GitHub Actions" of Pages and the environment `github-pages`
+(deploys from `main` only) are repository settings, not files. A run started by `workflow_run` runs
+on `main` whatever the commit that it builds, so the rule of the environment does not check that
 commit: the conditions of the jobs do. A `CI` run of a commit that is no longer the last of `main`
-deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old
-run of `pages` uses the commit of that run and deploys it again: to deploy the last commit of
-`main`, run `pages` by hand.
+deploys nothing; the `CI` run of the newer commit deploys it once it passes. A re-run of an old run
+of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
+run `pages` by hand.
+
+## Pages and menu of the site
+
+`web/catalog.py` lists the pages and the menu: the home page, then each entry of the menu, a page or
+a group of pages under one heading. The build writes the pages of this list and no other. To add a
+page, add its module in `web/pages/`, its entry in `web/catalog.py` and its URL in the list of
+`tests/site_support.py`. That list is typed by hand, so that a page that leaves the catalogue by
+mistake fails a test. The title of a page is also its text in the menu and in the links of the other
+pages.
+
+A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
+Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
+reads a mart and still says that it is in construction.
+
+The home page says that the pages of the projects are still empty (`web/pages/home.py`). The first
+page that gets a mart makes this sentence false: change it in the same pull request.
+
+The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
+for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
+execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
+heading, the marts and a function `blocks` that both pages call with the test that they show. A rule
+whose function returns no block has no heading on the page. `web/pages/budget_tests.py` puts the
+sections together, and says that the page is in construction while no rule returns a block.
+
+The group of the menu is a `<details>` element, closed when a page opens, so that the title of the
+page stays on the first screen of a phone. It needs no script: the browser opens it with a click,
+Enter or Space. The open list moves the page down and covers nothing.
+
+The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
+name at the top of the page and the footer read it there.
+
+## Marts of the site
+
+A page module names each mart that it reads in `Page.marts`: the dataset, the table and the
+columns. The build (`web/build.py`) reads them with the loader `core/publish/reader.py` and gives
+them to the function of the page, which returns its content; no page calls the loader. The loader
+downloads each file from the public datasets on Hugging Face, with no token. To build the site from
+the tables of your working copy instead, give the folder that `build` writes:
+
+```bash
+PUBLIC_MONEY_MARTS_DIR=data/build uv run python -m web.build
+```
+
+The build then reads `<folder>/<dataset>/<table>.parquet` and never falls back to Hugging Face. The
+tests use the same setting with a folder of fixture marts, and run with the network blocked (see
+[The seam of the site](import_boundary.md#the-seam-of-the-site)).
+
+What the build does when a mart is missing:
+
+- The dataset does not hold the file yet, or the file lacks a column that the page reads: the build
+  writes the page, each part that reads the mart says in French that its data are not published
+  yet, and the log has a warning that names the page, the dataset, the file and the missing
+  columns, if any. The reason: the site deploys on each merge, before the next run of
+  `data-refresh` publishes the marts of a new page.
+- Any other error (Hugging Face does not answer or refuses the access, the file cannot be read): the
+  build writes no file and exits 1 with an error that names the dataset and the file. A site built
+  then would replace the pages that show data with pages that show none. On a machine that already
+  downloaded the file, the build uses that copy with no error when Hugging Face does not answer.
+
+The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
+returns the message in place of the part when one of its marts is not published yet. Each part gets
+its own copy of the rows and can change them.
+
+A typing error in the name of a table or a column would look like a mart that is not published yet,
+and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
+`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
+a table that no builder makes, a column that is not in its schema, or a mart with no file in the
+fixture.
 
 ## Site typography
 
-Page modules write plain spaces and straight apostrophes. The writer applies `web/typography.py`
-(curly apostrophe between two letters, narrow no-break space before `?`, `!`, `;` and before a
-unit, no-break space around `:` and the guillemets) to each plain-text value of the templates,
-through the `finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so
-a template marks each value that is not text (URL, path, id, `value`, `data-*`, code text,
-script content) with `|e` or `|tojson`; a test of `tests/test_typography.py` fails on an
-unmarked output in a tag, a `<script>` or a `<style>`. The two spaces are constants of
-`web/typography.py`, for the number format of the charts.
+Page modules write plain spaces and the typographic apostrophe (’). The writer applies
+`web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
+before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets) to each
+plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook
+runs on every `{{ }}` output, so a template marks each value that is not text (URL, path, id,
+`value`, `data-*`, code text, script content) with `|e` or `|tojson`; a test of
+`tests/test_typography.py` fails on an unmarked output in a tag, a `<script>` or a `<style>`. The two
+spaces and the minus sign are constants of `web/typography.py`, which the number format of the charts
+reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
@@ -570,6 +660,17 @@ The colours and the font stacks of the site live in `web/theme.py`, and nowhere 
 writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only through `var(--...)`. A
 change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
 the layout are custom properties at the top of `web/static/style.css`.
+
+`web/static/theme.js` is the one owner of the theme in force: the choice that the reader stored with
+the switch, else the theme of the system. Under forced colours it is the theme of the system whatever
+the choice, because the page then has the colours of the system. A printed page is light. The style
+sheet follows a change by itself. A script that draws with the colours of a theme reads
+`window.themeInForce()` (`"light"` or `"dark"`), and draws again on the event `themechange` of the
+window, which comes only when the theme in force is another one. It never reads the stored choice or
+a media query itself.
+
+The inline script in the head of a page puts the class `js` on `<html>` before the first paint. An
+element that only a script fills has the class `js-only`: without JavaScript it takes no place.
 
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
@@ -599,6 +700,241 @@ these rules, the size limit of 60 KB and the hash of each licence file on the co
 
 Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
 lining, so PMF Sans needs none.
+
+## Chart scripts
+
+The charts are Vega-Lite specs written with Altair and drawn in the browser by vega-embed. The site
+serves the three scripts itself, in `web/static/vendor/`, because a page may not load a file from
+another host: `vega.min.js`, `vega-lite.min.js` and `vega-embed.min.js`, each with the licence
+notices of the packages that its bundle holds (`LICENSES-<script>.txt`). They are committed, like the
+fonts, and Altair is a dependency of the project (not of a group), because the Pages build installs
+the runtime dependencies only.
+
+`web/static/vendor/README.md` records the source tarball, the version and the SHA-256 of each file.
+Vega-Lite is the exact version of `SCHEMA_VERSION` in the installed Altair; Vega and vega-embed are
+the latest releases of the major versions `VEGA_VERSION` and `VEGAEMBED_VERSION`.
+`tests/test_chart_scripts.py` fails when a file differs from its record or when Altair names another
+Vega-Lite version, so the pull request of the monthly Dependabot update of Altair must also update
+the scripts. The README of that folder gives the steps. The colour scan of
+`tests/test_site.py` leaves this folder out: its files are releases, not code of the site.
+
+### Add a chart to a page
+
+The docstring of `web/charts.py` holds the rule on charts: which tool draws a chart, and when another
+one may come. A page puts the block that `chart` returns among its blocks:
+
+```python
+YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
+
+bars = (
+    alt.Chart(mart.rows, width="container")
+    .mark_bar(**fill("spending"))
+    .encode(
+        x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
+        y=alt.Y("mission:N", title="Mission de l’État"),
+    )
+    .transform_filter(alt.datum.exercice == chosen(YEAR))
+)
+chart(
+    "depenses-par-mission",
+    "Dépenses de l’État par mission",
+    bars,
+    (YEAR,),
+    table=Table(
+        "Mission",
+        (Column("2024 (M€)", 1), Column("2025 (M€)", 1)),
+        (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
+    ),
+)
+```
+
+- A chart has its table, and the build refuses a chart with none: the drawing is hidden from screen
+  readers and absent without JavaScript, so the table gives the values. The table of a chart has no
+  caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
+  number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+- A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
+  writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
+  binds to that element. So a table or a download of the page reads the same control: by the id
+  `Select.element_id`, on the event `input`. The value of an HTML element is a text: compare it with
+  a number only after a conversion, as `chosen` does.
+- To make one control filter several charts, give the same `Select` to each `chart`. The page shows
+  it once, with the first of them. Two different controls with one name stop the build.
+- Write the texts with plain spaces and the apostrophe ’, as in the rest of the page. `chart` sets
+  the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
+  legend, label), so the rows and the field names keep their characters. A text typed inside an
+  expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
+- Give each field a title. Without one, the chart shows the field name, and a field name with an
+  apostrophe shows the backslash that Vega-Lite needs to read it.
+- The numbers and the dates of a time axis are French: use the formats of d3 (`$,.0f` gives an amount
+  in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
+  (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
+  `7 janv. 2024`.
+- A page names a concept and a stage, never a colour, a font, a text size, a line width or a dash.
+  Four functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or
+  a rule, `look("announced", "announced", rank=1)` for the line of a law, `fill("spending", "voted")`
+  for a bar, an area or another filled mark (full for `outturn`, an outline for the other stages),
+  `label("debt")` for the text at the end of a line, `threshold()` for a limit. A mark with none of
+  them is in ink, and a colour read from a field is a grey.
+- A look that the page writes itself stops the build, on a mark, an axis, a legend, a title or a
+  channel, and so do a wrong name, a function that does not fit the mark, a page `config` and a
+  tooltip. The message says what to write. `look_problems` in `web/chart_look.py` gives the exact
+  rule. That module makes the two looks (light and dark) from `web/theme.py`, and the build writes
+  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py`, with its
+  contrast.
+- A chart has no tooltip: its table gives the values. A page gives no option of
+  vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
+  a URL.
+- Only a page with a chart loads the chart scripts and links their licences.
+- Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
+  keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
+  facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
+
+### Tables and citations
+
+`web/model.py` holds the blocks and `web/typography.py` the form of a number; a page writes no HTML
+and no text for a number.
+
+```python
+Table(
+    "Loi de programmation",
+    (Column("Années"), Column("Crédits (Md€)", 1)),
+    (
+        Row("LPM 2024-2030", ("2024 à 2030", 413.3)),
+        Row("LPM 2019-2025", ("2019 à 2025", None)),
+        Row("Total", ("2019 à 2030", NOT_COMPUTABLE), total=True),
+    ),
+    caption="Les lois de programmation militaire",
+)
+Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur évolution.")
+```
+
+- A `Column` with `decimals` (0 to 6) holds numbers, shown with the same decimals in each row; a
+  `Column` with none holds texts. A number is made by `web.typography.number`: decimal comma, U+202F
+  between thousands and U+2212 as the minus sign, the form of the French locale of the charts. A page
+  gives the number, not a text: an `int`, a `float`, a `Decimal` or a NumPy number. The names, the
+  headers and the texts are not empty (a `pandas.NA` stops the build).
+- A cell with no value shows words that everyone sees, in the secondary ink, never a dash or a
+  hidden text. `None` shows « pas de valeur » (the source gives none) and `NOT_COMPUTABLE` shows
+  « non calculable » (the result has no input). Zero is a number. `NaN` and infinity stop the build:
+  `web.marts.none_if_missing` turns the missing value of a mart (`NaN`, `pd.NA`) into `None`.
+  Reasons: `docs/wording_rules.md` forbids the dash, which does not say why and looks the same for
+  both cases; no standard of statistics gives the dash for a missing value (Insee writes « … » for a
+  datum that is not available and « /// » for an absence due to the nature of things, *Tableaux de
+  l’économie française*, édition 2020, « Signes conventionnels utilisés »,
+  <https://www.insee.fr/fr/statistiques/fichier/4318291/TEF2020.pdf>), and the statistical service
+  of the United Kingdom does not recommend symbols, because they can be difficult to see
+  (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
+  table does not say who gives no value, in which file, or why a result cannot be computed: the page
+  says it in a sentence under the exhibit.
+- A series that covers its own years takes one row with its years in a text column (`"2024 à
+  2030"`), not a column for each year of the page, which would leave empty cells. A long series
+  takes one row for each year, not one column: a table does not hold more columns than a sheet, and
+  an A4 page in portrait holds 11 year columns of figures like `1 234,5` and 9 of figures like
+  `123 456,7`, and Chromium already makes the page smaller for them (tried in Chromium, margins of 0
+  and 1 cm, four lengths of row names).
+- A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
+  the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
+  `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
+  may come before the exhibit. A `Cite` of an exhibit that is not on the page, an exhibit put twice
+  and a table with a caption inside a chart stop the build.
+- The headers are `th` with `scope`, the caption is a `caption`, the numbers are aligned to the right
+  with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
+  reaches and which the caption names. The caption wraps at the width of the box and the column of
+  the row names stays in view while the box scrolls. A row with `total=True` sits under a double
+  rule. The borders are not collapsed, because the sticky names painted over the shared rules and
+  some were lost. A rule at the right of the names and a rule at the right of the box, always shown
+  on the screen, show where a figure is cut; on paper the sticky names and the rule are off.
+- Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
+  of four years can show its last column on a phone. The longest word of the row names, the words of
+  a cell with no value and the largest amount decide the width, so a page gives large amounts in Md€.
+- On paper a caption and the head stay with the first row, the total stays with the row above it,
+  and a row is not cut between two sheets.
+
+### Key points, key figures and facts
+
+A data page starts with its question, then what it shows. Its question, key points, key figures and
+facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a
+rule of the layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
+
+```python
+Content(
+    question=Question("Comment la dette évolue-t-elle ?"),
+    key_points=(KeyPoint("La dette dépasse 110 % du PIB : ", Cite(debt_chart), "."),),
+    key_figures=(
+        KeyFigure(115.7, 1, "% du PIB", Paragraph("La dette publique atteint ce niveau en 2025.")),
+    ),
+    facts=(Fact("Dernière année", "2025"),),
+    blocks=(debt_chart,),
+    sections=(Section("Dépenses", ...), Section("Recettes", ...)),
+)
+```
+
+- A `KeyPoint` is one sentence (the inline parts of the model) with at least one `Cite` of an exhibit
+  of the page, so its number is never written by hand. `KeyPoint` refuses a sentence with none, and
+  the build stops on a `Cite` of an exhibit that is not on the page, in a key point or in the
+  sentence of a key figure.
+- A `KeyFigure` is a number, its decimals, its unit and its sentence, which starts with its subject
+  (« La dette publique ... »). The page gives the number and not a text: the site sets it with
+  `web.typography.number`, and the number and the unit are one element that does not break over two
+  lines, down to a screen of 20rem (a narrower one, as a phone has at a large text size, breaks it
+  rather than scroll sideways). So a unit stays short (`% du PIB`, `Md€`): a long one would run out
+  of a phone screen. A number inside a key sentence is written with `web.typography.number`, which
+  a page may import: `Paragraph("La dette atteint ", number(115.7, 1), " % du PIB.")`. A figure
+  with no value is not a key figure: leave it out (`KeyFigure` refuses `None` and `NaN`).
+- The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
+  named « Sommaire » that the site makes from the headings of the sections, when the page has an
+  opening and at least two sections; a page never writes them. Each section has an id made from its
+  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
+  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
+  already has, stop the build.
+- A key point or a key figure that reads a mart which is not published yet must be left out of the
+  page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
+  finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
+- The question is a field too (`Content.question`): it comes directly under the heading, above the
+  opening, so a reader sees what the page answers before the answers. `Content` refuses a
+  `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
+  question of each project).
+- The place: the opening comes right after the question, before the other blocks, so before any
+  chart. The order of the HTML is key figures, key points, facts, contents, which is also the order of
+  a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
+  sentence, under a question of the length of the real ones. From 62rem the facts and the contents
+  sit in the margin column at the right of the key figures and the key points; the order of the
+  keyboard stays the order of the HTML, because no `order` and no grid area moves an element
+  (WCAG 2.2, 2.4.3). A chart or a table below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
+  nowhere, and the facts stay.
+- A page that gives no key point, key figure or fact has no opening; its question, if any, stays
+  under the heading and the blocks follow.
+- The test `tests/test_browser_opening.py` shows, on a phone, the first key figure and its sentence
+  whole on the first screen under the question of `web/pages/finances_publiques.py`. The order is
+  fixed, so a page that pushes them down must shorten its question or its first figure's sentence.
+
+### When a chart is drawn
+
+`web/static/charts.js` draws a chart when its drawing is within one screen of the reader (the place of
+the drawing, not the whole figure: the table below it may be long), so a page with many charts does
+not draw them all in one long task when it opens. A chart that is already drawn is drawn again, in
+the same place, when the theme in force changes, because its colours are in the drawing.
+The new drawing keeps the choices in the controls, the open menu of the chart, its sideways scroll
+and the focus. A chart far from the reader takes the new theme when they come near it.
+
+- **The position of the reader.** Until a chart is drawn, the page keeps its place: the height of the
+  spec, or 300 px, and the axis and the line of the actions. A chart that takes another height is drawn
+  above the screen or below it, and
+  [scroll anchoring](https://www.w3.org/TR/css-scroll-anchoring-1/) keeps what the reader sees in
+  place. So a link to a chart (`#graphique-4`) lands on it and stays there. A browser without
+  scroll anchoring (Safari before version 27) draws no chart above the screen: the link lands too, but
+  a reader who scrolls up sees the text move once if a chart takes another height than its place. In
+  every browser, a chart that is in view when it is drawn (the first screen, a link, the End key) and
+  takes another height moves the text below it.
+- **Print.** Before a print, or a "save as PDF", every chart of the page is drawn, in the light theme
+  (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
+  is there: the rows are in the page. A page printed before the font has loaded prints the sentence
+  « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
+  made smaller. A caption stays on the sheet of its figure or table (`break-after: avoid`).
+- **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
+  sentence.
+- **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
+  them all drawn. `undrawn_charts` uses it: the test of the built pages checks each chart of each page.
 
 ## Committed rows of manual sources
 

@@ -1,29 +1,52 @@
-"""The writer: turns the content of a page (`web.model`) into an HTML file.
+"""The writer: turns a page and its content (`web.model`) into an HTML file.
 
 The engine escapes every text (`autoescape=True`): a label from an outside source that holds
 `<script>` comes out as text. The `finalize` hook sets the French typography of each plain text; a
 template marks every other value (URL, path, code text) with `|e`. The templates and the style
 sheet are files of this package, so a page loads nothing from another host.
+
+A chart comes out as its controls and one JSON data block, which `static/charts.js` draws; only a
+page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
+build makes from `web.theme`, as it makes `tokens.css`. Each chart comes with its table, which gives
+the values to a reader that the drawing does not reach. The numbers of the exhibits and the form of
+each number of a table or of a key figure are made here and in `web.exhibits` and `web.typography`,
+never by a page. The ids of the sections and the contents come from `web.layout`.
 """
 
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from web import theme, typography
+from web.chart_look import themes_script
+from web.exhibits import exhibits_of
+from web.layout import opening_of, section_ids
 from web.model import (
+    SITE_NAME,
     Block,
+    Chart,
+    Cite,
     Code,
+    Column,
+    Content,
     Inline,
+    KeyFigure,
     Link,
     LinkLine,
+    NotComputable,
     Page,
     PageLink,
     Paragraph,
     Question,
+    Row,
+    Select,
+    Site,
     Strong,
+    Table,
+    Value,
 )
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -39,6 +62,9 @@ KINDS: dict[type, str] = {
     Strong: "strong",
     Question: "question",
     LinkLine: "link_line",
+    Chart: "chart",
+    Table: "table",
+    Cite: "cite",
 }
 
 
@@ -64,28 +90,124 @@ ENVIRONMENT = Environment(
     lstrip_blocks=True,
 )
 ENVIRONMENT.globals["kind"] = kind
+# `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
+# that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
+# for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
+ENVIRONMENT.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "allow_nan": False}
 
 GENERATED: dict[str, Callable[[], str]] = {
     "tokens.css": theme.tokens_css,
     "favicon.svg": theme.favicon_svg,
+    "chart-themes.js": themes_script,
 }
 
 
-def render_page(page: Page, home: Page, menu: tuple[Page, ...]) -> str:
-    """Return the HTML of `page`; `menu` lists the pages of the menu, without the home page."""
+NO_VALUE = "pas de valeur"
+"""The words of a cell for which the source gives no value."""
+
+
+@dataclass(frozen=True)
+class Cell:
+    """A cell of a table as the template writes it.
+
+    Attributes:
+        text: The text of the value, or the words that say why there is none.
+        number: Whether the cell is in a column of numbers, which is set on the right.
+        missing: Whether the cell shows words in place of a value.
+    """
+
+    text: str
+    number: bool
+    missing: bool = False
+
+
+def _cell(column: Column, value: Value) -> Cell:
+    number = column.decimals is not None
+    if value is None:
+        return Cell(NO_VALUE, number, missing=True)
+    if isinstance(value, NotComputable):
+        return Cell(value.value, number, missing=True)
+    if isinstance(value, str):
+        return Cell(value, number)
+    return Cell(typography.number(value, column.decimals or 0), True)
+
+
+def table_rows(table: Table) -> list[tuple[Row, list[Cell]]]:
+    """Return each row of a table with its cells, the numbers in the form of the site."""
+    return [
+        (
+            row,
+            [_cell(column, value) for column, value in zip(table.columns, row.values, strict=True)],
+        )
+        for row in table.rows
+    ]
+
+
+ENVIRONMENT.globals["table_rows"] = table_rows
+
+
+def figure_text(figure: KeyFigure) -> str:
+    """Return the number of a key figure and its unit, as the one text that the page keeps whole.
+
+    The typography of the site then sets the space between them (`web.typography.french`).
+    """
+    return f"{typography.number(figure.value, figure.decimals)} {figure.unit}"
+
+
+ENVIRONMENT.globals["figure_text"] = figure_text
+
+
+def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
+    """Return the first chart that reads each control, by the name of the control.
+
+    The page shows a control once, with that chart, also when several charts read it.
+
+    Raises:
+        ValueError: If two controls that differ have one name, because every chart would then read
+            the first of them.
+    """
+    controls: dict[str, Select] = {}
+    readers: dict[str, Chart] = {}
+    for chart in charts:
+        for control in chart.controls:
+            if controls.setdefault(control.name, control) != control:
+                raise ValueError(f"two controls of the page have the name {control.name}")
+            readers.setdefault(control.name, chart)
+    return readers
+
+
+def render_page(site: Site, page: Page, content: Content) -> str:
+    """Return the HTML of `page`, one of the pages of `site`."""
+    exhibits = exhibits_of(content)
+    charts = list(exhibits.charts)
+    ids = section_ids(content, exhibits)
     return ENVIRONMENT.get_template("page.html").render(
-        page=page, home=home, menu=menu, theme_key=theme.THEME_KEY
+        site_name=SITE_NAME,
+        site=site,
+        page=page,
+        content=content,
+        theme_key=theme.THEME_KEY,
+        charts=charts,
+        exhibits=exhibits,
+        section_ids=ids,
+        opening=opening_of(content, ids),
+        first_readers=first_readers(charts),
     )
 
 
-def write_site(pages: tuple[Page, ...], folder: Path) -> list[Path]:
-    """Write the pages, the static tree and the files made from `web.theme`; return them all."""
+def write_site(site: Site, contents: Mapping[str, Content], folder: Path) -> list[Path]:
+    """Write the pages, the static tree and the files made from `web.theme`; return them all.
+
+    Args:
+        site: The pages and the menu.
+        contents: The content of each page of the site, by the path of the page.
+        folder: The folder to write into.
+    """
     folder.mkdir(parents=True, exist_ok=True)
     written = []
-    home, *menu = pages
-    for page in pages:
+    for page in site.pages:
         target = folder / page.path
-        target.write_text(render_page(page, home, tuple(menu)), encoding="utf-8")
+        target.write_text(render_page(site, page, contents[page.path]), encoding="utf-8")
         written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

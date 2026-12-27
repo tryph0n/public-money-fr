@@ -69,9 +69,12 @@ jobs:
       # with the manifest, and fails on a changed pin although no code is broken.
       - run: cp "$RUNNER_TEMP/committed.lock.json" sources.lock.json
       - run: uv sync --locked
+      # The browser tests are left out and no browser is installed: a failed download of the
+      # browser would fail this job and stop the monthly publish, and `CI` already runs these
+      # tests on the same commit, on fixture marts.
       - id: tests
         timeout-minutes: 10
-        run: bash .github/scripts/run-logged.sh tests uv run --no-sync pytest -rsfE
+        run: bash .github/scripts/run-logged.sh tests uv run --no-sync pytest -rsfE -m 'not browser'
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh

@@ -122,7 +122,7 @@ def find_violations(root: Path) -> list[str]:
     return list(dict.fromkeys(violations))
 
 
-def _is_in(dotted: str, package: str) -> bool:
+def is_in(dotted: str, package: str) -> bool:
     return dotted == package or dotted.startswith(f"{package}.")
 
 
@@ -131,7 +131,7 @@ def fetch_modules_importing_tables(root: Path) -> set[str]:
     found: set[str] = set()
     for path in sorted((root / "core" / "fetch").rglob("*.py")):
         if any(
-            _is_in(dotted, package)
+            is_in(dotted, package)
             for _, dotted in imported_modules(path, root)
             for package in CYCLE_PACKAGES
         ):
@@ -146,7 +146,7 @@ def find_site_import_violations(root: Path) -> list[str]:
         for folder in (root / "core", root / "projects")
         for path in sorted([*folder.rglob("*.py"), *folder.rglob("*.pyi")])
         for line, dotted in imported_modules(path, root)
-        if _is_in(dotted, SITE_PACKAGE)
+        if is_in(dotted, SITE_PACKAGE)
     ]
     return list(dict.fromkeys(violations))
 
@@ -160,7 +160,7 @@ def find_cycle_violations(root: Path) -> list[str]:
                 violations.extend(
                     f"{path.relative_to(root)}:{line} imports {module}"
                     for module in sorted(risky)
-                    if _is_in(dotted, module)
+                    if is_in(dotted, module)
                 )
     return list(dict.fromkeys(violations))
 

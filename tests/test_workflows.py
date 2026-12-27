@@ -268,12 +268,25 @@ def test_each_step_with_an_id_runs_its_command_through_run_logged(job_name: str)
             assert step["run"].startswith(f"bash .github/scripts/run-logged.sh {step['id']} ")
 
 
-@pytest.mark.parametrize("job_name", REPORTING_JOBS)
+SITE_JOBS = load("pages.yml")["jobs"]
+
+
+@pytest.mark.parametrize(
+    ("job", "all_steps"),
+    [
+        *[
+            pytest.param(job, False, id=f"data-refresh-{name}")
+            for name, job in REFRESH_JOBS.items()
+            if name in REPORTING_JOBS
+        ],
+        *[pytest.param(job, True, id=f"pages-{name}") for name, job in SITE_JOBS.items()],
+    ],
+)
 def test_each_reporting_step_has_a_limit_and_the_limits_sum_below_the_job_limit(
-    job_name: str,
+    job: dict[str, Any], all_steps: bool
 ) -> None:
-    job = load("data-refresh.yml")["jobs"][job_name]
-    limits = [step.get("timeout-minutes") for step in job["steps"] if "id" in step]
+    """A job that passes its own limit is cancelled and opens no issue: a step fails first."""
+    limits = [step.get("timeout-minutes") for step in job["steps"] if all_steps or "id" in step]
     assert limits
     assert all(isinstance(limit, int) and limit > 0 for limit in limits), limits
     assert sum(limits) < job["timeout-minutes"]
@@ -370,6 +383,50 @@ def test_the_dev_install_check_fails_closed(run: str, env: dict[str, Any], expec
 )
 def test_the_package_cache_check_fails_closed(step: dict[str, Any], expected: bool) -> None:
     assert restores_package_cache(step) is expected
+
+
+NOT_BROWSER = re.compile(r"""(?:^|\s)-m\s+(['"]?)not browser\1(?=\s|$)""")
+
+
+def leaves_out_browser_tests(run: str) -> bool:
+    """Say whether a `pytest` command line leaves out the marker of the browser tests."""
+    return bool(re.search(r"\bpytest\b", run)) and bool(NOT_BROWSER.search(run))
+
+
+def installs_browser(run: str) -> bool:
+    """Say whether a `run` script installs or starts a browser through Playwright."""
+    return bool(re.search(r"\bplaywright\b", run))
+
+
+@pytest.mark.parametrize(
+    ("run", "left_out", "installs"),
+    [
+        ("uv run --no-sync pytest -rsfE -m 'not browser'", True, False),
+        ('bash run-logged.sh tests uv run pytest -m "not browser" -rsfE', True, False),
+        ("uv run pytest -m not browser", True, False),
+        ("uv run --no-sync pytest -rsfE", False, False),
+        ("uv run pytest -m browser", False, False),
+        ("uv run pytest -m 'not browsers'", False, False),
+        ("uv run pytest -k 'not browser'", False, False),
+        ("echo -m 'not browser'", False, False),
+        ("uv run playwright install --with-deps --only-shell chromium", False, True),
+        ("uv run python -m playwright install chromium", False, True),
+    ],
+)
+def test_the_checks_of_the_browser_marker_and_of_the_browser_install_fail_closed(
+    run: str, left_out: bool, installs: bool
+) -> None:
+    assert leaves_out_browser_tests(run) is left_out
+    assert installs_browser(run) is installs
+
+
+def test_the_refresh_tests_leave_out_the_browser_tests_and_install_no_browser() -> None:
+    steps = REFRESH_JOBS["test"]["steps"]
+    runs = [step["run"] for step in steps if "run" in step]
+    pytest_runs = [run for run in runs if re.search(r"\bpytest\b", run)]
+    assert pytest_runs
+    assert all(leaves_out_browser_tests(run) for run in pytest_runs)
+    assert not any(installs_browser(run) for run in runs)
 
 
 def jobs_where(keep: Callable[[dict[str, Any]], bool]) -> list[Any]:
@@ -1117,3 +1174,25 @@ def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
     assert [row["host"] for row in rows] == ["a-down.test", "b-down.test"]
     other_sources = 3 * 60
     assert clock.now + other_sources <= 60 * fetch_step(job_name)["timeout-minutes"]
+
+
+@pytest.mark.parametrize(
+    ("build_result", "job"), [("failure", "build"), ("success", "deploy")], ids=["build", "deploy"]
+)
+def test_the_issue_of_a_failed_site_names_the_failed_job_and_joins_the_open_one(
+    tmp_path: Path, build_result: str, job: str
+) -> None:
+    env = {
+        **install_fake_gh(tmp_path),
+        "BUILD_RESULT": build_result,
+        "STARTED_BY": "CI",
+        "RUN_URL": "https://example.test/run/1",
+        "OPEN_ISSUE": "7",
+    }
+    script = WORKFLOWS.parent / "scripts" / "report-site-failure.sh"
+    subprocess.run(["bash", str(script)], env=env, check=True, capture_output=True)
+    posted = Path(env["POSTED"]).read_text(encoding="utf-8")
+    calls = Path(env["CALLS"]).read_text(encoding="utf-8")
+    assert posted.startswith(f"Job: {job}\nStarted by: CI\nRun: https://example.test/run/1\n")
+    assert "Site build or deploy failed" in calls
+    assert "issue comment 7" in calls

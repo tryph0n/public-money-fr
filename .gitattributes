@@ -1,2 +1,6 @@
 tests/fixtures/** -text
-web/static/fonts/** -text
+web/static/fonts/** -text linguist-vendored
+web/static/vendor/** -text linguist-vendored
+web/static/vendor/README.md -linguist-vendored
+tests/axe/** -text linguist-vendored
+tests/axe/README.md -linguist-vendored

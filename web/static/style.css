@@ -121,6 +121,12 @@ code {
   transform: none;
 }
 
+/* What a script fills, such as a chart and its legend: without the class `js`, which the inline
+   script of the head sets, it takes no place and says nothing. */
+html:not(.js) .js-only {
+  display: none;
+}
+
 .bar {
   width: min(100% - 2 * var(--pad), var(--page));
   margin-inline: auto;
@@ -135,12 +141,11 @@ code {
 
 .site-header .bar {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "brand menu theme";
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "brand theme" "menu menu";
   align-items: center;
   gap: var(--space-2) var(--space-5);
-  min-height: 4.25rem;
-  padding-block: var(--space-2);
+  padding-block: var(--space-3) 0;
 }
 
 /* The site name over a double rule, the rule under the total of an account. */
@@ -164,36 +169,65 @@ code {
 
 .menu {
   grid-area: menu;
-  justify-self: end;
 }
 
 .menu ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.menu a {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--target);
+.menu > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+
+.menu a,
+.menu summary {
+  width: fit-content;
+  padding-block: calc((var(--target) - 1.25rem) / 2);
   color: var(--ink-2);
   font-size: var(--step--1);
+  line-height: 1.25rem;
   text-decoration: none;
   text-underline-offset: 0.45em;
 }
 
-.menu a:hover {
+.menu a {
+  display: block;
+}
+
+.menu summary {
+  cursor: pointer;
+}
+
+.menu a:hover,
+.menu summary:hover {
   color: var(--ink);
   text-decoration: underline 1px;
 }
 
-.menu a[aria-current="page"] {
+.menu a[aria-current],
+.menu summary[aria-current] {
   color: var(--ink);
   text-decoration: underline 2px var(--ink);
+}
+
+/* An open group takes a row of its own, and the entries after it go under its list: the page moves
+   down and nothing is covered, so the list needs no script to close it. */
+.menu > ul > li:has(> details[open]) {
+  flex-basis: 100%;
+}
+
+.menu details ul {
+  columns: 14rem;
+  column-gap: var(--space-5);
+  padding-left: var(--space-4);
+}
+
+.menu details li {
+  break-inside: avoid;
 }
 
 /* Theme switch: three words; the chosen one in bold over a 2px ink rule. */
@@ -271,21 +305,9 @@ code {
   outline-offset: 3px;
 }
 
-/* The header steps down at 62rem and 36rem, about 90px before its rows stop fitting (about 900px
-   and 482px with the fonts of the site): the margin keeps the header from overflowing under the
-   text spacing of WCAG 1.4.12 or a larger default font size. */
-@media (max-width: 61.99rem) {
-  .site-header .bar {
-    grid-template-columns: 1fr auto;
-    grid-template-areas: "brand theme" "menu menu";
-    padding-block: var(--space-3) 0;
-  }
-
-  .menu {
-    justify-self: stretch;
-  }
-}
-
+/* The header steps down at 36rem, about 90px before its first row stops fitting (482px with the
+   fonts of the site): the margin keeps the header from overflowing under the text spacing of
+   WCAG 1.4.12 or a larger default font size. */
 @media (max-width: 35.99rem) {
   .site-header .bar {
     grid-template-columns: 1fr;
@@ -297,12 +319,6 @@ code {
     margin-bottom: var(--space-2);
   }
 
-  .menu ul {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    column-gap: var(--space-4);
-  }
-
   .theme-switch:not([hidden]) {
     border-top: 1px solid var(--rule);
   }
@@ -312,8 +328,8 @@ code {
   }
 }
 
-/* Page body: the frame holds a text column of 37rem; the margin column stays empty until the
-   data pages fill it. */
+/* Page body: the frame holds a text column of 37rem and a margin column, which stays empty on a page
+   with no facts, no key point and no key figure. */
 
 main {
   flex: 1;
@@ -346,7 +362,7 @@ h1 {
 }
 
 /* The home title, the one display title of the site, steps up on wide screens with media queries
-   (not viewport units), at the widths where the header steps. */
+   (not viewport units). */
 @media (min-width: 36rem) {
   .home > h1 {
     font-size: var(--step-5);
@@ -376,6 +392,158 @@ li {
 
 h1 + p {
   margin-top: var(--space-5);
+}
+
+/* The opening of a data page: the key figures, then the key points, then the margin column; the
+   question of the page is above it, right under the heading. The HTML has this order and so has the
+   reading on one column. From 62rem the margin column sits at the right of the first two, and the
+   order of the keyboard stays that of the screen (no `order`, no grid area). The figures come
+   first so that a phone shows one with its sentence under a question of the length of a real one.
+   A chart or a table below keeps the full width of the frame. */
+
+.opening {
+  max-width: none;
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.opening h2 {
+  font-size: var(--step-1);
+  line-height: 1.75rem;
+  letter-spacing: 0;
+}
+
+.key-points ul {
+  margin-block: var(--space-3) 0;
+  padding-inline-start: 1.25rem;
+}
+
+.key-points li + li {
+  margin-top: var(--space-3);
+}
+
+.key-figures {
+  max-width: none;
+}
+
+.key-figures + .key-points {
+  margin-top: var(--space-5);
+}
+
+.key-figures ul {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key-figures li {
+  margin: 0;
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+/* The number and its unit are one text that does not break over two lines, from a screen of 20rem.
+   A narrower one, which a reader at a large text size has, breaks it rather than scroll sideways. */
+.figure-value {
+  display: block;
+  font-size: var(--step-3);
+  font-weight: 600;
+  line-height: 2.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 20rem) {
+  .figure-value {
+    white-space: nowrap;
+  }
+}
+
+.figure-sentence {
+  display: block;
+  max-width: var(--measure);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.margin {
+  margin-top: var(--space-6);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+.margin > * + * {
+  margin-top: var(--space-5);
+}
+
+.facts {
+  margin: 0;
+}
+
+.facts > div {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--rule);
+}
+
+.facts > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font-size: var(--step--2);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.contents p {
+  margin: 0;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink-2);
+  font-size: var(--step--2);
+}
+
+.contents ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: block;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+section[id] {
+  scroll-margin-top: var(--space-5);
+}
+
+@media (min-width: 62rem) {
+  .opening {
+    display: grid;
+    grid-template-columns: var(--measure) var(--margin);
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .margin {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .figure-value {
+    font-size: var(--step-4);
+    line-height: 2.75rem;
+  }
 }
 
 /* Sections: a rule over the full width of the frame, ink above the first, hairlines after. */
@@ -426,6 +594,272 @@ strong {
   font-weight: 650;
 }
 
+/* Charts: the caption, the controls in a row, the drawing, then the actions as a line of text. */
+
+.chart {
+  max-width: none;
+  margin: 0;
+  font-family: var(--font-ui);
+}
+
+section > * + .chart,
+main > * + .chart {
+  margin-top: var(--space-6);
+}
+
+.chart figcaption {
+  max-width: var(--measure);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.625rem;
+}
+
+.js .chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-2);
+}
+
+/* The row keeps its place until charts.js shows it, and stays empty when that script does not load. */
+.js .chart-filters[hidden] {
+  visibility: hidden;
+}
+
+.chart-filters > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  max-width: 100%;
+}
+
+.chart-filters label {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+/* A choice in the page: ink on the surface over one rule, as a value written on a form. At 16px, a
+   phone does not zoom the page when the control takes the focus. */
+.chart-filters select {
+  max-width: 100%;
+  min-height: var(--target);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.chart-filters select:hover {
+  border-bottom-color: var(--ink);
+}
+
+.chart-view {
+  margin-top: var(--space-4);
+}
+
+/* The place of a drawing until it is there: the plot, then its axis and the line of the actions. */
+.chart-wait {
+  min-height: calc(var(--plot-height, 300px) + 6.25rem);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+/* A chart wider than the page scrolls in its own frame, so the page never scrolls sideways. */
+.chart-view .chart-wrapper {
+  overflow-x: auto;
+}
+
+.chart-view svg {
+  display: block;
+}
+
+.chart-view summary,
+.vega-actions a {
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-size: var(--step--2);
+  line-height: var(--target);
+  cursor: pointer;
+}
+
+.chart-view summary {
+  width: fit-content;
+}
+
+.vega-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.chart-view summary:hover,
+.vega-actions a:hover {
+  color: var(--ink);
+}
+
+/* Exhibits: a number before the caption, and tables set as in printed public accounts, with rules in
+   ink and no box, fill or colour. */
+
+.exhibit-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hidden from the eye, read by a screen reader: the caption of the table of a chart, which the
+   caption of the figure says above it. This class is the only place that hides text this way. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.table-exhibit {
+  max-width: none;
+  font-family: var(--font-ui);
+}
+
+section > * + .table-exhibit,
+main > * + .table-exhibit {
+  margin-top: var(--space-6);
+}
+
+/* A table wider than the screen scrolls in this box and not in the page. The box is a stop of the
+   keyboard, and its caption names it. The rule at its right is always there: a figure cut at the
+   edge of the box has no other edge, and « 123 457 » cut after its first digit reads « 1 ». The
+   rule is permanent because a line that goes at the end of the scroll left a trace at a fractional
+   device scale and hid the text contrast from axe-core. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  container-type: inline-size;
+  border-inline-end: 1px solid var(--line-strong);
+}
+
+.chart .table-scroll {
+  margin-top: var(--space-4);
+}
+
+/* The borders are not collapsed: in a collapsed table the sticky cells of the row names paint over
+   the rules that they share with the cells beside them, and some rules, half of the double rule of
+   a total among them, were thinned or lost, on screen and on paper (Chromium). The border under the
+   row above a total is dropped, so that the double rule stands alone. */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.375rem;
+}
+
+/* The caption wraps at the width of the box and stays in view when the box scrolls: without the
+   limit it takes the width of the table, and a long caption is cut on a phone. */
+caption {
+  position: sticky;
+  left: 0;
+  max-width: 100cqi;
+  padding-bottom: var(--space-2);
+  font-size: var(--step-0);
+  font-weight: 600;
+  line-height: 1.625rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th:first-child,
+td:first-child {
+  padding-inline-start: 0;
+}
+
+th:last-child,
+td:last-child {
+  padding-inline-end: var(--space-2);
+}
+
+thead th {
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+
+tbody th {
+  font-weight: 400;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 1px solid var(--ink);
+}
+
+tbody tr:has(+ .total) > * {
+  border-bottom: 0;
+}
+
+.number {
+  text-align: right;
+}
+
+/* A cell with words in place of a value says why there is none. */
+.missing {
+  color: var(--ink-2);
+}
+
+/* The row names stay in view when a wide table scrolls, over the page colour. Their right edge is a
+   rule, because a figure cut under them has no other visible edge and « -17 769,0 » reads as
+   « 17 769,0 ». It also shows in forced colours. */
+tbody th,
+thead th:first-child {
+  position: sticky;
+  left: 0;
+  border-inline-end: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+/* A total sits over a double rule, as in an account book: 3px is the least that shows two lines. */
+.total > * {
+  border-top: 3px double var(--ink);
+  font-weight: 600;
+}
+
+/* Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
+   of four years can show its last column on a phone. The longest word of the row names, the words of
+   a cell with no value and the largest amount decide the width: a page gives large amounts in Md€. */
+@media (max-width: 29.99rem) {
+  table {
+    font-size: var(--step--2);
+  }
+
+  th,
+  td {
+    padding-inline: var(--space-2);
+  }
+
+  tbody th,
+  thead th:first-child {
+    width: 8rem;
+    max-width: 8rem;
+  }
+}
+
 /* Footer: on the page surface, under a rule. */
 
 .site-footer {
@@ -448,7 +882,7 @@ strong {
   margin: 0;
 }
 
-.font-credit {
+.credit {
   font-size: var(--step--2);
 }
 
@@ -475,8 +909,79 @@ strong {
 
 @media (forced-colors: active) {
   .theme-switch input:checked + span,
-  .menu a[aria-current="page"] {
+  .menu a[aria-current],
+  .menu summary[aria-current] {
     border-bottom-color: Highlight;
     text-decoration-color: Highlight;
+  }
+}
+
+/* On paper a drawing wider than the sheet is made smaller, because a frame does not scroll there. */
+@media print {
+  .chart-view svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* On paper a caption stays on the sheet of what it names, and a row is not cut between two sheets.
+   A table is not cut by a box that scrolls. */
+@media print {
+  figcaption,
+  caption,
+  thead,
+  .key-points h2,
+  .chart-filters {
+    break-after: avoid;
+  }
+
+  .total {
+    break-before: avoid;
+  }
+
+  .chart-place,
+  tr {
+    break-inside: avoid;
+  }
+
+  .table-scroll {
+    overflow: visible;
+    border-inline-end: 0;
+  }
+
+  /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */
+  .contents {
+    display: none;
+  }
+
+  .opening {
+    display: block;
+  }
+
+  .margin {
+    margin-top: var(--space-5);
+  }
+
+  .key-points li,
+  .key-figures li,
+  .facts > div {
+    break-inside: avoid;
+  }
+
+  th:last-child,
+  td:last-child {
+    padding-inline-end: 0;
+  }
+
+  tbody th,
+  thead th:first-child {
+    border-inline-end: 0;
+  }
+
+  /* A box scrolled on the screen keeps its offset on paper, and the names covered the figures. */
+  caption,
+  tbody th,
+  thead th:first-child {
+    position: static;
   }
 }
