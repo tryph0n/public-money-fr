@@ -691,9 +691,7 @@ else:
 
 ```python
 Content(
-    blocks=(
-        chart("depenses", "Les dépenses", spec, (YEAR, FAMILY), table),
-    ),
+    blocks=(chart("depenses", "Les dépenses", spec, (YEAR, FAMILY), table),),
     downloads=(
         Download(
             "depenses",
