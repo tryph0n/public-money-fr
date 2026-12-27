@@ -75,8 +75,9 @@ asks what happened and not what a law decided.
 
 [Rule B](test_3_execution.md#rule-b-the-arithmetic-of-the-debt) asks whether the primary balance
 keeps the debt ratio stable. Its inputs for year t are the interest, the primary balance and GDP in
-euros, for general government. No table holds the ones that a finance law plans. The budget of the State does not
-replace them, because its interest and its balance are in another world: cash, and the State alone.
+euros, for general government. No table of the site holds the ones that a finance law plans. The
+budget of the State does not replace them, because its interest and its balance are in another
+world: cash, and the State alone.
 
 The rule becomes calculable for the vote when the interest, the primary balance and the GDP that
 each finance law plans are typed from its documents.
