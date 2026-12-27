@@ -7,7 +7,6 @@ A total adds every row that a stage holds. A programme with one stage only there
 total and not in the other, which `Total` lists next to the figure.
 """
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import Decimal
@@ -118,22 +117,11 @@ def each(frame: pd.DataFrame) -> list[Any]:
     return list(frame.itertuples())
 
 
-QUOTED = re.compile(r"(?<![^\W\d_])'([^']+)'(?![^\W\d_])")
-"""A word group between straight single quotes in a label (`Plan 'France Très haut débit'`)."""
-
-
-def guillemets(label: str | None) -> str | None:
-    """Return a label with its straight single quotes as French quotation marks."""
-    return None if label is None else QUOTED.sub("\u00ab\u00a0\\1\u00a0\u00bb", label)
-
-
 def prepare(frame: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of a mart with `None` for missing values and French quotation marks."""
+    """Return the rows of a mart with `None` for a missing value."""
     rows = frame.astype(object)
     rows = rows.where(rows.notna(), None)
     rows["year"] = rows["year"].astype(int)
-    for column in rows.columns.intersection(["programme_label", "mission_label"]):
-        rows[column] = rows[column].map(guillemets)
     return rows
 
 

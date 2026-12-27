@@ -12,6 +12,12 @@ MINUS_SIGN = "\u2212"
 STRAIGHT_APOSTROPHE = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
 """A straight apostrophe between two letters, which `french` sets as U+2019."""
 
+SINGLE_QUOTED = re.compile(r"(?<![^\W\d_])'([^']+)'(?![^\W\d_])")
+"""A group between straight single quotes that no letter touches outside (`Plan 'X'`)."""
+
+DOUBLE_QUOTED = re.compile(r'"([^"]+)"')
+"""A group between straight double quotes."""
+
 MONTHS = (
     "janvier",
     "février",
@@ -29,6 +35,10 @@ MONTHS = (
 
 _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (STRAIGHT_APOSTROPHE, "\u2019"),
+    (SINGLE_QUOTED, "\u00ab \\1 \u00bb"),
+    (DOUBLE_QUOTED, "\u00ab \\1 \u00bb"),
+    (re.compile(r"\u00ab(?=\S)"), "\u00ab "),
+    (re.compile(r"(?<=\S)\u00bb"), " \u00bb"),
     (re.compile(r" (?=[?!;])"), NARROW_NO_BREAK_SPACE),
     (re.compile(r" (?=[:\u00bb])|(?<=\u00ab) "), NO_BREAK_SPACE),
     (re.compile(r"(?<=\d) (?=%|(?:Md)?\u20ac)"), NARROW_NO_BREAK_SPACE),
@@ -36,14 +46,16 @@ _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 
 def french(text: str) -> str:
-    """Return `text` with the French spaces and the curly apostrophe.
+    """Return `text` with the French spaces, the curly apostrophe and the guillemets.
 
     Args:
-        text: Plain text with ordinary spaces and straight apostrophes.
+        text: Plain text with ordinary spaces, straight apostrophes and straight quotes.
 
     Returns:
         The text with U+202F before `?`, `!`, `;` and between a number and `%`, `€` or `Md€`,
-        U+00A0 before `:` and `»` and after `«`, and U+2019 between two letters.
+        U+00A0 before `:` and `»` and after `«`, U+2019 between two letters, and a pair of
+        straight quotes (single, with no letter outside, or double) as `«` and `»` with their
+        spaces. An odd quote stays as it is.
     """
     for pattern, replacement in _RULES:
         text = pattern.sub(replacement, text)

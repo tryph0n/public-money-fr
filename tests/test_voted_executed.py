@@ -136,22 +136,3 @@ def test_a_programme_of_two_families_lists_both_and_a_family_without_label_takes
     assert listed["150"] == ("Family A", "Family Z")
     assert names["Family Z"] == "Plan de relance"
     assert names["Family A"] == "Éducation"
-
-
-@pytest.mark.parametrize(
-    ("label", "expected"),
-    [
-        pytest.param(
-            "Plan 'France Très haut débit'",
-            "Plan «\u00a0France Très haut débit\u00a0»",
-            id="quoted",
-        ),
-        pytest.param("Aide à l'accès au logement", "Aide à l'accès au logement", id="apostrophe"),
-        pytest.param("L'aide 'x' de l'État", "L'aide «\u00a0x\u00a0» de l'État", id="both"),
-        pytest.param(None, None, id="no-label"),
-    ],
-)
-def test_straight_quotation_marks_of_a_label_become_guillemets_and_an_apostrophe_stays(
-    label: str | None, expected: str | None
-) -> None:
-    assert ve.guillemets(label) == expected
