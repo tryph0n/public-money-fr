@@ -1,0 +1,42 @@
+<section id="sources" aria-labelledby="sources-titre">
+<h2 id="sources-titre">Sources et méthode</h2>
+<p class="sources-intro">Méthode&nbsp;: <a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a> (page en anglais).</p>
+<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ about_path|e }}">À propos des données</a> dit où trouver les tables publiées.{% if sources.in_english %} Les mentions du concédant, les avis de non-responsabilité et les notes de modification sont en anglais, comme dans les fiches des jeux de données.{% endif %}</p>
+<ul class="sources-list">
+{% for group in sources.groups %}
+{% set first = group[0] %}
+{% set licence_urls = group|map(attribute="licence_url")|unique|list %}
+{% set update_urls = group|map(attribute="last_update_url")|unique|list %}
+<li>
+<span class="source-line source-name">{{ first.producer }}{% if group|length == 1 %}, <a href="{{ first.page_url|e }}">{{ first.title }}</a>{% endif %}</span>
+{% if first.licence_url and licence_urls|length == 1 %}
+<span class="source-line">Licence&nbsp;: <a href="{{ first.licence_url|e }}">{{ first.licence }}</a></span>
+{% elif first.licence_url %}
+<span class="source-line">Licence&nbsp;: {{ first.licence }}</span>
+{% else %}
+<span class="source-line">Licence non déclarée par le producteur</span>
+{% endif %}
+{% if first.credit %}
+<span class="source-line">Crédit&nbsp;: {{ first.credit }}</span>
+{% endif %}
+{% if first.notice %}
+<span class="source-line" lang="en">{{ first.notice }}</span>
+{% endif %}
+{% if first.disclaimer %}
+<span class="source-line" lang="en">{{ first.disclaimer }}</span>
+{% endif %}
+{% if first.last_update %}
+<span class="source-line">Dernière mise à jour&nbsp;: {% if update_urls|length == 1 %}<a href="{{ first.last_update_url|e }}">{{ long_date(first.last_update) }}</a>{% else %}{{ long_date(first.last_update) }}{% endif %}</span>
+{% endif %}
+{% for note in first.changes %}
+<span class="source-line">{% if loop.first %}Modifications faites par ce site&nbsp;: {% endif %}<span lang="en">{{ note }}</span></span>
+{% endfor %}
+{% if group|length == 1 %}
+<span class="source-line">Identifiant&nbsp;: <code>{{ first.id }}</code></span>
+{% else %}
+<span class="source-line">Identifiants&nbsp;: {% for source in group %}<a href="{{ source.page_url|e }}"><code>{{ source.id }}</code></a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+{% endif %}
+</li>
+{% endfor %}
+</ul>
+</section>

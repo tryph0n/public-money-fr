@@ -131,6 +131,9 @@
 {% for block in content.closing %}
 {{ blocks.block(block) }}
 {% endfor %}
+{% if sources %}
+{% include "sources.html" %}
+{% endif %}
 </main>
 <footer class="site-footer">
 <div class="bar">
