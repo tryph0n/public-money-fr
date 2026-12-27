@@ -71,10 +71,10 @@ government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jo
 laws, as do the six tables of `finance` that read them (`legislative_totals_check`,
 `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`,
 `budget_balance_months` and `state_budget_three_way`); `state_balance_sheet` follows the general
-accounting of the State, on an accrual basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national
-accounts (general government and its sub-sectors, GDP), except the two monthly series of `macro_fr`,
-which are financial series: the negotiable debt of the State (Agence France Trésor) and the yield of
-long-term government bonds.
+accounting of the State, on an accrual basis; `macro_fr`, `fiscal_commitments` and
+`budget_growth_forecasts` follow the national accounts (general government and its sub-sectors,
+GDP), except the two monthly series of `macro_fr`, which are financial series: the negotiable debt
+of the State (Agence France Trésor) and the yield of long-term government bonds.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
@@ -140,8 +140,8 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. One page, « Recettes et solde »,
-  shows tables once a data refresh has published them; the others do not yet.
+- Site: <https://tryph0n.github.io/public-money-fr/>. Two pages, « Recettes et solde » and
+  « Finances publiques », show tables once a data refresh has published them; the others do not yet.
 
 ## Use the tables
 

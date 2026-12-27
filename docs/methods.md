@@ -971,9 +971,10 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 
 ### Revenue and budget balance
 
-`projects.public_finance.revenue_balance` is the one module of the five tables of the dataset
-`finance` other than `budget_growth_forecasts`; the page « Recettes et solde » shows them. Each
-table keeps the values as published. The tables that read `legislative_texts` select a line by
+`projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,
+which the page « Recettes et solde » shows, and `projects.public_finance.three_way` the module of
+`state_budget_three_way`, which the page « Finances publiques » shows. Each table keeps the values
+as published. The tables that read `legislative_texts` select a line by
 its label and its text, never by its level, because the level of a label can differ from one
 text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
 prints stays 0, and its row has a reason instead of a gap. The tables of `core` that they

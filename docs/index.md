@@ -25,7 +25,8 @@ Where to start:
   of the finance laws; the dataset of project 2,
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), the growth
   forecasts of the budget bills against the growth that happened, the revenue and the budget balance
-  of the State, voted against executed, and the check of the totals of the laws. The page of each
+  of the State, voted against executed, what the State had, what the finance law voted and what
+  the State spent, year by year, and the check of the totals of the laws. The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of its
   tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page
@@ -53,8 +54,9 @@ Where to start:
   changed upstream" issue](refresh_failed.md),
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
-- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the page
-  « Recettes et solde » shows tables once a data refresh has published them, the others do not yet.
+- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the pages
+  « Recettes et solde » and « Finances publiques » show tables once a data refresh has published
+  them, the others do not yet.
 
 Links of the project:
 

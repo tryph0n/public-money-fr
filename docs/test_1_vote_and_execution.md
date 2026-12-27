@@ -90,7 +90,8 @@ Direction du budget give the credits used only, and the files of the DGFiP give 
 year from 2023.
 
 One stage needs a sentence on the site. `executed` holds the spending that the fonds de concours
-pay (money given to the State for a set use), and `voted` does not, because the finance law gives
+and the attributions de produits pay (money given to the State for a set use, or paid for a service
+of the State), and `voted` does not, because the finance law gives
 them apart. So a part of the gap of some programmes is money that came with its own revenue:
 programme 203, « Infrastructures et services de transports », has in 2024 a gap of 4,217.9 million
 euros between 4,381.0 voted and 8,598.9 executed, with 4,562.8 of `funds_attached`.
