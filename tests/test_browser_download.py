@@ -115,8 +115,8 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
         "depenses.csv",
     )
     assert everything["table"] == sorted(
-        ['Équipement "spécial"', "Soutien, logistique", "École", "C# et F#"]
-    )
+        ["Équipement «\u00a0spécial\u00a0»", "Soutien, logistique", "École", "C# et F#"]
+    ), "the table sets the straight quotes as guillemets; the file keeps the value as it is"
     assert one_choice["table"] == sorted(["Soutien, logistique", "C# et F#"])
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
