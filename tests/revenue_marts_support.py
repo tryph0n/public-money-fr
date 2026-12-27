@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.tables.writer import write_table
 from projects.public_finance import revenue_balance as rb
+from tests.marts_support import write_marts
 
 #: Source ids that the real manifest holds, none of a voted file: `test_page_has_no_lfi` fails on
 #: a source URL that holds `lfi`.
@@ -141,21 +141,16 @@ def publish(
         source_id: The source id of each table, when it is not one of the real manifest.
         replaced: A frame to write in place of the fixture one, by table.
     """
-    (folder / "finance").mkdir(parents=True, exist_ok=True)
     rows = {**frames(source_id), **(replaced or {})}
-    for builder in rb.builders():
-        if tables is not None and builder.table not in tables:
-            continue
-        frame = rows[builder.table].astype(
-            {c: t for c, t in (("year", "int16"), ("month", "int8"), ("hierarchy_level", "int8"))
-             if c in rows[builder.table]}
+    typed = {
+        table: frame.astype(
+            {
+                c: t
+                for c, t in (("year", "int16"), ("month", "int8"), ("hierarchy_level", "int8"))
+                if c in frame
+            }
         )  # fmt: skip
-        sources = sorted(set(frame.filter(like="source_id").stack()))
-        write_table(
-            frame,
-            builder.table,
-            folder / "finance" / f"{builder.table}.parquet",
-            sources,
-            schema=builder.schema,
-            key=builder.key,
-        )
+        for table, frame in rows.items()
+    }
+    sources = {table: sorted(set(f.filter(like="source_id").stack())) for table, f in typed.items()}
+    write_marts(folder, rb.builders(), typed, sources, tables)
