@@ -971,9 +971,10 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 
 ### Revenue and budget balance
 
-`projects.public_finance.revenue_balance` is the one module of the five tables of the dataset
-`finance` other than `budget_growth_forecasts`; the page « Recettes et solde » shows them. Each
-table keeps the values as published. The tables that read `legislative_texts` select a line by
+`projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,
+which the page « Recettes et solde » shows, and `projects.public_finance.three_way` the module of
+`state_budget_three_way`, which the page « Finances publiques » shows. Each table keeps the values
+as published. The tables that read `legislative_texts` select a line by
 its label and its text, never by its level, because the level of a label can differ from one
 text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
 prints stays 0, and its row has a reason instead of a gap. The tables of `core` that they
@@ -1004,6 +1005,17 @@ read come from the same build (`Builder.reads`), not from the files again.
 - `budget_balance_years` and `budget_balance_months` give the line `Solde budgétaire`, negative for
   a deficit. The months are the totals from January as published, and the flow of a month is the
   total minus that of the month before.
+- `state_budget_three_way` gives, for each year, three series in euros of each year: `had` is
+  `Total recettes nettes du budget général` minus `Total prélèvements sur recettes` plus
+  `Fonds de concours et attribution de produits`, all of `Exécution`; `decided` is `Total dépenses
+  nettes du budget général` of `LFI`; `done` is the same total of `Exécution`. A year that lacks a
+  part of a series has the series missing, not 0. `is_marked` is true when `totals_check` marks
+  the total (a gap of more than 1 euro with the sum of its lines); the amount is then the
+  published one, with `lines_sum_eur` beside it (for `had`, the amount that the lines of the
+  levies give). With `done` as the sum of the seven spending lines, `had` minus `done` plus
+  `Solde des comptes spéciaux` plus `Solde des Budgets annexes` equals `Solde budgétaire` within
+  1 euro for each year of `Exécution`, 2013 to 2025; with the published total of 2019 to 2021 it
+  is off by 6.35, 53.61 and 37.05 billion euros.
 
 The rule of the test that compares a vote with its execution is on the page
 [Test 1](test_1_vote_and_execution.md).
