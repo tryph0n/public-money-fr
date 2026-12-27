@@ -1,15 +1,17 @@
-"""The download of a page as a CSV file: what the build checks and writes, one place.
+"""The downloads of a page as CSV files: what the build checks and writes, one place.
 
-A page declares `Content.download` (`web.model.Download`): its rows, and the filters that choose
-among them. This module makes from it, with no HTML:
+A page declares `Content.downloads` (`web.model.Download`): for each file, its rows, its marts and
+the filters that choose among the rows. Rows of a table of the page may carry `keys`
+(`web.model.Row`), the same choices. This module makes from them, with no HTML:
 
-- the data file of the page, read by `web/static/download.js` when the reader asks for the CSV file,
-  and not put in the page, because a page of 16 years of programmes would send all its rows to each
-  reader (page weight, #52);
-- the settings that the script reads in the page: the address of the data file, the filters with the
-  elements that hold their choices, the start of the file name and the credit lines;
+- the data file of each download, read by `web/static/download.js` when the reader asks for the CSV
+  file, and not put in the page, because a page of 16 years of programmes would send all its rows to
+  each reader (page weight, #52);
+- the settings that the script reads in the page: the controls with the value that keeps every row,
+  and for each file the address of its data file, its filters and its credit lines;
 - the credit lines, which come from the facts of the block « Sources et méthode »
-  (`web.sources.SourcesNote`), so the block and the file give one credit.
+  (`web.sources.SourcesNote`) computed for the marts of the file, so the block and the file give one
+  credit.
 
 The file follows RFC 4180: commas, CRLF, a field with a comma, a quote or a line break between
 quotes, and a quote doubled. Its credit lines come first, each with the prefix `#`, which the W3C
@@ -21,6 +23,7 @@ UTF-8 only with it, and reads the accents of a file without it in the code page 
 import json
 import math
 import re
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import PurePosixPath
@@ -29,7 +32,7 @@ from typing import Any
 import pandas as pd
 
 from web.exhibits import exhibits_of
-from web.model import SITE_NAME, Content, Download, Filter, Page
+from web.model import SITE_NAME, Content, Download, Filter, Page, Select, Table
 from web.sources import SourcesNote
 
 DATA_SUFFIX = ".data.json"
@@ -49,9 +52,12 @@ class DownloadError(ValueError):
     """
 
 
-def data_file(page: Page) -> str:
-    """Return the data file name, next to the page: `depenses.data.json` for `depenses.html`."""
-    return f"{PurePosixPath(page.path).stem}{DATA_SUFFIX}"
+def data_file(page: Page, download: Download) -> str:
+    """Return the data file name, next to the page: `depenses.revenus.data.json`.
+
+    The page `depenses.html` and its download `revenus` give that name.
+    """
+    return f"{PurePosixPath(page.path).stem}.{download.name}{DATA_SUFFIX}"
 
 
 def _json_value(page: Page, column: str, value: Any) -> Any:
@@ -97,9 +103,9 @@ def _table(page: Page, download: Download) -> dict[str, Any]:
     return {"columns": columns, "rows": rows}
 
 
-def _check_filter(page: Page, filter_: Filter, table: dict[str, Any]) -> None:
+def _check_filter(page: Page, download: Download, filter_: Filter, table: dict[str, Any]) -> None:
     control = filter_.control
-    where = f"page {page.path!r}, filter {control.name!r}"
+    where = f"page {page.path!r}, download {download.name!r}, filter {control.name!r}"
     if control.name not in table["columns"]:
         raise DownloadError(
             f"{where}: the rows of the download have no column {control.name!r} "
@@ -124,54 +130,135 @@ def _check_filter(page: Page, filter_: Filter, table: dict[str, Any]) -> None:
         raise DownloadError(f"{where}: {filter_.unfiltered!r} is not one of its options")
 
 
-def data_table(page: Page, content: Content, note: SourcesNote | None) -> dict[str, Any] | None:
-    """Check the download of a page and return its rows as `{"columns": [...], "rows": [[...]]}`.
-
-    Returns:
-        None for a page that declares no download.
-
-    Raises:
-        DownloadError: If the name is not made of ASCII letters, digits and hyphens, the page has no
-            block « Sources et méthode » (`note` is None), a filter names a column that the rows
-            lack,
-            a filter holds values of another kind than its column, an `unfiltered` value is not an
-            option, two filters have one name, a chart of the page shows a control that the
-            download leaves out, a filter is shown by no chart, or a value is not exact in JSON.
-            The message names the page and the filter.
-    """
-    download = content.download
-    if download is None:
-        return None
+def _check_download(
+    page: Page, download: Download, note: SourcesNote | None, controls: dict[str, Select]
+) -> dict[str, Any]:
+    """Check one download of a page and return its rows."""
+    where = f"page {page.path!r}, download {download.name!r}"
     if not NAME.fullmatch(download.name):
         raise DownloadError(
             f"page {page.path!r}: the download name {download.name!r} must be lower-case ASCII "
             "letters and digits, with single hyphens"
         )
+    if not download.title.strip():
+        raise DownloadError(f"{where}: the title is empty")
+    if not download.marts:
+        raise DownloadError(f"{where}: it names no mart, so its file would have no credit")
+    for ref in download.marts:
+        if ref not in page.marts:
+            raise DownloadError(
+                f"{where}: the mart {ref.table!r} is not one of the marts of the page"
+            )
+    if note is None:
+        raise DownloadError(
+            f"{where}: none of its marts is published, so its file would have no credit: declare "
+            "the download only when a mart is published"
+        )
+    table = _table(page, download)
+    names = [f.control.name for f in download.filters]
+    for filter_ in download.filters:
+        name = filter_.control.name
+        if names.count(name) > 1:
+            raise DownloadError(f"{where}, filter {name!r}: declared twice")
+        _check_filter(page, download, filter_, table)
+        if controls.get(name) != filter_.control:
+            raise DownloadError(
+                f"{where}, filter {name!r}: no chart of the page shows this control, so the "
+                "reader could not choose"
+            )
+    return table
+
+
+def _unfiltered(page: Page, downloads: tuple[Download, ...]) -> dict[str, str | float | None]:
+    """Return the value that keeps every row of each control, the same in each download."""
+    values: dict[str, str | float | None] = {}
+    for download in downloads:
+        for filter_ in download.filters:
+            name = filter_.control.name
+            if name in values and values[name] != filter_.unfiltered:
+                raise DownloadError(
+                    f"page {page.path!r}, filter {name!r}: two downloads give it a different "
+                    f"`unfiltered` ({values[name]!r} and {filter_.unfiltered!r}), so a table "
+                    "could not follow both"
+                )
+            values[name] = filter_.unfiltered
+    return values
+
+
+def _check_keys(page: Page, table: Table, controls: dict[str, Select]) -> None:
+    for row in table.rows:
+        for name, key in row.keys.items():
+            where = f"page {page.path!r}, row {row.name!r}, key {name!r}"
+            control = controls.get(name)
+            if control is None:
+                raise DownloadError(f"{where}: no control of the page has this name")
+            numeric = isinstance(key, int | float) and not isinstance(key, bool)
+            if numeric != control.is_numeric:
+                kind = "numbers" if control.is_numeric else "texts"
+                raise DownloadError(f"{where}: the options of the control are {kind}, not {key!r}")
+            if key not in [option.value for option in control.options]:
+                raise DownloadError(f"{where}: {key!r} is not one of the options of the control")
+
+
+def data_tables(
+    page: Page, content: Content, note: SourcesNote | None, file_notes: Mapping[str, SourcesNote]
+) -> dict[str, dict[str, Any]]:
+    """Check the downloads and the tables of a page and return the rows of each file.
+
+    Args:
+        page: The page.
+        content: What the page shows.
+        note: The block « Sources et méthode » of the page; None when no mart is published.
+        file_notes: The credit of each file, by the name of its download: the sources of its marts.
+
+    Returns:
+        For each download, by its name, `{"columns": [...], "rows": [[...]]}`. Empty for a page
+        that declares none.
+
+    Raises:
+        DownloadError: If a name is not made of ASCII letters, digits and hyphens or is used twice,
+            the page has no block « Sources et méthode » (`note` is None) or a file has none, a
+            download names a mart that the page does not read, a filter names a column that the rows
+            lack, holds values of another kind than its column, an `unfiltered` value is not an
+            option or differs between two downloads, a control that a chart shows is declared by no
+            download, a filter is shown by no chart, a key of a row names a control that the page
+            lacks, a value is not exact in JSON, or the page shows a chart or a table, has a
+            block of sources and declares no download. The message names the page, and the
+            download and the filter.
+    """
+    exhibits = exhibits_of(content)
+    shown = bool(exhibits.charts or exhibits.tables)
+    if not content.downloads:
+        if note is not None and shown:
+            raise DownloadError(
+                f"page {page.path!r} shows a chart or a table, has a block « Sources et méthode » "
+                "and declares no download: set `Content.downloads`"
+            )
+        return {}
     if note is None:
         raise DownloadError(
             f"page {page.path!r} declares a download and has no block « Sources et méthode »: "
             "the file needs the credit of its sources, so declare it only when a mart is published"
         )
-    table = _table(page, download)
-    shown = {c.name: c for chart in exhibits_of(content).charts for c in chart.controls}
-    names = [f.control.name for f in download.filters]
+    names = [d.name for d in content.downloads]
     for name in names:
         if names.count(name) > 1:
-            raise DownloadError(f"page {page.path!r}, filter {name!r}: declared twice")
-    for filter_ in download.filters:
-        _check_filter(page, filter_, table)
-        if shown.get(filter_.control.name) != filter_.control:
+            raise DownloadError(f"page {page.path!r}: two downloads are named {name!r}")
+    controls = {c.name: c for chart in exhibits.charts for c in chart.controls}
+    tables = {
+        d.name: _check_download(page, d, file_notes.get(d.name), controls)
+        for d in content.downloads
+    }
+    declared = _unfiltered(page, content.downloads)
+    for name in controls:
+        if name not in declared:
             raise DownloadError(
-                f"page {page.path!r}, filter {filter_.control.name!r}: no chart of the page shows "
-                "this control, so the reader could not choose"
+                f"page {page.path!r}, filter {name!r}: a chart shows this control and no download "
+                "declares it, so a file would hold rows that the page does not show"
             )
-    for name in shown:
-        if name not in names:
-            raise DownloadError(
-                f"page {page.path!r}, filter {name!r}: a chart shows this control and the download "
-                "leaves it out, so the file would hold rows that the page does not show"
-            )
-    return table
+    for table in [*exhibits.tables, *(c.table for c in exhibits.charts if c.table)]:
+        _check_keys(page, table, controls)
+    return tables
 
 
 def data_text(table: dict[str, Any]) -> str:
@@ -183,14 +270,20 @@ def _line(text: str) -> str:
     return COMMENT_PREFIX + " ".join(text.split())
 
 
-def credit_lines(page: Page, note: SourcesNote) -> list[str]:
-    """Return the lines that open the file, each with the comment prefix, from the block of sources.
+def credit_lines(page: Page, download: Download, note: SourcesNote) -> list[str]:
+    """Return the lines that open a file, each with the comment prefix, from its sources.
 
-    The sources are grouped as in the block, and in French as there. The change notes, the notices
-    and the disclaimers stay in English, as the licence and the manifest give them.
+    The sources are those of the marts of the file, grouped as in the block and in French as there.
+    The change notes, the notices and the disclaimers stay in English, as the licence and the
+    manifest give them.
     """
+    follows = (
+        "Les lignes sont celles que la page affiche avec les choix du lecteur."
+        if download.filters
+        else "Ce fichier ne dépend d’aucun choix de la page."
+    )
     lines = [
-        f"{SITE_NAME}, page « {page.title} ». Les lignes sont celles que la page affiche.",
+        f"{SITE_NAME}, page « {page.title} », fichier « {download.title} ». {follows}",
         f"Méthode : {note.method.label}, {note.method_url}",
     ]
     for group in note.groups:
@@ -203,15 +296,16 @@ def credit_lines(page: Page, note: SourcesNote) -> list[str]:
         if first.credit:
             lines.append(f"Crédit : {first.credit}")
         lines += [text for text in (first.notice, first.disclaimer) if text]
-        lines += [f"Modifications faites par ce site : {change}" for change in first.changes]
+        lines += [f"Modifications (en anglais) : {change}" for change in first.changes]
         dated = any(source.last_update for source in group)
-        ids = ", ".join(
+        ids = "; ".join(
             source.id
             + (
                 f" (dernière mise à jour du producteur : {source.last_update.isoformat()})"
                 if source.last_update
                 else ""
             )
+            + f", {source.page_url}"
             for source in group
         )
         label = "Identifiant" if len(group) == 1 else "Identifiants"
@@ -219,23 +313,32 @@ def credit_lines(page: Page, note: SourcesNote) -> list[str]:
     return [_line(text) for text in lines]
 
 
-def settings(page: Page, download: Download, note: SourcesNote) -> dict[str, Any]:
+def settings(page: Page, content: Content, file_notes: Mapping[str, SourcesNote]) -> dict[str, Any]:
     """Return what `download.js` reads in the page, as JSON.
 
-    The address of the data file is relative to the page: the site is online under
-    `/public-money-fr/`, and an absolute path would answer 404 there.
+    The controls are those that the charts of the page show, each with the value that keeps every
+    row; a table with keys and each file read them. The address of a data file is relative to the
+    page: the site is online under `/public-money-fr/`, and an absolute path would answer 404 there.
     """
+    unfiltered = _unfiltered(page, content.downloads)
+    controls = {c.name: c for chart in exhibits_of(content).charts for c in chart.controls}
     return {
-        "data": data_file(page),
-        "name": download.name,
-        "credit": credit_lines(page, note),
-        "filters": [
+        "controls": [
             {
-                "column": f.control.name,
-                "element": f.control.element_id,
-                "numeric": f.control.is_numeric,
-                "unfiltered": f.unfiltered,
+                "name": name,
+                "element": control.element_id,
+                "numeric": control.is_numeric,
+                "unfiltered": unfiltered[name],
             }
-            for f in download.filters
+            for name, control in controls.items()
+        ],
+        "downloads": [
+            {
+                "id": d.name,
+                "data": data_file(page, d),
+                "credit": credit_lines(page, d, file_notes[d.name]),
+                "filters": [f.control.name for f in d.filters],
+            }
+            for d in content.downloads
         ],
     }

@@ -180,7 +180,11 @@ def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
 
 
 def render_page(
-    site: Site, page: Page, content: Content, sources: SourcesNote | None = None
+    site: Site,
+    page: Page,
+    content: Content,
+    sources: SourcesNote | None = None,
+    file_sources: Mapping[str, SourcesNote] | None = None,
 ) -> str:
     """Return the HTML of `page`, one of the pages of `site`.
 
@@ -189,14 +193,17 @@ def render_page(
         page: The page to write.
         content: What the page shows.
         sources: The block « Sources et méthode », which the build makes from the marts of the
-            page; None for a page with no published mart. The download button of the page is in it.
+            page; None for a page with no published mart. The download buttons of the page are in
+            it.
+        file_sources: The credit of each file of the page, by the name of its download: the
+            sources of its marts.
     """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
     ids = section_ids(content, exhibits)
     settings = (
-        download.settings(page, content.download, sources)
-        if content.download is not None and sources is not None
+        download.settings(page, content, file_sources or {})
+        if content.downloads and sources is not None
         else None
     )
     return ENVIRONMENT.get_template("page.html").render(
@@ -225,6 +232,7 @@ def write_site(
     contents: Mapping[str, Content],
     folder: Path,
     sources: Mapping[str, SourcesNote] | None = None,
+    file_sources: Mapping[str, Mapping[str, SourcesNote]] | None = None,
 ) -> list[Path]:
     """Write the pages, the static tree and the files made from `web.theme`; return them all.
 
@@ -234,14 +242,19 @@ def write_site(
         folder: The folder to write into.
         sources: The block « Sources et méthode » of each page that has one, by the path of the
             page.
+        file_sources: The credit of each file of each page, by the path of the page and the name of
+            its download.
 
     Raises:
-        DownloadError: If the download of a page is not usable (`web.download.data_table`). It
-            stops the build before the first file is written.
+        DownloadError: If a download or a table of a page is not usable
+            (`web.download.data_tables`). It stops the build before the first file is written.
     """
     notes = sources or {}
+    files = file_sources or {}
     tables = {
-        page.path: download.data_table(page, contents[page.path], notes.get(page.path))
+        page.path: download.data_tables(
+            page, contents[page.path], notes.get(page.path), files.get(page.path, {})
+        )
         for page in site.pages
     }
     folder.mkdir(parents=True, exist_ok=True)
@@ -249,12 +262,15 @@ def write_site(
     for page in site.pages:
         target = folder / page.path
         target.write_text(
-            render_page(site, page, contents[page.path], notes.get(page.path)), encoding="utf-8"
+            render_page(
+                site, page, contents[page.path], notes.get(page.path), files.get(page.path)
+            ),
+            encoding="utf-8",
         )
         written.append(target)
-        if (table := tables[page.path]) is not None:
-            target = folder / download.data_file(page)
-            target.write_text(download.data_text(table), encoding="utf-8")
+        for item in contents[page.path].downloads:
+            target = folder / download.data_file(page, item)
+            target.write_text(download.data_text(tables[page.path][item.name]), encoding="utf-8")
             written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

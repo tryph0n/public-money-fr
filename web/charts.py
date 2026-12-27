@@ -126,11 +126,11 @@ def chart(
     A chart reads a control through `chosen`. Two charts that read one control both get it: the
     page then shows it once, with the first of them.
 
-    The rows and the filters of the page go to the script of the download in `Content.download`
+    The rows and the filters of the page go to the script of the download in `Content.downloads`
     (`web.model.Download`), not in this function: each `Filter` of it wraps a control of a chart
     and the value of that control that keeps every row, and the column that it filters is the
-    name of the control. The build refuses a control of a chart that the download leaves out, and
-    the script gives a table of the page the same rows through `window.shownRows()`.
+    name of the control. The build refuses a control of a chart that no download declares. A table
+    of the page follows the controls through the `keys` of its rows (`web.model.Row`).
 
     The titles of the spec get the French typography here. The page gives it to every other text
     that the chart draws, such as a value of a row in a legend, and the rows, the field names and

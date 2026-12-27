@@ -6,7 +6,10 @@ together, so a change of one rule touches one file:
 - `HEADING`: the heading of the section;
 - `MARTS`: the marts that the section reads;
 - `blocks(marts, test)`: the content under the heading for one test; none while the rule shows
-  nothing, and the page then leaves out the heading.
+  nothing, and the page then leaves out the heading;
+- `downloads(marts, test)`: the CSV files of the rule for one test, a `Download` each, with the
+  filters of the controls that its blocks show. A rule that shows a chart or a table gives its
+  files here, and a page of the two tests changes no shared file for it.
 """
 
 from enum import Enum

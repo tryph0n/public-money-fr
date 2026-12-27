@@ -13,9 +13,10 @@ page. The marts come from the Hub, or from a local folder when the setting of th
 - A page with a published mart gets the block « Sources et méthode » from the build (`web.sources`),
   so a page author cannot forget the credit that a licence asks for. A page with no published mart
   has none.
-- A page that declares a download (`Content.download`) gets its data file and its button from the
-  build (`web.download`). A download that the script could not apply, or one on a page with no block
-  of sources, stops the build before it writes a file (`web.download.DownloadError`).
+- A page that declares downloads (`Content.downloads`) gets a data file and a button for each, with
+  the credit of the sources of its marts, from the build (`web.download`). A download that the
+  script could not apply, one on a page with no block of sources, or a page with a chart or a table
+  and no download, stops the build before it writes a file (`web.download.DownloadError`).
 """
 
 import argparse
@@ -74,11 +75,12 @@ def build_site(
         MartError: If a mart cannot be read for another reason than "not published yet".
         SourceError: If a published mart gives no usable source, or a page names marts and no
             method page.
-        DownloadError: If the download of a page is not usable.
+        DownloadError: If the downloads or the tables of a page are not usable.
     """
     sources = load_manifest() if manifest is None else manifest
     contents = {}
     notes = {}
+    file_notes = {}
     for page in site.pages:
         if page.marts and page.method is None:
             raise SourceError(
@@ -90,7 +92,19 @@ def build_site(
             note := sources_note(marts, sources, page.method, a_propos_des_donnees.PAGE.path)
         ):
             notes[page.path] = note
-    return write_site(site, contents, folder, notes)
+            file_notes[page.path] = {
+                download.name: file_note
+                for download in contents[page.path].downloads
+                if (
+                    file_note := sources_note(
+                        {ref: mart for ref, mart in marts.items() if ref in download.marts},
+                        sources,
+                        page.method,
+                        a_propos_des_donnees.PAGE.path,
+                    )
+                )
+            }
+    return write_site(site, contents, folder, notes, file_notes)
 
 
 def main(argv: list[str] | None = None) -> int:
