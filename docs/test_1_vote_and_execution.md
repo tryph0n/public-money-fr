@@ -306,11 +306,11 @@ where it went. Its rules, each with its reason:
   of them, and a tax that the State gives back pays for no mission. A refund on one side only would
   break the balance.
 - **The refunds of local taxes are an outflow in every year** (programme 201, mission family
-  `Tax refunds and relief`), because the State pays them for the local authorities. Until 2022 the
-  source deducts them from the tax revenue too. So for 2013 to 2022 the chart adds the line
-  `Remboursements et dégrèvements d'impôts locaux` of `legislative_texts` back to the taxes: this
-  line equals the executed CP of programme 201, and the chart keeps one rule for all its years. For
-  2022: 323,283.6 + 6,982.2 = 330,265.8 million euros.
+  `Tax refunds and relief`), because the State bears the local taxes that are refunded, reduced or
+  written off. Until 2022 the source deducts them from the tax revenue too. So for 2013 to 2022 the
+  chart adds the line `Remboursements et dégrèvements d'impôts locaux` of `legislative_texts` back
+  to the taxes: this line equals the executed CP of programme 201, and the chart keeps one rule for
+  all its years. For 2022: 323,283.6 + 6,982.2 = 330,265.8 million euros.
 - **The levies on revenue** (`PSR au profit des collectivités territoriales`, `PSR au profit de
   l'Union européenne`) are two outflows, because the State collects this money and passes it on.
 - **The fonds de concours** (`Fonds de concours et attribution de produits`) are an inflow, because
@@ -358,11 +358,18 @@ money that does not exist. Reason for 5 million:
 - One scale for all the years, so that the reader who changes the year also sees the total change.
   A year at its own scale would fill the same width whatever its total. The limit of this choice:
   with the largest total at 528 billion euros (2023), a flow under about 5 billion on a wide page,
-  or 10 billion on a phone, is a line one pixel wide, and its name gives its amount.
+  or 9 billion on a narrow one, is a line of two pixels, thicker than its amount. One pixel would
+  fall between two pixels of the screen and lose the contrast of 3:1 of WCAG 2.2 (1.4.11). The
+  text of the page gives the two limits, and the name of each flow gives its amount.
 - A mission has its own band in every year when it spent at least 10 billion euros in at least one
   year of the table; the band « Autres missions » holds the others. One rule for each year apart
   would make a mission come and go around the limit, and the reader would read a cut that did not
-  take place. The table under the chart gives every mission, the ones of that band included.
+  take place. The table under the chart gives every mission, the ones of that band included. The
+  bands have the order of their total over all the years, the same in each year.
+- The node has the name of the budget général, but its total is above the net spending that the site
+  gives under that name, because the levies and the balances are outflows too. The page says it for
+  the last year, and only when these outflows are the whole difference. The older years have no such
+  sentence: until 2022 the net spending of the source also leaves out the refunds of local taxes.
 - A mission has the latest name of its family, because the names change over the years. The family
   `Tax refunds and relief` is « Remboursements et dégrèvements d’impôts locaux », because the chart
   leaves out the refunds of State taxes that the mission also holds.
