@@ -97,7 +97,9 @@ VIEW = Select(
 LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance.pdf"
 RAW_FILE = "Ce que l’État avait, le budget voté et ce que l’État a dépensé, chaque année"
 VIEW_FILE = "Les montants de la vue choisie, chaque année"
-LABEL_SHIFT = {HAD: 18, DECIDED: 18, DONE: -8}
+SERIES_NAMES = (HAD, DECIDED, DONE)
+NOT_CHECKABLE = "Pas vérifiable : la source ne donne pas les lignes de ce total."
+LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
 QUESTION = Question(
     "Comment se comparent ce qu’annoncent les gouvernements successifs, ce que vote le Parlement "
     "et ce que l’État dépense et encaisse ? Et avec l’état des finances de l’État à ce moment ?"
@@ -108,21 +110,27 @@ def wide(mart: Mart) -> pd.DataFrame:
     """Return one row for each year, with a column for each series and one for each mark.
 
     The columns `had`, `decided` and `done` are in euros, `None` where the source lacks the amount;
-    `marked_<series>` is true for a total that differs from the sum of its lines.
+    `marked_<series>` is true for a total that differs from the sum of its lines, and
+    `blind_<series>` for a total that the source gives with no lines to add up.
     """
     rows = mart.rows.copy()
     rows["year"] = rows["year"].astype(int)
+    rows["unverifiable"] = rows["amount_eur"].notna() & rows["lines_sum_eur"].isna()
     amounts = rows.pivot(index="year", columns="series", values="amount_eur")
     marks = rows.pivot(index="year", columns="series", values="is_marked").add_prefix("marked_")
-    return amounts.join(marks).reset_index().sort_values("year")
+    blind = rows.pivot(index="year", columns="series", values="unverifiable").add_prefix("blind_")
+    return amounts.join(marks).join(blind).reset_index().sort_values("year")
 
 
 def chart_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """Return the amounts to draw: one row for each view, year and series that the view shows."""
+    """Return the amounts to draw: one row for each view, year and series that the view shows.
+
+    The column `marked` is true for a total that differs from the sum of its lines.
+    """
     pieces = []
     for view, series in SERIES_OF_VIEW.items():
         for name in series:
-            kept = frame[["year", name]].dropna()
+            kept = frame[["year", name, f"marked_{name}"]].dropna(subset=[name])
             pieces.append(
                 pd.DataFrame(
                     {
@@ -131,6 +139,7 @@ def chart_rows(frame: pd.DataFrame) -> pd.DataFrame:
                         "series": name,
                         "name": NAMES[name],
                         "amount": [billions(v) for v in kept[name]],
+                        "marked": kept[f"marked_{name}"].eq(True),
                     }
                 )
             )
@@ -142,10 +151,12 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
 
     The three series differ by their shape, their line and the name at their end, so a reader who
     sees no colour tells them apart. The two spending series end at nearly the same height, so
-    the label of the voted one sits under its point and the one of the executed one above.
+    the label of the voted one sits under its point and the one of the executed one above. The names
+    are at the first year, where the lines are flat and far from the break rule. A ring in ink
+    surrounds each total that differs from the sum of its lines.
     """
     rows = chart_rows(frame)
-    ends = rows.loc[rows.groupby(["view", "series"])["year"].idxmax()]
+    firsts = rows.loc[rows.groupby(["view", "series"])["year"].idxmin()]
     top = float(rows["amount"].max())
     x = alt.X(
         "year:O",
@@ -170,18 +181,23 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
         layers.append(
             own.mark_point(shape=SHAPES[name], size=60, **marks[name]).transform_filter(shown)
         )
-        last = alt.Chart(ends[ends["series"] == name]).encode(x=x, y=y, text="name:N")
+        first = alt.Chart(firsts[firsts["series"] == name]).encode(x=x, y=y, text="name:N")
         tone = label("revenue") if name == HAD else {}
         layers.append(
-            last.mark_text(
-                align="right", baseline="middle", dy=LABEL_SHIFT[name], **tone
+            first.mark_text(
+                align="left", baseline="middle", dx=-5, dy=LABEL_SHIFT[name], **tone
             ).transform_filter(shown)
         )
+    if rows["marked"].any():
+        ringed = alt.Chart(rows[rows["marked"]]).encode(x=x, y=y)
+        layers.append(ringed.mark_point(shape="circle", size=260).transform_filter(shown))
     title = (
         "Ce que l’État avait, le budget voté et ce que l’État a dépensé, par année, "
         f"{WORLD}, budget général, en euros de chaque année. Le trait vertical marque la rupture "
-        f"de {BREAK_YEAR}"
+        f"de {BREAK_YEAR}."
     )
+    if any(frame[f"blind_{name}"].any() for name in SERIES_NAMES):
+        title += f" {NOT_CHECKABLE}"
     return chart(
         "trois-montants",
         title,
@@ -191,10 +207,12 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     )
 
 
-def marked_names(row: dict[Any, Any]) -> str:
-    """Return the series of a year whose total differs from its lines, or « non »."""
-    found = [NAMES[name].lower() for name in (HAD, DECIDED, DONE) if row[f"marked_{name}"] is True]
-    return ", ".join(found) if found else "non"
+def verdict(row: dict[Any, Any]) -> str:
+    """Return the series of a year whose total differs from its lines, else the reason or no."""
+    found = [NAMES[name].lower() for name in SERIES_NAMES if row[f"marked_{name}"] is True]
+    if found:
+        return ", ".join(found)
+    return "pas vérifiable" if any(row[f"blind_{name}"] is True for name in SERIES_NAMES) else "non"
 
 
 def chart_table(frame: pd.DataFrame) -> Table:
@@ -210,7 +228,7 @@ def chart_table(frame: pd.DataFrame) -> Table:
         tuple(
             Row(
                 str(r["year"]),
-                (billions(r[HAD]), billions(r[DECIDED]), billions(r[DONE]), marked_names(r)),
+                (billions(r[HAD]), billions(r[DECIDED]), billions(r[DONE]), verdict(r)),
             )
             for r in frame.to_dict("records")
         ),
@@ -229,22 +247,29 @@ def row_name(row: dict[Any, Any]) -> str:
     return f"{row['year']}, {what[row['series']]}"
 
 
-def marked_part(mart: Mart) -> tuple[Block, ...]:
-    """Return the totals that differ from the sum of their lines, as published, with that sum."""
+def marked_table(mart: Mart) -> Table | None:
+    """Return the totals that differ from the sum of their lines, or `None` when none does."""
     marked = mart.rows[mart.rows["is_marked"]].sort_values(["year", "series"])
     if marked.empty:
-        return (
-            Paragraph("Chaque total publié retombe sur la somme de ses lignes, à un euro près."),
-        )
-    table = doubtful_totals(
+        return None
+    return doubtful_totals(
         (row_name(r), r["amount_eur"], r["lines_sum_eur"], r["gap_eur"])
         for r in marked.to_dict("records")
     )
+
+
+def marked_part(table: Table | None) -> tuple[Block, ...]:
+    """Return the table of the doubtful totals, as published, with the sum of their lines."""
+    if table is None:
+        return (
+            Paragraph("Chaque total publié retombe sur la somme de ses lignes, à un euro près."),
+        )
+    marked = len(table.rows)
     return (
         Paragraph(
-            f"Pour {len(marked)} {'montant' if len(marked) == 1 else 'montants'}, le total que "
-            "la source publie s’écarte de la somme de ses lignes de plus d’un euro. Les "
-            "graphiques et les tableaux de la page montrent le total tel que la source le "
+            f"Pour {marked} {'montant' if marked == 1 else 'montants'}, le total que "
+            "la source publie s’écarte de la somme de ses lignes de plus d’un euro. Le "
+            "graphique et les tableaux de la page montrent le total tel que la source le "
             "publie, et le tableau ci-dessous donne la somme de ses lignes à côté. Nous ne "
             "corrigeons aucun des deux."
         ),
@@ -252,8 +277,50 @@ def marked_part(mart: Mart) -> tuple[Block, ...]:
     )
 
 
-def three_blocks(frame: pd.DataFrame) -> tuple[Chart, tuple[Block, ...]]:
+def period(years: list[int]) -> str:
+    """Return « En 2019 », « De 2019 à 2021 » for consecutive years, else « En 2019 et 2021 »."""
+    if len(years) == 1:
+        return f"En {years[0]}"
+    if years == list(range(years[0], years[-1] + 1)):
+        return f"De {years[0]} à {years[-1]}"
+    return f"En {', '.join(map(str, years[:-1]))} et {years[-1]}"
+
+
+def list_of(items: list[str]) -> str:
+    """Return the items as « a », « a et b » or « a, b et c »."""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
+
+
+def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
+    """Return the sentence that names the ringed points of the chart, none when no total is marked.
+
+    A reader who sees no ring finds the same words here: the years, the series and the sum of the
+    lines of each doubtful total.
+    """
+    marked = mart.rows[mart.rows["is_marked"]]
+    if marked.empty or table is None:
+        return ()
+    order = {name: place for place, name in enumerate(SERIES_NAMES)}
+    marked = marked.assign(place=marked["series"].map(order)).sort_values(["year", "place"])
+    names = [f"« {NAMES[n]} »" for n in SERIES_NAMES if n in set(marked["series"])]
+    subject = f"le total {names[0]}" if len(names) == 1 else f"les totaux {list_of(names)}"
+    verb = "ne retombe" if len(names) == 1 else "ne retombent"
+    years = sorted({int(y) for y in marked["year"]})
+    sums = list_of([md(v) for v in marked["lines_sum_eur"]])
+    return (
+        Paragraph(
+            f"{period(years)}, {subject} que la source publie {verb} pas sur la somme de ses "
+            "lignes. Les points entourés montrent le total publié ; la somme des lignes donne "
+            f"{sums} Md€ (",
+            Cite(table),
+            ").",
+        ),
+    )
+
+
+def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, ...]]:
     """Return the chart of the three amounts and the blocks that explain what it draws."""
+    frame = wide(mart)
     drawn = drawn_chart(frame, chart_table(frame))
     return drawn, (
         Paragraph(
@@ -262,13 +329,14 @@ def three_blocks(frame: pd.DataFrame) -> tuple[Chart, tuple[Block, ...]]:
             "montre deux des trois montants, ou les trois."
         ),
         Paragraph(
-            "Les trois courbes se distinguent sans la couleur : un rond, un triangle et un carré "
-            "marquent les années, le budget voté est tracé plus fin que ce que l’État a dépensé, "
-            "et chacune porte son nom à son dernier point. Le trait vertical marque la rupture de "
-            f"{BREAK_YEAR} : jusqu’en 2022, les totaux nets sont aussi diminués des remboursements "
-            "et dégrèvements d’impôts locaux ; depuis 2023, ils ne le sont plus, selon la source. "
-            "Comparer 2022 et 2023 traverse donc un changement de mesure."
+            "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "
+            "l’État (l’argent rendu aux contribuables et les impôts annulés). "
+            f"Jusqu’en {BREAK_YEAR - 1}, ils l’étaient aussi de ceux des impôts locaux ; depuis "
+            f"{BREAK_YEAR}, ils ne le sont plus, selon la source. Le trait vertical marque cette "
+            f"rupture : comparer {BREAK_YEAR - 1} et {BREAK_YEAR} traverse un changement de "
+            "mesure."
         ),
+        *ring_sentence(mart, table),
         drawn,
     )
 
@@ -285,12 +353,11 @@ def what_net_spending_holds() -> tuple[Block, ...]:
         Paragraph(
             "Dans la loi de finances pour 2024 (",
             Link("loi n° 2023-1322 du 29 décembre 2023, texte adopté n° 223", LAW_URL),
-            "), la charge de la dette et la trésorerie de l’État, en crédits évaluatifs, est de "
-            f"{number(51.375, 1)} Md€ de crédits de paiement et la charge de la dette de SNCF "
-            f"Réseau reprise par l’État de {number(0.807, 1)} Md€. L’amortissement de la dette à "
-            f"moyen et long termes, {number(155.3, 1)} Md€, figure au tableau de financement de "
-            "l’article 166, hors des dépenses. Le programme 369 compte "
-            f"{number(6.474951599, 1)} Md€ de crédits de paiement.",
+            "), le remboursement de la dette à moyen et long termes, "
+            f"{number(155.3, 1)} Md€, est à part, dans le tableau de financement de l’article "
+            "166. Dans la même loi, le programme 369 compte "
+            f"{number(6.474951599, 1)} Md€ de crédits de paiement (ce que l’État peut payer "
+            "dans l’année).",
         ),
     )
 
@@ -339,7 +406,8 @@ def key_texts(
                 f"Ce que l’État avait en {year}, en milliards d’euros (Md€) : ses recettes nettes "
                 "encaissées, moins ce qu’il reverse aux collectivités territoriales et à l’Union "
                 "européenne (les prélèvements sur les recettes), plus les "
-                f"{FONDS_EXPLAINED} (",
+                f"{FONDS_EXPLAINED}. Ce montant ne compte ni l’argent emprunté, ni les recettes "
+                "des comptes spéciaux et des budgets annexes (",
                 Cite(drawn),
                 ").",
             ),
@@ -350,8 +418,8 @@ def key_texts(
             "Md€",
             Paragraph(
                 f"Le budget voté de {year} : les dépenses nettes du budget général que la loi de "
-                "finances initiale autorisait. Il ne compte pas les lois de finances "
-                "rectificatives (",
+                "finances initiale autorisait. Il ne compte pas le budget rectifié en cours "
+                "d’année (",
                 Cite(drawn),
                 ").",
             ),
@@ -383,18 +451,16 @@ def key_texts(
             ").",
         ]
     fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
-    in_fonds = (
-        f" Les fonds de concours encaissés en {year} sont de {md(fonds)} Md€." if fonds else ""
-    )
+    in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
     points = (
         KeyPoint(*spent),
         KeyPoint(
             f"En {year}, l’État a dépensé {md(abs(done - decided))} Md€ "
             f"{more_or_less(done - decided)} que le budget voté (",
             Cite(drawn),
-            "). Une partie de cet écart n’est pas un dépassement : les dépenses exécutées "
-            "contiennent ce que payent les fonds de concours, et le budget voté ne le contient "
-            f"pas.{in_fonds}",
+            "). Cet écart ne mesure pas un dépassement : les dépenses exécutées contiennent ce "
+            "que paient les fonds de concours et les attributions de produits, et le budget voté "
+            f"ne le contient pas.{in_fonds}",
         ),
         KeyPoint(
             f"Les montants d’avant {BREAK_YEAR} et ceux d’après ne se comparent pas directement : "
@@ -428,10 +494,11 @@ def content(marts: Marts) -> Content:
     points: tuple[KeyPoint, ...] = ()
     facts: tuple[Fact, ...] = ()
     first: tuple[Block, ...] = mart_blocks(marts, lambda mart: (), THREE_WAY)
+    table: Table | None = None
     if (mart := marts[THREE_WAY]) is not None:
-        frame = wide(mart)
-        drawn, first = three_blocks(frame)
-        figures, points, facts = key_texts(marts, frame, drawn)
+        table = marked_table(mart)
+        drawn, first = three_blocks(mart, table)
+        figures, points, facts = key_texts(marts, wide(mart), drawn)
     return Content(
         question=QUESTION,
         key_figures=figures,
@@ -442,7 +509,7 @@ def content(marts: Marts) -> Content:
             Section("Ce que contiennent les dépenses nettes", what_net_spending_holds()),
             Section(
                 "Les totaux de la source qui ne tombent pas juste",
-                mart_blocks(marts, marked_part, THREE_WAY),
+                mart_blocks(marts, lambda mart: marked_part(table), THREE_WAY),
             ),
             Section("Pour aller plus loin", (other_pages(),)),
         ),

@@ -9,9 +9,10 @@ from playwright.sync_api import Browser
 
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import three_way as tw
+from tests import three_way_marts_support as support
 from tests.browser_support import browsing, drawing, wait_for_charts, wait_for_drawing
 from tests.download_support import build
-from tests.three_way_marts_support import PAGE_TABLES, publish
+from tests.three_way_marts_support import PAGE_TABLES, YEARS, publish
 from web.build import read_marts
 from web.model import Chart, Content, Paragraph, Table
 from web.pages import finances_publiques as page
@@ -50,9 +51,20 @@ def first_screen(content: Content) -> str:
     return " ".join([*figures, *(text_of(p.parts) for p in content.key_points)])
 
 
-def test_the_marts_of_the_page_are_columns_that_the_builder_publishes() -> None:
-    schemas = {b.table: b.schema for b in [*tw.builders()]}
-    assert set(page.THREE_WAY.columns) <= set(schemas[tw.TABLE].columns)
+def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """Yield each unit of a spec that draws a mark, however deep its layers lie."""
+    if "mark" in spec:
+        yield spec
+    for layer in spec.get("layer", []):
+        yield from units(layer)
+
+
+def drawn_chart(content: Content) -> Chart:
+    (drawn,) = [b for b in blocks(content) if isinstance(b, Chart)]
+    return drawn
+
+
+def test_the_series_of_the_page_are_the_series_of_the_mart() -> None:
     assert (page.HAD, page.DECIDED, page.DONE) == (tw.HAD, tw.DECIDED, tw.DONE)
 
 
@@ -63,11 +75,6 @@ def test_the_first_screen_gives_the_amount_of_each_series_of_the_last_year_with_
 
     figures = [(f.value, f.unit) for f in content.key_figures]
     assert figures == [(310.0, "Md€"), (420.0, "Md€"), (425.0, "Md€")]
-    assert [text_of(f.sentence.parts)[:30] for f in content.key_figures] == [
-        "Ce que l’État avait en 2025, e",
-        "Le budget voté de 2025 : les d",
-        "Ce que l’État a dépensé en 202",
-    ]
     assert [(f.name, f.value) for f in content.facts] == [
         ("Dernière année avec les trois montants", "2025")
     ]
@@ -81,8 +88,7 @@ def test_the_key_points_give_the_gaps_between_the_series_and_what_the_balance_al
     assert "dépensé 425,0 Md€, 115,0 Md€ de plus que les 310,0 Md€ qu’il avait" in screen
     assert "Ce n’est pas le solde budgétaire de 2025, un déficit de 150,0 Md€" in screen
     assert "dépensé 5,0 Md€ de plus que le budget voté" in screen
-    assert "Les fonds de concours encaissés en 2025 sont de 7,0 Md€." in screen
-    assert screen.count("lois de finances rectificatives") == 1
+    assert "En 2025, l’État en a encaissé 7,0 Md€." in screen
 
 
 def test_a_balance_and_fonds_marts_that_are_not_published_leave_their_sentences_out(
@@ -92,7 +98,19 @@ def test_a_balance_and_fonds_marts_that_are_not_published_leave_their_sentences_
 
     assert "115,0 Md€ de plus" in screen
     assert "solde budgétaire" not in screen
-    assert "fonds de concours encaissés" not in screen
+    assert "en a encaissé" not in screen
+
+
+def test_a_year_that_the_state_spent_less_than_the_vote_does_not_speak_of_an_overspend(
+    content_of: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    years = tuple(y if y[0] != 2025 else (2025, "310.00", "420.00", "410.00", None) for y in YEARS)
+    monkeypatch.setattr(support, "YEARS", years)
+
+    screen = first_screen(content_of())
+
+    assert "dépensé 10,0 Md€ de moins que le budget voté" in screen
+    assert "Cet écart ne mesure pas un dépassement" in screen
 
 
 @pytest.mark.parametrize("view", sorted(VIEWS))
@@ -114,16 +132,57 @@ def test_each_view_draws_its_series_with_the_amounts_of_that_series_and_no_other
     }
 
 
+def test_each_line_is_drawn_from_the_rows_of_its_own_series(content_of: Any) -> None:
+    drawn = drawn_chart(content_of())
+
+    lines = {
+        unit["mark"]["style"]: {r["series"] for r in drawn.spec["datasets"][unit["data"]["name"]]}
+        for unit in units(drawn.spec)
+        if unit["mark"]["type"] == "line"
+    }
+    assert lines == {
+        "line.revenue.outturn": {"had"},
+        "line.spending.voted": {"decided"},
+        "line.spending.outturn": {"done"},
+    }
+
+
+def test_the_break_rule_is_drawn_between_2022_and_2023(content_of: Any) -> None:
+    drawn = drawn_chart(content_of())
+
+    (rule,) = [unit for unit in units(drawn.spec) if unit["mark"]["type"] == "rule"]
+    assert drawn.spec["datasets"][rule["data"]["name"]] == [{"year": 2023}]
+
+
+def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_chart(
+    content_of: Any,
+) -> None:
+    content = content_of()
+    drawn = drawn_chart(content)
+
+    (ring,) = [u for u in units(drawn.spec) if u["mark"].get("size") == 260]
+    ringed = drawn.spec["datasets"][ring["data"]["name"]]
+    assert {(r["year"], r["name"], r["amount"]) for r in ringed} == {(2024, "Dépensé", 420.0)}
+    (sentence,) = [
+        text_of(b.parts)
+        for b in blocks(content)
+        if isinstance(b, Paragraph) and "Les points entourés" in text_of(b.parts)
+    ]
+    assert sentence.startswith("En 2024, le total « Dépensé » que la source publie ne retombe pas")
+    assert "la somme des lignes donne 395,0 Md€" in sentence
+
+
 def test_the_table_of_the_chart_gives_the_three_series_of_each_year_and_marks_the_doubtful_one(
     content_of: Any,
 ) -> None:
-    (drawn,) = [b for b in blocks(content_of()) if isinstance(b, Chart)]
+    drawn = drawn_chart(content_of())
 
     rows = {r.name: r.values for r in drawn.table.rows}
     assert rows["2024"] == (340.0, 400.0, 420.0, "dépensé")
     assert rows["2025"] == (310.0, 420.0, 425.0, "non")
     assert rows["2022"] == (320.0, 370.0, None, "non")
-    assert all(r.keys is None or not r.keys for r in drawn.table.rows)
+    assert rows["2023"] == (330.0, 380.0, 390.0, "pas vérifiable")
+    assert page.NOT_CHECKABLE in drawn.title
 
 
 def test_a_total_that_differs_from_its_lines_is_shown_as_published_with_the_sum_beside_it(

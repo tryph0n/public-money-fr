@@ -11,14 +11,18 @@ from tests import revenue_marts_support as revenue
 from tests.marts_support import write_marts
 from tests.sources_support import OPEN
 
-#: Billions: (year, had, decided, done, lines of the done total, or None when the total holds).
 PAGE_TABLES = {tw.TABLE, "budget_balance_years", "revenue_vote_execution"}
+#: Billions: (year, had, decided, done, lines of the done total, or None when the total holds).
 YEARS = (
     (2022, "320.00", "370.00", None, None),
     (2023, "330.00", "380.00", "390.00", None),
     (2024, "340.00", "400.00", "420.00", "395.00"),
     (2025, "310.00", "420.00", "425.00", None),
 )
+
+
+#: The totals that the source gives with no lines to add up, as the voted total of 2015.
+NO_LINES = {(2023, tw.DECIDED)}
 
 
 def three_way_frame(source_id: str) -> pd.DataFrame:
@@ -33,6 +37,8 @@ def three_way_frame(source_id: str) -> pd.DataFrame:
             amount = None if value is None else revenue.euros(value)
             marked = series == tw.DONE and lines is not None
             lines_sum = revenue.euros(lines) if marked else amount
+            if (year, series) in NO_LINES:
+                lines_sum = None
             rows.append(
                 {
                     "year": year,
@@ -40,7 +46,7 @@ def three_way_frame(source_id: str) -> pd.DataFrame:
                     "amount_eur": amount,
                     "is_marked": marked,
                     "lines_sum_eur": lines_sum,
-                    "gap_eur": None if amount is None else amount - lines_sum,
+                    "gap_eur": None if amount is None or lines_sum is None else amount - lines_sum,
                     "source_id": source_id,
                 }
             )
