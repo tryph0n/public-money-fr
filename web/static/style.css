@@ -928,11 +928,14 @@ thead th:first-child {
   }
 }
 
-/* On paper a drawing wider than the sheet is made smaller, because a frame does not scroll there. */
+/* On paper a drawing larger than the sheet is made smaller, because a frame does not scroll there.
+   Its height leaves room for its caption and its controls: a drawing as high as the sheet left them
+   alone on the sheet before, which was then almost empty. */
 @media print {
   .chart-view svg {
     max-width: 100%;
     height: auto;
+    max-height: 80vh;
   }
 }
 
@@ -951,6 +954,7 @@ thead th:first-child {
     break-before: avoid;
   }
 
+  figcaption,
   .chart-place,
   tr {
     break-inside: avoid;

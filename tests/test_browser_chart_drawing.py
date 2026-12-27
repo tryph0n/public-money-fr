@@ -317,3 +317,19 @@ def test_a_printed_page_has_each_chart_whole_in_the_light_theme(
         }
         page.locator(".chart").first.scroll_into_view_if_needed()
         wait_for_first_theme(page, "dark")
+
+
+def test_a_drawing_higher_than_a_sheet_is_printed_on_the_sheet_of_its_caption(
+    browser: Browser, drawing_site: Path
+) -> None:
+    from_caption_to_axis = """(chart) =>
+      chart.querySelector('.chart-wrapper svg').getBoundingClientRect().bottom
+      - chart.querySelector('figcaption').getBoundingClientRect().top"""
+    sheet: ViewportSize = {"width": 700, "height": 530}
+    with browsing(browser, drawing_site, viewport=sheet) as seen:
+        page = seen.open("long.html")
+        figure = page.locator("#graphique-1")
+        figure.locator("svg").wait_for()
+        assert figure.evaluate(from_caption_to_axis) > sheet["height"]
+        page.emulate_media(media="print")
+        assert figure.evaluate(from_caption_to_axis) <= sheet["height"]
