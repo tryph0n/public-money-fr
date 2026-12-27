@@ -66,7 +66,7 @@ SECTION_LEVELS = (3, 4)
 FONDS_CATEGORY = "Fonds de concours et attributions de produits"
 #: Row of line 18 (*Autres remboursements et dégrèvements d'impôts d'État*): its file row is
 #: labelled as a second total of section 17 and holds the collected amount, while the file gives
-#: no voted amount for it (`docs/revenue_sources.md`, section "Check of the tax totals").
+#: 0 as its voted amount (`docs/revenue_sources.md`, section "Check of the tax totals").
 LINE_18_LABEL = (
     "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total) (total)"
 )
