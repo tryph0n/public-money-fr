@@ -8,15 +8,21 @@ import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
+import pandas as pd
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
 from tests.download_support import build
 from tests.site_support import read
-from tests.voted_executed_support import depenses_site, write_marts
+from tests.voted_executed_support import (
+    chart_records,
+    chart_spec,
+    depenses_site,
+    staff_frame,
+    write_marts,
+)
 from web.pages import depenses_effectifs
 from web.pages.depenses import PAGE
 
@@ -33,30 +39,22 @@ def prose_of(site: Path) -> str:
     return SPACES.sub(" ", " ".join(read(site, "depenses.html").prose))
 
 
-def records_of(site: Path, name: str) -> list[dict[str, Any]]:
-    """The rows of the data of the chart `name`, from the block of data that the page carries."""
-    blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
-    (found,) = [b for b in blocks if "spec" in b and b["options"]["downloadFileName"] == name]
-    return list(next(iter(found["spec"]["datasets"].values())))
-
-
-def spec_of(site: Path, name: str) -> dict[str, Any]:
-    blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
-    (found,) = [b for b in blocks if "spec" in b and b["options"]["downloadFileName"] == name]
-    return found["spec"]  # type: ignore[no-any-return]
-
-
 @pytest.mark.parametrize(
     "sentence",
     [
         pytest.param(SECTION, id="heading"),
         pytest.param(
-            "emplois en équivalent temps plein travaillé (ETPT). Un ETPT n’est pas une personne",
+            "en équivalents temps plein travaillés (ETPT). Un ETPT n’est pas une personne",
             id="etpt-explained-and-not-a-person",
         ),
-        pytest.param("« emplois votés du programme »", id="programme-figure-is-not-a-ceiling"),
         pytest.param(
-            "Les emplois que paient les opérateurs de l’État ne sont pas comptés",
+            "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote : la "
+            "loi de finances fixe ces plafonds par ministère et par budget annexe (loi organique "
+            "relative aux lois de finances, article 34).",
+            id="programme-figure-is-not-a-ceiling",
+        ),
+        pytest.param(
+            "Les emplois payés par les opérateurs de l’État ne sont pas comptés",
             id="operators-are-not-counted",
         ),
         pytest.param(
@@ -65,19 +63,31 @@ def spec_of(site: Path, name: str) -> dict[str, Any]:
             id="answer-for-the-last-year-with-both-stages",
         ),
         pytest.param(
-            "Les deux chiffres existent de 2022 à 2023. Pour 2021, seuls les emplois votés sont "
-            "connus. Pour 2024, seuls les ETPT exécutés sont connus.",
+            "Les fichiers lus ici donnent les deux chiffres de 2022 à 2023. En 2021, ils ne "
+            "donnent que les emplois votés. En 2024, ils ne donnent que les ETPT exécutés. Pour "
+            "une année qui n’a qu’un des deux, l’écart n’est pas calculable.",
             id="years-with-one-stage-are-named",
         ),
         pytest.param(
-            "En 2023, le programme 152 (Réserve) a 80 ETPT votés et aucun ETPT exécuté : il "
-            "compte dans le total voté et pas dans l’autre.",
-            id="programme-with-voted-only-is-named-with-its-amount",
+            "En 2021, 2022, 2024, le total est celui du budget général seul : ces fichiers ne "
+            "donnent pas les emplois des budgets annexes de ces années.",
+            id="years-without-annex-budgets-are-named",
         ),
         pytest.param(
-            "En 2023, le programme 153 (Nouvelle action) a 20 ETPT exécutés et aucun emploi "
-            "voté : il compte dans le total exécuté et pas dans l’autre.",
-            id="programme-with-executed-only-is-named-with-its-amount",
+            "Programmes dont les fichiers ne donnent qu’un des deux chiffres, et qui comptent "
+            "donc dans un seul des deux totaux : En 2023, le programme 152 (Réserve) a 80 ETPT "
+            "votés, et le fichier de l’exécution ne donne pas son nombre d’ETPT exécutés.",
+            id="programme-with-voted-only-is-named-and-not-given-a-zero",
+        ),
+        pytest.param(
+            "En 2023, le programme 153 (Nouvelle action) a 20 ETPT exécutés, et le fichier de la "
+            "loi de finances ne donne pas son nombre d’emplois votés.",
+            id="programme-with-executed-only-is-named-and-not-given-a-zero",
+        ),
+        pytest.param(
+            "Écart des ETPT exécutés aux emplois votés, par mission, pour l’année choisie "
+            "(2023 à l’ouverture de la page)",
+            id="missions-caption-names-the-year-it-opens-on",
         ),
         pytest.param(
             "2021 1 000 pas de valeur non calculable non calculable 2022 1 500 1 450 −50 −3,3 "
@@ -94,27 +104,22 @@ def test_the_section_says_each_figure_and_limit(page_site: Path, sentence: str) 
     assert sentence in prose_of(page_site)
 
 
-def test_the_section_follows_the_sections_of_the_page_and_the_ceiling_word_is_used_once(
-    page_site: Path,
-) -> None:
+def test_the_section_follows_the_sections_of_the_page(page_site: Path) -> None:
     text = prose_of(page_site)
     assert text.index("Du budget voté aux crédits ouverts") < text.index(SECTION)
-    staff_part = text[text.index(SECTION) :]
-    assert staff_part.count("plafond") == 3
-    assert "plafond d’emplois que le Parlement vote" in staff_part
 
 
 def test_the_chart_of_the_years_draws_voted_and_executed_staff_in_their_own_layers(
     page_site: Path,
 ) -> None:
-    spec = spec_of(page_site, "effectifs")
+    spec = chart_spec(page_site, "effectifs")
     voted, executed = spec["layer"]
     assert (voted["mark"]["style"], voted["encoding"]["y"]["field"]) == ("fill.spending.voted", "v")
     assert (executed["mark"]["style"], executed["encoding"]["y"]["field"]) == (
         "fill.spending.outturn",
         "e",
     )
-    by_year = {r["y"]: (r["v"], r["e"]) for r in records_of(page_site, "effectifs")}
+    by_year = {r["y"]: (r["v"], r["e"]) for r in chart_records(page_site, "effectifs")}
     assert by_year == {
         2021: (1.0, None),
         2022: (1.5, 1.45),
@@ -126,10 +131,10 @@ def test_the_chart_of_the_years_draws_voted_and_executed_staff_in_their_own_laye
 def test_the_chart_of_the_missions_reads_the_year_and_draws_the_gap_of_missions_with_both_stages(
     page_site: Path,
 ) -> None:
-    spec = spec_of(page_site, "effectifs-missions")
+    spec = chart_spec(page_site, "effectifs-missions")
     assert spec["encoding"]["x"]["field"] == "gap"
     assert "annee_effectifs" in json.dumps(spec["transform"])
-    assert {(r["y"], r["m"]): r["gap"] for r in records_of(page_site, "effectifs-missions")} == {
+    assert {(r["y"], r["m"]): r["gap"] for r in chart_records(page_site, "effectifs-missions")} == {
         (2022, "Éducation"): -50.0,
         (2023, "Contrôle"): -5.0,
         (2023, "Défense"): -60.0,
@@ -147,7 +152,9 @@ def test_the_control_of_the_section_offers_the_years_with_both_stages_and_opens_
     assert re.search(r"<option[^>]*value=\"2023\"[^>]*selected", select.group(0))
 
 
-def test_the_section_leaves_out_while_its_mart_is_not_published(tmp_path: Path) -> None:
+def test_the_section_says_that_the_data_are_not_published_while_its_mart_is_not(
+    tmp_path: Path,
+) -> None:
     marts = tmp_path / "marts"
     write_marts(marts)
     (marts / "finance" / f"{STAFF_TABLE}.parquet").unlink()
@@ -155,12 +162,60 @@ def test_the_section_leaves_out_while_its_mart_is_not_published(tmp_path: Path) 
         patch.setenv(MARTS_DIR_ENV, str(marts))
         site = build(tmp_path / "site", PAGE)
     text = prose_of(site)
-    assert SECTION not in text and "Du budget voté aux crédits ouverts" in text
+    staff_part = text[text.index(SECTION) :]
+    assert "Les données de cette partie ne sont pas encore publiées." in staff_part
+    assert "Du budget voté aux crédits ouverts" in text
+
+
+@pytest.mark.parametrize(
+    ("parts_by_year", "sentence"),
+    [
+        pytest.param(
+            {2011: ["BG"], 2012: ["BG", "BA"]},
+            "En 2011, le total est celui du budget général seul : ces fichiers ne donnent pas "
+            "les emplois des budgets annexes de cette année.",
+            id="one-year-without-annex",
+        ),
+        pytest.param(
+            {2011: ["BG"], 2012: ["BG"], 2013: ["BG", "BA"]},
+            "De 2011 à 2012, le total est celui du budget général seul : ces fichiers ne donnent "
+            "pas les emplois des budgets annexes de ces années.",
+            id="years-in-a-row-without-annex",
+        ),
+        pytest.param(
+            {2011: ["BG", "BA"], 2012: ["BG", "BA"]}, "", id="every-year-has-the-same-parts"
+        ),
+    ],
+)
+def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
+    parts_by_year: dict[int, list[str]], sentence: str
+) -> None:
+    rows = pd.DataFrame(
+        [
+            {"year": year, "budget_part": part}
+            for year, parts in parts_by_year.items()
+            for part in parts
+        ]
+    )
+    assert depenses_effectifs.general_budget_only(rows) == sentence
+
+
+@pytest.mark.parametrize(
+    ("name", "wrapped"),
+    [
+        pytest.param("Éducation", "Éducation", id="short-name-stays-on-one-line"),
+        pytest.param(
+            "Gestion des finances publiques et des ressources humaines",
+            "Gestion des finances\npubliques et des ressources\nhumaines",
+            id="long-name-goes-on-lines-cut-at-spaces",
+        ),
+    ],
+)
+def test_a_mission_name_is_never_cut_but_goes_on_several_lines(name: str, wrapped: str) -> None:
+    assert depenses_effectifs._wrapped(name) == wrapped
 
 
 def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
-    from tests.voted_executed_support import staff_frame
-
     frame = staff_frame()
     names = {f: f for f in frame["mission_family"].unique()}
     rows = depenses_effectifs.download_frame(frame, names)

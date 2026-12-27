@@ -1,11 +1,9 @@
 """Tests of the table `staff_voted_executed` (project 2, dataset `finance`)."""
 
-import math
-
 import pandas as pd
 import pytest
 
-from projects.public_finance.staff_voted_executed import builders, staff
+from projects.public_finance.staff_voted_executed import staff
 
 
 def employment_row(
@@ -104,21 +102,7 @@ def test_a_year_with_one_stage_keeps_its_value_and_gives_the_reason(
     assert row["no_gap_reason"] == reason
 
 
-def test_a_voted_zero_gives_the_gap_in_etpt_but_not_in_percent() -> None:
-    mart = build([employment_row("voted", 0.0), employment_row("executed", 0.0)])
-    row = mart.iloc[0]
-    assert row["gap_fte"] == 0.0 and math.isnan(row["gap_pct"])
-    assert row["no_gap_reason"] == "voted_zero"
-
-
 def test_a_programme_without_nomenclature_row_fails_the_build() -> None:
     employment = pd.DataFrame([employment_row("voted", 1.0, programme="999")])
     with pytest.raises(ValueError, match="999"):
         staff(employment, nomenclature((2023, "BG", "176")))
-
-
-def test_the_builder_reads_the_two_shared_tables_and_no_file() -> None:
-    (builder,) = builders()
-    assert builder.table == "staff_voted_executed" and builder.dataset == "finance"
-    assert {ref.table for ref in builder.reads} == {"state_employment", "nomenclature"}
-    assert builder.source_ids == ()

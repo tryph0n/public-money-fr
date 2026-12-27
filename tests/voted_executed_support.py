@@ -1,9 +1,11 @@
 """The marts of the page « Dépenses : voté et exécuté », small enough to read: both tables, built
 by the code of the project from a few lines of `state_budget_lines`."""
 
+import json
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -26,6 +28,7 @@ from projects.public_finance.staff_voted_executed import SCHEMA as STAFF_SCHEMA
 from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
 from projects.public_finance.staff_voted_executed import staff
 from tests.download_support import build
+from tests.site_support import read
 from tests.sources_support import OPEN
 from web.pages.depenses import PAGE
 
@@ -221,3 +224,19 @@ def depenses_site(folder: Path) -> Iterator[Path]:
         patch.setenv(MARTS_DIR_ENV, str(folder / "marts"))
         write_marts(folder / "marts")
         yield build(folder / "site", PAGE)
+
+
+def chart_spec(site: Path, name: str = "depenses") -> dict[str, Any]:
+    """The spec of the chart `name` of the page, from the block of data that the page carries."""
+    blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
+    (found,) = [
+        block["spec"]
+        for block in blocks
+        if "spec" in block and block["options"]["downloadFileName"] == name
+    ]
+    return found  # type: ignore[no-any-return]
+
+
+def chart_records(site: Path, name: str) -> list[dict[str, Any]]:
+    """The rows of the data of the chart `name`."""
+    return list(next(iter(chart_spec(site, name)["datasets"].values())))

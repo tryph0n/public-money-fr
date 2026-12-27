@@ -1,6 +1,5 @@
 """The page « Dépenses : voté et exécuté », built from the small marts of the support module."""
 
-import json
 import re
 from collections.abc import Iterator
 from decimal import Decimal
@@ -11,7 +10,7 @@ import pandas as pd
 import pytest
 
 from tests.site_support import read
-from tests.voted_executed_support import depenses_site, frames
+from tests.voted_executed_support import chart_spec, depenses_site, frames
 from web import voted_executed as ve
 from web.model import NOT_COMPUTABLE
 from web.pages.depenses import (
@@ -30,17 +29,6 @@ SPACES = re.compile(r"[\u00a0\u202f\s]+")
 @pytest.fixture(scope="module")
 def page_site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     yield from depenses_site(tmp_path_factory.mktemp("depenses"))
-
-
-def chart_spec(site: Path, name: str = "depenses") -> dict[str, Any]:
-    """The spec of the chart `name` of the page, from the block of data that the page carries."""
-    blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
-    (found,) = [
-        block["spec"]
-        for block in blocks
-        if "spec" in block and block["options"]["downloadFileName"] == name
-    ]
-    return found  # type: ignore[no-any-return]
 
 
 def prose_of(site: Path) -> str:
