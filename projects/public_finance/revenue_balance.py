@@ -86,8 +86,8 @@ _SOURCE = pa.Column(
 )
 _GAP_PCT = (
     "The gap as a percentage of the absolute voted amount (so it has the sign of the gap, also "
-    "for the levies on revenue, which are negative in the sections); missing when the gap is "
-    "missing or the voted amount is 0."
+    "where the levies on revenue are negative, as in `revenue_sections_vote_execution`); missing "
+    "when the gap is missing or the voted amount is 0."
 )
 
 CHECK_SCHEMA = pa.DataFrameSchema(
