@@ -338,9 +338,7 @@ class KeyFigure:
         if not isinstance(self.unit, str) or not self.unit.strip():
             raise ValueError(f"the unit of the key figure {value!r} must be a non-empty text")
         if not 0 <= self.decimals <= MAX_DECIMALS:
-            raise ValueError(
-                f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}"
-            )
+            raise ValueError(f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}")
         if not self.sentence.parts:
             raise ValueError(f"the key figure of {self.unit!r} has no sentence")
 
