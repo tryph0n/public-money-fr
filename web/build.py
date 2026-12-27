@@ -26,6 +26,7 @@ from core.publish.reader import MartError, MartNotPublished, load_mart
 from core.sources.manifest import Source, load_manifest
 from web.catalog import SITE
 from web.model import MartRef, Marts, Page, Site
+from web.pages import a_propos_des_donnees
 from web.sources import SourceError, sources_note
 from web.writer import write_site
 
@@ -67,15 +68,22 @@ def build_site(
 
     Raises:
         MartError: If a mart cannot be read for another reason than "not published yet".
-        SourceError: If a published mart gives no usable source.
+        SourceError: If a published mart gives no usable source, or a page names marts and no
+            method page.
     """
     sources = load_manifest() if manifest is None else manifest
     contents = {}
     notes = {}
     for page in site.pages:
+        if page.marts and page.method is None:
+            raise SourceError(
+                f"page {page.path!r} names marts and no method page: set `method` of the page"
+            )
         marts = read_marts(page)
         contents[page.path] = page.content(marts)
-        if note := sources_note(marts, sources, page.method):
+        if page.method is not None and (
+            note := sources_note(marts, sources, page.method, a_propos_des_donnees.PAGE.path)
+        ):
             notes[page.path] = note
     return write_site(site, contents, folder, notes)
 

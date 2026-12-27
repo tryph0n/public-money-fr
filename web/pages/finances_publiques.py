@@ -1,4 +1,4 @@
-from web.model import Content, Marts, Page, Question
+from web.model import Content, Marts, MethodPage, Page, Question
 from web.pages.construction import under_construction
 
 QUESTION = Question(
@@ -23,4 +23,5 @@ PAGE = Page(
     path="finances-publiques.html",
     title="Finances publiques",
     content=content,
+    method=MethodPage.COMMON_RULES,
 )

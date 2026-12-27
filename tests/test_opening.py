@@ -22,6 +22,7 @@ from web.model import (
     Content,
     KeyFigure,
     KeyPoint,
+    MethodPage,
     Option,
     Paragraph,
     Question,
@@ -30,6 +31,7 @@ from web.model import (
     Site,
 )
 from web.model import Page as SitePage
+from web.sources import SourcesNote
 from web.writer import render_page
 
 NNBSP = "\u202f"
@@ -164,6 +166,18 @@ def test_the_contents_are_made_from_the_headings_and_each_link_reaches_its_secti
     assert {"depenses-de-l-etat", "recettes-et-solde", "dette"} <= {
         attrs["id"] for tag, attrs in page.tags if tag == "section" and "id" in attrs
     }
+
+
+def test_the_contents_end_with_the_block_sources_when_the_page_has_one() -> None:
+    content = opening_content()
+    page = SitePage("index.html", "Accueil", lambda marts: content)
+    note = SourcesNote((), MethodPage.COMMON_RULES, "a-propos-des-donnees.html")
+
+    html = render_page(Site(page, ()), page, content, note)
+
+    nav = html.split('<nav class="contents"')[1].split("</nav>")[0]
+    assert re.findall(r'<a href="#([^"]+)">(.*?)</a>', nav)[-1] == ("sources", "Sources et méthode")
+    assert 'id="sources"' in html
 
 
 def test_a_page_with_one_section_has_no_contents_and_a_page_with_facts_only_has_no_lead() -> None:

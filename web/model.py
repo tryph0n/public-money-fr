@@ -478,9 +478,9 @@ class Page:
         content: The function that makes the content of the page from its marts.
         marts: The marts that the page reads.
         heading: Text of the first-level heading (the title when `None`).
-        method: The method page that the block « Sources et méthode » links, when the page has a
-            published mart. The page of a test sets its own; the others link the rules that the
-            three tests share.
+        method: The method page that the block « Sources et méthode » links. A page that names
+            marts must set it (the build refuses a page that does not): there is no default, so
+            that the page of a test cannot link the common rules by omission.
     """
 
     path: str
@@ -488,7 +488,7 @@ class Page:
     content: PageFunction
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
-    method: MethodPage = MethodPage.COMMON_RULES
+    method: MethodPage | None = None
 
 
 @dataclass(frozen=True)

@@ -23,7 +23,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from web import theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
-from web.layout import opening_of, section_ids
+from web.layout import SOURCES_HEADING, opening_of, section_ids
 from web.model import (
     SITE_NAME,
     Block,
@@ -48,7 +48,6 @@ from web.model import (
     Table,
     Value,
 )
-from web.pages import a_propos_des_donnees
 from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -203,10 +202,10 @@ def render_page(
         charts=charts,
         exhibits=exhibits,
         section_ids=ids,
-        opening=opening_of(content, ids),
+        opening=opening_of(content, ids, sources is not None),
+        sources_heading=SOURCES_HEADING,
         first_readers=first_readers(charts),
         sources=sources,
-        about_path=a_propos_des_donnees.PAGE.path,
     )
 
 

@@ -7,8 +7,10 @@ the same value, so the block and the file give one credit. The credit rules (whi
 the page of a source, the name of a licence, the grouping of the change notes) are those of the
 dataset card, which `core.publish.card` decides once.
 
-The manifest and the metadata are read when the site is built, never a Parquet file: the source
-ids of a mart of project 2 are those of the tables that it was built from, and the mart holds them.
+The source ids of a mart of project 2 are those of the tables that it was built from. They come
+from the metadata of each mart, which the loader returns with its rows (this module opens no file),
+and not from the `core` tables. The producers and the licences are named in French
+(`web.source_names`), because the manifest is in English.
 """
 
 import datetime
@@ -18,32 +20,41 @@ from dataclasses import dataclass
 from core.publish import hub
 from core.publish.card import (
     CATALOGUE_URL,
-    CC_BY_4_URL,
     DOCS_URL,
     CardError,
     duties_of,
     group_changes,
     is_cc_by,
-    licence_label,
     source_page,
 )
 from core.publish.mart import Mart
 from core.sources.manifest import Source, is_not_declared
 from web.model import Marts, MethodPage
+from web.source_names import (
+    ENGLISH_TITLES,
+    LICENCES,
+    NO_LICENCE_LABEL,
+    PRODUCERS,
+)
 
 
 class SourceError(ValueError):
-    """A mart gives no usable source: no source id, or an id that the manifest does not hold.
+    """A page gives no usable source for its credit, or no method page.
 
-    The build stops on it as on a `MartError`. It is not one, so that this module does not import
-    the loader, which no page may reach (`docs/import_boundary.md`).
+    The cases: a mart with no source id, an id that the manifest does not hold, a licence that the
+    card does not record or that the site does not name, a producer with no French name, a source
+    with no declared licence and no date of last update, a source whose licence asks for the
+    changes and that the mart declares none for, a page that names marts and no method page. The
+    build stops on it as on a `MartError`. It is not one, so that this module does not import the
+    loader, which no page may reach (`docs/import_boundary.md`).
     """
 
-    def __init__(self, mart: Mart, message: str) -> None:
-        super().__init__(
-            f"dataset {mart.dataset!r}, file {hub.table_file(mart.table)!r}: "
-            f"mart {mart.table!r}: {message}"
-        )
+
+def _mart_error(mart: Mart, message: str) -> SourceError:
+    return SourceError(
+        f"dataset {mart.dataset!r}, file {hub.table_file(mart.table)!r}: "
+        f"mart {mart.table!r}: {message}"
+    )
 
 
 @dataclass(frozen=True)
@@ -52,19 +63,21 @@ class SourceFacts:
 
     Attributes:
         id: The id of the source in the manifest.
-        producer: Who publishes the data.
+        producer: Who publishes the data, by its French name (`web.source_names.PRODUCERS`).
         title: Title of the source in the manifest.
         page_url: The page that the files of the source come from.
-        licence: The licence as a reader names it (`licence_label`).
-        licence_url: The page of the licence: the text of CC BY 4.0 for a source under it, else the
-            page of the producer that states the licence. None when the producer declares none.
+        licence: The licence as a reader names it, in French (`web.source_names.LICENCES`).
+        licence_url: The page of the licence, the same for each source under it. None when the
+            producer declares none.
+        licence_english: Whether the name of the licence is its English name.
+        title_english: Whether the title is in English (`web.source_names.ENGLISH_TITLES`).
         cc_by: Whether the source is under CC BY 4.0, which asks for the credit and the changes.
         notice: The notice of the licensor, for a source under CC BY 4.0 that has one.
         changes: The change notes that the marts of the page declare for the source, in English, for
             a source whose licence asks that changes be indicated (CC BY 4.0, Eurostat).
         disclaimer: The disclaimer that the licence asks to print, in English.
         last_update: The date of the last update that the producer states, for a source with no
-            declared licence.
+            declared licence: the block gives it with the id, since each file has its own.
         last_update_url: The page that states that date.
     """
 
@@ -74,6 +87,8 @@ class SourceFacts:
     page_url: str
     licence: str
     licence_url: str | None
+    licence_english: bool
+    title_english: bool
     cc_by: bool
     notice: str | None = None
     changes: tuple[str, ...] = ()
@@ -90,8 +105,7 @@ class SourceFacts:
     def group_key(self) -> tuple[object, ...]:
         """What two sources share when the block lists them together: one line, the ids in a row.
 
-        The pages that state the licence and the date are left out: each file of a producer has
-        its own, and the block links them once for a line only when they are the same.
+        The date of the last update is left out: each id of a line carries its own.
         """
         return (
             self.producer,
@@ -99,7 +113,6 @@ class SourceFacts:
             self.notice,
             self.changes,
             self.disclaimer,
-            self.last_update,
         )
 
 
@@ -110,10 +123,12 @@ class SourcesNote:
     Attributes:
         sources: Each source of the marts of the page once, in the order of producer then id.
         method: The method page that the block links.
+        about_path: The path of the page « À propos des données », which the build gives.
     """
 
     sources: tuple[SourceFacts, ...]
     method: MethodPage
+    about_path: str
 
     @property
     def method_url(self) -> str:
@@ -126,9 +141,16 @@ class SourcesNote:
         return CATALOGUE_URL
 
     @property
-    def in_english(self) -> bool:
-        """Whether the block shows a text that is in English: a notice, a disclaimer or a note."""
-        return any(source.notice or source.disclaimer or source.changes for source in self.sources)
+    def english_texts(self) -> tuple[str, ...]:
+        """What the block shows in English, as French nouns, each kind once, in a fixed order."""
+        kinds = (
+            ("titres", any(source.title_english for source in self.sources)),
+            ("noms de licences", any(source.licence_english for source in self.sources)),
+            ("avis demandés par la licence", any(source.notice for source in self.sources)),
+            ("avis de non-responsabilité", any(source.disclaimer for source in self.sources)),
+            ("notes de modification", any(source.changes for source in self.sources)),
+        )
+        return tuple(name for name, shown in kinds if shown)
 
     @property
     def groups(self) -> tuple[tuple[SourceFacts, ...], ...]:
@@ -148,21 +170,42 @@ def _facts(mart: Mart, source: Source, changes: list[str]) -> SourceFacts:
     try:
         duties = duties_of(source)
     except CardError as error:
-        raise SourceError(mart, str(error)) from error
+        raise _mart_error(mart, str(error)) from error
+    if source.producer not in PRODUCERS:
+        raise _mart_error(
+            mart,
+            f"the producer {source.producer!r} of the source {source.id!r} has no French name: "
+            "add it to PRODUCERS in web/source_names.py",
+        )
+    licence = LICENCES.get(source.licence.name)
+    if declared and licence is None:
+        raise _mart_error(
+            mart,
+            f"the licence {source.licence.name!r} of the source {source.id!r} has no French name: "
+            "add it to LICENCES in web/source_names.py",
+        )
     update = source.last_update
     if not declared and update is None:
-        raise SourceError(
+        raise _mart_error(
             mart,
             f"the source {source.id!r} declares no licence and no date of last update, "
             "which its reuse asks for",
         )
+    if duties.change_note and not changes:
+        raise _mart_error(
+            mart,
+            f"the source {source.id!r} is under a licence that asks for the changes to be "
+            "indicated, and the mart declares none for it",
+        )
     return SourceFacts(
         id=source.id,
-        producer=source.producer,
+        producer=PRODUCERS[source.producer],
         title=source.title,
         page_url=source_page(source),
-        licence=licence_label(source),
-        licence_url=CC_BY_4_URL if cc_by else (source.licence.url if declared else None),
+        licence=licence.label if licence else NO_LICENCE_LABEL,
+        licence_url=licence.url if licence else None,
+        licence_english=licence.english if licence else False,
+        title_english=source.id in ENGLISH_TITLES,
         cc_by=cc_by,
         notice=source.licence.notice if cc_by else None,
         changes=tuple(changes) if duties.change_note else (),
@@ -173,7 +216,7 @@ def _facts(mart: Mart, source: Source, changes: list[str]) -> SourceFacts:
 
 
 def sources_note(
-    marts: Marts, manifest: Mapping[str, Source], method: MethodPage
+    marts: Marts, manifest: Mapping[str, Source], method: MethodPage, about_path: str
 ) -> SourcesNote | None:
     """Return the block of a page, or None when none of its marts is published.
 
@@ -181,20 +224,23 @@ def sources_note(
         marts: The marts of the page, with None for a mart that is not published yet.
         manifest: The sources by id (`core.sources.manifest.load_manifest`).
         method: The method page that the block links (`Page.method`).
+        about_path: The path of the page « À propos des données ».
 
     Raises:
         SourceError: If a published mart has no source id, or one that the manifest does not hold,
-            or a source with no declared licence has no date of last update. The message names
-            the mart and, for an unknown id, the source id.
+            or a source has a licence that the card does not record or that the site does not
+            name, a producer with no French name, no declared licence and no date of last update,
+            or a licence that asks for the changes and no change note in the marts. The message
+            names the mart and the source id.
     """
     published = [mart for mart in marts.values() if mart is not None]
     changes: dict[str, list[str]] = {}
     for mart in published:
         if not mart.metadata.source_ids:
-            raise SourceError(mart, "its metadata holds no source id")
+            raise _mart_error(mart, "its metadata holds no source id")
         for source_id in mart.metadata.source_ids:
             if source_id not in manifest:
-                raise SourceError(mart, f"the source {source_id!r} is not in the manifest")
+                raise _mart_error(mart, f"the source {source_id!r} is not in the manifest")
         for entries in group_changes([mart.metadata]).values():
             for text, source_ids in entries:
                 for source_id in source_ids:
@@ -209,4 +255,4 @@ def sources_note(
             if source_id not in facts:
                 facts[source_id] = _facts(mart, manifest[source_id], changes.get(source_id, []))
     ordered = sorted(facts.values(), key=lambda source: (source.producer, source.id))
-    return SourcesNote(tuple(ordered), method)
+    return SourcesNote(tuple(ordered), method, about_path)

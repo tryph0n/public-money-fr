@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from core.publish.card import CATALOGUE_URL, CC_BY_4_URL, DOCS_URL
+from core.publish.card import CATALOGUE_URL, CC_BY_4_URL, DOCS_URL, LICENCE_URL, source_page
 from core.publish.reader import MARTS_DIR_ENV
 from core.sources.manifest import Licence, Source, load_manifest
 from core.tables.writer import write_table
@@ -17,6 +17,7 @@ from web import build
 from web.build import build_site, main
 from web.model import Content, MartRef, MethodPage, Page, Paragraph, Site
 from web.pages import home
+from web.source_names import ENGLISH_TITLES, LICENCES, PRODUCERS
 from web.sources import SourceError
 
 REAL = load_manifest()
@@ -25,6 +26,9 @@ OPEN = "open-file"
 MART = MartRef("core", "macro_fr", ("year", "value"))
 NOT_THERE = MartRef("finance", "voted_vs_executed", ("year", "voted"))
 CHANGE = "Kept one series and wrote one row per year."
+ASKS_FOR_CHANGES = {AMECO, "ameco-gdp", "eurostat-long-term-rate"}
+COURT = "Cour des comptes, through data.gouv.fr"
+DGFIP = "DGFiP, through data.economie.gouv.fr"
 
 
 def source(source_id: str, licence: Licence, **fields: object) -> Source:
@@ -40,14 +44,16 @@ def fixture_manifest() -> dict[str, Source]:
         REAL[AMECO].last_update, date=datetime.date(2026, 3, 1), url="https://fixture.test/date"
     )
     return {
-        AMECO: source(AMECO, cc_by, producer="Fixture Commission", title="Fixture series"),
-        PLAIN: source(PLAIN, undeclared, producer="Fixture Office", last_update=update),
-        OPEN: source(OPEN, open_licence, producer="Fixture Agency", last_update=update),
+        AMECO: source(AMECO, cc_by, title="Fixture series"),
+        PLAIN: source(PLAIN, undeclared, producer=COURT, last_update=update),
+        OPEN: source(OPEN, open_licence, producer=DGFIP, last_update=update),
     }
 
 
-def write_mart(folder: Path, ref: MartRef, source_ids: list[str]) -> None:
-    changes = {AMECO: CHANGE} if AMECO in source_ids else None
+def write_mart(
+    folder: Path, ref: MartRef, source_ids: list[str], *, with_changes: bool = True
+) -> None:
+    changes = {i: CHANGE for i in source_ids if i in ASKS_FOR_CHANGES} if with_changes else None
     frame = macro_frame(7.5)
     frame = frame.iloc[:0] if not source_ids else frame.assign(source_id=source_ids[:1] * 2)
     write_table(
@@ -72,32 +78,33 @@ class Sources(HTMLParser):
         self.text = ""
         self.links: list[dict[str, str | None]] = []
         self.english: list[str] = []
-        self._lang = False
+        self._lang_tag: str | None = None
         self.feed(html)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
         if tag == "section" and values.get("id") == "sources":
             self.inside = True
-        elif self.inside and tag == "a":
-            self.links.append(values)
-        elif self.inside and values.get("lang") == "en":
-            self._lang = True
+        elif self.inside:
+            if tag == "a":
+                self.links.append(values)
+            if values.get("lang") == "en":
+                self._lang_tag = tag
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "section":
             self.inside = False
-        elif tag == "span":
-            self._lang = False
+        elif tag == self._lang_tag:
+            self._lang_tag = None
 
     def handle_data(self, data: str) -> None:
         if self.inside:
             self.text += data
-            if self._lang:
+            if self._lang_tag:
                 self.english.append(data)
 
 
-def page_of(*refs: MartRef, method: MethodPage = MethodPage.COMMON_RULES) -> Page:
+def page_of(*refs: MartRef, method: MethodPage | None = MethodPage.COMMON_RULES) -> Page:
     return Page(
         "essai.html", "Essai", lambda marts: Content((Paragraph("Corps."),)), refs, method=method
     )
@@ -112,22 +119,36 @@ def test_the_block_gives_the_credit_the_licence_the_change_and_the_date_of_each_
     tmp_path: Path, marts_folder: Path
 ) -> None:
     write_mart(marts_folder, MART, [AMECO, OPEN, PLAIN])
+    manifest = fixture_manifest()
 
     block = Sources(built(tmp_path, page_of(MART)))
     text = " ".join(block.text.split())
+    links = [link.get("href") for link in block.links]
 
-    assert "Fixture Commission, " in text
-    assert "Crédit : Fixture Commission" in text
-    assert CC_BY_4_URL in [link.get("href") for link in block.links]
-    assert block.english == ["© Fixture Union.", CHANGE]
-    assert "Licence non déclarée par le producteur Dernière mise à jour : 1er mars 2026" in text
+    assert "Commission européenne, direction générale" in text
+    assert "Crédit : Commission européenne" in text
+    assert block.english == [
+        "Fixture series",
+        "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        "© Fixture Union.",
+        CHANGE,
+    ]
+    assert "Cour des comptes, sur data.gouv.fr, " in text
+    assert (
+        "Licence non déclarée par le producteur "
+        "Identifiant et dernière mise à jour du producteur : plain-file (1er mars 2026)"
+    ) in text
     assert "Licence : Licence Ouverte v2.0 (Etalab)" in text
-    assert text.count("Dernière mise à jour") == 1
-    hrefs = [link.get("href") for link in block.links]
-    assert "https://fixture.test/date" in hrefs
-    assert "https://fixture.test/lo" in hrefs
-    assert hrefs[:2] == [f"{DOCS_URL}tests_common_rules.html", CATALOGUE_URL]
-    assert "a-propos-des-donnees.html" in hrefs
+    assert links[:2] == [f"{DOCS_URL}tests_common_rules.html", CATALOGUE_URL]
+    for link in (
+        "a-propos-des-donnees.html",
+        CC_BY_4_URL,
+        LICENCE_URL,
+        source_page(manifest[AMECO]),
+        "https://fixture.test/date",
+    ):
+        assert link in links
+    assert "https://fixture.test/lo" not in links
 
 
 def test_a_page_with_two_marts_has_one_block_with_each_source_once(
@@ -154,8 +175,8 @@ def test_sources_that_share_every_fact_are_listed_in_one_line_with_their_ids(
 
     block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
     text = " ".join(block.text.split())
-    assert text.count("Fixture Office") == 1
-    assert "Identifiants : plain-file, plain-two" in text
+    assert text.count("Cour des comptes") == 1
+    assert "Identifiants et dernière mise à jour du producteur : plain-file (1er mars 2026)" in text
 
 
 def test_a_page_with_no_published_mart_has_no_block_and_the_build_goes_on(
@@ -167,7 +188,7 @@ def test_a_page_with_no_published_mart_has_no_block_and_the_build_goes_on(
     only_published = built(tmp_path, page_of(MART, NOT_THERE))
 
     assert only_published.count('id="sources"') == 1
-    assert "Fixture Agency" in only_published
+    assert "Direction générale des Finances publiques" in only_published
 
 
 def test_a_page_with_no_mart_has_no_block(tmp_path: Path) -> None:
@@ -234,7 +255,7 @@ def test_the_text_of_the_block_uses_the_french_typography(
 
     block = Sources(built(tmp_path, page_of(MART)))
 
-    assert "Crédit\u00a0: Fixture Commission" in block.text
+    assert "Crédit\u00a0: Commission européenne" in block.text
 
 
 def test_a_source_whose_licence_asks_for_the_changes_and_a_disclaimer_gets_both(
@@ -251,27 +272,6 @@ def test_a_source_whose_licence_asks_for_the_changes_and_a_disclaimer_gets_both(
     assert any("bears no responsibility" in text for text in block.english)
 
 
-def test_a_line_of_several_sources_links_the_licence_only_when_they_share_its_page(
-    tmp_path: Path, marts_folder: Path
-) -> None:
-    manifest = fixture_manifest()
-    other = dataclasses.replace(
-        manifest[OPEN],
-        id="open-two",
-        licence=dataclasses.replace(manifest[OPEN].licence, url="https://fixture.test/lo-two"),
-    )
-    manifest[other.id] = other
-    write_mart(marts_folder, MART, [OPEN, other.id])
-
-    build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
-
-    block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
-    hrefs = [link.get("href") for link in block.links]
-    assert "Licence : Licence Ouverte v2.0 (Etalab) Identifiants" in " ".join(block.text.split())
-    assert "https://fixture.test/lo" not in hrefs
-    assert "https://fixture.test/lo-two" not in hrefs
-
-
 def test_a_licence_that_the_card_does_not_record_stops_the_build(
     tmp_path: Path, marts_folder: Path
 ) -> None:
@@ -282,3 +282,103 @@ def test_a_licence_that_the_card_does_not_record_stops_the_build(
 
     with pytest.raises(SourceError, match=f"mart 'macro_fr'.*{OPEN}.*Some New Licence"):
         build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
+
+
+def test_sources_of_one_line_each_keep_their_date_and_its_link(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    manifest = fixture_manifest()
+    days = {"plain-two": datetime.date(2005, 9, 28), "plain-three": datetime.date(2026, 4, 5)}
+    for source_id, day in days.items():
+        update = dataclasses.replace(
+            manifest[PLAIN].last_update, date=day, url=f"https://fixture.test/{source_id}"
+        )
+        manifest[source_id] = dataclasses.replace(manifest[PLAIN], id=source_id, last_update=update)
+    write_mart(marts_folder, MART, [PLAIN, *days])
+
+    build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
+
+    block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
+    text = " ".join(block.text.split())
+    assert text.count(manifest[PLAIN].producer) == 0
+    assert text.count("Cour des comptes") == 1
+    assert (
+        "Identifiants et dernière mise à jour du producteur : plain-file (1er mars 2026), "
+        "plain-three (5 avril 2026), plain-two (28 septembre 2005)"
+    ) in text
+    links = [link.get("href") for link in block.links]
+    assert [url for url in links if "fixture.test/" in url] == [
+        "https://fixture.test/date",
+        "https://fixture.test/plain-three",
+        "https://fixture.test/plain-two",
+    ]
+
+
+def test_each_line_links_its_licence_whatever_the_page_that_the_producer_gives(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    manifest = fixture_manifest()
+    for source_id in ("open-two", "open-three"):
+        licence = dataclasses.replace(
+            manifest[OPEN].licence, url=f"https://fixture.test/{source_id}"
+        )
+        manifest[source_id] = dataclasses.replace(manifest[OPEN], id=source_id, licence=licence)
+    write_mart(marts_folder, MART, [OPEN, "open-two", "open-three"])
+
+    build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
+
+    block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
+    assert [link.get("href") for link in block.links].count(LICENCE_URL) == 1
+    assert block.text.count("Licence\u00a0:") == 1
+
+
+def test_a_page_with_marts_and_no_method_page_stops_the_build(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    write_mart(marts_folder, MART, [OPEN])
+
+    with pytest.raises(SourceError, match="'essai.html' names marts and no method page"):
+        build_site(Site(home.PAGE, (page_of(MART, method=None),)), tmp_path / "site")
+
+
+def test_a_licence_that_asks_for_the_changes_needs_a_change_note_in_the_mart(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    write_mart(marts_folder, MART, [AMECO], with_changes=False)
+
+    with pytest.raises(SourceError, match=f"mart 'macro_fr'.*'{AMECO}'.*changes"):
+        build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", fixture_manifest())
+
+
+def test_a_producer_with_no_french_name_stops_the_build(tmp_path: Path, marts_folder: Path) -> None:
+    manifest = fixture_manifest()
+    manifest[OPEN] = dataclasses.replace(manifest[OPEN], producer="Some New Office")
+    write_mart(marts_folder, MART, [OPEN])
+
+    with pytest.raises(SourceError, match=f"mart 'macro_fr'.*'Some New Office'.*{OPEN}"):
+        build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
+
+
+def test_an_english_title_is_marked_and_the_block_says_what_is_in_english(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    real = REAL["ameco-gdp"]
+    write_mart(marts_folder, MART, [real.id])
+
+    build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", {real.id: real})
+
+    html = (tmp_path / "site" / "essai.html").read_text(encoding="utf-8")
+    block = Sources(html)
+    assert real.title in block.english
+    assert "titres, noms de licences, avis demandés par la licence, notes de modification." in html
+
+
+def test_the_manifest_has_a_french_name_for_each_producer_and_licence_and_no_stale_one() -> None:
+    producers = {source.producer for source in REAL.values()}
+    licences = {source.licence.name for source in REAL.values()} - {"notspecified"}
+
+    assert producers - PRODUCERS.keys() == set()
+    assert PRODUCERS.keys() - producers == set()
+    assert licences - LICENCES.keys() == set()
+    assert LICENCES.keys() - licences == set()
+    assert ENGLISH_TITLES - REAL.keys() == set()
