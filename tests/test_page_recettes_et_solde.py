@@ -23,6 +23,7 @@ DOWNLOADS = {
     page.BALANCE_YEARS: "solde-annuel",
     page.BALANCE_MONTHS: "solde-mensuel",
 }
+ALL_YEARS_FILE = "solde-mensuel-toutes-annees"
 ALL = tuple(DOWNLOADS)
 LINE_17 = "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"
 
@@ -111,7 +112,12 @@ def test_the_marts_and_the_labels_of_the_page_are_those_that_the_builder_publish
     schemas = {b.table: b.schema for b in rb.builders()}
     for ref in page.PAGE.marts:
         assert set(ref.columns) <= set(schemas[ref.table].columns), ref.table
-    assert (page.NET_REVENUE, page.FONDS) == (rb.NET_REVENUE_TOTAL, rb.FONDS_LABEL)
+    assert (page.NET_REVENUE, page.FONDS, page.LEVIES, page.TAX_TOTAL) == (
+        rb.NET_REVENUE_TOTAL,
+        rb.FONDS_LABEL,
+        rb.PSR_TOTAL,
+        rb.TAX_TOTAL,
+    )
     assert (page.REASON_FONDS_TOTAL, page.REASON_LINE_18, page.REASON_NO_FORECAST) == (
         rb.REASON_FONDS,
         rb.REASON_LINE_18,
@@ -134,8 +140,14 @@ def test_the_page_builds_with_no_mart_a_part_of_them_or_all_and_gives_one_file_f
 
     html = (site / "recettes-et-solde.html").read_text(encoding="utf-8")
     files = sorted(p.name for p in site.glob("recettes-et-solde.*.data.json"))
-    assert files == sorted(f"recettes-et-solde.{DOWNLOADS[ref]}.data.json" for ref in published)
-    missing = len(ALL) - len(published)
+    names = [DOWNLOADS[ref] for ref in published]
+    if page.BALANCE_MONTHS in published:
+        names.append(ALL_YEARS_FILE)
+    assert files == sorted(f"recettes-et-solde.{name}.data.json" for name in names)
+    balance = {page.BALANCE_YEARS, page.BALANCE_MONTHS}
+    missing = len(set(ALL) - balance - set(published))
+    if not balance & set(published):
+        missing += 1  # one message for the whole balance section
     assert html.count("Les données de cette partie ne sont pas encore publiées.") == missing
 
 
@@ -146,8 +158,15 @@ BALANCE_DEFICITS = (
     [
         "à la fin de 2025, c’est un déficit : ce montant manquait pour couvrir ses dépenses",
         "est un déficit de 150,0 Md€, contre un déficit de 140,0 Md€ au budget voté",
-        "Depuis 2023, le solde le plus bas est un déficit de 170,0 Md€ en 2023 et le plus haut "
-        "un déficit de 120,0 Md€ en 2024.",
+        "Depuis 2023, le déficit le plus grand est de 170,0 Md€, en 2023, et le plus petit de "
+        "120,0 Md€, en 2024.",
+    ],
+)
+BALANCE_MIXED = (
+    balance_frame((2023, "-10.00", "-20.00"), (2024, "40.00", "50.00"), (2025, "25.00", "30.00")),
+    [
+        "Depuis 2023, le solde le plus bas est un déficit de 20,0 Md€ en 2023 et le plus haut "
+        "un excédent de 50,0 Md€ en 2024.",
     ],
 )
 BALANCE_SURPLUS = (
@@ -155,16 +174,16 @@ BALANCE_SURPLUS = (
     [
         "à la fin de 2025, c’est un excédent : ce montant restait une fois ses dépenses couvertes",
         "est un excédent de 30,0 Md€, contre un excédent de 25,0 Md€ au budget voté",
-        "Depuis 2023, le solde le plus bas est un excédent de 20,0 Md€ en 2023 et le plus haut "
-        "un excédent de 50,0 Md€ en 2024.",
+        "Depuis 2023, l’excédent le plus grand est de 50,0 Md€, en 2024, et le plus petit de "
+        "20,0 Md€, en 2023.",
     ],
 )
 
 
 @pytest.mark.parametrize(
     ("balance", "expected", "value"),
-    [(*BALANCE_DEFICITS, 150.0), (*BALANCE_SURPLUS, 30.0)],
-    ids=["deficit", "surplus"],
+    [(*BALANCE_DEFICITS, 150.0), (*BALANCE_SURPLUS, 30.0), (*BALANCE_MIXED, 30.0)],
+    ids=["deficit", "surplus", "mixed"],
 )
 def test_the_balance_of_the_first_screen_says_deficit_or_surplus_with_the_lowest_and_highest_year(
     marts_in: Any, balance: pd.DataFrame, expected: list[str], value: float
@@ -191,9 +210,9 @@ def revenue_without(*dropped: int) -> pd.DataFrame:
                 "En 2025, l’État a encaissé 360,0 Md€ de recettes nettes, soit 5,0 Md€ de moins "
                 "que le budget voté",
                 "un écart de 1,4 %",
-                "Depuis 2023, première année de la mesure actuelle des recettes nettes, le plus "
-                "bas est 350,0 Md€ en 2023 et le plus haut 380,0 Md€ en 2024.",
-                "Cet écart n’est ni une faute ni une prévision",
+                "Depuis 2023, le plus bas est 350,0 Md€ en 2023 et le plus haut 380,0 Md€ en 2024.",
+                "Cet écart ne dit pas qu’il y a eu une faute : c’est la différence entre la "
+                "prévision votée et l’argent encaissé.",
             ],
             [],
             id="below the vote, three years since the break",
@@ -207,7 +226,7 @@ def revenue_without(*dropped: int) -> pd.DataFrame:
         pytest.param(
             {"revenue_vote_execution": revenue_without(2024, 2025)},
             ["En 2023, l’État a encaissé 350,0 Md€"],
-            ["première année de la mesure actuelle"],
+            ["le plus bas est"],
             id="one year since the break gives no lowest and highest",
         ),
     ],
@@ -232,7 +251,8 @@ def test_the_first_screen_explains_its_words_and_keeps_the_tables_out_of_its_poi
     text = first_screen(content)
     for explained in (
         "milliards d’euros (Md€)",
-        "après déduction des impôts remboursés ou annulés",
+        "après déduction des impôts remboursés ou annulés et avant ce que l’État reverse aux "
+        "collectivités territoriales et à l’Union européenne",
         "comptabilité budgétaire de l’État, qui compte ce qui est encaissé et payé dans l’année",
         "la prévision de recettes adoptée par le Parlement",
         "comptes spéciaux, des comptes à part",
@@ -243,21 +263,48 @@ def test_the_first_screen_explains_its_words_and_keeps_the_tables_out_of_its_poi
     assert "totaux" not in text and "séries" not in text
 
 
+def test_the_headline_is_the_latest_year_with_a_collected_amount_not_a_voted_only_year(
+    marts_in: Any,
+) -> None:
+    content = page.PAGE.content(marts_in())
+
+    assert content.key_figures[0].value == 360.0
+    assert "en 2025" in text_of(content.key_figures[0].sentence.parts)
+    assert "2026" not in first_screen(content)
+
+
 def test_a_total_whose_lines_do_not_add_up_shows_both_numbers_the_size_of_the_gap_and_its_reason(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
     table = table_of(content, "Totaux dont la somme")
+    assert [c.header for c in table.columns] == [
+        "Total publié (Md€)",
+        "Somme des lignes (Md€)",
+        "Écart : total moins somme (Md€)",
+    ]
     assert [(r.name, r.values) for r in table.rows] == [
         ("2019, budget exécuté : dépenses nettes du budget général", (100.0, 106.0, -6.0)),
         ("2020, budget exécuté : dépenses nettes du budget général", (100.0, 153.0, -53.0)),
+        ("2022, budget voté : prélèvements sur les recettes", (70.0, 74.0, -4.0)),
     ]
-    assert "Pour 2 totaux, la somme des lignes s’écarte du total publié de plus d’un euro" in (
-        words(content)
-    )
-    assert "6,00 Md€ au plus petit (2019) et de 53,00 Md€ au plus grand (2020)" in words(content)
-    assert "Pour 3 totaux sur 4, la source donne les lignes" in words(content)
+    text = words(content)
+    assert "Pour 3 totaux, la somme des lignes s’écarte du total publié de plus d’un euro" in text
+    assert "4,00 Md€ au plus petit (2022) et de 53,00 Md€ au plus grand (2020)" in text
+    assert "Pour 4 totaux sur 5, la source donne les lignes" in text
+    assert "comptés en positif dans ce tableau" in text and "en négatif dans le tableau 2" in text
+
+
+def test_the_levies_sentence_is_left_out_when_no_levy_total_is_in_the_table(
+    marts_in: Any,
+) -> None:
+    check = frames(None)["legislative_totals_check"]
+    no_levy = check[~((check["total_label"] == rb.PSR_TOTAL) & check["is_marked"])]
+
+    content = page.PAGE.content(marts_in(legislative_totals_check=no_levy))
+
+    assert "comptés en positif" not in words(content)
 
 
 def test_the_years_with_no_forecast_for_the_fonds_de_concours_have_no_value_and_no_gap(
@@ -265,36 +312,105 @@ def test_the_years_with_no_forecast_for_the_fonds_de_concours_have_no_value_and_
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    rows = {r.name: r.values for r in table_of(content, "Fonds de concours").rows}
+    table = table_of(content, "Fonds de concours")
+    assert [c.header for c in table.columns] == [
+        "Encaissé (Md€)",
+        "Budget voté (Md€)",
+        "Écart : encaissé moins voté (Md€)",
+    ]
+    rows = {r.name: r.values for r in table.rows}
     assert rows == {"2022": (7.0, None, None), "2023": (6.0, None, None), "2024": (8.0, 6.0, 2.0)}
-    assert "De 2022 à 2023, la loi de finances initiale ne donne aucune prévision" in words(content)
+    text = words(content)
+    assert "De 2022 à 2023, le fichier de la Direction générale des Finances publiques donne 0" in (
+        text
+    )
+    assert "aucune prévision" not in text
 
 
-def test_the_rows_with_a_reason_have_no_gap_and_the_notes_come_before_the_table(
+def test_the_lines_come_by_code_with_the_levies_negative_and_their_gap_in_percent_signed(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
     table = table_of(content, "Recettes de 2024")
-    rows = {r.name: r for r in table.rows}
-    assert rows["11 - Impôt sur le revenu (total)"].values == (9.0, 10.0, -1.0, -10.0)
-    assert rows[LINE_17].values == (6.0, 5.0, None, None)
-    assert rows["51 - Fonds (total)"].values == (7.0, 0.0, None, None)
-    total = rows["Recettes fiscales (total)"]
-    assert total.total and total.values[2:] == (None, None)
+    assert [c.header for c in table.columns] == [
+        "Encaissé (Md€)",
+        "Budget voté (Md€)",
+        "Écart : encaissé moins voté (Md€)",
+        "Écart (% du budget voté)",
+    ]
+    assert [(r.name, r.values, r.total) for r in table.rows] == [
+        ("11 - Impôt sur le revenu (total)", (9.0, 10.0, -1.0, -10.0), False),
+        (LINE_17, (6.0, 5.0, None, None), False),
+        ("31 - Levies (total)", (-5.0, -4.0, -1.0, -25.0), False),
+        ("51 - Fonds (total)", (7.0, 0.0, None, None), False),
+        ("Recettes fiscales (total)", (15.0, 15.0, None, None), True),
+        ("Prélèvements sur les recettes (total)", (-5.0, -4.0, -1.0, -25.0), True),
+        ("Fonds de concours et attributions de produits (total)", (7.0, 0.0, None, None), True),
+    ]
+
+
+def test_a_line_with_no_code_follows_the_lines_of_its_category_and_the_totals_come_last() -> None:
+    def line(category: str, code: str | None, level: int = 3) -> dict[str, Any]:
+        return {"category": category, "line_code": code, "hierarchy_level": level, "id": code}
+
+    records = [
+        line("B (total)", None, 4),
+        line("B", None),
+        line("A (total)", None, 4),
+        line("B", "21"),
+        line("A", "12"),
+        line("A", "11"),
+    ]
+
+    ordered = page.section_order(records)
+
+    assert [(r["category"], r["line_code"]) for r in ordered] == [
+        ("A", "11"),
+        ("A", "12"),
+        ("B", "21"),
+        ("B", None),
+        ("A (total)", None),
+        ("B (total)", None),
+    ]
+
+
+def test_the_notes_of_the_detail_say_which_years_it_covers_and_why_the_totals_differ_from_the_law(
+    marts_in: Any,
+) -> None:
+    content = page.PAGE.content(marts_in())
+
     section = next(s for s in content.sections if s.heading.startswith("Le détail de 2024"))
+    table = table_of(content, "Recettes de 2024")
     position = section.blocks.index(table)
     before = " ".join(
         text_of(b.parts) for b in section.blocks[:position] if isinstance(b, Paragraph)
     )
+    assert position == len(section.blocks) - 1
+    assert "Pour les autres années de 2022 à 2026, nous n’avons que les totaux" in before
+    assert "En 2023, le fichier ne dit pas que l’encaissé est net" in before
     assert "« 17 - … (total) (total) »" in before
     assert "« Prélèvements sur les recettes de l’État (total) »" in before
-    assert "Les libellés des lignes sont ceux de la source" in before
+    assert "15,00 Md€ dans ce tableau et de 8,00 Md€ dans la loi de finances" in before
+    assert "7,00 Md€ de plus" in before and "2,00 Md€ de moins que le voté" in before
+    assert "valeur absolue du budget voté" in before
+    assert before.count("sont négatifs dans ce tableau") == 1
 
-    plain = frames(None)["revenue_sections_vote_execution"].iloc[:1]
+    sections = frames(None)["revenue_sections_vote_execution"]
+    plain = sections[sections["no_gap_reason"].isna()]
     without = page.PAGE.content(marts_in(revenue_sections_vote_execution=plain))
     assert "(total) (total)" not in words(without)
     assert "lignes 51 et 55" not in words(without)
+
+
+def test_the_gap_to_the_law_is_left_out_when_the_revenue_mart_is_not_published(
+    marts_in: Any,
+) -> None:
+    content = page.PAGE.content(marts_in((page.SECTIONS,)))
+
+    text = words(content)
+    assert "dans la loi de finances" not in text
+    assert "Pour les autres années" in text
 
 
 def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
@@ -304,8 +420,19 @@ def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
 
     drawn = chart_of(content, "Recettes nettes")
     assert drawn.table is not None
-    flags = {r.name: r.values[-1] for r in drawn.table.rows}
-    assert flags == {"2022": "oui", "2023": "non", "2024": "non", "2025": "non"}
+    assert [c.header for c in drawn.table.columns] == [
+        "Encaissé (Md€)",
+        "Budget voté (Md€)",
+        "Écart : encaissé moins voté (Md€)",
+        "Impôts locaux remboursés déduits",
+    ]
+    assert {r.name: r.values for r in drawn.table.rows} == {
+        "2022": (330.0, 300.0, 30.0, "oui"),
+        "2023": (350.0, 360.0, -10.0, "non"),
+        "2024": (380.0, 370.0, 10.0, "non"),
+        "2025": (360.0, 365.0, -5.0, "non"),
+        "2026": (None, 380.0, None, "non"),
+    }
     (rule,) = [unit for unit in units(drawn.spec) if unit["mark"]["type"] == "rule"]
     assert drawn.spec["datasets"][rule["data"]["name"]] == [{"year": 2023}]
     section = next(s for s in content.sections if s.heading == "Ce que l’État a encaissé")
@@ -315,6 +442,7 @@ def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
         if "Rupture de série" in text_of(getattr(b, "parts", ()))
     )
     assert note < section.blocks.index(drawn)
+    assert "(les prélèvements sur les recettes, 69,0 Md€ en 2025)" in words(content)
 
 
 def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_filled(
@@ -323,7 +451,7 @@ def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_fill
     content = page.PAGE.content(marts_in())
 
     for title, voted, other in (
-        ("Recettes nettes", {2023: 360.0, 2024: 370.0}, {2023: 350.0, 2024: 380.0}),
+        ("Recettes nettes", {2023: 360.0, 2024: 370.0, 2026: 380.0}, {2023: 350.0, 2024: 380.0}),
         (
             "Solde budgétaire de l’État par année",
             {2023: -160.0, 2025: -140.0},
@@ -339,6 +467,25 @@ def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_fill
         for style, expected in (("voted", voted), ("outturn", other)):
             rows = spec["datasets"][by_style[style]["data"]["name"]]
             assert {r["year"]: r["amount"] for r in rows if r["year"] in expected} == expected
+
+
+def test_the_table_of_the_balance_by_year_gives_the_three_amounts_of_each_year(
+    marts_in: Any,
+) -> None:
+    content = page.PAGE.content(marts_in())
+
+    drawn = chart_of(content, "Solde budgétaire de l’État par année")
+    assert drawn.table is not None
+    assert [c.header for c in drawn.table.columns] == [
+        "Exécuté (Md€)",
+        "Budget voté (Md€)",
+        "Écart : exécuté moins voté (Md€)",
+    ]
+    assert {r.name: r.values for r in drawn.table.rows} == {
+        "2023": (-170.0, -160.0, -10.0),
+        "2024": (-120.0, -140.0, 20.0),
+        "2025": (-150.0, -140.0, -10.0),
+    }
 
 
 def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_year_stops(
@@ -358,26 +505,56 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
         assert next(r[field] for r in rows if (r["year"], r["month"]) == (2024, 3)) == march
         assert drawn.table is not None
         assert {r.name: r.values for r in drawn.table.rows} == last
-    assert "le fichier CSV « Solde budgétaire de chaque mois » les donne tous" in words(content)
+    text = words(content)
+    assert "le choix de l’année, au-dessus du graphique 3, vaut aussi pour le graphique 4" in (
+        text.lower()
+    )
     assert total.controls == flow.controls
     (control,) = total.controls
     assert [o.value for o in control.options] == [2024, 2025] and control.chosen == 2025
-    assert "le dernier mois publié est mars" in words(content)
+    assert "L’année 2025 n’est pas complète : le dernier mois publié est mars" in text
 
     done = frames(None)["budget_balance_months"].query("year == 2024")
     complete = page.PAGE.content(marts_in(budget_balance_months=done))
-    assert "n’est pas finie" not in words(complete)
+    assert "n’est pas complète" not in words(complete)
 
 
-def test_the_page_gives_one_file_for_each_mart_and_the_months_file_follows_the_year(
+def test_the_page_gives_one_file_for_each_mart_and_two_for_the_months_one_for_the_year_chosen(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    assert sorted(d.name for d in content.downloads) == sorted(DOWNLOADS.values())
-    (months,) = [d for d in content.downloads if d.name == "solde-mensuel"]
-    (filter_,) = months.filters
-    assert filter_.control.name in months.rows.columns
-    assert {d.name: d.marts for d in content.downloads if d.name != "solde-mensuel"} == {
+    months = frames(None)["budget_balance_months"]
+    by_name = {d.name: d for d in content.downloads}
+    assert sorted(by_name) == sorted([*DOWNLOADS.values(), ALL_YEARS_FILE])
+    (filter_,) = by_name["solde-mensuel"].filters
+    assert filter_.control.name in by_name["solde-mensuel"].rows.columns
+    every = by_name[ALL_YEARS_FILE]
+    assert every.filters == () and len(every.rows) == len(months)
+    assert by_name["solde-mensuel"].title != every.title
+    assert f"le fichier CSV « {every.title} » les donne tous" in words(content)
+    assert {name: d.marts for name, d in by_name.items() if name != "solde-mensuel"} == {
         name: (ref,) for ref, name in DOWNLOADS.items() if ref != page.BALANCE_MONTHS
-    }
+    } | {ALL_YEARS_FILE: (page.BALANCE_MONTHS,)}
+
+
+@pytest.mark.parametrize(
+    ("published", "message"),
+    [
+        ((page.BALANCE_YEARS,), "Le solde de chaque mois n’est pas encore publié."),
+        (
+            (page.BALANCE_MONTHS,),
+            "Le solde de chaque année n’est pas encore publié.",
+        ),
+    ],
+    ids=["only the years", "only the months"],
+)
+def test_with_one_balance_mart_the_message_names_the_missing_part_and_not_the_whole_section(
+    marts_in: Any, published: tuple[Any, ...], message: str
+) -> None:
+    content = page.PAGE.content(marts_in(published))
+
+    section = next(s for s in content.sections if s.heading == "Le solde budgétaire de l’État")
+    texts = [text_of(b.parts) for b in section.blocks if isinstance(b, Paragraph)]
+    assert message in texts
+    assert not any("Les données de cette partie" in t for t in texts)

@@ -20,6 +20,9 @@ SOURCES = {
 }
 SPENDING = "Total dépenses nettes du budget général"
 TOTAL_17 = "Recettes fiscales (total)"
+TOTAL_FONDS = "Fonds de concours et attributions de produits (total)"
+TOTAL_LEVIES = "Prélèvements sur les recettes (total)"
+LEVY = "31 - Levies (total)"
 LINE_17 = "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"
 
 
@@ -31,7 +34,9 @@ def euros(billions: str | None) -> Decimal | None:
 def frames(source_id: Mapping[str, str] | None = None) -> dict[str, pd.DataFrame]:
     """Return the rows of each fixture mart, by table, with the cases that the page tells apart.
 
-    The net revenue has four years, and its lowest, highest and last year since 2023 differ. The
+    The net revenue has four years, and its lowest, highest and last year since 2023 differ; 2026
+    is voted only. The lines of the sections come out of order and one of them is a levy, which has
+    a negative voted amount. The
     balance has three years with the same property, all deficits. The months are 2024 in full and
     the first three of 2025. Amounts are in billions in the code and in euros in the frames.
 
@@ -42,6 +47,7 @@ def frames(source_id: Mapping[str, str] | None = None) -> dict[str, pd.DataFrame
     check = [
         (2019, "Exécution", SPENDING, "100.00", "106.00", "-6.00", True),
         (2019, "LFI", rb.PSR_TOTAL, "70.00", "70.00", "0.00", False),
+        (2022, "LFI", rb.PSR_TOTAL, "70.00", "74.00", "-4.00", True),
         (2024, "Dernière LFR/LFG", SPENDING, "90.00", None, None, False),
         (2020, "Exécution", SPENDING, "100.00", "153.00", "-53.00", True),
     ]
@@ -51,14 +57,20 @@ def frames(source_id: Mapping[str, str] | None = None) -> dict[str, pd.DataFrame
         (2023, net, "360.00", "350.00", "-10.00", -2.78, None),
         (2024, net, "370.00", "380.00", "10.00", 2.7, None),
         (2025, net, "365.00", "360.00", "-5.00", -1.37, None),
+        (2026, net, "380.00", None, None, None, None),
+        (2025, rb.PSR_TOTAL, "70.00", "69.00", "-1.00", -1.43, None),
+        (2024, "Total recettes fiscales", "8.00", "6.00", "-2.00", -25.0, None),
         (2022, rb.FONDS_LABEL, "0.00", "7.00", None, None, rb.REASON_NO_FORECAST),
         (2023, rb.FONDS_LABEL, "0.00", "6.00", None, None, rb.REASON_NO_FORECAST),
         (2024, rb.FONDS_LABEL, "6.00", "8.00", "2.00", 33.3, None),
     ]
     sections = [
-        (3, "Recettes fiscales", "11 - Impôt sur le revenu (total)", "10", "9", "-1", -10.0, None),
-        (3, "Recettes fiscales", LINE_17, "5", "6", None, None, rb.REASON_LINE_18),
         (3, "Fonds de concours", "51 - Fonds (total)", "0", "7", None, None, rb.REASON_FONDS),
+        (4, "Fonds de concours (total)", TOTAL_FONDS, "0", "7", None, None, rb.REASON_FONDS),
+        (3, "Recettes fiscales", LINE_17, "5", "6", None, None, rb.REASON_LINE_18),
+        (3, "Prélèvements", LEVY, "-4", "-5", "-1", -25.0, None),
+        (4, "Prélèvements (total)", TOTAL_LEVIES, "-4", "-5", "-1", -25.0, None),
+        (3, "Recettes fiscales", "11 - Impôt sur le revenu (total)", "10", "9", "-1", -10.0, None),
         (4, TOTAL_17, TOTAL_17, "15", "15", None, None, rb.REASON_LINE_18),
     ]
     months = [(2024, m, f"{-10 * m}.00", "-10.00") for m in range(1, 13)]
@@ -88,7 +100,8 @@ def frames(source_id: Mapping[str, str] | None = None) -> dict[str, pd.DataFrame
         "revenue_sections_vote_execution": pd.DataFrame(
             [
                 {"year": 2024, "hierarchy_level": level, "category": category, "line_label": label,
-                 "line_code": None, "voted_eur": euros(v), "collected_eur": euros(c),
+                 "line_code": label[:2] if level == 3 else None,
+                 "voted_eur": euros(v), "collected_eur": euros(c),
                  "gap_eur": euros(gap), "gap_pct": pct, "no_gap_reason": reason,
                  "voted_source_id": ids["revenue_sections_vote_execution"],
                  "collected_source_id": ids["revenue_sections_vote_execution"]}
