@@ -5,7 +5,7 @@ import pandas as pd
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
 from web.marts import NOT_PUBLISHED
-from web.model import Chart, Download, Marts, Paragraph, Strong
+from web.model import Chart, Download, Marts, PageLink, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
 from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads
@@ -41,6 +41,12 @@ def texts(content: tuple[object, ...]) -> str:
     )
 
 
+def second_parts(content: tuple[object, ...]) -> tuple[object, ...]:
+    paragraph = content[1]
+    assert isinstance(paragraph, Paragraph)
+    return paragraph.parts
+
+
 def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored() -> None:
     shown = blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION)
 
@@ -52,14 +58,26 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
     assert "l’écart est de −1,71 point de PIB" in text
     assert "2 des 2 années de 1994 à 1995" in text
     assert "jusqu’à 2,8 points de PIB en 1995" in text
+    assert "est de −0,16 point de PIB (un déficit)" in text
+    assert "sous zéro dans 4 d’entre elles" in text
+    assert "le plus bas est de −3,90 points de PIB en 1994" in text
+    assert "le plus haut de −1,71 point de PIB en 1997" in text
+    first = [column.header for column in drawing.table.columns][:3]
+    assert first == [
+        "Écart (points de PIB)",
+        "Solde primaire (points de PIB)",
+        "Solde primaire qui stabiliserait la dette (points de PIB)",
+    ]
 
 
 def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() -> None:
     text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
 
     assert "En 1995, la dette a augmenté de 2,8 points de PIB de plus que ne l’explique" in text
-    assert "EPFR" in text
-    assert "sans l’attribuer à une cause" in text
+    assert "Consortium de réalisation (CDR)" in text
+    assert "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année" in text
+    assert "45,5 milliards de francs (0,6 % du PIB)" in text
+    assert "Aucune source officielle" not in text
 
 
 def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_fault() -> None:
@@ -67,15 +85,16 @@ def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_
 
     assert "le ratio de la dette (la dette publique divisée par le PIB)" in text
     assert "L’écart n’est ni une prévision ni une faute" in text
-    assert "non un objectif que le projet fixe" in text
+    assert "non un objectif que ce site fixe" in text
 
 
 def test_test_3_says_which_interest_it_uses_and_how_far_it_is_from_the_one_of_insee() -> None:
     text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
 
     assert "viennent d’AMECO" in text
-    assert "64,7 milliards d’euros hors correction Sifim" in text
-    assert "65,7 milliards d’euros dans AMECO" in text
+    assert "l’Insee comptait 64,7 milliards d’euros en mai 2026" in text
+    assert "Ce choix ne change pas l’écart de la règle" in text
+    assert "0,03" not in text
 
 
 def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() -> None:
@@ -87,7 +106,10 @@ def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() 
     assert isinstance(first, Paragraph)
     assert Strong("non calculable") in first.parts
     assert not any(isinstance(block, Chart) for block in with_mart)
-    assert "aucune table ne les contient" in texts(with_mart)
+    text = texts(with_mart)
+    assert "aucune table du site ne les contient" in text
+    assert "La règle B demande si le solde primaire (solde hors intérêts)" in text
+    assert PageLink("Le test 3", "budget-execute.html") in second_parts(with_mart)
 
 
 def test_test_3_shows_the_message_of_a_mart_not_published() -> None:

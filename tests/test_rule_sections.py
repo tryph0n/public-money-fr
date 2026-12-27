@@ -84,6 +84,8 @@ def test_a_rule_gives_its_marts_to_the_page_of_a_test_that_reads_them_only(
         "marts",
         lambda test: (only_test_3,) if test is BudgetTest.EXECUTION else (),
     )
+    monkeypatch.setattr(commitments, "marts", lambda test: ())
+    monkeypatch.setattr(forecast_realism, "marts", lambda test: ())
 
     assert budget_tests.rule_marts(BudgetTest.EXECUTION) == (only_test_3,)
     assert budget_tests.rule_marts(BudgetTest.VOTED_BUDGET) == ()

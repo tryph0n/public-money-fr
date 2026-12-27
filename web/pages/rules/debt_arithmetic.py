@@ -24,6 +24,7 @@ from web.model import (
     Link,
     MartRef,
     Marts,
+    PageLink,
     Paragraph,
     Row,
     Strong,
@@ -56,11 +57,16 @@ def marts(test: BudgetTest) -> tuple[MartRef, ...]:
     return () if test is BudgetTest.VOTED_BUDGET else (DEBT,)
 
 
-EPFR_YEAR = 1995
-"""The year of the EPFR (law n° 95-1251 of 28 November 1995), marked on the chart."""
+LYONNAIS_YEAR = 1995
+"""The year of the defeasance of the Crédit lyonnais (EPFR and CDR), marked on the chart."""
 ADJUSTMENT_BREAK = 1996
 """The first year of the second period of the stock-flow adjustments, as in the method page."""
 CHART_HEIGHT = 300
+INSEE_ES_321 = Link(
+    "Insee, Économie et Statistique n° 321-322, encadré 3",
+    "https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf",
+)
+EXECUTION_PATH = "budget-execute.html"
 COUR_DES_COMPTES = Link(
     "Cour des comptes, l’intervention de l’État dans la crise du secteur financier",
     "https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf",
@@ -102,10 +108,12 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
         .mark_rule(**cast(dict[str, Any], threshold()))
         .encode(y="zero:Q")
     )
-    epfr = pd.DataFrame({"year": [EPFR_YEAR], "text": [f"{EPFR_YEAR} : EPFR"]})
-    event = alt.Chart(epfr).mark_rule().encode(x="year:O")
+    lyonnais = pd.DataFrame(
+        {"year": [LYONNAIS_YEAR], "text": [f"{LYONNAIS_YEAR} : Crédit lyonnais"]}
+    )
+    event = alt.Chart(lyonnais).mark_rule().encode(x="year:O")
     name = (
-        alt.Chart(epfr)
+        alt.Chart(lyonnais)
         .mark_text(align="left", dx=4, dy=-4, baseline="bottom")
         .encode(x="year:O", y=alt.value(0), text="text:N")
     )
@@ -117,23 +125,23 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
     return Table(
         "Année",
         (
+            Column("Écart (points de PIB)", 2),
+            Column("Solde primaire (points de PIB)", 2),
+            Column("Solde primaire qui stabiliserait la dette (points de PIB)", 2),
             Column("Taux apparent de la dette (%)", 2),
             Column("Croissance du PIB (%)", 2),
             Column("Dette de l’année précédente (% du PIB)", 1),
-            Column("Solde primaire (points de PIB)", 2),
-            Column("Solde primaire qui stabiliserait la dette (points de PIB)", 2),
-            Column("Écart (points de PIB)", 2),
         ),
         tuple(
             Row(
                 str(row["year"]),
                 (
+                    row["gap"],
+                    row["primary_balance"],
+                    row["stable_primary_balance"],
                     row["interest_rate"] * 100,
                     row["gdp_growth"] * 100,
                     row["previous_debt_ratio"],
-                    row["primary_balance"],
-                    row["stable_primary_balance"],
-                    row["gap"],
                 ),
             )
             for row in records
@@ -141,15 +149,31 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
     )
 
 
-def last_year_sentence(last: dict[Hashable, Any]) -> Paragraph:
-    """Say the gap, the stable balance and the change of the ratio of the last year of the mart."""
+def balance_in_words(value: float) -> str:
+    """Return the primary balance with its sign in words: a deficit or a surplus."""
+    return f"{points(value, 2)} ({'un déficit' if value < 0 else 'un excédent'})"
+
+
+def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
+    """Say the last year of the mart, then how the gap stood over all the years.
+
+    Args:
+        records: The rows of the mart, by year.
+    """
+    last = records[-1]
+    below = sum(row["gap"] < 0 for row in records)
+    lowest = min(records, key=lambda row: row["gap"])
+    highest = max(records, key=lambda row: row["gap"])
     return Paragraph(
         f"En {last['year']}, le solde primaire des administrations publiques est de "
-        f"{points(last['primary_balance'], 2)}. Le solde primaire qui stabiliserait la dette "
-        f"serait de {points(last['stable_primary_balance'], 2)} : l’écart est de "
+        f"{balance_in_words(last['primary_balance'])}. Le solde primaire qui stabiliserait la "
+        f"dette serait de {points(last['stable_primary_balance'], 2)} : l’écart est de "
         f"{points(last['gap'], 2)}. "
         f"Le ratio de la dette publique est passé de {number(last['previous_debt_ratio'], 1)} % "
-        f"à {number(last['debt_ratio'], 1)} % du PIB."
+        f"à {number(last['debt_ratio'], 1)} % du PIB. Sur les {len(records)} années de "
+        f"{records[0]['year']} à {last['year']}, l’écart est sous zéro dans {below} d’entre "
+        f"elles ; le plus bas est de {points(lowest['gap'], 2)} en {lowest['year']}, "
+        f"le plus haut de {points(highest['gap'], 2)} en {highest['year']}."
     )
 
 
@@ -178,33 +202,35 @@ def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
     )
 
 
-def epfr_paragraph(adjustment: float) -> Paragraph:
-    """Say what the sources prove about 1995; the cause of the adjustment is not claimed."""
+def lyonnais_paragraph(adjustment: float) -> Paragraph:
+    """Say why the debt of 1995 stands out, with the figures of the Insee box and no share of it."""
     return Paragraph(
-        f"En {EPFR_YEAR}, la dette a augmenté de {points(adjustment)} de plus que ne l’explique "
-        "l’écart. Cette année est celle de la loi du 28 novembre 1995, qui crée l’Établissement "
-        "public de financement et de restructuration (EPFR) : l’État y prend en charge les pertes "
-        "de la défaisance du Crédit lyonnais, dont 123 milliards de francs d’actifs compromis ont "
-        "été transférés en 1995 (",
+        f"En {LYONNAIS_YEAR}, la dette a augmenté de {points(adjustment)} de plus que ne "
+        "l’explique l’écart. Cette année-là, la dette des structures qui ont repris les actifs "
+        "compromis du Crédit lyonnais s’ajoute à la dette publique : l’Établissement public de "
+        "financement et de restructuration (EPFR), créé par la loi du 28 novembre 1995, et le "
+        "Consortium de réalisation (CDR). Elle était de 186 milliards de francs fin 1995, soit "
+        "2,4 % du PIB de l’année (",
+        INSEE_ES_321,
+        "). Une partie de l’opération, 45,5 milliards de francs (0,6 % du PIB), est aussi dans le "
+        "solde de 1995, donc dans l’écart. L’État prend en charge les pertes (",
         COUR_DES_COMPTES,
-        "). Aucune source officielle que le site ait trouvée ne chiffre la part de cette "
-        "opération dans la dette de 1995 : le graphique marque l’année pour que la rupture se "
-        "voie, sans l’attribuer à une cause.",
+        ").",
     )
 
 
 def interest_paragraph() -> Paragraph:
-    """Say which interest the rule uses and how far it is from the one of Insee in 2025."""
+    """Say which interest the rule uses and that another choice leaves the gap unchanged."""
     return Paragraph(
         "Les intérêts, le solde primaire et le PIB viennent d’AMECO (",
         AMECO,
         "), qui donne les intérêts des administrations publiques selon la définition de la "
-        "procédure de déficit excessif. Ils peuvent différer un peu de ceux de l’Insee : en 2025, "
-        "l’Insee compte 64,7 milliards d’euros hors correction Sifim (services d’intermédiation "
-        "financière indirectement mesurés), dans l’",
+        "procédure de déficit excessif. Ces intérêts peuvent différer de ceux que publie l’Insee : "
+        "pour 2025, l’Insee comptait 64,7 milliards d’euros en mai 2026 (",
         INSEE_ACCOUNT_2025,
-        ", contre 65,7 milliards d’euros dans AMECO. Cet écart d’un milliard déplace l’écart de "
-        "la règle de 0,03 point de PIB en 2025.",
+        "). Ce choix ne change pas l’écart de la règle : le solde primaire est le solde des "
+        "administrations publiques plus ces intérêts, donc des intérêts plus élevés relèveraient "
+        "d’autant ce solde et le solde primaire qui stabiliserait la dette.",
     )
 
 
@@ -223,13 +249,13 @@ def part(mart: Mart) -> tuple[Block, ...]:
             "plus élevé que nécessaire (",
             Cite(drawing),
             "). L’écart n’est ni une prévision ni une faute : un ratio stable est un point de "
-            "comparaison, non un objectif que le projet fixe.",
+            "comparaison, non un objectif que ce site fixe.",
         ),
-        last_year_sentence(records[-1]),
+        years_sentence(records),
         drawing,
         Paragraph(
             "La dette est celle de l’Insee en comptabilité nationale, la même série pour toutes "
-            "les années. Avant 2019, c’est la série longue que l’Insee a recalculée en base 2020 (",
+            "les années. Avant 2019, l’Insee a recalculé les comptes nationaux en base 2020 (",
             INSEE_BACK_CAST,
             "). Le taux apparent de la dette est le rapport des intérêts de l’année à la dette de "
             "l’année précédente. La première année est 1979, car il faut la dette de l’année "
@@ -237,7 +263,7 @@ def part(mart: Mart) -> tuple[Block, ...]:
         ),
         interest_paragraph(),
         adjustments_paragraph(adjustments),
-        epfr_paragraph(adjustments[EPFR_YEAR]),
+        lyonnais_paragraph(adjustments[LYONNAIS_YEAR]),
     )
 
 
@@ -245,17 +271,21 @@ def not_computable() -> tuple[Block, ...]:
     """Return the section of test 2: the rule cannot be computed for a voted budget."""
     return (
         Paragraph(
-            "Pour le budget voté, la règle B est ",
+            "La règle B demande si le solde primaire (solde hors intérêts) des administrations "
+            "publiques suffit pour que le ratio de la dette (la dette publique divisée par le PIB) "
+            "ne monte pas. Pour le budget voté, elle est ",
             Strong("non calculable"),
             ". Elle demande les intérêts, le solde primaire et le PIB en euros de l’ensemble des "
             "administrations publiques, tels que la loi de finances les prévoit, et aucune table "
-            "ne les contient. Le budget de l’État ne les remplace pas : ses intérêts et son solde "
-            "sont dans un autre monde comptable, celui de la caisse, et pour l’État seul.",
+            "du site ne les contient. Le budget de l’État ne les remplace pas : ses intérêts et "
+            "son solde sont dans un autre monde comptable, celui de la caisse, et pour l’État "
+            "seul.",
         ),
         Paragraph(
             "La règle deviendra calculable pour le vote quand les intérêts, le solde primaire et "
-            "le PIB que chaque loi de finances prévoit seront saisis à partir de ses documents. "
-            "Le test 3 montre la règle sur ce qui s’est passé."
+            "le PIB que chaque loi de finances prévoit seront saisis à partir de ses documents. ",
+            PageLink("Le test 3", EXECUTION_PATH),
+            " montre la règle sur ce qui s’est passé.",
         ),
     )
 
