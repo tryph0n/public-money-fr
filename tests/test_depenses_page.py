@@ -32,10 +32,14 @@ def page_site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     yield from depenses_site(tmp_path_factory.mktemp("depenses"))
 
 
-def chart_spec(site: Path) -> dict[str, Any]:
-    """The spec of the chart of the page, from the block of data that the page carries."""
+def chart_spec(site: Path, name: str = "depenses") -> dict[str, Any]:
+    """The spec of the chart `name` of the page, from the block of data that the page carries."""
     blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
-    *_, found = [block["spec"] for block in blocks if "spec" in block]
+    (found,) = [
+        block["spec"]
+        for block in blocks
+        if "spec" in block and block["options"]["downloadFileName"] == name
+    ]
     return found  # type: ignore[no-any-return]
 
 

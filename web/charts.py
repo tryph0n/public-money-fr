@@ -171,6 +171,12 @@ def chart(
     )
 
 
+def five_years(years: list[int]) -> list[int]:
+    """Return the years that the axis names: each year that ends with 0 or 5, and the last year."""
+    shown = [year for year in years if year % 5 == 0]
+    return shown if years[-1] in shown else [*shown, years[-1]]
+
+
 def chosen(control: Select) -> Expression:
     """Return the value of a control for an expression of Altair, such as a filter.
 

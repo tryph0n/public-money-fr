@@ -27,7 +27,7 @@ def table_names(page: Page) -> list[str]:
 def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[str]]]:
     """What the three outputs show now: the rows of the table, the marks and texts of the chart
     and the file. Vega redraws marks in another order after a change, so they are sorted."""
-    chart = drawing(page)[-1]
+    chart = drawing(page)[1]
     _, text = taken(page, BUTTON)
     return (
         table_names(page),

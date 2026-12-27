@@ -21,7 +21,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.charts import chart, chosen, fill
+from web.charts import chart, chosen, fill, five_years
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -48,6 +48,7 @@ from web.model import (
     Select,
     Table,
 )
+from web.pages import depenses_effectifs
 from web.typography import number
 
 PROGRAMMES = MartRef(
@@ -143,12 +144,6 @@ def _percent(gap: Decimal | None, voted: Decimal | None) -> float | None:
 def _signed(percent: float) -> str:
     text = number(percent, 1)
     return f"+{text}" if percent > 0 else text
-
-
-def five_years(years: list[int]) -> list[int]:
-    """Return the years that the axis names: each year that ends with 0 or 5, and the last year."""
-    shown = [year for year in years if year % 5 == 0]
-    return shown if years[-1] in shown else [*shown, years[-1]]
 
 
 def short(label: str) -> str:
@@ -800,7 +795,12 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
     )
 
 
-def build(programmes: Mart, by_title: Mart) -> Content:
+def build(
+    programmes: Mart,
+    by_title: Mart,
+    staff_sections: tuple[Section, ...] = (),
+    staff_downloads: tuple[Download, ...] = (),
+) -> Content:
     """Return the content of the page from its two marts."""
     rows = ve.prepare(programmes.rows)
     names = ve.families(rows, FAMILY_FALLBACK)
@@ -857,7 +857,10 @@ def build(programmes: Mart, by_title: Mart) -> Content:
     return Content(
         question=Question("L’État dépense-t-il ce que le Parlement a voté ?"),
         blocks=tuple(blocks),
-        sections=(Section("Du budget voté aux crédits ouverts", paths),) if paths else (),
+        sections=(
+            *((Section("Du budget voté aux crédits ouverts", paths),) if paths else ()),
+            *staff_sections,
+        ),
         key_figures=key_figures(latest),
         key_points=key_points(totals, gap_figure[1], notes),
         facts=(
@@ -881,6 +884,7 @@ def build(programmes: Mart, by_title: Mart) -> Content:
                 if not opened.empty
                 else ()
             ),
+            *staff_downloads,
         ),
     )
 
@@ -890,13 +894,18 @@ def content(marts: Marts) -> Content:
     programmes, by_title = marts[PROGRAMMES], marts[TITLE_GROUPS]
     if programmes is None or by_title is None:
         return Content(blocks=(NOT_PUBLISHED,))
-    return build(programmes, by_title)
+    return build(
+        programmes,
+        by_title,
+        depenses_effectifs.sections(marts),
+        depenses_effectifs.downloads(marts),
+    )
 
 
 PAGE = Page(
     path="depenses.html",
     title="Dépenses : voté et exécuté",
     content=content,
-    marts=(PROGRAMMES, TITLE_GROUPS),
+    marts=(PROGRAMMES, TITLE_GROUPS, depenses_effectifs.STAFF),
     method=MethodPage.VOTE_AND_EXECUTION,
 )

@@ -21,6 +21,10 @@ from projects.public_finance.spending_voted_executed import (
     TITLE_KEY,
     spending,
 )
+from projects.public_finance.staff_voted_executed import KEY as STAFF_KEY
+from projects.public_finance.staff_voted_executed import SCHEMA as STAFF_SCHEMA
+from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
+from projects.public_finance.staff_voted_executed import staff
 from tests.download_support import build
 from tests.sources_support import OPEN
 from web.pages.depenses import PAGE
@@ -128,9 +132,56 @@ def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
 
+def staff_row(
+    stage: str, fte: float, programme: str, year: int, part: str = "BG"
+) -> dict[str, object]:
+    return {
+        "year": year,
+        "budget_part": part,
+        "programme_code": programme,
+        "stage": stage,
+        "fte": fte,
+        "source_id": OPEN,
+    }
+
+
+def staff_frame() -> pd.DataFrame:
+    """Return the staff mart: 2021 voted only, 2022 and 2023 with both stages, 2024 executed only.
+
+    2023 holds a programme with a voted figure only (152), one with an executed figure only (153)
+    and an annex budget (900); the totals of 2023 are 1,730 voted and 1,565 executed ETPT.
+    """
+    rows = [
+        staff_row("voted", 1000.0, "150", 2021),
+        staff_row("voted", 1000.0, "150", 2022),
+        staff_row("executed", 900.0, "150", 2022),
+        staff_row("voted", 500.0, "151", 2022),
+        staff_row("executed", 550.0, "151", 2022),
+        staff_row("voted", 1100.0, "150", 2023),
+        staff_row("executed", 1000.0, "150", 2023),
+        staff_row("voted", 500.0, "151", 2023),
+        staff_row("executed", 500.0, "151", 2023),
+        staff_row("voted", 80.0, "152", 2023),
+        staff_row("executed", 20.0, "153", 2023),
+        staff_row("voted", 50.0, "900", 2023, "BA"),
+        staff_row("executed", 45.0, "900", 2023, "BA"),
+        staff_row("executed", 1200.0, "150", 2024),
+    ]
+    employment = pd.DataFrame(rows).astype({"year": "int16"})
+    return staff(employment, nomenclature(employment))
+
+
 def write_marts(folder: Path, source_ids: tuple[str, ...] = (OPEN,)) -> None:
-    """Write both tables where the reader of the marts finds them, from the given sources."""
+    """Write the three tables where the reader of the marts finds them, from the given sources."""
     programmes, titles = frames()
+    write_table(
+        staff_frame(),
+        STAFF_TABLE,
+        folder / "finance" / f"{STAFF_TABLE}.parquet",
+        list(source_ids),
+        schema=STAFF_SCHEMA,
+        key=STAFF_KEY,
+    )
     write_table(
         programmes,
         PROGRAMME_TABLE,
