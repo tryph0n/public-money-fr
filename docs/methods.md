@@ -1,8 +1,8 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
-bills). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (sections Growth forecasts of the budget bills and Revenue
+and budget balance). The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 
@@ -968,6 +968,41 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 - A document that gives no forecast of its year, or a year with no realised growth, has no row. For
   1999 no stability programme came before the bill, and for 2002 the latest programme before the
   bill gives no forecast of the year, so these two years have no check against a programme.
+
+### Revenue and budget balance
+
+`projects.public_finance.revenue_balance` is the one module of the five tables of the dataset
+`finance` other than `budget_growth_forecasts`; the page « Recettes et solde » shows them. Each
+table keeps the values as published and selects a line by its label and its text, never by its
+level; a value that a source does not give is missing, never zero. The tables of `core` that they
+read come from the same build (`Builder.reads`), not from the files again.
+
+- `legislative_totals_check` compares each total that `projects.public_finance.totals_check` covers
+  (`Total prélèvements sur recettes`, `Total dépenses nettes du budget général`, `Total recettes
+  fiscales`) with the sum of its lines, for each text and year. A text that does not give all the
+  lines has no sum and no mark. The mark is set when the gap is more than 1 euro. The totals that
+  do not equal their lines are those of the section on `legislative_texts` above; the page
+  « Recettes et solde » names them.
+- `revenue_vote_execution` puts `LFI` against `Exécution` for the revenue lines. The gap is
+  executed minus voted, and its percentage is on the absolute voted amount. The levies on revenue
+  are positive in this table. `no_gap_reason` is `forecast_not_in_file` for the line `Fonds de
+  concours et attribution de produits` when the file gives 0 as voted amount (it is not read as a
+  forecast), and `lines_differ_from_total` for the lines of a total that `legislative_totals_check`
+  marks for `LFI` or `Exécution`: at least one published value of that text is wrong and the check
+  does not say which, so no line gets a gap, and the total keeps its own.
+- `revenue_sections_vote_execution` puts the voted stage against the collected stage of
+  `state_revenue_lines`, for each year that has both (2024 only; the sources of the other years are
+  in [Revenue sources](revenue_sources.md)). The levies on revenue are negative, as published. The
+  file gives the refunds of line 18 in a row of its own, with no voted amount, under the label of
+  the second total of section 17, and the voted amount of the tax total is 7.79 billion euros
+  above the finance law, so these two rows have no gap (`line_18_voted_not_in_file`) and the
+  fonds de concours compare on their total only (`fonds_de_concours_total_only`).
+- `budget_balance_years` and `budget_balance_months` give the line `Solde budgétaire`, negative for
+  a deficit. The months are the totals from January as published, and the flow of a month is the
+  total minus that of the month before.
+
+The rule of the test that compares a vote with its execution is on the page
+[Test 1](test_1_vote_and_execution.md).
 
 ## Check
 
