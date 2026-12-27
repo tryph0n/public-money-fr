@@ -52,8 +52,8 @@ Where to start:
   changed upstream" issue](refresh_failed.md),
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
-- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French and
-  do not show the tables yet.
+- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the page « Ce que
+  l’État possède et doit » shows tables, the others do not yet.
 
 Links of the project:
 

@@ -26,7 +26,8 @@ reuse in a publication.
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and one,
-`budget_growth_forecasts`, for the dataset of project 2,
+`budget_growth_forecasts`, `state_balance_totals`, `state_negotiable_debt`,
+`state_debt_interest` and `long_term_rate_monthly`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -55,16 +56,22 @@ defines them in full.
 | `macro_fr` | the value, in euros, per cent of GDP or per cent, of one macro-economic indicator of France for one year (and one month, for a monthly series), sector, unit and source (AMECO and Insee both give the balance and the debt of general government) | 1949 to 2028 (2026 to 2028 are forecasts; the monthly series: `state_debt` from 2009, `long_term_rate` from 1980, up to the last month that a person pinned) |
 | `fiscal_commitments` | the value of one indicator (net lending, gross debt, growth of real GDP or of net primary expenditure) that one document (a stability programme, a programming law of public finances, an initial finance law (`finance_law`, the balance that the law voted for its own year), the medium-term plan of October 2024 or one of its progress reports; the programmes read from the file of the European Commission share one `document` and differ by `document_date`) planned for France for one target year | target years 1998 to 2029 |
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
+| `state_balance_totals` | the total of the assets, of the liabilities and the net position of the balance sheet of the State, in euros, at the end of one year | 2006 to 2024 |
+| `state_negotiable_debt` | the negotiable debt of the State, in euros and at nominal value, at the end of one month | January 2009 to the last month that a person pinned |
+| `state_debt_interest` | the payment credits, in euros, executed in one year on the programme « Charge de la dette et trésorerie de l’État » (117) | 2010 to 2025 |
+| `long_term_rate_monthly` | the long-term interest rate of France, in per cent a year, for one month | January 2006 to the last month that a person pinned |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
 another without a bridge (for example, the budget balance of the State is not the deficit of
 general government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jobs, not
 euros), `nomenclature`, `state_monthly` and `legislative_texts` follow the budget accounting of
-the finance laws; `state_balance_sheet` follows the general accounting of the State, on an accrual
-basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national accounts
-(general government and its sub-sectors, GDP), except the two monthly series of `macro_fr`, which
-are financial series: the negotiable debt of the State (Agence France Trésor) and the yield of
-long-term government bonds.
+the finance laws; `state_balance_sheet` and `state_balance_totals` follow the general accounting of the
+State, on an accrual basis; `state_debt_interest` follows the budget accounting, as the budget
+lines that it sums; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the
+national accounts (general government and its sub-sectors, GDP), except the two monthly series of
+`macro_fr`, which are financial series: the negotiable debt of the State (Agence France Trésor)
+and the yield of long-term government bonds. `state_negotiable_debt` and `long_term_rate_monthly`
+are those two series, each in its own table.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
@@ -85,13 +92,14 @@ Built on `main`:
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
 - Tables: `uv run python -m core build` writes the tables of each dataset in `data/build/<dataset>/`
   and the lists of the nomenclature build in `data/build/nomenclature/`, which `nomenclature-page`
-  reads. `uv run python -m core build finance` also writes `macro_fr` in `data/build/core/`,
-  because `budget_growth_forecasts` reads it.
+  reads. `uv run python -m core build finance` also writes `macro_fr`, `state_balance_sheet` and
+  `state_budget_lines` in `data/build/core/`, because the tables of `finance` read them.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
-- Site: a static site on GitHub Pages, in French (`web/`). Its pages do not show the tables yet;
+- Site: a static site on GitHub Pages, in French (`web/`). The page « Ce que l’État possède et
+  doit » shows the tables of the stock of the State; the other pages do not show tables yet;
   the page "À propos des données" links to the files of each published dataset. It is deployed
   after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
@@ -110,8 +118,8 @@ Not built yet:
 
 - The shared table `performance_indicators` (`core/tables/schemas.py`): no builder writes it yet.
 - The other tables of the three projects (see [The three questions](#the-three-questions)): no
-  builder writes to the datasets `security` and `election`, and `build` writes one table for the
-  dataset `finance`.
+  builder writes to the datasets `security` and `election`, and `build` writes five tables for
+  the dataset `finance`.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
 ## Links
@@ -126,7 +134,8 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its table, and how to read it with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. Its pages do not show the tables yet.
+- Site: <https://tryph0n.github.io/public-money-fr/>. One page, « Ce que l’État possède et doit »,
+  shows tables; the others do not yet.
 
 ## Use the tables
 
