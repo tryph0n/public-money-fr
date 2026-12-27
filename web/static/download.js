@@ -101,7 +101,9 @@
         if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
       });
       const box = body.closest(".table-scroll");
-      box?.classList.toggle("long", open.length > Number(box.dataset.longTable));
+      if (box?.dataset.longTable) {
+        box.classList.toggle("long", open.length > Number(box.dataset.longTable));
+      }
       const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
         empty.textContent = open.length

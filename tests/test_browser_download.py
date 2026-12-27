@@ -20,6 +20,7 @@ from tests.download_support import (
     bars,
     build,
     page_with,
+    plain_table,
     two_files,
     with_chart,
 )
@@ -291,3 +292,27 @@ def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
         "table-scroll",
         "table-scroll long",
     )
+
+
+def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
+    browser: Browser, tmp_path: Path
+) -> None:
+    static = Table(
+        "Ligne",
+        (Column("Montant", 1),),
+        tuple(Row(f"ligne {n}", (float(n),)) for n in range(50)),
+        caption="Cinquante lignes",
+    )
+    page_object = page_with(
+        (static, bars(plain_table(), YEAR, FAMILY)), (two_files()[0],), (MART, OTHER_MART)
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
+        write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
+        site = build(tmp_path / "site", page_object)
+
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        classes = page.locator(".table-scroll").first.get_attribute("class")
+
+    assert classes == "table-scroll long"
