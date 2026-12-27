@@ -371,7 +371,7 @@ def total_mart(total: Callable[[pd.DataFrame], float], uses: tuple[str, ...]) ->
         tables: Mapping[TableRef, pd.DataFrame],
     ) -> pd.DataFrame:
         number = total(tables[VALUES])
-        tables[VALUES].loc[0, "value"] = 999.0
+        tables[VALUES].loc[[0], "value"] = 999.0
         return pd.DataFrame({"year": pd.array([2000], dtype="int16"), "total": [number]})
 
     return Builder(
@@ -416,7 +416,7 @@ def one_of_two(rows: pd.DataFrame) -> float:
 def test_a_mart_that_uses_only_the_declared_sources_builds_and_its_rows_equal_the_full_ones(
     tmp_path: Path, used: tuple[str, ...], total: float
 ) -> None:
-    """The mart changes its frame and reads `loc[0]`: it needs fresh copies and a new index."""
+    """The mart sets the row labelled 0: it needs fresh copies and a new index."""
     mart = total_mart(only(*used), used)
 
     build_mart(tmp_path, mart)
