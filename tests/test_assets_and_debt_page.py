@@ -1,83 +1,20 @@
 """The page « Ce que l’État possède et doit » on fixture marts, and on marts not published yet."""
 
-from decimal import Decimal
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
-from core.tables.writer import write_table
-from projects.public_finance import assets_and_debt as builders
+from tests.marts_support import SOURCES, publish
 from web.build import read_marts
 from web.model import Chart, Content
-from web.pages.ce_que_l_etat_possede_et_doit import PAGE
-
-SOURCES = {
-    "state_balance_totals": ["state-balance-sheet"],
-    "state_negotiable_debt": ["insee-state-debt"],
-    "state_debt_interest": ["execution-2025"],
-    "long_term_rate_monthly": ["eurostat-long-term-rate"],
-}
-
-
-def fixture_frames() -> dict[str, pd.DataFrame]:
-    totals = [
-        (2023, "assets", "TOTAL ACTIF (I)", "1000000000000.00"),
-        (2023, "liabilities", "TOTAL PASSIF (II)", "3000000000000.00"),
-        (2023, "net_position", "SITUATION NETTE (III)", "-2000000000000.00"),
-        (2024, "assets", "TOTAL ACTIF (I)", "1300000000000.00"),
-        (2024, "liabilities", "TOTAL PASSIF (II)", "3300000000000.00"),
-        (2024, "net_position", "SITUATION NETTE (III)", "-2000000000000.00"),
-    ]
-    balance = pd.DataFrame(totals, columns=["year", "section", "line_label", "amount_eur"])
-    balance["year"] = balance["year"].astype("int16")
-    balance["amount_eur"] = balance["amount_eur"].map(Decimal)
-    balance["source_id"] = "state-balance-sheet"
-    debt = pd.DataFrame(
-        {
-            "year": pd.array([2023, 2024], dtype="int16"),
-            "month": pd.array([12, 12], dtype="int8"),
-            "amount_eur": [2500e9, 2600e9],
-            "source_id": "insee-state-debt",
-        }
-    )
-    interest = pd.DataFrame(
-        {
-            "year": pd.array([2020, 2024], dtype="int16"),
-            "amount_eur": [Decimal("35000000000.00"), Decimal("49000000000.00")],
-            "source_id": "execution-2025",
-        }
-    )
-    rate = pd.DataFrame(
-        {
-            "year": pd.array([2006, 2006], dtype="int16"),
-            "month": pd.array([1, 2], dtype="int8"),
-            "rate_pct": [3.34, 3.51],
-            "source_id": "eurostat-long-term-rate",
-        }
-    )
-    return {
-        "state_balance_totals": balance,
-        "state_negotiable_debt": debt,
-        "state_debt_interest": interest,
-        "long_term_rate_monthly": rate,
-    }
-
-
-def publish(folder: Path, tables: set[str]) -> None:
-    """Write the fixture marts of `tables` where the site reads them."""
-    (folder / "finance").mkdir(parents=True)
-    for builder in builders.builders():
-        if builder.table in tables:
-            write_table(
-                fixture_frames()[builder.table],
-                builder.table,
-                folder / "finance" / f"{builder.table}.parquet",
-                SOURCES[builder.table],
-                schema=builder.schema,
-                key=builder.key,
-            )
+from web.pages.ce_que_l_etat_possede_et_doit import (
+    PAGE,
+    MonthValue,
+    YearValue,
+    debt_point,
+    interest_point,
+)
 
 
 def page_on(tables: set[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Content:
@@ -113,10 +50,10 @@ def test_each_chart_names_its_world_in_its_caption(
     assert len(titles) == 4
     assert "(comptabilité générale de l’État)" in titles[0]
     assert "Dette négociable de l’État, en valeur nominale" in titles[1]
-    assert "(série hors des comptabilités)" in titles[1]
+    assert "(série de l’Agence France Trésor)" in titles[1]
     assert "(comptabilité budgétaire de l’État)" in titles[2]
     assert "Taux de marché à long terme" in titles[3]
-    assert "(série hors des comptabilités)" in titles[3]
+    assert "(série d’Eurostat)" in titles[3]
 
 
 def test_the_page_says_that_the_power_to_levy_tax_is_not_on_the_balance_sheet(
@@ -153,7 +90,19 @@ def test_the_chart_tables_show_the_mart_values_in_billions_of_euros(
     assert [row.name for row in debt.rows] == ["décembre 2023", "décembre 2024"]
     assert [row.values for row in debt.rows] == [(2500.0,), (2600.0,)]
     assert [row.values for row in interest.rows] == [(35.0,), (49.0,)]
-    assert [row.values for row in rate.rows] == [(3.34,), (3.51,)]
+    assert [(row.name, row.values) for row in rate.rows] == [("février 2006", (3.51,))]
+
+
+def test_a_monthly_table_has_one_row_a_year_and_its_download_has_every_month(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = page_on({"long_term_rate_monthly"}, tmp_path, monkeypatch)
+
+    (drawn,) = charts(content)
+
+    assert [row.name for row in drawn.table.rows] == ["février 2006"]
+    assert drawn.table.header == "Dernier mois de l’année"
+    assert content.downloads[0].rows["rate_pct"].tolist() == [3.34, 3.51]
 
 
 def test_a_page_with_no_mart_published_has_no_figure_no_download_and_still_builds(
@@ -173,7 +122,62 @@ def test_a_page_with_one_mart_published_shows_only_that_one(
 ) -> None:
     content = page_on({"long_term_rate_monthly"}, tmp_path, monkeypatch)
 
-    assert [drawn.table.header for drawn in charts(content)] == ["Mois"]
+    assert [drawn.table.header for drawn in charts(content)] == ["Dernier mois de l’année"]
     assert [download.name for download in content.downloads] == ["taux-long-terme"]
     assert len(content.key_figures) == 1
     assert len(content.key_points) == 1
+
+
+def test_the_interest_sentence_names_the_lowest_the_highest_and_the_last_year(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = page_on(set(SOURCES), tmp_path, monkeypatch)
+    drawn = charts(content)[2]
+    years = [
+        YearValue(2010, 40e9),
+        YearValue(2012, 30e9),
+        YearValue(2015, 55e9),
+        YearValue(2025, 50e9),
+    ]
+
+    parts = interest_point(years, drawn).parts
+
+    assert parts[0] == (
+        "La charge de la dette dans le budget exécuté (programme 117) est de 50,0 Md€ en 2025. "
+        "Depuis 2010, le plus bas est 30,0 Md€ en 2012 et le plus haut 55,0 Md€ en 2015 ("
+    )
+
+
+@pytest.mark.parametrize(
+    ("months", "expected"),
+    [
+        (
+            [MonthValue(2025, 10, 2800e9), MonthValue(2026, 10, 2900e9)],
+            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État, en valeur "
+            "nominale, a augmenté de 100,0 Md€ (",
+        ),
+        (
+            [MonthValue(2025, 10, 2900e9), MonthValue(2026, 10, 2800e9)],
+            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État, en valeur "
+            "nominale, a baissé de 100,0 Md€ (",
+        ),
+        ([MonthValue(2025, 11, 2800e9), MonthValue(2026, 10, 2900e9)], None),
+    ],
+    ids=["up", "down", "no month a year before"],
+)
+def test_the_debt_sentence_compares_with_the_same_month_a_year_before(
+    months: list[MonthValue],
+    expected: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    content = page_on(set(SOURCES), tmp_path, monkeypatch)
+    drawn = charts(content)[1]
+
+    point = debt_point(months, drawn)
+
+    if expected is None:
+        assert point is None
+    else:
+        assert point is not None
+        assert point.parts[0] == expected
