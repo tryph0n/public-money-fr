@@ -444,14 +444,20 @@ h1 + p {
   border-bottom: 1px solid var(--rule);
 }
 
-/* The number and its unit are one text that never breaks over two lines. */
+/* The number and its unit are one text that does not break over two lines, from a screen of 20rem.
+   A narrower one, which a reader at a large text size has, breaks it rather than scroll sideways. */
 .figure-value {
   display: block;
   font-size: var(--step-3);
   font-weight: 600;
   line-height: 2.5rem;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 20rem) {
+  .figure-value {
+    white-space: nowrap;
+  }
 }
 
 .figure-sentence {
@@ -924,6 +930,7 @@ thead th:first-child {
   figcaption,
   caption,
   thead,
+  .key-points h2,
   .chart-filters {
     break-after: avoid;
   }

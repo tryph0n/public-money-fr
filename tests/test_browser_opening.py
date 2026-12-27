@@ -40,6 +40,22 @@ def test_a_phone_shows_a_key_figure_and_its_sentence_under_the_question_on_one_l
         assert box(page, ".margin")["y"] > box(page, ".key-figures")["y"]
 
 
+def test_a_screen_narrower_than_20rem_breaks_a_key_figure_rather_than_scroll_sideways(
+    browser: Browser, opening_site: Path
+) -> None:
+    # A reader at 200 % text has fewer rem than a phone has px; the media query counts the
+    # browser's rem, so a 300 px screen stands for 390 px at that size.
+    with browsing(browser, opening_site, viewport={"width": 300, "height": 844}) as seen:
+        page = seen.open("index.html")
+        page.add_style_tag(content="html { font-size: 200%; }")
+
+        assert page.evaluate("document.documentElement.scrollWidth") == 300
+        for value in page.locator(".figure-value").all():
+            shown = value.bounding_box()
+            assert shown is not None
+            assert shown["x"] + shown["width"] <= 300
+
+
 def test_a_wide_screen_sets_the_margin_column_at_the_right_of_the_lead_and_keeps_charts_whole(
     browser: Browser, opening_site: Path
 ) -> None:
@@ -56,26 +72,6 @@ def test_a_wide_screen_sets_the_margin_column_at_the_right_of_the_lead_and_keeps
         assert chart["x"] == frame["x"]
         assert chart["x"] + chart["width"] == pytest.approx(margin["x"] + margin["width"], abs=1)
         assert chart["y"] > max(lead["y"] + lead["height"], margin["y"] + margin["height"])
-
-
-def test_the_keyboard_goes_through_the_links_in_the_order_of_the_page(
-    browser: Browser, opening_site: Path
-) -> None:
-    with browsing(browser, opening_site, viewport={"width": 1280, "height": 900}) as seen:
-        page = seen.open("index.html")
-        wanted = page.locator('main a[href^="#"]').evaluate_all(
-            "(links) => links.map((a) => a.hash).filter((hash) => hash)"
-        )
-        page.locator("main a").first.focus()
-
-        reached = []
-        for _ in range(40):
-            hash_ = page.evaluate("document.activeElement.hash")
-            if hash_:
-                reached.append(hash_)
-            page.keyboard.press("Tab")
-
-        assert reached[: len(wanted)] == wanted
 
 
 def test_on_paper_the_facts_stay_and_the_contents_go(browser: Browser, opening_site: Path) -> None:

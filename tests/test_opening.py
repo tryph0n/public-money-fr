@@ -2,6 +2,7 @@
 
 import dataclasses
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from web.model import (
     KeyPoint,
     Option,
     Paragraph,
+    Question,
     Section,
     Select,
     Site,
@@ -84,21 +86,36 @@ def test_a_key_figure_keeps_its_number_and_its_unit_in_one_element_in_the_form_o
 
 
 @pytest.mark.parametrize(
-    "arguments",
+    ("arguments", "message"),
     [
-        (float("nan"), 1, "%"),
-        (None, 1, "%"),
-        (NOT_COMPUTABLE, 1, "%"),
-        (True, 0, "%"),
-        ("12", 0, "%"),
-        (1.0, 7, "%"),
-        (1.0, 1, " "),
+        ((float("nan"), 1, "%"), "a key figure is a finite number.*leave it out"),
+        ((None, 1, "%"), "a key figure is a finite number.*leave it out"),
+        ((NOT_COMPUTABLE, 1, "%"), "a key figure is a finite number.*leave it out"),
+        ((True, 0, "%"), "a key figure is a finite number"),
+        (("12", 0, "%"), "a key figure is a finite number"),
+        ((1.0, 7, "%"), "the key figure 1.0: decimals must be 0 to"),
+        ((1.0, 1, " "), "the unit of the key figure 1.0 must be a non-empty text"),
     ],
     ids=["nan", "none", "not-computable", "bool", "text", "decimals", "unit"],
 )
-def test_a_key_figure_that_is_not_a_number_with_a_unit_is_refused(arguments: tuple) -> None:  # type: ignore[type-arg]
-    with pytest.raises(ValueError):
+def test_a_key_figure_that_is_not_a_number_with_a_unit_is_refused(
+    arguments: tuple,  # type: ignore[type-arg]
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
         KeyFigure(*arguments, Paragraph("La dette."))
+
+
+@pytest.mark.parametrize(
+    "make",
+    [lambda q: Content(blocks=(q,)), lambda q: Content(closing=(q,))],
+    ids=["blocks", "closing"],
+)
+def test_a_question_given_as_a_block_of_the_content_is_refused(
+    make: Callable[[Question], Content],
+) -> None:
+    with pytest.raises(ValueError, match="Content.question"):
+        make(Question("Une question ?"))
 
 
 def test_a_key_figure_without_a_sentence_is_refused() -> None:

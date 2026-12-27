@@ -114,7 +114,8 @@ def tabled(content: Content) -> Content:
             for block in blocks
         )
 
-    return Content(
+    return dataclasses.replace(
+        content,
         blocks=give(content.blocks),
         sections=tuple(dataclasses.replace(s, blocks=give(s.blocks)) for s in content.sections),
         closing=give(content.closing),

@@ -314,8 +314,9 @@ class KeyFigure:
         sentence: The sentence, which starts with its subject: « La dette publique ... ».
 
     Raises:
-        ValueError: If the value is not a finite number, the decimals are out of range, the unit
-            is empty or the sentence has no part.
+        ValueError: If the value is not a finite number (a figure with no value is left out, not
+            given as `None`), the decimals are out of range, the unit is empty or the sentence has
+            no part.
     """
 
     value: SupportsFloat
@@ -324,9 +325,22 @@ class KeyFigure:
     sentence: Paragraph
 
     def __post_init__(self) -> None:
-        if self.value is None or isinstance(self.value, NotComputable):
-            raise ValueError(f"a key figure has a number, not {self.value!r}")
-        _check_value("key figure", Column(self.unit, self.decimals), self.value)
+        value = self.value
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, Real | Decimal)
+            or not math.isfinite(value)
+        ):
+            raise ValueError(
+                f"a key figure is a finite number, not {value!r}; a figure with no value is not a "
+                "key figure: leave it out"
+            )
+        if not isinstance(self.unit, str) or not self.unit.strip():
+            raise ValueError(f"the unit of the key figure {value!r} must be a non-empty text")
+        if not 0 <= self.decimals <= MAX_DECIMALS:
+            raise ValueError(
+                f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}"
+            )
         if not self.sentence.parts:
             raise ValueError(f"the key figure of {self.unit!r} has no sentence")
 
@@ -381,6 +395,12 @@ class Content:
     key_figures: tuple[KeyFigure, ...] = ()
     facts: tuple[Fact, ...] = ()
     question: Question | None = None
+
+    def __post_init__(self) -> None:
+        if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):
+            raise ValueError(
+                "give the question in `Content.question`, not in `blocks` or `closing`"
+            )
 
 
 @dataclass(frozen=True)
