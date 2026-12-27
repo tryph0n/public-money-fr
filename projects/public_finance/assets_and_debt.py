@@ -16,19 +16,15 @@ Each mart selects one series of a shared table of the same build (`Builder.reads
 A month or a year that a series does not give has no row: a row with a gap would read as zero.
 """
 
-import logging
 from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
 import pandera.pandas as pa
-from pandera.engines import pandas_engine
 
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
-from core.tables.schemas import frame_check
-
-logger = logging.getLogger(__name__)
+from core.tables.schemas import euros_amount, frame_check, text
 
 DATASET = "finance"
 BALANCE_SHEET = TableRef("core", "state_balance_sheet")
@@ -50,23 +46,20 @@ EUROSTAT_RATE_ID = "eurostat-long-term-rate"
 
 _YEAR = pa.Column("int16", description="Year.")
 _MONTH = pa.Column("int8", pa.Check.in_range(1, 12), description="Month, 1 to 12.")
-_SOURCE_ID = pa.Column("string", description="Manifest id of the source file of the row.")
-
-
-def _euros(description: str) -> pa.Column:
-    return pa.Column(pandas_engine.Decimal(18, 2), description=description)
+_SOURCE_ID = text("Manifest id of the source file of the row.")
 
 
 BALANCE_TOTALS_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
-        "section": pa.Column(
-            "string",
-            pa.Check.isin(list(TOTALS)),
-            description="Section of the balance sheet: assets, liabilities or net_position.",
+        "section": text(
+            "Section of the balance sheet: assets, liabilities or net_position.",
+            allowed=tuple(TOTALS),
         ),
-        "line_label": pa.Column("string", description="Label of the total, as published."),
-        "amount_eur": _euros("Amount at 31 December, in euros (not billions); may be negative."),
+        "line_label": text("Label of the total, as published."),
+        "amount_eur": euros_amount(
+            "Amount at 31 December, in euros (not billions); may be negative."
+        ),
         "source_id": _SOURCE_ID,
     },
     strict=True,
@@ -106,7 +99,7 @@ NEGOTIABLE_DEBT_KEY = ("year", "month")
 INTEREST_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
-        "amount_eur": _euros(
+        "amount_eur": euros_amount(
             "Payment credits (CP) executed in the year on programme 117, budget accounting of the "
             "State, in euros (not billions)."
         ),
