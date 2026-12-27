@@ -274,8 +274,8 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             GlossaryEntry(
                 "fonds de concours",
                 "money paid to the State for a use set in advance, and gifts and legacies; the "
-                "line of the tables also holds the attributions de produits, the payments for services "
-                "that the State provides; the net revenue does not count them",
+                "line of the tables also holds the attributions de produits, the payments for "
+                "services that the State provides; the net revenue does not count them",
             ),
             GlossaryEntry(
                 "budget balance",
