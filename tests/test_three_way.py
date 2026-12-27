@@ -134,9 +134,9 @@ def test_the_lines_of_one_year_from_two_files_stop_the_build() -> None:
         tw.three_way_rows(pd.DataFrame(texts))
 
 
-def test_the_builder_is_valid_and_reads_legislative_texts() -> None:
-    builders = tw.builders()
+def test_the_builder_is_registered_valid_and_reads_legislative_texts() -> None:
+    registered = {b.table: b for b in load_builders()}
 
-    check_builders([*load_builders(), *builders])
+    check_builders(load_builders())
 
-    assert [b.reads for b in builders] == [(rb.TEXTS,)]
+    assert registered[tw.TABLE].reads == (rb.TEXTS,)
