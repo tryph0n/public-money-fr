@@ -2,9 +2,10 @@
 
 The drawing is a trunk, as the steam in the diagram of Sankey (1898) and the flows of Minard: the
 inflows join it one under the other, a line across it is the node, and the outflows leave it one
-under the other until nothing is left. A band is as thick as its amount in the trunk and in its
-branch, so the trunk is as wide as the total on both sides of the line. Two columns of names with
-curves between them need about 600 px; a trunk needs one column, so it also fits a phone.
+under the other until nothing is left. A branch is as thick as its amount, and the parts of the
+trunk have the same scale, so the trunk is as wide as the total on both sides of the line. Only the
+amounts under `drawn_true_from` are thicker than the scale says. Two columns of names with curves
+between them need about 600 px; a trunk needs one column, so it also fits a phone.
 
 This module holds numbers and texts only: it draws nothing and knows no chart library.
 """
@@ -23,9 +24,14 @@ AROUND_NODE = 34
 """The height between the line of the node and the nearest name, in px: the label of the node stands
 on the line, in two lines on a phone, and stays apart from the names above and below it."""
 SPLIT = 1
-"""The empty width that keeps two bands of one colour apart in the trunk, in px."""
-THINNEST = 1
-"""The width of a band whose amount is too small for the scale, in px."""
+"""The empty width that keeps two bands of one colour apart in the trunk, in px. Each part of the
+trunk gives it up from its own width; a branch has its full thickness."""
+THINNEST_PART = 1
+"""The least width of a part of the trunk, in px."""
+THINNEST_BRANCH = 2
+"""The least thickness of a branch, in px. A line of 1 px that falls between two pixels of the
+screen is mixed with the page, under the contrast of 3:1 that WCAG 2.2 asks (1.4.11); one of 2 px
+always fills a whole pixel."""
 
 
 @dataclass(frozen=True)
@@ -127,18 +133,18 @@ def _side(flows: Sequence[Flow], form: Form, scale: float, top: float) -> tuple[
         letters = form.inflow_letters if flow.inflow else form.outflow_letters
         lines = lines_of(flow.label, letters)
         size = flow.amount * scale
-        height = max(size, LINE_HEIGHT * len(lines))
+        thickness = max(size, THINNEST_BRANCH)
+        height = max(thickness, LINE_HEIGHT * len(lines))
         middle = top + height / 2
         from_right = form.inflows_from_left or not flow.inflow
         x = form.left + scale * (total - before - flow.amount if from_right else before)
-        drawn = max(size - SPLIT, THINNEST)
         bands.append(
             Band(
                 flow,
                 x,
-                x + drawn,
-                middle - drawn / 2,
-                middle + drawn / 2,
+                x + max(size - SPLIT, THINNEST_PART),
+                middle - thickness / 2,
+                middle + thickness / 2,
                 lines,
                 middle - LINE_HEIGHT * (len(lines) - 1) / 2,
             )
@@ -146,6 +152,16 @@ def _side(flows: Sequence[Flow], form: Form, scale: float, top: float) -> tuple[
         before += flow.amount
         top += height + BETWEEN
     return tuple(bands)
+
+
+def drawn_true_from(form: Form, largest: float) -> float:
+    """Return the least amount whose branch has its true thickness; a smaller one is drawn thicker.
+
+    Args:
+        form: The sizes of the drawing.
+        largest: The largest total of all the years, which fills the trunk.
+    """
+    return THINNEST_BRANCH * largest / form.trunk
 
 
 def _bottom(sides: Iterable[tuple[Band, ...]]) -> float:

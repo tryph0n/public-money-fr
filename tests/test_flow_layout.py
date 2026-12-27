@@ -2,7 +2,17 @@
 
 import pytest
 
-from web.flow_layout import BETWEEN, LINE_HEIGHT, SPLIT, Band, Flow, Form, Layout, layout
+from web.flow_layout import (
+    BETWEEN,
+    LINE_HEIGHT,
+    SPLIT,
+    Band,
+    Flow,
+    Form,
+    Layout,
+    drawn_true_from,
+    layout,
+)
 
 OVER = Form("over", left=0, trunk=100, inflow_letters=12, outflow_letters=12)
 FROM_LEFT = Form("from left", left=80, trunk=200, inflow_letters=12, outflow_letters=30)
@@ -52,8 +62,9 @@ def test_each_side_of_a_year_fills_the_trunk_at_the_scale_of_the_largest_year(
             assert following.x == pytest.approx(band.x2 + SPLIT)
         assert bands[-1].x2 + SPLIT == pytest.approx(form.left + form.trunk * share)
         for band in bands:
-            assert band.x2 - band.x == pytest.approx(band.flow.amount * form.trunk / 80 - SPLIT)
-            assert band.y2 - band.y == pytest.approx(band.x2 - band.x)
+            thickness = band.flow.amount * form.trunk / 80
+            assert band.x2 - band.x == pytest.approx(thickness - SPLIT)
+            assert band.y2 - band.y == pytest.approx(thickness)
 
 
 @FORMS
@@ -103,5 +114,6 @@ def test_an_amount_too_small_for_the_scale_is_a_line_and_a_name_is_cut_at_ordina
 
     thin = layout(years, OVER).bands[2025][0]
 
-    assert (thin.x2 - thin.x, thin.y2 - thin.y) == (1, pytest.approx(1))
+    assert (thin.x2 - thin.x, thin.y2 - thin.y) == (1, pytest.approx(2))
+    assert drawn_true_from(OVER, 100) == pytest.approx(2)
     assert thin.lines == ("un nom long", ":\u00a00,01\u00a0Md€")

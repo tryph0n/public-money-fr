@@ -21,7 +21,6 @@ from tests.sources_support import OPEN
 from tests.test_import_boundaries import ROOT
 from web.build import read_marts
 from web.flow_chart import WIDE
-from web.flow_layout import SPLIT
 from web.model import Chart, Content, Paragraph
 from web.pages import budget_flows as section
 from web.pages import recettes_et_solde as page
@@ -312,7 +311,7 @@ def drawn_amounts(browsed: Page) -> dict[str, float]:
     drawn = browsed.evaluate(DRAWN)
     return {
         one_line(name): min(
-            (band["bottom"] - band["top"] + SPLIT) * 92 / WIDE.trunk
+            (band["bottom"] - band["top"]) * 92 / WIDE.trunk
             for band in drawn["bands"]
             if abs(middle(band) - middle(box)) < 2
         )
@@ -339,7 +338,7 @@ def test_choosing_another_year_draws_its_flows_and_choosing_the_first_again_draw
                 "Impôts et taxes : 7,5 Md€": 7.5,
                 "Recettes non fiscales : 5,2 Md€": 5.2,
                 "Fonds de concours et attributions de produits : 1,3 Md€": 1.3,
-                "Excédent des comptes spéciaux : 0,04 Md€": 0.86,  # the thinnest line, of 1 px
+                "Excédent des comptes spéciaux : 0,04 Md€": 0.86,  # the thinnest line, of 2 px
                 "Déficit budgétaire de l’État : 46,0 Md€": 46,
                 "Défense : 9,0 Md€": 9,
                 "Enseignement scolaire : 12,0 Md€": 12,
