@@ -1,14 +1,14 @@
 """The section of rule B on the pages of test 2 and test 3, from a mart of a few years."""
 
 import pandas as pd
-import pytest
 
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
 from web.marts import NOT_PUBLISHED
 from web.model import Chart, Download, Marts, Paragraph, Strong
+from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
-from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads, points
+from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads
 
 YEARS = [1994, 1995, 1996, 1997]
 ADJUSTMENTS = [0.5, 2.82, -0.4, 0.2]
@@ -59,6 +59,23 @@ def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() ->
 
     assert "En 1995, la dette a augmenté de 2,8 points de PIB de plus que ne l’explique" in text
     assert "EPFR" in text
+    assert "sans l’attribuer à une cause" in text
+
+
+def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_fault() -> None:
+    text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
+
+    assert "le ratio de la dette (la dette publique divisée par le PIB)" in text
+    assert "L’écart n’est ni une prévision ni une faute" in text
+    assert "non un objectif que le projet fixe" in text
+
+
+def test_test_3_says_which_interest_it_uses_and_how_far_it_is_from_the_one_of_insee() -> None:
+    text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
+
+    assert "viennent d’AMECO" in text
+    assert "64,7 milliards d’euros hors correction Sifim" in text
+    assert "65,7 milliards d’euros dans AMECO" in text
 
 
 def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() -> None:
@@ -70,6 +87,7 @@ def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() 
     assert isinstance(first, Paragraph)
     assert Strong("non calculable") in first.parts
     assert not any(isinstance(block, Chart) for block in with_mart)
+    assert "aucune table ne les contient" in texts(with_mart)
 
 
 def test_test_3_shows_the_message_of_a_mart_not_published() -> None:
@@ -87,9 +105,6 @@ def test_only_test_3_with_a_published_mart_gives_the_rows_to_download() -> None:
     assert downloads({DEBT: None}, BudgetTest.EXECUTION) == ()
 
 
-@pytest.mark.parametrize(
-    ("value", "text"),
-    [(0.1, "0,1 point de PIB"), (1.96, "2,0 points de PIB"), (-1.5, "−1,5 point de PIB")],
-)
-def test_a_value_below_two_in_absolute_value_takes_the_singular(value: float, text: str) -> None:
-    assert points(value) == text
+def test_the_page_of_test_2_names_no_mart_of_rule_b_and_so_credits_none_of_its_sources() -> None:
+    assert DEBT in budget_execute.PAGE.marts
+    assert DEBT not in budget_vote.PAGE.marts

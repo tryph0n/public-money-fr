@@ -16,6 +16,6 @@ PAGE = Page(
     path="budget-execute.html",
     title="Test 3 : l’exécution",
     content=content,
-    marts=rule_marts(),
+    marts=rule_marts(BudgetTest.EXECUTION),
     method=MethodPage.EXECUTION,
 )
