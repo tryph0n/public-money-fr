@@ -45,22 +45,24 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         wait_for_charts(page)
         at_opening = state(page)
 
+        page.select_option("#filtre-annee", "0")
+        every_year = state(page)
         page.select_option("#filtre-annee", "2024")
         page.select_option("#filtre-famille", "Family B")
         programmes = page.locator("#filtre-programme option").all_inner_texts()
+        family_bars = state(page)[1]
         page.select_option("#filtre-programme", "154")
-        names = table_names(page)
-        file_rows = state(page)[3]
+        names, programme_bars, _, file_rows = state(page)
         page.select_option("#filtre-programme", "tous")
         page.select_option("#filtre-famille", "tous")
         page.select_option("#filtre-annee", "2025")
         undone = state(page)
 
     assert at_opening[0] == [
+        "Total du budget général (2025)",
+        "Total Éducation (2025)",
         "Soutien de l’enseignement (150, 2025)",
         "Vie de l’élève (151, 2025)",
-        "Total Éducation (2025)",
-        "Total du budget général (2025)",
     ]
     assert programmes == [
         "Tous les programmes",
@@ -74,6 +76,13 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
     ]
     assert names == ["Crédit sans vote (154, 2024)"]
     assert [(row[0], row[4]) for row in file_rows[1:]] == [("2024", "154")]
+    assert [(row[6], row[7]) for row in file_rows[1:]] == [("0", "7000000")]
+    # Two bars for the year of the programme and the triangle of the chosen year; the mission
+    # draws other amounts; with « toutes les années » four years of two bars and no triangle.
+    assert len(programme_bars) == 3
+    assert programme_bars != family_bars
+    assert len(every_year[1]) == 8
+    assert len(at_opening[1]) == 9
     assert undone == at_opening
 
 
@@ -85,10 +94,10 @@ def test_without_javascript_the_table_shows_the_default_year_and_the_data_file_i
         link = page.get_by_role("link", name="Budget voté et budget dépensé, par programme")
 
         assert table_names(page) == [
+            "Total du budget général (2025)",
+            "Total Éducation (2025)",
             "Soutien de l’enseignement (150, 2025)",
             "Vie de l’élève (151, 2025)",
-            "Total Éducation (2025)",
-            "Total du budget général (2025)",
         ]
         assert link.get_attribute("href") == "depenses.programmes.data.json"
 

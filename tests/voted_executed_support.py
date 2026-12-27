@@ -96,6 +96,7 @@ def state_budget_lines() -> list[dict[str, object]]:
         line("executed", "40.00", "200", 2023),
         line("amending_laws", "3.50", "200", 2023),
         line("opened", "43.50000050", "200", 2023),
+        line("carried_over", "5.00", "161", 2023),
         line("opened", "5.00", "161", 2023),
         line("voted", "100.00", "162", 2023),
         line("executed", "100.00", "162", 2023),

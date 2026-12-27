@@ -90,6 +90,7 @@ def test_a_part_without_a_stage_gets_a_note_that_says_so(
 
     assert ve.part_notes(total_of(rows, 2024, "CAS")) == [ve.NO_VALUE_REASONS["no_executed_part"]]
     assert ve.part_notes(total_of(rows, 2025, "BG")) == []
+    assert ve.part_notes(total_of(rows, 2010, "BG")) == [ve.NO_VALUE_REASONS["voted_2010"]]
 
 
 def test_a_programme_whose_gap_compares_two_sets_of_title_groups_is_found(
@@ -102,7 +103,7 @@ def test_a_programme_whose_gap_compares_two_sets_of_title_groups_is_found(
     }
 
 
-def test_a_path_is_broken_beyond_one_euro_or_where_credits_open_with_no_vote(
+def test_a_path_is_broken_beyond_one_euro_and_a_path_with_no_vote_that_closes_is_not(
     marts: tuple[pd.DataFrame, pd.DataFrame],
 ) -> None:
     rows, _ = marts
@@ -110,10 +111,11 @@ def test_a_path_is_broken_beyond_one_euro_or_where_credits_open_with_no_vote(
     paths = ve.path_rows(rows)
     broken = ve.broken_paths(paths)
 
-    assert {r.programme_code: r.missing for r in ve.each(paths)}["200"] == Decimal("0.50")
+    missing = {r.programme_code: r.missing for r in ve.each(paths)}
+    assert missing["200"] == Decimal("0.50")
+    assert missing["161"] == Decimal("0.00")
     assert {r.programme_code: r.missing for r in ve.each(broken)} == {
         "160": Decimal("10000000.00"),
-        "161": Decimal("5000000.00"),
         "162": Decimal("-10000000.00"),
     }
 

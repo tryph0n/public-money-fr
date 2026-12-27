@@ -65,10 +65,6 @@ NO_VALUE_REASONS = {
 }
 """One sentence for each `no_gap_reason` of the programme mart, the only place that words them."""
 
-ROW_REASONS = ("no_voted_no_executed", "no_voted_row", "no_executed_row", "voted_zero")
-"""The reasons that a row of the notes table gives: one programme, one sentence. The others hold for
-a whole part of the budget and are said once (`part_notes`)."""
-
 BASIS_NAMES = {"pdf_extraction": "extrait d’un PDF"}
 """The sentence part for an amount whose `basis` is not `budget`."""
 
@@ -101,6 +97,7 @@ class Total:
         voted_zero: The programmes whose voted amount is zero and whose executed amount is above
             zero.
         refunds: Whether the total holds the programmes of the refunds and rebates of taxes.
+        voted_2010: Whether the voted amounts are those of 2010 on the programmes of 2011.
     """
 
     year: int
@@ -112,6 +109,7 @@ class Total:
     executed_only: tuple[Listed, ...]
     voted_zero: tuple[Listed, ...]
     refunds: bool
+    voted_2010: bool
 
 
 def each(frame: pd.DataFrame) -> list[Any]:
@@ -139,7 +137,7 @@ def _where(values: pd.Series, test: Callable[[Decimal], bool]) -> pd.Series:
     return pd.Series([v is not None and test(v) for v in values], index=values.index, dtype=bool)
 
 
-def _sum(values: pd.Series) -> Decimal | None:
+def sum_of(values: pd.Series) -> Decimal | None:
     kept = [value for value in values if value is not None]
     return sum(kept, Decimal(0)) if kept else None
 
@@ -159,9 +157,9 @@ def summarise(group: pd.DataFrame, year: int, part: str) -> Total:
         year: That year.
         part: The budget part, or the key of another set of rows that a page names itself.
     """
-    voted, executed = _sum(group["voted"]), _sum(group["executed"])
-    reasons = set(group["no_gap_reason"].dropna())
-    comparable = voted is not None and executed is not None and "voted_2010" not in reasons
+    voted, executed = sum_of(group["voted"]), sum_of(group["executed"])
+    voted_2010 = "voted_2010" in set(group["no_gap_reason"].dropna())
+    comparable = voted is not None and executed is not None and not voted_2010
     zero = group[_where(group["voted"], lambda v: v == 0)]
     return Total(
         year=year,
@@ -173,6 +171,7 @@ def summarise(group: pd.DataFrame, year: int, part: str) -> Total:
         executed_only=_listed(group[group["no_gap_reason"] == "no_voted_row"]),
         voted_zero=_listed(zero[_where(zero["executed"], lambda e: e > 0)]),
         refunds=bool(group["programme_code"].isin(REFUND_PROGRAMMES).any()),
+        voted_2010=voted_2010,
     )
 
 
@@ -189,10 +188,12 @@ def totals(rows: pd.DataFrame) -> list[Total]:
 
 
 def part_notes(total: Total) -> list[str]:
-    """Return what a stage lacks in a part, as `no_voted_part` and `no_executed_part` say it."""
+    """Return what a stage lacks in a total, as the reasons of the mart say it."""
     notes = []
     if total.voted is None:
         notes.append(NO_VALUE_REASONS["no_voted_part"])
+    elif total.voted_2010:
+        notes.append(NO_VALUE_REASONS["voted_2010"])
     if total.executed is None:
         notes.append(NO_VALUE_REASONS["no_executed_part"])
     return notes
@@ -269,11 +270,10 @@ def path_rows(rows: pd.DataFrame) -> pd.DataFrame:
 
 
 def broken_paths(opened: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows whose path misses the opened credits, or that open credits with no vote.
+    """Return the rows whose steps differ from the opened credits by more than `PATH_TOLERANCE`.
 
-    A row with no vote and no opened credit has nothing to show and is left out.
+    A row with no vote whose steps close on the opened credits (credits carried over, for example)
+    is not broken.
     """
-    off = _where(opened["missing"], lambda m: abs(m) > PATH_TOLERANCE)
-    unvoted = opened["voted"].isna() & _where(opened["opened"], lambda amount: amount != 0)
-    broken: pd.DataFrame = opened[off | unvoted]
+    broken: pd.DataFrame = opened[_where(opened["missing"], lambda m: abs(m) > PATH_TOLERANCE)]
     return broken

@@ -12,8 +12,9 @@ Design references, taken from the sources of the page and not from a template:
   leave out, as the notes of the Cour des comptes on the budget outturn do.
 """
 
+from collections.abc import Iterator
 from decimal import Decimal
-from typing import cast
+from typing import Any, NamedTuple, cast
 
 import altair as alt
 import pandas as pd
@@ -232,56 +233,95 @@ def _row(
     return Row(name, values, total=total, keys=keys)
 
 
-def table_rows(rows: pd.DataFrame, names: dict[str, str]) -> list[Row]:
-    """Return the rows of the table: programmes, then the totals of each mission and each part."""
-    lines: list[Row] = []
+class Line(NamedTuple):
+    """One line of the tables of the page: the total of a part, of a mission, or a programme.
+
+    Attributes:
+        year: The year.
+        family: The key of the mission family; `ALL` for the total of a part.
+        total: The total, for a part or a mission.
+        row: The programme row of the mart, for a programme.
+    """
+
+    year: int
+    family: str
+    total: ve.Total | None
+    row: Any
+
+
+def lines(rows: pd.DataFrame, names: dict[str, str]) -> Iterator[Line]:
+    """Yield the lines of each year: the totals of the parts, then each mission with its programmes.
+
+    The missions are in the order of their French names, and the total of a mission comes before
+    its programmes.
+    """
     totals = {(t.year, t.part): t for t in ve.totals(rows)}
     for year, of_year in rows.groupby("year"):
         year = cast(int, year)
+        for part in ve.PARTS:
+            if (found := totals.get((year, part))) is not None:
+                yield Line(year, ALL, found, None)
         by_name = sorted(of_year.groupby("mission_family"), key=lambda kv: names[cast(str, kv[0])])
         for family, of_family in by_name:
             family = cast(str, family)
+            yield Line(year, family, ve.summarise(of_family, year, family), None)
             for r in ve.each(of_family.sort_values("programme_code")):
-                lines.append(
-                    _row(
-                        programme_name(r),
-                        r.voted,
-                        r.executed,
-                        r.gap_eur,
-                        r.gap_pct,
-                        {"annee": year, "famille": family, "programme": r.programme_code},
-                    )
-                )
-            total = ve.summarise(of_family, year, str(family))
-            lines.append(
+                yield Line(year, family, None, r)
+
+
+def line_name(line: Line, names: dict[str, str]) -> str:
+    """Return the name of a line: the total of a part or of a mission, or a programme."""
+    if line.row is not None:
+        return programme_name(line.row)
+    assert line.total is not None
+    if line.family == ALL:
+        return total_name(line.total)
+    return f"Total {names[line.family]} ({line.year})"
+
+
+def line_keys(line: Line) -> dict[str, str | float]:
+    """Return the choices that show a line: its year, mission family and programme."""
+    programme = ALL if line.row is None else line.row.programme_code
+    return {"annee": line.year, "famille": line.family, "programme": programme}
+
+
+def table_rows(rows: pd.DataFrame, names: dict[str, str]) -> list[Row]:
+    """Return the rows of the table: for each year, the totals of the parts, then the missions."""
+    out = []
+    for line in lines(rows, names):
+        if line.row is not None:
+            r = line.row
+            out.append(
                 _row(
-                    f"Total {names[family]} ({year})",
-                    total.voted,
-                    total.executed,
-                    total.gap,
-                    _percent(total.gap, total.voted),
-                    {"annee": year, "famille": family, "programme": ALL},
+                    line_name(line, names),
+                    r.voted,
+                    r.executed,
+                    r.gap_eur,
+                    r.gap_pct,
+                    line_keys(line),
+                )
+            )
+        else:
+            t = line.total
+            assert t is not None
+            out.append(
+                _row(
+                    line_name(line, names),
+                    t.voted,
+                    t.executed,
+                    t.gap,
+                    _percent(t.gap, t.voted),
+                    line_keys(line),
                     total=True,
                 )
             )
-        for part in ve.PARTS:
-            if (found := totals.get((year, part))) is not None:
-                lines.append(
-                    _row(
-                        total_name(found),
-                        found.voted,
-                        found.executed,
-                        found.gap,
-                        _percent(found.gap, found.voted),
-                        {"annee": year, "famille": ALL, "programme": ALL},
-                        total=True,
-                    )
-                )
-    return lines
+    return out
 
 
 def _named(items: tuple[ve.Listed, ...], stage: str) -> str:
-    return ", ".join(f"{i.label} ({i.code}, {amount_text(getattr(i, stage))})" for i in items)
+    """Return « Ce sont : … » (« C’est : … » for one programme) with the amount of each."""
+    listed = ", ".join(f"{i.label} ({i.code}, {amount_text(getattr(i, stage))})" for i in items)
+    return f"{'C’est' if len(items) == 1 else 'Ce sont'} : {listed}."
 
 
 def total_note(total: ve.Total) -> str:
@@ -291,20 +331,20 @@ def total_note(total: ve.Total) -> str:
         notes.append(
             f"{_programmes(len(total.executed_only), 'a', 'ont')} un budget dépensé et pas de "
             "ligne de budget voté : ce budget dépensé n’est que dans le total dépensé, le total "
-            "voté n’en contient rien, ce qui agrandit l’écart d’autant. Ce sont : "
-            f"{_named(total.executed_only, 'executed')}."
+            "voté n’en contient rien. "
+            f"{_named(total.executed_only, 'executed')}"
         )
     if total.voted_only:
         notes.append(
             f"{_programmes(len(total.voted_only), 'a', 'ont')} un budget voté et pas de ligne de "
             "budget dépensé : ce budget voté n’est que dans le total voté, le total dépensé n’en "
             "contient rien. "
-            f"Ce sont : {_named(total.voted_only, 'voted')}."
+            f"{_named(total.voted_only, 'voted')}"
         )
     if total.voted_zero:
         notes.append(
             f"{_programmes(len(total.voted_zero), 'a', 'ont')} un budget voté nul et un budget "
-            f"dépensé au-dessus de zéro : {_named(total.voted_zero, 'executed')}."
+            f"dépensé au-dessus de zéro. {_named(total.voted_zero, 'executed')}"
         )
     if total.refunds:
         notes.append(
@@ -314,54 +354,43 @@ def total_note(total: ve.Total) -> str:
 
 
 def anomaly_note(groups: list[tuple[str, str, Decimal]]) -> str:
-    """Say which title groups of a programme have one stage only, and what it does to the gap."""
+    """Say which title groups of a programme have one stage only."""
     parts = [
         f"{GROUP_NAMES[group]} ({amount_text(amount)}) ont un {STAGE_NAMES[stage]} et pas de "
         f"ligne de {STAGE_NAMES[OTHER_STAGE[stage]]}"
         for group, stage, amount in groups
     ]
-    return (
-        "Dans ce programme, "
-        + " ; ".join(parts)
-        + " : l’écart compare donc deux ensembles de dépenses qui ne sont pas les mêmes."
-    )
+    return "Dans ce programme, " + " ; ".join(parts) + "."
 
 
-def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
-    """Return the rows of the notes table: the totals, then the programmes, to read with care."""
-    lines: list[Row] = []
-    for total in ve.totals(rows):
-        if note := total_note(total):
-            lines.append(
-                Row(
-                    total_name(total),
-                    (_million(total.voted), _million(total.executed), note),
-                    total=True,
-                    keys={"annee": total.year, "famille": ALL, "programme": ALL},
-                )
-            )
+def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame, names: dict[str, str]) -> list[Row]:
+    """Return the rows of the notes table: the lines of the main table that need a word of care."""
     anomalies = ve.one_sided_groups(by_title, rows)
-    for r in ve.each(rows.sort_values(["year", "mission_family", "programme_code"])):
-        sentences = []
-        if r.no_gap_reason in ve.ROW_REASONS:
-            sentences.append(ve.NO_VALUE_REASONS[r.no_gap_reason])
-        if found := anomalies.get((r.year, r.budget_part, r.programme_code)):
-            sentences.append(anomaly_note(found))
-        if basis := _basis_note(r):
-            sentences.append(f"Le {basis}.")
-        if sentences:
-            lines.append(
+    out = []
+    for line in lines(rows, names):
+        if (r := line.row) is not None:
+            sentences = []
+            if r.no_gap_reason in ve.NO_VALUE_REASONS:
+                sentences.append(ve.NO_VALUE_REASONS[r.no_gap_reason])
+            if found := anomalies.get((r.year, r.budget_part, r.programme_code)):
+                sentences.append(anomaly_note(found))
+            if basis := _basis_note(r):
+                sentences.append(f"Le {basis}.")
+            note, voted, executed = " ".join(sentences), r.voted, r.executed
+        else:
+            assert line.total is not None
+            note = total_note(line.total)
+            voted, executed = line.total.voted, line.total.executed
+        if note:
+            out.append(
                 Row(
-                    programme_name(r),
-                    (_million(r.voted), _million(r.executed), " ".join(sentences)),
-                    keys={
-                        "annee": r.year,
-                        "famille": r.mission_family,
-                        "programme": r.programme_code,
-                    },
+                    line_name(line, names),
+                    (_million(voted), _million(executed), note),
+                    total=line.row is None,
+                    keys=line_keys(line),
                 )
             )
-    return lines
+    return out
 
 
 def download_frame(rows: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
@@ -394,7 +423,7 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
 
     With no mission and no programme chosen, the chart adds the general budget only, the part that
     the key figures give; with a choice it adds the rows of the choice, whatever their part. The
-    chosen year is drawn full and the other years paler.
+    chosen year is marked by a triangle in ink over its bars (none for « toutes les années »).
     """
     year, family, programme = (chosen(control) for control in picked)
     records = [
@@ -429,15 +458,19 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
                 x=alt.X("y:O", title=None, axis=alt.Axis(labelAngle=0, values=five_years(years))),
                 xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
                 y=alt.Y(f"{field}:Q", title="Milliards d’euros"),
-                opacity=alt.condition(
-                    (year == ALL_YEARS) | (alt.datum.y == year), alt.value(1), alt.value(0.45)
-                ),
             )
         )
 
+    chosen_year = (
+        base.transform_filter(alt.datum.y == year)
+        .transform_calculate(top="max(datum.v, datum.e)")
+        .mark_point(shape="triangle-down", size=90, yOffset=-10)
+        .encode(x="y:O", y="top:Q")
+    )
     return alt.layer(  # type: ignore[return-value]
         bars("v", "voted", "voted"),
         bars("e", "outturn", "executed"),
+        chosen_year,
         height=CHART_HEIGHT,
         width="container",
     )
@@ -458,7 +491,10 @@ def key_figures(total: ve.Total) -> tuple[KeyFigure, ...]:
             total.executed / 10**9,
             1,
             "Md€",
-            Paragraph(f"Le budget général de {year} : budget dépensé, net des crédits restitués."),
+            Paragraph(
+                f"Le budget général de {year} : budget dépensé, net des rétablissements de crédits "
+                "(par exemple une somme payée à tort et rendue à l’État)."
+            ),
         ),
         KeyFigure(
             _percent(total.gap, total.voted) or 0.0,
@@ -529,36 +565,66 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
         ),
         Paragraph(
             "Ces chiffres ont des limites. Le budget voté est celui que le Parlement a voté pour "
-            "l’année ; le budget dépensé (l’exécution) est celui des comptes de l’État, net des "
-            "crédits restitués. Les deux sont des crédits de paiement (ce que l’État peut payer "
-            "dans l’année). Entre le vote et la dépense, le budget peut être rectifié en cours "
-            "d’année, et des crédits peuvent être reportés ou déplacés : l’écart mêle ces "
-            "décisions. Un programme regroupe les crédits d’un ministère pour un ensemble "
-            "cohérent d’actions, et le Parlement ouvre les crédits programme par programme ; une "
-            "mission regroupe plusieurs programmes."
+            "l’année, avant les rectifications en cours d’année ; le budget dépensé (l’exécution) "
+            "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
+            "somme payée à tort et rendue à l’État). Les deux sont des crédits de paiement (ce que "
+            "l’État peut payer dans l’année). Entre le vote et la dépense, le budget peut être "
+            "modifié, et l’écart mêle ces décisions. Un programme regroupe les crédits d’un "
+            "ministère pour un ensemble cohérent d’actions ; une mission regroupe plusieurs "
+            "programmes, et le Parlement vote les crédits du budget général par mission. Dans les "
+            "tableaux, un programme est rangé sous le nom actuel de sa mission, y compris pour "
+            "les années passées."
         ),
         Paragraph(
             held + "Chaque total additionne toutes les lignes que chaque budget contient : un "
             "programme qui n’a qu’un des deux budgets compte dans un total seulement, et le "
-            "tableau des lignes à lire avec précaution le nomme avec son montant."
+            "tableau des lignes à lire avec précaution le nomme avec son montant. Au budget "
+            "général, le budget dépensé peut aussi contenir ce que paient les fonds de concours "
+            "(argent versé à l’État pour un usage précis) ; le budget voté de cette page ne les "
+            "contient pas, car les crédits qu’ils ouvrent s’ajoutent au vote."
         ),
     )
 
 
-def path_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
-    """Return the section from the vote to the opened credits, for the years that publish them."""
-    opened = ve.path_rows(rows)
-    if opened.empty:
-        return ()
-    lines = []
+SHOWN_STEPS = tuple(c for c in ve.PATH_STEPS if c != "asymmetric_fungibility")
+"""The steps of the table of the path: the moves inside a programme (`asymmetric_fungibility`) are
+zero for every programme of the files, so the table leaves them out."""
+
+PATH_FILE = "Du budget voté aux crédits ouverts, par programme"
+
+
+def path_frame(opened: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of the file of the path: each programme, its steps and what is missing."""
+    frame = pd.DataFrame(
+        {
+            "annee": opened["year"],
+            "partie": opened["budget_part"],
+            "programme": opened["programme_code"],
+            "libelle_programme": opened["programme_label"],
+            "budget_vote_eur": opened["voted"],
+            "rectifications_en_cours_d_annee_eur": opened["amending_laws"],
+            "reports_eur": opened["carried_over"],
+            "mouvements_reglementaires_eur": opened["regulatory_moves"],
+            "fonds_de_concours_eur": opened["funds_attached"],
+            "credits_ouverts_eur": opened["opened"],
+            "manque_eur": opened["missing"],
+        }
+    )
+    return frame.astype(object).where(frame.notna(), None)
+
+
+def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
+    """Return the section from the vote to the opened credits, for the years that publish them.
+
+    Args:
+        opened: The rows with opened credits, from `ve.path_rows`.
+    """
+    lines_of_path = []
     for (year, part), group in sorted(
         opened.groupby(["year", "budget_part"]), key=lambda kv: (kv[0][0], ve.PARTS.index(kv[0][1]))
     ):
-        sums = [
-            sum((v for v in group[c] if v is not None), Decimal(0))
-            for c in (*ve.PATH_STEPS, "opened", "missing")
-        ]
-        lines.append(
+        sums = [ve.sum_of(group[c]) for c in (*SHOWN_STEPS, "opened", "missing")]
+        lines_of_path.append(
             Row(
                 f"Total {ve.PART_NAMES[cast(str, part)]} ({year})", tuple(_million(v) for v in sums)
             )
@@ -567,23 +633,20 @@ def path_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
         "Total",
         (
             Column("Voté (M€)", 1),
-            Column("Lois de finances rectificatives (M€)", 1),
+            Column("Rectifications en cours d’année (M€)", 1),
             Column("Reports (M€)", 1),
             Column("Mouvements réglementaires (M€)", 1),
             Column("Fonds de concours (M€)", 1),
-            Column("Fongibilité asymétrique (M€)", 1),
             Column("Crédits ouverts (M€)", 1),
             Column("Manque (M€)", 1),
         ),
-        tuple(lines),
+        tuple(lines_of_path),
         caption="Du budget voté aux crédits ouverts, étape par étape",
     )
     sentences = []
     for r in ve.each(ve.broken_paths(opened)):
         label = f"le programme {r.programme_code} ({short(r.programme_label)}) en {r.year}"
-        if r.voted is None:
-            sentences.append(f"{label} a {amount_text(r.opened)} de crédits ouverts et aucun vote")
-        elif r.missing > 0:
+        if r.missing > 0:
             sentences.append(f"{label} : il manque {amount_text(r.missing)}")
         else:
             sentences.append(
@@ -596,16 +659,20 @@ def path_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     )
     return (
         Paragraph(
-            "Entre le budget voté et le budget dépensé, le budget est modifié : lois de finances "
-            "rectificatives, reports de l’année précédente, mouvements réglementaires (virements, "
-            "transferts et décrets d’avance), fonds de concours (argent versé à l’État pour un "
-            "usage précis) et fongibilité asymétrique. Les fichiers donnent ces étapes et les "
-            "crédits ouverts de 2023 à 2025 seulement. La colonne « Manque » est la différence "
-            "entre les crédits ouverts et la somme des étapes ; un chemin n’est complet que "
-            "lorsqu’elle est nulle (à un euro près, car les montants sont arrondis)."
+            "Entre le budget voté et le budget dépensé, le budget est modifié : rectifications en "
+            "cours d’année (par une autre loi de finances ou par un décret qui annule des "
+            "crédits), reports de l’année précédente, mouvements réglementaires (par exemple des "
+            "virements et des transferts entre programmes) et fonds de concours (argent versé à "
+            "l’État pour un usage précis). Les fichiers donnent ces étapes et les crédits ouverts "
+            "de 2023 à 2025 seulement. La colonne « Manque » est la différence entre les crédits "
+            "ouverts et la somme des étapes ; un chemin n’est complet que lorsqu’elle est nulle "
+            "(à un euro près, car les montants sont arrondis)."
         ),
         table,
-        Paragraph(text, "Le détail est dans ", Cite(table), "."),
+        Paragraph(
+            text + f"Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
+            "télécharger dans le bloc « Sources et méthode »."
+        ),
     )
 
 
@@ -633,30 +700,31 @@ def build(programmes: Mart, by_title: Mart) -> Content:
             tuple(table_rows(rows, names)),
         ),
     )
-    lines = notes_rows(rows, ve.prepare(by_title.rows))
+    lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows), names)
     notes = (
         Table(
             "Ligne",
             (Column("Budget voté (M€)", 1), Column("Budget dépensé (M€)", 1), Column("À savoir")),
-            tuple(lines),
+            tuple(lines_of_notes),
             caption="Lignes à lire avec précaution : ce qui compte dans un seul des deux totaux "
             "et ce qui change l’écart",
         )
-        if lines
+        if lines_of_notes
         else None
     )
     blocks: list[Block] = [
         *reading_blocks(latest, rows),
-        figure,
         Paragraph(
             "Le graphique et le tableau suivent les trois choix de la page. Sans choix de mission "
-            "ni de programme, le graphique additionne le budget général seul. Le budget dépensé "
-            "est net des crédits restitués : il peut être plus bas que ce que l’État a payé."
+            "ni de programme, le graphique additionne le budget général seul. Un triangle marque "
+            "l’année choisie."
         ),
+        figure,
     ]
     if notes is not None:
         blocks += [Paragraph("Les lignes à lire avec précaution : ", Cite(notes), "."), notes]
-    paths = path_blocks(rows)
+    opened = ve.path_rows(rows)
+    paths = path_blocks(opened) if not opened.empty else ()
     return Content(
         question=Question("L’État dépense-t-il ce que le Parlement a voté ?"),
         blocks=tuple(blocks),
@@ -678,6 +746,11 @@ def build(programmes: Mart, by_title: Mart) -> Content:
                     Filter(picked[1], unfiltered=ALL),
                     Filter(picked[2], unfiltered=ALL),
                 ),
+            ),
+            *(
+                (Download("chemin", PATH_FILE, path_frame(opened), (PROGRAMMES,)),)
+                if not opened.empty
+                else ()
             ),
         ),
     )

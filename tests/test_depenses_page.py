@@ -1,13 +1,17 @@
 """The page « Dépenses : voté et exécuté », built from the small marts of the support module."""
 
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from tests.site_support import read
-from tests.voted_executed_support import depenses_site
+from tests.voted_executed_support import depenses_site, frames
+from web import voted_executed as ve
+from web.pages.depenses import key_figures
 
 SPACES = re.compile(r"[\u00a0\u202f\s]+")
 
@@ -15,6 +19,13 @@ SPACES = re.compile(r"[\u00a0\u202f\s]+")
 @pytest.fixture(scope="module")
 def page_site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     yield from depenses_site(tmp_path_factory.mktemp("depenses"))
+
+
+def chart_spec(site: Path) -> dict[str, Any]:
+    """The spec of the chart of the page, from the block of data that the page carries."""
+    blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
+    (found,) = [block["spec"] for block in blocks if "spec" in block]
+    return found  # type: ignore[no-any-return]
 
 
 def prose_of(site: Path) -> str:
@@ -48,15 +59,15 @@ def prose_of(site: Path) -> str:
             id="payment-credits-explained",
         ),
         pytest.param(
-            "Ce sont : Nouvelle action (153, 5,0 M€).",
+            "C’est : Nouvelle action (153, 5,0 M€).",
             id="programme-with-spending-and-no-vote",
         ),
         pytest.param(
-            "Ce sont : Réserve (152, 10,0 M€).",
+            "C’est : Réserve (152, 10,0 M€).",
             id="programme-with-vote-and-no-spending",
         ),
         pytest.param(
-            "un budget voté nul et un budget dépensé au-dessus de zéro : Crédit sans vote "
+            "un budget voté nul et un budget dépensé au-dessus de zéro. C’est : Crédit sans vote "
             "(154, 7,0 M€).",
             id="programme-with-zero-vote",
         ),
@@ -80,14 +91,52 @@ def prose_of(site: Path) -> str:
         ),
         pytest.param(
             "Le chemin ne boucle pas pour : le programme 160 (Chemin cassé) en 2023 : il manque "
-            "10,0 M€ ; le programme 161 (Ouverture sans vote) en 2023 a 5,0 M€ de crédits "
-            "ouverts et aucun vote ; le programme 162 (Étapes en trop) en 2023 : les étapes "
-            "dépassent les crédits ouverts de 10,0 M€.",
+            "10,0 M€ ; le programme 162 (Étapes en trop) en 2023 : les étapes dépassent les "
+            "crédits ouverts de 10,0 M€. Le chemin de chaque programme est dans le fichier "
+            "« Du budget voté aux crédits ouverts, par programme » (CSV)",
             id="path-names-only-the-programmes-that-break-it",
         ),
         pytest.param(
             "Soutien de l’enseignement (150, 2010) 100,0 110,0 non calculable non calculable",
             id="2010-has-no-gap",
+        ),
+        pytest.param(
+            "Soutien de l’enseignement (150, 2010) 100,0 110,0 Le budget voté de 2010 vient de la "
+            "colonne « 2010 »",
+            id="2010-programme-says-why",
+        ),
+        pytest.param(
+            "Total Éducation (2010) 100,0 110,0 Le budget voté de 2010 vient de la colonne "
+            "« 2010 »",
+            id="2010-mission-total-says-why",
+        ),
+        pytest.param(
+            "Total du budget général (2025) 170,0 168,0 −2,0 −1,2 Total Éducation (2025) 170,0 "
+            "168,0 −2,0 −1,2 Soutien de l’enseignement (150, 2025) 120,0 118,0 −2,0 −1,7",
+            id="part-total-then-mission-total-then-programmes-with-percent-of-the-voted-amount",
+        ),
+        pytest.param(
+            "Total Défense (2024) 18,0 21,0 3,0 16,7",
+            id="percent-of-a-mission-total-is-on-the-voted-amount",
+        ),
+        pytest.param(
+            "Étude extraite (155, 2024), budget voté extrait d’un PDF 8,0 9,0 1,0 12,5",
+            id="amount-from-a-pdf-says-so",
+        ),
+        pytest.param(
+            "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
+            "somme payée à tort et rendue à l’État). Les deux sont des crédits de paiement",
+            id="net-of-restored-credits-explained",
+        ),
+        pytest.param(
+            "le budget dépensé peut aussi contenir ce que paient les fonds de concours (argent "
+            "versé à l’État pour un usage précis) ; le budget voté de cette page ne les contient "
+            "pas",
+            id="funds-attached-are-in-the-spending-and-not-in-the-vote",
+        ),
+        pytest.param(
+            "Un triangle marque l’année choisie. Graphique 1 – Budget voté",
+            id="the-mark-is-explained-before-the-chart",
         ),
     ],
 )
@@ -97,11 +146,33 @@ def test_the_page_says_each_figure_and_limit_next_to_what_it_qualifies(
     assert sentence in prose_of(page_site)
 
 
-def test_the_programme_200_of_2023_is_not_named_as_a_broken_path(page_site: Path) -> None:
-    assert "le programme 200" not in prose_of(page_site)
+def test_the_chart_draws_the_voted_amount_in_the_voted_layer_and_the_executed_one_in_the_other(
+    page_site: Path,
+) -> None:
+    spec = chart_spec(page_site)
+    records = {(r["y"], r["prog"]): (r["v"], r["e"]) for r in next(iter(spec["datasets"].values()))}
+    voted, executed, marker = spec["layer"]
+
+    assert records[(2024, "150")] == (0.1, 0.11)
+    assert records[(2025, "151")] == (0.05, 0.05)
+    assert (voted["mark"]["style"], voted["encoding"]["y"]["field"]) == ("fill.spending.voted", "v")
+    assert (executed["mark"]["style"], executed["encoding"]["y"]["field"]) == (
+        "fill.spending.outturn",
+        "e",
+    )
+    assert marker["mark"]["type"] == "point"
 
 
-def test_without_javascript_the_table_shows_the_default_year_only(page_site: Path) -> None:
-    rows = [attrs for tag, attrs in read(page_site, "depenses.html").tags if tag == "tr"]
+def test_the_key_figures_are_the_voted_amount_the_executed_amount_and_the_percent_of_the_gap() -> (
+    None
+):
+    rows = ve.prepare(frames()[0])
+    last = next(t for t in ve.totals(rows) if (t.year, t.part) == (2025, "BG"))
 
-    assert sum("hidden" in attrs for attrs in rows) == 32
+    voted, executed, percent = key_figures(last)
+
+    assert (float(voted.value), float(executed.value)) == (
+        pytest.approx(0.17),
+        pytest.approx(0.168),
+    )
+    assert percent.value == pytest.approx(-1.1765, abs=1e-4)
