@@ -22,9 +22,13 @@ it is not in the base of the Insee debt. A year with `is_forecast` true has no r
 a year that lacks an input, among them the first year of the debt (1978), so the first row is 1979.
 """
 
+from collections.abc import Mapping
+from pathlib import Path
+
 import pandas as pd
 import pandera.pandas as pa
 
+from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 
 TABLE = "debt_arithmetic"
@@ -200,7 +204,11 @@ def rows_of(macro: pd.DataFrame) -> pd.DataFrame:
     return frame.astype({"year": "int16"}).reset_index(drop=True)
 
 
-def assemble(files: object, sources: object, tables: dict[TableRef, pd.DataFrame]) -> pd.DataFrame:
+def assemble(
+    files: Mapping[str, list[Path]],
+    sources: Mapping[str, Source],
+    tables: Mapping[TableRef, pd.DataFrame],
+) -> pd.DataFrame:
     """Build the table from `macro_fr` of the same build (`Builder.reads`)."""
     return rows_of(tables[MACRO])
 
