@@ -247,6 +247,20 @@ def stage_bars(
     return alt.layer(outline.encode(**encodings), plain.encode(**encodings))
 
 
+def break_rule() -> ChartType:
+    """Return the vertical rule between the last year before the break and the first one after it.
+
+    The x axis of the chart that it joins has the years as an ordinal field named `year`.
+    """
+    # bandPosition 0 puts the rule at the start of the band of the year, between 2022 and 2023.
+    rule: ChartType = (
+        alt.Chart(pd.DataFrame({"year": [BREAK_YEAR]}))
+        .mark_rule()
+        .encode(x=alt.X("year:O", bandPosition=0))
+    )
+    return rule
+
+
 def levies_in_words(rows: pd.DataFrame, year: Any) -> str:
     """Return « (les prélèvements sur les recettes, 69,0 Md€ en 2025) », or "" with no amount."""
     kept = rows[(rows.line_label == LEVIES) & (rows.year == year)].dropna(subset=["executed_eur"])
@@ -262,12 +276,6 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     net = rows[rows.line_label == NET_REVENUE].sort_values("year").to_dict("records")
     bars = stage_bars(
         pd.DataFrame(net), "revenue", (VOTED_NAME, EXECUTED_NAME), "voted_eur", "executed_eur"
-    )
-    # bandPosition 0 puts the rule at the start of the band of the year, between 2022 and 2023.
-    rupture = (
-        alt.Chart(pd.DataFrame({"year": [BREAK_YEAR]}))
-        .mark_rule()
-        .encode(x=alt.X("year:O", bandPosition=0))
     )
     table = Table(
         "Année",
@@ -294,7 +302,7 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
         "Recettes nettes de l’État par année : budget voté (contour) et encaissé (plein), "
         f"{WORLD}. Le trait vertical marque la rupture de {BREAK_YEAR}"
     )
-    drawn = chart("recettes", title, alt.layer(bars, rupture, width="container"), (), table)
+    drawn = chart("recettes", title, alt.layer(bars, break_rule(), width="container"), (), table)
     latest = latest_with(pd.DataFrame(net), "executed_eur")
     levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
     blocks: list[Block] = [
