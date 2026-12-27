@@ -13,7 +13,7 @@ from tests.download_support import build
 from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
 from web.build import read_marts
-from web.model import Chart, Content, Paragraph, Table
+from web.model import Chart, Cite, Content, Paragraph, Table
 from web.pages import recettes_et_solde as page
 
 DOWNLOADS = {
@@ -78,6 +78,17 @@ def text_of(parts: Any) -> str:
 
 def words(content: Content) -> str:
     return " ".join(text_of(b.parts) for b in exhibits(content) if isinstance(b, Paragraph))
+
+
+def paragraph_with(content: Content, text: str) -> Paragraph:
+    (found,) = [
+        b for b in exhibits(content) if isinstance(b, Paragraph) and text in text_of(b.parts)
+    ]
+    return found
+
+
+def cited(paragraph: Paragraph) -> list[Any]:
+    return [part.target for part in paragraph.parts if isinstance(part, Cite)]
 
 
 def first_screen(content: Content) -> str:
@@ -293,7 +304,9 @@ def test_a_total_whose_lines_do_not_add_up_shows_both_numbers_the_size_of_the_ga
     assert "Pour 3 totaux, la somme des lignes s’écarte du total publié de plus d’un euro" in text
     assert "4,00 Md€ au plus petit (2022) et de 53,00 Md€ au plus grand (2020)" in text
     assert "Pour 4 totaux sur 5, la source donne les lignes" in text
-    assert "comptés en positif dans ce tableau" in text and "en négatif dans le tableau 2" in text
+    levies = paragraph_with(content, "comptés en positif dans ce tableau")
+    assert cited(levies) == [table_of(content, "Recettes de 2024")]
+    assert "et en négatif dans le détail ligne par ligne (" in text_of(levies.parts)
 
 
 def test_the_levies_sentence_is_left_out_when_no_levy_total_is_in_the_table(
@@ -305,6 +318,13 @@ def test_the_levies_sentence_is_left_out_when_no_levy_total_is_in_the_table(
     content = page.PAGE.content(marts_in(legislative_totals_check=no_levy))
 
     assert "comptés en positif" not in words(content)
+
+
+def test_the_levies_sentence_names_no_table_that_is_not_published(marts_in: Any) -> None:
+    content = page.PAGE.content(marts_in((page.CHECK,)))
+
+    levies = paragraph_with(content, "comptés en positif dans ce tableau")
+    assert cited(levies) == [] and "négatif" not in text_of(levies.parts)
 
 
 def test_the_years_with_no_forecast_for_the_fonds_de_concours_have_no_value_and_no_gap(
@@ -410,7 +430,8 @@ def test_the_gap_to_the_law_is_left_out_when_the_revenue_mart_is_not_published(
 
     text = words(content)
     assert "dans la loi de finances" not in text
-    assert "Pour les autres années" in text
+    assert "Le détail par ligne n’existe ici que pour 2024." in text
+    assert "Pour les autres années" not in text
 
 
 def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
@@ -506,9 +527,8 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
         assert drawn.table is not None
         assert {r.name: r.values for r in drawn.table.rows} == last
     text = words(content)
-    assert "le choix de l’année, au-dessus du graphique 3, vaut aussi pour le graphique 4" in (
-        text.lower()
-    )
+    both = paragraph_with(content, "Le choix de l’année, au-dessus du ")
+    assert cited(both) == [total, flow]
     assert total.controls == flow.controls
     (control,) = total.controls
     assert [o.value for o in control.options] == [2024, 2025] and control.chosen == 2025
