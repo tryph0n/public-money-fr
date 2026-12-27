@@ -252,8 +252,8 @@ refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-r
 gives the edge cases.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub and Jinja2; pytest, Ruff and mypy for the checks; Sphinx, MyST-Parser and Furo
-for the docs.
+huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
+the checks; Sphinx, MyST-Parser and Furo for the docs.
 
 ## Publishing
 
@@ -335,6 +335,7 @@ one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links
 
 The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
 releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,
-BSD-3-Clause and Unlicense licences. The text of each licence is in `LICENSES-<script>.txt` next to
-the script, and `README.md` of that folder gives the source and the SHA-256 of each file. The French
-date locale of the same folder comes from `d3-time-format`, one of these packages (ISC).
+BSD-3-Clause and Unlicense licences, and the ColorBrewer colour schemes under Apache-2.0. The text
+of each licence is in `LICENSES-<script>.txt` next to the script, and `README.md` of that folder
+gives the source and the SHA-256 of each file. The French date
+locale of the same folder comes from `d3-time-format`, one of these packages (ISC).

@@ -381,10 +381,10 @@ tab](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.y
 jobs: `test`, `refresh` and `upstream-change` (the last one runs only when a pin changed). The job
 `test` has no secret: it installs the runtime dependencies only, fetches with `--skip-manual`,
 checks the pinned files and saves `data/raw` in the Actions cache, under a key made of the run id
-and the run attempt. Only then does it install the development dependencies and run `pytest -m 'not browser'`
-on the files that it fetched (it installs no browser, so the tests that start one are left out; the
-workflow `ci.yml` runs them): a cache cannot change after its save, so a development tool cannot write into
-it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
+and the run attempt. Only then does it install the development dependencies and run
+`pytest -m 'not browser'` on the files that it fetched (it installs no browser, so the tests that
+start one are left out; the workflow `ci.yml` runs them): a cache cannot change after its save, so a
+development tool cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
 and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
 CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
@@ -853,8 +853,8 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 ### Key points, key figures and facts
 
 A data page starts with its question, then what it shows. Its question, key points, key figures and
-facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a rule of the layout
-(`web/layout.py`, `page.html` and `style.css`), the same on each data page.
+facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a
+rule of the layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
 
 ```python
 Content(
@@ -876,21 +876,30 @@ Content(
 - A `KeyFigure` is a number, its decimals, its unit and its sentence, which starts with its subject
   (« La dette publique ... »). The page gives the number and not a text: the site sets it with
   `web.typography.number`, and the number and the unit are one element that does not break over two
-  lines. So a unit stays short (`% du PIB`, `Md€`): a long one would run out of a phone screen.
+  lines, down to a screen of 20rem (a narrower one, as a phone has at a large text size, breaks it
+  rather than scroll sideways). So a unit stays short (`% du PIB`, `Md€`): a long one would run out
+  of a phone screen. A number inside a key sentence is written with `web.typography.number`, which
+  a page may import: `Paragraph("La dette atteint ", number(115.7, 1), " % du PIB.")`. A figure
+  with no value is not a key figure: leave it out (`KeyFigure` refuses `None` and `NaN`).
 - The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
   named « Sommaire » that the site makes from the headings of the sections, when the page has an
   opening and at least two sections; a page never writes them. Each section has an id made from its
-  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit
-  or the layout already has, stop the build.
+  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
+  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
+  already has, stop the build.
+- A key point or a key figure that reads a mart which is not published yet must be left out of the
+  page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
+  finds no chart, and the build stops. Build the key points only when `marts` holds the mart.
 - The question is a field too (`Content.question`): it comes directly under the heading, above the
-  opening, so a reader sees what the page answers before the answers. Do not put a `Question` in
-  `blocks`; only a section holds one as a block (the home page lists the question of each project).
+  opening, so a reader sees what the page answers before the answers. `Content` refuses a
+  `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
+  question of each project).
 - The place: the opening comes right after the question, before the other blocks, so before any
   chart. The order of the HTML is key figures, key points, facts, contents, which is also the order of
   a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
   sentence, under a question of the length of the real ones. From 62rem the facts and the contents
-  sit in the margin column at the right of the key figures and the key points; the order of the keyboard stays the order of the
-  HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart or a table
+  sit in the margin column at the right of the key figures and the key points; the order of the
+  keyboard stays the order of the HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart or a table
   below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
   nowhere, and the facts stay.
 - A page that gives no key point, key figure or fact has no opening; its question, if any, stays
