@@ -71,6 +71,35 @@ class DatasetText:
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 
+#: The summary of the dataset `finance`: one sentence for its opening, then one line for each of
+#: its tables, in the order of the tables. A new table adds its own line here and nothing else.
+FINANCE_SUMMARY = (
+    "Tables of the finances of the French State, in euros unless a line says otherwise: the "
+    "budget and the series that it is read against. Each table has its line below.",
+    "Table budget_growth_forecasts: for each budget year, the growth of real GDP, in per cent, "
+    "that the finance bill (PLF) of the year relied on, as the government filed it (given in the "
+    "economic, social and financial report annexed to the bill or, for a year whose report was "
+    "not found, in the bill itself), the growth that happened, and the error, which is the "
+    "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
+    "from the reports of the French government (copies read from web.archive.org, "
+    "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
+    "of the table macro_fr of the dataset core (AMECO, European Commission) in its latest "
+    "release, and a year with no forecast or no realised growth has no row.",
+    "Table state_balance_totals: the totals of the balance sheet of the State at the end "
+    "of each year, in euros (assets, liabilities and net position), taken from the lines of "
+    "the table state_balance_sheet of the dataset core, in the general accounting of the State "
+    "(Direction générale des finances publiques).",
+    "Table state_negotiable_debt: the negotiable debt of the State, in euros and at nominal "
+    "value, at the end of each month (a series of the Agence France Trésor that Insee "
+    "redistributes).",
+    "Table state_debt_interest: the debt charge of the State in each budget year, in euros: "
+    "the payment credits executed on the programme Charge de la dette et trésorerie de "
+    "l'État, summed from the budget lines of the table state_budget_lines of the dataset "
+    "core, in the budget accounting of the State.",
+    "Table long_term_rate_monthly: the long-term interest rate of France at each month, in "
+    "per cent a year, the market rate of the criterion of the Maastricht treaty (Eurostat).",
+)
+
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
         summary=(
@@ -214,27 +243,37 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
     ),
     "finance": DatasetText(
-        summary=(
-            "The growth forecasts of the French budget bills (table budget_growth_forecasts): "
-            "for each budget year, the growth of real GDP, in per cent, that the finance bill "
-            "(PLF) of the year relied on, as the government filed it (given in the economic, "
-            "social and financial report annexed to the bill or, for a year whose report was not "
-            "found, in the bill itself), the growth that happened, and the error, which is the "
-            "realised growth minus the forecast, in points of growth. The forecasts are typed by "
-            "hand from the reports of the French government, which the ministry of finance "
-            "published, and from the bill itself as filed at the Assemblée nationale when no "
-            "report was found; the copies are read from web.archive.org, "
-            "vie-publique.fr and assemblee-nationale.fr. The realised growth is the series "
-            "real_growth of the table macro_fr of the dataset core (AMECO, European Commission), "
-            "in its latest release: a later release can revise past years. A year with no "
-            "forecast or no realised growth has no row."
-        ),
-        display_name="Public Money FR: growth forecasts of the French budget bills (finance)",
+        summary=" ".join(FINANCE_SUMMARY),
+        display_name="Public Money FR: French State finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
             GlossaryEntry(
                 "PLF",
                 "projet de loi de finances (finance bill): the bill as the government tabled it",
+            ),
+            GlossaryEntry(
+                "net position",
+                "situation nette: the assets of the State minus its liabilities on the balance "
+                "sheet; it is negative when the State owes more than it holds",
+            ),
+            GlossaryEntry(
+                "nominal value",
+                "valeur nominale: the amount that the State will repay at maturity, without the "
+                "indexation of the securities indexed to inflation; the balance sheet counts the "
+                "same securities with other rules, so the debt series and the liabilities do "
+                "not add up",
+            ),
+            GlossaryEntry(
+                "programme 117",
+                "Charge de la dette et trésorerie de l'État: the programme of the budget that "
+                "pays the interest on the debt; the column amount_eur of state_debt_interest "
+                "holds its executed payment credits",
+            ),
+            GlossaryEntry(
+                "long-term rate",
+                "taux d'intérêt à long terme: the rate of the government bonds of ten years that "
+                "the market asks for a new loan; it is not the rate paid on the whole debt, "
+                "which was issued over many years",
             ),
             GlossaryEntry(
                 "RESF",
