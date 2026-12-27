@@ -681,6 +681,51 @@ a page cannot forget the credit that a licence asks for. The facts of the source
   file, with an error and a log entry that name the mart and the source id
   (`web.sources.SourceError`).
 
+### The download of the rows of a page
+
+A page that shows rows gives them once, in `Content.download`, and the reader gets them as a CSV
+file. The page writes this, and nothing else:
+
+```python
+Content(
+    blocks=(chart("depenses", "Les dépenses", spec, (YEAR, FAMILY)),),
+    download=Download(
+        "depenses",
+        rows,
+        (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous")),
+    ),
+)
+```
+
+- `rows` is a DataFrame. Each `Filter` wraps the `Select` of a chart; the column that it filters
+  has the name of the control, and `unfiltered` is the option that keeps every row. The build stops,
+  with an error that names the page and the filter, for a filter whose column the rows lack, a
+  control of a chart that the download leaves out, a filter that no chart shows, options of another
+  kind than the column, an `unfiltered` that is not an option, and an integer above 2**53 (the
+  browser would round it). A page with a download and no block « Sources et méthode » is refused:
+  declare the download only when the mart is published (`marts[ref]` is not `None`).
+- The rows are not in the HTML: the writer puts them in `<page>.data.json` next to the page, and the
+  script `download.js` reads that file, by a relative address, when the reader asks for it. A missing
+  value is `null`; a date is an ISO text.
+- The file follows RFC 4180: commas, CRLF, doubled quotes, `text/csv; charset=utf-8`. A number has
+  a point, no space and its full precision; a missing value is an empty field. The first lines
+  are the credit of the sources, each one starting with `# ` (the comment prefix of W3C CSV on the
+  Web, section 8), then the header. The credit comes from `SourcesNote`, so the file and the block
+  say the same. The name of the file is the `name` of the download and one word for each choice
+  that is not `unfiltered`: `depenses-2024-defense.csv`.
+- The file starts with a UTF-8 byte order mark: Excel on Windows opens a CSV as UTF-8 only with
+  it (sources: the SQLite forum, <https://sqlite.org/forum/forumpost/fb5291c128b755f0?raw>, and
+  Microsoft Learn, <https://learn.microsoft.com/en-us/answers/a/11339012>; Microsoft has no
+  page that states it). pandas reads the file with `pd.read_csv(path, comment="#")`; `encoding`
+  needs no change. A French spreadsheet reads a comma as text, so the file opens in one column
+  on a double click: use Data, From text/CSV, with the comma as delimiter, UTF-8, and the point
+  as decimal sign.
+- A table of a filtered page calls `await window.shownRows()` on the event `input` of the controls:
+  it returns `{columns, rows}` for the current choices, the same rows as the chart and the file.
+- If the data file cannot be read, the sentence in the block says so (`role="alert"`). Without
+  JavaScript there is no button, and the block links the Hugging Face datasets.
+- One download for each page. A page that needs one file for each exhibit is not covered yet.
+
 ## Site typography
 
 Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
