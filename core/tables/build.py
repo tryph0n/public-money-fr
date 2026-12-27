@@ -615,8 +615,9 @@ def check_declared_sources(
         BuildError: If a declared table has no `source_id` column, lists a source that none of
             its rows names and that is not declared, or if the rows of the left-out sources
             change the result. The message names the table that is read and the ids to declare
-            (those that change the result alone, else all the left-out ones). The caller adds
-            the name of the mart.
+            (those that change the result alone, else all the left-out ones), and the first
+            error of the builder if it failed without some rows. The caller adds the name of
+            the mart.
     """
     makers = table_makers(registered)
     frames = read_frames(builder, built)
