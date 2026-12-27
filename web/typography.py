@@ -12,10 +12,10 @@ MINUS_SIGN = "\u2212"
 STRAIGHT_APOSTROPHE = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
 """A straight apostrophe between two letters, which `french` sets as U+2019."""
 
-SINGLE_QUOTED = re.compile(r"(?<![^\W\d_])'([^']+)'(?![^\W\d_])")
+SINGLE_QUOTED = re.compile(r"(?<!\w)'([^']+)'(?!\w)")
 """A group between straight single quotes that no letter touches outside (`Plan 'X'`)."""
 
-DOUBLE_QUOTED = re.compile(r'"([^"]+)"')
+DOUBLE_QUOTED = re.compile(r'(?<!\w)"([^"]+)"')
 """A group between straight double quotes."""
 
 MONTHS = (
