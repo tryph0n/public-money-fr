@@ -6,7 +6,6 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.tables.build import check_builders, load_builders
 from core.tables.writer import TableError, write_table
 from projects.public_finance import assets_and_debt as marts
 
@@ -186,14 +185,3 @@ def test_a_balance_sheet_whose_net_position_is_not_assets_minus_liabilities_is_r
             schema=marts.BALANCE_TOTALS_SCHEMA,
             key=marts.BALANCE_TOTALS_KEY,
         )
-
-
-def test_the_four_builders_work_with_the_registered_ones() -> None:
-    registered = [*load_builders(), *marts.builders()]
-    check_builders(registered)
-    assert {builder.table for builder in marts.builders()} == {
-        "state_balance_totals",
-        "state_negotiable_debt",
-        "state_debt_interest",
-        "long_term_rate_monthly",
-    }

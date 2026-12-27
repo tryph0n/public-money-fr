@@ -27,7 +27,10 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     of the page, which the build does not call while a mart is not published.
     `tests/test_page_marts.py` fails when a file is missing.
     """
+    from tests.marts_support import publish
+
     folder = tmp_path_factory.mktemp("marts")
+    publish(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield
