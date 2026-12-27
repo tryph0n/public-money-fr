@@ -67,7 +67,7 @@ def frames(source_id: Mapping[str, str] | None = None) -> dict[str, pd.DataFrame
     sections = [
         (3, "Fonds de concours", "51 - Fonds (total)", "0", "7", None, None, rb.REASON_FONDS),
         (4, "Fonds de concours (total)", TOTAL_FONDS, "0", "7", None, None, rb.REASON_FONDS),
-        (3, "Recettes fiscales", LINE_17, "5", "6", None, None, rb.REASON_LINE_18),
+        (3, "Recettes fiscales", LINE_17, "5", "6", "1", 20.0, None),
         (3, "Prélèvements", LEVY, "-4", "-5", "-1", -25.0, None),
         (4, "Prélèvements (total)", TOTAL_LEVIES, "-4", "-5", "-1", -25.0, None),
         (3, "Recettes fiscales", "11 - Impôt sur le revenu (total)", "10", "9", "-1", -10.0, None),

@@ -340,6 +340,13 @@ def test_the_years_with_no_forecast_for_the_fonds_de_concours_have_no_value_and_
     ]
     rows = {r.name: r.values for r in table.rows}
     assert rows == {"2022": (7.0, None, None), "2023": (6.0, None, None), "2024": (8.0, 6.0, 2.0)}
+    section = next(s for s in content.sections if s.heading == "Ce que l’État a encaissé")
+    note = next(
+        i
+        for i, b in enumerate(section.blocks)
+        if "donne 0 pour le budget voté des fonds" in text_of(getattr(b, "parts", ()))
+    )
+    assert note < section.blocks.index(table)
     text = words(content)
     assert "De 2022 à 2023, le fichier de la Direction générale des Finances publiques donne 0" in (
         text
@@ -361,7 +368,7 @@ def test_the_lines_come_by_code_with_the_levies_negative_and_their_gap_in_percen
     ]
     assert [(r.name, r.values, r.total) for r in table.rows] == [
         ("11 - Impôt sur le revenu (total)", (9.0, 10.0, -1.0, -10.0), False),
-        (LINE_17, (6.0, 5.0, None, None), False),
+        (LINE_17, (6.0, 5.0, 1.0, 20.0), False),
         ("31 - Levies (total)", (-5.0, -4.0, -1.0, -25.0), False),
         ("51 - Fonds (total)", (7.0, 0.0, None, None), False),
         ("Recettes fiscales (total)", (15.0, 15.0, None, None), True),
@@ -379,6 +386,7 @@ def test_a_line_with_no_code_follows_the_lines_of_its_category_and_the_totals_co
         line("B", None),
         line("A (total)", None, 4),
         line("B", "21"),
+        line("B", "22"),
         line("A", "12"),
         line("A", "11"),
     ]
@@ -389,6 +397,7 @@ def test_a_line_with_no_code_follows_the_lines_of_its_category_and_the_totals_co
         ("A", "11"),
         ("A", "12"),
         ("B", "21"),
+        ("B", "22"),
         ("B", None),
         ("A (total)", None),
         ("B (total)", None),
@@ -409,10 +418,13 @@ def test_the_notes_of_the_detail_say_which_years_it_covers_and_why_the_totals_di
     assert position == len(section.blocks) - 1
     assert "Pour les autres années de 2022 à 2026, nous n’avons que les totaux" in before
     assert "En 2023, le fichier ne dit pas que l’encaissé est net" in before
+    assert "nous n’en faisons donc pas de tableau ligne par ligne" in before
+    assert "Pas d’écart sur la ligne 18 ni sur le total des recettes fiscales" in before
+    assert "ne se comparent pas" not in before
     assert "« 17 - … (total) (total) »" in before
     assert "« Prélèvements sur les recettes de l’État (total) »" in before
     assert "15,00 Md€ dans ce tableau et de 8,00 Md€ dans la loi de finances" in before
-    assert "7,00 Md€ de plus" in before and "2,00 Md€ de moins que le voté" in before
+    assert "soit 7,00 Md€ de plus" in before and "2,00 Md€ de moins que le voté" in before
     assert "valeur absolue du budget voté" in before
     assert before.count("sont négatifs dans ce tableau") == 1
 
