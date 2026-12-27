@@ -175,7 +175,7 @@ def _schema(name: str, *, by_title_group: bool) -> pa.DataFrameSchema:
     columns["opened"] = _euros(
         f"Stage `opened`, CP, euros, for {grain}: all credits open for the year, 2023 to 2025. "
         "It is not always `voted` plus the five stages above: in 2023 the difference is "
-        "+417,135.00 for programme 200 of the budget général and +246,721.00 for programme 833 "
+        "-417,135.00 for programme 200 of the budget général and -246,721.00 for programme 833 "
         "of the loan accounts, because the source of `opened` rounds their voted amount to the "
         "million euros. The page must not present the path as complete there. A row with "
         "`opened` and no `voted` (2023, budget général, programme 367) has no path from the vote."
