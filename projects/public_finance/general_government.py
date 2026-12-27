@@ -48,7 +48,7 @@ CHANGES = {
     NET_LENDING_ID: "Kept for the whole of general government (S13) only, from 1978; the "
     "forecast years are kept as forecasts.",
     GROSS_DEBT_ID: "Kept for general government (S13) in the years after the last year that "
-    "Insee gives, as forecast years.",
+    "Insee gives: the forecast years, and an outturn year that Insee does not give yet.",
     DEFICIT_ID: "Kept for the sub-sectors S1311, S1313, S1314, the State and the ODAC, from 1978.",
     DEBT_ID: "Kept for general government and its sub-sectors, from 1978.",
     NET_DEBT_ID: "Kept for general government, in euros, from 1995.",
