@@ -36,6 +36,7 @@ from web.model import (
     Filter,
     KeyFigure,
     KeyPoint,
+    Link,
     MartRef,
     Marts,
     MethodPage,
@@ -96,6 +97,19 @@ OTHER_STAGE = {"voted": "executed", "executed": "voted"}
 LABEL_LIMIT = 60
 """The length at which a programme label is cut in the list, so that a phone shows the list."""
 CHART_HEIGHT = 260
+
+FUNDS_PAID = Decimal("8309192572.61")
+FUNDS_YEAR = 2024
+FUNDS_BILL = Link(
+    "projet de loi relative aux résultats de la gestion et portant approbation des comptes de "
+    "l’année 2024 (texte n° 718 du Sénat)",
+    "https://www.senat.fr/leg/pjl24-718.html",
+)
+"""The fonds de concours of the general budget paid in `FUNDS_YEAR`.
+
+`FUNDS_PAID` is the line « Fonds de concours (i) » of article 1er of `FUNDS_BILL`, which the reader
+can open. The « Dépenses brutes hors fonds de concours » of that article, 576 672 389 215,56
+euros, plus this amount are the spending of the page, 584 981 581 788,17 euros."""
 
 
 def _million(amount: Decimal | None) -> float | None:
@@ -324,6 +338,14 @@ def _named(items: tuple[ve.Listed, ...], stage: str) -> str:
     return f"{'C’est' if len(items) == 1 else 'Ce sont'} : {listed}."
 
 
+def above_the_law_note(amount: Decimal) -> str:
+    """Say that the official voted file differs from the finance law by `amount`."""
+    return (
+        f"Le fichier officiel donne ici {amount_text(abs(amount))} {_more_or_less(amount)} que la "
+        "loi de finances."
+    )
+
+
 def total_note(total: ve.Total) -> str:
     """Say what a total holds: what a stage lacks, the programmes with one stage only, refunds."""
     notes = ve.part_notes(total)
@@ -346,7 +368,9 @@ def total_note(total: ve.Total) -> str:
             f"{_programmes(len(total.voted_zero), 'a', 'ont')} un budget voté nul et un budget "
             f"dépensé au-dessus de zéro. {_named(total.voted_zero, 'executed')}"
         )
-    if total.refunds:
+    if total.above_the_law is not None:
+        notes.append(above_the_law_note(total.above_the_law))
+    if total.refunds and total.part in ve.PART_NAMES:
         notes.append(
             "Ce total contient les remboursements et dégrèvements d’impôts (programmes 200 et 201)."
         )
@@ -372,6 +396,10 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame, names: dict[str, str]
             sentences = []
             if r.no_gap_reason in ve.NO_VALUE_REASONS:
                 sentences.append(ve.NO_VALUE_REASONS[r.no_gap_reason])
+            if (r.year, r.programme_code) in ve.ABOVE_THE_LAW:
+                sentences.append(above_the_law_note(ve.ABOVE_THE_LAW[r.year, r.programme_code]))
+            if r.executed is not None and r.executed < 0:
+                sentences.append("Le budget dépensé est négatif dans la source officielle.")
             if found := anomalies.get((r.year, r.budget_part, r.programme_code)):
                 sentences.append(anomaly_note(found))
             if basis := _basis_note(r):
@@ -455,7 +483,11 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
             base.transform_calculate(stage=f"'{name}'")
             .mark_bar(**fill("spending", stage))  # type: ignore[arg-type]
             .encode(
-                x=alt.X("y:O", title=None, axis=alt.Axis(labelAngle=0, values=five_years(years))),
+                x=alt.X(
+                    "y:O",
+                    title=None,
+                    axis=alt.Axis(labelAngle=0, values=five_years(years)),
+                ),
                 xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
                 y=alt.Y(f"{field}:Q", title="Milliards d’euros"),
             )
@@ -654,21 +686,26 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
             "Ces chiffres ont des limites. Le budget voté est celui que le Parlement a voté pour "
             "l’année, avant les rectifications en cours d’année ; le budget dépensé (l’exécution) "
             "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
-            "somme payée à tort et rendue à l’État). Les deux sont des crédits de paiement (ce que "
-            "l’État peut payer dans l’année). Entre le vote et la dépense, le budget peut être "
-            "modifié, et l’écart mêle ces décisions. Un programme regroupe les crédits d’un "
-            "ministère pour un ensemble cohérent d’actions ; une mission regroupe plusieurs "
-            "programmes, et le Parlement vote les crédits du budget général par mission. Dans les "
-            "tableaux, un programme est rangé sous le nom actuel de sa mission, y compris pour "
-            "les années passées."
+            "somme payée à tort et rendue à l’État). Les deux sont comptés en crédits de paiement "
+            "(ce que l’État peut payer, ou a payé, dans l’année). Entre le vote et la dépense, le "
+            "budget peut être modifié, et l’écart mêle ces décisions. Un programme regroupe les "
+            "crédits d’un ministère pour un ensemble cohérent d’actions ; une mission regroupe "
+            "plusieurs programmes, et le Parlement vote les crédits du budget général par "
+            "mission. Dans les tableaux, un programme est rangé sous le nom le plus récent de sa "
+            "mission, y compris pour les années passées."
         ),
         Paragraph(
-            held + "Chaque total additionne toutes les lignes que chaque budget contient : un "
-            "programme qui n’a qu’un des deux budgets compte dans un total seulement, et le "
-            "tableau des lignes à lire avec précaution le nomme avec son montant. Au budget "
-            "général, le budget dépensé peut aussi contenir ce que paient les fonds de concours "
-            "(argent versé à l’État pour un usage précis) ; le budget voté de cette page ne les "
-            "contient pas, car les crédits qu’ils ouvrent s’ajoutent au vote."
+            held + "Chaque total additionne toutes ses lignes : un programme qui n’a qu’un des "
+            "deux budgets compte dans un total seulement, et le tableau des lignes à lire avec "
+            "précaution le nomme avec son montant. Au budget général, le budget dépensé contient "
+            "aussi ce que paient les fonds de concours (argent versé à l’État pour un usage "
+            "précis). Le budget voté de cette page ne les contient pas, car les crédits qu’ils "
+            "ouvrent s’ajoutent au vote. Sans eux, l’écart serait plus bas : en "
+            f"{FUNDS_YEAR}, ils ont payé {amount_text(FUNDS_PAID)}, et le budget dépensé serait "
+            "inférieur au budget voté. Source du chiffre de "
+            f"{FUNDS_YEAR} : le ",
+            FUNDS_BILL,
+            ", article 1er.",
         ),
     )
 

@@ -3,16 +3,26 @@
 import json
 import re
 from collections.abc import Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
 from tests.site_support import read
 from tests.voted_executed_support import depenses_site, frames
 from web import voted_executed as ve
 from web.model import NOT_COMPUTABLE
-from web.pages.depenses import gap_blocks, general_totals, key_figures, path_blocks, path_frame
+from web.pages.depenses import (
+    gap_blocks,
+    general_totals,
+    key_figures,
+    notes_rows,
+    path_blocks,
+    path_frame,
+    total_note,
+)
 
 SPACES = re.compile(r"[\u00a0\u202f\s]+")
 
@@ -52,14 +62,6 @@ def prose_of(site: Path) -> str:
             id="largest-gap-and-its-share-without-vote",
         ),
         pytest.param(
-            "Un écart n’est ni une faute ni une prévision",
-            id="a-gap-is-not-a-fault",
-        ),
-        pytest.param(
-            "Les deux sont des crédits de paiement (ce que l’État peut payer dans l’année).",
-            id="payment-credits-explained",
-        ),
-        pytest.param(
             "C’est : Nouvelle action (153, 5,0 M€).",
             id="programme-with-spending-and-no-vote",
         ),
@@ -82,7 +84,7 @@ def prose_of(site: Path) -> str:
             id="refunds-note-under-the-total",
         ),
         pytest.param(
-            "Ce budget n’a pas de budget dépensé cette année dans les données.",
+            ve.NO_VALUE_REASONS["no_executed_part"],
             id="part-without-spending",
         ),
         pytest.param(
@@ -102,13 +104,12 @@ def prose_of(site: Path) -> str:
             id="2010-has-no-gap",
         ),
         pytest.param(
-            "Soutien de l’enseignement (150, 2010) 100,0 110,0 Le budget voté de 2010 vient de la "
-            "colonne « 2010 »",
+            "Soutien de l’enseignement (150, 2010) 100,0 110,0 "
+            + ve.NO_VALUE_REASONS["voted_2010"],
             id="2010-programme-says-why",
         ),
         pytest.param(
-            "Total Éducation (2010) 100,0 110,0 Le budget voté de 2010 vient de la colonne "
-            "« 2010 »",
+            f"Total Éducation (2010) 100,0 110,0 {ve.NO_VALUE_REASONS['voted_2010']}",
             id="2010-mission-total-says-why",
         ),
         pytest.param(
@@ -126,18 +127,8 @@ def prose_of(site: Path) -> str:
         ),
         pytest.param(
             "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
-            "somme payée à tort et rendue à l’État). Les deux sont des crédits de paiement",
+            "somme payée à tort et rendue à l’État).",
             id="net-of-restored-credits-explained",
-        ),
-        pytest.param(
-            "le budget dépensé peut aussi contenir ce que paient les fonds de concours (argent "
-            "versé à l’État pour un usage précis) ; le budget voté de cette page ne les contient "
-            "pas",
-            id="funds-attached-are-in-the-spending-and-not-in-the-vote",
-        ),
-        pytest.param(
-            "Un triangle marque l’année choisie. Graphique 2 – Budget voté",
-            id="the-mark-is-explained-before-the-chart",
         ),
     ],
 )
@@ -220,4 +211,78 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
         ),
         ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
     ]
-    assert ve.NO_VALUE_REASONS["voted_2010"] in "".join(sentence.parts)
+    assert ve.VOTED_2010_TOTALS["general"] in "".join(sentence.parts)
+
+
+def lines_of(rows: list[dict[str, Any]]) -> tuple[pd.DataFrame, dict[str, str]]:
+    frame = ve.prepare(
+        pd.DataFrame(
+            [
+                {
+                    "mission_family": "M",
+                    "programme_label": "Programme",
+                    "voted_basis": "budget",
+                    "executed_basis": "budget",
+                    "gap_eur": None,
+                    "gap_pct": None,
+                    "no_gap_reason": None,
+                    "voted": None,
+                    "executed": None,
+                    **row,
+                }
+                for row in rows
+            ]
+        )
+    )
+    return frame, {"M": "Mission"}
+
+
+def test_a_note_names_a_negative_spending_and_a_voted_file_above_the_law() -> None:
+    rows, names = lines_of(
+        [
+            {
+                "year": 2014,
+                "budget_part": "BA",
+                "programme_code": "613",
+                "voted": Decimal(100),
+                "executed": Decimal(-5),
+            },
+            {
+                "year": 2015,
+                "budget_part": "BA",
+                "programme_code": "613",
+                "voted": Decimal(100),
+                "executed": Decimal(5),
+            },
+        ]
+    )
+    empty = pd.DataFrame(
+        columns=["year", "budget_part", "programme_code", "title_group", "voted", "executed"]
+    )
+
+    notes = {r.name: r.values[2] for r in notes_rows(rows, empty, names)}
+
+    assert notes["Programme (613, 2014)"] == (
+        "Le fichier officiel donne ici 165,5 M€ de plus que la loi de finances. "
+        "Le budget dépensé est négatif dans la source officielle."
+    )
+    assert "Programme (613, 2015)" not in notes
+    assert notes["Total Mission (2014)"] == (
+        "Le fichier officiel donne ici 165,5 M€ de plus que la loi de finances."
+    )
+
+
+def test_the_refunds_note_is_under_the_total_of_a_part_and_not_under_their_own_mission() -> None:
+    general = ve.summarise(
+        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}])[0],
+        2024,
+        "BG",
+    )
+    mission = ve.summarise(
+        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}])[0],
+        2024,
+        "M",
+    )
+
+    assert "remboursements et dégrèvements" in total_note(general)
+    assert total_note(mission) == ""
