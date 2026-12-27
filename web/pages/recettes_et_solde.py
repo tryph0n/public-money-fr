@@ -354,13 +354,13 @@ def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     if silent.empty:
         return (table,)
     return (
-        table,
         Paragraph(
             f"{years_named(silent)}, le fichier de la Direction générale des Finances publiques "
             "donne 0 pour le budget voté des fonds de concours. Nous ne lisons pas ce 0 comme "
             "une prévision : la case « pas de valeur » du tableau veut dire que nous n’avons "
             "pas de prévision à comparer, et il n’y a donc pas d’écart."
         ),
+        table,
     )
 
 
@@ -368,18 +368,21 @@ def section_order(records: list[dict[Any, Any]]) -> list[dict[Any, Any]]:
     """Return the lines by code, then the totals of the categories in the order of their lines.
 
     The mart is sorted by category name, which opens the table on the fonds de concours. A line
-    with no code (the voted amount of the fonds de concours) follows the lines of its category.
+    with no code (the voted amount of the fonds de concours) follows the last line of its category.
     """
     first: dict[str, float] = {}
+    last: dict[str, float] = {}
     for r in records:
         if r["hierarchy_level"] != LEVEL_TOTAL and not pd.isna(r["line_code"]):
-            first[r["category"]] = min(first.get(r["category"], math.inf), float(r["line_code"]))
+            code = float(r["line_code"])
+            first[r["category"]] = min(first.get(r["category"], math.inf), code)
+            last[r["category"]] = max(last.get(r["category"], -math.inf), code)
 
     def place(r: dict[Any, Any]) -> tuple[bool, float]:
         if r["hierarchy_level"] == LEVEL_TOTAL:
             return True, first.get(r["category"].removesuffix(" (total)"), math.inf)
         if pd.isna(r["line_code"]):
-            return False, first.get(r["category"], math.inf) + 0.5
+            return False, last.get(r["category"], math.inf) + 0.5
         return False, float(r["line_code"])
 
     return sorted(records, key=place)
@@ -424,15 +427,15 @@ def coverage(years: list[int], every: list[int]) -> str:
         )
     reason = (
         " En 2023, le fichier ne dit pas que l’encaissé est net des remboursements d’impôts, "
-        "et nous ne le comparons donc pas au budget voté."
+        "et nous n’en faisons donc pas de tableau ligne par ligne."
         if 2023 not in years and 2023 in every
         else ""
     )
     return (
-        f"Le détail par ligne n’existe ici que pour {named} : c’est la seule année où la source "
-        "donne, ligne par ligne, un budget voté et un encaissé net des remboursements d’impôts "
-        f"de l’État, comme les totaux. Pour les autres années{others}, nous n’avons que les "
-        f"totaux.{reason}"
+        f"Le détail par ligne n’existe ici que pour {named} : c’est la seule année pour laquelle "
+        "nous avons, ligne par ligne, un budget voté et un encaissé net des remboursements "
+        f"d’impôts de l’État, comme les totaux. Pour les autres années{others}, nous n’avons "
+        f"que les totaux.{reason}"
     )
 
 
@@ -481,14 +484,12 @@ def sections_part(mart: Mart, law: Mart | None) -> tuple[Table, tuple[Block, ...
     if REASON_LINE_18 in reasons:
         blocks.append(
             Paragraph(
-                "Pas d’écart sur la ligne 17, sur la ligne qui la suit dans la source et sur le "
-                "total des recettes fiscales : la source donne la ligne 18 (autres "
-                "remboursements et dégrèvements d’impôts d’État) dans une ligne à part, qu’elle "
-                "range sous le libellé « 17 - … (total) (total) », celui d’un second total de "
-                "la section 17, avec un budget voté de zéro. Le budget voté de la section 17 et du "
-                "total est donc plus haut que celui de la loi de finances"
-                f".{tax_total_gap(shown, law, year)} Ces lignes ne se comparent pas à "
-                "l’encaissé."
+                "Pas d’écart sur la ligne 18 ni sur le total des recettes fiscales : la source "
+                "donne la ligne 18 (autres remboursements et dégrèvements d’impôts d’État) dans "
+                "une ligne à part, qu’elle range sous le libellé « 17 - … (total) (total) », "
+                "celui d’un second total de la section 17, avec un budget voté de zéro. Le "
+                "budget voté du total est donc plus haut que celui de la loi de finances"
+                f".{tax_total_gap(shown, law, year)}"
             )
         )
     if REASON_FONDS_TOTAL in reasons:
