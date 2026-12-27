@@ -1,4 +1,6 @@
-"""Tests of the page of general government: what its charts hold and how it builds."""
+"""Tests of the page of general government: what its charts and texts hold and how it builds."""
+
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -7,24 +9,47 @@ from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
 from tests.general_government_support import mart_rows
 from web.marts import NOT_PUBLISHED
-from web.model import Chart
-from web.pages.administrations_publiques import MART, PAGE, SUB_SECTORS, content
+from web.model import Block, Chart, Link, Paragraph, Strong
+from web.pages.administrations_publiques import MART, content, five_years
+
+
+def make_mart(rows: pd.DataFrame) -> Mart:
+    metadata = TableMetadata("general_government", ("test",), "2026-01-01", "0" * 40)
+    return Mart("finance", "general_government", rows, metadata)
 
 
 @pytest.fixture
 def mart() -> Mart:
-    metadata = TableMetadata("general_government", ("test",), "2026-01-01", "0" * 40)
-    return Mart("finance", "general_government", mart_rows(), metadata)
+    return make_mart(mart_rows())
+
+
+def blocks(mart: Mart) -> list[Block]:
+    built = content({MART: mart})
+    return [block for section in built.sections for block in section.blocks]
 
 
 def charts(mart: Mart) -> dict[str, Chart]:
-    built = content({MART: mart})
-    blocks = [block for section in built.sections for block in section.blocks]
-    return {block.title.split(" (")[0]: block for block in blocks if isinstance(block, Chart)}
+    return {block.title.split(" (")[0]: block for block in blocks(mart) if isinstance(block, Chart)}
 
 
-def layers_with(chart: Chart, style: str) -> list[dict[str, object]]:
-    return [layer for layer in chart.spec["layer"] if layer["mark"].get("style") == style]
+def text_of(paragraph: Paragraph) -> str:
+    return "".join(
+        part.text if isinstance(part, Link | Strong) else str(part) for part in paragraph.parts
+    )
+
+
+def mark_type(layer: dict[str, Any]) -> str:
+    mark = layer["mark"]
+    return mark if isinstance(mark, str) else str(mark["type"])
+
+
+def layer_values(chart: Chart, kind: str) -> list[list[float]]:
+    """Return, for each layer of a mark type, the values of its data in the order of the layers."""
+    return [
+        [row["value"] for row in chart.spec["datasets"][layer["data"]["name"]]]
+        for layer in chart.spec["layer"]
+        if mark_type(layer) == kind
+    ]
 
 
 def test_the_forecast_years_are_a_layer_of_their_own_that_joins_the_last_outturn(
@@ -32,29 +57,139 @@ def test_the_forecast_years_are_a_layer_of_their_own_that_joins_the_last_outturn
 ) -> None:
     deficit = charts(mart)["Solde public de chaque année"]
 
-    outturn, forecast = (
-        layers_with(deficit, "line.balance.outturn"),
-        layers_with(deficit, "line.balance.forecast"),
-    )
+    layers = {
+        style: [layer for layer in deficit.spec["layer"] if layer["mark"].get("style") == style]
+        for style in ("line.balance.outturn", "line.balance.forecast")
+    }
 
     data = deficit.spec["datasets"]
     years = {
-        kind: sorted(row["year"] for row in data[layer[0]["data"]["name"]])
-        for kind, layer in (("outturn", outturn), ("forecast", forecast))
+        style: [row["year"] for row in data[layer[0]["data"]["name"]]]
+        for style, layer in layers.items()
     }
-    assert years == {"outturn": [1978, 1979, 1980, 1981, 1982], "forecast": [1982, 1983]}
+    assert years == {
+        "line.balance.outturn": [1993, 1994, 1995, 1996, 1997],
+        "line.balance.forecast": [1997, 1998],
+    }
 
 
-def test_the_stack_holds_the_three_sub_sectors_and_not_the_state_or_the_odac(mart: Mart) -> None:
+def test_the_stack_has_the_three_sub_sectors_and_the_table_leads_with_the_total(
+    mart: Mart,
+) -> None:
+    stack = charts(mart)["Solde public des trois sous-secteurs"]
+
+    bars = next(layer for layer in stack.spec["layer"] if mark_type(layer) == "bar")
+
+    rows = stack.spec["datasets"][bars["data"]["name"]]
+    assert {(row["sector"], row["value"]) for row in rows} == {
+        ("Administrations centrales", -1.0),
+        ("Administrations locales", -0.5),
+        ("Administrations de sécurité sociale", -0.25),
+        ("Administrations de sécurité sociale", 0.25),
+    }
+    assert [column.header for column in stack.table.columns] == [
+        "Ensemble des administrations publiques (points de PIB)",
+        "Administrations centrales (points de PIB)",
+        "Administrations locales (points de PIB)",
+        "Administrations de sécurité sociale (points de PIB)",
+    ]
+    assert stack.table.rows[0].values == (-2.0, -1.0, -0.5, -0.25)
+
+
+def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_government(
+    mart: Mart,
+) -> None:
     built = charts(mart)
 
-    stack = built["Solde public des trois sous-secteurs"]
-    state_chart = built["Solde de l’État et des ODAC"]
+    balance = built["Solde de l’État et des ODAC"]
+    debt = built["Dette de l’État et des ODAC au sens de Maastricht"]
 
-    stacked = {row["sector"] for rows in stack.spec["datasets"].values() for row in rows}
-    assert stacked == set(SUB_SECTORS.values())
-    assert [column.header for column in state_chart.table.columns] == ["État (Md€)", "ODAC (Md€)"]
-    assert state_chart.table.rows[0].values == (-1.0, -1.0)
+    # The State is the first line and the ODAC the second; central government (-2.0 and 30.0)
+    # is no line.
+    assert layer_values(balance, "line") == [
+        [-3.0] * 5,
+        pytest.approx([1.0, 1.1, -2.0, 1.2, 1.4]),
+    ]
+    assert layer_values(debt, "line") == [
+        pytest.approx([20.0] * 5),
+        pytest.approx([4.0, 5.0, 9.0, 9.5, 9.8]),
+    ]
+    for chart in (balance, debt):
+        names = [
+            row["text"]
+            for layer in chart.spec["layer"]
+            if mark_type(layer) == "text"
+            for row in chart.spec["datasets"][layer["data"]["name"]]
+            if "1995" not in row["text"]
+        ]
+        assert names == ["État", "ODAC"]
+
+
+def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
+    mart: Mart,
+) -> None:
+    notes = [
+        text_of(block)
+        for block in blocks(mart)
+        if isinstance(block, Paragraph) and "milliards de francs" in text_of(block)
+    ]
+
+    assert len(notes) == 1
+    text = notes[0]
+    assert (
+        "passe de 5,0 à 9,0 milliards d’euros, soit 4,0 de plus, pour un déficit des ODAC de 2,0"
+        in text
+    )
+    assert "186 milliards de francs fin 1995, soit 28,4 milliards d’euros" in text
+    assert "dont" not in text
+    assert "L’essentiel" not in text
+
+
+@pytest.mark.parametrize(
+    ("deficit", "debt", "figures", "debt_point", "deficit_point"),
+    [
+        pytest.param(
+            (-2.0, -4.0, -3.5, -1.0, -6.0),
+            (40.0, 30.0, 50.0, 45.0, 42.0),
+            [(6.0, 1997, "déficit"), (42.0, 1997, "dette")],
+            "la plus basse à 30,0 % du PIB en 1994, la plus haute à 50,0 % du PIB en 1995 et, "
+            "pour la dernière année constatée, à 42,0 % du PIB en 1997",
+            "dans 3 des 5 années constatées de 1993 à 1997",
+            id="deficit in the last year, forecast year ignored",
+        ),
+        pytest.param(
+            (-2.0, -4.0, -3.5, -1.0, 1.0),
+            (40.0, 30.0, 50.0, 45.0, 42.0),
+            [(42.0, 1997, "dette")],
+            "la plus basse à 30,0 % du PIB en 1994",
+            "dans 2 des 5 années constatées",
+            id="surplus in the last year has no deficit figure",
+        ),
+    ],
+)
+def test_the_key_figures_and_points_read_the_last_outturn_year_and_the_extremes(
+    deficit: tuple[float, ...],
+    debt: tuple[float, ...],
+    figures: list[tuple[float, int, str]],
+    debt_point: str,
+    deficit_point: str,
+) -> None:
+    built = content({MART: make_mart(mart_rows(deficit, debt))})
+
+    assert [
+        (figure.value, int(text_of(figure.sentence)[-5:-1]), word)
+        for figure in built.key_figures
+        for word in ("déficit", "dette")
+        if word in text_of(figure.sentence)
+    ] == figures
+    points = ["".join(str(part) for part in point.parts) for point in built.key_points]
+    assert deficit_point in points[0]
+    assert debt_point in points[1]
+
+
+def test_five_years_hold_both_ends_and_are_distinct() -> None:
+    assert five_years(1978, 2025) == [1978, 1990, 2002, 2013, 2025]
+    assert five_years(2000, 2001) == [2000, 2001]
 
 
 def test_a_missing_mart_gives_the_message_and_no_key_figure_or_download() -> None:
@@ -67,7 +202,6 @@ def test_a_missing_mart_gives_the_message_and_no_key_figure_or_download() -> Non
         (),
         (),
     )
-    assert PAGE.marts == (MART,)
 
 
 def test_two_rows_for_one_year_of_a_series_stop_the_build(mart: Mart) -> None:

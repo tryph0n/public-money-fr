@@ -22,25 +22,43 @@ def line(
     }
 
 
-def mart_rows() -> pd.DataFrame:
+FIRST_YEAR = 1993
+DEFICIT = (-2.0, -4.0, -3.5, -1.0, 1.0)
+DEBT = (40.0, 30.0, 50.0, 45.0, 42.0)
+ODAC_DEBT = (4e9, 5e9, 9e9, 9.5e9, 9.8e9)
+ODAC_BALANCE = (1.0e9, 1.1e9, -2.0e9, 1.2e9, 1.4e9)
+
+
+def mart_rows(deficit: tuple[float, ...] = DEFICIT, debt: tuple[float, ...] = DEBT) -> pd.DataFrame:
+    """Return the rows of a mart from 1993, with one forecast year after the given outturn years.
+
+    Each series has its own values (the State, the ODAC and central government differ), so that a
+    chart that swaps two series or adds a third one gives other numbers.
+    """
     rows = []
-    for year in range(1978, 1983):
+    for index, (balance, level) in enumerate(zip(deficit, debt, strict=True)):
+        year = FIRST_YEAR + index
         rows += [
-            line(year, "net_lending", "S13", "pct_gdp", -2.0),
-            line(year, "net_lending", "S13", "eur", -2e9),
-            line(year, "gross_debt", "S13", "pct_gdp", 30.0),
-            line(year, "gross_debt", "S13", "eur", 3e10),
+            line(year, "net_lending", "S13", "pct_gdp", balance),
+            line(year, "net_lending", "S13", "eur", balance * 1.5e9),
+            line(year, "gross_debt", "S13", "pct_gdp", level),
+            line(year, "gross_debt", "S13", "eur", level * 1.5e9),
+            line(year, "net_lending", "S1311", "pct_gdp", -1.0),
+            line(year, "net_lending", "S1311", "eur", -2e9),
+            line(year, "net_lending", "S1313", "pct_gdp", -0.5),
+            line(year, "net_lending", "S1314", "pct_gdp", 0.25 if year == 1996 else -0.25),
+            line(year, "net_lending", "state", "eur", -3e9),
+            line(year, "net_lending", "odac", "eur", ODAC_BALANCE[index]),
+            line(year, "gross_debt", "state", "eur", 2e10),
+            line(year, "gross_debt", "odac", "eur", ODAC_DEBT[index]),
+            line(year, "gross_debt", "S1311", "eur", 3e10),
         ]
-        for sector, size in (("S1311", -1.0), ("S1313", -0.5), ("S1314", -0.5)):
-            rows.append(line(year, "net_lending", sector, "pct_gdp", size))
-        for sector in ("state", "odac"):
-            rows.append(line(year, "net_lending", sector, "eur", -1e9))
-            rows.append(line(year, "gross_debt", sector, "eur", 1e10))
+    forecast_year = FIRST_YEAR + len(deficit)
     rows += [
-        line(1983, "net_lending", "S13", "pct_gdp", -5.0, forecast=True),
-        line(1983, "net_lending", "S13", "eur", -5e9, forecast=True),
-        line(1983, "gross_debt", "S13", "pct_gdp", 35.0, forecast=True),
-        line(1983, "gross_debt", "S13", "eur", 3.5e10, forecast=True),
+        line(forecast_year, "net_lending", "S13", "pct_gdp", -5.0, forecast=True),
+        line(forecast_year, "net_lending", "S13", "eur", -7.5e9, forecast=True),
+        line(forecast_year, "gross_debt", "S13", "pct_gdp", 60.0, forecast=True),
+        line(forecast_year, "gross_debt", "S13", "eur", 9e10, forecast=True),
     ]
     return pd.DataFrame(rows)
 
