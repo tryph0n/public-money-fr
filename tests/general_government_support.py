@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 from core.tables.writer import write_table
-from projects.public_finance.general_government import KEY, SCHEMA, SOURCE_IDS, TABLE
+from projects.public_finance.general_government import CHANGES, KEY, SCHEMA, SOURCE_IDS, TABLE
 
 
 def line(
@@ -53,4 +53,4 @@ def write_fixture_mart(folder: Path) -> None:
     rows = rows.astype(
         {"year": "int16", "indicator": "string", "sector": "string", "unit": "string"}
     )
-    write_table(rows, TABLE, path, list(SOURCE_IDS), schema=SCHEMA, key=KEY)
+    write_table(rows, TABLE, path, list(SOURCE_IDS), schema=SCHEMA, key=KEY, changes=CHANGES)

@@ -44,6 +44,17 @@ INDICATORS = ("net_lending", "gross_debt", "net_debt")
 SOURCE_IDS = (NET_LENDING_ID, GROSS_DEBT_ID, DEFICIT_ID, DEBT_ID, NET_DEBT_ID)
 COLUMNS = ("year", "indicator", "sector", "unit", "value", "is_forecast", "source_id")
 
+CHANGES = {
+    NET_LENDING_ID: "Kept for the whole of general government (S13) only, from 1978; the "
+    "forecast years are kept as forecasts.",
+    GROSS_DEBT_ID: "Kept for general government (S13) in the years after the last year that "
+    "Insee gives, as forecast years.",
+    DEFICIT_ID: "Kept for the sub-sectors S1311, S1313, S1314, the State and the ODAC, from 1978.",
+    DEBT_ID: "Kept for general government and its sub-sectors, from 1978.",
+    NET_DEBT_ID: "Kept for general government, in euros, from 1995.",
+}
+#: What the builder changes in the data of each source, for the card (`Builder.changes`).
+
 SCHEMA = pa.DataFrameSchema(
     {
         "year": pa.Column("int16", description="Year."),
@@ -135,5 +146,7 @@ def assemble(
 def builders() -> list[Builder]:
     """Return the builder of `general_government` (entry point of the package)."""
     return [
-        Builder(TABLE, DATASET, (), assemble, schema=SCHEMA, key=KEY, reads=(MACRO,)),
+        Builder(
+            TABLE, DATASET, (), assemble, schema=SCHEMA, key=KEY, reads=(MACRO,), changes=CHANGES
+        ),
     ]
