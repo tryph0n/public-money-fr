@@ -42,6 +42,9 @@ SOURCE_IDS = tuple(
     BILL_2000 if year == 2000 else f"resf-plf-{year}" for year in range(FIRST_YEAR, LAST_YEAR + 1)
 )
 MACRO = TableRef("core", "macro_fr")
+#: The one source of `macro_fr` that gives `real_growth`; the other sources of `macro_fr` give
+#: indicators that this table does not read.
+REALISED_GROWTH_SOURCE = "ameco-gdp"
 #: Decimals of the AMECO values (six): the rounding removes only the float noise of the subtraction.
 ERROR_DECIMALS = 6
 
@@ -195,5 +198,6 @@ def builders() -> list[Builder]:
             key=KEY,
             manual_frames=typed_frames(),
             reads=(MACRO,),
+            uses_sources={MACRO: (REALISED_GROWTH_SOURCE,)},
         )
     ]

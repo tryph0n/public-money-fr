@@ -7,10 +7,10 @@ the same value, so the block and the file give one credit. The credit rules (whi
 the page of a source, the name of a licence, the grouping of the change notes) are those of the
 dataset card, which `core.publish.card` decides once.
 
-The source ids of a mart of project 2 are those of the tables that it was built from. They come
-from the metadata of each mart, which the loader returns with its rows (this module opens no file),
-and not from the `core` tables. The producers and the licences are named in French
-(`web.source_names`), because the manifest is in English.
+The source ids of a mart of project 2 are its own and those that it uses of the tables that it
+reads. They come from the metadata of each mart, which the loader returns with its rows (this
+module opens no file), and not from the `core` tables. The producers and the licences are named in
+French (`web.source_names`), because the manifest is in English.
 """
 
 import datetime

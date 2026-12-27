@@ -1,8 +1,8 @@
 """Write the page "Coverage and quality" of the documentation.
 
 The page shows the committed row counts of the State budget tables, the notes on their cells and,
-for each registered builder and each source of its table (those of the tables that it reads
-included), the producer, the traps of the manifest and the change note of the code. The Sphinx
+for each registered builder and each source of its table (those that it uses of the tables that it
+reads included), the producer, the traps of the manifest and the change note of the code. The Sphinx
 build writes it before it reads the sources, so a change of the summaries, of a note, of a trap
 or of a builder shows on the page with no edit of the documentation, and an entry that a reader
 could not use stops the build.
@@ -271,7 +271,10 @@ def _source_lines(ref: TableRef, source: Source, change: str | None) -> list[str
 def _source_section(
     builder: Builder, manifest: Mapping[str, Source], own: TableSources
 ) -> list[str]:
-    """Give each source of a table, those of the tables that it reads included, by source id."""
+    """Give each source of a table, those that it uses of the tables that it reads included.
+
+    The sources are given by source id.
+    """
     try:
         changes = check_changes(builder.table, own.source_ids, own.changes)
         sources = [manifest_entry(builder, item, manifest) for item in sorted(own.source_ids)]

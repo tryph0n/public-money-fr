@@ -70,8 +70,9 @@ BUILDER = Builder(
   before it, so that no file from an earlier build is read.
 - The frame is read back from the file that the build wrote, and each reader gets a copy: a
   change in one reader changes nothing for the next.
-- The metadata of the table lists its own source ids and those of each table that it reads, and
-  the change notes of those tables, because the card and the page "Coverage and quality" credit
+- The metadata of the table lists its own source ids and those of each table that it reads (less
+  the sources that a declaration leaves out, see below), and the change notes of those tables,
+  because the card and the page "Coverage and quality" credit
   every source of the rows. The builder can add a note for such a source. The metadata keeps the
   note of the builder with no label, and each note of a table that it reads as
   `From the table <dataset>/<table>: <note>`, so that a note does not read as a statement on
@@ -88,3 +89,49 @@ BUILDER = Builder(
   is updated, or, for an unavailable source, until a run where its host answers.
 - A builder that reads a table that no builder makes, or tables that read each other, stop each
   command before any work (exit 2), with a message that names the tables.
+
+### Declare the sources that the mart uses
+
+A table that is read lists all its sources, and a mart that reads it credits all of them, also
+those of rows that it does not use: the block "Sources et méthode", the first lines of the CSV
+files and the card then name producers that gave nothing. When the mart uses only some of them,
+declare these in `Builder.uses_sources`, for each such table:
+
+```python
+BUILDER = Builder(
+    "forecast_errors",
+    "finance",
+    ("my-forecast-source",),
+    build_forecast_errors,
+    schema=SCHEMA,
+    key=("year", "code"),
+    reads=(MACRO,),
+    uses_sources={MACRO: ("ameco-gdp",)},
+)
+```
+
+- The metadata of the mart then lists its own source ids, the declared ones, and all those of the
+  other tables that it reads, with the change notes of those only. A mart that reads a mart with a
+  declaration gets its short list. A table with no declaration keeps its full list (the safe
+  side). The list is written in the code, so that the page "Coverage and quality" shows the same
+  list as the metadata (`table_sources`).
+- `check_builders` refuses a declaration for a table that the builder does not read, or an id that
+  is not a source of that table, with a message that names the mart, the table and the id. Each
+  command that registers the builders (`build`, `validate`, `extract`, `publish`, `coverage`) and
+  the docs build stop before any work, and so does the pin report.
+- A source that gives a number and is not declared stops `build`, before the file is written.
+  `build_tables` runs the builder a second time on fresh copies of the frames, without the rows of
+  the undeclared sources, and compares the two results. A difference, or an error of the builder on
+  those rows, stops the build with a message that names the mart, the table that is read and the
+  ids to declare (the ones that change the result alone, else all the undeclared ones), and the
+  error of the builder if it failed.
+- The check sees a source through the `source_id` of the rows of the table that is read. A
+  listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
+  the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
+  A table with no `source_id` column (`nomenclature`) cannot have a declaration.
+- Limits: the check cannot see the second source of a row that is made from two sources and names
+  one only. Of two sources that give the same value, it accepts a declaration of either one.
+  A declared source that gives no number is not refused.
+- A changed source of `core` still blocks each mart that reads `core`, also when the mart does not
+  declare it: `core/tables/blocked.py` and `core/fetch/pins.py` read `Builder.reads` and
+  `source_ids` only.
