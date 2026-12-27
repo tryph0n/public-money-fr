@@ -210,6 +210,8 @@ class Chart:
         table: The values that the chart draws. The build refuses a chart with none, because the
             drawing is hidden from screen readers and a page without JavaScript shows no drawing.
             Its caption is the title of the chart, so it has no caption of its own.
+        note: How to read the drawing where the drawing alone would mislead, such as a mark that is
+            not at its scale. It is under the drawing, and absent with it when no script runs.
     """
 
     title: str
@@ -218,6 +220,7 @@ class Chart:
     texts: Mapping[str, str]
     controls: tuple[Select, ...] = ()
     table: "Table | None" = None
+    note: str | None = None
 
 
 MAX_DECIMALS = 6

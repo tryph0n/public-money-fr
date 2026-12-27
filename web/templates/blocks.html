@@ -75,6 +75,9 @@
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 </div>
+{% if item.note %}
+<p class="chart-note js-only">{{ item.note }}</p>
+{% endif %}
 {{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>

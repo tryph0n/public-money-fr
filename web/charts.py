@@ -132,6 +132,7 @@ def chart(
     spec: ChartType,
     controls: tuple[Select, ...] = (),
     table: Table | None = None,
+    note: str | None = None,
 ) -> Chart:
     """Return the block of a chart, for the blocks of a page or of a section.
 
@@ -159,6 +160,7 @@ def chart(
         table: The values of the chart, as a table with no caption: the title is its caption. The
             build refuses a chart with none, because the drawing is hidden from screen readers
             and absent without JavaScript.
+        note: How to read the drawing (`web.model.Chart.note`).
 
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
@@ -180,6 +182,7 @@ def chart(
         texts={text: french(text) for text in _strings(parts) if french(text) != text},
         controls=controls,
         table=table,
+        note=note,
     )
 
 

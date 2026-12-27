@@ -877,6 +877,9 @@ chart(
   readers and absent without JavaScript, so the table gives the values. The table of a chart has no
   caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+- When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
+  one sentence under the drawing, above the table. It is hidden with the drawing when no script
+  runs.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
@@ -1062,7 +1065,9 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller. A caption stays on the sheet of its figure or table (`break-after: avoid`).
+  made smaller, and one as high as the sheet leaves room for its caption, its controls and its note.
+  A caption stays on the sheet of its figure or table (`break-after: avoid`), and a note on the sheet
+  of its drawing.
 - **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
   sentence.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
