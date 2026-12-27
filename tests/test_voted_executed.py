@@ -39,28 +39,28 @@ def test_a_total_adds_every_row_and_names_the_programmes_with_one_stage(
     total = total_of(rows, 2024, "BG")
 
     assert (total.voted, total.executed, total.gap) == (
-        Decimal("208.00"),
-        Decimal("226.00"),
-        Decimal("18.00"),
+        Decimal("208000000.00"),
+        Decimal("226000000.00"),
+        Decimal("18000000.00"),
     )
     assert [(p.code, p.voted, p.executed) for p in total.voted_only] == [
-        ("152", Decimal("10.00"), None)
+        ("152", Decimal("10000000.00"), None)
     ]
     assert [(p.code, p.voted, p.executed) for p in total.executed_only] == [
-        ("153", None, Decimal("5.00"))
+        ("153", None, Decimal("5000000.00"))
     ]
     assert [(p.code, p.voted, p.executed) for p in total.voted_zero] == [
-        ("154", Decimal("0.00"), Decimal("7.00"))
+        ("154", Decimal("0.00"), Decimal("7000000.00"))
     ]
 
 
 @pytest.mark.parametrize(
     ("year", "part", "voted", "executed", "gap", "refunds"),
     [
-        (2010, "BG", "100.00", "110.00", None, False),
-        (2024, "CAS", "10.00", None, None, False),
-        (2023, "BG", "140.00", "140.00", "0.00", True),
-        (2025, "BG", "170.00", "168.00", "-2.00", False),
+        (2010, "BG", "100000000.00", "110000000.00", None, False),
+        (2024, "CAS", "10000000.00", None, None, False),
+        (2023, "BG", "240000000.00", "240000000.00", "0.00", True),
+        (2025, "BG", "170000000.00", "168000000.00", "-2000000.00", False),
     ],
     ids=["year-2010", "part-with-no-executed", "refunds-held", "refunds-absent"],
 )
@@ -98,7 +98,7 @@ def test_a_programme_whose_gap_compares_two_sets_of_title_groups_is_found(
     rows, by_title = marts
 
     assert ve.one_sided_groups(by_title, rows) == {
-        (2025, "BG", "151"): [("T2", "voted", Decimal("20.00"))]
+        (2025, "BG", "151"): [("T2", "voted", Decimal("20000000.00"))]
     }
 
 
@@ -112,8 +112,9 @@ def test_a_path_is_broken_beyond_one_euro_or_where_credits_open_with_no_vote(
 
     assert {r.programme_code: r.missing for r in ve.each(paths)}["200"] == Decimal("0.50")
     assert {r.programme_code: r.missing for r in ve.each(broken)} == {
-        "160": Decimal("10.00"),
-        "161": Decimal("5.00"),
+        "160": Decimal("10000000.00"),
+        "161": Decimal("5000000.00"),
+        "162": Decimal("-10000000.00"),
     }
 
 

@@ -1,6 +1,7 @@
 """The marts of the page « Dépenses : voté et exécuté », small enough to read: both tables, built
 by the code of the project from a few lines of `state_budget_lines`."""
 
+from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
 
@@ -20,7 +21,9 @@ from projects.public_finance.spending_voted_executed import (
     TITLE_KEY,
     spending,
 )
+from tests.download_support import build
 from tests.sources_support import OPEN
+from web.pages.depenses import PAGE
 
 LABELS = {
     "150": ("Soutien de l'enseignement", "Éducation", "Family A"),
@@ -31,6 +34,7 @@ LABELS = {
     "155": ("Étude extraite", "Défense", "Family B"),
     "160": ("Chemin cassé", "Défense", "Family B"),
     "161": ("Ouverture sans vote", "Défense", "Family B"),
+    "162": ("Étapes en trop", "Défense", "Family B"),
     "200": ("Remboursements et dégrèvements", "Gestion des finances", "Family C"),
     "760": ("Compte spécial", "Comptes", "Family D"),
 }
@@ -46,6 +50,7 @@ def line(
     part: str = "BG",
     basis: str = "budget",
 ) -> dict[str, object]:
+    """One line of the state budget; `amount` is in millions of euros."""
     return {
         "year": year,
         "budget_part": part,
@@ -54,7 +59,7 @@ def line(
         "stage": stage,
         "credit_type": "CP",
         "basis": basis,
-        "amount_eur": Decimal(amount),
+        "amount_eur": (Decimal(amount) * 1_000_000).quantize(Decimal("0.01")),
         "source_id": OPEN,
     }
 
@@ -90,8 +95,11 @@ def state_budget_lines() -> list[dict[str, object]]:
         line("voted", "40.00", "200", 2023),
         line("executed", "40.00", "200", 2023),
         line("amending_laws", "3.50", "200", 2023),
-        line("opened", "44.00", "200", 2023),
+        line("opened", "43.50000050", "200", 2023),
         line("opened", "5.00", "161", 2023),
+        line("voted", "100.00", "162", 2023),
+        line("executed", "100.00", "162", 2023),
+        line("opened", "90.00", "162", 2023),
     ]
 
 
@@ -147,3 +155,14 @@ def read_marts(folder: Path) -> tuple[Mart, Mart]:
             load_mart(DATASET, PROGRAMME_TABLE),
             load_mart(DATASET, TABLE),
         )
+
+
+def depenses_site(folder: Path) -> Iterator[Path]:
+    """Build the page `depenses.html` on the small marts and yield its site, as a fixture does.
+
+    The marts are read through `PUBLIC_MONEY_MARTS_DIR` until the fixture ends.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(folder / "marts"))
+        write_marts(folder / "marts")
+        yield build(folder / "site", PAGE)
