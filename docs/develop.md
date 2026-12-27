@@ -693,7 +693,6 @@ else:
 Content(
     blocks=(
         chart("depenses", "Les dépenses", spec, (YEAR, FAMILY), table),
-        table,
     ),
     downloads=(
         Download(
@@ -708,7 +707,7 @@ Content(
 )
 ```
 
-where `table = Table(..., rows=(Row("Défense", ..., keys={"year": 2024, "family": "Défense"}), ...))`.
+where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "family": "Défense"}), ...))`.
 
 - `Download.name` is the name of the file and is unique on the page. `title` is the label of the
   button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
@@ -716,7 +715,7 @@ where `table = Table(..., rows=(Row("Défense", ..., keys={"year": 2024, "family
   control; the column that it filters has the name of the control, and `unfiltered` is the option
   that keeps every row (two downloads that use one control agree on it). The build stops, with an
   error that names the page and the file, for a filter whose column the rows lack, a control of a
-  chart that no download declares, a filter that no chart or table shows, options of another kind
+  chart that no download declares, a filter that no chart shows, options of another kind
   than the column, an `unfiltered` that is not an option, two files of one name, a mart that the
   page does not declare, and an integer above 2**53 (the browser would round it).
 - A page that shows a chart or a table, has a block « Sources et méthode » and declares no download
@@ -729,7 +728,8 @@ where `table = Table(..., rows=(Row("Défense", ..., keys={"year": 2024, "family
   and at each `input` of a control, with the same test as the file (a key is the value of the
   control of that name), and reads no data file. The build refuses a key that no control of the
   page has, a key of another kind than the options, and a table where only some rows have keys.
-  With JavaScript off every row shows.
+  With JavaScript off every row shows. So the name of the row, or a column, also gives its choices
+  (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
   for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
