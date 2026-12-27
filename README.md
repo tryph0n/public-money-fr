@@ -25,10 +25,10 @@ reuse in a publication.
 ## Status
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
-[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and six,
+[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and seven,
 `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
-`revenue_sections_vote_execution`, `budget_balance_years` and `budget_balance_months`, for the
-dataset of project 2,
+`revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months` and
+`state_budget_three_way`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -62,15 +62,16 @@ defines them in full.
 | `revenue_sections_vote_execution` | the amount, in euros, of one section or category total of the revenue of the State, voted and collected net of the refunds and tax reliefs of the State, for one year, and their gap; line 18 (the refunds of State taxes), the tax total and the parts of the fonds de concours have no gap, with a reason | 2024 |
 | `budget_balance_years` | the budget balance of the State (`Solde budgétaire`), in euros, in the initial finance law and in the execution of one year, and their gap | 2013 to 2025 |
 | `budget_balance_months` | the budget balance of the State, in euros, for one month, as the total from January and as the flow of the month | 2013 to 2026 (the months up to the last one that a person pinned) |
+| `state_budget_three_way` | what the State had (net revenue minus the levies on revenue, plus the fonds de concours), the net spending of the initial finance law and the net spending of the execution, in euros, for one year; a total that differs from its lines keeps its published value, with a mark and the sum of its lines | 2013 to 2025 |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
 another without a bridge (for example, the budget balance of the State is not the deficit of general
 government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jobs, not euros),
 `nomenclature`, `state_monthly` and `legislative_texts` follow the budget accounting of the finance
-laws, as do the five tables of `finance` that read them (`legislative_totals_check`,
-`revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years` and
-`budget_balance_months`); `state_balance_sheet` follows the general accounting of the State, on an
-accrual basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national
+laws, as do the six tables of `finance` that read them (`legislative_totals_check`,
+`revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`,
+`budget_balance_months` and `state_budget_three_way`); `state_balance_sheet` follows the general
+accounting of the State, on an accrual basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national
 accounts (general government and its sub-sectors, GDP), except the two monthly series of `macro_fr`,
 which are financial series: the negotiable debt of the State (Agence France Trésor) and the yield of
 long-term government bonds.
@@ -102,8 +103,9 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a static site on GitHub Pages, in French (`web/`). The page « Recettes et solde » shows its
-  tables (revenue, budget balance, totals of the source) once a data refresh has published them;
-  the other pages do not show tables yet;
+  tables (revenue, budget balance, totals of the source) and the page « Finances publiques » shows
+  its table (what the State had, decided and did) once a data refresh has published them; the other
+  pages do not show tables yet;
   the page "À propos des données" links to the files of each published dataset. It is deployed
   after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
@@ -122,7 +124,7 @@ Not built yet:
 
 - The shared table `performance_indicators` (`core/tables/schemas.py`): no builder writes it yet.
 - The other tables of the three projects (see [The three questions](#the-three-questions)): no
-  builder writes to the datasets `security` and `election`, and `build` writes six tables for the
+  builder writes to the datasets `security` and `election`, and `build` writes seven tables for the
   dataset `finance`.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
