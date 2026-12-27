@@ -32,8 +32,9 @@ from typing import Any
 
 import pandas as pd
 
+from web import model
 from web.exhibits import exhibits_of
-from web.model import SITE_NAME, Content, Download, Filter, Page, Select, Table
+from web.model import Content, Download, Filter, Page, Select, Table
 from web.sources import SourcesNote
 
 DATA_SUFFIX = ".data.json"
@@ -288,7 +289,7 @@ def credit_lines(page: Page, download: Download, note: SourcesNote) -> list[str]
         else "Ce fichier ne dépend d’aucun choix de la page."
     )
     lines = [
-        f"{SITE_NAME}, page « {page.title} », fichier « {download.title} ». {follows}",
+        f"{model.SITE_NAME}, page « {page.title} », fichier « {download.title} ». {follows}",
         f"Méthode : {note.method.label}, {note.method_url}",
     ]
     for group in note.groups:

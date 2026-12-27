@@ -342,7 +342,6 @@ def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("web.model.SITE_NAME", "Nouveau nom")
-    monkeypatch.setattr("web.writer.SITE_NAME", "Nouveau nom")
     renamed_home = runpy.run_path(str(PAGE_MODULES_DIR / "home.py"))["PAGE"]
 
     build_site(Site(home=renamed_home, menu=SITE.menu), tmp_path)

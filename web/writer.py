@@ -21,12 +21,11 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from core.publish.hub import dataset_url, repo_id
-from web import download, theme, typography
+from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
 from web.layout import SOURCES_HEADING, opening_of, section_ids
 from web.model import (
-    SITE_NAME,
     Block,
     Chart,
     Cite,
@@ -207,7 +206,7 @@ def render_page(
         else None
     )
     return ENVIRONMENT.get_template("page.html").render(
-        site_name=SITE_NAME,
+        site_name=model.SITE_NAME,
         site=site,
         page=page,
         content=content,
