@@ -77,6 +77,7 @@ from pathlib import Path
 from typing import Any
 
 import altair as alt
+import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
@@ -84,7 +85,7 @@ from web.chart_look import fill, label, look, look_problems, threshold
 from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
-__all__ = ["chart", "chosen", "fill", "label", "look", "threshold"]
+__all__ = ["break_rule", "chart", "chosen", "fill", "five_years", "label", "look", "threshold"]
 
 NUMBER_LOCALE = {
     "decimal": ",",
@@ -169,6 +170,28 @@ def chart(
         controls=controls,
         table=table,
     )
+
+
+def five_years(first: int, last: int) -> list[int]:
+    """Return up to five years from `first` to `last`, with both ends, to fit 390 px."""
+    years = list(range(first, last + 1))
+    if len(years) <= 5:
+        return years
+    return sorted({years[round(index * (len(years) - 1) / 4)] for index in range(5)})
+
+
+def break_rule(year: int) -> ChartType:
+    """Return the vertical rule at the start of the band of `year`, between it and the year before.
+
+    The x axis of the chart that it joins has the years as an ordinal field named `year`.
+    """
+    # bandPosition 0 puts the rule at the start of the band of the year.
+    rule: ChartType = (
+        alt.Chart(pd.DataFrame({"year": [year]}))
+        .mark_rule()
+        .encode(x=alt.X("year:O", bandPosition=0))
+    )
+    return rule
 
 
 def chosen(control: Select) -> Expression:

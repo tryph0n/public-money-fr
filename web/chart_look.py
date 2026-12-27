@@ -100,7 +100,7 @@ def _tone(concept: str, rank: int | None) -> str:
     return concept
 
 
-def _staged(kind: str, concept: str, stage: str, rank: int | None) -> dict[str, str]:
+def _staged(kind: str, concept: str, stage: str, rank: int | None) -> dict[str, Any]:
     """Return the style of a kind (`line` or `fill`) for a concept at a stage."""
     tone = _tone(concept, rank)
     if stage not in STAGE_LINES:
@@ -113,7 +113,7 @@ def _staged(kind: str, concept: str, stage: str, rank: int | None) -> dict[str, 
     return {"style": f"{kind}.{tone}.{stage}"}
 
 
-def look(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, str]:
+def look(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, Any]:
     """Return the properties of a line or a rule for a concept at a stage of the budget.
 
     Use it as `alt.Chart(rows).mark_line(**look("debt", "voted"))`. The concept `announced` is the
@@ -132,7 +132,7 @@ def look(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None)
     return _staged("line", concept, stage, rank)
 
 
-def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, str]:
+def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, Any]:
     """Return the properties of a bar, an area or another filled mark, as `look` for a line.
 
     Use it as `alt.Chart(rows).mark_bar(**fill("spending", "voted"))`. The stage `outturn` is filled
@@ -144,7 +144,7 @@ def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None)
     return _staged("fill", concept, stage, rank)
 
 
-def label(concept: Concept, *, rank: int | None = None) -> dict[str, str]:
+def label(concept: Concept, *, rank: int | None = None) -> dict[str, Any]:
     """Return the properties of a text mark in the tone of a concept, for a label at a line end.
 
     Raises:
@@ -160,7 +160,7 @@ def label(concept: Concept, *, rank: int | None = None) -> dict[str, str]:
     return {"style": f"label.{tone}"}
 
 
-def threshold() -> dict[str, str]:
+def threshold() -> dict[str, Any]:
     """Return the properties of a rule mark that draws a threshold: ink, dashed."""
     return {"style": "line.threshold"}
 

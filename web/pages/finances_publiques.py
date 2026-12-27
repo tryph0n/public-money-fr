@@ -18,9 +18,9 @@ import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
-from projects.public_finance.totals_check import PSR_TOTAL, SPENDING_TOTAL
-from web.charts import chart, chosen, fill, label, look
-from web.marts import mart_blocks, none_if_missing
+from web.amounts import billions, deficit_or_surplus, md, more_or_less
+from web.charts import break_rule, chart, chosen, fill, five_years, label, look
+from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
     Chart,
@@ -54,21 +54,14 @@ from web.pages import (
     depenses,
     recettes_et_solde,
 )
-from web.pages.recettes_et_solde import (
+from web.state_budget import (
     BREAK_YEAR,
     FONDS,
     FONDS_EXPLAINED,
     TEXT_NAMES,
     TOTAL_NAMES,
     WORLD,
-    billions,
-    break_rule,
-    five_years,
-    latest_with,
-    md,
-    more_or_less,
-    signed,
-    styled,
+    doubtful_totals,
 )
 from web.typography import number
 
@@ -157,7 +150,9 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     x = alt.X(
         "year:O",
         title="Année",
-        axis=alt.Axis(labelAngle=0, values=five_years(sorted(rows["year"].unique().tolist()))),
+        axis=alt.Axis(
+            labelAngle=0, values=five_years(int(rows["year"].min()), int(rows["year"].max()))
+        ),
     )
     y = alt.Y(
         "amount:Q",
@@ -171,14 +166,12 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     layers: list[Any] = []
     for name in (HAD, DECIDED, DONE):
         own = alt.Chart(rows[rows["series"] == name]).encode(x=x, y=y)
-        layers.append(own.mark_line(**styled(lines[name])).transform_filter(shown))
+        layers.append(own.mark_line(**lines[name]).transform_filter(shown))
         layers.append(
-            own.mark_point(shape=SHAPES[name], size=60, **styled(marks[name])).transform_filter(
-                shown
-            )
+            own.mark_point(shape=SHAPES[name], size=60, **marks[name]).transform_filter(shown)
         )
         last = alt.Chart(ends[ends["series"] == name]).encode(x=x, y=y, text="name:N")
-        tone = styled(label("revenue")) if name == HAD else {}
+        tone = label("revenue") if name == HAD else {}
         layers.append(
             last.mark_text(
                 align="right", baseline="middle", dy=LABEL_SHIFT[name], **tone
@@ -192,7 +185,7 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     return chart(
         "trois-montants",
         title,
-        alt.layer(*layers, break_rule(), width="container"),
+        alt.layer(*layers, break_rule(BREAK_YEAR), width="container"),
         (VIEW,),
         table,
     )
@@ -226,10 +219,10 @@ def chart_table(frame: pd.DataFrame) -> Table:
 
 def row_name(row: dict[Any, Any]) -> str:
     """Return the name of a doubtful total, with the words of the page « Recettes et solde »."""
-    spending = TOTAL_NAMES[SPENDING_TOTAL]
+    spending = TOTAL_NAMES["Total dépenses nettes du budget général"]
     what = {
         HAD: f"{TEXT_NAMES['Exécution']} : ce que l’État avait, calculé avec les "
-        f"{TOTAL_NAMES[PSR_TOTAL]}",
+        f"{TOTAL_NAMES['Total prélèvements sur recettes']}",
         DECIDED: f"{TEXT_NAMES['LFI']} : {spending}",
         DONE: f"{TEXT_NAMES['Exécution']} : {spending}",
     }
@@ -243,21 +236,9 @@ def marked_part(mart: Mart) -> tuple[Block, ...]:
         return (
             Paragraph("Chaque total publié retombe sur la somme de ses lignes, à un euro près."),
         )
-    table = Table(
-        "Total",
-        (
-            Column("Total publié (Md€)", 2),
-            Column("Somme des lignes (Md€)", 2),
-            Column("Écart : total moins somme (Md€)", 2),
-        ),
-        tuple(
-            Row(
-                row_name(r),
-                (billions(r["amount_eur"]), billions(r["lines_sum_eur"]), billions(r["gap_eur"])),
-            )
-            for r in marked.to_dict("records")
-        ),
-        caption="Totaux dont la somme des lignes ne retombe pas sur le total publié",
+    table = doubtful_totals(
+        (row_name(r), r["amount_eur"], r["lines_sum_eur"], r["gap_eur"])
+        for r in marked.to_dict("records")
     )
     return (
         Paragraph(
@@ -395,7 +376,8 @@ def key_texts(
     ]
     if (balance := one_value(marts[BALANCE], "executed_eur", year=year)) is not None:
         spent += [
-            f" Ce n’est pas le solde budgétaire de {year}, {signed(balance)} : il compte aussi "
+            f" Ce n’est pas le solde budgétaire de {year}, {deficit_or_surplus(balance)} : "
+            "il compte aussi "
             "les comptes spéciaux et les budgets annexes (",
             PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
             ").",
