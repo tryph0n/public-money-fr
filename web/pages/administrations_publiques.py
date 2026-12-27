@@ -263,7 +263,9 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.Data
             "traité de Maastricht (−3 points de PIB). La série est celle de la "
             "Commission européenne (",
             Code("ameco-net-lending"),
-            "), égale à celle d’Insee à 2 millions d’euros près chaque année constatée.",
+            "), seule série qui donne aussi les années de prévision ; Insee publie le même solde "
+            "pour les années constatées, et la page garde celle-ci pour que la série n’ait qu’un "
+            "producteur.",
             *forecast_sentence(pct),
             *WORLDS_SENTENCE,
         ),
