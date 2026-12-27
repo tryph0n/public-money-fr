@@ -649,25 +649,37 @@ its module: the build (`web/build.py`) makes it from the marts of the page (`web
 a page cannot forget the credit that a licence asks for. The facts of the sources are one value,
 `SourcesNote`, with no HTML and no French sentence; the writer reads it (`web/templates/sources.html`).
 
-- The source ids and the change notes come from the metadata of each mart, never from a Parquet file
-  and never from the `core` tables. The producer, the title, the licence and the date come from the
-  manifest. `web/sources.py` reuses `is_cc_by`, `source_page`, `licence_label`, `group_changes` and
-  `duties_of` of `core/publish/card.py`, so the block and the dataset card give one credit.
+- The source ids and the change notes come from the metadata of each mart, which the loader returns
+  with its rows (`web/sources.py` opens no file), and not from the `core` tables. The producer, the
+  title, the licence and the date come from the manifest. `web/sources.py` reuses `is_cc_by`,
+  `source_page`, `group_changes` and `duties_of` of `core/publish/card.py`, so the block and the
+  dataset card give one credit.
+- The manifest is in English and the block is read by people who know nothing of the project.
+  `web/source_names.py` gives the official French name of each producer (with the site that gives
+  the file, when it is not the body's own), a French name and one page for each licence, and the ids
+  of the sources whose title is English. A producer or a licence that is not there stops the build,
+  and `tests/test_site_sources.py` fails on a producer or a licence of the manifest that has no
+  entry, so a person who adds a source sees it in CI ([Add a source](add_source.md)).
 - A page with two marts has one block, with each source once. A page with no published mart has no
   block; a page with one published mart and one that is not has the block of the published one.
 - A source whose licence asks that changes be indicated (CC BY 4.0, Eurostat) shows the change notes
-  of the marts, which are in English, and the disclaimer of the licence. A source with no declared
-  licence shows the date of its last update. The block says in French that these texts are in
-  English, and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
-- The sources that share the producer, the licence and the same notes and date are one line, with
-  their ids in a row; the licence is a link on that line only when they all give the same page.
-- The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`, which
-  is the common rules of the three tests unless the page of a test sets its own. A value of that
-  list is a file of `docs/`, which `tests/test_site_sources.py` checks, so no link leads nowhere.
+  of the marts, which are in English, and the disclaimer of the licence; a mart that declares no
+  change note for such a source stops the build. A source with no declared licence shows the date
+  of its last update after its id, linked to the page of the producer that states it. The block
+  says in French which of its texts are in English (titles, licence names, notices, disclaimers,
+  change notes), and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
+- The sources that share the producer, the licence and the same notes are one line, with their ids
+  in a row; each line links its licence.
+- The block is the last entry of the « Sommaire » of a page that has one.
+- The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`. It
+  has no default: the build refuses a page that names marts and no method page, so the page of a
+  test cannot link the common rules by omission. A value of that list is a file of `docs/`, which
+  `tests/test_site_sources.py` checks, so no link leads nowhere.
 - A published mart with no source id, a source id that the manifest does not hold, a licence that
-  `core/publish/licence_duties.py` does not record, or a source with no declared licence and no date
-  of last update stops the build before it writes a file, with an error and a log entry that name
-  the mart and the source id (`web.sources.SourceError`).
+  `core/publish/licence_duties.py` does not record, a producer or a licence with no French name, or
+  a source with no declared licence and no date of last update stops the build before it writes a
+  file, with an error and a log entry that name the mart and the source id
+  (`web.sources.SourceError`).
 
 ## Site typography
 

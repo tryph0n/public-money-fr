@@ -39,7 +39,12 @@
    `startPeriod`, never `lastNObservations`, whose window moves at each update. The
    builder of such a file reads no period after `through`
    ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
-5. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
+5. Give the producer and the licence of the source a French name in `web/source_names.py`
+   (`PRODUCERS`, `LICENCES`: the official name of the body, with the site that gives the file when
+   it is not the body's own, and the page of the licence), and add the id of the source to
+   `ENGLISH_TITLES` when its title is English. The block « Sources et méthode » of the site writes
+   these names, and `tests/test_site_sources.py` fails on a producer or a licence with no entry.
+6. Commit the YAML file with the new entries of `sources.lock.json`: the monthly refresh fails on
    a fetched file that has no entry in the committed lockfile, and a publish of a table that reads
    the source stops when the pinned checksums of the source do not match `last_update`
    ([Changed pins and the series checksum](develop.md#changed-pins-and-the-series-checksum)).
