@@ -160,6 +160,14 @@ ratio rose by 3.1 points, from 112.6 to 115.7 (2025, same series).
   base inside the series would read as a change of the debt, so a year is never filled with AMECO.
 - **The debt before 2019 is back cast**: Insee computed the past years again in base 2020
   ([Insee, fiche méthodologique n° 17](https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf)).
+- **The interest is the AMECO series**, `interest_expenditure` of `S13` from `ameco-net-lending`
+  (code `UYIGE`, « Interest: general government », under the definition of the excessive deficit
+  procedure). It can differ a little from the figure of Insee: for 2025, Insee gives 64.7 billion
+  euros, without the Sifim correction (services d’intermédiation financière indirectement mesurés,
+  [Insee Première n° 2106](https://www.insee.fr/fr/statistiques/8997691)), and AMECO gives 65.7. With
+  64.7, `r` is 0.019570 in place of 0.019879, `pb*` is 0.061 in place of 0.095 and the gap is −2.93
+  in place of −2.97: 0.03 point of GDP. The AMECO definition does not say the cause of the
+  difference, so the page does not give one.
 - **The first year is 1979**, because `r` and `pb*` need the debt of the year before, and the Insee
   debt starts in 1978.
 
@@ -180,12 +188,13 @@ Example: 115.7 − 112.6 + (−2.97) = +0.1 point in 2025, so the gap explains a
   1979 to 1995, with a maximum of 3.6 in 1982, against 0.2 on average from 1996 to 2025. In these
   years the gap explains less of the change of the ratio. A later year can have a large one too:
   5.0 points in 2009.
-- In 1995 the debt rose much more than the deficit (adjustment of 2.8 points). The main reason is the
-  debt of the Établissement public de financement et de restructuration (EPFR), created by the law
-  n° 95-1251 of 28 November 1995 to take over losses of the Crédit Lyonnais. Insee classes it in
-  central government
-  ([Insee, debt at the end of 2013](https://www.insee.fr/fr/statistiques/fichier/version-html/1563409/Dette_2013T4.pdf)).
-  It is a real event, not a change of definition, so the chart marks the year and says why.
+- In 1995 the debt rose much more than the deficit (adjustment of 2.8 points). The law n° 95-1251
+  of 28 November 1995 created the Établissement public de financement et de restructuration (EPFR),
+  through which the State bears the losses of the defeasance of the Crédit Lyonnais, with 123
+  billion francs of impaired assets transferred in 1995
+  ([Cour des comptes](https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf)).
+  No official source found by the project gives the share of this operation in the debt of 1995, so
+  the page marks the year and does not state a cause.
 
 A stable ratio is a point of comparison, not a target that the project sets.
 
