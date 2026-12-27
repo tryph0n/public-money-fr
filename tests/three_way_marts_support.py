@@ -1,4 +1,4 @@
-"""The fixture marts of the page « Finances publiques »: three years with distinct amounts."""
+"""The fixture marts of the page « Finances publiques »: four years with distinct amounts."""
 
 from decimal import Decimal
 from pathlib import Path
@@ -28,8 +28,7 @@ NO_LINES = {(2023, tw.DECIDED)}
 def three_way_frame(source_id: str) -> pd.DataFrame:
     """Return the rows of `state_budget_three_way`: the done total of 2024 differs from its lines.
 
-    2022 has no executed spending, so the last year with the three amounts is 2025, and the lowest
-    and highest of each amount are not in that year.
+    2022 has no executed spending, so the last year with the three amounts is 2025.
     """
     rows = []
     for year, had, decided, done, lines in YEARS:
