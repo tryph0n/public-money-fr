@@ -1,14 +1,491 @@
-from web.model import Content, Marts, MethodPage, Page
-from web.pages.construction import under_construction
+"""Page « Ce que l’État possède et doit »: four series, each in its own chart and its own world.
+
+The balance sheet is general accounting of the State, at 31 December; the interest is budget
+accounting of the State, by year; the negotiable debt and the market rate are in no accounting world
+and are monthly (`docs/tests_common_rules.md`, « Three accounting worlds, never in one chart »). So
+there is one chart, one table and one download for each mart, and no chart holds two of them.
+"""
+
+from typing import Any, NamedTuple
+
+import altair as alt
+import pandas as pd
+
+from web.chart_look import label, look
+from web.charts import chart
+from web.marts import NOT_PUBLISHED
+from web.model import (
+    Block,
+    Chart,
+    Cite,
+    Column,
+    Content,
+    Download,
+    Fact,
+    KeyFigure,
+    KeyPoint,
+    MartRef,
+    Marts,
+    MethodPage,
+    Page,
+    Paragraph,
+    Question,
+    Row,
+    Section,
+    Table,
+)
+from web.typography import MONTHS, number
+
+BALANCE = MartRef(
+    "finance", "state_balance_totals", ("year", "section", "line_label", "amount_eur")
+)
+DEBT = MartRef("finance", "state_negotiable_debt", ("year", "month", "amount_eur"))
+INTEREST = MartRef("finance", "state_debt_interest", ("year", "amount_eur"))
+RATE = MartRef("finance", "long_term_rate_monthly", ("year", "month", "rate_pct"))
+
+BILLION = 1e9
+
+QUESTION = Question(
+    "Que possède l’État, que doit-il, combien paie-t-il pour sa dette, et à quel taux "
+    "emprunterait-il aujourd’hui sur les marchés ?"
+)
+INTRO = Paragraph(
+    "La page donne quatre séries, chacune dans son graphique, parce qu’elles ne se mesurent pas "
+    "de la même façon. Le bilan vient de la comptabilité générale de l’État : ce qu’il possède et "
+    "ce qu’il doit au 31 décembre, quelle que soit la date de paiement. Les intérêts viennent de "
+    "la comptabilité budgétaire de l’État : ce qu’il a payé dans l’année. La dette négociable "
+    "et le taux de marché ne sont dans aucune des deux, et ils sont mensuels. Une série d’une "
+    "comptabilité ne sert pas à vérifier une série d’une autre."
+)
+TAX_POWER = Paragraph(
+    "Le droit de prélever l’impôt n’est pas un actif du bilan. Une situation nette négative ne se "
+    "lit donc pas comme celle d’une entreprise dont les fonds propres seraient négatifs : l’État "
+    "garde la ressource que sont ses recettes futures, que le bilan ne compte pas."
+)
+DEBT_WORLD = Paragraph(
+    "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, à leur "
+    "valeur nominale, au dernier jour de chaque mois (série de l’Agence France Trésor, reprise par "
+    "l’Insee). Elle n’est ni dans la comptabilité générale ni dans la comptabilité "
+    "budgétaire. Elle n’est pas la même chose que les dettes financières du bilan, ni que la "
+    "dette publique de "
+    "l’ensemble des administrations publiques, qui a sa propre page : la page ne les compare pas."
+)
+INTEREST_NOTE = Paragraph(
+    "Un programme est une ligne du budget, regroupée avec d’autres dans une mission. Le programme "
+    "117 est celui de la mission « Engagements financiers de l’État » qui porte la charge de la "
+    "dette de l’État. Les crédits de paiement sont ce que l’État peut payer dans l’année. La ligne "
+    "« Charges de la dette de l’Etat » des textes de loi contient aussi la dette de SNCF Réseau "
+    "(programme 355, 807 000 000 euros en 2024), que ce graphique ne montre pas."
+)
+RATE_NOTE = Paragraph(
+    "Le taux de marché à long terme est le prix d’un nouvel emprunt de l’État à long terme "
+    "(critère de Maastricht, Eurostat). Ce n’est pas le taux que l’État paie sur l’ensemble de sa "
+    "dette : celle-ci a été émise pendant de nombreuses années, à d’autres taux. La série "
+    "commence en janvier 2006, comme le bilan."
+)
+
+
+def md(value: float) -> float:
+    """Return euros in billions of euros."""
+    return value / BILLION
+
+
+def md_text(value: float) -> str:
+    return number(md(value), 1)
+
+
+def month_name(year: int, month: int) -> str:
+    return f"{MONTHS[month - 1]} {year}"
+
+
+class BalanceYear(NamedTuple):
+    """The three totals of the balance sheet of one year, in euros."""
+
+    year: int
+    assets: float
+    liabilities: float
+    net_position: float
+
+
+class YearValue(NamedTuple):
+    year: int
+    value: float
+
+
+class MonthValue(NamedTuple):
+    year: int
+    month: int
+    value: float
+
+    @property
+    def name(self) -> str:
+        return month_name(self.year, self.month)
+
+
+def balance_years(rows: pd.DataFrame) -> list[BalanceYear]:
+    """Return the totals of each year, from the rows of `state_balance_totals`."""
+    amounts: dict[int, dict[str, float]] = {}
+    for year, section, amount in zip(
+        rows["year"], rows["section"], rows["amount_eur"], strict=True
+    ):
+        amounts.setdefault(int(year), {})[str(section)] = float(amount)
+    return [
+        BalanceYear(year, found["assets"], found["liabilities"], found["net_position"])
+        for year, found in sorted(amounts.items())
+    ]
+
+
+def year_values(rows: pd.DataFrame) -> list[YearValue]:
+    """Return the rows of `state_debt_interest` by year, in euros."""
+    pairs = zip(rows["year"], rows["amount_eur"], strict=True)
+    return sorted(YearValue(int(year), float(amount)) for year, amount in pairs)
+
+
+def month_values(rows: pd.DataFrame, column: str) -> list[MonthValue]:
+    """Return a monthly series, sorted by month."""
+    triples = zip(rows["year"], rows["month"], rows[column], strict=True)
+    return sorted(MonthValue(int(year), int(month), float(value)) for year, month, value in triples)
+
+
+def five_years(first: int, last: int) -> list[int]:
+    """Return five years that hold both ends, for an axis of numbers."""
+    step = (last - first) / 4
+    return sorted({round(first + step * index) for index in range(5)})
+
+
+def balance_chart(years: list[BalanceYear]) -> Chart:
+    names = {"assets": "Actif", "liabilities": "Passif", "net_position": "Situation nette"}
+    long = pd.DataFrame(
+        [
+            {"year": item.year, "section": section, "series": name, "amount": md(amount)}
+            for item in years
+            for (section, name), amount in zip(
+                names.items(), (item.assets, item.liabilities, item.net_position), strict=True
+            )
+        ]
+    )
+    first, last = years[0].year, years[-1].year
+    base = alt.Chart(long, width="container").encode(
+        x=alt.X(
+            "year:Q",
+            title="Fin de l’année",
+            axis=alt.Axis(format="d", values=five_years(first, last)),
+            scale=alt.Scale(domain=[first, last]),
+        ),
+        y=alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
+    )
+
+    def series(section: str, line: dict[str, Any], text: dict[str, Any]) -> Any:
+        own = base.transform_filter(alt.datum.section == section)
+        end = own.transform_filter(alt.datum.year == last)
+        names_at_end = end.mark_text(align="right", baseline="bottom", dy=-8, **text)
+        return own.mark_line(**line) + names_at_end.encode(text="series:N")
+
+    layers = (
+        series("assets", {}, {})
+        + series("liabilities", look("debt"), label("debt"))
+        + series("net_position", look("balance"), label("balance"))
+    ).properties(height=380)
+    table = Table(
+        "Fin de l’année",
+        (Column("Actif (Md€)", 1), Column("Passif (Md€)", 1), Column("Situation nette (Md€)", 1)),
+        tuple(
+            Row(str(item.year), (md(item.assets), md(item.liabilities), md(item.net_position)))
+            for item in years
+        ),
+    )
+    return chart(
+        "bilan",
+        "Bilan de l’État au 31 décembre : actif, passif et situation nette "
+        "(comptabilité générale de l’État)",
+        layers,
+        (),
+        table,
+    )
+
+
+def monthly_chart(
+    months: list[MonthValue],
+    *,
+    name: str,
+    title: str,
+    axis_title: str,
+    axis_format: str,
+    style: dict[str, Any],
+    column: Column,
+    scale: float,
+) -> Chart:
+    drawn = pd.DataFrame(
+        [
+            {
+                "date": pd.Timestamp(year=item.year, month=item.month, day=1),
+                "amount": item.value / scale,
+            }
+            for item in months
+        ]
+    )
+    line = (
+        alt.Chart(drawn, width="container")
+        .mark_line(**style)
+        .encode(
+            x=alt.X("date:T", title="Mois", axis=alt.Axis(format="%Y")),
+            y=alt.Y("amount:Q", title=axis_title, axis=alt.Axis(format=axis_format)),
+        )
+        .properties(height=340)
+    )
+    table = Table(
+        "Mois", (column,), tuple(Row(item.name, (item.value / scale,)) for item in months)
+    )
+    return chart(name, title, line, (), table)
+
+
+def debt_chart(months: list[MonthValue]) -> Chart:
+    return monthly_chart(
+        months,
+        name="dette-negociable",
+        title="Dette négociable de l’État, en valeur nominale, à la fin de chaque mois "
+        "(série hors des comptabilités)",
+        axis_title="Milliards d’euros",
+        axis_format=",.0f",
+        style=look("debt"),
+        column=Column("Dette négociable (Md€)", 1),
+        scale=BILLION,
+    )
+
+
+def rate_chart(months: list[MonthValue]) -> Chart:
+    return monthly_chart(
+        months,
+        name="taux-long-terme",
+        title="Taux de marché à long terme de la France, chaque mois "
+        "(série hors des comptabilités)",
+        axis_title="Pour cent par an",
+        axis_format=",.1f",
+        style={},
+        column=Column("Taux de marché à long terme (%)", 2),
+        scale=1.0,
+    )
+
+
+def interest_chart(years: list[YearValue]) -> Chart:
+    drawn = pd.DataFrame([{"year": item.year, "amount": md(item.value)} for item in years])
+    bars = (
+        alt.Chart(drawn, width="container")
+        .mark_bar()
+        .encode(
+            x=alt.X("year:O", title="Année", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
+        )
+        .properties(height=320)
+    )
+    table = Table(
+        "Année",
+        (Column("Crédits de paiement exécutés (Md€)", 1),),
+        tuple(Row(str(item.year), (md(item.value),)) for item in years),
+    )
+    return chart(
+        "charge-de-la-dette",
+        "Crédits de paiement exécutés du programme 117 « Charge de la dette et trésorerie de "
+        "l’État » (comptabilité budgétaire de l’État)",
+        bars,
+        (),
+        table,
+    )
+
+
+def balance_point(years: list[BalanceYear], drawn: Chart) -> KeyPoint:
+    last = years[-1]
+    return KeyPoint(
+        f"Fin {last.year}, l’État possède {md_text(last.assets)} Md€ et doit "
+        f"{md_text(last.liabilities)} Md€ : sa situation nette est de "
+        f"{md_text(last.net_position)} Md€ (comptabilité générale de l’État, ",
+        Cite(drawn),
+        ").",
+    )
+
+
+def debt_point(months: list[MonthValue], drawn: Chart) -> KeyPoint | None:
+    last = months[-1]
+    before = [item for item in months if (item.year, item.month) == (last.year - 1, last.month)]
+    if not before:
+        return None
+    change = last.value - before[0].value
+    way = "augmenté" if change > 0 else "baissé"
+    return KeyPoint(
+        f"En douze mois, jusqu’à {last.name}, la dette négociable de l’État, en valeur "
+        f"nominale, a {way} de {md_text(abs(change))} Md€ (",
+        Cite(drawn),
+        ").",
+    )
+
+
+def interest_point(years: list[YearValue], drawn: Chart) -> KeyPoint:
+    low = min(years, key=lambda item: item.value)
+    last = years[-1]
+    return KeyPoint(
+        "Les crédits de paiement exécutés du programme 117 vont de "
+        f"{md_text(low.value)} Md€ en {low.year} (le plus bas de la série) à "
+        f"{md_text(last.value)} Md€ en {last.year} (",
+        Cite(drawn),
+        ").",
+    )
+
+
+def rate_point(months: list[MonthValue], drawn: Chart) -> KeyPoint:
+    top = max(months, key=lambda item: item.value)
+    return KeyPoint(
+        "Le taux de marché à long terme, le prix d’un nouvel emprunt, a atteint "
+        f"{number(top.value, 2)} % en {top.name}, le plus haut de la série (",
+        Cite(drawn),
+        ").",
+    )
+
+
+def key_figures(
+    balance: list[BalanceYear] | None,
+    debt: list[MonthValue] | None,
+    interest: list[YearValue] | None,
+    rate: list[MonthValue] | None,
+) -> tuple[KeyFigure, ...]:
+    figures: list[KeyFigure] = []
+    if balance:
+        last = balance[-1]
+        figures.append(
+            KeyFigure(
+                md(last.net_position),
+                1,
+                "Md€",
+                Paragraph(
+                    "La situation nette de l’État, ce qu’il possède moins ce qu’il doit, fin "
+                    f"{last.year} (comptabilité générale)."
+                ),
+            )
+        )
+    if debt:
+        figures.append(
+            KeyFigure(
+                md(debt[-1].value),
+                1,
+                "Md€",
+                Paragraph(
+                    f"La dette négociable de l’État, en valeur nominale, fin {debt[-1].name}."
+                ),
+            )
+        )
+    if interest:
+        figures.append(
+            KeyFigure(
+                md(interest[-1].value),
+                1,
+                "Md€",
+                Paragraph(
+                    "Les crédits de paiement exécutés du programme 117 en "
+                    f"{interest[-1].year} (comptabilité budgétaire de l’État)."
+                ),
+            )
+        )
+    if rate:
+        figures.append(
+            KeyFigure(
+                rate[-1].value,
+                2,
+                "%",
+                Paragraph(f"Le taux de marché à long terme de la France en {rate[-1].name}."),
+            )
+        )
+    return tuple(figures)
+
+
+def facts(
+    balance: list[BalanceYear] | None,
+    debt: list[MonthValue] | None,
+    interest: list[YearValue] | None,
+    rate: list[MonthValue] | None,
+) -> tuple[Fact, ...]:
+    found: list[Fact] = []
+    if balance:
+        found.append(Fact("Bilan de l’État", f"{balance[0].year} à {balance[-1].year}"))
+    if interest:
+        found.append(Fact("Intérêts, programme 117", f"{interest[0].year} à {interest[-1].year}"))
+    if debt:
+        found.append(Fact("Dette négociable", f"{debt[0].name} à {debt[-1].name}"))
+    if rate:
+        found.append(Fact("Taux de marché", f"{rate[0].name} à {rate[-1].name}"))
+    return tuple(found)
+
+
+def balance_file(rows: pd.DataFrame) -> pd.DataFrame:
+    """Return the file of the balance sheet: the rows of the mart, in euros."""
+    kept = rows[["year", "section", "line_label", "amount_eur"]]
+    kept = kept.astype({"year": "int64", "amount_eur": "float64"})
+    return kept.sort_values(["year", "section"]).reset_index(drop=True)
+
+
+def month_file(rows: pd.DataFrame, column: str) -> pd.DataFrame:
+    kept = rows[["year", "month", column]].astype({"year": "int64", "month": "int64"})
+    return kept.astype({column: "float64"}).sort_values(["year", "month"]).reset_index(drop=True)
+
+
+def year_file(rows: pd.DataFrame) -> pd.DataFrame:
+    kept = rows[["year", "amount_eur"]].astype({"year": "int64", "amount_eur": "float64"})
+    return kept.sort_values("year").reset_index(drop=True)
 
 
 def content(marts: Marts) -> Content:
+    """Return the page: a section for each mart; the lead and the files, published marts only."""
+    balance_mart, debt_mart, interest_mart, rate_mart = (
+        marts[ref] for ref in (BALANCE, DEBT, INTEREST, RATE)
+    )
+    balance = balance_years(balance_mart.rows) if balance_mart else None
+    debt = month_values(debt_mart.rows, "amount_eur") if debt_mart else None
+    interest = year_values(interest_mart.rows) if interest_mart else None
+    rate = month_values(rate_mart.rows, "rate_pct") if rate_mart else None
+    drawn_balance = balance_chart(balance) if balance else None
+    drawn_debt = debt_chart(debt) if debt else None
+    drawn_interest = interest_chart(interest) if interest else None
+    drawn_rate = rate_chart(rate) if rate else None
+
+    points = (
+        balance_point(balance, drawn_balance) if balance and drawn_balance else None,
+        debt_point(debt, drawn_debt) if debt and drawn_debt else None,
+        interest_point(interest, drawn_interest) if interest and drawn_interest else None,
+        rate_point(rate, drawn_rate) if rate and drawn_rate else None,
+    )
+
+    def shown(drawn: Chart | None) -> tuple[Block, ...]:
+        return (drawn,) if drawn is not None else (NOT_PUBLISHED,)
+
+    downloads = []
+    if balance_mart:
+        title = "Totaux du bilan de l’État de chaque année"
+        downloads.append(Download("bilan", title, balance_file(balance_mart.rows), (BALANCE,)))
+    if debt_mart:
+        title = "Dette négociable de l’État de chaque mois"
+        rows = month_file(debt_mart.rows, "amount_eur")
+        downloads.append(Download("dette-negociable", title, rows, (DEBT,)))
+    if interest_mart:
+        title = "Crédits de paiement du programme 117 de chaque année"
+        rows = year_file(interest_mart.rows)
+        downloads.append(Download("charge-de-la-dette", title, rows, (INTEREST,)))
+    if rate_mart:
+        title = "Taux de marché à long terme de chaque mois"
+        rows = month_file(rate_mart.rows, "rate_pct")
+        downloads.append(Download("taux-long-terme", title, rows, (RATE,)))
     return Content(
-        blocks=(
-            under_construction(
-                "Elle montrera ce que l’État possède, ce qu’il doit et les intérêts qu’il paie."
+        question=QUESTION,
+        key_figures=key_figures(balance, debt, interest, rate),
+        key_points=tuple(point for point in points if point is not None),
+        facts=facts(balance, debt, interest, rate),
+        blocks=(INTRO,),
+        sections=(
+            Section("Le bilan de l’État", (*shown(drawn_balance), TAX_POWER)),
+            Section("La dette négociable de l’État", (*shown(drawn_debt), DEBT_WORLD)),
+            Section(
+                "Les intérêts dans le budget de l’État", (*shown(drawn_interest), INTEREST_NOTE)
             ),
+            Section("Le taux de marché à long terme", (*shown(drawn_rate), RATE_NOTE)),
         ),
+        downloads=tuple(downloads),
     )
 
 
@@ -16,5 +493,6 @@ PAGE = Page(
     path="ce-que-l-etat-possede-et-doit.html",
     title="Ce que l’État possède et doit",
     content=content,
+    marts=(BALANCE, DEBT, INTEREST, RATE),
     method=MethodPage.COMMON_RULES,
 )
