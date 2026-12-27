@@ -44,6 +44,7 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         page = seen.open("depenses.html")
         wait_for_charts(page)
         at_opening = state(page)
+        gap_chart = drawing(page)[0]
 
         page.select_option("#filtre-annee", "0")
         every_year = state(page)
@@ -52,7 +53,7 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         programmes = page.locator("#filtre-programme option").all_inner_texts()
         family_bars = state(page)[1]
         page.select_option("#filtre-programme", "154")
-        names, programme_bars, _, file_rows = state(page)
+        names, programme_bars, programme_texts, file_rows = state(page)
         page.select_option("#filtre-programme", "tous")
         page.select_option("#filtre-famille", "tous")
         page.select_option("#filtre-annee", "2025")
@@ -84,6 +85,11 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
     assert len(every_year[1]) == 8
     assert len(at_opening[1]) == 9
     assert undone == at_opening
+    # A year with no row of the choice keeps its place on the axis, and a year with no gap keeps
+    # its place in the gap chart: a bar is never drawn under another year.
+    assert {"2010", "2025"} <= set(programme_texts)
+    assert "2010" in gap_chart["texts"]
+    assert any(mark[0] == "line" for mark in gap_chart["marks"])
 
 
 def test_without_javascript_the_table_shows_the_default_year_and_the_data_file_is_linked(

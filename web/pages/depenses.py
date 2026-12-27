@@ -21,8 +21,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.chart_look import fill
-from web.charts import chart, chosen
+from web.charts import chart, chosen, fill
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -486,6 +485,7 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
                 x=alt.X(
                     "y:O",
                     title=None,
+                    scale=alt.Scale(domain=years),
                     axis=alt.Axis(labelAngle=0, values=five_years(years)),
                 ),
                 xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
@@ -841,9 +841,12 @@ def build(programmes: Mart, by_title: Mart) -> Content:
         *reading_blocks(latest, rows),
         *gap_figure,
         Paragraph(
-            "Le graphique et le tableau suivent les trois choix de la page. Sans choix de mission "
-            "ni de programme, le graphique additionne le budget général seul. Un triangle marque "
-            "l’année choisie."
+            "Les trois choix ci-dessous changent le ",
+            Cite(figure),
+            ", son tableau"
+            + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
+            + ". Sans choix de mission ni de programme, le graphique additionne le budget général "
+            "seul. Un triangle marque l’année choisie.",
         ),
         figure,
     ]
