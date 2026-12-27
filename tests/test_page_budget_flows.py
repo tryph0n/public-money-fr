@@ -31,6 +31,10 @@ NOT_BALANCED = (
     "Pas de graphique pour 2026 : les deux côtés devraient être égaux, et les sorties dépassent "
     "les entrées de 7,5 millions d’euros."
 )
+LEVIES = (
+    "Prélèvement sur les recettes au profit des collectivités territoriales",
+    "Prélèvement sur les recettes au profit de l’Union européenne",
+)
 #: The families of the special accounts and of the annex budgets, which the mart gives as a balance,
 #: and a plan of the budget général that ended before its first year.
 WITHOUT_FLOW = {
@@ -124,12 +128,12 @@ def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_mi
         ("in", "revenue", "Fonds de concours et attributions de produits : 2,1 Md€"),
         ("in", "balance", "Excédent des budgets annexes : 0,5 Md€"),
         ("in", "balance", "Déficit budgétaire de l’État : 31,0 Md€"),
-        ("node", None, "Budget général : 92,0 Md€"),
+        ("node", None, "Budget général en 2025 : 92,0 Md€"),
         ("out", "spending", "Défense : 30,0 Md€"),
         ("out", "spending", "Enseignement scolaire : 8,5 Md€"),
         ("out", "spending", "Autres missions : 10,2 Md€"),
-        ("out", "revenue", "Prélèvement au profit des collectivités territoriales : 25,0 Md€"),
-        ("out", "revenue", "Prélèvement au profit de l’Union européenne : 16,0 Md€"),
+        ("out", "revenue", f"{LEVIES[0]} : 25,0 Md€"),
+        ("out", "revenue", f"{LEVIES[1]} : 16,0 Md€"),
         ("out", "balance", "Déficit des comptes spéciaux : 2,3 Md€"),
     ]
 
@@ -153,8 +157,8 @@ def test_the_table_gives_each_flow_of_a_year_and_each_mission_of_the_band_of_the
         ("Autres missions", "sortie", "2024", 7000.0, False),
         ("dont Justice", "sortie", "2024", 4000.0, False),
         ("dont Culture", "sortie", "2024", 3000.0, False),
-        ("Prélèvement au profit des collectivités territoriales", "sortie", "2024", 20000.0, False),
-        ("Prélèvement au profit de l’Union européenne", "sortie", "2024", 11000.0, False),
+        (LEVIES[0], "sortie", "2024", 20000.0, False),
+        (LEVIES[1], "sortie", "2024", 11000.0, False),
         ("Déficit des budgets annexes", "sortie", "2024", 1040.0, False),
         ("Total des sorties", "sortie", "2024", 60040.0, True),
     ]
@@ -223,17 +227,17 @@ def test_a_year_that_does_not_balance_is_a_choice_whose_sentence_is_in_the_page_
     assert {one_line(r["text"]) for r in of_year} == {NOT_BALANCED}
 
 
-def tax_frame(*years: tuple[int, str]) -> pd.DataFrame:
-    """Return the tax revenue of the source from (year, billions)."""
+def by_year(*years: tuple[int, str]) -> pd.DataFrame:
+    """Return the net revenue of the source from (year, billions)."""
     rows = [(year, revenue_marts_support.euros(amount)) for year, amount in years]
     return pd.DataFrame(rows, columns=["year", "executed_eur"])
 
 
 TWO_AMOUNTS = (
-    "Deux montants pour les impôts et taxes de 2022 sur cette page : 330,3 Md€ dans ce graphique, "
-    "323,3 Md€ dans les recettes nettes (). De 2021 à 2022, la source a déjà retiré des recettes "
-    "les remboursements d’impôts locaux, soit 7,0 Md€ en 2022 ; ici, nous les y remettons, parce "
-    "qu’ils sont aussi dans les sorties."
+    "En 2022, les impôts et taxes et les recettes non fiscales de ce graphique font ensemble "
+    "354,2 Md€, contre 347,2 Md€ de recettes nettes dans le . De 2021 à 2022, la source a déjà "
+    "retiré des recettes les remboursements d’impôts locaux, soit 7,0 Md€ en 2022 ; ici, nous les "
+    "y remettons, parce qu’ils sont aussi dans les sorties."
 )
 
 
@@ -241,44 +245,106 @@ TWO_AMOUNTS = (
     ("in_source", "expected"),
     [
         pytest.param(
-            tax_frame((2021, "290.00"), (2022, "323.30"), (2023, "340.00")),
+            by_year((2021, "310.00"), (2022, "347.20"), (2023, "360.00")),
             TWO_AMOUNTS + " À partir de 2023, les deux montants sont égaux.",
             id="apart until 2022",
         ),
         pytest.param(
-            tax_frame((2021, "290.00"), (2022, "323.30")),
-            TWO_AMOUNTS,
-            id="apart in every year",
+            by_year((2021, "310.00"), (2022, "347.20")), TWO_AMOUNTS, id="apart in every year"
         ),
-        pytest.param(tax_frame((2023, "340.00")), "", id="equal"),
+        pytest.param(by_year((2023, "360.00")), "", id="equal"),
     ],
 )
-def test_the_two_amounts_of_the_taxes_are_explained_with_the_years_in_which_they_differ(
+def test_the_revenue_of_the_chart_and_the_net_revenue_are_compared_with_the_years_that_differ(
     in_source: pd.DataFrame, expected: str
 ) -> None:
-    flows = tax_frame((2021, "295.00"), (2022, "330.30"), (2023, "340.00"))
-    flows = flows.rename(columns={"executed_eur": "amount_eur"}).assign(flow_kind="tax_revenue")
+    taxes = by_year((2021, "295.00"), (2022, "330.30"), (2023, "340.00"))
+    others = by_year((2021, "20.00"), (2022, "23.90"), (2023, "20.00"))
+    flows = pd.concat(
+        [taxes.assign(flow_kind="tax_revenue"), others.assign(flow_kind="non_tax_revenue")],
+        ignore_index=True,
+    ).rename(columns={"executed_eur": "amount_eur"})
     net_revenue: Any = object()
 
-    blocks = section.two_tax_amounts(flows, in_source, net_revenue)
+    blocks = section.two_net_revenues(flows, in_source, net_revenue)
 
     assert "".join(p for b in blocks for p in b.parts if isinstance(p, str)) == expected
 
 
-def test_the_page_compares_the_taxes_of_the_two_marts_and_says_nothing_of_a_mart_that_it_lacks(
-    marts: Path,
-) -> None:
+def test_the_page_compares_the_chart_with_the_net_revenue_of_its_first_chart(marts: Path) -> None:
     alone = page.PAGE.content(read_marts(page.PAGE))
+    revenue = revenue_marts_support.frames(None)[page.REVENUE.table]
+    net = revenue["line_label"] == page.NET_REVENUE
+    # The chart holds 7.5 of taxes and 5.2 of other revenue in 2024, and 52.0 and 6.4 in 2025.
+    for year, amount in ((2024, "11.20"), (2025, "58.40")):
+        revenue.loc[net & (revenue["year"] == year), "executed_eur"] = revenue_marts_support.euros(
+            amount
+        )
     revenue_marts_support.publish(
-        marts, {page.REVENUE.table}, source_id={t: OPEN for t in revenue_marts_support.SOURCES}
+        marts,
+        {page.REVENUE.table},
+        source_id={t: OPEN for t in revenue_marts_support.SOURCES},
+        replaced={page.REVENUE.table: revenue},
     )
 
-    both = page.PAGE.content(read_marts(page.PAGE))
+    both = words(page.PAGE.content(read_marts(page.PAGE)))
 
-    assert "Deux montants" not in words(alone)
-    # The fixture mart of the revenue gives the taxes of 2024 only.
-    assert "impôts et taxes de 2024 sur cette page : 7,5 Md€ dans ce graphique, 6,0 Md€" in words(
-        both
+    assert "recettes nettes dans le" not in words(alone)
+    assert "font ensemble 12,7 Md€, contre 11,2 Md€ de recettes nettes dans le" in both
+    assert "soit 1,5 Md€ en 2024" in both
+    assert "À partir de 2025, les deux montants sont égaux." in both
+
+
+BEYOND = (
+    "Le total de 2025, 92,0 Md€, dépasse les dépenses nettes du budget général (48,7 Md€), parce "
+    "qu’il compte aussi les prélèvements sur les recettes et le déficit des comptes spéciaux."
+)
+
+
+@pytest.mark.parametrize(
+    ("in_source", "marked", "said"),
+    [("48.70", False, True), ("48.60", False, False), ("48.70", True, False)],
+    ids=["the whole gap", "a gap that they leave", "a total that its lines do not give"],
+)
+def test_the_last_total_is_explained_only_when_the_flows_that_are_no_spending_are_the_whole_gap(
+    marts: Path, in_source: str, marked: bool, said: bool
+) -> None:
+    check = revenue_marts_support.frames(None)[page.CHECK.table]
+    of_2025 = check.iloc[[0]].assign(
+        year=2025, total_eur=[revenue_marts_support.euros(in_source)], is_marked=marked
+    )
+    revenue_marts_support.publish(
+        marts,
+        {page.CHECK.table},
+        source_id={t: OPEN for t in revenue_marts_support.SOURCES},
+        replaced={page.CHECK.table: of_2025},
+    )
+
+    assert (BEYOND in words(page.PAGE.content(read_marts(page.PAGE)))) == said
+
+
+def test_the_sentence_on_the_last_total_names_a_deficit_and_a_surplus_with_their_article() -> None:
+    lines = [
+        section.Line(section.INFLOWS["tax_revenue"], Decimal(10_000_000_000), True),
+        section.Line(section.Name("Défense", "spending"), Decimal(6_000_000_000), False),
+        section.Line(
+            section.OUTFLOW_BALANCES["annex_budgets_balance"], Decimal(1_000_000_000), False
+        ),
+        section.Line(section.OUTFLOW_BALANCES["budget_balance"], Decimal(3_000_000_000), False),
+    ]
+
+    assert section.beyond_net_spending(2025, lines, Decimal(6_000_000_000)).endswith(
+        "parce qu’il compte aussi le déficit des budgets annexes et l’excédent budgétaire de "
+        "l’État. "
+    )
+
+
+def test_the_text_gives_the_amounts_under_which_a_band_is_thicker_than_its_amount(
+    marts: Path,
+) -> None:
+    # The largest total is 92: 2 px are 0.86 in a trunk of 215 px, and 1.64 in one of 112 px.
+    assert "moins de 1 Md€ environ (2 Md€ sur un écran étroit)" in words(
+        page.PAGE.content(read_marts(page.PAGE))
     )
 
 
@@ -343,8 +409,8 @@ def test_choosing_another_year_draws_its_flows_and_choosing_the_first_again_draw
                 "Défense : 9,0 Md€": 9,
                 "Enseignement scolaire : 12,0 Md€": 12,
                 "Autres missions : 7,0 Md€": 7,
-                "Prélèvement au profit des collectivités territoriales : 20,0 Md€": 20,
-                "Prélèvement au profit de l’Union européenne : 11,0 Md€": 11,
+                f"{LEVIES[0]} : 20,0 Md€": 20,
+                f"{LEVIES[1]} : 11,0 Md€": 11,
                 "Déficit des budgets annexes : 1,0 Md€": 1.04,
             },
             abs=0.05,

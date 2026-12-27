@@ -106,6 +106,7 @@ BALANCE_MONTHS = MartRef(
 
 QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
 NET_REVENUE = "Total recettes nettes du budget général"
+NET_SPENDING = "Total dépenses nettes du budget général"
 TAX_TOTAL = "Total recettes fiscales"
 LEVIES = "Total prélèvements sur recettes"
 TAX_SECTION_TOTAL = "Recettes fiscales (total)"
@@ -658,11 +659,21 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
 
 
 def flows_part(
-    mart: Mart, law: Mart | None, revenue: Chart | None
+    mart: Mart, law: Mart | None, check: Mart | None, revenue: Chart | None
 ) -> tuple[Select, tuple[Block, ...]]:
-    """Return the section of the flows, with the tax revenue that the net revenue holds."""
-    taxes = None if law is None else law.rows[law.rows["line_label"] == TAX_TOTAL]
-    return budget_flows.flows_part(mart, taxes, revenue)
+    """Return the section of the flows, with the net revenue and spending that it is compared to.
+
+    A total of the source that its lines do not give (`is_marked`) is left out: the source repeats
+    the net spending of an older year in 2019 to 2021.
+    """
+    net_revenue = None if law is None else law.rows[law.rows["line_label"] == NET_REVENUE]
+    net_spending = {}
+    if check is not None:
+        rows = check.rows
+        executed = (rows["legislative_text"] == "Exécution") & (rows["total_label"] == NET_SPENDING)
+        totals = rows[executed & ~rows["is_marked"].astype(bool)]
+        net_spending = {int(year): v for year, v in zip(totals.year, totals.total_eur, strict=True)}
+    return budget_flows.flows_part(mart, net_revenue, net_spending, revenue)
 
 
 def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tuple[Download, ...]:
@@ -862,7 +873,9 @@ def content(marts: Marts) -> Content:
     total, year = months if months is not None else (None, None)
     check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
     flow_year, flow_blocks = run(
-        marts, budget_flows.FLOWS, lambda mart: flows_part(mart, marts[REVENUE], revenue)
+        marts,
+        budget_flows.FLOWS,
+        lambda mart: flows_part(mart, marts[REVENUE], marts[CHECK], revenue),
     )
     figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
     by_line = marts[SECTIONS]

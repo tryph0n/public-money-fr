@@ -16,8 +16,8 @@ import pandas as pd
 from core.publish.mart import Mart
 from web.amounts import md
 from web.charts import Concept, chart
-from web.flow_chart import flow_chart
-from web.flow_layout import Flow
+from web.flow_chart import NARROW, WIDE, flow_chart
+from web.flow_layout import Flow, drawn_true_from
 from web.model import (
     Block,
     Chart,
@@ -33,7 +33,7 @@ from web.model import (
     Table,
 )
 from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES, WORLD
-from web.typography import number, period
+from web.typography import list_of, number, period
 
 FLOWS = MartRef(
     "finance",
@@ -66,10 +66,10 @@ INFLOWS = {
 """The inflows, in their order from the top: what is a revenue, the balances, then the deficit."""
 LEVIES = {
     "PSR au profit des collectivités territoriales": Name(
-        "Prélèvement au profit des collectivités territoriales", "revenue"
+        "Prélèvement sur les recettes au profit des collectivités territoriales", "revenue"
     ),
     "PSR au profit de l'Union européenne": Name(
-        "Prélèvement au profit de l’Union européenne", "revenue"
+        "Prélèvement sur les recettes au profit de l’Union européenne", "revenue"
     ),
 }
 """The two levies by their label in the mart, which gives them one kind. They keep the colour of a
@@ -111,6 +111,9 @@ def lines_of_year(rows: pd.DataFrame, named: list[str]) -> list[Line]:
     Args:
         rows: The rows of the year in the mart.
         named: The mission families that have a band of their own, in their order.
+
+    Raises:
+        ValueError: If a flow of the mart has no name here, so that no amount is lost in silence.
     """
     into = rows["to_label"] == BUDGET
     inflows = rows[into].set_index("flow_kind")["amount_eur"].to_dict()
@@ -121,7 +124,7 @@ def lines_of_year(rows: pd.DataFrame, named: list[str]) -> list[Line]:
     amounts = missions.set_index("to_label")["amount_eur"].sort_values(ascending=False).to_dict()
     others = tuple((MISSION_NAMES[str(f)], v) for f, v in amounts.items() if f not in named)
     together = Line(Name(OTHERS, "spending"), sum(v for _, v in others), False, others)
-    return [
+    lines = [
         *(Line(name, inflows[kind], True) for kind, name in INFLOWS.items() if kind in inflows),
         *(
             Line(Name(MISSION_NAMES[family], "spending"), amounts[family], False)
@@ -136,6 +139,9 @@ def lines_of_year(rows: pd.DataFrame, named: list[str]) -> list[Line]:
             if kind in balances
         ),
     ]
+    if sum(line.amount for line in lines) != rows["amount_eur"].sum():
+        raise ValueError(f"budget_flows, {rows['year'].iloc[0]}: a flow has no name in the page")
+    return lines
 
 
 def in_billions(amount: Any) -> str:
@@ -203,22 +209,54 @@ def table_of(years: Mapping[int, list[Line]], messages: Mapping[int, str]) -> Ta
     )
 
 
-def two_tax_amounts(flows: pd.DataFrame, taxes: pd.DataFrame, revenue: Chart) -> tuple[Block, ...]:
-    """Return why the taxes of the chart are above the ones in the net revenue of the page.
+def beyond_net_spending(year: int, lines: list[Line], net_spending: Any) -> str:
+    """Return why the total of a year is above the net spending of the budget général, or "".
+
+    The site gives the net spending under the same name as the node, so a reader can compare the
+    two. The sentence is there only when the outflows that it names are the whole difference.
+
+    Args:
+        year: The year of the lines.
+        lines: The flows of the year.
+        net_spending: The net spending of the year in the source, in euros.
+    """
+    total = sum(line.amount for line in lines if line.inflow)
+    others = [line for line in lines if not line.inflow and line.name.tone != "spending"]
+    gap = float(total) - float(net_spending) - float(sum(line.amount for line in others))
+    # Half of the last digit that the sentence shows.
+    if not others or abs(gap) >= 0.05e9:
+        return ""
+    levies = {name.text for name in LEVIES.values()}
+    balances = [line.name.text for line in others if line.name.text not in levies]
+    named = [
+        *(["les prélèvements sur les recettes"] if len(balances) < len(others) else []),
+        *(f"{'l’' if text[0] == 'E' else 'le '}{text[0].lower()}{text[1:]}" for text in balances),
+    ]
+    return (
+        f"Le total de {year}, {md(total)} Md€, dépasse les dépenses nettes du budget général "
+        f"({md(net_spending)} Md€), parce qu’il compte aussi {list_of(named)}. "
+    )
+
+
+def two_net_revenues(
+    flows: pd.DataFrame, net_revenue: pd.DataFrame, revenue: Chart
+) -> tuple[Block, ...]:
+    """Return why the revenue of the chart is above the net revenue of the page in some years.
 
     Args:
         flows: The rows of the mart of the flows.
-        taxes: The tax revenue of each year in the source, `year` and `executed_eur`.
-        revenue: The chart of the net revenue, which holds the lower amount.
+        net_revenue: The net revenue of each year in the source, `year` and `executed_eur`.
+        revenue: The chart of the net revenue.
     """
-    both = flows[flows["flow_kind"] == "tax_revenue"].merge(taxes, on="year").sort_values("year")
+    ours = flows[flows["flow_kind"].isin(["tax_revenue", "non_tax_revenue"])]
+    here = ours.groupby("year", as_index=False)["amount_eur"].sum()
+    both = here.merge(net_revenue, on="year").sort_values("year")
     gap = both["amount_eur"].astype(float) - both["executed_eur"].astype(float)
-    # Both amounts come from one line of the source, so a gap is a real one from the first euro.
+    # The amounts come from lines of one file, so a gap is a real one from the first euro.
     apart = both[gap.abs() >= 1]
     if apart.empty:
         return ()
     last = apart.iloc[-1]
-    here, there = float(last["amount_eur"]), float(last["executed_eur"])
     years = [int(year) for year in apart["year"]]
     equal = both[both["year"] > last["year"]]
     after = (
@@ -226,24 +264,32 @@ def two_tax_amounts(flows: pd.DataFrame, taxes: pd.DataFrame, revenue: Chart) ->
     )
     return (
         Paragraph(
-            f"Deux montants pour les impôts et taxes de {last['year']} sur cette page : {md(here)} "
-            f"Md€ dans ce graphique, {md(there)} Md€ dans les recettes nettes (",
+            f"En {last['year']}, les impôts et taxes et les recettes non fiscales de ce graphique "
+            f"font ensemble {md(last['amount_eur'])} Md€, contre {md(last['executed_eur'])} Md€ de "
+            "recettes nettes dans le ",
             Cite(revenue),
-            f"). {period(years)}, la source a déjà retiré des recettes les remboursements d’impôts "
-            f"locaux, soit {md(here - there)} Md€ en {last['year']} ; ici, nous les y remettons, "
+            f". {period(years)}, la source a déjà retiré des recettes les remboursements d’impôts "
+            f"locaux, soit {md(gap[last.name])} Md€ en {last['year']} ; ici, nous les y remettons, "
             f"parce qu’ils sont aussi dans les sorties.{after}",
         ),
     )
 
 
 def flows_part(
-    mart: Mart, taxes: pd.DataFrame | None, revenue: Chart | None
+    mart: Mart,
+    net_revenue: pd.DataFrame | None,
+    net_spending: Mapping[int, Any],
+    revenue: Chart | None,
 ) -> tuple[Select, tuple[Block, ...]]:
     """Return the control of the year, and the blocks of the section.
 
+    What the chart holds is before it, because its table is long and a reader with no JavaScript
+    reads it in full. What compares its totals with other amounts is after it.
+
     Args:
         mart: The mart of the flows.
-        taxes: The tax revenue of each year in the source, or `None` when it is not published.
+        net_revenue: The net revenue of each year in the source, or `None` when it is not published.
+        net_spending: The net spending of the budget général by year, for the years that have it.
         revenue: The chart of the net revenue of the page, or `None` when it is not there.
     """
     rows = mart.rows
@@ -254,7 +300,8 @@ def flows_part(
         int(row["year"]): message(row) for row in rows[rows["reason"].notna()].to_dict("records")
     }
     options = tuple(Option(y, str(y)) for y in sorted({*years, *messages}))
-    year = Select("flow_year", "Année du graphique", options, chosen=max(years))
+    last = max(years)
+    year = Select("flow_year", "Année du graphique", options, chosen=last)
     flows = {
         y: [
             Flow(
@@ -268,7 +315,7 @@ def flows_part(
         for y, lines in years.items()
     }
     totals = {y: sum(line.amount for line in lines if line.inflow) for y, lines in years.items()}
-    nodes = {y: f"Budget\u00a0général : {in_billions(total)}" for y, total in totals.items()}
+    nodes = {y: f"Budget\u00a0général en {y} : {in_billions(total)}" for y, total in totals.items()}
     picture = chart(
         "flux-du-budget",
         "D’où vient l’argent du budget général de l’État et où il va, en une année, budget "
@@ -277,66 +324,103 @@ def flows_part(
         (year,),
         table_of(years, messages),
     )
-    note = () if taxes is None or revenue is None else two_tax_amounts(rows, taxes, revenue)
-    return year, (*reading(named), picture, *definitions(years), *note)
+    beyond = (
+        beyond_net_spending(last, years[last], net_spending[last]) if last in net_spending else ""
+    )
+    compared = (
+        ()
+        if net_revenue is None or revenue is None
+        else two_net_revenues(rows, net_revenue, revenue)
+    )
+    return year, (
+        *reading(len(named), float(max(totals.values())) / 1e9),
+        *definitions(),
+        picture,
+        Paragraph(beyond + two_files(years)),
+        *compared,
+    )
 
 
-def reading(named: list[str]) -> tuple[Block, ...]:
-    """Return what the chart holds, how to read it and what it does not say, before the chart."""
+def reading(own: int, largest: float) -> tuple[Block, ...]:
+    """Return how to read the chart and what it does not say.
+
+    Args:
+        own: The number of missions that have a band of their own.
+        largest: The largest total of a year, in billions of euros.
+    """
+    wide, narrow = (number(drawn_true_from(form, largest), 0) for form in (WIDE, NARROW))
     return (
         Paragraph(
             "Ce graphique suit pendant une année l’argent du budget général, le budget principal "
             "de l’État : d’où il vient, en haut, puis où il va, en bas. Plus une bande est "
             "épaisse, plus le montant est grand ; l’échelle est la même pour toutes les années. "
-            "Les montants sont ceux du budget exécuté, c’est-à-dire ce que l’État a encaissé et "
-            "dépensé dans l’année, en euros de cette année-là, sans correction de la hausse des "
-            "prix."
+            f"Seules les bandes de moins de {wide} Md€ environ ({narrow} Md€ sur un écran étroit) "
+            "sont des traits plus épais que leur montant, pour rester visibles. Les montants sont "
+            "ceux du budget exécuté, c’est-à-dire ce que l’État a encaissé et dépensé dans "
+            "l’année, en euros de cette année-là, sans correction de la hausse des prix."
         ),
         Paragraph(
             "Les deux côtés sont égaux parce que le déficit budgétaire de l’État, ce qui manquait "
-            "pour payer toutes les dépenses, est en haut : l’État couvre ce manque en empruntant. "
-            "C’est de l’argent qui entre, ce n’est pas une recette. Le graphique ne montre pas "
-            "quel impôt paie quelle dépense, parce que les recettes du budget général paient "
-            "ensemble ses dépenses : aucun impôt n’y est réservé à une mission."
+            "pour payer toutes les dépenses, est en haut : l’État couvre ce manque en empruntant "
+            "ou en puisant dans sa trésorerie. C’est de l’argent qui entre, mais ce n’est pas une "
+            "recette. Le graphique ne montre pas quelle entrée paie quelle sortie, parce que "
+            "l’ensemble des recettes du budget général paie l’ensemble de ses dépenses : aucun "
+            "impôt n’y est réservé à une mission."
         ),
         Paragraph(
             "Une mission est un ensemble de dépenses que le Parlement vote pour une même "
-            f"politique. Les {len(named)} missions qui ont dépensé au moins {OWN_BAND_FROM} Md€ "
-            "dans une des années du graphique ont leur propre bande, même les années où elles ont "
-            f"dépensé moins ; la bande « {OTHERS} » réunit les autres, que le tableau donne une "
-            "par une. Chaque mission porte son nom le plus récent. Un montant trop petit pour "
-            "l’échelle est un trait fin."
+            f"politique. Les {own} missions qui ont dépensé au moins {OWN_BAND_FROM} Md€ dans une "
+            "des années du graphique ont leur propre bande, même les années où elles ont dépensé "
+            "moins. Elles ont le même ordre chaque année, celui de leur dépense totale sur toutes "
+            "les années du graphique, de la plus grande à la plus petite. La bande "
+            f"« {OTHERS} » réunit les autres missions, que le tableau donne une par une. Chaque "
+            "mission porte son nom le plus récent, et des missions réunies depuis forment une "
+            "seule bande dans toutes les années."
         ),
     )
 
 
-def definitions(years: Mapping[int, list[Line]]) -> tuple[Block, ...]:
-    """Return what each flow is that its name does not say, after the chart."""
-    gaps = {
-        year: abs(sum(line.amount if line.inflow else -line.amount for line in lines))
-        for year, lines in years.items()
-    }
-    widest = max(gaps, key=lambda year: gaps[year])
+def definitions() -> tuple[Block, ...]:
+    """Return what each flow is that its name does not say."""
     return (
         Paragraph(
-            "En haut, les recettes non fiscales sont ce que l’État reçoit hors impôts, par exemple "
-            f"des dividendes et des amendes. Les {FONDS_EXPLAINED} sont à part, parce que la "
-            "source ne les compte pas dans les recettes nettes. En bas, les prélèvements sur les "
-            "recettes sont l’argent que l’État encaisse et reverse aux collectivités "
-            "territoriales et à l’Union européenne : ils ont la même couleur que les recettes."
+            "En haut, les impôts et taxes sont les recettes fiscales, et les recettes non fiscales "
+            "sont ce que l’État reçoit hors impôts, par exemple des dividendes et des amendes. Les "
+            f"{FONDS_EXPLAINED} sont à part, parce que la source ne les compte pas dans les "
+            "recettes nettes. Par exception, la loi les réserve à certaines dépenses."
+        ),
+        Paragraph(
+            f"En bas, la mission « {MISSION_NAMES['State financial commitments']} » paie surtout "
+            "les intérêts de la dette de l’État. Les prélèvements sur les recettes sont l’argent "
+            "que l’État encaisse et reverse aux collectivités territoriales et à l’Union "
+            "européenne : ce ne sont pas des dépenses de l’État, et ils ont la même couleur que "
+            "les recettes."
+        ),
+        Paragraph(
+            "Les impôts de l’État qui ont été remboursés ou annulés ne sont ni dans les impôts et "
+            "taxes, ni dans les dépenses. De la mission « Remboursements et dégrèvements », le "
+            "graphique ne garde donc que les remboursements et dégrèvements d’impôts locaux, qui "
+            "sont chaque année dans les dépenses : l’État y prend à sa charge des impôts locaux "
+            "que des contribuables n’ont pas à payer, ou n’ont pas payés."
         ),
         Paragraph(
             "Les comptes spéciaux et les budgets annexes ont leurs propres recettes et leurs "
             "propres dépenses. Le graphique n’en montre que le solde, qui compte dans le déficit "
             "budgétaire de l’État : un excédent est en haut, un déficit est en bas."
         ),
-        Paragraph(
-            "Les impôts que l’État a remboursés ou annulés ne sont ni dans les impôts et taxes, ni "
-            "dans les dépenses. Les remboursements d’impôts locaux, que l’État paie pour les "
-            "collectivités territoriales, sont chaque année dans les dépenses. Les entrées et les "
-            "sorties viennent de deux fichiers : dans le tableau, leurs totaux diffèrent d’au plus "
-            f"{number(gaps[widest] / 10**6, 1)} millions d’euros, en {widest}."
-        ),
+    )
+
+
+def two_files(years: Mapping[int, list[Line]]) -> str:
+    """Return why the two totals of a year differ in the table, with the largest gap."""
+    gaps = {
+        year: abs(sum(line.amount if line.inflow else -line.amount for line in lines))
+        for year, lines in years.items()
+    }
+    widest = max(gaps, key=lambda year: gaps[year])
+    return (
+        "Les entrées et les sorties viennent de deux fichiers : dans le tableau, leurs totaux "
+        f"diffèrent d’au plus {number(gaps[widest] / 10**6, 1)} millions d’euros, en {widest}."
     )
 
 

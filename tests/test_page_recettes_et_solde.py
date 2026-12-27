@@ -10,6 +10,7 @@ import pytest
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import budget_flows as bf
 from projects.public_finance import revenue_balance as rb
+from projects.public_finance.totals_check import SPENDING_TOTAL
 from tests import budget_flows_marts_support
 from tests.download_support import build
 from tests.revenue_marts_support import euros, frames, publish
@@ -132,8 +133,9 @@ def test_the_marts_and_the_labels_of_the_page_are_those_that_the_builder_publish
     schemas = {b.table: b.schema for b in (*rb.builders(), *bf.builders())}
     for ref in page.PAGE.marts:
         assert set(ref.columns) <= set(schemas[ref.table].columns), ref.table
-    assert (page.NET_REVENUE, page.FONDS, page.LEVIES, page.TAX_TOTAL) == (
+    assert (page.NET_REVENUE, page.NET_SPENDING, page.FONDS, page.LEVIES, page.TAX_TOTAL) == (
         rb.NET_REVENUE_TOTAL,
+        SPENDING_TOTAL,
         rb.FONDS_LABEL,
         rb.PSR_TOTAL,
         rb.TAX_TOTAL,
