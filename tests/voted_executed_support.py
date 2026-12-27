@@ -128,14 +128,14 @@ def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
 
-def write_marts(folder: Path) -> None:
-    """Write both tables where the reader of the marts finds them."""
+def write_marts(folder: Path, source_ids: tuple[str, ...] = (OPEN,)) -> None:
+    """Write both tables where the reader of the marts finds them, from the given sources."""
     programmes, titles = frames()
     write_table(
         programmes,
         PROGRAMME_TABLE,
         folder / "finance" / f"{PROGRAMME_TABLE}.parquet",
-        [OPEN],
+        list(source_ids),
         schema=PROGRAMME_SCHEMA,
         key=PROGRAMME_KEY,
     )
@@ -143,7 +143,7 @@ def write_marts(folder: Path) -> None:
         titles,
         TABLE,
         folder / "finance" / f"{TABLE}.parquet",
-        [OPEN],
+        list(source_ids),
         schema=SCHEMA,
         key=TITLE_KEY,
     )
