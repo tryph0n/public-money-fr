@@ -70,8 +70,9 @@ BUILDER = Builder(
   before it, so that no file from an earlier build is read.
 - The frame is read back from the file that the build wrote, and each reader gets a copy: a
   change in one reader changes nothing for the next.
-- The metadata of the table lists its own source ids and those of each table that it reads, and
-  the change notes of those tables, because the card and the page "Coverage and quality" credit
+- The metadata of the table lists its own source ids and those of each table that it reads (less
+  the sources that a declaration leaves out, see below), and the change notes of those tables,
+  because the card and the page "Coverage and quality" credit
   every source of the rows. The builder can add a note for such a source. The metadata keeps the
   note of the builder with no label, and each note of a table that it reads as
   `From the table <dataset>/<table>: <note>`, so that a note does not read as a statement on
@@ -80,8 +81,7 @@ BUILDER = Builder(
   that repeats another is kept once, with the label of the first. The page "Coverage and
   quality" lists the same source ids and notes from the code (`table_sources`,
   `core/tables/build.py`, which the build and the page both call). The rows may carry a
-  `source_id` of a table that is read. A declaration of the sources that the mart uses shortens
-  the list of a table that is read (see below).
+  `source_id` of a table that is read.
 - When the pin report blocks the dataset of a table that the builder reads, the dataset of the
   builder is skipped too, in the same run, by `build`, `validate`, `publish` and
   `coverage --check` (`with_readers`, `core/tables/blocked.py`): a changed or unavailable source
@@ -117,17 +117,17 @@ BUILDER = Builder(
   list as the metadata (`table_sources`).
 - `check_builders` refuses a declaration for a table that the builder does not read, or an id that
   is not a source of that table, with a message that names the mart, the table and the id. Each
-  command and the docs build stop before any work.
+  command that registers the builders (`build`, `validate`, `extract`, `publish`, `coverage`) and
+  the docs build stop before any work, and so does the pin report.
 - A source that gives a number and is not declared stops `build`, before the file is written.
   `build_tables` runs the builder a second time on fresh copies of the frames, without the rows of
   the undeclared sources, and compares the two results. A difference, or an error of the builder on
   those rows, stops the build with a message that names the mart, the table that is read and the
   ids to declare (the ones that change the result alone, else all the undeclared ones).
-- The check sees a source through the `source_id` of the rows of the table that is read. So a
-  source that is listed and that no row names (for example `ameco-gdp`: the rows of
-  `budget_growth_forecasts` name the 27 documents, and its growth comes from `macro_fr`) must be
-  declared, or the build stops. A
-  table with no `source_id` column (`nomenclature`) cannot have a declaration.
+- The check sees a source through the `source_id` of the rows of the table that is read. A
+  listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
+  the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
+  A table with no `source_id` column (`nomenclature`) cannot have a declaration.
 - Limits: if one row of a table is made from two sources and names one only, the check cannot see
   the other. Two sources that give the same value hide each other: the check asks for one of them.
   A declared source that gives no number is not refused.

@@ -150,7 +150,8 @@ After a change of the summaries, read the notes again. The docs build stops, and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
 when no builder is registered, when a change note is empty or names a source that is neither a
-source of its builder nor of a table that it reads, when a source has no entry in the manifest,
+source of its builder nor of a table that it reads (less the sources that a declaration leaves
+out), when a source has no entry in the manifest,
 or when a counted table or source is not one of a registered builder. It also stops on the builders that the commands refuse (`check_builders`): a builder of an unknown dataset, two builders of one table of one dataset, and a table name outside the rules (lowercase letters, digits and underscores, a letter first, not a dataset name). It also stops on a table of
 the summaries that is not a counted table (`COVERAGE_TABLES`), because the page cannot know its
 dataset, and on two counted tables of one name, as the command `coverage` does. The page names each
@@ -260,8 +261,8 @@ counted table of another dataset gets its own section, without the counts.
     report or to a test. A count measured once on the pinned file and typed into a note is allowed:
     a changed pin blocks the publish of the datasets that read its source until a pull request pins
     it, and that pull request reads the note again. `build` refuses a note for a source id that is
-    not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`), and an
-    empty note, with an error that names the table and the source id. For a table that it reads, a
+    not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`; a source
+    that a declaration leaves out is not one), and an empty note, with an error that names the table and the source id. For a table that it reads, a
     builder can declare the sources that it uses (`Builder.uses_sources`): the card then prints the
     notes of those only, and `build` stops when a source that is left out gives a number
     (`docs/project_table.md`, "Declare the sources that the mart uses").
