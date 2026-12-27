@@ -1,5 +1,5 @@
 id: insee-state-debt
-title: "Encours de la dette négociable totale de l'État (series 001739081 of DETTE-NEGOCIABLE-ETAT)"
+title: "Encours de la dette négociable totale de l'État (série 001739081 de DETTE-NEGOCIABLE-ETAT)"
 producer: Insee, Banque de données macro-économiques (BDM SDMX), series of the Agence France Trésor
 access:
   kind: url_file
