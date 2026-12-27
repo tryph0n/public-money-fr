@@ -39,7 +39,7 @@ WIDE = Table(
     ),
     LONG_CAPTION,
 )
-# The longest table that is not boxed (`LONG_TABLE`): the page stays tall, so the chart above it is far.
+# The longest table that is not boxed (`LONG_TABLE`): the page stays tall, the chart above is far.
 TALL = Table(
     "Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(LONG_TABLE))
 )

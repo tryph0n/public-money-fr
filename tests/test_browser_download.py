@@ -12,8 +12,19 @@ from playwright.sync_api import Browser, Page
 
 from core.publish.reader import MARTS_DIR_ENV
 from tests.browser_support import MARKS, browsing, wait_for_charts
-from tests.download_support import OTHER_MART, build, two_files, with_chart
+from tests.download_support import (
+    FAMILY,
+    FILTERS,
+    OTHER_MART,
+    YEAR,
+    bars,
+    build,
+    page_with,
+    two_files,
+    with_chart,
+)
 from tests.sources_support import AMECO, MART, OPEN, PLAIN, write_mart
+from web.model import Column, Download, Row, Table
 
 BOM = "\ufeff"
 SPENDING_BUTTON = "Télécharger : Dépenses par programme (CSV)"
@@ -246,3 +257,37 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         assert outline == "solid"
         assert seen.foreign == []
         assert seen.problems == []
+
+
+def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
+    browser: Browser, tmp_path: Path
+) -> None:
+    keys = [{"annee": 2023 if n < 45 else 2024, "famille": "Défense"} for n in range(50)]
+    table = Table(
+        "Ligne",
+        (Column("Montant", 1),),
+        tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
+    )
+    frame = pd.DataFrame(keys).assign(programme="x", montant=1.0)
+    page_object = page_with(
+        (bars(table, YEAR, FAMILY),), (Download("depenses", "Lignes", frame, (MART,), FILTERS),)
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
+        write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
+        site = build(tmp_path / "site", page_object)
+
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        box = page.locator(".table-scroll")
+        at_opening = box.get_attribute("class")
+        page.select_option("#filtre-annee", "2024")
+        small = box.get_attribute("class")
+        page.select_option("#filtre-annee", "0")
+        undone = box.get_attribute("class")
+
+    assert (at_opening, small, undone) == (
+        "table-scroll long",
+        "table-scroll",
+        "table-scroll long",
+    )
