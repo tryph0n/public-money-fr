@@ -208,6 +208,13 @@ def mart_of(*rows: tuple[int, str, int | None, int | None]) -> Mart:
             "somme de ses lignes, qui donne 300,0 Md€, 300,0 Md€ et 300,0 Md€.",
             id="three_years_in_a_row",
         ),
+        pytest.param(
+            ((2019, tw.HAD, 5, 3), (2021, tw.HAD, 8, 7)),
+            "En 2019 et 2021, le total des prélèvements sur les recettes, qui sert à calculer "
+            "« Avait », ne retombe pas sur la somme de ses lignes ; avec cette somme, « Avait » "
+            "serait de 3,0 Md€ et 7,0 Md€.",
+            id="the_series_that_the_mart_computes",
+        ),
     ],
 )
 def test_the_ringed_points_are_named_by_series_with_their_years_and_sums(
