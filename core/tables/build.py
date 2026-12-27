@@ -9,7 +9,6 @@ never names a project. The shared tables register the same way.
 reads those files back and checks them before a publish.
 """
 
-import logging
 import re
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -43,8 +42,6 @@ from core.tables.writer import (
     validate_table,
     write_table,
 )
-
-logger = logging.getLogger(__name__)
 
 BUILDER_GROUP = "public_money_fr.builders"
 DEFAULT_BUILD_DIR = Path("data/build")
@@ -641,6 +638,8 @@ def check_declared_sources(
         if ids:
             left_out[read] = ids
 
+    failures: list[Exception] = []
+
     def differs(skipped: Mapping[TableRef, Sequence[str]]) -> bool:
         tables = read_frames(builder, built)
         for read, ids in skipped.items():
@@ -648,10 +647,8 @@ def check_declared_sources(
             tables[read] = kept.reset_index(drop=True)
         try:
             again = run(tables).reset_index(drop=True)
-        except Exception:
-            logger.exception(
-                "table %r: the builder failed without rows of %s", builder.table, skipped
-            )
+        except Exception as error:
+            failures.append(error)
             return True
         return not result.reset_index(drop=True).equals(again)
 
@@ -669,7 +666,13 @@ def check_declared_sources(
             f"table {read.table!r} of {read.dataset}: declare {', '.join(ids)} in uses_sources, "
             f"because the table of the mart changes without the rows of {reason}"
         )
-    raise BuildError("; ".join(parts))
+    cause = failures[0] if failures else None
+    if cause is not None:
+        parts.append(
+            "without rows of undeclared sources the builder failed with "
+            f"{type(cause).__name__}: {cause}"
+        )
+    raise BuildError("; ".join(parts)) from cause
 
 
 def build_tables(

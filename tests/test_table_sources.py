@@ -455,7 +455,11 @@ def test_a_mart_that_keeps_the_row_labels_of_the_table_it_reads_builds(tmp_path:
             f"table 'values' of core: declare {RAW}, {OTHER} in uses_sources.*none of which "
             "changes it alone",
         ),
-        (first_row, (), f"table 'values' of core: declare {CC_BY} in uses_sources"),
+        (
+            first_row,
+            (),
+            f"table 'values' of core: declare {CC_BY} in uses_sources.*failed with IndexError",
+        ),
     ],
     ids=["one source gives a number", "no source alone changes it", "builder fails without rows"],
 )
