@@ -973,8 +973,10 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 
 `projects.public_finance.revenue_balance` is the one module of the five tables of the dataset
 `finance` other than `budget_growth_forecasts`; the page « Recettes et solde » shows them. Each
-table keeps the values as published and selects a line by its label and its text, never by its
-level; a value that a source does not give is missing, never zero. The tables of `core` that they
+table keeps the values as published. The tables that read `legislative_texts` select a line by
+its label and its text, never by its level, because the level of a label can differ from one
+text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
+prints stays 0, and its row has a reason instead of a gap. The tables of `core` that they
 read come from the same build (`Builder.reads`), not from the files again.
 
 - `legislative_totals_check` compares each total that `projects.public_finance.totals_check` covers
@@ -992,8 +994,10 @@ read come from the same build (`Builder.reads`), not from the files again.
   does not say which, so no line gets a gap, and the total keeps its own.
 - `revenue_sections_vote_execution` puts the voted stage against the collected stage of
   `state_revenue_lines`, for each year that has both (2024 only; the sources of the other years are
-  in [Revenue sources](revenue_sources.md)). The levies on revenue are negative, as published. The
-  file gives the refunds of line 18 in a row of its own, with no voted amount, under the label of
+  in [Revenue sources](revenue_sources.md)). It keeps the sections (level 3) and the category
+  totals (level 4) only, because the collected amount of a line below a section is 0 where the file
+  gives none. The levies on revenue are negative, as published. The
+  file gives the refunds of line 18 in a row of its own, with a voted amount of 0, under the label of
   the second total of section 17, and the voted amount of the tax total is 7.79 billion euros
   above the finance law, so these two rows have no gap (`line_18_voted_not_in_file`) and the
   fonds de concours compare on their total only (`fonds_de_concours_total_only`).

@@ -23,12 +23,11 @@ Where to start:
   debt of the State and the long-term interest rate), the targets of the stability programmes, of
   the medium-term plan and its progress reports, and of the programming laws, and the voted balance
   of the finance laws; the dataset of project 2,
-  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance),
-  the growth forecasts of the budget bills against the growth that happened, the revenue and the
-  budget balance of the State, voted against executed, and the check of the totals of the laws.
-  The page of each
-  dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of
-  its tables, and how to read them with DuckDB and pandas. The
+  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), the growth
+  forecasts of the budget bills against the growth that happened, the revenue and the budget balance
+  of the State, voted against executed, and the check of the totals of the laws. The page of each
+  dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of its
+  tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page
   [Methods](methods.md) how each table is read from the files of its sources. The
   [common rules of the three tests](tests_common_rules.md) of project 2 say how its figures compare
@@ -55,7 +54,7 @@ Where to start:
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the page
-  « Recettes et solde » shows tables, the others do not yet.
+  « Recettes et solde » shows tables once a data refresh has published them, the others do not yet.
 
 Links of the project:
 

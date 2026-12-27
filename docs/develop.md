@@ -195,8 +195,9 @@ counted table of another dataset gets its own section, without the counts.
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table
-    of a dataset adds its text. A summary is two to four sentences, or an opening and one line for each table, with no
-    year range and no count. An extra statement is a heading and a text, for example about personal data.
+    of a dataset adds its text. A summary is two to four sentences, or an opening and one line for
+    each table, with no year range and no count. An extra statement is a heading and a text, for
+    example about personal data.
   - Display name: English, not the slug, with no wording that suggests an official publication,
     because the Licence Ouverte 2.0 forbids a credit that gives the reuse an official character.
     The card prints it as the YAML key `pretty_name` and as its title.

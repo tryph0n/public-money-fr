@@ -59,20 +59,20 @@ defines them in full.
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
 | `legislative_totals_check` | one total of `legislative_texts` (the levies on revenue, the net spending of the general budget, the tax revenue), as published, the sum of its lines and a mark when they differ by more than 1 euro, for one year and one text | 2013 to 2025 |
 | `revenue_vote_execution` | the amount, in euros, of one revenue line in the initial finance law and in the execution of one year, and their gap; a line has no gap, with a reason, when its voted amount is not a forecast or its total does not equal its lines | 2013 to 2025 |
-| `revenue_sections_vote_execution` | the amount, in euros, of one section or category total of the revenue of the State, voted and collected net of the refunds and tax reliefs of the State, for one year, and their gap | 2024 |
+| `revenue_sections_vote_execution` | the amount, in euros, of one section or category total of the revenue of the State, voted and collected net of the refunds and tax reliefs of the State, for one year, and their gap; line 18, the tax total and the parts of the fonds de concours have no gap, with a reason | 2024 |
 | `budget_balance_years` | the budget balance of the State (`Solde budgétaire`), in euros, in the initial finance law and in the execution of one year, and their gap | 2013 to 2025 |
 | `budget_balance_months` | the budget balance of the State, in euros, for one month, as the total from January and as the flow of the month | 2013 to 2026 (the months up to the last one that a person pinned) |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
-another without a bridge (for example, the budget balance of the State is not the deficit of
-general government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jobs, not
-euros), `nomenclature`, `state_monthly` and `legislative_texts` follow the budget accounting of
-the finance laws, as do the five tables of `finance` that read them (`legislative_totals_check`,
+another without a bridge (for example, the budget balance of the State is not the deficit of general
+government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jobs, not euros),
+`nomenclature`, `state_monthly` and `legislative_texts` follow the budget accounting of the finance
+laws, as do the five tables of `finance` that read them (`legislative_totals_check`,
 `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years` and
-`budget_balance_months`); `state_balance_sheet` follows the general accounting of the State, on an accrual
-basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national accounts
-(general government and its sub-sectors, GDP), except the two monthly series of `macro_fr`, which
-are financial series: the negotiable debt of the State (Agence France Trésor) and the yield of
+`budget_balance_months`); `state_balance_sheet` follows the general accounting of the State, on an
+accrual basis; `macro_fr`, `fiscal_commitments` and `budget_growth_forecasts` follow the national
+accounts (general government and its sub-sectors, GDP), except the two monthly series of `macro_fr`,
+which are financial series: the negotiable debt of the State (Agence France Trésor) and the yield of
 long-term government bonds.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
@@ -102,7 +102,8 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a static site on GitHub Pages, in French (`web/`). The page « Recettes et solde » shows its
-  tables (revenue, budget balance, totals of the source); the other pages do not show tables yet;
+  tables (revenue, budget balance, totals of the source) once a data refresh has published them;
+  the other pages do not show tables yet;
   the page "À propos des données" links to the files of each published dataset. It is deployed
   after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
@@ -138,7 +139,7 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. One page, « Recettes et solde »,
-  shows tables; the others do not yet.
+  shows tables once a data refresh has published them; the others do not yet.
 
 ## Use the tables
 
