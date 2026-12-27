@@ -11,7 +11,8 @@ import pytest
 from tests.site_support import read
 from tests.voted_executed_support import depenses_site, frames
 from web import voted_executed as ve
-from web.pages.depenses import key_figures, path_blocks, path_frame
+from web.model import NOT_COMPUTABLE
+from web.pages.depenses import gap_blocks, general_totals, key_figures, path_blocks, path_frame
 
 SPACES = re.compile(r"[\u00a0\u202f\s]+")
 
@@ -24,7 +25,7 @@ def page_site(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
 def chart_spec(site: Path) -> dict[str, Any]:
     """The spec of the chart of the page, from the block of data that the page carries."""
     blocks = [json.loads(script) for script in read(site, "depenses.html").scripts[1:]]
-    (found,) = [block["spec"] for block in blocks if "spec" in block]
+    *_, found = [block["spec"] for block in blocks if "spec" in block]
     return found  # type: ignore[no-any-return]
 
 
@@ -135,7 +136,7 @@ def prose_of(site: Path) -> str:
             id="funds-attached-are-in-the-spending-and-not-in-the-vote",
         ),
         pytest.param(
-            "Un triangle marque l’année choisie. Graphique 1 – Budget voté",
+            "Un triangle marque l’année choisie. Graphique 2 – Budget voté",
             id="the-mark-is-explained-before-the-chart",
         ),
     ],
@@ -190,3 +191,33 @@ def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_e
     assert annex.values[0] == pytest.approx(3.0)
     assert programme_200["rectifications_en_cours_d_annee_eur"] == 3_500_000
     assert programme_200["credits_ouverts_eur"] == pytest.approx(43_500_000.5)
+
+
+def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_the_totals() -> None:
+    totals = ve.totals(ve.prepare(frames()[0]))
+
+    sentence, figure = gap_blocks(general_totals(totals))
+
+    bars = next(v for k, v in figure.spec["datasets"].items() if v and "gap" in v[0])
+    assert bars == [
+        {"y": 2010, "gap": None},
+        {"y": 2023, "gap": 0.0},
+        {"y": 2024, "gap": pytest.approx(0.018)},
+        {"y": 2025, "gap": pytest.approx(-0.002)},
+    ]
+    assert figure.table is not None
+    assert [(row.name, row.values) for row in figure.table.rows] == [
+        ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
+        ("2023", (0.24, 0.24, 0.0, 0.0)),
+        (
+            "2024",
+            (
+                pytest.approx(0.208),
+                pytest.approx(0.226),
+                pytest.approx(0.018),
+                pytest.approx(8.6538, abs=1e-4),
+            ),
+        ),
+        ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
+    ]
+    assert ve.NO_VALUE_REASONS["voted_2010"] in "".join(sentence.parts)

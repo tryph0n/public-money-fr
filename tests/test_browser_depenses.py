@@ -21,13 +21,13 @@ def depenses_built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
 
 def table_names(page: Page) -> list[str]:
     """The names of the rows that the reader sees in the table of the chart."""
-    return page.locator("table").first.locator("tbody tr:visible th").all_inner_texts()
+    return page.locator("table").nth(1).locator("tbody tr:visible th").all_inner_texts()
 
 
 def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[str]]]:
     """What the three outputs show now: the rows of the table, the marks and texts of the chart
     and the file. Vega redraws marks in another order after a change, so they are sorted."""
-    (chart,) = drawing(page)
+    chart = drawing(page)[-1]
     _, text = taken(page, BUTTON)
     return (
         table_names(page),

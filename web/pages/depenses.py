@@ -476,6 +476,88 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
     )
 
 
+def general_totals(totals: list[ve.Total]) -> list[ve.Total]:
+    """Return the totals of the general budget, from the first year to the last."""
+    return sorted((t for t in totals if t.part == "BG"), key=lambda t: t.year)
+
+
+def gap_drawing(general: list[ve.Total]) -> alt.LayerChart:
+    """Return the chart of the gap of the general budget, in Md€: a bar for each year with a gap.
+
+    The bars start at a line at zero: above it the executed amount is the larger, below it the
+    voted one. A year with no gap (2010) has no bar.
+    """
+    records = pd.DataFrame(
+        [{"y": t.year, "gap": None if t.gap is None else float(t.gap) / 1e9} for t in general]
+    )
+    years = [t.year for t in general]
+    bars = (
+        alt.Chart(records)
+        .mark_bar(**fill("spending", "outturn"))  # type: ignore[arg-type]
+        .encode(
+            x=alt.X("y:O", title=None, axis=alt.Axis(labelAngle=0, values=five_years(years))),
+            y=alt.Y("gap:Q", title="Écart, en milliards d’euros"),
+        )
+    )
+    zero = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(y="zero:Q")
+    return alt.layer(bars, zero, height=CHART_HEIGHT, width="container")  # type: ignore[return-value]
+
+
+def gap_table(general: list[ve.Total]) -> Table:
+    """Return the table of the gap chart: the totals of each year side by side."""
+    rows = []
+    for t in general:
+        voted = None if t.voted is None else float(t.voted) / 1e9
+        executed = None if t.executed is None else float(t.executed) / 1e9
+        rows.append(
+            Row(
+                str(t.year),
+                (
+                    voted,
+                    executed,
+                    NOT_COMPUTABLE if t.gap is None else float(t.gap) / 1e9,
+                    NOT_COMPUTABLE if (p := _percent(t.gap, t.voted)) is None else p,
+                ),
+            )
+        )
+    return Table(
+        "Année",
+        (
+            Column("Budget voté (Md€)", 1),
+            Column("Budget dépensé (Md€)", 1),
+            Column("Écart (Md€)", 1),
+            Column("Écart (%)", 1),
+        ),
+        tuple(rows),
+    )
+
+
+def gap_blocks(general: list[ve.Total]) -> tuple[Paragraph, Chart]:
+    """Return the sentence that reads the gap chart, with the reason of a missing bar, and it."""
+    reasons = dict.fromkeys(note for t in general if t.gap is None for note in ve.part_notes(t))
+    missing = [t.year for t in general if t.gap is None]
+    absent = (
+        f"Pas de barre pour {', '.join(str(y) for y in missing)}. {' '.join(reasons)} "
+        if missing and reasons
+        else ""
+    )
+    figure = chart(
+        "ecart",
+        "Écart du budget dépensé au budget voté, au budget général, par année",
+        gap_drawing(general),
+        (),
+        gap_table(general),
+    )
+    return (
+        Paragraph(
+            "Le graphique suivant donne l’écart au budget général, en milliards d’euros : une "
+            "barre au-dessus de la ligne de zéro est un budget dépensé plus grand que le budget "
+            "voté, une barre en dessous est un budget dépensé plus petit. " + absent
+        ),
+        figure,
+    )
+
+
 def key_figures(total: ve.Total) -> tuple[KeyFigure, ...]:
     """Return the figures of the first screen: voted, executed and the gap of the last full year."""
     assert total.voted is not None and total.executed is not None
@@ -712,8 +794,10 @@ def build(programmes: Mart, by_title: Mart) -> Content:
         if lines_of_notes
         else None
     )
+    gap_figure = gap_blocks(general_totals(totals))
     blocks: list[Block] = [
         *reading_blocks(latest, rows),
+        *gap_figure,
         Paragraph(
             "Le graphique et le tableau suivent les trois choix de la page. Sans choix de mission "
             "ni de programme, le graphique additionne le budget général seul. Un triangle marque "
@@ -730,7 +814,7 @@ def build(programmes: Mart, by_title: Mart) -> Content:
         blocks=tuple(blocks),
         sections=(Section("Du budget voté aux crédits ouverts", paths),) if paths else (),
         key_figures=key_figures(latest),
-        key_points=key_points(totals, figure, notes),
+        key_points=key_points(totals, gap_figure[1], notes),
         facts=(
             Fact("Dernière année complète", str(last)),
             Fact("Années couvertes", f"{rows['year'].min()} à {rows['year'].max()}"),
