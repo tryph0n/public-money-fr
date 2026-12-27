@@ -1,0 +1,448 @@
+"""Builders of the marts of the page "Recettes et solde": revenue and budget balance.
+
+All are in the budget accounting of the State and in euros of each year. They read the shared
+tables `legislative_texts`, `state_revenue_lines` and `state_monthly` of the dataset `core`, keep
+the values as published and select a line by its label and its text, never by its level. A value
+that a source does not give is missing in the mart, never zero.
+
+- `legislative_totals_check`: each total of `legislative_texts` that `totals_check` covers, with
+  the sum of its lines and the mark.
+- `revenue_vote_execution`: the revenue lines of each year, `LFI` against `Exécution`.
+- `revenue_sections_vote_execution`: the sections (level 3) and categories (level 4) of
+  `state_revenue_lines`, voted against collected, for each year that has both stages.
+- `budget_balance_years`: `Solde budgétaire` of each year, `LFI` against `Exécution`.
+- `budget_balance_months`: `Solde budgétaire` of each month, as the total from January and as
+  the flow of the month.
+"""
+
+from collections.abc import Callable, Mapping
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import pandera.pandas as pa
+
+from core.sources.manifest import Source
+from core.tables.build import Builder, TableRef
+from projects.public_finance.totals_check import CHECK_COLUMNS, check_totals, euros_column
+
+DATASET = "finance"
+TEXTS = TableRef("core", "legislative_texts")
+REVENUE_LINES = TableRef("core", "state_revenue_lines")
+MONTHLY = TableRef("core", "state_monthly")
+
+VOTED_TEXT = "LFI"
+EXECUTED_TEXT = "Exécution"
+BALANCE = "Solde budgétaire"
+#: Revenue lines of `legislative_texts`, by label: the totals, the five tax lines, the fonds de
+#: concours and the levies on revenue. Labels copied from `main`.
+REVENUE_LABELS = (
+    "Total recettes nettes du budget général",
+    "Total recettes fiscales",
+    "Impôt sur le revenu",
+    "Impôt sur les sociétés",
+    "Taxe intérieure de consommation sur les produits énergétiques",
+    "Taxe sur la valeur ajoutée",
+    "Autres recettes fiscales",
+    "Total recettes non fiscales",
+    "Fonds de concours et attribution de produits",
+    "Total prélèvements sur recettes",
+    "PSR au profit des collectivités territoriales",
+    "PSR au profit de l'Union européenne",
+)
+SECTION_LEVELS = (3, 4)
+#: Category of the fonds de concours in `state_revenue_lines`: at level 3 their voted amount is on
+#: a row labelled as the levies and their collected amounts are on sections 51 and 55, so only
+#: their total (level 4) compares.
+FONDS_CATEGORY = "Fonds de concours et attributions de produits"
+#: Row of line 18 (*Autres remboursements et dégrèvements d'impôts d'État*): its file row is
+#: labelled as a second total of section 17 and holds the collected amount, while the file gives
+#: no voted amount for it (`docs/revenue_sources.md`, section "Check of the tax totals").
+LINE_18_LABEL = (
+    "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total) (total)"
+)
+REASON_FONDS = "fonds_de_concours_total_only"
+REASON_LINE_18 = "line_18_voted_not_in_file"
+NO_GAP_REASONS = (REASON_FONDS, REASON_LINE_18)
+
+_YEAR = pa.Column("int16", description="Year of the budget.")
+_SOURCE = pa.Column(
+    "string", description="Manifest id of the source file that the rows of the year come from."
+)
+_GAP_PCT = (
+    "The gap as a percentage of the voted amount; missing when the gap is missing or the voted "
+    "amount is 0."
+)
+
+CHECK_SCHEMA = pa.DataFrameSchema(
+    {
+        "year": _YEAR,
+        "legislative_text": pa.Column(
+            "string",
+            description="Text as in `legislative_texts`: LFI, Dernière LFR/LFG or Exécution.",
+        ),
+        "total_label": pa.Column("string", description="Label of the total that the check covers."),
+        "total_eur": euros_column("The total as published, in euros."),
+        "lines_sum_eur": euros_column(
+            "Sum of the lines of the total, in euros; missing when the text does not give all "
+            "its lines (a missing line is not zero), and then the total is not marked.",
+            nullable=True,
+        ),
+        "gap_eur": euros_column(
+            "The published total minus the sum of its lines, in euros; missing when the sum is.",
+            nullable=True,
+        ),
+        "is_marked": pa.Column(
+            "bool", description="True when the gap is more than 1 euro in absolute value."
+        ),
+        "source_id": _SOURCE,
+    },
+    strict=True,
+    name="legislative_totals_check",
+)
+CHECK_KEY = ("year", "legislative_text", "total_label")
+
+REVENUE_SCHEMA = pa.DataFrameSchema(
+    {
+        "year": _YEAR,
+        "line_label": pa.Column("string", description="Label of the revenue line, as published."),
+        "voted_eur": euros_column(
+            "Amount of the line in the initial finance law (`LFI`), in euros; missing if the law "
+            "gives none.",
+            nullable=True,
+        ),
+        "executed_eur": euros_column(
+            "Amount of the line in the execution of the year, in euros; missing if none.",
+            nullable=True,
+        ),
+        "gap_eur": euros_column(
+            "Executed minus voted, in euros; missing when an amount is missing.", nullable=True
+        ),
+        "gap_pct": pa.Column("float64", nullable=True, description=_GAP_PCT),
+        "source_id": _SOURCE,
+    },
+    strict=True,
+    name="revenue_vote_execution",
+)
+REVENUE_KEY = ("year", "line_label")
+
+SECTIONS_SCHEMA = pa.DataFrameSchema(
+    {
+        "year": _YEAR,
+        "hierarchy_level": pa.Column(
+            "int8", description="Level as published: 3 for a section, 4 for a category total."
+        ),
+        "category": pa.Column("string", description="Category as published."),
+        "line_label": pa.Column("string", description="Label of the line, as published."),
+        "line_code": pa.Column(
+            "string", nullable=True, description="Code of the line; missing for a category total."
+        ),
+        "voted_eur": euros_column(
+            "Voted amount (stage `voted`), in euros; missing if the line has none.", nullable=True
+        ),
+        "collected_eur": euros_column(
+            "Amount collected, net of the refunds and tax reliefs of the State (stage "
+            "`collected`), in euros; missing if the line has none. Levies on revenue are "
+            "negative, as published.",
+            nullable=True,
+        ),
+        "gap_eur": euros_column(
+            "Collected minus voted, in euros; missing when an amount is missing or "
+            "`no_gap_reason` is set.",
+            nullable=True,
+        ),
+        "gap_pct": pa.Column("float64", nullable=True, description=_GAP_PCT),
+        "no_gap_reason": pa.Column(
+            "string",
+            nullable=True,
+            checks=pa.Check.isin(list(NO_GAP_REASONS)),
+            description="Why the line has no gap although it has a voted and a collected row: "
+            f"`{REASON_FONDS}` (the fonds de concours compare on their total, level 4) or "
+            f"`{REASON_LINE_18}` (the file gives no voted amount for line 18, so its 0 is not a "
+            "forecast). Missing when the gap is computed.",
+        ),
+        "voted_source_id": pa.Column(
+            "string", nullable=True, description="Source file of the voted row; missing if none."
+        ),
+        "collected_source_id": pa.Column(
+            "string",
+            nullable=True,
+            description="Source file of the collected row; missing if none.",
+        ),
+    },
+    strict=True,
+    name="revenue_sections_vote_execution",
+)
+SECTIONS_KEY = ("year", "hierarchy_level", "category", "line_label")
+
+BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
+    {
+        "year": _YEAR,
+        "voted_eur": euros_column(
+            "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
+            "deficit; missing if the law gives none.",
+            nullable=True,
+        ),
+        "executed_eur": euros_column(
+            "`Solde budgétaire` of the execution of the year, in euros; missing if none.",
+            nullable=True,
+        ),
+        "gap_eur": euros_column(
+            "Executed minus voted, in euros; missing when an amount is missing.", nullable=True
+        ),
+        "source_id": _SOURCE,
+    },
+    strict=True,
+    name="budget_balance_years",
+)
+BALANCE_YEARS_KEY = ("year",)
+
+BALANCE_MONTHS_SCHEMA = pa.DataFrameSchema(
+    {
+        "year": _YEAR,
+        "month": pa.Column("int8", description="Month, 1 to 12."),
+        "balance_from_january_eur": euros_column(
+            "TOTAL FROM JANUARY: `Solde budgétaire` from 1 January to the end of the month, in "
+            "euros, as published; December is the total of the year. Do not add the months."
+        ),
+        "balance_of_month_eur": euros_column(
+            "FLOW OF THE MONTH: `Solde budgétaire` of this month alone, in euros: the total "
+            "from January minus that of the month before (January: its own total). The months of "
+            "a year add up to the total of December."
+        ),
+        "source_id": _SOURCE,
+    },
+    strict=True,
+    name="budget_balance_months",
+)
+BALANCE_MONTHS_KEY = ("year", "month")
+
+
+def _gap(voted: Decimal | None, other: Decimal | None) -> Decimal | None:
+    return None if voted is None or other is None else other - voted
+
+
+def _gap_pct(gap: Decimal | None, voted: Decimal | None) -> float | None:
+    if gap is None or voted is None or voted == 0:
+        return None
+    return float(gap / voted * 100)
+
+
+def _one_source(*ids: str | None) -> str:
+    found = {i for i in ids if i is not None}
+    if len(found) != 1:
+        raise ValueError(f"the rows of one line come from several files: {sorted(found)}")
+    return found.pop()
+
+
+def vote_against_execution(texts: pd.DataFrame, labels: tuple[str, ...]) -> list[dict[str, Any]]:
+    """Give `LFI` and `Exécution` of each year and label of `labels`, with the gap.
+
+    Args:
+        texts: The frame of `legislative_texts`.
+        labels: The lines to keep.
+
+    Returns:
+        One dict for each year and label that one of the two texts gives; a text that gives no
+        value leaves it None.
+
+    Raises:
+        ValueError: If a text gives two rows for a label and a year, or the two texts of a
+            year come from two files.
+    """
+    kept = texts[
+        texts["line_label"].isin(labels)
+        & texts["legislative_text"].isin([VOTED_TEXT, EXECUTED_TEXT])
+    ]
+    if kept.duplicated(["year", "legislative_text", "line_label"]).any():
+        raise ValueError("legislative_texts gives several rows for one year, text and line")
+    found = {
+        (int(r["year"]), r["line_label"], r["legislative_text"]): (r["amount_eur"], r["source_id"])
+        for r in kept.to_dict("records")
+    }
+    rows = []
+    for year, label in sorted({(y, label) for y, label, _ in found}):
+        voted = found.get((year, label, VOTED_TEXT), (None, None))
+        executed = found.get((year, label, EXECUTED_TEXT), (None, None))
+        gap = _gap(voted[0], executed[0])
+        rows.append(
+            {
+                "year": year,
+                "line_label": label,
+                "voted_eur": voted[0],
+                "executed_eur": executed[0],
+                "gap_eur": gap,
+                "gap_pct": _gap_pct(gap, voted[0]),
+                "source_id": _one_source(voted[1], executed[1]),
+            }
+        )
+    return rows
+
+
+def revenue_rows(texts: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of `revenue_vote_execution`."""
+    rows = vote_against_execution(texts, REVENUE_LABELS)
+    return pd.DataFrame(rows, columns=list(REVENUE_SCHEMA.columns)).astype({"year": "int16"})
+
+
+def balance_year_rows(texts: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of `budget_balance_years`."""
+    rows = vote_against_execution(texts, (BALANCE,))
+    frame = pd.DataFrame(rows, columns=list(REVENUE_SCHEMA.columns)).astype({"year": "int16"})
+    return frame[list(BALANCE_YEARS_SCHEMA.columns)]
+
+
+def section_rows(lines: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of `revenue_sections_vote_execution`.
+
+    Args:
+        lines: The frame of `state_revenue_lines`.
+
+    Returns:
+        The rows of levels 3 and 4 of each year that has both the `voted` and the `collected`
+        stage. A level below 3 is left out, because its collected amount is 0 where the file
+        gives none, and a gap on it would read as -100 %.
+
+    Raises:
+        ValueError: If two rows give one line and stage of a year.
+    """
+    stages = ("voted", "collected")
+    years = set.intersection(
+        *({int(y) for y in lines.loc[lines["stage"] == s, "year"]} for s in stages)
+    )
+    kept = lines[
+        lines["year"].isin(years)
+        & lines["hierarchy_level"].isin(SECTION_LEVELS)
+        & lines["stage"].isin(stages)
+    ]
+    keys = ["year", "hierarchy_level", "category", "line_label", "stage"]
+    if kept.duplicated(keys).any():
+        raise ValueError("state_revenue_lines gives several rows for one line and stage")
+    found = {
+        (int(r["year"]), int(r["hierarchy_level"]), r["category"], r["line_label"], r["stage"]): r
+        for r in kept.to_dict("records")
+    }
+    rows = []
+    for year, level, category, label in sorted({k[:4] for k in found}):
+        voted = found.get((year, level, category, label, "voted"))
+        collected = found.get((year, level, category, label, "collected"))
+        reason = None
+        if voted is not None and collected is not None:
+            if level == 3 and category == FONDS_CATEGORY:
+                reason = REASON_FONDS
+            elif label == LINE_18_LABEL:
+                reason = REASON_LINE_18
+        voted_eur = voted["amount_eur"] if voted is not None else None
+        collected_eur = collected["amount_eur"] if collected is not None else None
+        gap = None if reason else _gap(voted_eur, collected_eur)
+        first = voted or collected or {}
+        rows.append(
+            {
+                "year": year,
+                "hierarchy_level": level,
+                "category": category,
+                "line_label": label,
+                "line_code": None if pd.isna(first["line_code"]) else first["line_code"],
+                "voted_eur": voted_eur,
+                "collected_eur": collected_eur,
+                "gap_eur": gap,
+                "gap_pct": _gap_pct(gap, voted_eur),
+                "no_gap_reason": reason,
+                "voted_source_id": voted["source_id"] if voted is not None else None,
+                "collected_source_id": collected["source_id"] if collected is not None else None,
+            }
+        )
+    return pd.DataFrame(rows, columns=list(SECTIONS_SCHEMA.columns)).astype(
+        {"year": "int16", "hierarchy_level": "int8"}
+    )
+
+
+def balance_month_rows(monthly: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of `budget_balance_months`.
+
+    Args:
+        monthly: The frame of `state_monthly`; its amounts are cumulative from January.
+
+    Returns:
+        One row for each month of `Solde budgétaire`, with the total from January and the flow
+        of the month (the difference with the month before).
+
+    Raises:
+        ValueError: If two rows give one month, or a year does not run from January with no
+            month missing, because a flow would then span several months.
+    """
+    kept = monthly[monthly["line_label"] == BALANCE].sort_values(["year", "month"])
+    if kept.duplicated(["year", "month"]).any():
+        raise ValueError("state_monthly gives several Solde budgétaire rows for one month")
+    rows = []
+    for year, group in kept.groupby("year"):
+        months = group["month"].astype(int).tolist()
+        if months != list(range(1, len(months) + 1)):
+            raise ValueError(f"state_monthly: the months of {year} are {months}, not January on")
+        previous = Decimal(0)
+        for r in group.to_dict("records"):
+            rows.append(
+                {
+                    "year": int(group["year"].iloc[0]),
+                    "month": int(r["month"]),
+                    "balance_from_january_eur": r["amount_eur"],
+                    "balance_of_month_eur": r["amount_eur"] - previous,
+                    "source_id": r["source_id"],
+                }
+            )
+            previous = r["amount_eur"]
+    return pd.DataFrame(rows, columns=list(BALANCE_MONTHS_SCHEMA.columns)).astype(
+        {"year": "int16", "month": "int8"}
+    )
+
+
+def check_rows(texts: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of `legislative_totals_check`."""
+    return check_totals(texts)[list(CHECK_COLUMNS)].astype({"year": "int16"})
+
+
+def _builder(
+    table: str,
+    reads: TableRef,
+    make: Callable[[pd.DataFrame], pd.DataFrame],
+    schema: pa.DataFrameSchema,
+    key: tuple[str, ...],
+) -> Builder:
+    def assemble(
+        files: Mapping[str, list[Path]],
+        sources: Mapping[str, Source],
+        tables: Mapping[TableRef, pd.DataFrame],
+    ) -> pd.DataFrame:
+        return make(tables[reads])
+
+    return Builder(table, DATASET, (), assemble, schema=schema, key=key, reads=(reads,))
+
+
+def builders() -> list[Builder]:
+    """Return the builders of the five marts (entry point of the package)."""
+    return [
+        _builder("legislative_totals_check", TEXTS, check_rows, CHECK_SCHEMA, CHECK_KEY),
+        _builder("revenue_vote_execution", TEXTS, revenue_rows, REVENUE_SCHEMA, REVENUE_KEY),
+        _builder(
+            "revenue_sections_vote_execution",
+            REVENUE_LINES,
+            section_rows,
+            SECTIONS_SCHEMA,
+            SECTIONS_KEY,
+        ),
+        _builder(
+            "budget_balance_years",
+            TEXTS,
+            balance_year_rows,
+            BALANCE_YEARS_SCHEMA,
+            BALANCE_YEARS_KEY,
+        ),
+        _builder(
+            "budget_balance_months",
+            MONTHLY,
+            balance_month_rows,
+            BALANCE_MONTHS_SCHEMA,
+            BALANCE_MONTHS_KEY,
+        ),
+    ]
