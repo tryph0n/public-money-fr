@@ -1,17 +1,16 @@
 """Builder of `staff_voted_executed`: the staff that the finance law voted and the State used.
 
 Test 1 of project 2 also compares the staff, in full-time equivalents worked over the year (ETPT),
-because staff is the largest and most rigid spending of the State
-(`docs/test_1_vote_and_execution.md`). The table has one row for each year, budget part and
-programme that has the stage `voted` or the stage `executed` in `state_employment`, with the
-`mission_family` of the programme from `nomenclature`. It reads those two tables of the same
-build, no raw file. The stages `bill` and `amendments` are left out: the test compares what
-Parliament voted with what the State used.
+as it compares the amounts (`docs/test_1_vote_and_execution.md`). The table has one row for each
+year, budget part and programme that has the stage `voted` or the stage `executed` in
+`state_employment`, with the `mission_family` of the programme from `nomenclature`. It reads those
+two tables of the same build, no raw file. The stages `bill` and `amendments` are left out: the
+test compares what Parliament voted with what the State used.
 
 Rules, each with its reason:
 
 - The gap, its percent and the reasons of a missing gap are those of the spending mart
-  (`spending_voted_executed.add_gaps`), so that the two marts say the same thing in the same
+  (`gaps.add_gaps`), so that the two marts say the same thing in the same
   words. A missing figure is missing, never zero.
 - The voted and the executed files cover different years (`docs/staff_sources.md`): 2011 to 2016
   have a voted file only, 2017 to 2023 have both, 2024 and 2025 have an executed file only. The
@@ -31,7 +30,8 @@ import pandera.pandas as pa
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
-from projects.public_finance.spending_voted_executed import NOMENCLATURE, REASONS, add_gaps
+from projects.public_finance.gaps import REASONS, add_gaps, text_column
+from projects.public_finance.spending_voted_executed import NOMENCLATURE
 
 TABLE = "staff_voted_executed"
 DATASET = "finance"
@@ -42,11 +42,6 @@ KEY = ("year", "budget_part", "programme_code")
 REASON_CODES = tuple(reason for reason in REASONS if reason != "voted_2010")
 
 
-def _text(description: str, *, nullable: bool = False, pattern: str | None = None) -> pa.Column:
-    checks = pa.Check.str_matches(rf"^{pattern}\Z") if pattern else None
-    return pa.Column("string", checks, nullable=nullable, description=description)
-
-
 SCHEMA = pa.DataFrameSchema(
     {
         "year": pa.Column("int16", description="Year of the finance law and of the execution."),
@@ -55,20 +50,20 @@ SCHEMA = pa.DataFrameSchema(
             pa.Check.isin([part for part in BUDGET_PARTS if part in ("BG", "BA")]),
             description="Budget part: BG or BA (`state_employment` loads no other).",
         ),
-        "programme_code": _text(
+        "programme_code": text_column(
             "Programme code, three digits, kept as published.", pattern=PROGRAMME_CODE_PATTERN
         ),
-        "programme_label": _text("Programme label of the year, from `nomenclature`."),
-        "mission_code": _text(
+        "programme_label": text_column("Programme label of the year, from `nomenclature`."),
+        "mission_code": text_column(
             "Mission code of the year, from `nomenclature`; null where it gives none.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
-        "mission_label": _text(
+        "mission_label": text_column(
             "Mission label of the year, from `nomenclature`; null where it gives none.",
             nullable=True,
         ),
-        "mission_family": _text(
+        "mission_family": text_column(
             "Stable group of missions, from `nomenclature`: a renamed mission keeps it."
         ),
         "voted": pa.Column(
@@ -105,8 +100,10 @@ SCHEMA = pa.DataFrameSchema(
             "`no_executed_row` (other programmes of the part have one), `voted_zero`; null "
             "where both gaps are given.",
         ),
-        "voted_source_id": _text("Manifest id of the file of the voted staff.", nullable=True),
-        "executed_source_id": _text(
+        "voted_source_id": text_column(
+            "Manifest id of the file of the voted staff.", nullable=True
+        ),
+        "executed_source_id": text_column(
             "Manifest id of the file of the executed staff.", nullable=True
         ),
     },

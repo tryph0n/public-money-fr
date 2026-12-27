@@ -28,7 +28,7 @@ Rules, each with its reason:
 """
 
 from collections.abc import Mapping
-from decimal import ROUND_HALF_EVEN, Decimal
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -39,6 +39,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
 from core.tables.state_budget import TABLE as STATE_BUDGET_TABLE
+from projects.public_finance.gaps import REASONS, add_gaps, text_column
 
 TABLE = "spending_voted_executed"
 PROGRAMME_TABLE = "spending_voted_executed_programme"
@@ -57,23 +58,6 @@ PATH_STAGES = (
 )
 STAGES = ("voted", "executed", *PATH_STAGES)
 UNSPLIT = "unsplit"
-#: Budget parts and programmes of 2010 whose gap is not calculable (method page of test 1, "The
-#: budget général of 2010"): the voted amounts come from the file of the law for 2011.
-YEAR_2010 = 2010
-NO_GAP_2010_PARTS = ("BG",)
-NO_GAP_2010_PROGRAMMES = (("CAS", "722"), ("CAS", "723"))
-#: Why a gap is null. `voted_zero` leaves `gap_eur` and nulls `gap_pct`. `*_part`: no programme of
-#: the budget part has a row of the stage in the year; `*_row`: others have, this one has not.
-REASONS = (
-    "voted_2010",
-    "no_voted_no_executed",
-    "no_voted_part",
-    "no_voted_row",
-    "no_executed_part",
-    "no_executed_row",
-    "voted_zero",
-)
-PERCENT_PLACES = Decimal("0.000001")
 TITLE_KEY = ("year", "budget_part", "programme_code", "title_group")
 PROGRAMME_KEY = ("year", "budget_part", "programme_code")
 _BASES = ("budget", "pdf_extraction")
@@ -83,11 +67,6 @@ _EUROS = pandas_engine.Decimal(18, 2)
 
 def _euros(description: str) -> pa.Column:
     return pa.Column(_EUROS, nullable=True, description=description)
-
-
-def _text(description: str, *, nullable: bool = False, pattern: str | None = None) -> pa.Column:
-    checks = pa.Check.str_matches(rf"^{pattern}\Z") if pattern else None
-    return pa.Column("string", checks, nullable=nullable, description=description)
 
 
 def _basis(stage: str) -> pa.Column:
@@ -115,7 +94,7 @@ def _schema(name: str, *, by_title_group: bool) -> pa.DataFrameSchema:
             pa.Check.isin(list(BUDGET_PARTS)),
             description="Budget part: BG, BA, CAS or CCF.",
         ),
-        "programme_code": _text(
+        "programme_code": text_column(
             "Programme code, three digits, kept as published.", pattern=PROGRAMME_CODE_PATTERN
         ),
     }
@@ -127,17 +106,17 @@ def _schema(name: str, *, by_title_group: bool) -> pa.DataFrameSchema:
             "programme total, where a file gives no title for an amount of the programme.",
         )
     columns |= {
-        "programme_label": _text("Programme label of the year, from `nomenclature`."),
-        "mission_code": _text(
+        "programme_label": text_column("Programme label of the year, from `nomenclature`."),
+        "mission_code": text_column(
             "Mission code of the year, from `nomenclature`; null where it gives none.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
-        "mission_label": _text(
+        "mission_label": text_column(
             "Mission label of the year, from `nomenclature`; null where it gives none.",
             nullable=True,
         ),
-        "mission_family": _text(
+        "mission_family": text_column(
             "Stable group of missions, from `nomenclature`: a renamed mission keeps it."
         ),
         "voted": _euros(
@@ -183,12 +162,12 @@ def _schema(name: str, *, by_title_group: bool) -> pa.DataFrameSchema:
     columns |= {
         "voted_basis": _basis("voted"),
         "executed_basis": _basis("executed"),
-        "voted_source_id": _text(
+        "voted_source_id": text_column(
             "Manifest id of the file of the voted amount (ids joined by `; ` where the row sums "
             "rows of several files).",
             nullable=True,
         ),
-        "executed_source_id": _text(
+        "executed_source_id": text_column(
             "Manifest id of the file of the executed amount (same rule).", nullable=True
         ),
     }
@@ -260,80 +239,6 @@ def stage_amounts(lines: pd.DataFrame, key: tuple[str, ...]) -> pd.DataFrame:
         amounts[f"{stage}_basis"] = part["basis"].agg(_one_basis)
         amounts[f"{stage}_source_id"] = part["source_id"].agg(_joined)
     return amounts.reset_index()
-
-
-def _reason(
-    voted: object,
-    executed: object,
-    year: int,
-    part: str,
-    programme: str,
-    voted_part: bool,
-    executed_part: bool,
-) -> str | None:
-    """Give the reason why a gap is null, `voted_zero`, or None where both gaps are given."""
-    if year == YEAR_2010 and (
-        part in NO_GAP_2010_PARTS or (part, programme) in NO_GAP_2010_PROGRAMMES
-    ):
-        return "voted_2010"
-    missing_voted, missing_executed = pd.isna(voted), pd.isna(executed)
-    if missing_voted and missing_executed:
-        return "no_voted_no_executed"
-    if missing_voted:
-        return "no_voted_row" if voted_part else "no_voted_part"
-    if missing_executed:
-        return "no_executed_row" if executed_part else "no_executed_part"
-    return "voted_zero" if voted == 0 else None
-
-
-def add_gaps(frame: pd.DataFrame) -> pd.DataFrame:
-    """Add `gap_eur`, `gap_pct` and `no_gap_reason` to the rows of a mart.
-
-    Args:
-        frame: Rows with `year`, `budget_part`, `programme_code`, `voted` and `executed`.
-
-    Returns:
-        A copy with the three columns; the gaps are computed in `Decimal`. A budget part has a
-        stage in a year where at least one row of the frame has an amount of it.
-    """
-    stage_in_part = {
-        stage: frame.groupby(["year", "budget_part"])[stage].transform(lambda s: s.notna().any())
-        for stage in ("voted", "executed")
-    }
-    reasons = [
-        _reason(v, e, y, b, p, vp, ep)
-        for v, e, y, b, p, vp, ep in zip(
-            frame["voted"],
-            frame["executed"],
-            frame["year"],
-            frame["budget_part"],
-            frame["programme_code"],
-            stage_in_part["voted"],
-            stage_in_part["executed"],
-            strict=True,
-        )
-    ]
-    gaps: list[Decimal | None] = []
-    percents: list[float | None] = []
-    for voted, executed, reason in zip(frame["voted"], frame["executed"], reasons, strict=True):
-        if reason is not None and reason != "voted_zero":
-            gaps.append(None)
-            percents.append(None)
-            continue
-        gap = Decimal(str(executed)) - Decimal(str(voted))
-        gaps.append(gap)
-        if reason == "voted_zero":
-            percents.append(None)
-        else:
-            percent = (gap / abs(Decimal(str(voted))) * 100).quantize(
-                PERCENT_PLACES, rounding=ROUND_HALF_EVEN
-            )
-            percents.append(float(percent))
-    out = frame.copy()
-    out["gap_eur"] = pd.Series(gaps, index=frame.index, dtype="object")
-    out["gap_pct"] = pd.Series(percents, index=frame.index, dtype="float64")
-    out["no_gap_reason"] = pd.Series(reasons, index=frame.index, dtype="string")
-    return out
 
 
 def spending(
