@@ -238,7 +238,8 @@ def table_rows(rows: pd.DataFrame, names: dict[str, str]) -> list[Row]:
     totals = {(t.year, t.part): t for t in ve.totals(rows)}
     for year, of_year in rows.groupby("year"):
         year = cast(int, year)
-        for family, of_family in of_year.groupby("mission_family"):
+        by_name = sorted(of_year.groupby("mission_family"), key=lambda kv: names[cast(str, kv[0])])
+        for family, of_family in by_name:
             family = cast(str, family)
             for r in ve.each(of_family.sort_values("programme_code")):
                 lines.append(
