@@ -109,6 +109,12 @@ FINANCE_SUMMARY = (
     "Table budget_balance_months: for each month, the budget balance of the State as a total "
     "from January and as the flow of the month, in euros, from the monthly budget situations of "
     "the Direction générale des finances publiques (table state_monthly of the dataset core).",
+    "Table state_budget_three_way: for each year, what the State had (net revenue minus the "
+    "levies on revenue, plus the fonds de concours, in the execution), the net spending of the "
+    "initial finance law and the net spending of the execution, in euros of each year, in the "
+    "budget accounting of the State (budget général); a total that differs from the sum of its "
+    "lines by more than a euro keeps its published value, with a mark and the sum of its lines "
+    "(from the table legislative_texts of the dataset core).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {

@@ -19,8 +19,9 @@ import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.charts import chart, chosen, fill, look
-from web.marts import NOT_PUBLISHED, mart_blocks, none_if_missing
+from web.amounts import billions, deficit_or_surplus, md, more_or_less
+from web.charts import break_rule, chart, chosen, fill, five_years, look
+from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
     Chart,
@@ -44,6 +45,15 @@ from web.model import (
     Section,
     Select,
     Table,
+)
+from web.state_budget import (
+    BREAK_YEAR,
+    FONDS,
+    FONDS_EXPLAINED,
+    TEXT_NAMES,
+    TOTAL_NAMES,
+    WORLD,
+    doubtful_totals,
 )
 from web.typography import MONTHS, number
 
@@ -92,14 +102,11 @@ BALANCE_MONTHS = MartRef(
 )
 
 QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
-WORLD = "comptabilité budgétaire de l’État"
 NET_REVENUE = "Total recettes nettes du budget général"
-FONDS = "Fonds de concours et attribution de produits"
 TAX_TOTAL = "Total recettes fiscales"
 LEVIES = "Total prélèvements sur recettes"
 TAX_SECTION_TOTAL = "Recettes fiscales (total)"
 BALANCE_FROM = 2017
-BREAK_YEAR = 2023
 VOTED_NAME = "Budget voté"
 EXECUTED_NAME = "Encaissé"
 BALANCE_EXECUTED_NAME = "Exécuté"
@@ -120,51 +127,7 @@ SHORT_MONTHS = (
 REASON_FONDS_TOTAL = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
 REASON_NO_FORECAST = "forecast_not_in_file"
-TEXT_NAMES = {
-    "LFI": "budget voté",
-    "Exécution": "budget exécuté",
-    "Dernière LFR/LFG": "dernière loi rectificative ou de gestion",
-}
-TOTAL_NAMES = {
-    "Total dépenses nettes du budget général": "dépenses nettes du budget général",
-    "Total prélèvements sur recettes": "prélèvements sur les recettes",
-    "Total recettes fiscales": "recettes fiscales",
-}
-FONDS_EXPLAINED = "fonds de concours (argent versé à l’État pour un usage précis)"
 LEVEL_TOTAL = 4
-
-
-def billions(value: Any) -> float | None:
-    """Return an amount of euros in billions, or `None` when the mart gives no value."""
-    value = none_if_missing(value)
-    return None if value is None else float(value) / 1e9
-
-
-def styled(properties: dict[str, str]) -> dict[str, Any]:
-    """Return the properties of a look as `dict[str, Any]`, which the mark methods of Altair accept.
-
-    `web.chart_look` types them as `dict[str, str]`, and the stubs of Altair refuse that type for
-    every keyword of a mark.
-    """
-    return dict(properties)
-
-
-def md(value: Any, decimals: int = 1) -> str:
-    """Return an amount of euros as a number of billions, for a sentence."""
-    return number(float(value) / 1e9, decimals)
-
-
-def more_or_less(value: Any) -> str:
-    """Return « de plus » for a gap of 0 or more and « de moins » for a negative one."""
-    return "de plus" if float(value) >= 0 else "de moins"
-
-
-def signed(value: Any) -> str:
-    """Return a balance in words: « un déficit de 124,2 Md€ », « un excédent de … » or « nul »."""
-    if float(value) == 0:
-        return "un solde nul"
-    word = "un déficit" if float(value) < 0 else "un excédent"
-    return f"{word} de {md(abs(float(value)))} Md€"
 
 
 def balance_meaning(balance: float) -> str:
@@ -174,13 +137,6 @@ def balance_meaning(balance: float) -> str:
     if balance > 0:
         return "un excédent : ce montant restait une fois ses dépenses couvertes"
     return "un solde nul"
-
-
-def five_years(years: list[int]) -> list[int]:
-    """Return up to five of the years, with both ends, so that the labels fit at 390 px."""
-    if len(years) <= 5:
-        return years
-    return sorted({years[round(index * (len(years) - 1) / 4)] for index in range(5)})
 
 
 def low_and_high(rows: pd.DataFrame, column: str) -> tuple[dict[Any, Any], dict[Any, Any]]:
@@ -237,13 +193,15 @@ def stage_bars(
         "x": alt.X(
             "year:O",
             title="Année",
-            axis=alt.Axis(labelAngle=0, values=five_years(sorted(long["year"].unique().tolist()))),
+            axis=alt.Axis(
+                labelAngle=0, values=five_years(int(long["year"].min()), int(long["year"].max()))
+            ),
         ),
         "xOffset": alt.XOffset("stage:N", sort=list(names), title="Étape"),
         "y": alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
     }
-    outline = alt.Chart(long[long.stage == names[0]]).mark_bar(**styled(fill(concept, "voted")))
-    plain = alt.Chart(long[long.stage == names[1]]).mark_bar(**styled(fill(concept)))
+    outline = alt.Chart(long[long.stage == names[0]]).mark_bar(**fill(concept, "voted"))
+    plain = alt.Chart(long[long.stage == names[1]]).mark_bar(**fill(concept))
     return alt.layer(outline.encode(**encodings), plain.encode(**encodings))
 
 
@@ -262,12 +220,6 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     net = rows[rows.line_label == NET_REVENUE].sort_values("year").to_dict("records")
     bars = stage_bars(
         pd.DataFrame(net), "revenue", (VOTED_NAME, EXECUTED_NAME), "voted_eur", "executed_eur"
-    )
-    # bandPosition 0 puts the rule at the start of the band of the year, between 2022 and 2023.
-    rupture = (
-        alt.Chart(pd.DataFrame({"year": [BREAK_YEAR]}))
-        .mark_rule()
-        .encode(x=alt.X("year:O", bandPosition=0))
     )
     table = Table(
         "Année",
@@ -294,7 +246,9 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
         "Recettes nettes de l’État par année : budget voté (contour) et encaissé (plein), "
         f"{WORLD}. Le trait vertical marque la rupture de {BREAK_YEAR}"
     )
-    drawn = chart("recettes", title, alt.layer(bars, rupture, width="container"), (), table)
+    drawn = chart(
+        "recettes", title, alt.layer(bars, break_rule(BREAK_YEAR), width="container"), (), table
+    )
     latest = latest_with(pd.DataFrame(net), "executed_eur")
     levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
     blocks: list[Block] = [
@@ -542,22 +496,15 @@ def check_part(mart: Mart, detail: Table | None) -> tuple[Table | None, tuple[Bl
             intro,
             Paragraph("Chaque somme additionnée retombe sur son total, à un euro près."),
         )
-    table = Table(
-        "Total",
+    table = doubtful_totals(
         (
-            Column("Total publié (Md€)", 2),
-            Column("Somme des lignes (Md€)", 2),
-            Column("Écart : total moins somme (Md€)", 2),
-        ),
-        tuple(
-            Row(
-                f"{r['year']}, {TEXT_NAMES.get(r['legislative_text'], r['legislative_text'])} : "
-                f"{TOTAL_NAMES.get(r['total_label'], r['total_label'])}",
-                (billions(r["total_eur"]), billions(r["lines_sum_eur"]), billions(r["gap_eur"])),
-            )
-            for r in marked.to_dict("records")
-        ),
-        caption="Totaux dont la somme des lignes ne retombe pas sur le total publié",
+            f"{r['year']}, {TEXT_NAMES.get(r['legislative_text'], r['legislative_text'])} : "
+            f"{TOTAL_NAMES.get(r['total_label'], r['total_label'])}",
+            r["total_eur"],
+            r["lines_sum_eur"],
+            r["gap_eur"],
+        )
+        for r in marked.to_dict("records")
     )
     small, large = low_and_high(marked.assign(size=marked["gap_eur"].abs()), "size")
     reason = Paragraph(
@@ -657,7 +604,7 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     x = alt.X("name:O", title="Mois", scale=alt.Scale(domain=list(SHORT_MONTHS)))
     total_line = (
         alt.Chart(drawn, width="container")
-        .mark_line(**styled(look("balance")))
+        .mark_line(**look("balance"))
         .encode(
             x=x,
             y=alt.Y("from_january:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
@@ -666,7 +613,7 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     )
     flow_bars = (
         alt.Chart(drawn, width="container")
-        .mark_bar(**styled(fill("balance")))
+        .mark_bar(**fill("balance"))
         .encode(
             x=x,
             y=alt.Y("of_month:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
@@ -745,12 +692,6 @@ def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
     return tuple(made)
 
 
-def latest_with(rows: pd.DataFrame, *columns: str) -> dict[Any, Any] | None:
-    """Return the latest row that has a value in each column, or `None`."""
-    kept = rows.dropna(subset=list(columns)).sort_values("year")
-    return None if kept.empty else kept.to_dict("records")[-1]
-
-
 def revenue_range(rows: pd.DataFrame) -> str:
     """Return the lowest and highest net revenue since the break, or "" for fewer than 2 years."""
     since = rows[rows["year"] >= BREAK_YEAR].dropna(subset=["executed_eur"])
@@ -781,8 +722,9 @@ def balance_range(rows: pd.DataFrame) -> str:
             f"Md€, en {second['year']}."
         )
     return (
-        f"{since}le solde le plus bas est {signed(low['executed_eur'])} en {low['year']} et le "
-        f"plus haut {signed(high['executed_eur'])} en {high['year']}."
+        f"{since}le solde le plus bas est {deficit_or_surplus(low['executed_eur'])} en "
+        f"{low['year']} et le plus haut {deficit_or_surplus(high['executed_eur'])} en "
+        f"{high['year']}."
     )
 
 
@@ -862,8 +804,8 @@ def key_texts(
             points.append(
                 KeyPoint(
                     f"Le solde budgétaire exécuté de {both['year']} est "
-                    f"{signed(both['executed_eur'])}, contre {signed(both['voted_eur'])} au "
-                    "budget voté (",
+                    f"{deficit_or_surplus(both['executed_eur'])}, contre "
+                    f"{deficit_or_surplus(both['voted_eur'])} au budget voté (",
                     Cite(years),
                     "). Il ne se réduit pas aux recettes nettes moins les dépenses du budget "
                     "général : il retire aussi les prélèvements sur les recettes, ajoute les "
