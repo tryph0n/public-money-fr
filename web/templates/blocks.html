@@ -17,7 +17,7 @@
 {% macro table(item, label, text, caption, hidden) -%}
 {%- set rows = table_rows(item, opening_choices) -%}
 {%- set shown = rows|rejectattr(2)|list|length -%}
-<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
