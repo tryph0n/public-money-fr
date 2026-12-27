@@ -48,7 +48,7 @@ MISSION_NAMES = {
     "Justice": "Justice",
     "Labour and employment": "Travail, emploi et administration des ministères sociaux",
     "Media, books and cultural industries": "Médias, livre et industries culturelles",
-    "Overseas": "Outre-Mer",
+    "Overseas": "Outre-mer",
     "Public broadcasting": "Audiovisuel public",
     "Public finance management": "Gestion des finances publiques",
     "Public transformation and civil service": "Transformation et fonction publiques",
@@ -68,9 +68,9 @@ MISSION_NAMES = {
     "Veterans and remembrance": "Anciens combattants, mémoire et liens avec la Nation",
 }
 """The name of each mission family of the budget général: its latest mission label in the
-nomenclature, because a mission changes its name over the years. One name differs: the mission
+nomenclature, because a mission changes its name over the years. Two names differ. The mission
 « Remboursements et dégrèvements » also holds the refunds of State taxes, which the net spending
-leaves out."""
+leaves out. « Outre-mer » has the capitals of the finance law, not those of the latest label."""
 
 
 def doubtful_totals(rows: Iterable[tuple[str, Any, Any, Any]]) -> Table:
