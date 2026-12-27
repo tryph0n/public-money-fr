@@ -362,10 +362,10 @@ money that does not exist. Reason for 5 million:
   fall between two pixels of the screen and lose the contrast of 3:1 of WCAG 2.2 (1.4.11). The
   note under the chart gives the two limits, and the name of each flow gives its amount.
 - A mission that spent at least 10 billion euros in at least one year of the table has its own band
-  in each year in which it spent something; the band « Autres missions » holds the others. One rule for each year apart
-  would make a mission come and go around the limit, and the reader would read a cut that did not
-  take place. The table under the chart gives every mission, the ones of that band included. The
-  bands have the order of their total over all the years, the same in each year.
+  in each year in which it spent something; the band « Autres missions » holds the others. One rule
+  for each year apart would make a mission come and go around the limit, and the reader would read a
+  cut that did not take place. The table under the chart gives every mission, the ones of that band
+  included. The bands have the order of their total over all the years, the same in each year.
 - The node has the name of the budget général, but its total is above the net spending that the site
   gives under that name, because the levies and the balances are outflows too. The page says it for
   the last year, and only when these outflows are the whole difference. The older years have no such

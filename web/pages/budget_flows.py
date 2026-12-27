@@ -49,9 +49,10 @@ BUDGET = "Budget général"
 OTHERS = "Autres missions"
 DEFINITIONS = "Les mots du graphique des entrées et des sorties"
 OWN_BAND_FROM = 10
-"""The amount, in billions of euros, that gives a mission a band of its own in each year when it
-reaches it in one year of the mart. The 15 missions that do are the ones that a phone has room for;
-one list for all the years keeps the order and the names when the reader changes the year."""
+"""The amount, in billions of euros, that gives a mission a band of its own when it reaches it in
+one year of the mart, in each year in which it spent something. The 15 missions that do are the
+ones that a phone has room for; one list for all the years keeps the order and the names when the
+reader changes the year."""
 
 
 class Name(NamedTuple):
@@ -101,7 +102,7 @@ class Line(NamedTuple):
 
 
 def own_bands(rows: pd.DataFrame) -> list[str]:
-    """Return the mission families that have a band in each year, the largest over the years first.
+    """Return the mission families that have a band of their own, the largest over the years first.
 
     A mission has its own band when it reaches `OWN_BAND_FROM` in one year of the mart.
     """
@@ -363,11 +364,10 @@ def reading(meanings: Section) -> tuple[Block, ...]:
         Paragraph(
             "Les deux côtés sont égaux parce que le déficit budgétaire de l’État, ce qui manquait "
             "pour payer toutes les dépenses, est en haut : l’État couvre ce manque en empruntant "
-            "ou en puisant dans sa trésorerie. C’est de l’argent qui entre dans le budget, mais "
-            "ce n’est pas une recette. Le graphique ne montre pas quelle entrée paie quelle "
-            "sortie, parce que "
-            "l’ensemble des recettes du budget général paie l’ensemble de ses dépenses : aucun "
-            "impôt n’y est réservé à une mission."
+            "ou en puisant dans sa trésorerie. Cet argent aide à payer les dépenses, mais ce "
+            "n’est pas une recette. Le graphique ne montre pas quelle entrée paie quelle sortie, "
+            "parce que l’ensemble des recettes du budget général paie l’ensemble de ses "
+            "dépenses : aucun impôt n’y est réservé à une mission."
         ),
         Paragraph(SectionLink("Les mots du graphique", meanings), " sont expliqués plus bas."),
     )
