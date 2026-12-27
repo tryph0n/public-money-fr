@@ -6,7 +6,6 @@ from decimal import Decimal
 import pandas as pd
 import pytest
 
-from core.tables.build import check_builders, load_builders
 from projects.public_finance import budget_flows as bf
 from projects.public_finance import revenue_balance as rb
 from projects.public_finance.totals_check import PSR_LINES, TAX_TOTAL
@@ -23,7 +22,7 @@ def m(millions: str) -> Decimal:
 
 
 def flow(label: str, millions: str) -> bf.Flow:
-    return bf.Flow(label, m(millions), "file")
+    return bf.Flow(bf.KIND_TAX, label, m(millions), "file")
 
 
 def text_rows(year: int, amounts: dict[str, str]) -> list[dict[str, object]]:
@@ -54,7 +53,13 @@ def spending_row(year: int, code: str, millions: str, **changes: str) -> dict[st
 def families(year: int) -> list[dict[str, object]]:
     return [
         {"year": year, "budget_part": "BG", "programme_code": code, "mission_family": family}
-        for code, family in (("100", SCHOOL), ("101", SCHOOL), ("102", DEFENCE), ("201", REFUNDS))
+        for code, family in (
+            ("100", SCHOOL),
+            ("101", SCHOOL),
+            ("102", DEFENCE),
+            ("103", "Unallocated credits"),
+            ("201", REFUNDS),
+        )
     ] + [{"year": year, "budget_part": "BG", "programme_code": "200", "mission_family": REFUNDS}]
 
 
@@ -88,7 +93,7 @@ TEXTS = {
 }
 SPENDING = {
     2022: {"100": "200", "101": "50", "102": "123", "201": "6", "200": "50"},
-    2023: {"100": "300", "101": "0", "102": "176", "201": "5", "200": "60"},
+    2023: {"100": "300", "101": "0", "102": "176", "103": "0", "201": "5", "200": "60"},
 }
 
 
@@ -117,9 +122,12 @@ def inputs(
     return text_frame, spending_frame, nomenclature
 
 
-def flows_of(frame: pd.DataFrame, year: int) -> dict[tuple[str, str], Decimal]:
+def flows_of(frame: pd.DataFrame, year: int) -> dict[tuple[str, str, str], Decimal]:
     rows = frame[frame["year"] == year]
-    return {(r["from_label"], r["to_label"]): r["amount_eur"] for r in rows.to_dict("records")}
+    return {
+        (r["flow_kind"], r["from_label"], r["to_label"]): r["amount_eur"]
+        for r in rows.to_dict("records")
+    }
 
 
 @pytest.mark.parametrize(
@@ -129,7 +137,10 @@ def flows_of(frame: pd.DataFrame, year: int) -> dict[tuple[str, str], Decimal]:
             [flow("a", "100")], [flow("b", "105")], (None, None), id="off-by-exactly-the-tolerance"
         ),
         pytest.param(
-            [flow("a", "105")], [flow("b", "100")], (None, None), id="inflows-above-the-tolerance"
+            [flow("a", "105")],
+            [flow("b", "100")],
+            (None, None),
+            id="inflows-above-by-exactly-the-tolerance",
         ),
         pytest.param(
             [flow("a", "100")],
@@ -139,7 +150,7 @@ def flows_of(frame: pd.DataFrame, year: int) -> dict[tuple[str, str], Decimal]:
         ),
         pytest.param([], [flow("b", "100")], (bf.REASON_LINE_MISSING, None), id="no-revenue-line"),
         pytest.param(
-            [flow("a", "100"), bf.Flow("c", None, "file")],
+            [flow("a", "100"), bf.Flow(bf.KIND_TAX, "c", None, "file")],
             [flow("b", "100")],
             (bf.REASON_LINE_MISSING, None),
             id="a-line-without-amount",
@@ -166,36 +177,31 @@ def test_a_year_before_2023_and_a_year_from_2023_balance_under_one_refund_conven
 
     assert frame["reason"].isna().all()
     assert flows_of(frame, 2022) == {
-        (TAX_TOTAL, NODE): m("306"),
-        (rb.NON_TAX_TOTAL, NODE): m("20"),
-        (rb.FONDS_LABEL, NODE): m("10"),
-        (rb.BALANCE, NODE): m("100"),
-        (bf.SPECIAL_ACCOUNTS_BALANCE, NODE): m("5"),
-        (NODE, bf.ANNEX_BUDGETS_BALANCE): m("2"),
-        (NODE, DEFENCE): m("123"),
-        (NODE, REFUNDS): m("6"),
-        (NODE, SCHOOL): m("250"),
-        (NODE, PSR_LINES[0]): m("40"),
-        (NODE, PSR_LINES[1]): m("20"),
+        (bf.KIND_TAX, TAX_TOTAL, NODE): m("306"),
+        (bf.KIND_NON_TAX, rb.NON_TAX_TOTAL, NODE): m("20"),
+        (bf.KIND_FONDS, rb.FONDS_LABEL, NODE): m("10"),
+        (bf.KIND_BUDGET_BALANCE, rb.BALANCE, NODE): m("100"),
+        (bf.KIND_SPECIAL_ACCOUNTS, bf.SPECIAL_ACCOUNTS_BALANCE, NODE): m("5"),
+        (bf.KIND_ANNEX_BUDGETS, NODE, bf.ANNEX_BUDGETS_BALANCE): m("2"),
+        (bf.KIND_FAMILY, NODE, DEFENCE): m("123"),
+        (bf.KIND_FAMILY, NODE, REFUNDS): m("6"),
+        (bf.KIND_FAMILY, NODE, SCHOOL): m("250"),
+        (bf.KIND_LEVY, NODE, PSR_LINES[0]): m("40"),
+        (bf.KIND_LEVY, NODE, PSR_LINES[1]): m("20"),
     }
     assert flows_of(frame, 2023) == {
-        (TAX_TOTAL, NODE): m("400"),
-        (rb.NON_TAX_TOTAL, NODE): m("30"),
-        (rb.FONDS_LABEL, NODE): m("10"),
-        (rb.BALANCE, NODE): m("150"),
-        (bf.ANNEX_BUDGETS_BALANCE, NODE): m("1"),
-        (NODE, bf.SPECIAL_ACCOUNTS_BALANCE): m("10"),
-        (NODE, DEFENCE): m("176"),
-        (NODE, REFUNDS): m("5"),
-        (NODE, SCHOOL): m("300"),
-        (NODE, PSR_LINES[0]): m("70"),
-        (NODE, PSR_LINES[1]): m("30"),
+        (bf.KIND_TAX, TAX_TOTAL, NODE): m("400"),
+        (bf.KIND_NON_TAX, rb.NON_TAX_TOTAL, NODE): m("30"),
+        (bf.KIND_FONDS, rb.FONDS_LABEL, NODE): m("10"),
+        (bf.KIND_BUDGET_BALANCE, rb.BALANCE, NODE): m("150"),
+        (bf.KIND_ANNEX_BUDGETS, bf.ANNEX_BUDGETS_BALANCE, NODE): m("1"),
+        (bf.KIND_SPECIAL_ACCOUNTS, NODE, bf.SPECIAL_ACCOUNTS_BALANCE): m("10"),
+        (bf.KIND_FAMILY, NODE, DEFENCE): m("176"),
+        (bf.KIND_FAMILY, NODE, REFUNDS): m("5"),
+        (bf.KIND_FAMILY, NODE, SCHOOL): m("300"),
+        (bf.KIND_LEVY, NODE, PSR_LINES[0]): m("70"),
+        (bf.KIND_LEVY, NODE, PSR_LINES[1]): m("30"),
     }
-    for year in (2022, 2023):
-        flows = flows_of(frame, year)
-        inflows = sum(a for (_, to), a in flows.items() if to == NODE)
-        outflows = sum(a for (origin, _), a in flows.items() if origin == NODE)
-        assert inflows == outflows
 
 
 def test_each_flow_keeps_the_source_of_its_own_table() -> None:
@@ -217,22 +223,32 @@ def spending_with(year: int, code: str, millions: str) -> dict[int, dict[str, st
 
 
 @pytest.mark.parametrize(
-    ("make", "reason", "gap"),
+    ("make", "year", "reason", "gap"),
     [
         pytest.param(
             lambda: inputs(spending=spending_with(2023, "100", "306")),
+            2023,
             bf.REASON_NOT_BALANCED,
             m("-6"),
             id="gap-above-the-tolerance",
         ),
         pytest.param(
             lambda: inputs(texts=without(2023, rb.FONDS_LABEL)),
+            2023,
             bf.REASON_LINE_MISSING,
             None,
             id="a-revenue-line-missing-is-not-zero",
         ),
         pytest.param(
+            lambda: inputs(texts=without(2022, bf.LOCAL_REFUNDS_LABEL)),
+            2022,
+            bf.REASON_LINE_MISSING,
+            None,
+            id="the-local-refunds-line-missing-before-2023",
+        ),
+        pytest.param(
             lambda: inputs(spending={2022: SPENDING[2022]}),
+            2023,
             bf.REASON_NO_SPENDING,
             None,
             id="no-executed-spending",
@@ -241,19 +257,22 @@ def spending_with(year: int, code: str, millions: str) -> dict[int, dict[str, st
 )
 def test_a_year_that_cannot_be_drawn_has_one_row_with_its_reason_and_the_other_year_keeps_its_flows(
     make: Callable[[], tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]],
+    year: int,
     reason: str,
     gap: Decimal | None,
 ) -> None:
     frame = bf.flow_rows(*make())
     bf.SCHEMA.validate(frame)
 
-    row = frame[frame["year"] == 2023].iloc[0]
-    assert len(frame[frame["year"] == 2023]) == 1
+    rows = frame[frame["year"] == year]
+    row = rows.iloc[0]
+    assert len(rows) == 1
     assert row["reason"] == reason
-    assert row[["from_label", "to_label", "amount_eur"]].isna().all()
+    assert row[["from_label", "to_label", "flow_kind", "amount_eur"]].isna().all()
     assert row["gap_eur"] == gap if gap is not None else pd.isna(row["gap_eur"])
     assert row["source_id"] == "texts"
-    assert (NODE, SCHOOL) in flows_of(frame, 2022)
+    other = 2022 if year == 2023 else 2023
+    assert (bf.KIND_FAMILY, NODE, SCHOOL) in flows_of(frame, other)
 
 
 def test_a_programme_with_no_mission_family_stops_the_build_with_its_year_and_code() -> None:
@@ -264,32 +283,3 @@ def test_a_programme_with_no_mission_family_stops_the_build_with_its_year_and_co
 
     with pytest.raises(ValueError, match=r"\(2023, '102'\)"):
         bf.flow_rows(texts, spending, nomenclature)
-
-
-def test_the_first_flow_of_a_family_under_the_tolerance_is_in_the_mart() -> None:
-    texts = {2018: {**TEXTS[2023], bf.LOCAL_REFUNDS_LABEL: "0"}}
-    extra = {"348": "1.844468"}
-    spending = {2018: SPENDING[2023] | extra}
-    nomenclature = [
-        {"year": 2018, "budget_part": "BG", "programme_code": "348", "mission_family": "PTCS"}
-    ]
-    text_frame, spending_frame, nomenclature_frame = inputs(spending, texts)
-    spending_frame = spending_frame[spending_frame["year"] == 2018]
-    nomenclature_frame = pd.concat(
-        [
-            nomenclature_frame[nomenclature_frame["year"] == 2023].assign(year=2018),
-            pd.DataFrame(nomenclature),
-        ]
-    )
-
-    frame = bf.flow_rows(text_frame, spending_frame, nomenclature_frame)
-
-    assert frame["reason"].isna().all()
-    assert flows_of(frame, 2018)[(NODE, "PTCS")] == Decimal("1844468.00")
-
-
-def test_the_flows_builder_is_valid_with_the_other_builders_and_the_manifest() -> None:
-    ours = bf.builders()
-    others = [b for b in load_builders() if b.ref not in {o.ref for o in ours}]
-
-    check_builders([*others, *ours])

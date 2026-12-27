@@ -1,7 +1,7 @@
 """Builder of the mart of the flows of the budget général: where a year's money came from and went.
 
 The mart `budget_flows` gives, for each executed year that has revenue lines, the flows of the
-chart "d'où vient l'argent et où il va": every inflow goes to one node, the budget général, and
+chart « D’où vient l’argent et où il va »: every inflow goes to one node, the budget général, and
 every outflow leaves it, because a revenue is not earmarked to a mission (LOLF, article 6;
 `docs/test_1_vote_and_execution.md`, section "Flow chart from the revenue to the missions").
 
@@ -40,8 +40,8 @@ TABLE = "budget_flows"
 SPENDING_LINES = TableRef("core", "state_budget_lines")
 NOMENCLATURE = TableRef("core", "nomenclature")
 #: The sources of `state_budget_lines` that the executed payment credits of 2013 to 2025 come
-#: from, one for each year (`docs/revenue_sources.md` and the source manifest). The mart reads no
-#: other, so `Builder.uses_sources` leaves out the executions of 2010 to 2012 and every vote.
+#: from, one for each year. The mart still credits the others, because `nomenclature` has no
+#: `source_id` and credits all its sources; the declaration drops their change notes on amounts.
 SPENDING_SOURCES = (
     "execution-2013",
     "execution-2014",
@@ -57,7 +57,6 @@ SPENDING_SOURCES = (
     "plrg-2024-execution",
     "execution-2025",
 )
-TEXTS_SOURCES = ("situations-mensuelles-budgetaires-series-longues",)
 
 BUDGET_NODE = "Budget général"
 #: A year is shown when its inflows and outflows differ by at most this, in euros
@@ -85,6 +84,26 @@ TEXT_LABELS = (
     LOCAL_REFUNDS_LABEL,
 )
 
+KIND_TAX = "tax_revenue"
+KIND_NON_TAX = "non_tax_revenue"
+KIND_FONDS = "fonds_de_concours"
+KIND_BUDGET_BALANCE = "budget_balance"
+KIND_SPECIAL_ACCOUNTS = "special_accounts_balance"
+KIND_ANNEX_BUDGETS = "annex_budgets_balance"
+KIND_FAMILY = "mission_family"
+KIND_LEVY = "levy_on_revenue"
+#: What a flow is, so that a page or a query does not compare the labels of the source.
+KINDS = (
+    KIND_TAX,
+    KIND_NON_TAX,
+    KIND_FONDS,
+    KIND_BUDGET_BALANCE,
+    KIND_SPECIAL_ACCOUNTS,
+    KIND_ANNEX_BUDGETS,
+    KIND_FAMILY,
+    KIND_LEVY,
+)
+
 REASON_LINE_MISSING = "text_line_missing"
 REASON_NO_SPENDING = "spending_missing"
 REASON_NEGATIVE = "negative_flow"
@@ -97,9 +116,9 @@ SCHEMA = pa.DataFrameSchema(
         "from_label": pa.Column(
             "string",
             nullable=True,
-            description="Origin of the flow: the label of the revenue line in "
-            f"`legislative_texts`, or `{BUDGET_NODE}` for an outflow. Missing when the year has "
-            "no flow.",
+            description="Origin of the flow: for an inflow the label of its line in "
+            f"`legislative_texts` (a revenue, the deficit or a balance above zero), for an outflow "
+            f"`{BUDGET_NODE}`. Missing when the year has no flow.",
         ),
         "to_label": pa.Column(
             "string",
@@ -107,6 +126,15 @@ SCHEMA = pa.DataFrameSchema(
             description=f"End of the flow: `{BUDGET_NODE}` for an inflow, else a mission family "
             "of `nomenclature` or the label of a line of `legislative_texts` (a levy on revenue, a "
             "balance below zero). Missing when the year has no flow.",
+        ),
+        "flow_kind": pa.Column(
+            "string",
+            nullable=True,
+            checks=pa.Check.isin(list(KINDS)),
+            description=f"What the flow is: `{KIND_TAX}`, `{KIND_NON_TAX}`, `{KIND_FONDS}`, "
+            f"`{KIND_BUDGET_BALANCE}` (an inflow is the deficit, an outflow a surplus), "
+            f"`{KIND_SPECIAL_ACCOUNTS}`, `{KIND_ANNEX_BUDGETS}`, `{KIND_FAMILY}` or "
+            f"`{KIND_LEVY}`. Missing when the year has no flow.",
         ),
         "amount_eur": euros_amount(
             "Amount of the flow in euros, above zero. The taxes (`Total recettes fiscales`) "
@@ -134,7 +162,12 @@ SCHEMA = pa.DataFrameSchema(
             "for any other row.",
             nullable=True,
         ),
-        "source_id": rb.SOURCE_COLUMN,
+        "source_id": pa.Column(
+            "string",
+            description="Manifest id of the source file of the amount: the execution file of the "
+            "year for a mission family, the file of `legislative_texts` for any other flow and for "
+            "a year with no flow.",
+        ),
     },
     strict=True,
     checks=[
@@ -143,8 +176,13 @@ SCHEMA = pa.DataFrameSchema(
             name="a year has flows or a reason, not both",
         ),
         pa.Check(
-            lambda frame: (frame["reason"].isna() == frame["from_label"].notna()).all(),
-            name="a row has an origin when it has a flow",
+            lambda frame: (
+                frame[["from_label", "to_label", "flow_kind"]]
+                .notna()
+                .eq(frame["reason"].isna(), axis=0)
+                .all(axis=None)
+            ),
+            name="a row has an origin, an end and a kind when it has a flow",
         ),
     ],
     name=TABLE,
@@ -159,6 +197,7 @@ class Flow:
     A None amount is a line that the source does not give, which is not zero.
     """
 
+    kind: str
     label: str
     amount: Decimal | None
     source_id: str
@@ -192,11 +231,11 @@ def _plus(first: Decimal | None, second: Decimal | None) -> Decimal | None:
     return None if first is None or second is None else first + second
 
 
-def _balance(label: str, amount: Decimal | None, source_id: str) -> tuple[Flow, bool]:
+def _balance(kind: str, label: str, amount: Decimal | None, source_id: str) -> tuple[Flow, bool]:
     """Give a balance as a flow and whether it is an inflow (above zero or missing)."""
     if amount is None:
-        return Flow(label, None, source_id), True
-    return Flow(label, abs(amount), source_id), amount >= 0
+        return Flow(kind, label, None, source_id), True
+    return Flow(kind, label, abs(amount), source_id), amount >= 0
 
 
 def year_flows(
@@ -225,19 +264,19 @@ def year_flows(
     tax, tax_source = line(TAX_TOTAL)
     if year <= LAST_YEAR_NET_OF_LOCAL_REFUNDS:
         tax = _plus(tax, line(LOCAL_REFUNDS_LABEL)[0])
-    inflows = [Flow(TAX_TOTAL, tax, tax_source)]
+    inflows = [Flow(KIND_TAX, TAX_TOTAL, tax, tax_source)]
     outflows: list[Flow] = []
-    for label in (rb.NON_TAX_TOTAL, rb.FONDS_LABEL):
-        inflows.append(Flow(label, *line(label)))
-    for label, sign in (
-        (rb.BALANCE, -1),
-        (SPECIAL_ACCOUNTS_BALANCE, 1),
-        (ANNEX_BUDGETS_BALANCE, 1),
+    for kind, label in ((KIND_NON_TAX, rb.NON_TAX_TOTAL), (KIND_FONDS, rb.FONDS_LABEL)):
+        inflows.append(Flow(kind, label, *line(label)))
+    for kind, label, sign in (
+        (KIND_BUDGET_BALANCE, rb.BALANCE, -1),
+        (KIND_SPECIAL_ACCOUNTS, SPECIAL_ACCOUNTS_BALANCE, 1),
+        (KIND_ANNEX_BUDGETS, ANNEX_BUDGETS_BALANCE, 1),
     ):
-        flow, is_inflow = _balance(label, *line(label, sign))
+        flow, is_inflow = _balance(kind, label, *line(label, sign))
         (inflows if is_inflow else outflows).append(flow)
-    outflows.extend(Flow(family, *families[family]) for family in sorted(families))
-    outflows.extend(Flow(label, *line(label)) for label in PSR_LINES)
+    outflows.extend(Flow(KIND_FAMILY, family, *families[family]) for family in sorted(families))
+    outflows.extend(Flow(KIND_LEVY, label, *line(label)) for label in PSR_LINES)
     return inflows, outflows
 
 
@@ -327,7 +366,7 @@ def flow_rows(
             reason, gap = REASON_NO_SPENDING, None
         if reason is not None:
             source_id = rb.one_source(*(source for _, source in lines.values()))
-            rows.append(_row(year, None, None, None, source_id, reason, gap))
+            rows.append(_row(year, None, None, None, None, source_id, reason, gap))
             continue
         for flow in inflows:
             if flow.amount:
@@ -343,6 +382,7 @@ def _row(
     year: int,
     origin: str | None,
     end: str | None,
+    kind: str | None,
     amount: Decimal | None,
     source_id: str,
     reason: str | None = None,
@@ -352,6 +392,7 @@ def _row(
         "year": year,
         "from_label": origin,
         "to_label": end,
+        "flow_kind": kind,
         "amount_eur": amount,
         "reason": reason,
         "gap_eur": gap,
@@ -360,7 +401,7 @@ def _row(
 
 
 def _flow_row(year: int, origin: str, end: str, flow: Flow) -> dict[str, object]:
-    return _row(year, origin, end, flow.amount, flow.source_id)
+    return _row(year, origin, end, flow.kind, flow.amount, flow.source_id)
 
 
 def builders() -> list[Builder]:
@@ -382,6 +423,6 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(rb.TEXTS, SPENDING_LINES, NOMENCLATURE),
-            uses_sources={rb.TEXTS: TEXTS_SOURCES, SPENDING_LINES: SPENDING_SOURCES},
+            uses_sources={SPENDING_LINES: SPENDING_SOURCES},
         )
     ]

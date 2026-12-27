@@ -84,9 +84,9 @@ REASON_NO_FORECAST = "forecast_not_in_file"
 REASON_LINES_DIFFER = "lines_differ_from_total"
 SECTION_REASONS = (REASON_FONDS, REASON_LINE_18)
 
-#: Columns that `budget_flows` builds again.
+#: Column that `budget_flows` also has.
 YEAR_COLUMN = pa.Column("int16", description="Year of the budget.")
-SOURCE_COLUMN = pa.Column(
+_SOURCE = pa.Column(
     "string", description="Manifest id of the source file that the rows of the year come from."
 )
 _GAP_PCT = (
@@ -116,7 +116,7 @@ CHECK_SCHEMA = pa.DataFrameSchema(
         "is_marked": pa.Column(
             "bool", description="True when the gap is more than 1 euro in absolute value."
         ),
-        "source_id": SOURCE_COLUMN,
+        "source_id": _SOURCE,
     },
     strict=True,
     name="legislative_totals_check",
@@ -163,7 +163,7 @@ REVENUE_SCHEMA = pa.DataFrameSchema(
             "of the text do not add up to their published total, so at least one published "
             "value is wrong). The total keeps its own gap. Missing when the gap is computed.",
         ),
-        "source_id": SOURCE_COLUMN,
+        "source_id": _SOURCE,
     },
     strict=True,
     name="revenue_vote_execution",
@@ -244,7 +244,7 @@ BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
         "gap_eur": euros_amount(
             "Executed minus voted, in euros; missing when an amount is missing.", nullable=True
         ),
-        "source_id": SOURCE_COLUMN,
+        "source_id": _SOURCE,
     },
     strict=True,
     name="budget_balance_years",
@@ -264,7 +264,7 @@ BALANCE_MONTHS_SCHEMA = pa.DataFrameSchema(
             "from January minus that of the month before (January: its own total). The months of "
             "a year add up to the total of December."
         ),
-        "source_id": SOURCE_COLUMN,
+        "source_id": _SOURCE,
     },
     strict=True,
     name="budget_balance_months",
