@@ -19,8 +19,8 @@ def content(marts: Marts) -> Content:
         blocks=(
             Paragraph(
                 "Les données viennent de sources publiques, en accès libre. "
-                "Chaque page indiquera ses sources et sa méthode, avec un téléchargement des "
-                "données affichées."
+                "Chaque page qui affiche des données indique ses sources et sa méthode, et permet "
+                "de télécharger les lignes affichées dans un fichier CSV."
             ),
             Paragraph(
                 "Les tables publiées sont dans les jeux de données ",

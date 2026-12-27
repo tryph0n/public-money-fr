@@ -683,48 +683,77 @@ a page cannot forget the credit that a licence asks for. The facts of the source
 
 ### The download of the rows of a page
 
-A page that shows rows gives them once, in `Content.download`, and the reader gets them as a CSV
-file. The page writes this, and nothing else:
+A page that shows rows lists its files in `Content.downloads`, and the reader gets each one as a CSV
+file. A page has as many downloads as it needs, each with its title, its rows and its filters, and a
+page ticket changes only its own page module (in Python, with no change of a shared file). A page
+with a chart that follows two controls and a second file with no filter writes this, and nothing
+else:
 
 ```python
 Content(
-    blocks=(chart("depenses", "Les dépenses", spec, (YEAR, FAMILY)),),
-    download=Download(
-        "depenses",
-        rows,
-        (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous")),
+    blocks=(
+        chart("depenses", "Les dépenses", spec, (YEAR, FAMILY), table),
+        table,
+    ),
+    downloads=(
+        Download(
+            "depenses",
+            "Dépenses par programme",
+            spending,
+            (MART,),
+            (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous")),
+        ),
+        Download("recettes", "Recettes de chaque année", revenue, (OTHER_MART,)),
     ),
 )
 ```
 
-- `rows` is a DataFrame. Each `Filter` wraps the `Select` of a chart; the column that it filters
-  has the name of the control, and `unfiltered` is the option that keeps every row. The build stops,
-  with an error that names the page and the filter, for a filter whose column the rows lack, a
-  control of a chart that the download leaves out, a filter that no chart shows, options of another
-  kind than the column, an `unfiltered` that is not an option, and an integer above 2**53 (the
-  browser would round it). A page with a download and no block « Sources et méthode » is refused:
-  declare the download only when the mart is published (`marts[ref]` is not `None`).
-- The rows are not in the HTML: the writer puts them in `<page>.data.json` next to the page, and the
-  script `download.js` reads that file, by a relative address, when the reader asks for it. A missing
-  value is `null`; a date is an ISO text.
+where `table = Table(..., rows=(Row("Défense", ..., keys={"year": 2024, "family": "Défense"}), ...))`.
+
+- `Download.name` is the name of the file and is unique on the page. `title` is the label of the
+  button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
+  names the sources of these marts, not of the whole page. Each `Filter` wraps the `Select` of a
+  control; the column that it filters has the name of the control, and `unfiltered` is the option
+  that keeps every row (two downloads that use one control agree on it). The build stops, with an
+  error that names the page and the file, for a filter whose column the rows lack, a control of a
+  chart that no download declares, a filter that no chart or table shows, options of another kind
+  than the column, an `unfiltered` that is not an option, two files of one name, a mart that the
+  page does not declare, and an integer above 2**53 (the browser would round it).
+- A page that shows a chart or a table, has a block « Sources et méthode » and declares no download
+  is refused. Declare a download only when its mart is published (`marts[ref]` is not `None`): a
+  download whose marts are all unpublished is a build error. The rule modules of the pages of tests
+  2 and 3 (`web/pages/rules/*.py`) each give their own `downloads(marts, test)`, and
+  `rules_content` collects them.
+- A table follows the choices through a key on each row: `Row(..., keys={"year": 2024})`, written
+  on the `<tr>` as `data-keys`. The shared script hides the rows that the choices drop, at opening
+  and at each `input` of a control, with the same test as the file (a key is the value of the
+  control of that name), and reads no data file. The build refuses a key that no control of the
+  page has, a key of another kind than the options, and a table where only some rows have keys.
+  With JavaScript off every row shows.
+- The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
+  page, and the script `download.js` reads that file, by a relative address, when the reader asks
+  for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
+  the click, and uses them for the rows and for the name, so a change during the load gives no
+  file whose name and rows differ.
 - The file follows RFC 4180: commas, CRLF, doubled quotes, `text/csv; charset=utf-8`. A number has
-  a point, no space and its full precision; a missing value is an empty field. The first lines
-  are the credit of the sources, each one starting with `# ` (the comment prefix of W3C CSV on the
-  Web, section 8), then the header. The credit comes from `SourcesNote`, so the file and the block
-  say the same. The name of the file is the `name` of the download and one word for each choice
-  that is not `unfiltered`: `depenses-2024-defense.csv`.
-- The file starts with a UTF-8 byte order mark: Excel on Windows opens a CSV as UTF-8 only with
-  it (sources: the SQLite forum, <https://sqlite.org/forum/forumpost/fb5291c128b755f0?raw>, and
-  Microsoft Learn, <https://learn.microsoft.com/en-us/answers/a/11339012>; Microsoft has no
-  page that states it). pandas reads the file with `pd.read_csv(path, comment="#")`; `encoding`
-  needs no change. A French spreadsheet reads a comma as text, so the file opens in one column
-  on a double click: use Data, From text/CSV, with the comma as delimiter, UTF-8, and the point
-  as decimal sign.
-- A table of a filtered page calls `await window.shownRows()` on the event `input` of the controls:
-  it returns `{columns, rows}` for the current choices, the same rows as the chart and the file.
-- If the data file cannot be read, the sentence in the block says so (`role="alert"`). Without
-  JavaScript there is no button, and the block links the Hugging Face datasets.
-- One download for each page. A page that needs one file for each exhibit is not covered yet.
+  a point, no space and its full precision; a missing value is an empty field; a field that holds
+  `#` is quoted, so a reader of comments does not cut the row. The first lines are the credit of
+  the sources of this file, each one starting with `# ` (the comment prefix of W3C CSV on the Web,
+  section 8), then the header. The credit comes from `SourcesNote`, so the file and the block say
+  the same; for a file with filters, « Les lignes sont celles que la page affiche avec les choix
+  du lecteur », else « Ce fichier ne dépend d’aucun choix de la page ». The name of the file is the
+  `name` of the download and one word for each choice that is not `unfiltered`:
+  `depenses-2024-defense.csv`.
+- The file starts with a UTF-8 byte order mark: Excel on Windows opens a CSV as UTF-8 normally
+  when it was saved with one (Microsoft, "Opening CSV UTF-8 files correctly in Excel",
+  <https://support.microsoft.com/en-us/office/opening-csv-utf-8-files-correctly-in-excel-8a935af5-3416-4edd-ba7e-3dfd2bc4a032>);
+  without it the page gives the Power Query and the Text Import Wizard. pandas reads the file with
+  `pd.read_csv(path, comment="#")`; `encoding` needs no change. A French spreadsheet reads a comma
+  as text, so the file opens in one column on a double click: use Data, From text/CSV, with the
+  comma as delimiter, UTF-8, and the point as decimal sign.
+- If a data file cannot be read, the sentence of that file in the block says so (`role="alert"`),
+  no file comes, and the sentence goes away after a later success. The block always links the
+  Hugging Face datasets; the buttons show only with JavaScript.
 
 ## Site typography
 
