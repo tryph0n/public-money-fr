@@ -6,10 +6,6 @@ net spending of the initial finance law (« budget voté ») and the net spendin
 The two other marts only complete a sentence: the budget balance of the year and the fonds de
 concours collected. A mart that is not published leaves its part with a message and the rest of the
 page standing.
-
-The page reuses helpers of `web.pages.recettes_et_solde` (amounts in billions, the break rule, the
-words of the doubtful totals): they belong in a shared module of `web/`, and that move is left to
-a ticket of its own.
 """
 
 from typing import Any
@@ -98,7 +94,11 @@ LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopt
 RAW_FILE = "Ce que l’État avait, le budget voté et ce que l’État a dépensé, chaque année"
 VIEW_FILE = "Les montants de la vue choisie, chaque année"
 SERIES_NAMES = (HAD, DECIDED, DONE)
-TOTAL_WORDS = {HAD: "« Avait »", DECIDED: "voté", DONE: "dépensé"}
+TOTAL_WORDS = {
+    HAD: ("« Avait »", "« Avait »"),
+    DECIDED: ("voté", "votés"),
+    DONE: ("dépensé", "dépensés"),
+}
 LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
 QUESTION = Question(
     "Comment se comparent ce qu’annoncent les gouvernements successifs, ce que vote le Parlement "
@@ -147,13 +147,13 @@ def chart_rows(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
-    """Return the chart of the series of the chosen view, with their end labels and the break.
+    """Return the chart of the series of the chosen view, with their names and the break.
 
-    The three series differ by their shape, their line and the name at their end, so a reader who
-    sees no colour tells them apart. The two spending series end at nearly the same height, so
-    the label of the voted one sits under its point and the one of the executed one above. The names
-    are at the first year, where the lines are flat and far from the break rule. A ring in ink
-    surrounds each total that differs from the sum of its lines.
+    The three series differ by their shape, their line and their name, so a reader who sees no
+    colour tells them apart. The names are at the first year, not at the line end as `web.charts`
+    asks, because on a phone the last points are close to the break rule and to each other. The
+    name of the executed spending is above its line, the two others are under theirs. A ring in
+    ink surrounds each total that differs from the sum of its lines.
     """
     rows = chart_rows(frame)
     firsts = rows.loc[rows.groupby(["view", "series"])["year"].idxmin()]
@@ -281,7 +281,7 @@ def period(years: list[int]) -> str:
         return f"En {years[0]}"
     if years == list(range(years[0], years[-1] + 1)):
         return f"De {years[0]} à {years[-1]}"
-    return f"En {', '.join(map(str, years[:-1]))} et {years[-1]}"
+    return f"En {list_of([str(year) for year in years])}"
 
 
 def list_of(items: list[str]) -> str:
@@ -290,26 +290,27 @@ def list_of(items: list[str]) -> str:
 
 
 def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
-    """Return the sentence that names the ringed points of the chart, none when no total is marked.
+    """Return the sentences that name the ringed points of the chart, none when no total is marked.
 
-    A reader who sees no ring finds the same words here: the years, the series and the sum of the
-    lines of each doubtful total.
+    A reader who sees no ring finds the same facts here: one sentence for each series, with its
+    years and the sums of its lines.
     """
-    marked = mart.rows[mart.rows["is_marked"]]
+    marked = mart.rows[mart.rows["is_marked"]].sort_values("year")
     if marked.empty or table is None:
         return ()
-    order = {name: place for place, name in enumerate(SERIES_NAMES)}
-    marked = marked.assign(place=marked["series"].map(order)).sort_values(["year", "place"])
-    names = [f"« {NAMES[n]} »" for n in SERIES_NAMES if n in set(marked["series"])]
-    subject = f"le total {names[0]}" if len(names) == 1 else f"les totaux {list_of(names)}"
-    verb = "ne retombe" if len(names) == 1 else "ne retombent"
-    years = sorted({int(y) for y in marked["year"]})
-    sums = list_of([md(v) for v in marked["lines_sum_eur"]])
+    sentences = []
+    for name in SERIES_NAMES:
+        own = marked[marked["series"] == name]
+        if own.empty:
+            continue
+        sums = list_of([f"{md(v)} Md€" for v in own["lines_sum_eur"]])
+        sentences.append(
+            f"{period([int(y) for y in own['year']])}, le total « {NAMES[name]} » que la source "
+            f"publie ne retombe pas sur la somme de ses lignes, qui donne {sums}."
+        )
     return (
         Paragraph(
-            f"{period(years)}, {subject} que la source publie {verb} pas sur la somme de ses "
-            "lignes. Les points entourés montrent le total publié ; la somme des lignes donne "
-            f"{sums} Md€ (",
+            f"{' '.join(sentences)} Les points entourés montrent le total publié (",
             Cite(table),
             ").",
         ),
@@ -327,7 +328,7 @@ def uncheckable_sentence(mart: Mart) -> tuple[Block, ...]:
             continue
         many = len(years) > 1
         sentences.append(
-            f"{'Les totaux' if many else 'Le total'} {TOTAL_WORDS[name]}{'s' if many else ''} de "
+            f"{'Les totaux' if many else 'Le total'} {TOTAL_WORDS[name][many]} de "
             f"{list_of([str(y) for y in years])} "
             f"{'ne sont pas vérifiables' if many else 'n’est pas vérifiable'} : la source ne "
             f"donne pas {'leurs' if many else 'ses'} lignes."
@@ -354,8 +355,8 @@ def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, .
             "mesure."
         ),
         *ring_sentence(mart, table),
-        *uncheckable_sentence(mart),
         drawn,
+        *uncheckable_sentence(mart),
     )
 
 
@@ -481,8 +482,9 @@ def key_texts(
             f"ne le contient pas.{in_fonds}",
         ),
         KeyPoint(
-            f"Les montants d’avant {BREAK_YEAR} et ceux d’après ne se comparent pas directement : "
-            "la source change ce qu’elle retranche, les remboursements d’impôts locaux (",
+            f"Les montants d’avant {BREAK_YEAR} et ceux à partir de {BREAK_YEAR} ne se comparent "
+            "pas directement : la source change ce qu’elle retranche, les remboursements d’impôts "
+            "locaux (",
             Cite(drawn),
             ").",
         ),

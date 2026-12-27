@@ -45,9 +45,10 @@ when vega-embed has no handler for it: the end labels and the table give the val
 
 Rules for the charts of the page tickets, each with its reason:
 
-- Each series is named at its line end. On a plot under 420 px wide, the first and the last law of
-  a family of laws keep their label, and a subtitle sentence says what the other lines are,
-  because six grey lines with no name cannot be told apart.
+- Each series is named at its line end, or at its first year when the line ends are too close to
+  each other or to a rule. On a plot under 420 px wide, the first and the last law of a family of
+  laws keep their label, and a subtitle sentence says what the other lines are, because six grey
+  lines with no name cannot be told apart.
 - A threshold rule (`threshold()`) is dashed or in ink, with its label at its left end, and the
   label of the outturn sits away from the latest law, because a 1 px grey threshold looked like
   the zero line and its label sat on a law.

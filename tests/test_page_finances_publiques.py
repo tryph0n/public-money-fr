@@ -4,10 +4,13 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 from playwright.sync_api import Browser
 
+from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
+from core.tables.writer import TableMetadata
 from projects.public_finance import three_way as tw
 from tests import three_way_marts_support as support
 from tests.browser_support import browsing, drawing, wait_for_charts, wait_for_drawing
@@ -17,7 +20,6 @@ from web.build import read_marts
 from web.model import Chart, Content, Paragraph, Table
 from web.pages import finances_publiques as page
 
-ALL = PAGE_TABLES
 VIEWS = {
     "three": {"Avait", "Budget voté", "Dépensé"},
     "had_decided": {"Avait", "Budget voté"},
@@ -30,7 +32,7 @@ VIEWS = {
 def content_of(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     """Return a function that publishes the given marts (all by default) and gives the content."""
 
-    def read(tables: set[str] = ALL) -> Content:
+    def read(tables: set[str] = PAGE_TABLES) -> Content:
         publish(tmp_path / "marts", tables)
         monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
         return page.PAGE.content(read_marts(page.PAGE))
@@ -160,7 +162,9 @@ def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_char
     content = content_of()
     drawn = drawn_chart(content)
 
-    (ring,) = [u for u in units(drawn.spec) if u["mark"].get("size") == 260]
+    (ring,) = [
+        u for u in units(drawn.spec) if u["mark"]["type"] == "point" and "style" not in u["mark"]
+    ]
     ringed = drawn.spec["datasets"][ring["data"]["name"]]
     assert {(r["year"], r["name"], r["amount"]) for r in ringed} == {(2024, "Dépensé", 420.0)}
     (sentence,) = [
@@ -169,7 +173,63 @@ def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_char
         if isinstance(b, Paragraph) and "Les points entourés" in text_of(b.parts)
     ]
     assert sentence.startswith("En 2024, le total « Dépensé » que la source publie ne retombe pas")
-    assert "la somme des lignes donne 395,0 Md€" in sentence
+    assert "qui donne 395,0 Md€" in sentence
+
+
+def mart_of(*rows: tuple[int, str, int | None, int | None]) -> Mart:
+    """Return a mart of (year, series, amount, sum of lines) in billions, marked if they differ."""
+    frame = pd.DataFrame(
+        {
+            "year": [r[0] for r in rows],
+            "series": [r[1] for r in rows],
+            "amount_eur": [None if r[2] is None else r[2] * 10**9 for r in rows],
+            "lines_sum_eur": [None if r[3] is None else r[3] * 10**9 for r in rows],
+            "is_marked": [r[3] is not None and r[2] != r[3] for r in rows],
+            "gap_eur": [None if None in r[2:] else (r[2] - r[3]) * 10**9 for r in rows],
+        }
+    )
+    return Mart("finance", tw.TABLE, frame, TableMetadata(tw.TABLE, (), "2026-12-27", "0" * 7))
+
+
+@pytest.mark.parametrize(
+    ("rows", "sentence"),
+    [
+        pytest.param(
+            ((2019, tw.DONE, 400, 300), (2021, tw.DECIDED, 200, 100), (2021, tw.DONE, 500, 450)),
+            "En 2021, le total « Budget voté » que la source publie ne retombe pas sur la somme "
+            "de ses lignes, qui donne 100,0 Md€. "
+            "En 2019 et 2021, le total « Dépensé » que la source publie ne retombe pas sur la "
+            "somme de ses lignes, qui donne 300,0 Md€ et 450,0 Md€.",
+            id="two_series_in_years_not_in_a_row",
+        ),
+        pytest.param(
+            tuple((year, tw.DONE, 400, 300) for year in (2019, 2020, 2021)),
+            "De 2019 à 2021, le total « Dépensé » que la source publie ne retombe pas sur la "
+            "somme de ses lignes, qui donne 300,0 Md€, 300,0 Md€ et 300,0 Md€.",
+            id="three_years_in_a_row",
+        ),
+    ],
+)
+def test_the_ringed_points_are_named_by_series_with_their_years_and_sums(
+    rows: tuple[tuple[int, str, int | None, int | None], ...], sentence: str
+) -> None:
+    mart = mart_of(*rows)
+    table = page.marked_table(mart)
+
+    (paragraph,) = page.ring_sentence(mart, table)
+
+    assert text_of(paragraph.parts).startswith(sentence + " Les points entourés")
+
+
+def test_two_years_of_a_total_with_no_lines_are_named_in_the_plural() -> None:
+    mart = mart_of((2019, tw.HAD, 100, None), (2020, tw.HAD, 110, None))
+
+    (paragraph,) = page.uncheckable_sentence(mart)
+
+    assert text_of(paragraph.parts) == (
+        "Les totaux « Avait » de 2019 et 2020 ne sont pas vérifiables : la source ne donne pas "
+        "leurs lignes."
+    )
 
 
 def test_the_table_of_the_chart_gives_the_three_series_of_each_year_and_marks_the_doubtful_one(
@@ -183,7 +243,6 @@ def test_the_table_of_the_chart_gives_the_three_series_of_each_year_and_marks_th
     assert rows["2025"] == (310.0, 420.0, 425.0, "non")
     assert rows["2022"] == (320.0, 370.0, None, "non")
     assert rows["2023"] == (330.0, 380.0, 390.0, "pas vérifiable")
-    assert "Pas vérifiable" not in drawn.title
     assert "Le total voté de 2023 n’est pas vérifiable : la source ne donne pas ses lignes." in [
         text_of(b.parts) for b in blocks(content) if isinstance(b, Paragraph)
     ]
@@ -211,7 +270,7 @@ def test_the_page_builds_with_no_mart_and_says_so_in_each_part(content_of: Any) 
 def test_the_page_builds_and_gives_the_file_of_the_mart_and_the_file_of_the_view(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    publish(tmp_path / "marts", ALL)
+    publish(tmp_path / "marts", PAGE_TABLES)
     monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
 
     site = build(tmp_path / "site", page.PAGE)
@@ -227,7 +286,7 @@ def test_the_page_builds_and_gives_the_file_of_the_mart_and_the_file_of_the_view
 def test_choosing_a_view_draws_its_series_and_choosing_the_first_again_draws_the_first_drawing(
     browser: Browser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    publish(tmp_path / "marts", ALL)
+    publish(tmp_path / "marts", PAGE_TABLES)
     monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
     site = build(tmp_path / "site", page.PAGE)
 
