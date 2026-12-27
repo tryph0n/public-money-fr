@@ -38,7 +38,7 @@ REVENUE_STAGES = ("voted", "amending_laws", "collected", "collected_gross")
 EMPLOYMENT_STAGES = ("bill", "amendments", "voted", "executed")
 
 
-def _text(
+def text(
     description: str,
     *,
     nullable: bool = False,
@@ -71,12 +71,12 @@ def _amount(description: str, *, nullable: bool = False) -> pa.Column:
     return pa.Column("float64", nullable=nullable, description=description)
 
 
-def _euros_amount(description: str, *, nullable: bool = False) -> pa.Column:
+def euros_amount(description: str, *, nullable: bool = False) -> pa.Column:
     return pa.Column(pandas_engine.Decimal(18, 2), nullable=nullable, description=description)
 
 
 def _source_id() -> pa.Column:
-    return _text("Manifest id of the source file of the row.")
+    return text("Manifest id of the source file of the row.")
 
 
 def frame_check(
@@ -125,25 +125,25 @@ STATE_BUDGET_LINES = _schema(
     "state_budget_lines",
     {
         "year": _year(),
-        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
-        "title_group": _text(
+        "budget_part": text(_BUDGET_PART, allowed=BUDGET_PARTS),
+        "programme_code": text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
+        "title_group": text(
             "Title group: T2 (title 2, staff), other (titles 1 and 3 to 7), or unsplit.",
             allowed=("T2", "other", "unsplit"),
         ),
-        "stage": _text(
+        "stage": text(
             "Budget stage of the amount.",
             allowed=BUDGET_STAGES,
         ),
-        "credit_type": _text(
+        "credit_type": text(
             "Credit type: AE (autorisations d'engagement) or CP (credits de paiement).",
             allowed=("AE", "CP"),
         ),
-        "basis": _text(
+        "basis": text(
             "Basis of the figure: budget or pdf_extraction.",
             allowed=("budget", "pdf_extraction"),
         ),
-        "amount_eur": _euros_amount(_EUROS),
+        "amount_eur": euros_amount(_EUROS),
         "source_id": _source_id(),
     },
     checks=[
@@ -159,14 +159,14 @@ NOMENCLATURE = _schema(
     "nomenclature",
     {
         "year": _year(),
-        "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
-        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_label": _text(
+        "programme_code": text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
+        "budget_part": text(_BUDGET_PART, allowed=BUDGET_PARTS),
+        "programme_label": text(
             "Programme label as published that year. In 2010 and 2015, whose voted amounts "
             "come from the files of the next year, a programme that no file of the year labels "
             "takes the label of a file of the next year, if one gives it."
         ),
-        "mission_code": _text(
+        "mission_code": text(
             "Mission code, two letters as published; "
             "from the files of the year, or from the nomenclature datasets for "
             "2011, 2012, 2024 and 2025; "
@@ -175,11 +175,11 @@ NOMENCLATURE = _schema(
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
-        "mission_label": _text(
+        "mission_label": text(
             "Mission label as published that year; null where the source gives no mission.",
             nullable=True,
         ),
-        "mission_family": _text("Stable mission grouping, from the two reviewed family files."),
+        "mission_family": text("Stable mission grouping, from the two reviewed family files."),
     },
 )
 
@@ -192,21 +192,21 @@ LABEL_FRAME = _schema(
     "label_frame",
     {
         "year": _year("Year of the amounts, as in the budget rows."),
-        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
-        "programme_label": _text(
+        "budget_part": text(_BUDGET_PART, allowed=BUDGET_PARTS),
+        "programme_code": text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
+        "programme_label": text(
             "Programme label as published, spaces around it removed; null where the file "
             "gives no programme label.",
             nullable=True,
             pattern=r"\S(?:[\s\S]*\S)?",
         ),
-        "mission_code": _text(
+        "mission_code": text(
             "Mission code, two letters as published; null where the file gives none. "
             "Never read from a label.",
             nullable=True,
             pattern=MISSION_CODE_PATTERN,
         ),
-        "mission_label": _text(
+        "mission_label": text(
             "Mission label as published; null where the file gives no mission.", nullable=True
         ),
         "source_id": _source_id(),
@@ -219,27 +219,27 @@ STATE_REVENUE_LINES = _schema(
     "state_revenue_lines",
     {
         "year": _year(),
-        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
+        "budget_part": text(_BUDGET_PART, allowed=BUDGET_PARTS),
         "hierarchy_level": _small_int(
             "Hierarchy level of the line as published; null where the file has no level.",
             nullable=True,
             low=0,
             high=127,
         ),
-        "line_label": _text("Label of the line, surrounding spaces removed."),
-        "line_code": _text(
+        "line_label": text("Label of the line, surrounding spaces removed."),
+        "line_code": text(
             "Digits before the first ' - ' of the label; null when the label has none.",
             nullable=True,
             pattern=LINE_CODE_PATTERN,
         ),
-        "category": _text("Category as published."),
-        "stage": _text(
+        "category": text("Category as published."),
+        "stage": text(
             "Revenue stage of the amount: voted, amending_laws, collected (same concept as the "
             "voted line, net of refunds and tax reliefs) or collected_gross (collected before "
             "the refunds and tax reliefs of the State are deducted).",
             allowed=REVENUE_STAGES,
         ),
-        "amount_eur": _euros_amount(_EUROS),
+        "amount_eur": euros_amount(_EUROS),
         "source_id": _source_id(),
     },
 )
@@ -248,9 +248,9 @@ STATE_EMPLOYMENT = _schema(
     "state_employment",
     {
         "year": _year(),
-        "budget_part": _text(_BUDGET_PART, allowed=BUDGET_PARTS),
-        "programme_code": _text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
-        "stage": _text("Stage of the figure.", allowed=EMPLOYMENT_STAGES),
+        "budget_part": text(_BUDGET_PART, allowed=BUDGET_PARTS),
+        "programme_code": text(_PROGRAMME, pattern=PROGRAMME_CODE_PATTERN),
+        "stage": text("Stage of the figure.", allowed=EMPLOYMENT_STAGES),
         "fte": _amount("ETPT, full-time equivalent worked over the year."),
         "source_id": _source_id(),
     },
@@ -267,12 +267,12 @@ STATE_MONTHLY = _schema(
             low=0,
             high=127,
         ),
-        "category": _text("Category as published, with the extra spaces removed."),
-        "sub_category": _text(
+        "category": text("Category as published, with the extra spaces removed."),
+        "sub_category": text(
             "Sub-category as published, with the extra spaces removed.", nullable=True
         ),
-        "line_label": _text("Line label as published, with the extra spaces removed."),
-        "amount_eur": _euros_amount(
+        "line_label": text("Line label as published, with the extra spaces removed."),
+        "amount_eur": euros_amount(
             "Amount in euros (not thousands or billions), cumulative from January: the amount "
             "of December is the total of the year; may be negative."
         ),
@@ -284,7 +284,7 @@ LEGISLATIVE_TEXTS = _schema(
     "legislative_texts",
     {
         "year": _year("Year of the budget."),
-        "legislative_text": _text(
+        "legislative_text": text(
             "Text as published: LFI (the initial finance law of the year), Dernière LFR/LFG (the "
             "last amending finance law or end-of-year finance law of the year, which gives only 8 "
             "lines) or Exécution (the execution of the year, which is not a text).",
@@ -297,10 +297,10 @@ LEGISLATIVE_TEXTS = _schema(
             low=0,
             high=127,
         ),
-        "category": _text("Category as published, with the extra spaces removed."),
-        "sub_category": _text("Sub-category as published, with the extra spaces removed."),
-        "line_label": _text("Line label as published, with the extra spaces removed."),
-        "amount_eur": _euros_amount(
+        "category": text("Category as published, with the extra spaces removed."),
+        "sub_category": text("Sub-category as published, with the extra spaces removed."),
+        "line_label": text("Line label as published, with the extra spaces removed."),
+        "amount_eur": euros_amount(
             "Amount in euros (not thousands or billions) for the whole year, as published and "
             "rounded to the cent; may be negative. A line with no value for a text and a year "
             "has no row."
@@ -313,18 +313,18 @@ STATE_BALANCE_SHEET = _schema(
     "state_balance_sheet",
     {
         "year": _year(),
-        "statement": _text(
+        "statement": text(
             "Statement: balance_sheet or income_statement.",
             allowed=("balance_sheet", "income_statement"),
         ),
-        "section": _text(
+        "section": text(
             "Part of the statement that the line belongs to: assets, liabilities or "
             "net_position for the balance sheet; for the income statement, the label of the "
             "group of the line, null for a line that the producer gives with no group.",
             nullable=True,
         ),
-        "line_label": _text("Line label as published, with the extra spaces removed."),
-        "amount_eur": _euros_amount(_EUROS),
+        "line_label": text("Line label as published, with the extra spaces removed."),
+        "amount_eur": euros_amount(_EUROS),
         "source_id": _source_id(),
     },
 )
@@ -333,18 +333,18 @@ PERFORMANCE_INDICATORS = _schema(
     "performance_indicators",
     {
         "year": _year("Year of the target and the result."),
-        "mission_label": _text("Mission label as published."),
-        "programme_code": _text(
+        "mission_label": text("Mission label as published."),
+        "programme_code": text(
             "Programme code, three digits; null for indicators with no programme code.",
             nullable=True,
             pattern=PROGRAMME_CODE_PATTERN,
         ),
-        "indicator_code": _text("Indicator code as published."),
-        "indicator_label": _text("Indicator label as published."),
-        "sub_indicator_code": _text("Sub-indicator code as published.", nullable=True),
-        "sub_indicator_label": _text("Sub-indicator label as published.", nullable=True),
-        "unit": _text("Unit of the indicator as published (%, per mille, ...)."),
-        "target_kind": _text(
+        "indicator_code": text("Indicator code as published."),
+        "indicator_label": text("Indicator label as published."),
+        "sub_indicator_code": text("Sub-indicator code as published.", nullable=True),
+        "sub_indicator_label": text("Sub-indicator label as published.", nullable=True),
+        "unit": text("Unit of the indicator as published (%, per mille, ...)."),
+        "target_kind": text(
             "Kind of target: numeric, qualitative or none.",
             allowed=("numeric", "qualitative", "none"),
         ),
@@ -352,14 +352,14 @@ PERFORMANCE_INDICATORS = _schema(
             "Target, in the unit of the `unit` column; filled when target_kind is numeric.",
             nullable=True,
         ),
-        "target_text": _text(
+        "target_text": text(
             "Published text of the target when target_kind is qualitative.", nullable=True
         ),
         "result_value": _amount(
             "Result, in the unit of the `unit` column; null when the result is not a number.",
             nullable=True,
         ),
-        "reported_attainment": _text(
+        "reported_attainment": text(
             "Attainment of the target as published, never recomputed.", nullable=True
         ),
         "source_id": _source_id(),
@@ -393,15 +393,15 @@ MACRO_FR = _schema(
             low=1,
             high=12,
         ),
-        "indicator": _text("Project name of the series."),
-        "sector": _text(
+        "indicator": text("Project name of the series."),
+        "sector": text(
             "Sector: S13 and its ESA 2010 sub-sectors, state, odac (organismes divers "
             "d'administration centrale), or null for a series of no sector.",
             nullable=True,
             allowed=SECTORS,
         ),
         "value": _amount("Value, in the unit of the `unit` column."),
-        "unit": _text(
+        "unit": text(
             "Unit of value: eur (euros, not billions), pct_gdp (per cent of GDP), pct (per cent).",
             allowed=UNITS,
         ),
@@ -413,7 +413,7 @@ MACRO_FR = _schema(
 FISCAL_COMMITMENTS = _schema(
     "fiscal_commitments",
     {
-        "commitment_type": _text(
+        "commitment_type": text(
             "Type of commitment: stability_programme, programming_law, medium_term_plan "
             "(a medium-term fiscal-structural plan of the EU framework of 2024 and its annual "
             "progress reports, which replace the stability programmes and are not stability "
@@ -427,7 +427,7 @@ FISCAL_COMMITMENTS = _schema(
                 "finance_law",
             ),
         ),
-        "document": _text(
+        "document": text(
             "Title of the document or law as published; for the rows of a file that gives no "
             "title for each programme, one text that names the file and its producer, the same "
             "on every row of the file."
@@ -436,17 +436,17 @@ FISCAL_COMMITMENTS = _schema(
             pa.Date,
             description="Date of the document or law; first day of the month if only a month.",
         ),
-        "reference": _text(
+        "reference": text(
             "Article of the law, or page of the PDF file (counted from 1, not the printed "
             "number) and table of the document, for a hand-entered value; null for rows read "
             "from a file.",
             nullable=True,
         ),
-        "entry_method": _text("How the row was entered: file or hand.", allowed=("file", "hand")),
+        "entry_method": text("How the row was entered: file or hand.", allowed=("file", "hand")),
         "target_year": _year("Target year."),
-        "indicator": _text("Variable name of the indicator."),
+        "indicator": text("Variable name of the indicator."),
         "value": _amount("Value, in the unit of the `unit` column (billions stored as euros)."),
-        "unit": _text("Unit of value: eur, pct_gdp or pct.", allowed=UNITS),
+        "unit": text("Unit of value: eur, pct_gdp or pct.", allowed=UNITS),
         "source_id": _source_id(),
     },
     checks=[

@@ -79,6 +79,13 @@ def wait_for_themes(page: Page, expected: list[str]) -> None:
     )
 
 
+def wait_for_first_theme(page: Page, expected: str) -> None:
+    """Wait for the first chart alone: the others may still be drawn again after a print."""
+    page.wait_for_function(
+        f"([surfaces, want]) => ({THEMES})(surfaces)[0] === want", arg=[SURFACES, expected]
+    )
+
+
 READER = """
 () => ({
   years: document.querySelector('select').value,
@@ -309,4 +316,4 @@ def test_a_printed_page_has_each_chart_whole_in_the_light_theme(
             "cut": 0,
         }
         page.locator(".chart").first.scroll_into_view_if_needed()
-        wait_for_themes(page, ["dark", *themes(page)[1:]])
+        wait_for_first_theme(page, "dark")

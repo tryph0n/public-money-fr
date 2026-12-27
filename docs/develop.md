@@ -195,8 +195,9 @@ counted table of another dataset gets its own section, without the counts.
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table
-    of a dataset adds its text. A summary is two to four sentences with no year range and no
-    count. An extra statement is a heading and a text, for example about personal data.
+    of a dataset adds its text. A summary is two to four sentences, or an opening and one line for
+    each table, with no year range and no count. An extra statement is a heading and a text, for
+    example about personal data.
   - Display name: English, not the slug, with no wording that suggests an official publication,
     because the Licence Ouverte 2.0 forbids a credit that gives the reuse an official character.
     The card prints it as the YAML key `pretty_name` and as its title.
@@ -586,8 +587,9 @@ A page that shows no data yet says so with `under_construction` (`web/pages/cons
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
-The home page says that the pages of the projects are still empty (`web/pages/home.py`). The first
-page that gets a mart makes this sentence false: change it in the same pull request.
+The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
+The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
+pages have theirs: change it in the pull request of the page that makes it false.
 
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
@@ -637,7 +639,9 @@ its own copy of the rows and can change them.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
-`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+`write_table`, which checks the schema, in the support module of the page
+(`tests/revenue_marts_support.py` for the page « Recettes et solde »), which calls `write_marts` of
+`tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
 fixture.

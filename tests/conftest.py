@@ -28,6 +28,9 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     `tests/test_page_marts.py` fails when a file is missing.
     """
     folder = tmp_path_factory.mktemp("marts")
+    from tests.revenue_marts_support import publish
+
+    publish(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield
