@@ -104,10 +104,10 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a static site on GitHub Pages, in French (`web/`). The page « Recettes et solde » shows its
-  tables (revenue, budget balance, totals of the source) and the page « Finances publiques » shows
-  its table (what the State had, decided and did) once a data refresh has published them; the other
-  pages do not show tables yet;
-  the page "À propos des données" links to the files of each published dataset. It is deployed
+  tables (revenue, budget balance, totals of the source, and the flows of the budget général in the
+  year that the reader chooses) and the page « Finances publiques » shows its table (what the State
+  had, decided and did) once a data refresh has published them; the other pages do not show tables
+  yet; the page "À propos des données" links to the files of each published dataset. It is deployed
   after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,

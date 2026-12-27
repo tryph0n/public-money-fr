@@ -591,6 +591,10 @@ A page that shows no data yet says so with `under_construction` (`web/pages/cons
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
+A section with much of its own (names, drawing rule, table) has its own module beside the page, which
+calls it: `web/pages/budget_flows.py` gives the last section of « Recettes et solde », its control
+and its downloads.
+
 The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
 The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
 pages have theirs: change it in the pull request of the page that makes it false.
@@ -644,7 +648,8 @@ its own copy of the rows and can change them.
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
-(`tests/revenue_marts_support.py` for the page « Recettes et solde »), which calls `write_marts` of
+(`tests/revenue_marts_support.py` for the page « Recettes et solde », and
+`tests/budget_flows_marts_support.py` for its chart of the flows), which calls `write_marts` of
 `tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
@@ -908,6 +913,12 @@ chart(
 - Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
+- A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
+  each year, the label of the node, a sentence for each year with no flow, and the control.
+  `web/flow_layout.py` computes the places at the build, in px, with no chart library: each side is
+  as wide as its total, so the two sides of a year must be equal before the call. Each year is in
+  the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
+  width. The names are texts of the drawing that wrap in lines, so none is cut.
 
 ### Tables and citations
 

@@ -352,3 +352,17 @@ money that does not exist. Reason for 5 million:
   least 7.5 million (`Solde des Budgets annexes`, 2021).
 - It is about one hundred-thousandth of the total of a year, below the last digit that a chart in
   billion euros shows.
+
+**How the site draws it** (`web/pages/budget_flows.py`, page « Recettes et solde »):
+
+- One scale for all the years, so that the reader who changes the year also sees the total change.
+  A year at its own scale would fill the same width whatever its total. The limit of this choice:
+  with the largest total at 528 billion euros (2023), a flow under about 5 billion on a wide page,
+  or 10 billion on a phone, is a line one pixel wide, and its name gives its amount.
+- A mission has its own band in every year when it spent at least 10 billion euros in at least one
+  year of the table; the band « Autres missions » holds the others. One rule for each year apart
+  would make a mission come and go around the limit, and the reader would read a cut that did not
+  take place. The table under the chart gives every mission, the ones of that band included.
+- A mission has the latest name of its family, because the names change over the years. The family
+  `Tax refunds and relief` is « Remboursements et dégrèvements d’impôts locaux », because the chart
+  leaves out the refunds of State taxes that the mission also holds.
