@@ -8,7 +8,7 @@ def content(marts: Marts) -> Content:
     return Content(
         blocks=(
             Paragraph(
-                "Trois projets de données ouvertes sur l'argent public. "
+                "Trois projets de données ouvertes sur l’argent public. "
                 "Chacun répond à une question. Le site est en construction : "
                 "les pages des projets sont encore vides."
             ),

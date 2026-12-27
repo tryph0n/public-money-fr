@@ -25,7 +25,7 @@ def content(marts: Marts) -> Content:
             Paragraph(
                 "Les tables publiées sont dans les jeux de données ",
                 *_names(DATASETS),
-                " sur Hugging Face. La liste des fichiers de chacun montre ce qu'il contient "
+                " sur Hugging Face. La liste des fichiers de chacun montre ce qu’il contient "
                 "à ce jour.",
             ),
             *(
