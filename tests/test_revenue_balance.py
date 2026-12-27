@@ -246,4 +246,7 @@ def test_the_description_of_each_monthly_amount_says_total_from_january_or_flow_
 
 
 def test_the_builders_read_tables_that_the_shared_builders_make() -> None:
-    check_builders([*load_builders(), *rb.builders()])
+    ours = rb.builders()
+    others = [b for b in load_builders() if b.ref not in {o.ref for o in ours}]
+
+    check_builders([*others, *ours])
