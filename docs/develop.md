@@ -384,8 +384,8 @@ checks the pinned files and saves `data/raw` in the Actions cache, under a key m
 and the run attempt. Only then does it install the development dependencies and run
 `pytest -m 'not browser'` on the files that it fetched (it installs no browser, so the tests that
 start one are left out; the workflow `ci.yml` runs them): a cache cannot change after its save, so a
-development tool cannot write into it. Before the tests, it puts the committed `sources.lock.json` back, because the fetch rewrote it
-and a test compares the lockfile with the manifest. No job of this workflow or of
+development tool cannot write into it. Before the tests, it puts the committed
+`sources.lock.json` back, because the fetch rewrote it and a test compares the lockfile with the manifest. No job of this workflow or of
 `hf-publish-check.yml` restores a cache of packages (`enable-cache: false` for `setup-uv`), because
 CI shares that cache and runs the development tools. The job `refresh` runs only after `test`
 passes: it restores that cache, then runs `fetch` and the pin check again, runs `build`, `validate`
@@ -889,7 +889,7 @@ Content(
   already has, stop the build.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
-  finds no chart, and the build stops. Build the key points only when `marts` holds the mart.
+  finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
 - The question is a field too (`Content.question`): it comes directly under the heading, above the
   opening, so a reader sees what the page answers before the answers. `Content` refuses a
   `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
@@ -899,8 +899,8 @@ Content(
   a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
   sentence, under a question of the length of the real ones. From 62rem the facts and the contents
   sit in the margin column at the right of the key figures and the key points; the order of the
-  keyboard stays the order of the HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart or a table
-  below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
+  keyboard stays the order of the HTML, because no `order` and no grid area moves an element
+  (WCAG 2.2, 2.4.3). A chart or a table below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
   nowhere, and the facts stay.
 - A page that gives no key point, key figure or fact has no opening; its question, if any, stays
   under the heading and the blocks follow.
