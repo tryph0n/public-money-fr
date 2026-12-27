@@ -416,7 +416,7 @@ def test_the_notes_of_the_detail_say_which_years_it_covers_and_why_the_totals_di
         text_of(b.parts) for b in section.blocks[:position] if isinstance(b, Paragraph)
     )
     assert position == len(section.blocks) - 1
-    assert "Pour les autres années de 2022 à 2026, nous n’avons que les totaux" in before
+    assert "Pour les autres années de 2022 à 2026, cette page ne montre que les totaux" in before
     assert "En 2023, le fichier ne dit pas que l’encaissé est net" in before
     assert "nous n’en faisons donc pas de tableau ligne par ligne" in before
     assert "Pas d’écart sur la ligne 18 ni sur le total des recettes fiscales" in before

@@ -405,7 +405,7 @@ def tax_total_gap(rows: pd.DataFrame, law: Mart | None, year: int) -> str:
     return (
         f" Pour le total, il est de {md(ours, 2)} Md€ dans ce tableau et de {md(theirs, 2)} Md€ "
         f"dans la loi de finances, soit {md(ours - theirs, 2)} Md€ de plus ; calculé sur le "
-        f"budget voté de la loi, l’écart du total des recettes fiscales est de "
+        f"budget voté de la loi, l’encaissé du total des recettes fiscales est de "
         f"{md(abs(gap), 2)} Md€ {more_or_less(gap)} que le voté (fichier « {REVENUE_FILE} »)."
     )
 
@@ -423,7 +423,7 @@ def coverage(years: list[int], every: list[int]) -> str:
     if len(years) > 1:
         return (
             f"Le détail par ligne n’existe ici que pour les années {named}. Pour les autres "
-            f"années{others}, nous n’avons que les totaux."
+            f"années{others}, cette page ne montre que les totaux."
         )
     reason = (
         " En 2023, le fichier ne dit pas que l’encaissé est net des remboursements d’impôts, "
@@ -434,8 +434,8 @@ def coverage(years: list[int], every: list[int]) -> str:
     return (
         f"Le détail par ligne n’existe ici que pour {named} : c’est la seule année pour laquelle "
         "nous avons, ligne par ligne, un budget voté et un encaissé net des remboursements "
-        f"d’impôts de l’État, comme les totaux. Pour les autres années{others}, nous n’avons "
-        f"que les totaux.{reason}"
+        f"d’impôts de l’État, comme les totaux. Pour les autres années{others}, cette "
+        f"page ne montre que les totaux.{reason}"
     )
 
 
@@ -485,7 +485,8 @@ def sections_part(mart: Mart, law: Mart | None) -> tuple[Table, tuple[Block, ...
         blocks.append(
             Paragraph(
                 "Pas d’écart sur la ligne 18 ni sur le total des recettes fiscales : la source "
-                "donne la ligne 18 (autres remboursements et dégrèvements d’impôts d’État) dans "
+                "donne la ligne 18 de la loi de finances (autres remboursements et dégrèvements "
+                "d’impôts d’État) dans "
                 "une ligne à part, qu’elle range sous le libellé « 17 - … (total) (total) », "
                 "celui d’un second total de la section 17, avec un budget voté de zéro. Le "
                 "budget voté du total est donc plus haut que celui de la loi de finances"
