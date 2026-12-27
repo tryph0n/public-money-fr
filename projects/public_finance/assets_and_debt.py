@@ -87,7 +87,8 @@ NEGOTIABLE_DEBT_SCHEMA = pa.DataFrameSchema(
         "amount_eur": pa.Column(
             "float64",
             description="Negotiable debt of the State at nominal value at the end of the "
-            "month, in euros (not millions).",
+            "month, in euros (not millions); for the securities indexed to inflation, it also "
+            "counts the rise of the capital accrued so far.",
         ),
         "source_id": _SOURCE_ID,
     },

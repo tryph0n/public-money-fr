@@ -44,9 +44,9 @@ class ExampleQuery:
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
-    #: Two to four sentences that say what the tables hold, the unit and the producers. No year
-    #: range and no count, because a build that adds a year would make them false; the Inputs
-    #: table of the card gives the years.
+    #: Two to four sentences, or an opening and one line for each table, that say what the tables
+    #: hold, the unit and the producers. No year range and no count, because a build that adds a
+    #: year would make them false; the Inputs table of the card gives the years.
     summary: str
     #: Each statement is printed under its own heading, after the sections Licence and Use the
     #: data.
@@ -90,7 +90,8 @@ FINANCE_SUMMARY = (
     "the table state_balance_sheet of the dataset core, in the general accounting of the State "
     "(Direction générale des finances publiques).",
     "Table state_negotiable_debt: the negotiable debt of the State, in euros and at nominal "
-    "value, at the end of each month (a series of the Agence France Trésor that Insee "
+    "value, at the end of each month; for the securities indexed to inflation it also counts "
+    "the rise of the capital accrued so far (a series of the Agence France Trésor that Insee "
     "redistributes).",
     "Table state_debt_interest: the debt charge of the State in each budget year, in euros: "
     "the payment credits executed on the programme Charge de la dette et trésorerie de "
@@ -243,7 +244,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
     ),
     "finance": DatasetText(
-        summary=" ".join(FINANCE_SUMMARY),
+        summary=FINANCE_SUMMARY[0]
+        + "\n\n"
+        + "\n".join(f"- {line}" for line in FINANCE_SUMMARY[1:]),
         display_name="Public Money FR: French public finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
@@ -258,22 +261,25 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             ),
             GlossaryEntry(
                 "nominal value",
-                "valeur nominale: the amount that the State will repay at maturity, without the "
-                "indexation of the securities indexed to inflation; the balance sheet counts the "
-                "same securities with other rules, so the debt series and the liabilities do "
-                "not add up",
+                "valeur nominale: the face value of the securities; for the securities indexed "
+                "to inflation, this series also counts the rise of the capital accrued so far "
+                "(valeur actualisée in the budget documents); the balance sheet counts the same "
+                "securities with other rules, so the debt series and the liabilities do not "
+                "add up",
             ),
             GlossaryEntry(
                 "programme 117",
                 "Charge de la dette et trésorerie de l'État: the programme of the budget that "
-                "pays the interest on the debt; the column amount_eur of state_debt_interest "
+                "holds the interest on the debt and a provision for the indexation of the "
+                "securities indexed to inflation; the column amount_eur of state_debt_interest "
                 "holds its executed payment credits",
             ),
             GlossaryEntry(
                 "long-term rate",
-                "taux d'intérêt à long terme: the rate of the government bonds of ten years that "
-                "the market asks for a new loan; it is not the rate paid on the whole debt, "
-                "which was issued over many years",
+                "taux d'intérêt à long terme: the yield, on the secondary market, of the bonds of "
+                "the State with about ten years left to run (Maastricht criterion, Eurostat); "
+                "it shows the price of a new loan, not the rate paid on the whole debt, which "
+                "was issued over many years",
             ),
             GlossaryEntry(
                 "RESF",
