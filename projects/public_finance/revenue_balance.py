@@ -205,8 +205,8 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
             description="Why the line has no gap although it has a voted and a collected row: "
             f"`{REASON_FONDS}` (the fonds de concours compare on their total, level 4) or "
             f"`{REASON_LINE_18}` (the row is line 18 or the tax total: the file "
-            "gives line 18 in its own row with a voted amount of 0, and the voted amount of the tax "
-            "total is 7.79 billion above the finance law, so no gap is "
+            "gives line 18 in its own row with a voted amount of 0, and the voted amount of the "
+            "tax total is 7.79 billion above the finance law, so no gap is "
             "right; `revenue_vote_execution` gives the right gap of the tax total). Missing "
             "when the gap is computed.",
         ),
