@@ -28,6 +28,7 @@ from tests.download_support import (
     with_chart,
     with_text,
 )
+from tests.site_support import read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
 from web.download import DownloadError
 from web.model import (
@@ -404,3 +405,16 @@ def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
     rows = table_rows(spending_table(), opening)
 
     assert [off for _, _, off in rows] == hidden
+
+
+@pytest.mark.parametrize(("count", "scrolls"), [(40, False), (41, True)], ids=["at-limit", "over"])
+def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
+    tmp_path: Path, count: int, scrolls: bool
+) -> None:
+    rows = tuple(Row(f"r{n}", (1.0,)) for n in range(count))
+    table = Table("Ligne", (Column("Montant", 1),), rows, caption="Lignes")
+
+    site = build(tmp_path / "site", page_with((table,), (), marts=()))
+
+    boxes = [a.get("class") for a in read(site, "depenses.html").attrs_of("div")]
+    assert ("table-scroll long" in boxes) is scrolls
