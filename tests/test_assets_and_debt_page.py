@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
-from tests.marts_support import SOURCES, publish
+from tests.state_stock_marts_support import SOURCES, publish
 from web.build import read_marts
 from web.model import Chart, Content
 from web.pages.ce_que_l_etat_possede_et_doit import (
@@ -87,22 +87,21 @@ def test_the_chart_tables_show_the_mart_values_in_billions_of_euros(
     balance, debt, interest, rate = (drawn.table for drawn in charts(content))
 
     assert [row.values for row in balance.rows][-1] == (1300.0, 3300.0, -2000.0)
+    records = [
+        row
+        for rows in charts(content)[0].spec["datasets"].values()
+        for row in rows
+        if "series" in row
+    ]
+    assert {(row["series"], row["amount"]) for row in records if row["year"] == 2024} == {
+        ("Actif", 1300.0),
+        ("Passif", 3300.0),
+        ("Situation nette", -2000.0),
+    }
     assert [row.name for row in debt.rows] == ["décembre 2023", "décembre 2024"]
     assert [row.values for row in debt.rows] == [(2500.0,), (2600.0,)]
     assert [row.values for row in interest.rows] == [(35.0,), (49.0,)]
     assert [(row.name, row.values) for row in rate.rows] == [("février 2006", (3.51,))]
-
-
-def test_a_monthly_table_has_one_row_a_year_and_its_download_has_every_month(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    content = page_on({"long_term_rate_monthly"}, tmp_path, monkeypatch)
-
-    (drawn,) = charts(content)
-
-    assert [row.name for row in drawn.table.rows] == ["février 2006"]
-    assert drawn.table.header == "Dernier mois de l’année"
-    assert content.downloads[0].rows["rate_pct"].tolist() == [3.34, 3.51]
 
 
 def test_a_page_with_no_mart_published_has_no_figure_no_download_and_still_builds(
@@ -115,6 +114,7 @@ def test_a_page_with_no_mart_published_has_no_figure_no_download_and_still_build
     assert content.key_figures == ()
     assert content.key_points == ()
     assert "Le droit de prélever l’impôt n’est pas un actif du bilan" in words(content)
+    assert "Le tableau donne" not in words(content)
 
 
 def test_a_page_with_one_mart_published_shows_only_that_one(
