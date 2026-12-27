@@ -1,0 +1,149 @@
+"""The marts of the page « Dépenses : voté et exécuté », small enough to read: both tables, built
+by the code of the project from a few lines of `state_budget_lines`."""
+
+from decimal import Decimal
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from core.publish.mart import Mart
+from core.publish.reader import MARTS_DIR_ENV, load_mart
+from core.tables.writer import write_table
+from projects.public_finance.spending_voted_executed import (
+    DATASET,
+    PROGRAMME_KEY,
+    PROGRAMME_SCHEMA,
+    PROGRAMME_TABLE,
+    SCHEMA,
+    TABLE,
+    TITLE_KEY,
+    spending,
+)
+from tests.sources_support import OPEN
+
+LABELS = {
+    "150": ("Soutien de l'enseignement", "Éducation", "Family A"),
+    "151": ("Vie de l'élève", "Éducation", "Family A"),
+    "152": ("Réserve", "Défense", "Family B"),
+    "153": ("Nouvelle action", "Défense", "Family B"),
+    "154": ("Crédit sans vote", "Défense", "Family B"),
+    "155": ("Étude extraite", "Défense", "Family B"),
+    "160": ("Chemin cassé", "Défense", "Family B"),
+    "161": ("Ouverture sans vote", "Défense", "Family B"),
+    "200": ("Remboursements et dégrèvements", "Gestion des finances", "Family C"),
+    "760": ("Compte spécial", "Comptes", "Family D"),
+}
+
+
+def line(
+    stage: str,
+    amount: str,
+    programme: str,
+    year: int,
+    *,
+    title: str = "other",
+    part: str = "BG",
+    basis: str = "budget",
+) -> dict[str, object]:
+    return {
+        "year": year,
+        "budget_part": part,
+        "programme_code": programme,
+        "title_group": title,
+        "stage": stage,
+        "credit_type": "CP",
+        "basis": basis,
+        "amount_eur": Decimal(amount),
+        "source_id": OPEN,
+    }
+
+
+def state_budget_lines() -> list[dict[str, object]]:
+    """The lines of three years: a complete year, a year that holds each case, and 2010."""
+    return [
+        line("voted", "100.00", "150", 2010),
+        line("executed", "110.00", "150", 2010),
+        line("voted", "100.00", "150", 2024),
+        line("executed", "110.00", "150", 2024),
+        line("voted", "20.00", "151", 2024, title="T2"),
+        line("voted", "30.00", "151", 2024),
+        line("executed", "20.00", "151", 2024, title="T2"),
+        line("executed", "30.00", "151", 2024),
+        line("voted", "10.00", "152", 2024),
+        line("executed", "5.00", "153", 2024),
+        line("voted", "0.00", "154", 2024),
+        line("executed", "7.00", "154", 2024),
+        line("voted", "8.00", "155", 2024, basis="pdf_extraction"),
+        line("executed", "9.00", "155", 2024),
+        line("voted", "40.00", "200", 2024),
+        line("executed", "45.00", "200", 2024),
+        line("voted", "10.00", "760", 2024, part="CAS"),
+        line("voted", "120.00", "150", 2025),
+        line("executed", "118.00", "150", 2025),
+        line("voted", "20.00", "151", 2025, title="T2"),
+        line("voted", "30.00", "151", 2025),
+        line("executed", "50.00", "151", 2025),
+        line("voted", "100.00", "160", 2023),
+        line("executed", "100.00", "160", 2023),
+        line("opened", "110.00", "160", 2023),
+        line("voted", "40.00", "200", 2023),
+        line("executed", "40.00", "200", 2023),
+        line("amending_laws", "3.50", "200", 2023),
+        line("opened", "44.00", "200", 2023),
+        line("opened", "5.00", "161", 2023),
+    ]
+
+
+def nomenclature(lines: pd.DataFrame) -> pd.DataFrame:
+    keys = lines[list(PROGRAMME_KEY)].drop_duplicates()
+    keys = keys.assign(
+        programme_label=[LABELS[c][0] for c in keys["programme_code"]],
+        mission_code="AB",
+        mission_label=[LABELS[c][1] for c in keys["programme_code"]],
+        mission_family=[LABELS[c][2] for c in keys["programme_code"]],
+    )
+    return keys.reset_index(drop=True)
+
+
+def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Return the programme table and the title-group table."""
+    lines = pd.DataFrame(state_budget_lines()).astype({"year": "int16"})
+    labels = nomenclature(lines)
+    return (
+        spending(lines, labels, by_title_group=False),
+        spending(lines, labels, by_title_group=True),
+    )
+
+
+def write_marts(folder: Path) -> None:
+    """Write both tables where the reader of the marts finds them."""
+    programmes, titles = frames()
+    write_table(
+        programmes,
+        PROGRAMME_TABLE,
+        folder / "finance" / f"{PROGRAMME_TABLE}.parquet",
+        [OPEN],
+        schema=PROGRAMME_SCHEMA,
+        key=PROGRAMME_KEY,
+    )
+    write_table(
+        titles,
+        TABLE,
+        folder / "finance" / f"{TABLE}.parquet",
+        [OPEN],
+        schema=SCHEMA,
+        key=TITLE_KEY,
+    )
+
+
+def read_marts(folder: Path) -> tuple[Mart, Mart]:
+    """Write both tables into `folder` and read them back: the programme table, then the title-group
+    table."""
+    write_marts(folder)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(folder))
+        return (
+            load_mart(DATASET, PROGRAMME_TABLE),
+            load_mart(DATASET, TABLE),
+        )
