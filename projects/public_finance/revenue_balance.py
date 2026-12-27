@@ -25,6 +25,7 @@ import pandera.pandas as pa
 
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
+from core.tables.schemas import euros_amount
 from projects.public_finance.totals_check import (
     CHECK_COLUMNS,
     COVERED_TOTALS,
@@ -33,7 +34,6 @@ from projects.public_finance.totals_check import (
     TAX_LINES,
     TAX_TOTAL,
     check_totals,
-    euros_column,
 )
 
 DATASET = "finance"
@@ -98,13 +98,13 @@ CHECK_SCHEMA = pa.DataFrameSchema(
             description="Text as in `legislative_texts`: LFI, Dernière LFR/LFG or Exécution.",
         ),
         "total_label": pa.Column("string", description="Label of the total that the check covers."),
-        "total_eur": euros_column("The total as published, in euros."),
-        "lines_sum_eur": euros_column(
+        "total_eur": euros_amount("The total as published, in euros."),
+        "lines_sum_eur": euros_amount(
             "Sum of the lines of the total, in euros; missing when the text does not give all "
             "its lines (a missing line is not zero), and then the total is not marked.",
             nullable=True,
         ),
-        "gap_eur": euros_column(
+        "gap_eur": euros_amount(
             "The published total minus the sum of its lines, in euros; missing when the sum is.",
             nullable=True,
         ),
@@ -129,18 +129,18 @@ REVENUE_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
         "line_label": pa.Column("string", description="Label of the revenue line, as published."),
-        "voted_eur": euros_column(
+        "voted_eur": euros_amount(
             "Amount of the line in the initial finance law (`LFI`), in euros; missing if the law "
             "gives none, 0 for the fonds de concours before 2024 (the file gives 0, which is not "
             "read as a forecast). " + _NET_REVENUE_SCOPE,
             nullable=True,
         ),
-        "executed_eur": euros_column(
+        "executed_eur": euros_amount(
             "Amount of the line in the execution of the year, in euros; missing if none. "
             "The levies on revenue are positive here.",
             nullable=True,
         ),
-        "gap_eur": euros_column(
+        "gap_eur": euros_amount(
             "Executed minus voted, in euros; missing when an amount is missing or "
             "`no_gap_reason` is set.",
             nullable=True,
@@ -179,19 +179,19 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
             description="Code of the line, as published; missing for a category total and for "
             "the voted row of the fonds de concours. The row of line 18 has code 17.",
         ),
-        "voted_eur": euros_column(
+        "voted_eur": euros_amount(
             "Voted amount (stage `voted`), in euros; missing if the line has none. The levies on "
             "revenue are negative here, unlike in `revenue_vote_execution`.",
             nullable=True,
         ),
-        "collected_eur": euros_column(
+        "collected_eur": euros_amount(
             "Amount collected, net of the refunds and tax reliefs of the State (stage "
             "`collected`), in euros; missing if the line has none. Levies on revenue are "
             "negative, as published. The refunds of lines 12, 14 and 17 are on the row of line "
             "18.",
             nullable=True,
         ),
-        "gap_eur": euros_column(
+        "gap_eur": euros_amount(
             "Collected minus voted, in euros; missing when an amount is missing or "
             "`no_gap_reason` is set.",
             nullable=True,
@@ -226,17 +226,17 @@ SECTIONS_KEY = ("year", "hierarchy_level", "category", "line_label")
 BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
-        "voted_eur": euros_column(
+        "voted_eur": euros_amount(
             "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
             "deficit; missing if the law gives none. As published by the DGFiP, not "
             "net revenue minus net spending.",
             nullable=True,
         ),
-        "executed_eur": euros_column(
+        "executed_eur": euros_amount(
             "`Solde budgétaire` of the execution of the year, in euros; missing if none.",
             nullable=True,
         ),
-        "gap_eur": euros_column(
+        "gap_eur": euros_amount(
             "Executed minus voted, in euros; missing when an amount is missing.", nullable=True
         ),
         "source_id": _SOURCE,
@@ -250,11 +250,11 @@ BALANCE_MONTHS_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
         "month": pa.Column("int8", description="Month, 1 to 12."),
-        "balance_from_january_eur": euros_column(
+        "balance_from_january_eur": euros_amount(
             "TOTAL FROM JANUARY: `Solde budgétaire` from 1 January to the end of the month, in "
             "euros, as published; December is the total of the year. Do not add the months."
         ),
-        "balance_of_month_eur": euros_column(
+        "balance_of_month_eur": euros_amount(
             "FLOW OF THE MONTH: `Solde budgétaire` of this month alone, in euros: the total "
             "from January minus that of the month before (January: its own total). The months of "
             "a year add up to the total of December."

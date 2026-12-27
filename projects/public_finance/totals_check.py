@@ -15,8 +15,6 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 import pandas as pd
-import pandera.pandas as pa
-from pandera.engines import pandas_engine
 
 #: A total is marked when it differs from the sum of its lines by more than this, in euros. The
 #: table rounds each amount to the cent, so a gap of some cents can come from rounding.
@@ -71,11 +69,6 @@ CHECK_COLUMNS = (
     "is_marked",
     "source_id",
 )
-
-
-def euros_column(description: str, *, nullable: bool = False) -> pa.Column:
-    """Return the column of an amount in euros, as the shared tables hold it."""
-    return pa.Column(pandas_engine.Decimal(18, 2), nullable=nullable, description=description)
 
 
 def check_totals(texts: pd.DataFrame) -> pd.DataFrame:
