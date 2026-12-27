@@ -48,6 +48,8 @@ from web.model import (
     Table,
     Value,
 )
+from web.pages import a_propos_des_donnees
+from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -90,6 +92,7 @@ ENVIRONMENT = Environment(
     lstrip_blocks=True,
 )
 ENVIRONMENT.globals["kind"] = kind
+ENVIRONMENT.globals["long_date"] = typography.long_date
 # `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
 # that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
 # for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
@@ -176,8 +179,18 @@ def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
     return readers
 
 
-def render_page(site: Site, page: Page, content: Content) -> str:
-    """Return the HTML of `page`, one of the pages of `site`."""
+def render_page(
+    site: Site, page: Page, content: Content, sources: SourcesNote | None = None
+) -> str:
+    """Return the HTML of `page`, one of the pages of `site`.
+
+    Args:
+        site: The pages and the menu.
+        page: The page to write.
+        content: What the page shows.
+        sources: The block « Sources et méthode », which the build makes from the marts of the
+            page; None for a page with no published mart.
+    """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
     ids = section_ids(content, exhibits)
@@ -192,22 +205,34 @@ def render_page(site: Site, page: Page, content: Content) -> str:
         section_ids=ids,
         opening=opening_of(content, ids),
         first_readers=first_readers(charts),
+        sources=sources,
+        about_path=a_propos_des_donnees.PAGE.path,
     )
 
 
-def write_site(site: Site, contents: Mapping[str, Content], folder: Path) -> list[Path]:
+def write_site(
+    site: Site,
+    contents: Mapping[str, Content],
+    folder: Path,
+    sources: Mapping[str, SourcesNote] | None = None,
+) -> list[Path]:
     """Write the pages, the static tree and the files made from `web.theme`; return them all.
 
     Args:
         site: The pages and the menu.
         contents: The content of each page of the site, by the path of the page.
         folder: The folder to write into.
+        sources: The block « Sources et méthode » of each page that has one, by the path of the
+            page.
     """
+    notes = sources or {}
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     for page in site.pages:
         target = folder / page.path
-        target.write_text(render_page(site, page, contents[page.path]), encoding="utf-8")
+        target.write_text(
+            render_page(site, page, contents[page.path], notes.get(page.path)), encoding="utf-8"
+        )
         written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():

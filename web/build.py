@@ -8,17 +8,25 @@ page. The marts come from the Hub, or from a local folder when the setting of th
   the monthly refresh publishes the marts of a new page. The page says so in the part that reads it.
 - Any other error of a mart (the Hub does not answer, a file that cannot be read) stops the build
   before it writes a file. A deploy then puts nothing online and the last site stays, with its data.
+  A published mart with no source id, or one that the manifest does not hold, is such an error
+  (`web.sources.SourceError`).
+- A page with a published mart gets the block « Sources et méthode » from the build (`web.sources`),
+  so a page author cannot forget the credit that a licence asks for. A page with no published mart
+  has none.
 """
 
 import argparse
 import dataclasses
 import logging
+from collections.abc import Mapping
 from pathlib import Path
 
 from core.publish.mart import Mart
 from core.publish.reader import MartError, MartNotPublished, load_mart
+from core.sources.manifest import Source, load_manifest
 from web.catalog import SITE
 from web.model import MartRef, Marts, Page, Site
+from web.sources import SourceError, sources_note
 from web.writer import write_site
 
 DEFAULT_FOLDER = Path("data/site")
@@ -44,17 +52,32 @@ def read_marts(page: Page) -> Marts:
     return marts
 
 
-def build_site(site: Site, folder: Path) -> list[Path]:
+def build_site(
+    site: Site, folder: Path, manifest: Mapping[str, Source] | None = None
+) -> list[Path]:
     """Write the site into a folder. Every mart is read before the first file is written.
+
+    Args:
+        site: The pages and the menu.
+        folder: The folder to write into.
+        manifest: The sources by id; the manifest of the project when omitted.
 
     Returns:
         The written files.
 
     Raises:
         MartError: If a mart cannot be read for another reason than "not published yet".
+        SourceError: If a published mart gives no usable source.
     """
-    contents = {page.path: page.content(read_marts(page)) for page in site.pages}
-    return write_site(site, contents, folder)
+    sources = load_manifest() if manifest is None else manifest
+    contents = {}
+    notes = {}
+    for page in site.pages:
+        marts = read_marts(page)
+        contents[page.path] = page.content(marts)
+        if note := sources_note(marts, sources, page.method):
+            notes[page.path] = note
+    return write_site(site, contents, folder, notes)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -71,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     folder = parser.parse_args(argv).folder
     try:
         written = build_site(SITE, folder)
-    except MartError as error:
+    except (MartError, SourceError) as error:
         logger.error("no site written: %s", error)
         return 1
     logger.info("wrote %d files into %s", len(written), folder)

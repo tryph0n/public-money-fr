@@ -441,6 +441,30 @@ class PageFunction(Protocol):
         """
 
 
+class MethodPage(Enum):
+    """A method page of `docs/` that the block « Sources et méthode » of a page links.
+
+    The value is the name of the file of `docs/` without its extension, and the text of the link.
+    `tests/test_site_sources.py` fails when a file is missing, so a link of the site never leads
+    to a page that does not exist.
+    """
+
+    COMMON_RULES = ("tests_common_rules", "Règles communes des trois tests")
+    VOTE_AND_EXECUTION = ("test_1_vote_and_execution", "Test 1 : vote et exécution")
+    VOTED_BUDGET = ("test_2_voted_budget", "Test 2 : le budget voté")
+    EXECUTION = ("test_3_execution", "Test 3 : l’exécution")
+
+    @property
+    def stem(self) -> str:
+        """The name of the file of `docs/`, without its extension."""
+        return self.value[0]
+
+    @property
+    def label(self) -> str:
+        """The text of the link."""
+        return self.value[1]
+
+
 @dataclass(frozen=True)
 class Page:
     """One page of the site.
@@ -454,6 +478,9 @@ class Page:
         content: The function that makes the content of the page from its marts.
         marts: The marts that the page reads.
         heading: Text of the first-level heading (the title when `None`).
+        method: The method page that the block « Sources et méthode » links, when the page has a
+            published mart. The page of a test sets its own; the others link the rules that the
+            three tests share.
     """
 
     path: str
@@ -461,6 +488,7 @@ class Page:
     content: PageFunction
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
+    method: MethodPage = MethodPage.COMMON_RULES
 
 
 @dataclass(frozen=True)

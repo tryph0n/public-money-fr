@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from web.exhibits import Exhibits
 from web.model import Chart, Content, Table
 
-RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire"})
+RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire", "sources", "sources-titre"})
 """The ids that the layout sets itself, which no section takes."""
 
 
