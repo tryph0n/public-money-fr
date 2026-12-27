@@ -363,8 +363,9 @@ def reading(meanings: Section) -> tuple[Block, ...]:
         Paragraph(
             "Les deux côtés sont égaux parce que le déficit budgétaire de l’État, ce qui manquait "
             "pour payer toutes les dépenses, est en haut : l’État couvre ce manque en empruntant "
-            "ou en puisant dans sa trésorerie. C’est de l’argent qui entre, mais ce n’est pas une "
-            "recette. Le graphique ne montre pas quelle entrée paie quelle sortie, parce que "
+            "ou en puisant dans sa trésorerie. C’est de l’argent qui entre dans le budget, mais "
+            "ce n’est pas une recette. Le graphique ne montre pas quelle entrée paie quelle "
+            "sortie, parce que "
             "l’ensemble des recettes du budget général paie l’ensemble de ses dépenses : aucun "
             "impôt n’y est réservé à une mission."
         ),
@@ -396,8 +397,9 @@ def definitions(own: int) -> Section:
             "Une mission est un ensemble de dépenses que le Parlement vote pour une même "
             f"politique. Les {own} missions qui ont dépensé au moins {OWN_BAND_FROM} Md€ dans une "
             "des années du graphique ont leur propre bande, même les années où elles ont dépensé "
-            "moins. Elles ont le même ordre chaque année, celui de leur dépense totale sur toutes "
-            "les années du graphique, de la plus grande à la plus petite. La bande "
+            "moins, sauf si elles n’ont rien dépensé dans l’année. Elles ont le même ordre chaque "
+            "année, celui de leur dépense totale sur toutes les années du graphique, de la plus "
+            "grande à la plus petite. La bande "
             f"« {OTHERS} » réunit les autres missions, que le tableau donne une par une. Chaque "
             "mission porte son nom le plus récent, et des missions réunies depuis forment une "
             "seule bande dans toutes les années."
@@ -406,7 +408,8 @@ def definitions(own: int) -> Section:
             "En haut, les impôts et taxes sont les recettes fiscales, et les recettes non fiscales "
             "sont ce que l’État reçoit hors impôts, par exemple des dividendes et des amendes. Les "
             f"{FONDS_EXPLAINED} sont à part, parce que la source ne les compte pas dans les "
-            "recettes nettes. Par exception, la loi les réserve à certaines dépenses."
+            "recettes nettes. La loi les réserve à certaines dépenses : c’est une exception à la "
+            "règle selon laquelle l’ensemble des recettes paie l’ensemble des dépenses."
         ),
         Paragraph(
             f"En bas, la mission « {MISSION_NAMES['State financial commitments']} » paie surtout "
