@@ -11,8 +11,10 @@ Design references, taken from the sources of the section and not from a template
   has a sign and a length: the mission names are on the left, where a phone has room to read them.
 
 The section reads the mart `staff_voted_executed` (`projects.public_finance.staff_voted_executed`)
-and leaves out the part when the mart is not published (`web.marts.mart_blocks`).
+and says that the data are not yet published while the mart is not (`web.marts.NOT_PUBLISHED`).
 """
+
+import textwrap
 
 import altair as alt
 import pandas as pd
@@ -20,7 +22,7 @@ import pandas as pd
 from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.charts import chart, chosen, fill, five_years
-from web.marts import none_if_missing
+from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
     Block,
@@ -61,32 +63,62 @@ STAFF = MartRef(
 HEADING = "Effectifs : voté et exécuté"
 YEAR_CONTROL = "annee_effectifs"
 CHART_HEIGHT = 260
-MISSION_STEP = 16
-"""The height of one mission in the chart of the missions, in pixels."""
-LABEL_LIMIT = 150
-"""The width of a mission name in the chart of the missions, in pixels, so that a phone keeps
-room for the bars."""
+LINE_HEIGHT = 15
+"""The height of one line of a mission name in the chart of the missions, in pixels."""
+NAME_WIDTH = 28
+"""The characters of a line of a mission name in the chart of the missions: a name goes on several
+lines, never cut, so that a phone reads each name in full and keeps room for the bars."""
+NO_LABEL_LIMIT = 0
+"""The `labelLimit` of the names of the missions: 0 is no limit, because Vega cuts a name that has
+several lines as a whole, with an ellipsis, wherever the limit lies."""
 
 ETPT = (
-    "Les effectifs de l’État sont comptés ici en emplois en équivalent temps plein travaillé "
-    "(ETPT). Un ETPT n’est pas une personne : une personne qui travaille à mi-temps toute "
+    "Les effectifs de l’État sont comptés ici en équivalents temps plein travaillés (ETPT). "
+    "Un ETPT n’est pas une personne : une personne qui travaille à mi-temps toute "
     "l’année, ou à plein temps pendant six mois, compte pour 0,5 ETPT."
 )
 CEILING = (
-    "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote : il vote "
-    "ces plafonds par ministère pour le budget général, et par budget annexe (loi organique "
-    "relative aux lois de finances, article 7, III). Cette partie parle donc des « emplois "
-    "votés du programme », et jamais d’un plafond pour une somme de programmes. Les emplois "
-    "que paient les opérateurs de l’État ne sont pas comptés : ils sont payés par ces "
-    "opérateurs, pas par l’État."
+    "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote : la loi de "
+    "finances fixe ces plafonds par ministère et par budget annexe (loi organique relative aux "
+    "lois de finances, article 34). Les emplois payés par les opérateurs de l’État ne sont pas "
+    "comptés."
 )
 
 
 def _span(years: list[int]) -> str:
-    """Return « de 2017 à 2023 » for years in a row, else the years in a list."""
-    if years == list(range(years[0], years[-1] + 1)) and len(years) > 1:
+    """Return « de 2017 à 2023 » for years in a row, « en 2021 » for one, else « en 2021, 2023 »."""
+    if len(years) > 1 and years == list(range(years[0], years[-1] + 1)):
         return f"de {years[0]} à {years[-1]}"
-    return ", ".join(str(year) for year in years)
+    return "en " + ", ".join(str(year) for year in years)
+
+
+def _capital(text: str) -> str:
+    return text[0].upper() + text[1:]
+
+
+def _wrapped(name: str) -> str:
+    """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
+    return "\n".join(textwrap.wrap(name, NAME_WIDTH))
+
+
+def general_budget_only(rows: pd.DataFrame) -> str:
+    """Return the sentence on the years whose rows lack a budget part that other years have.
+
+    The sentence is empty when every year has the same budget parts.
+    """
+    every = set(rows["budget_part"])
+    years = sorted(
+        int(year)
+        for year in rows["year"].unique()
+        if set(rows.loc[rows["year"] == year, "budget_part"]) != every
+    )
+    if not years:
+        return ""
+    return (
+        f"{_capital(_span(years))}, le total est celui du budget général seul : ces fichiers ne "
+        "donnent pas les emplois des budgets annexes "
+        + ("de cette année." if len(years) == 1 else "de ces années.")
+    )
 
 
 def _sum(frame: pd.DataFrame, by: list[str]) -> pd.DataFrame:
@@ -163,8 +195,13 @@ def years_drawing(totals: pd.DataFrame) -> alt.LayerChart:
 def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
     """Return the chart of the missions: for the chosen year, the gap of each mission, in ETPT."""
     records = pd.DataFrame(
-        {"y": missions["year"], "m": missions["name"], "gap": missions["gap"]}
+        {
+            "y": missions["year"],
+            "m": missions["name"].map(_wrapped),
+            "gap": missions["gap"],
+        }
     ).dropna()
+    lines = max(name.count("\n") + 1 for name in records["m"])
     return (  # type: ignore[no-any-return]
         alt.Chart(records)
         .transform_filter(alt.datum.y == chosen(year))
@@ -174,11 +211,11 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                 "m:N",
                 title=None,
                 sort="x",
-                axis=alt.Axis(labelLimit=LABEL_LIMIT),
+                axis=alt.Axis(labelLimit=NO_LABEL_LIMIT, labelExpr="split(datum.label, '\\n')"),
             ),
             x=alt.X("gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f")),
         )
-        .properties(height=alt.Step(MISSION_STEP), width="container")
+        .properties(height=alt.Step(lines * LINE_HEIGHT + 6), width="container")
     )
 
 
@@ -189,16 +226,19 @@ def one_stage_notes(rows: pd.DataFrame, both: list[int]) -> list[str]:
         rows["year"].isin(both) & rows["no_gap_reason"].isin(["no_executed_row", "no_voted_row"])
     ]
     for r in ve.each(kept.sort_values(["year", "programme_code"])):
-        stage, value, absent = (
-            ("votés", r.voted, "aucun ETPT exécuté")
-            if r.no_gap_reason == "no_executed_row"
-            else ("exécutés", r.executed, "aucun emploi voté")
-        )
-        counted = "le total voté" if r.no_gap_reason == "no_executed_row" else "le total exécuté"
+        if r.no_gap_reason == "no_executed_row":
+            has = f"{number(r.voted, 2 if r.voted % 1 else 0)} ETPT " + (
+                "votés" if r.voted >= 2 else "voté"
+            )
+            lacks = "le fichier de l’exécution ne donne pas son nombre d’ETPT exécutés"
+        else:
+            has = f"{number(r.executed, 2 if r.executed % 1 else 0)} ETPT " + (
+                "exécutés" if r.executed >= 2 else "exécuté"
+            )
+            lacks = "le fichier de la loi de finances ne donne pas son nombre d’emplois votés"
         notes.append(
-            f"En {r.year}, le programme {r.programme_code} ({r.programme_label}) a "
-            f"{number(value, 2 if value % 1 else 0)} ETPT {stage} et {absent} : il compte dans "
-            f"{counted} et pas dans l’autre."
+            f"En {r.year}, le programme {r.programme_code} ({r.programme_label}) a {has}, "
+            f"et {lacks}."
         )
     return notes
 
@@ -277,19 +317,21 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     missions_chart = chart(
         "effectifs-missions",
-        "Écart des ETPT exécutés aux emplois votés, par mission, pour l’année choisie",
+        f"Écart des ETPT exécutés aux emplois votés, par mission, pour l’année choisie ({last} à "
+        "l’ouverture de la page)",
         missions_drawing(missions, year),
         (year,),
         missions_table,
     )
     voted_only = [y for y in years_of["voted"] if y not in both]
     executed_only = [y for y in years_of["executed"] if y not in both]
-    cover = f"Les deux chiffres existent {_span(both)}. " if both else ""
+    cover = f"Les fichiers lus ici donnent les deux chiffres {_span(both)}. " if both else ""
     if voted_only:
-        cover += f"Pour {_span(voted_only)}, seuls les emplois votés sont connus. "
+        cover += f"{_capital(_span(voted_only))}, ils ne donnent que les emplois votés. "
     if executed_only:
-        cover += f"Pour {_span(executed_only)}, seuls les ETPT exécutés sont connus. "
+        cover += f"{_capital(_span(executed_only))}, ils ne donnent que les ETPT exécutés. "
     cover += "Pour une année qui n’a qu’un des deux, l’écart n’est pas calculable."
+    cover = " ".join(part for part in (cover, general_budget_only(rows)) if part)
     notes = one_stage_notes(rows, both)
     blocks: list[Block] = [
         Paragraph(ETPT),
@@ -300,7 +342,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             f"{number(float(latest['voted']), 0)} emplois votés : "
             f"{number(float(latest['gap']), 0)} ETPT, soit "
             f"{number(float(latest['gap_pct']), 1)} %. Un écart n’est pas une faute : c’est la "
-            "différence entre deux chiffres. Chaque total additionne toutes ses lignes. Le ",
+            "différence entre deux chiffres. Le ",
             Cite(years_chart),
             " et son tableau donnent les totaux de chaque année. " + cover,
         ),
@@ -308,7 +350,10 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     ]
     if notes:
         blocks.append(
-            Paragraph("Programmes qui n’ont qu’un des deux chiffres : " + " ".join(notes))
+            Paragraph(
+                "Programmes dont les fichiers ne donnent qu’un des deux chiffres, et qui "
+                "comptent donc dans un seul des deux totaux : " + " ".join(notes)
+            )
         )
     blocks += [
         Paragraph(
@@ -332,9 +377,10 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
 
 
 def sections(marts: Marts) -> tuple[Section, ...]:
-    """Return the section, or nothing while the mart is not published (the page still builds)."""
-    staff = marts[STAFF]
-    return () if staff is None else (Section(HEADING, blocks_and_download(staff)[0]),)
+    """Return the section: its blocks, or the message that the data are not yet published."""
+    return (
+        Section(HEADING, mart_blocks(marts, lambda staff: blocks_and_download(staff)[0], STAFF)),
+    )
 
 
 def downloads(marts: Marts) -> tuple[Download, ...]:
