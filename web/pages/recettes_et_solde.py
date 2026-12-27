@@ -1,14 +1,16 @@
 """The page « Recettes et solde »: what the State collected, and its budget balance.
 
 Each part reads its own mart of the dataset `finance` (`projects/public_finance/revenue_balance.py`)
-and says what the figure is not: the revenue holds neither the levies on revenue nor the fonds de
-concours, and the balance is not net revenue minus net spending. A mart that is not published
-leaves its part with a message and the rest of the page standing.
+and says what the figure is not: the net revenue still holds the levies on revenue that the State
+pays to the local authorities and the European Union, and not the fonds de concours, and the balance
+is not net revenue minus net spending. A mart that is not published leaves its part with a message
+and the rest of the page standing.
 
 The values of `no_gap_reason` and the labels of the lines are the ones that the marts publish, so
 `tests/test_page_recettes_et_solde.py` checks them against the builder of the marts.
 """
 
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -18,7 +20,7 @@ from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.charts import chart, chosen, fill, look
-from web.marts import mart_blocks, none_if_missing
+from web.marts import NOT_PUBLISHED, mart_blocks, none_if_missing
 from web.model import (
     Block,
     Chart,
@@ -70,6 +72,7 @@ SECTIONS = MartRef(
         "year",
         "hierarchy_level",
         "category",
+        "line_code",
         "line_label",
         "voted_eur",
         "collected_eur",
@@ -92,6 +95,9 @@ WORLD = "comptabilité budgétaire de l’État"
 NET_REVENUE = "Total recettes nettes du budget général"
 FONDS = "Fonds de concours et attribution de produits"
 TAX_TOTAL = "Total recettes fiscales"
+LEVIES = "Total prélèvements sur recettes"
+TAX_SECTION_TOTAL = "Recettes fiscales (total)"
+BALANCE_FROM = 2017
 BREAK_YEAR = 2023
 VOTED_NAME = "Budget voté"
 EXECUTED_NAME = "Encaissé"
@@ -240,6 +246,15 @@ def stage_bars(
     return alt.layer(outline.encode(**encodings), plain.encode(**encodings))
 
 
+def levies_in_words(rows: pd.DataFrame, year: Any) -> str:
+    """Return « (les prélèvements sur les recettes, 69,0 Md€ en 2025) », or "" with no amount."""
+    kept = rows[(rows.line_label == LEVIES) & (rows.year == year)].dropna(subset=["executed_eur"])
+    if kept.empty:
+        return ""
+    amount = md(kept.iloc[0]["executed_eur"])
+    return f" (les prélèvements sur les recettes, {amount} Md€ en {year})"
+
+
 def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     """Return the net revenue of each year, voted and collected, with its break and the fonds."""
     rows = mart.rows
@@ -259,7 +274,7 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
             Column("Encaissé (Md€)", 1),
             Column("Budget voté (Md€)", 1),
             Column("Écart : encaissé moins voté (Md€)", 1),
-            Column("Impôts locaux déduits"),
+            Column("Impôts locaux remboursés déduits"),
         ),
         tuple(
             Row(
@@ -279,14 +294,16 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
         f"{WORLD}. Le trait vertical marque la rupture de {BREAK_YEAR}"
     )
     drawn = chart("recettes", title, alt.layer(bars, rupture, width="container"), (), table)
+    latest = latest_with(pd.DataFrame(net), "executed_eur")
+    levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
     blocks: list[Block] = [
         Paragraph(
             "Les recettes nettes de l’État sont ses recettes fiscales et non fiscales, après "
-            "les remboursements et dégrèvements d’impôts de l’État. Elles ne comptent ni les "
-            "prélèvements sur les recettes au profit des collectivités territoriales et de "
-            f"l’Union européenne, ni les {FONDS_EXPLAINED}. Le budget voté est la prévision de "
-            "la loi de finances initiale ; l’encaissé est ce que l’État a reçu. Sur le graphique, "
-            "le contour est le budget voté et le plein est l’encaissé."
+            "les remboursements et dégrèvements d’impôts de l’État. Elles contiennent encore "
+            "l’argent que l’État reverse ensuite aux collectivités territoriales et à l’Union "
+            f"européenne{levies}. Elles ne comptent pas les {FONDS_EXPLAINED}. Le budget voté "
+            "est la prévision de la loi de finances initiale ; l’encaissé est ce que l’État a "
+            "reçu."
         ),
         Paragraph(
             "Rupture de série. Jusqu’en 2022, les recettes nettes sont aussi diminuées des "
@@ -338,20 +355,90 @@ def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     return (
         table,
         Paragraph(
-            f"{years_named(silent)}, la loi de finances initiale ne donne aucune "
-            "prévision pour les fonds de concours : la case « pas de valeur » du budget voté "
-            "veut dire qu’il n’y a pas de prévision, pas que le budget voté en prévoyait zéro. "
-            "Sans prévision, il n’y a pas d’écart non plus."
+            f"{years_named(silent)}, le fichier de la Direction générale des Finances publiques "
+            "donne 0 pour le budget voté des fonds de concours. Nous ne lisons pas ce 0 comme "
+            "une prévision : la case « pas de valeur » du tableau veut dire que nous n’avons "
+            "pas de prévision à comparer, et il n’y a donc pas d’écart."
         ),
     )
 
 
-def sections_part(mart: Mart) -> tuple[Table, tuple[Block, ...]]:
+def section_order(records: list[dict[Any, Any]]) -> list[dict[Any, Any]]:
+    """Return the lines by code, then the totals of the categories in the order of their lines.
+
+    The mart is sorted by category name, which opens the table on the fonds de concours. A line
+    with no code (the voted amount of the fonds de concours) follows the lines of its category.
+    """
+    first: dict[str, float] = {}
+    for r in records:
+        if r["hierarchy_level"] != LEVEL_TOTAL and not pd.isna(r["line_code"]):
+            first[r["category"]] = min(first.get(r["category"], math.inf), float(r["line_code"]))
+
+    def place(r: dict[Any, Any]) -> tuple[bool, float]:
+        if r["hierarchy_level"] == LEVEL_TOTAL:
+            return True, first.get(r["category"].removesuffix(" (total)"), math.inf)
+        if pd.isna(r["line_code"]):
+            return False, first.get(r["category"], math.inf) + 0.5
+        return False, float(r["line_code"])
+
+    return sorted(records, key=place)
+
+
+def tax_total_gap(rows: pd.DataFrame, law: Mart | None, year: int) -> str:
+    """Return the sentence on the voted tax total of the table and of the law, or "".
+
+    Args:
+        rows: The rows of the sections of `year`.
+        law: The mart of the revenue of each year, which holds the tax total of the law.
+        year: The year of the table.
+    """
+    total = rows[(rows.hierarchy_level == LEVEL_TOTAL) & (rows.line_label == TAX_SECTION_TOTAL)]
+    voted = law.rows[(law.rows.line_label == TAX_TOTAL) & (law.rows.year == year)] if law else None
+    if total.empty or voted is None or voted.empty:
+        return ""
+    ours, theirs = float(total.iloc[0]["voted_eur"]), float(voted.iloc[0]["voted_eur"])
+    gap = float(voted.iloc[0]["gap_eur"])
+    return (
+        f" Pour le total, il est de {md(ours, 2)} Md€ dans ce tableau et de {md(theirs, 2)} Md€ "
+        f"dans la loi de finances, soit {md(ours - theirs, 2)} Md€ de plus ; calculé sur le "
+        f"budget voté de la loi, l’écart du total des recettes fiscales est de "
+        f"{md(abs(gap), 2)} Md€ {more_or_less(gap)} que le voté (fichier « {REVENUE_FILE} »)."
+    )
+
+
+REVENUE_FILE = "Recettes de chaque année, budget voté et encaissé"
+MONTHS_FILE = "Solde budgétaire de chaque mois, toutes les années"
+
+
+def coverage(years: list[int], every: list[int]) -> str:
+    """Return which years have a line by line detail, and why the others have only totals."""
+    named = " et ".join(str(y) for y in years)
+    others = f" de {every[0]} à {every[-1]}" if len(every) > 1 else ""
+    if len(years) > 1:
+        return (
+            f"Le détail par ligne n’existe ici que pour les années {named}. Pour les autres "
+            f"années{others}, nous n’avons que les totaux."
+        )
+    reason = (
+        " En 2023, le fichier ne dit pas que l’encaissé est net des remboursements d’impôts, "
+        "et nous ne le comparons donc pas au budget voté."
+        if 2023 not in years and 2023 in every
+        else ""
+    )
+    return (
+        f"Le détail par ligne n’existe ici que pour {named} : c’est la seule année où la source "
+        "donne, ligne par ligne, un budget voté et un encaissé net des remboursements d’impôts "
+        f"de l’État, comme les totaux. Pour les autres années{others}, nous n’avons que les "
+        f"totaux.{reason}"
+    )
+
+
+def sections_part(mart: Mart, law: Mart | None) -> tuple[Table, tuple[Block, ...]]:
     """Return the sections of the latest year with both stages, and why some have no gap."""
     rows = mart.rows
     year = int(rows["year"].max())
-    shown = rows[rows["year"] == year].sort_values("hierarchy_level", kind="stable")
-    records = shown.to_dict("records")
+    shown = rows[rows["year"] == year]
+    records = section_order(shown.to_dict("records"))
     table = Table(
         "Ligne",
         (
@@ -376,13 +463,17 @@ def sections_part(mart: Mart) -> tuple[Table, tuple[Block, ...]]:
         caption=f"Recettes de {year}, ligne par ligne, budget voté et encaissé, {WORLD}",
     )
     reasons = set(rows["no_gap_reason"].dropna())
+    years = sorted({int(y) for y in rows["year"]})
+    every = sorted({int(y) for y in law.rows["year"]}) if law is not None else []
     blocks: list[Block] = [
         Paragraph(
             "Les libellés des lignes sont ceux de la source, que nous ne corrigeons pas. Les "
             "prélèvements sur les recettes sont négatifs dans ce tableau, comme dans la "
-            "source. Les lignes de la fin, sous un double trait, sont les totaux de chaque "
-            "catégorie."
-        )
+            "source ; le pourcentage de l’écart se calcule sur la valeur absolue du budget voté, "
+            "il a donc le signe de l’écart. Les lignes de la fin, sous un double trait, sont les "
+            "totaux de chaque catégorie."
+        ),
+        Paragraph(coverage(years, every)),
     ]
     if REASON_LINE_18 in reasons:
         blocks.append(
@@ -392,14 +483,15 @@ def sections_part(mart: Mart) -> tuple[Table, tuple[Block, ...]]:
                 "remboursements et dégrèvements d’impôts d’État) dans une ligne à part, qu’elle "
                 "range sous le libellé « 17 - … (total) (total) », celui d’un second total de "
                 "la section 17, avec un budget voté de zéro. Le budget voté de la section 17 et du "
-                "total est donc plus haut que celui de la loi de finances, et ces lignes ne se "
-                "comparent pas à l’encaissé."
+                "total est donc plus haut que celui de la loi de finances"
+                f".{tax_total_gap(shown, law, year)} Ces lignes ne se comparent pas à "
+                "l’encaissé."
             )
         )
     if REASON_FONDS_TOTAL in reasons:
         blocks.append(
             Paragraph(
-                f"Pas d’écart non plus sur les lignes des {FONDS_EXPLAINED} : la source range "
+                "Pas d’écart non plus sur les lignes des fonds de concours : la source range "
                 "leur budget voté sur une ligne dont le libellé est celui des prélèvements sur "
                 "les recettes de l’État, « Prélèvements sur les recettes de l’État (total) », "
                 "et leur encaissé sur les lignes 51 et 55. Seuls les totaux se comparent, sur "
@@ -408,6 +500,16 @@ def sections_part(mart: Mart) -> tuple[Table, tuple[Block, ...]]:
         )
     blocks.append(table)
     return table, tuple(blocks)
+
+
+def levies_positive(marked: pd.DataFrame) -> str:
+    """Return the sentence on the sign of the levies, when a levy total is in the table."""
+    if (marked["total_label"] == LEVIES).any():
+        return (
+            " Les prélèvements sur les recettes sont comptés en positif dans ce tableau, comme "
+            "dans les totaux de la loi, et en négatif dans le tableau 2."
+        )
+    return ""
 
 
 def check_part(mart: Mart) -> tuple[Table | None, tuple[Block, ...]]:
@@ -431,7 +533,7 @@ def check_part(mart: Mart) -> tuple[Table | None, tuple[Block, ...]]:
         (
             Column("Total publié (Md€)", 2),
             Column("Somme des lignes (Md€)", 2),
-            Column("Écart : somme moins total (Md€)", 2),
+            Column("Écart : total moins somme (Md€)", 2),
         ),
         tuple(
             Row(
@@ -449,7 +551,7 @@ def check_part(mart: Mart) -> tuple[Table | None, tuple[Block, ...]]:
         f"euro : l’écart est de {md(abs(float(small['gap_eur'])), 2)} Md€ au plus petit "
         f"({small['year']}) et de {md(abs(float(large['gap_eur'])), 2)} Md€ au plus grand "
         f"({large['year']}). Nous montrons les deux nombres tels que la source les publie, sans "
-        "choisir lequel est juste et sans en chercher la cause."
+        f"les corriger.{levies_positive(marked)}"
     )
     return table, (intro, reason, table)
 
@@ -484,12 +586,9 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
         Paragraph(
             "Le solde budgétaire de l’État est négatif quand l’État a dépensé plus qu’il n’a "
             "encaissé : c’est un déficit. Ce n’est pas les recettes nettes moins les dépenses "
-            "nettes du budget général : il compte aussi les comptes spéciaux et les budgets "
-            "annexes, que les recettes nettes de la partie précédente ne comptent pas. Les "
-            "comptes spéciaux sont des comptes à part, dont les recettes servent un usage précis "
-            "ou qui font des prêts ; les budgets annexes sont les budgets à part de certains "
-            "services de l’État. Sur le graphique, le contour est le budget voté et le plein "
-            "est l’exécuté."
+            "nettes du budget général : le solde exécuté retire aussi les prélèvements sur les "
+            "recettes, et ajoute les fonds de concours, le solde des comptes spéciaux et, depuis "
+            f"{BALANCE_FROM}, celui des budgets annexes."
         ),
         drawn,
     )
@@ -579,9 +678,9 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
             "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
             "celui de décembre est le solde de l’année. Le solde d’un mois est celui de ce "
             "mois seul : les douze mois s’additionnent au total de décembre, mais deux totaux "
-            "depuis janvier ne s’additionnent pas. Sous chaque graphique, le tableau donne le "
-            "dernier mois publié de chaque année ; le fichier CSV « Solde budgétaire de chaque "
-            "mois » les donne tous."
+            "depuis janvier ne s’additionnent pas. Le choix de l’année, au-dessus du graphique 3, "
+            "vaut aussi pour le graphique 4. Sous chaque graphique, le tableau donne le dernier "
+            f"mois publié de chaque année ; le fichier CSV « {MONTHS_FILE} » les donne tous."
         ),
         total,
         flow,
@@ -589,7 +688,7 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     if last["month"] < len(MONTHS):
         blocks.append(
             Paragraph(
-                f"L’année {last['year']} n’est pas finie : le dernier mois publié est "
+                f"L’année {last['year']} n’est pas complète : le dernier mois publié est "
                 f"{MONTHS[last['month'] - 1]}, et les graphiques s’arrêtent là."
             )
         )
@@ -601,7 +700,7 @@ def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
     made = []
     for name, title, ref in (
         ("totaux-verifies", "Totaux de la loi de finances et somme de leurs lignes", CHECK),
-        ("recettes", "Recettes de chaque année, budget voté et encaissé", REVENUE),
+        ("recettes", REVENUE_FILE, REVENUE),
         ("recettes-par-ligne", "Recettes par ligne, budget voté et encaissé", SECTIONS),
         ("solde-annuel", "Solde budgétaire de chaque année", BALANCE_YEARS),
     ):
@@ -611,10 +710,18 @@ def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
         made.append(
             Download(
                 "solde-mensuel",
-                "Solde budgétaire de chaque mois",
+                "Solde budgétaire de chaque mois, année choisie",
                 months.rows,
                 (BALANCE_MONTHS,),
                 (Filter(year),),
+            )
+        )
+        made.append(
+            Download(
+                "solde-mensuel-toutes-annees",
+                MONTHS_FILE,
+                months.rows,
+                (BALANCE_MONTHS,),
             )
         )
     return tuple(made)
@@ -633,9 +740,8 @@ def revenue_range(rows: pd.DataFrame) -> str:
         return ""
     low, high = low_and_high(since, "executed_eur")
     return (
-        f" Depuis {int(since['year'].min())}, première année de la mesure actuelle des recettes "
-        f"nettes, le plus bas est {md(low['executed_eur'])} Md€ en {low['year']} et le plus haut "
-        f"{md(high['executed_eur'])} Md€ en {high['year']}."
+        f" Depuis {int(since['year'].min())}, le plus bas est {md(low['executed_eur'])} Md€ en "
+        f"{low['year']} et le plus haut {md(high['executed_eur'])} Md€ en {high['year']}."
     )
 
 
@@ -645,10 +751,20 @@ def balance_range(rows: pd.DataFrame) -> str:
     if len(kept) < 2:
         return ""
     low, high = low_and_high(kept, "executed_eur")
+    since = f" Depuis {int(kept['year'].min())}, "
+    deficit, surplus = float(high["executed_eur"]) < 0, float(low["executed_eur"]) > 0
+    if deficit or surplus:
+        word, (first, second) = (
+            ("le déficit", (low, high)) if deficit else ("l’excédent", (high, low))
+        )
+        return (
+            f"{since}{word} le plus grand est de {md(abs(float(first['executed_eur'])))} Md€, "
+            f"en {first['year']}, et le plus petit de {md(abs(float(second['executed_eur'])))} "
+            f"Md€, en {second['year']}."
+        )
     return (
-        f" Depuis {int(kept['year'].min())}, le solde le plus bas est "
-        f"{signed(low['executed_eur'])} en {low['year']} et le plus haut "
-        f"{signed(high['executed_eur'])} en {high['year']}."
+        f"{since}le solde le plus bas est {signed(low['executed_eur'])} en {low['year']} et le "
+        f"plus haut {signed(high['executed_eur'])} en {high['year']}."
     )
 
 
@@ -675,8 +791,9 @@ def key_texts(
                         f"Les recettes nettes encaissées par l’État en {latest['year']}, en "
                         "milliards d’euros (Md€) : l’argent "
                         "reçu, impôts et autres recettes, après déduction des impôts remboursés "
-                        f"ou annulés, selon la {WORLD}, qui compte ce qui est encaissé et payé "
-                        "dans l’année (",
+                        "ou annulés et avant ce que l’État reverse aux collectivités territoriales "
+                        f"et à l’Union européenne, selon la {WORLD}, qui compte ce qui est "
+                        "encaissé et payé dans l’année (",
                         Cite(revenue),
                         ").",
                     ),
@@ -693,8 +810,8 @@ def key_texts(
                     f"finances initiale de l’année, un écart de "
                     f"{number(abs(float(both['gap_pct'])), 1)} % (",
                     Cite(revenue),
-                    "). Cet écart n’est ni une faute ni une prévision : c’est la différence "
-                    f"entre ce qui était voté et ce qui a été encaissé.{revenue_range(rows)}",
+                    "). Cet écart ne dit pas qu’il y a eu une faute : c’est la différence entre la "
+                    "prévision votée et l’argent encaissé.",
                 )
             )
         points.append(
@@ -703,7 +820,7 @@ def key_texts(
                 "directement : la source change ce qu’elle retranche, les remboursements d’impôts "
                 "locaux (",
                 Cite(revenue),
-                ").",
+                f").{revenue_range(rows)}",
             )
         )
     if (mart := marts[BALANCE_YEARS]) is not None and years is not None:
@@ -730,9 +847,12 @@ def key_texts(
                     f"{signed(both['executed_eur'])}, contre {signed(both['voted_eur'])} au "
                     "budget voté (",
                     Cite(years),
-                    "). Il compte aussi les comptes spéciaux, des comptes à part dont les "
-                    "recettes servent un usage précis ou qui font des prêts, et les budgets "
-                    f"annexes, ceux de certains services de l’État.{balance_range(mart.rows)}",
+                    "). Il ne se réduit pas aux recettes nettes moins les dépenses du budget "
+                    "général : il retire aussi les prélèvements sur les recettes, ajoute les "
+                    f"{FONDS_EXPLAINED}, et compte les comptes spéciaux, des comptes à part dont "
+                    "les recettes servent un usage précis ou qui font des prêts, et, depuis "
+                    f"{BALANCE_FROM}, les budgets annexes, ceux de certains services de "
+                    f"l’État.{balance_range(mart.rows)}",
                 )
             )
     if months is not None:
@@ -741,9 +861,27 @@ def key_texts(
     return tuple(figures), tuple(points), tuple(facts)
 
 
+def balance_blocks(years: tuple[Block, ...], months: tuple[Block, ...]) -> tuple[Block, ...]:
+    """Return the blocks of the balance section, with a message for the part that is missing.
+
+    The common message would stand under a drawn chart when only one of the two marts is there.
+    """
+    gone = (NOT_PUBLISHED,)
+    if years == gone or months == gone:
+        if years == months:
+            return gone
+        what = "de chaque année" if years == gone else "de chaque mois"
+        return (
+            *(() if years == gone else years),
+            Paragraph(f"Le solde {what} n’est pas encore publié."),
+            *(() if months == gone else months),
+        )
+    return (*years, *months)
+
+
 def content(marts: Marts) -> Content:
     revenue, revenue_blocks = run(marts, REVENUE, revenue_part)
-    _, section_blocks = run(marts, SECTIONS, sections_part)
+    _, section_blocks = run(marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE]))
     years, year_blocks = run(marts, BALANCE_YEARS, balance_years_part)
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     total, year = months if months is not None else (None, None)
@@ -763,7 +901,7 @@ def content(marts: Marts) -> Content:
         sections=(
             Section("Ce que l’État a encaissé", revenue_blocks),
             Section(detail, section_blocks),
-            Section("Le solde budgétaire de l’État", (*year_blocks, *month_blocks)),
+            Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
             Section("Les totaux de la source qui ne tombent pas juste", check_blocks),
         ),
         downloads=downloads(marts, year),
