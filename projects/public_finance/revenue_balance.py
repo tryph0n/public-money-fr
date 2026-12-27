@@ -84,7 +84,8 @@ REASON_NO_FORECAST = "forecast_not_in_file"
 REASON_LINES_DIFFER = "lines_differ_from_total"
 SECTION_REASONS = (REASON_FONDS, REASON_LINE_18)
 
-_YEAR = pa.Column("int16", description="Year of the budget.")
+#: Column that `budget_flows` also has.
+YEAR_COLUMN = pa.Column("int16", description="Year of the budget.")
 _SOURCE = pa.Column(
     "string", description="Manifest id of the source file that the rows of the year come from."
 )
@@ -96,7 +97,7 @@ _GAP_PCT = (
 
 CHECK_SCHEMA = pa.DataFrameSchema(
     {
-        "year": _YEAR,
+        "year": YEAR_COLUMN,
         "legislative_text": pa.Column(
             "string",
             description="Text as in `legislative_texts`: LFI, Dernière LFR/LFG or Exécution.",
@@ -131,7 +132,7 @@ _NET_REVENUE_SCOPE = (
 
 REVENUE_SCHEMA = pa.DataFrameSchema(
     {
-        "year": _YEAR,
+        "year": YEAR_COLUMN,
         "line_label": pa.Column("string", description="Label of the revenue line, as published."),
         "voted_eur": euros_amount(
             "Amount of the line in the initial finance law (`LFI`), in euros; missing if the law "
@@ -171,7 +172,7 @@ REVENUE_KEY = ("year", "line_label")
 
 SECTIONS_SCHEMA = pa.DataFrameSchema(
     {
-        "year": _YEAR,
+        "year": YEAR_COLUMN,
         "hierarchy_level": pa.Column(
             "int8", description="Level as published: 3 for a section, 4 for a category total."
         ),
@@ -229,7 +230,7 @@ SECTIONS_KEY = ("year", "hierarchy_level", "category", "line_label")
 
 BALANCE_YEARS_SCHEMA = pa.DataFrameSchema(
     {
-        "year": _YEAR,
+        "year": YEAR_COLUMN,
         "voted_eur": euros_amount(
             "`Solde budgétaire` in the initial finance law (`LFI`), in euros, negative for a "
             "deficit; missing if the law gives none. As published by the DGFiP, not "
@@ -252,7 +253,7 @@ BALANCE_YEARS_KEY = ("year",)
 
 BALANCE_MONTHS_SCHEMA = pa.DataFrameSchema(
     {
-        "year": _YEAR,
+        "year": YEAR_COLUMN,
         "month": pa.Column("int8", description="Month, 1 to 12."),
         "balance_from_january_eur": euros_amount(
             "TOTAL FROM JANUARY: `Solde budgétaire` from 1 January to the end of the month, in "
@@ -281,7 +282,8 @@ def _gap_pct(gap: Decimal | None, voted: Decimal | None) -> float | None:
     return float(gap / abs(voted) * 100)
 
 
-def _one_source(*ids: str | None) -> str:
+def one_source(*ids: str | None) -> str:
+    """Return the one source id among `ids`, ignoring None; raise ValueError if not exactly one."""
     found = {i for i in ids if i is not None}
     if len(found) != 1:
         raise ValueError(f"the rows of one line come from several files: {sorted(found)}")
@@ -326,7 +328,7 @@ def vote_against_execution(texts: pd.DataFrame, labels: tuple[str, ...]) -> list
                 "executed_eur": executed[0],
                 "gap_eur": gap,
                 "gap_pct": _gap_pct(gap, voted[0]),
-                "source_id": _one_source(voted[1], executed[1]),
+                "source_id": one_source(voted[1], executed[1]),
             }
         )
     return rows

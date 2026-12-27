@@ -591,6 +591,10 @@ A page that shows no data yet says so with `under_construction` (`web/pages/cons
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
+A section with much of its own (names, drawing rule, table) has its own module beside the page, which
+calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
+of the flows, then the words that it uses), their control and their downloads.
+
 The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
 The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
 pages have theirs: change it in the pull request of the page that makes it false.
@@ -644,7 +648,8 @@ its own copy of the rows and can change them.
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
-(`tests/revenue_marts_support.py` for the page « Recettes et solde »), which calls `write_marts` of
+(`tests/revenue_marts_support.py` for the page « Recettes et solde », and
+`tests/budget_flows_marts_support.py` for its chart of the flows), which calls `write_marts` of
 `tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
@@ -872,6 +877,9 @@ chart(
   readers and absent without JavaScript, so the table gives the values. The table of a chart has no
   caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+- When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
+  one sentence under the drawing, above the table. It is hidden with the drawing when no script
+  runs.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
@@ -908,6 +916,12 @@ chart(
 - Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
+- A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
+  each year, the label of the node, a sentence for each year with no flow, and the control.
+  `web/flow_layout.py` computes the places at the build, in px, with no chart library: each side is
+  as wide as its total, so the two sides of a year must be equal before the call. Each year is in
+  the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
+  width. The names are texts of the drawing that wrap in lines, so none is cut.
 
 ### Tables and citations
 
@@ -1006,7 +1020,8 @@ Content(
   opening and at least two sections; a page never writes them. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
-  already has, stop the build.
+  already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
+  section that is not on the page stops the build.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
@@ -1050,7 +1065,9 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller. A caption stays on the sheet of its figure or table (`break-after: avoid`).
+  made smaller, and one as high as the sheet leaves room for its caption, its controls and its note.
+  A caption stays on the sheet of its figure or table (`break-after: avoid`), and a note on the sheet
+  of its drawing.
 - **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
   sentence.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees

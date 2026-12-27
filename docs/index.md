@@ -26,7 +26,8 @@ Where to start:
   [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), the growth
   forecasts of the budget bills against the growth that happened, the revenue and the budget balance
   of the State, voted against executed, what the State had, what the finance law voted and what
-  the State spent, year by year, and the check of the totals of the laws. The page of each
+  the State spent, year by year, the flows of the budget général from the revenue to the missions,
+  and the check of the totals of the laws. The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of its
   tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page

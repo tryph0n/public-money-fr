@@ -8,12 +8,16 @@ import pandas as pd
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
+from projects.public_finance import budget_flows as bf
 from projects.public_finance import revenue_balance as rb
+from projects.public_finance.totals_check import SPENDING_TOTAL
+from tests import budget_flows_marts_support
 from tests.download_support import build
 from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
 from web.build import read_marts
 from web.model import Chart, Cite, Content, Paragraph, Table
+from web.pages import budget_flows
 from web.pages import recettes_et_solde as page
 
 DOWNLOADS = {
@@ -22,8 +26,12 @@ DOWNLOADS = {
     page.SECTIONS: "recettes-par-ligne",
     page.BALANCE_YEARS: "solde-annuel",
     page.BALANCE_MONTHS: "solde-mensuel",
+    budget_flows.FLOWS: "flux-du-budget",
 }
-ALL_YEARS_FILE = "solde-mensuel-toutes-annees"
+ALL_YEARS_FILES = {
+    page.BALANCE_MONTHS: "solde-mensuel-toutes-annees",
+    budget_flows.FLOWS: "flux-du-budget-toutes-annees",
+}
 ALL = tuple(DOWNLOADS)
 LINE_17 = "17 - Enregistrement, timbre, autres contributions et taxes indirectes (total)"
 
@@ -40,6 +48,8 @@ def marts_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
         folder = tmp_path / "marts"
         tables = {ref.table for ref in refs}
         publish(folder, tables, source_id={t: OPEN for t in frames()}, replaced=replaced)
+        if budget_flows.FLOWS in refs:
+            budget_flows_marts_support.publish(folder)
         monkeypatch.setenv(MARTS_DIR_ENV, str(folder))
         return read_marts(page.PAGE)
 
@@ -120,11 +130,12 @@ def balance_frame(*years: tuple[int, str, str]) -> pd.DataFrame:
 
 
 def test_the_marts_and_the_labels_of_the_page_are_those_that_the_builder_publishes() -> None:
-    schemas = {b.table: b.schema for b in rb.builders()}
+    schemas = {b.table: b.schema for b in (*rb.builders(), *bf.builders())}
     for ref in page.PAGE.marts:
         assert set(ref.columns) <= set(schemas[ref.table].columns), ref.table
-    assert (page.NET_REVENUE, page.FONDS, page.LEVIES, page.TAX_TOTAL) == (
+    assert (page.NET_REVENUE, page.NET_SPENDING, page.FONDS, page.LEVIES, page.TAX_TOTAL) == (
         rb.NET_REVENUE_TOTAL,
+        SPENDING_TOTAL,
         rb.FONDS_LABEL,
         rb.PSR_TOTAL,
         rb.TAX_TOTAL,
@@ -152,8 +163,7 @@ def test_the_page_builds_with_no_mart_a_part_of_them_or_all_and_gives_one_file_f
     html = (site / "recettes-et-solde.html").read_text(encoding="utf-8")
     files = sorted(p.name for p in site.glob("recettes-et-solde.*.data.json"))
     names = [DOWNLOADS[ref] for ref in published]
-    if page.BALANCE_MONTHS in published:
-        names.append(ALL_YEARS_FILE)
+    names += [name for ref, name in ALL_YEARS_FILES.items() if ref in published]
     assert files == sorted(f"recettes-et-solde.{name}.data.json" for name in names)
     balance = {page.BALANCE_YEARS, page.BALANCE_MONTHS}
     missing = len(set(ALL) - balance - set(published))
@@ -551,23 +561,27 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
     assert "n’est pas complète" not in words(complete)
 
 
-def test_the_page_gives_one_file_for_each_mart_and_two_for_the_months_one_for_the_year_chosen(
+def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_years_of_a_control(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    months = frames(None)["budget_balance_months"]
     by_name = {d.name: d for d in content.downloads}
-    assert sorted(by_name) == sorted([*DOWNLOADS.values(), ALL_YEARS_FILE])
-    (filter_,) = by_name["solde-mensuel"].filters
-    assert filter_.control.name in by_name["solde-mensuel"].rows.columns
-    every = by_name[ALL_YEARS_FILE]
-    assert every.filters == () and len(every.rows) == len(months)
+    assert sorted(by_name) == sorted([*DOWNLOADS.values(), *ALL_YEARS_FILES.values()])
+    filters = {name: [f.control.name for f in d.filters] for name, d in by_name.items()}
+    assert {name: controls for name, controls in filters.items() if controls} == {
+        "solde-mensuel": ["year"],
+        "flux-du-budget": ["flow_year"],
+    }
+    every = by_name[ALL_YEARS_FILES[page.BALANCE_MONTHS]]
+    assert len(every.rows) == 15
+    flows = by_name[ALL_YEARS_FILES[budget_flows.FLOWS]]
+    assert set(flows.rows["year"]) == {2024, 2025, 2026}
     assert by_name["solde-mensuel"].title != every.title
     assert f"le fichier CSV « {every.title} » les donne tous" in words(content)
     assert {name: d.marts for name, d in by_name.items() if name != "solde-mensuel"} == {
         name: (ref,) for ref, name in DOWNLOADS.items() if ref != page.BALANCE_MONTHS
-    } | {ALL_YEARS_FILE: (page.BALANCE_MONTHS,)}
+    } | {name: (ref,) for ref, name in ALL_YEARS_FILES.items()}
 
 
 @pytest.mark.parametrize(

@@ -1,7 +1,7 @@
 """The look of a chart: the styles that a mark names, the two chart themes, the check of a spec.
 
-A page does not import this module: `web.charts` gives it `look`, `fill`, `label` and `threshold`,
-and puts each spec through `look_problems`.
+A page does not import this module: `web.charts` gives it `look`, `fill`, `label`, `threshold` and
+the type `Concept`, and puts each spec through `look_problems`.
 
 The values of the look sit only in the two chart themes, one Vega-Lite config for the light theme
 and one for the dark, made from `web/theme.py` and written once for the site (`chart-themes.js`),

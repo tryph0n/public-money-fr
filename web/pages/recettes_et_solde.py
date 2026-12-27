@@ -6,6 +6,8 @@ pays to the local authorities and the European Union, and not the fonds de conco
 is not net revenue minus net spending. A mart that is not published leaves its part with a message
 and the rest of the page standing.
 
+The last part, the chart of the flows, is in `web/pages/budget_flows.py`.
+
 The values of `no_gap_reason` and the labels of the lines are the ones that the marts publish, so
 `tests/test_page_recettes_et_solde.py` checks them against the builder of the marts.
 """
@@ -46,6 +48,7 @@ from web.model import (
     Select,
     Table,
 )
+from web.pages import budget_flows
 from web.state_budget import (
     BREAK_YEAR,
     FONDS,
@@ -55,7 +58,7 @@ from web.state_budget import (
     WORLD,
     doubtful_totals,
 )
-from web.typography import MONTHS, number
+from web.typography import MONTHS, number, period
 
 DATASET = "finance"
 CHECK = MartRef(
@@ -103,6 +106,7 @@ BALANCE_MONTHS = MartRef(
 
 QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
 NET_REVENUE = "Total recettes nettes du budget général"
+NET_SPENDING = "Total dépenses nettes du budget général"
 TAX_TOTAL = "Total recettes fiscales"
 LEVIES = "Total prélèvements sur recettes"
 TAX_SECTION_TOTAL = "Recettes fiscales (total)"
@@ -273,12 +277,6 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     return drawn, tuple(blocks)
 
 
-def years_named(years: pd.Series) -> str:
-    """Return « En 2022 » for one year and « De 2013 à 2023 » for several."""
-    first, last = int(years.min()), int(years.max())
-    return f"En {first}" if first == last else f"De {first} à {last}"
-
-
 def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     """Return the table of the fonds de concours of each year, and why some years have no gap."""
     fonds = rows[rows.line_label == FONDS].sort_values("year")
@@ -304,12 +302,12 @@ def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
         ),
         caption=f"Fonds de concours et attribution de produits, par année, {WORLD}",
     )
-    silent = fonds[fonds.no_gap_reason == REASON_NO_FORECAST]["year"]
-    if silent.empty:
+    silent = sorted(int(y) for y in fonds[fonds.no_gap_reason == REASON_NO_FORECAST]["year"])
+    if not silent:
         return (table,)
     return (
         Paragraph(
-            f"{years_named(silent)}, le fichier de la Direction générale des Finances publiques "
+            f"{period(silent)}, le fichier de la Direction générale des Finances publiques "
             "donne 0 pour le budget voté des fonds de concours. Nous ne lisons pas ce 0 comme "
             "une prévision : la case « pas de valeur » du tableau veut dire que nous n’avons "
             "pas de prévision à comparer, et il n’y a donc pas d’écart."
@@ -660,8 +658,32 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     return (total, year), tuple(blocks)
 
 
-def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
-    """Return one file for each published mart that the page reads."""
+def flows_part(
+    mart: Mart, law: Mart | None, check: Mart | None, revenue: Chart | None
+) -> tuple[tuple[Select, Section], tuple[Block, ...]]:
+    """Return the parts of the flows, with the net revenue and spending that they are compared to.
+
+    A total of the source that its lines do not give (`is_marked`) is left out: the source repeats
+    the net spending of an older year in 2019 to 2021.
+    """
+    net_revenue = None if law is None else law.rows[law.rows["line_label"] == NET_REVENUE]
+    net_spending = {}
+    if check is not None:
+        rows = check.rows
+        executed = (rows["legislative_text"] == "Exécution") & (rows["total_label"] == NET_SPENDING)
+        totals = rows[executed & ~rows["is_marked"].astype(bool)]
+        net_spending = {int(year): v for year, v in zip(totals.year, totals.total_eur, strict=True)}
+    return budget_flows.flows_part(mart, net_revenue, net_spending, revenue)
+
+
+def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tuple[Download, ...]:
+    """Return one file for each published mart that the page reads.
+
+    Args:
+        marts: The marts of the page.
+        year: The control of the monthly charts, `None` when they are not there.
+        flow_year: The control of the chart of the flows, `None` when it is not there.
+    """
     made = []
     for name, title, ref in (
         ("totaux-verifies", "Totaux de la loi de finances et somme de leurs lignes", CHECK),
@@ -689,6 +711,8 @@ def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
                 (BALANCE_MONTHS,),
             )
         )
+    if (flows := marts[budget_flows.FLOWS]) is not None and flow_year is not None:
+        made.extend(budget_flows.flow_downloads(flows, flow_year))
     return tuple(made)
 
 
@@ -848,6 +872,12 @@ def content(marts: Marts) -> Content:
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     total, year = months if months is not None else (None, None)
     check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
+    flows, flow_blocks = run(
+        marts,
+        budget_flows.FLOWS,
+        lambda mart: flows_part(mart, marts[REVENUE], marts[CHECK], revenue),
+    )
+    flow_year, meanings = flows if flows is not None else (None, None)
     figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
     by_line = marts[SECTIONS]
     detail = (
@@ -865,8 +895,10 @@ def content(marts: Marts) -> Content:
             Section(detail, section_blocks),
             Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
             Section("Les totaux de la source qui ne tombent pas juste", check_blocks),
+            Section("D’où vient l’argent et où il va", flow_blocks),
+            *(() if meanings is None else (meanings,)),
         ),
-        downloads=downloads(marts, year),
+        downloads=downloads(marts, year, flow_year),
     )
 
 
@@ -874,6 +906,6 @@ PAGE = Page(
     path="recettes-et-solde.html",
     title="Recettes et solde",
     content=content,
-    marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS),
+    marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS, budget_flows.FLOWS),
     method=MethodPage.VOTE_AND_EXECUTION,
 )

@@ -115,6 +115,18 @@ FINANCE_SUMMARY = (
     "budget accounting of the State (budget général); a total that differs from the sum of its "
     "lines by more than a euro keeps its published value, with a mark and the sum of its lines "
     "(from the table legislative_texts of the dataset core).",
+    "Table budget_flows: for each executed year, the flows of the budget général of the State, in "
+    "euros, from each inflow (the taxes, the non-tax revenue, the fonds de concours, the deficit "
+    "and the balances above zero of the special accounts and of the annex budgets) to the budget "
+    "général, and from it to each mission family, to the levies on revenue and to the balances "
+    "below zero; the refunds of State taxes are on neither side and the refunds of local taxes "
+    "are spending in every year, so the taxes of the older years, when the source takes the "
+    "refunds of local taxes off its revenue, are higher than in revenue_vote_execution by those "
+    "refunds; "
+    "a year that does not balance within the tolerance of the method, or that lacks a line, has "
+    "a single row with no flow and the reason (from the tables legislative_texts, "
+    "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
+    "State).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {

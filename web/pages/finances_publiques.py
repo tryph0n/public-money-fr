@@ -59,7 +59,7 @@ from web.state_budget import (
     WORLD,
     doubtful_totals,
 )
-from web.typography import number
+from web.typography import list_of, number, period
 
 DATASET = "finance"
 THREE_WAY = MartRef(
@@ -150,10 +150,10 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     """Return the chart of the series of the chosen view, with their names and the break.
 
     The three series differ by their shape, their line and their name, so a reader who sees no
-    colour tells them apart. The names are at the first year, not at the line end as `web.charts`
-    asks, because on a phone the last points are close to the break rule and to each other. The
-    name of the executed spending is above its line, the two others are under theirs. A ring in
-    ink surrounds each total that differs from the sum of its lines.
+    colour tells them apart. The names are at the first year, as `web.charts` allows, because on a
+    phone the last points are close to the break rule and to each other. The name of the executed
+    spending is above its line, the two others are under theirs. A ring in ink surrounds each total
+    that differs from the sum of its lines.
     """
     rows = chart_rows(frame)
     firsts = rows.loc[rows.groupby(["view", "series"])["year"].idxmin()]
@@ -275,25 +275,13 @@ def marked_part(table: Table | None) -> tuple[Block, ...]:
     )
 
 
-def period(years: list[int]) -> str:
-    """Return « En 2019 », « De 2019 à 2021 » for consecutive years, else « En 2019 et 2021 »."""
-    if len(years) == 1:
-        return f"En {years[0]}"
-    if years == list(range(years[0], years[-1] + 1)):
-        return f"De {years[0]} à {years[-1]}"
-    return f"En {list_of([str(year) for year in years])}"
-
-
-def list_of(items: list[str]) -> str:
-    """Return the items as « a », « a et b » or « a, b et c »."""
-    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
-
-
 def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
     """Return the sentences that name the ringed points of the chart, none when no total is marked.
 
     A reader who sees no ring finds the same facts here: one sentence for each series, with its
-    years and the sums of its lines.
+    years and the sums of its lines. The source publishes the two spending totals. It does not
+    publish what the State had, which the mart computes with the total of the levies, so the
+    sentence of that series names the levies.
     """
     marked = mart.rows[mart.rows["is_marked"]].sort_values("year")
     if marked.empty or table is None:
@@ -303,14 +291,22 @@ def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
         own = marked[marked["series"] == name]
         if own.empty:
             continue
+        when = period([int(y) for y in own["year"]])
         sums = list_of([f"{md(v)} Md€" for v in own["lines_sum_eur"]])
-        sentences.append(
-            f"{period([int(y) for y in own['year']])}, le total « {NAMES[name]} » que la source "
-            f"publie ne retombe pas sur la somme de ses lignes, qui donne {sums}."
-        )
+        if name == HAD:
+            sentences.append(
+                f"{when}, le total des {TOTAL_NAMES['Total prélèvements sur recettes']}, qui sert "
+                f"à calculer « {NAMES[name]} », ne retombe pas sur la somme de ses lignes ; avec "
+                f"cette somme, « {NAMES[name]} » serait de {sums}."
+            )
+        else:
+            sentences.append(
+                f"{when}, le total « {NAMES[name]} » que la source publie ne retombe pas sur la "
+                f"somme de ses lignes, qui donne {sums}."
+            )
     return (
         Paragraph(
-            f"{' '.join(sentences)} Les points entourés montrent le total publié (",
+            f"{' '.join(sentences)} Les points entourés reposent sur le total publié (",
             Cite(table),
             ").",
         ),

@@ -34,6 +34,21 @@ def tall(name: str) -> Chart:
     return chart(name, f"Le graphique {name}", drawn.properties(width="container", height=480))
 
 
+def with_all_its_parts(name: str) -> Chart:
+    """Return a high chart with a caption of three lines, a control and a note of two lines."""
+    base = alt.Chart(alt.Data(values=ROWS)).transform_filter(alt.datum.annee == chosen(YEARS))
+    drawn = base.mark_point().encode(x="nom:N", y="annee:Q")
+    title = "Le graphique qui a un titre long, une année au choix et une remarque sous le dessin"
+    return chart(
+        name,
+        f"{title}, avec ses mesures, sa source et son unité, en milliards d’euros (Md€)",
+        drawn.properties(width="container", height=480),
+        (YEARS,),
+        note="Une remarque sur le dessin, assez longue pour prendre deux lignes sur la feuille, "
+        "comme celle d’un vrai graphique.",
+    )
+
+
 def small(name: str) -> Chart:
     """Return a chart that takes much less than the place that the page keeps for it."""
     return chart(name, f"Le graphique {name}", alt.Chart(alt.Data(values=ROWS)).mark_bar())
@@ -41,16 +56,18 @@ def small(name: str) -> Chart:
 
 @pytest.fixture(scope="module")
 def drawing_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A page of two charts that read one control, the first wider than a phone, and a long page."""
+    """Two charts that read one control, one wider than a phone; a long page; a chart to print."""
     folder = tmp_path_factory.mktemp("browser-drawing")
     pair = SitePage("pair.html", title="Deux", content=lambda _: Content())
     long = SitePage("long.html", title="Longue", content=lambda _: Content())
+    full = SitePage("full.html", title="Complète", content=lambda _: Content())
     charts = [tall("0"), small("1"), small("2"), tall("3"), tall("4")]
     contents = {
         "pair.html": Content(blocks=(names("large", 700), names("étroit", 200))),
         "long.html": Content(blocks=tuple(b for item in charts for b in (LONG_TEXT, item))),
+        "full.html": Content(blocks=(with_all_its_parts("complet"),)),
     }
-    write_site(Site(pair, (long,)), {k: tabled(v) for k, v in contents.items()}, folder)
+    write_site(Site(pair, (long, full)), {k: tabled(v) for k, v in contents.items()}, folder)
     return folder
 
 
@@ -317,3 +334,19 @@ def test_a_printed_page_has_each_chart_whole_in_the_light_theme(
         }
         page.locator(".chart").first.scroll_into_view_if_needed()
         wait_for_first_theme(page, "dark")
+
+
+def test_a_drawing_higher_than_a_sheet_is_printed_on_the_sheet_of_its_caption_and_its_note(
+    browser: Browser, drawing_site: Path
+) -> None:
+    from_caption_to_note = """(chart) =>
+      chart.querySelector('.chart-note').getBoundingClientRect().bottom
+      - chart.querySelector('figcaption').getBoundingClientRect().top"""
+    sheet: ViewportSize = {"width": 700, "height": 530}
+    with browsing(browser, drawing_site, viewport=sheet) as seen:
+        page = seen.open("full.html")
+        figure = page.locator("#graphique-1")
+        figure.locator("svg").wait_for()
+        assert figure.evaluate(from_caption_to_note) > sheet["height"]
+        page.emulate_media(media="print")
+        assert figure.evaluate(from_caption_to_note) <= sheet["height"]
