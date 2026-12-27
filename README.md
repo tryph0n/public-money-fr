@@ -25,10 +25,10 @@ reuse in a publication.
 ## Status
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
-[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and seven,
+[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and eight,
 `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
-`revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months` and
-`state_budget_three_way`, for the dataset of project 2,
+`revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
+`state_budget_three_way` and `budget_flows`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -63,14 +63,15 @@ defines them in full.
 | `budget_balance_years` | the budget balance of the State (`Solde budgétaire`), in euros, in the initial finance law and in the execution of one year, and their gap | 2013 to 2025 |
 | `budget_balance_months` | the budget balance of the State, in euros, for one month, as the total from January and as the flow of the month | 2013 to 2026 (the months up to the last one that a person pinned) |
 | `state_budget_three_way` | what the State had (net revenue minus the levies on revenue, plus the fonds de concours), the net spending of the initial finance law and the net spending of the execution, in euros, for one year; a total that differs from its lines keeps its published value, with a mark and the sum of its lines | 2013 to 2025 |
+| `budget_flows` | one flow of the budget général, in euros, for one executed year: from an inflow (the taxes, the non-tax revenue, the fonds de concours, the deficit, a balance above zero of the special accounts or the annex budgets) to the budget général, or from it to a mission family, a levy on revenue or a balance below zero; the refunds of State taxes are on neither side and the refunds of local taxes are spending in every year; a year that does not balance within 5 million euros, or that lacks a line, has one row with no flow and a reason | 2013 to 2025 |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
 another without a bridge (for example, the budget balance of the State is not the deficit of general
 government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jobs, not euros),
 `nomenclature`, `state_monthly` and `legislative_texts` follow the budget accounting of the finance
-laws, as do the six tables of `finance` that read them (`legislative_totals_check`,
+laws, as do the tables of `finance` that read them (`legislative_totals_check`,
 `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`,
-`budget_balance_months` and `state_budget_three_way`); `state_balance_sheet` follows the general
+`budget_balance_months`, `state_budget_three_way` and `budget_flows`); `state_balance_sheet` follows the general
 accounting of the State, on an accrual basis; `macro_fr`, `fiscal_commitments` and
 `budget_growth_forecasts` follow the national accounts (general government and its sub-sectors,
 GDP), except the two monthly series of `macro_fr`, which are financial series: the negotiable debt
@@ -96,8 +97,8 @@ Built on `main`:
 - Tables: `uv run python -m core build` writes the tables of each dataset in `data/build/<dataset>/`
   and the lists of the nomenclature build in `data/build/nomenclature/`, which `nomenclature-page`
   reads. `uv run python -m core build finance` also writes `macro_fr`, `legislative_texts`,
-  `state_monthly` and `state_revenue_lines` in `data/build/core/`, because the tables of `finance`
-  read them.
+  `state_monthly`, `state_revenue_lines`, `state_budget_lines` and `nomenclature` in
+  `data/build/core/`, because the tables of `finance` read them.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
@@ -124,8 +125,8 @@ Not built yet:
 
 - The shared table `performance_indicators` (`core/tables/schemas.py`): no builder writes it yet.
 - The other tables of the three projects (see [The three questions](#the-three-questions)): no
-  builder writes to the datasets `security` and `election`, and `build` writes seven tables for the
-  dataset `finance`.
+  builder writes to the datasets `security` and `election`; the table above gives those of
+  `finance`.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
 ## Links
