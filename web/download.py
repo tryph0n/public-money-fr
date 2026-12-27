@@ -205,6 +205,36 @@ def _check_keys(page: Page, table: Table, controls: dict[str, Select]) -> None:
                 raise DownloadError(f"{where}: {key!r} is not one of the options of the control")
 
 
+def _check_follows(
+    page: Page, controls: dict[str, Select], unfiltered: dict[str, str | float | None]
+) -> None:
+    """Check each control that follows another.
+
+    The leader is shown by a chart of the page, before the follower, and the option chosen at
+    opening shows for the choice of the leader at opening.
+    """
+    names = list(controls)
+    for control in controls.values():
+        leader = control.follows
+        if leader is None:
+            continue
+        where = f"page {page.path!r}, control {control.name!r}"
+        if controls.get(leader.name) != leader:
+            raise DownloadError(
+                f"{where}: the control that it follows ({leader.name!r}) is not shown by a chart"
+            )
+        if names.index(leader.name) > names.index(control.name):
+            raise DownloadError(
+                f"{where}: the control that it follows ({leader.name!r}) must come before it"
+            )
+        chosen = next(o for o in control.options if o.value == control.chosen)
+        if not control.shows(chosen, leader.chosen, unfiltered.get(leader.name)):
+            raise DownloadError(
+                f"{where}: the option chosen at opening does not show for the choice "
+                f"{leader.chosen!r} of {leader.name!r}"
+            )
+
+
 def data_tables(
     page: Page, content: Content, note: SourcesNote | None, file_notes: Mapping[str, SourcesNote]
 ) -> dict[str, dict[str, Any]]:
@@ -255,6 +285,7 @@ def data_tables(
         for d in content.downloads
     }
     declared = _unfiltered(page, content.downloads)
+    _check_follows(page, controls, declared)
     for name in controls:
         if name not in declared:
             raise DownloadError(
@@ -334,6 +365,7 @@ def settings(page: Page, content: Content, file_notes: Mapping[str, SourcesNote]
                 "element": control.element_id,
                 "numeric": control.is_numeric,
                 "unfiltered": unfiltered[name],
+                "follows": control.follows.name if control.follows else None,
             }
             for name, control in controls.items()
         ],

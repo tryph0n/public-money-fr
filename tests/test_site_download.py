@@ -105,8 +105,20 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
         "rows": [[2022, 10.5], [2023, 11.0], [2024, 12.25]],
     }
     assert settings["controls"] == [
-        {"name": "annee", "element": "filtre-annee", "numeric": True, "unfiltered": 0},
-        {"name": "famille", "element": "filtre-famille", "numeric": False, "unfiltered": "tous"},
+        {
+            "name": "annee",
+            "element": "filtre-annee",
+            "numeric": True,
+            "unfiltered": 0,
+            "follows": None,
+        },
+        {
+            "name": "famille",
+            "element": "filtre-famille",
+            "numeric": False,
+            "unfiltered": "tous",
+            "follows": None,
+        },
     ]
     assert [d["filters"] for d in settings["downloads"]] == [["annee", "famille"], []]
 

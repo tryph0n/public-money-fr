@@ -57,7 +57,7 @@
    chart has read the first one, and the two differ. #}
 <select id="{{ control.element_id|e }}" name="{{ control.name|e }}" autocomplete="off">
 {% for option in control.options %}
-<option value="{{ option.value|e }}"{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
+<option value="{{ option.value|e }}"{% if option.of %} data-of='{{ option.of|tojson }}'{% endif %}{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
 {% endfor %}
 </select>
 </div>
