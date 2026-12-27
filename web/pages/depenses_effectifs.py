@@ -30,6 +30,7 @@ from web.model import (
     Column,
     Download,
     Filter,
+    Link,
     MartRef,
     Marts,
     Option,
@@ -83,6 +84,33 @@ CEILING = (
     "lois de finances, article 34). Les emplois payés par les opérateurs de l’État ne sont pas "
     "comptés."
 )
+
+TRANSFER_YEAR = 2017
+TRANSFER_FROM = "337"
+TRANSFER_TO = "217"
+TRANSFER_COURT = Link(
+    "Cour des comptes, exécution budgétaire 2017, p. 43",
+    "https://www.ccomptes.fr/sites/default/files/2018-05/NEB-2017-Egalite-territoires-logement.pdf",
+)
+"""The note of the Cour des comptes on the mission « Égalité des territoires et logement » of 2017.
+
+The page printed 43 is the page 43 of the PDF: « En gestion, l’ensemble des moyens de ce programme
+est transféré vers le programme 217 » (programme 337, section 2.1). Some viewers number the file
+from its cover and give 45."""
+TRANSFER_CITY_YEAR = 2022
+TRANSFER_CITY = "147"
+TRANSFER_CITY_ETPT = 264.5
+TRANSFER_RAP = Link(
+    "rapport annuel de performances 2023",
+    "https://questions.assemblee-nationale.fr/dyn/contenu/visualisation/826932/file/"
+    "Coh%C3%A9sion%20des%20territoires",
+)
+"""The annual performance report of 2023 of the mission « Cohésion des territoires ».
+
+Page 217 of the PDF, programme 147, table « Emplois rémunérés par le programme »: « Transferts de
+gestion 2022 » is -264,50 ETPT. The 291 ETPT voted come from the mart, not from this report. In
+2023 the report gives -249,25 ETPT, but programme 147 has no executed row that year, so the gap of
+its mission is not computed and the text does not claim it."""
 
 
 def _span(years: list[int]) -> str:
@@ -217,6 +245,44 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
         )
         .properties(height=alt.Step(lines * LINE_HEIGHT + 6), width="container")
     )
+
+
+def transfers(rows: pd.DataFrame, names: dict[str, str]) -> Paragraph | None:
+    """Return the paragraph on the jobs that pass from a programme to another, or None.
+
+    It says what two documents give (`TRANSFER_COURT`, `TRANSFER_RAP`) and reads the voted staff
+    and the names of the missions from the mart. A sentence is left out when the rows that it names
+    are not in the mart, and the paragraph with it when no sentence is left.
+    """
+
+    def one(year: int, programme: str) -> pd.Series | None:
+        found = rows[(rows["year"] == year) & (rows["programme_code"] == programme)]
+        return None if found.empty else found.iloc[0]
+
+    source, target = one(TRANSFER_YEAR, TRANSFER_FROM), one(TRANSFER_YEAR, TRANSFER_TO)
+    city = one(TRANSFER_CITY_YEAR, TRANSFER_CITY)
+    parts: list[str | Link] = [
+        "Des emplois votés pour un programme peuvent passer à un autre pendant l’année : "
+        "l’écart des missions contient alors ce transfert."
+    ]
+    if source is not None and target is not None and pd.notna(source["voted"]):
+        parts += [
+            f" En {TRANSFER_YEAR}, l’ensemble des moyens du programme {TRANSFER_FROM} "
+            f"({number(source['voted'], 0)} ETPT votés) est transféré au programme {TRANSFER_TO} (",
+            TRANSFER_COURT,
+            f"). Dans le tableau, le premier est dans la mission "
+            f"« {names[source['mission_family']]} » et le second dans la mission "
+            f"« {names[target['mission_family']]} ».",
+        ]
+    if city is not None and pd.notna(city["voted"]):
+        parts += [
+            f" Au programme {TRANSFER_CITY} ({city['programme_label']}), "
+            f"{number(TRANSFER_CITY_ETPT, 1)} ETPT sont transférés à d’autres programmes en "
+            f"{TRANSFER_CITY_YEAR}, pour {number(city['voted'], 0)} votés (",
+            TRANSFER_RAP,
+            ").",
+        ]
+    return Paragraph(*parts) if len(parts) > 1 else None
 
 
 def one_stage_notes(rows: pd.DataFrame, both: list[int]) -> list[str]:
@@ -364,8 +430,11 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             "gauche un nombre plus petit. Une mission qui n’a pas les deux chiffres n’a pas de "
             "barre ; son tableau l’indique.",
         ),
-        missions_chart,
     ]
+    moved = transfers(rows, names)
+    if moved is not None:
+        blocks.append(moved)
+    blocks.append(missions_chart)
     download = Download(
         "effectifs",
         "Emplois votés et ETPT exécutés, par programme",

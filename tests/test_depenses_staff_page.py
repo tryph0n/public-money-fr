@@ -224,3 +224,72 @@ def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
         "152": "no_executed_row",
         "153": "no_voted_row",
     }
+
+
+def transfer_rows(*programmes: tuple[int, str, str, float]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "year": year,
+                "programme_code": code,
+                "programme_label": "Politique de la ville" if code == "147" else "Conduite",
+                "mission_family": family,
+                "voted": voted,
+            }
+            for year, code, family, voted in programmes
+        ]
+    )
+
+
+FAMILY_NAMES = {"housing": "Cohésion des territoires", "ecology": "Écologie, développement"}
+MOVED = (
+    "Des emplois votés pour un programme peuvent passer à un autre pendant l’année : l’écart des "
+    "missions contient alors ce transfert."
+)
+MOVED_2017 = (
+    " En 2017, l’ensemble des moyens du programme 337 (12 288 ETPT votés) est transféré au "
+    "programme 217 (Cour des comptes, exécution budgétaire 2017, p. 43). Dans le tableau, le "
+    "premier est dans la mission « Cohésion des territoires » et le second dans la mission "
+    "« Écologie, développement »."
+)
+MOVED_147 = (
+    " Au programme 147 (Politique de la ville), 264,5 ETPT sont transférés à d’autres "
+    "programmes en 2022, pour 291 votés (rapport annuel de performances 2023)."
+)
+
+
+@pytest.mark.parametrize(
+    ("rows", "text"),
+    [
+        pytest.param(
+            transfer_rows(
+                (2017, "337", "housing", 12288.0),
+                (2017, "217", "ecology", 28681.0),
+                (2022, "147", "housing", 291.0),
+                (2023, "147", "housing", 291.0),
+            ),
+            MOVED + MOVED_2017 + MOVED_147,
+            id="both-notes-with-the-figures-of-the-mart",
+        ),
+        pytest.param(
+            transfer_rows((2022, "147", "housing", 291.0), (2017, "217", "ecology", 1.0)),
+            MOVED + MOVED_147,
+            id="programme-337-absent-leaves-its-sentence-out",
+        ),
+        pytest.param(
+            transfer_rows((2023, "147", "housing", 291.0), (2017, "217", "ecology", 1.0)),
+            None,
+            id="no-row-of-the-notes-no-paragraph",
+        ),
+    ],
+)
+def test_the_paragraph_on_transfers_is_there_with_its_rows_and_absent_without_them(
+    rows: pd.DataFrame, text: str | None
+) -> None:
+    paragraph = depenses_effectifs.transfers(rows, FAMILY_NAMES)
+    shown = None
+    if paragraph is not None:
+        shown = SPACES.sub(
+            " ", "".join(p if isinstance(p, str) else p.text for p in paragraph.parts)
+        )
+    assert shown == text
