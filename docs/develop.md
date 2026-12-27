@@ -261,7 +261,10 @@ counted table of another dataset gets its own section, without the counts.
     a changed pin blocks the publish of the datasets that read its source until a pull request pins
     it, and that pull request reads the note again. `build` refuses a note for a source id that is
     not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`), and an
-    empty note, with an error that names the table and the source id.
+    empty note, with an error that names the table and the source id. For a table that it reads, a
+    builder can declare the sources that it uses (`Builder.uses_sources`): the card then prints the
+    notes of those only, and `build` stops when a source that is left out gives a number
+    (`docs/project_table.md`, "Declare the sources that the mart uses").
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
   content did not change. A file changed by hand but still present is not detected.
