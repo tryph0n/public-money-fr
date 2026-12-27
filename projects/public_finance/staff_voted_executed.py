@@ -146,7 +146,7 @@ def staff(employment: pd.DataFrame, nomenclature: pd.DataFrame) -> pd.DataFrame:
     unlabelled = frame.loc[frame["mission_family"].isna(), "programme_code"]
     if not unlabelled.empty:
         raise ValueError(f"no nomenclature row for the programmes {sorted(set(unlabelled))}")
-    frame = add_gaps(frame).rename(columns={"gap_eur": "gap_fte"})
+    frame = add_gaps(frame).rename(columns={"gap": "gap_fte"})
     frame["gap_fte"] = frame["gap_fte"].astype(float)
     return frame[list(SCHEMA.columns)].sort_values(list(KEY)).reset_index(drop=True)
 

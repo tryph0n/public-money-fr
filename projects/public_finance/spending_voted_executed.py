@@ -276,7 +276,7 @@ def spending(
     unlabelled = frame.loc[frame["mission_family"].isna(), "programme_code"]
     if not unlabelled.empty:
         raise ValueError(f"no nomenclature row for the programmes {sorted(set(unlabelled))}")
-    frame = add_gaps(frame)
+    frame = add_gaps(frame).rename(columns={"gap": "gap_eur"})
     for column in (*STAGES, "voted_basis", "executed_basis"):
         frame[column] = frame[column].astype(object).where(frame[column].notna(), None)
     return frame[list(schema.columns)].sort_values(list(key)).reset_index(drop=True)

@@ -17,7 +17,7 @@ import pandera.pandas as pa
 YEAR_2010 = 2010
 NO_GAP_2010_PARTS = ("BG",)
 NO_GAP_2010_PROGRAMMES = (("CAS", "722"), ("CAS", "723"))
-#: Why a gap is null. `voted_zero` leaves `gap_eur` and nulls `gap_pct`. `*_part`: no programme of
+#: Why a gap is null. `voted_zero` leaves `gap` and nulls `gap_pct`. `*_part`: no programme of
 #: the budget part has a row of the stage in the year; `*_row`: others have, this one has not.
 REASONS = (
     "voted_2010",
@@ -64,7 +64,7 @@ def _reason(
 
 
 def add_gaps(frame: pd.DataFrame) -> pd.DataFrame:
-    """Add `gap_eur`, `gap_pct` and `no_gap_reason` to the rows of a mart.
+    """Add `gap`, `gap_pct` and `no_gap_reason` to the rows of a mart.
 
     Args:
         frame: Rows with `year`, `budget_part`, `programme_code`, `voted` and `executed`.
@@ -107,7 +107,7 @@ def add_gaps(frame: pd.DataFrame) -> pd.DataFrame:
             )
             percents.append(float(percent))
     out = frame.copy()
-    out["gap_eur"] = pd.Series(gaps, index=frame.index, dtype="object")
+    out["gap"] = pd.Series(gaps, index=frame.index, dtype="object")
     out["gap_pct"] = pd.Series(percents, index=frame.index, dtype="float64")
     out["no_gap_reason"] = pd.Series(reasons, index=frame.index, dtype="string")
     return out
