@@ -20,7 +20,8 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from web import theme, typography
+from core.publish.hub import dataset_url, repo_id
+from web import download, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
 from web.layout import SOURCES_HEADING, opening_of, section_ids
@@ -188,11 +189,16 @@ def render_page(
         page: The page to write.
         content: What the page shows.
         sources: The block « Sources et méthode », which the build makes from the marts of the
-            page; None for a page with no published mart.
+            page; None for a page with no published mart. The download button of the page is in it.
     """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
     ids = section_ids(content, exhibits)
+    settings = (
+        download.settings(page, content.download, sources)
+        if content.download is not None and sources is not None
+        else None
+    )
     return ENVIRONMENT.get_template("page.html").render(
         site_name=SITE_NAME,
         site=site,
@@ -206,6 +212,11 @@ def render_page(
         sources_heading=SOURCES_HEADING,
         first_readers=first_readers(charts),
         sources=sources,
+        download=settings,
+        datasets=[
+            (repo_id(dataset), dataset_url(repo_id(dataset)))
+            for dataset in dict.fromkeys(ref.dataset for ref in page.marts)
+        ],
     )
 
 
@@ -223,8 +234,16 @@ def write_site(
         folder: The folder to write into.
         sources: The block « Sources et méthode » of each page that has one, by the path of the
             page.
+
+    Raises:
+        DownloadError: If the download of a page is not usable (`web.download.data_table`). It
+            stops the build before the first file is written.
     """
     notes = sources or {}
+    tables = {
+        page.path: download.data_table(page, contents[page.path], notes.get(page.path))
+        for page in site.pages
+    }
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     for page in site.pages:
@@ -233,6 +252,10 @@ def write_site(
             render_page(site, page, contents[page.path], notes.get(page.path)), encoding="utf-8"
         )
         written.append(target)
+        if (table := tables[page.path]) is not None:
+            target = folder / download.data_file(page)
+            target.write_text(download.data_text(table), encoding="utf-8")
+            written.append(target)
     for asset in sorted(STATIC_DIR.rglob("*")):
         if asset.is_file():
             target = folder / asset.relative_to(STATIC_DIR)

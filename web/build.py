@@ -13,6 +13,9 @@ page. The marts come from the Hub, or from a local folder when the setting of th
 - A page with a published mart gets the block « Sources et méthode » from the build (`web.sources`),
   so a page author cannot forget the credit that a licence asks for. A page with no published mart
   has none.
+- A page that declares a download (`Content.download`) gets its data file and its button from the
+  build (`web.download`). A download that the script could not apply, or one on a page with no block
+  of sources, stops the build before it writes a file (`web.download.DownloadError`).
 """
 
 import argparse
@@ -25,6 +28,7 @@ from core.publish.mart import Mart
 from core.publish.reader import MartError, MartNotPublished, load_mart
 from core.sources.manifest import Source, load_manifest
 from web.catalog import SITE
+from web.download import DownloadError
 from web.model import MartRef, Marts, Page, Site
 from web.pages import a_propos_des_donnees
 from web.sources import SourceError, sources_note
@@ -70,6 +74,7 @@ def build_site(
         MartError: If a mart cannot be read for another reason than "not published yet".
         SourceError: If a published mart gives no usable source, or a page names marts and no
             method page.
+        DownloadError: If the download of a page is not usable.
     """
     sources = load_manifest() if manifest is None else manifest
     contents = {}
@@ -102,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     folder = parser.parse_args(argv).folder
     try:
         written = build_site(SITE, folder)
-    except (MartError, SourceError) as error:
+    except (MartError, SourceError, DownloadError) as error:
         logger.error("no site written: %s", error)
         return 1
     logger.info("wrote %d files into %s", len(written), folder)

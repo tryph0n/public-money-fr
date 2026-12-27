@@ -11,6 +11,8 @@ from enum import Enum
 from numbers import Real
 from typing import Any, Protocol, SupportsFloat
 
+import pandas as pd
+
 from core.publish.mart import Mart
 
 SITE_NAME = "Argent public"
@@ -132,6 +134,47 @@ class Select:
     def is_numeric(self) -> bool:
         """Whether the values are numbers, which the HTML element gives back as texts."""
         return not isinstance(self.chosen, str)
+
+
+@dataclass(frozen=True)
+class Filter:
+    """A control of a page, as the download reads it: the column of the rows that it filters.
+
+    A row is kept when its value in the column named like the control (`Select.name`) is the value
+    chosen, or when the choice is `unfiltered`.
+
+    Attributes:
+        control: The control. A chart of the page shows it and reads it (`web.charts.chart`).
+        unfiltered: The value of the option that keeps every row, such as « Toutes les années »;
+            None when no option does. It is one of the options of the control, and the page makes
+            its chart and its table read it the same way.
+    """
+
+    control: Select
+    unfiltered: str | float | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class Download:
+    """The rows that a page shows, and the filters that choose among them: one CSV file.
+
+    The build writes the rows in a data file of the site, and the browser makes the file from the
+    rows that the choices of the reader keep (`web/static/download.js`). A page declares it once,
+    in `Content.download`, and writes nothing else for its download.
+
+    Attributes:
+        name: Start of the name of the file, in lower-case ASCII letters, digits and hyphens
+            (`depenses`); the choices of the reader follow (`depenses-2024.csv`).
+        rows: The rows of the page, with the columns of the file. A column holds numbers, texts,
+            booleans or dates; a missing value is `None` or `NaN`. The values are written as they
+            are, with no French typography.
+        filters: One for each control that the charts of the page show, no more and no fewer: a
+            control left out would let the file hold rows that the page does not show.
+    """
+
+    name: str
+    rows: pd.DataFrame
+    filters: tuple[Filter, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -384,6 +427,9 @@ class Content:
         key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
         key_figures: The numbers that the page shows first, after its question.
         facts: The name and value pairs of the margin column, for example the last year.
+        download: The rows that the page shows, for its download as a CSV file; None for a page
+            with no rows to take. The build refuses a download on a page with no block « Sources
+            et méthode », which gives the credit lines of the file.
     """
 
     blocks: tuple[Block, ...] = ()
@@ -393,6 +439,7 @@ class Content:
     key_figures: tuple[KeyFigure, ...] = ()
     facts: tuple[Fact, ...] = ()
     question: Question | None = None
+    download: Download | None = None
 
     def __post_init__(self) -> None:
         if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):
