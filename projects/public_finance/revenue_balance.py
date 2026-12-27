@@ -1,9 +1,10 @@
 """Builders of the marts of the page "Recettes et solde": revenue and budget balance.
 
 All are in the budget accounting of the State and in euros of each year. They read the shared
-tables `legislative_texts`, `state_revenue_lines` and `state_monthly` of the dataset `core`, keep
-the values as published and select a line by its label and its text, never by its level. A value
-that a source does not give is missing in the mart, never zero.
+tables `legislative_texts`, `state_revenue_lines` and `state_monthly` of the dataset `core`, and
+keep the values as published. The marts that read `legislative_texts` select a line by its label
+and its text, never by its level. An amount that a source leaves out is missing in the mart, never
+zero; a 0 that the source prints stays 0, and its row has a reason instead of a gap.
 
 - `legislative_totals_check`: each total of `legislative_texts` that `totals_check` covers, with
   the sum of its lines and the mark.
@@ -204,7 +205,7 @@ SECTIONS_SCHEMA = pa.DataFrameSchema(
             description="Why the line has no gap although it has a voted and a collected row: "
             f"`{REASON_FONDS}` (the fonds de concours compare on their total, level 4) or "
             f"`{REASON_LINE_18}` (the row is line 18 or the tax total: the file "
-            "gives line 18 in its own row with no voted amount, and the voted amount of the tax "
+            "gives line 18 in its own row with a voted amount of 0, and the voted amount of the tax "
             "total is 7.79 billion above the finance law, so no gap is "
             "right; `revenue_vote_execution` gives the right gap of the tax total). Missing "
             "when the gap is computed.",

@@ -71,7 +71,7 @@ class DatasetText:
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 
-#: The summary of the dataset `finance`: one sentence for its opening, then one line for each of
+#: The summary of the dataset `finance`: its opening, then one line for each of
 #: its tables, in the order of the tables. A new table adds its own line here and nothing else.
 FINANCE_SUMMARY = (
     "Tables of French public finance, in euros unless a line says otherwise: the "
@@ -81,7 +81,7 @@ FINANCE_SUMMARY = (
     "economic, social and financial report annexed to the bill or, for a year whose report was "
     "not found, in the bill itself), the growth that happened, and the error, which is the "
     "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
-    "from the reports of the French government (copies read from web.archive.org, "
+    "from the reports or the bills of the French government (copies read from web.archive.org, "
     "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
     "of the table macro_fr of the dataset core (AMECO, European Commission) in its latest "
     "release, and a year with no forecast or no realised growth has no row.",
@@ -99,7 +99,9 @@ FINANCE_SUMMARY = (
     "State).",
     "Table revenue_sections_vote_execution: for each year with both stages, the sections and the "
     "category totals of the revenue of the State, voted against collected net of the refunds and "
-    "tax reliefs of the State, with their gap; the lines of the table state_revenue_lines of the "
+    "tax reliefs of the State, with their gap (none, with a reason, for the refunds of State "
+    "taxes, the tax total and the parts of the fonds de concours); the lines of the table "
+    "state_revenue_lines of the "
     "dataset core, in the budget accounting of the State.",
     "Table budget_balance_years: for each year, the budget balance of the State (Solde "
     "budgétaire) voted in the initial finance law and executed, in euros, negative for a "
@@ -271,8 +273,9 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             ),
             GlossaryEntry(
                 "fonds de concours",
-                "money paid to the State for a use set in advance; the net revenue does not "
-                "count it",
+                "money paid to the State for a use set in advance, and gifts and legacies; the line "
+                "of the tables also holds the attributions de produits, the payments for services "
+                "that the State provides; the net revenue does not count them",
             ),
             GlossaryEntry(
                 "budget balance",
