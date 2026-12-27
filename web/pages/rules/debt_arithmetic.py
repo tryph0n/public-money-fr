@@ -242,7 +242,7 @@ def blocks(marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
 
 def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
     """Return the file of the section: the rows of the mart, for test 3 once it is published."""
-    mart = marts[DEBT]
+    mart = marts.get(DEBT)
     if test is BudgetTest.VOTED_BUDGET or mart is None:
         return ()
     return (
