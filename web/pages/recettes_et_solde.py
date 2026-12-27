@@ -55,7 +55,7 @@ from web.state_budget import (
     WORLD,
     doubtful_totals,
 )
-from web.typography import MONTHS, number
+from web.typography import MONTHS, number, period
 
 DATASET = "finance"
 CHECK = MartRef(
@@ -273,12 +273,6 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     return drawn, tuple(blocks)
 
 
-def years_named(years: pd.Series) -> str:
-    """Return « En 2022 » for one year and « De 2013 à 2023 » for several."""
-    first, last = int(years.min()), int(years.max())
-    return f"En {first}" if first == last else f"De {first} à {last}"
-
-
 def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     """Return the table of the fonds de concours of each year, and why some years have no gap."""
     fonds = rows[rows.line_label == FONDS].sort_values("year")
@@ -304,12 +298,12 @@ def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
         ),
         caption=f"Fonds de concours et attribution de produits, par année, {WORLD}",
     )
-    silent = fonds[fonds.no_gap_reason == REASON_NO_FORECAST]["year"]
-    if silent.empty:
+    silent = sorted(int(y) for y in fonds[fonds.no_gap_reason == REASON_NO_FORECAST]["year"])
+    if not silent:
         return (table,)
     return (
         Paragraph(
-            f"{years_named(silent)}, le fichier de la Direction générale des Finances publiques "
+            f"{period(silent)}, le fichier de la Direction générale des Finances publiques "
             "donne 0 pour le budget voté des fonds de concours. Nous ne lisons pas ce 0 comme "
             "une prévision : la case « pas de valeur » du tableau veut dire que nous n’avons "
             "pas de prévision à comparer, et il n’y a donc pas d’écart."

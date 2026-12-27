@@ -59,7 +59,7 @@ from web.state_budget import (
     WORLD,
     doubtful_totals,
 )
-from web.typography import number
+from web.typography import list_of, number, period
 
 DATASET = "finance"
 THREE_WAY = MartRef(
@@ -273,20 +273,6 @@ def marked_part(table: Table | None) -> tuple[Block, ...]:
         ),
         table,
     )
-
-
-def period(years: list[int]) -> str:
-    """Return « En 2019 », « De 2019 à 2021 » for consecutive years, else « En 2019 et 2021 »."""
-    if len(years) == 1:
-        return f"En {years[0]}"
-    if years == list(range(years[0], years[-1] + 1)):
-        return f"De {years[0]} à {years[-1]}"
-    return f"En {list_of([str(year) for year in years])}"
-
-
-def list_of(items: list[str]) -> str:
-    """Return the items as « a », « a et b » or « a, b et c »."""
-    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
 
 
 def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
