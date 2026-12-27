@@ -40,6 +40,9 @@ from projects.public_finance.totals_check import (
 DATASET = "finance"
 TEXTS = TableRef("core", "legislative_texts")
 REVENUE_LINES = TableRef("core", "state_revenue_lines")
+#: The one of the three sources of `state_revenue_lines` that gives the sections of the revenue
+#: and their execution.
+SECTIONS_SOURCE = "plrg-2024-execution"
 MONTHLY = TableRef("core", "state_monthly")
 
 VOTED_TEXT = "LFI"
@@ -490,7 +493,15 @@ def _builder(
     make: Callable[[pd.DataFrame], pd.DataFrame],
     schema: pa.DataFrameSchema,
     key: tuple[str, ...],
+    uses: tuple[str, ...] | None = None,
 ) -> Builder:
+    """Return the builder of a mart that reads one table.
+
+    `uses` declares the sources of that table that the mart uses (`Builder.uses_sources`); the
+    marts with no `uses` keep the full list, which holds one source for each of them, so a
+    declaration would change nothing.
+    """
+
     def assemble(
         files: Mapping[str, list[Path]],
         sources: Mapping[str, Source],
@@ -498,7 +509,16 @@ def _builder(
     ) -> pd.DataFrame:
         return make(tables[reads])
 
-    return Builder(table, DATASET, (), assemble, schema=schema, key=key, reads=(reads,))
+    return Builder(
+        table,
+        DATASET,
+        (),
+        assemble,
+        schema=schema,
+        key=key,
+        reads=(reads,),
+        uses_sources={} if uses is None else {reads: uses},
+    )
 
 
 def builders() -> list[Builder]:
@@ -512,6 +532,7 @@ def builders() -> list[Builder]:
             section_rows,
             SECTIONS_SCHEMA,
             SECTIONS_KEY,
+            uses=(SECTIONS_SOURCE,),
         ),
         _builder(
             "budget_balance_years",

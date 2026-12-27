@@ -5,7 +5,7 @@ from decimal import Decimal
 import pandas as pd
 import pytest
 
-from core.tables.build import check_builders, load_builders
+from core.tables.build import check_builders, load_builders, table_sources
 from projects.public_finance import revenue_balance as rb
 
 NET = "Total recettes nettes du budget général"
@@ -291,3 +291,15 @@ def test_the_builders_read_tables_that_the_shared_builders_make() -> None:
     others = [b for b in load_builders() if b.ref not in {o.ref for o in ours}]
 
     check_builders([*others, *ours])
+
+
+def test_the_sections_mart_credits_the_execution_report_only_and_the_others_keep_their_source() -> (
+    None
+):
+    builders = load_builders()
+    credited = {b.table: table_sources(b, builders).source_ids for b in rb.builders()}
+
+    assert credited["revenue_sections_vote_execution"] == ("plrg-2024-execution",)
+    assert credited["revenue_vote_execution"] == (
+        "situations-mensuelles-budgetaires-series-longues",
+    )

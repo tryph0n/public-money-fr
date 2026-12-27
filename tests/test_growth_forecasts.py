@@ -6,6 +6,7 @@ import re
 import pandas as pd
 import pytest
 
+from core.tables.build import load_builders, table_sources
 from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from projects.public_finance.growth_forecasts import (
     FRAME,
@@ -128,3 +129,12 @@ def test_each_document_gives_the_forecast_of_its_own_year() -> None:
     ]
     assert years == [[year] for year in range(1999, 2026)]
     assert SOURCE_IDS[1] == "plf-2000-bill"
+
+
+def test_the_mart_credits_its_27_documents_and_ameco_gdp_and_no_other_source_of_macro_fr() -> None:
+    builders = load_builders()
+    mart = next(b for b in builders if b.table == "budget_growth_forecasts")
+
+    listed = table_sources(mart, builders).source_ids
+
+    assert sorted(listed) == sorted((*SOURCE_IDS, "ameco-gdp"))
