@@ -11,7 +11,7 @@ from web.charts import NUMBER_LOCALE, chart
 from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Site, Table
 from web.model import Page as SitePage
 from web.typography import number
-from web.writer import write_site
+from web.writer import LONG_TABLE, write_site
 
 PHONE = {"width": 390, "height": 800}
 YEARS = tuple(Column(str(year), 1) for year in range(2021, 2025))
@@ -39,7 +39,16 @@ WIDE = Table(
     ),
     LONG_CAPTION,
 )
-TALL = Table("Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(300)))
+# The longest table that is not boxed (`LONG_TABLE`): the page stays tall, so the chart above it is far.
+TALL = Table(
+    "Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(LONG_TABLE))
+)
+BOXED = Table(
+    "Année",
+    (Column("Montant", 1),),
+    tuple(Row(str(i), (float(i),)) for i in range(LONG_TABLE + 10)),
+    "Un tableau long",
+)
 
 
 @pytest.fixture(scope="module")
@@ -60,10 +69,10 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             )
         ),
         "wide.html": Content(blocks=(WIDE,)),
+        "boxed.html": Content(blocks=(BOXED,)),
         "tall.html": Content(
             blocks=(
                 chart("haut", "Le graphique du haut", bars(TALL), table=TALL),
-                *[Paragraph("Un texte qui fait la page haute. " * 30)] * 40,
                 chart("bas", "Le graphique du bas", bars(TALL), table=years_table(None, ("A",))),
             )
         ),
@@ -208,8 +217,9 @@ def test_the_double_rule_of_the_total_row_survives_forced_colours_and_print(
 def test_a_chart_is_drawn_when_its_drawing_is_near_and_not_when_only_its_table_is(
     browser: Browser, table_site: Path
 ) -> None:
-    """The reader stands at the end of a tall page: the chart above is far."""
-    with browsing(browser, table_site, viewport=PHONE) as seen:
+    """The reader stands at the end of a tall table: the chart above is far."""
+    short = {"width": PHONE["width"], "height": 500}
+    with browsing(browser, table_site, viewport=short) as seen:
         seen.context.add_init_script(
             "document.addEventListener('DOMContentLoaded', () => scrollTo(0, 1e7));"
         )
@@ -218,7 +228,7 @@ def test_a_chart_is_drawn_when_its_drawing_is_near_and_not_when_only_its_table_i
             "[...document.querySelectorAll('.chart-wait')].map((wait) => wait.hidden)"
             ".join() === 'false,true'"
         )
-        assert page.evaluate("scrollY") > 3 * PHONE["height"]
+        assert page.evaluate("scrollY") > 3 * short["height"]
 
 
 def test_the_numbers_of_a_table_are_those_that_the_charts_write_with_their_locale(
@@ -234,3 +244,22 @@ def test_the_numbers_of_a_table_are_those_that_the_charts_write_with_their_local
             [NUMBER_LOCALE, cases],
         )
     assert wrote == [number(value, decimals) for value, decimals in cases]
+
+
+def test_a_table_over_the_limit_scrolls_in_a_box_on_the_screen_and_prints_in_full(
+    browser: Browser, table_site: Path
+) -> None:
+    with browsing(browser, table_site, viewport=PHONE) as seen:
+        page = seen.open("boxed.html")
+        box = page.locator(".table-scroll")
+        sizes = "(box) => [box.clientHeight, box.scrollHeight]"
+        client, scroll = box.evaluate(sizes)
+        assert client < scroll
+        assert client <= 0.75 * PHONE["height"]
+        header = "(th) => getComputedStyle(th).position"
+        assert page.locator("thead th").first.evaluate(header) == "sticky"
+        page.emulate_media(media="print")
+        client, scroll = box.evaluate(sizes)
+        assert client == scroll
+        assert page.locator("thead th").first.evaluate(header) == "static"
+        assert page.locator("tbody tr").last.is_visible()

@@ -761,8 +761,9 @@ main > * + .table-exhibit {
    rows of one year would otherwise take many screens of the page, and the reader would scroll past
    the sections after the table. The box takes the keys of the keyboard (`tabindex`). */
 .table-scroll.long {
-  max-height: 32rem;
+  max-height: min(32rem, 75svh);
   overflow-y: auto;
+  border-block-end: 1px solid var(--line-strong);
 }
 
 .table-scroll.long thead th {
@@ -975,10 +976,15 @@ thead th:first-child {
     break-inside: avoid;
   }
 
-  .table-scroll {
+  .table-scroll,
+  .table-scroll.long {
     max-height: none;
     overflow: visible;
-    border-inline-end: 0;
+    border: 0;
+  }
+
+  .table-scroll.long thead th {
+    position: static;
   }
 
   /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */

@@ -100,9 +100,13 @@
       open.forEach((row, place) => {
         if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
       });
-      const empty = body.closest(".table-scroll")?.nextElementSibling;
+      const box = body.closest(".table-scroll");
+      box?.classList.toggle("long", open.length > Number(box.dataset.longTable));
+      const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
-        empty.textContent = open.length ? "" : "Aucune ligne ne correspond à vos choix.";
+        empty.textContent = open.length
+          ? `${open.length} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
+          : "Aucune ligne ne correspond à vos choix.";
       }
     }
   }

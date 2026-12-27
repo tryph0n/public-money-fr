@@ -15,7 +15,9 @@
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
    stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
 {% macro table(item, label, text, caption, hidden) -%}
-<div class="table-scroll{% if item.rows|length > long_table %} long{% endif %}" role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+{%- set rows = table_rows(item, opening_choices) -%}
+{%- set shown = rows|rejectattr(2)|list|length -%}
+<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
@@ -27,7 +29,7 @@
 </tr>
 </thead>
 <tbody>
-{% for row, cells, off in table_rows(item, opening_choices) %}
+{% for row, cells, off in rows %}
 <tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}

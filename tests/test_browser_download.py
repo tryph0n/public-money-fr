@@ -109,7 +109,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert sentence_after == ""
+    assert sentence_after == "4 lignes affichées."
     assert undone == everything
     assert again == first
 
