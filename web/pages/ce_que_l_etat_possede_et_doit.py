@@ -56,6 +56,10 @@ SENATE_REPORT = Link(
     "commission des finances du Sénat",
     "https://www.senat.fr/rap/l25-736-213/l25-736-213_mono.html",
 )
+ASSEMBLEE_REPORT = Link(
+    "Assemblée nationale, rapport n° 1996, annexe 22",
+    "https://www.assemblee-nationale.fr/dyn/opendata/RAPPANR5L17B1996-tIII-a22.html",
+)
 EUROSTAT_RATE = Link(
     "critère de Maastricht, Eurostat",
     "https://ec.europa.eu/eurostat/databrowser/view/irt_lt_mcby_m/default/table",
@@ -83,15 +87,18 @@ TABLE_NOTE = Paragraph(
 DEBT_WORLD = Paragraph(
     "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, à leur "
     "valeur nominale, au dernier jour de chaque mois (série de l’Agence France Trésor, reprise par "
-    "l’Insee). Cette série ne vient ni de la comptabilité générale ni de la comptabilité "
-    "budgétaire. Les mêmes titres sont aussi dans le passif du bilan, comptés avec d’autres "
-    "règles : les deux montants ne s’ajoutent pas. Elle n’est pas non plus la dette publique de "
-    "l’ensemble des administrations publiques, qui a sa propre page : la page ne les compare pas."
+    "l’Insee). Pour les titres indexés sur l’inflation, elle compte aussi la hausse du capital "
+    "déjà acquise, que les documents budgétaires appellent « valeur actualisée » (",
+    ASSEMBLEE_REPORT,
+    "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire. Les "
+    "mêmes titres sont aussi dans le passif du bilan, comptés avec d’autres règles : les deux "
+    "montants ne s’ajoutent pas. La dette négociable n’est pas non plus la dette publique de "
+    "l’ensemble des administrations publiques, qui a sa propre page : la page ne les compare pas.",
 )
 INTEREST_DEFINITIONS = Paragraph(
     "La charge de la dette est le programme 117 « Charge de la dette et trésorerie de l’État » du "
     "budget de l’État. Un programme regroupe les crédits d’une action de l’État, et plusieurs "
-    "programmes forment une mission, ici « Engagements financiers de l’État ». Le graphique donne "
+    "programmes forment une mission, ici « Engagements financiers de l’État ». La page compte "
     "les crédits de paiement (ce que l’État peut payer dans l’année) qui ont été exécutés, "
     "c’est-à-dire dépensés."
 )
@@ -516,8 +523,8 @@ def content(marts: Marts) -> Content:
         rate_point(rate, drawn_rate) if rate and drawn_rate else None,
     )
 
-    def shown(drawn: Chart | None) -> tuple[Block, ...]:
-        return (drawn,) if drawn is not None else (NOT_PUBLISHED,)
+    def shown(drawn: Chart | None, *notes: Paragraph) -> tuple[Block, ...]:
+        return (drawn, *notes) if drawn is not None else (NOT_PUBLISHED,)
 
     downloads = []
     if balance_mart:
@@ -543,17 +550,15 @@ def content(marts: Marts) -> Content:
         blocks=(INTRO,),
         sections=(
             Section("Le bilan de l’État", (*shown(drawn_balance), TAX_POWER)),
-            Section("La dette négociable de l’État", (*shown(drawn_debt), DEBT_WORLD, TABLE_NOTE)),
+            Section("La dette négociable de l’État", (*shown(drawn_debt, TABLE_NOTE), DEBT_WORLD)),
             Section(
                 "La charge de la dette dans le budget de l’État",
                 (
-                    *shown(drawn_interest),
+                    *shown(drawn_interest, INTEREST_PROVISION, INTEREST_NOTE),
                     INTEREST_DEFINITIONS,
-                    INTEREST_PROVISION,
-                    INTEREST_NOTE,
                 ),
             ),
-            Section("Le taux de marché à long terme", (*shown(drawn_rate), RATE_NOTE, TABLE_NOTE)),
+            Section("Le taux de marché à long terme", (*shown(drawn_rate, TABLE_NOTE), RATE_NOTE)),
         ),
         downloads=tuple(downloads),
     )
