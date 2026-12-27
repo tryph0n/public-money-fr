@@ -1,0 +1,52 @@
+"""The staff section of the page « Dépenses : voté et exécuté » in a browser: the year of the
+missions drives its table and its chart, and the section reads well without JavaScript."""
+
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Browser, Page
+
+from tests.browser_support import browsing, drawing, wait_for_charts
+from tests.voted_executed_support import depenses_site
+
+MISSIONS_TABLE = "table:has(thead th:text-is('Mission'))"
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    yield from depenses_site(tmp_path_factory.mktemp("browser-effectifs"))
+
+
+def seen_missions(page: Page) -> list[str]:
+    """The rows of the table of the missions that the reader sees, with their year-free names."""
+    return page.locator(f"{MISSIONS_TABLE} tbody tr:visible th").all_inner_texts()
+
+
+def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
+    browser: Browser, built: Path
+) -> None:
+    with browsing(browser, built) as seen:
+        page = seen.open("depenses.html")
+        wait_for_charts(page)
+        at_opening = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+        page.select_option("#filtre-annee_effectifs", "2022")
+        in_2022 = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+        page.select_option("#filtre-annee_effectifs", "2023")
+        undone = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+
+    assert at_opening[0] == ["Contrôle", "Défense", "Éducation"]
+    assert in_2022[0] == ["Éducation"]
+    assert len(at_opening[1]) == 3 and len(in_2022[1]) == 1
+    assert undone == at_opening
+
+
+def test_without_javascript_the_section_shows_its_tables_and_the_file_is_linked(
+    browser: Browser, built: Path
+) -> None:
+    with browsing(browser, built, java_script_enabled=False) as seen:
+        page = seen.open("depenses.html")
+        assert page.get_by_text("Un ETPT n’est pas une personne").is_visible()
+        assert seen_missions(page) == ["Contrôle", "Défense", "Éducation"]
+        link = page.get_by_role("link", name="Emplois votés et ETPT exécutés, par programme")
+        assert link.get_attribute("href") == "depenses.effectifs.data.json"

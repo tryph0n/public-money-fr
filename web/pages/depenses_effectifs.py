@@ -176,7 +176,7 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                 sort="x",
                 axis=alt.Axis(labelLimit=LABEL_LIMIT),
             ),
-            x=alt.X("gap:Q", title="Écart, en ETPT"),
+            x=alt.X("gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f")),
         )
         .properties(height=alt.Step(MISSION_STEP), width="container")
     )
