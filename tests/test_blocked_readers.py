@@ -1,3 +1,4 @@
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,13 @@ def test_a_reader_is_blocked_by_the_dataset_of_the_table_it_reads_not_by_a_table
         "core": REPORT_REASON,
         "election": "it reads the table core/base_x of the blocked dataset core",
     }
+
+
+def test_a_changed_source_of_core_blocks_a_reader_that_does_not_declare_it() -> None:
+    declared = dataclasses.replace(BUILDERS[0], uses_sources={BASE_X: (X,)})
+    builders = [declared, *BUILDERS[1:]]
+    check_builders(builders)
+
+    reasons = with_readers(builders, {"core"})
+
+    assert reasons["finance"] == "it reads the table core/base_x of the blocked dataset core"
