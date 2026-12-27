@@ -13,7 +13,10 @@ from web.model import Column, Row, Table
 
 WORLD = "comptabilité budgétaire de l’État"
 FONDS = "Fonds de concours et attribution de produits"
-FONDS_EXPLAINED = "fonds de concours (argent versé à l’État pour un usage précis)"
+FONDS_EXPLAINED = (
+    "fonds de concours et les attributions de produits "
+    "(argent versé à l’État pour un usage précis, ou en paiement d’un service)"
+)
 BREAK_YEAR = 2023
 TEXT_NAMES = {
     "LFI": "budget voté",
