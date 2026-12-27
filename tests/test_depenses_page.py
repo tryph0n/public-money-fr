@@ -11,7 +11,7 @@ import pytest
 from tests.site_support import read
 from tests.voted_executed_support import depenses_site, frames
 from web import voted_executed as ve
-from web.pages.depenses import key_figures
+from web.pages.depenses import key_figures, path_blocks, path_frame
 
 SPACES = re.compile(r"[\u00a0\u202f\s]+")
 
@@ -176,3 +176,17 @@ def test_the_key_figures_are_the_voted_amount_the_executed_amount_and_the_percen
         pytest.approx(0.168),
     )
     assert percent.value == pytest.approx(-1.1765, abs=1e-4)
+
+
+def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_each_step() -> None:
+    opened = ve.path_rows(ve.prepare(frames()[0]))
+
+    table = next(b for b in path_blocks(opened) if hasattr(b, "rows"))
+    annex = next(r for r in table.rows if r.name == "Total des budgets annexes (2023)")
+    file = path_frame(opened)
+    programme_200 = file[(file["annee"] == 2023) & (file["programme"] == "200")].iloc[0]
+
+    assert annex.values[1] is None and annex.values[2] is None and annex.values[4] is None
+    assert annex.values[0] == pytest.approx(3.0)
+    assert programme_200["rectifications_en_cours_d_annee_eur"] == 3_500_000
+    assert programme_200["credits_ouverts_eur"] == pytest.approx(43_500_000.5)

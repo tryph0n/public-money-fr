@@ -37,6 +37,7 @@ LABELS = {
     "162": ("Étapes en trop", "Défense", "Family B"),
     "200": ("Remboursements et dégrèvements", "Gestion des finances", "Family C"),
     "760": ("Compte spécial", "Comptes", "Family D"),
+    "900": ("Budget annexe", "Contrôle", "Family E"),
 }
 
 
@@ -101,6 +102,8 @@ def state_budget_lines() -> list[dict[str, object]]:
         line("voted", "100.00", "162", 2023),
         line("executed", "100.00", "162", 2023),
         line("opened", "90.00", "162", 2023),
+        line("voted", "3.00", "900", 2023, part="BA"),
+        line("opened", "3.00", "900", 2023, part="BA"),
     ]
 
 
