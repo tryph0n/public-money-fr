@@ -74,7 +74,7 @@ MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model
 #: The summary of the dataset `finance`: one sentence for its opening, then one line for each of
 #: its tables, in the order of the tables. A new table adds its own line here and nothing else.
 FINANCE_SUMMARY = (
-    "Tables of the finances of the French State, in euros unless a line says otherwise: the "
+    "Tables of French public finance, in euros unless a line says otherwise: the "
     "budget and the series that it is read against. Each table has its line below.",
     "Table budget_growth_forecasts: for each budget year, the growth of real GDP, in per cent, "
     "that the finance bill (PLF) of the year relied on, as the government filed it (given in the "
@@ -244,7 +244,7 @@ DATASET_TEXTS: dict[str, DatasetText] = {
     ),
     "finance": DatasetText(
         summary=" ".join(FINANCE_SUMMARY),
-        display_name="Public Money FR: French State finance tables (finance)",
+        display_name="Public Money FR: French public finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
             GlossaryEntry(
