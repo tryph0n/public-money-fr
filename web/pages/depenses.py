@@ -495,7 +495,12 @@ def gap_drawing(general: list[ve.Total]) -> alt.LayerChart:
         alt.Chart(records)
         .mark_bar(**fill("spending", "outturn"))  # type: ignore[arg-type]
         .encode(
-            x=alt.X("y:O", title=None, axis=alt.Axis(labelAngle=0, values=five_years(years))),
+            x=alt.X(
+                "y:O",
+                title=None,
+                scale=alt.Scale(domain=years),
+                axis=alt.Axis(labelAngle=0, values=five_years(years)),
+            ),
             y=alt.Y("gap:Q", title="Écart, en milliards d’euros"),
         )
     )
