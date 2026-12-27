@@ -1,19 +1,37 @@
 """Tests of the section « D’où vient l’argent et où il va » of the page « Recettes et solde »."""
 
 from decimal import Decimal
+from itertools import combinations
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import pytest
+from playwright.sync_api import Browser, Page
 
+from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import budget_flows as bf
 from projects.public_finance.totals_check import PSR_LINES
 from tests import revenue_marts_support
+from tests.browser_support import browsing, drawing, wait_for_charts, wait_for_drawing
+from tests.budget_flows_marts_support import publish
+from tests.download_support import build
+from tests.site_support import read
+from tests.sources_support import OPEN
 from tests.test_import_boundaries import ROOT
+from web.build import read_marts
+from web.flow_chart import WIDE
+from web.flow_layout import SPLIT
+from web.model import Chart, Content, Paragraph
 from web.pages import budget_flows as section
+from web.pages import recettes_et_solde as page
 from web.state_budget import MISSION_NAMES
 from web.typography import french
 
+NOT_BALANCED = (
+    "Pas de graphique pour 2026 : les deux côtés devraient être égaux, et les sorties dépassent "
+    "les entrées de 7,5 millions d’euros."
+)
 #: The families of the special accounts and of the annex budgets, which the mart gives as a balance,
 #: and a plan of the budget général that ended before its first year.
 WITHOUT_FLOW = {
@@ -44,6 +62,35 @@ WITHOUT_FLOW = {
 }
 
 
+@pytest.fixture
+def marts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The folder that the page reads, with the mart of the flows and no other."""
+    folder = tmp_path / "marts"
+    publish(folder)
+    monkeypatch.setenv(MARTS_DIR_ENV, str(folder))
+    return folder
+
+
+def flows_of(content: Content) -> tuple[Any, ...]:
+    (found,) = [s for s in content.sections if s.heading == "D’où vient l’argent et où il va"]
+    return found.blocks
+
+
+def chart_of(content: Content) -> Chart:
+    (found,) = [b for b in flows_of(content) if isinstance(b, Chart)]
+    return found
+
+
+def words(content: Content) -> str:
+    paragraphs = [b for b in flows_of(content) if isinstance(b, Paragraph)]
+    return " ".join(p for b in paragraphs for p in b.parts if isinstance(p, str))
+
+
+def one_line(text: str) -> str:
+    """Return a drawn text with ordinary spaces and no line break."""
+    return " ".join(text.split())
+
+
 def test_the_kinds_the_reasons_and_the_labels_of_the_section_are_those_of_the_builder() -> None:
     kinds = {*section.INFLOWS, *section.OUTFLOW_BALANCES, bf.KIND_FAMILY, bf.KIND_LEVY}
 
@@ -62,6 +109,56 @@ def test_each_mission_family_with_a_flow_has_a_name_of_the_nomenclature() -> Non
     families = {*missions["mission_family"], *programmes["mission_family"]}
     assert families - set(MISSION_NAMES) == WITHOUT_FLOW
     assert {family for family, _ in names - labels} == {"Tax refunds and relief"}
+
+
+def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_missions_together(
+    marts: Path,
+) -> None:
+    spec = chart_of(page.PAGE.content(read_marts(page.PAGE))).spec
+
+    rows = spec["datasets"][spec["data"]["name"]]
+    of_year = [r for r in rows if r["form"] == "narrow" and r["year"] == 2025]
+    by_place = sorted(of_year, key=lambda r: r["text_y"])
+    assert [(r["part"], r.get("tone"), one_line(r["text"])) for r in by_place] == [
+        ("in", "revenue", "Impôts et taxes : 52,0 Md€"),
+        ("in", "revenue", "Recettes non fiscales : 6,4 Md€"),
+        ("in", "revenue", "Fonds de concours et attributions de produits : 2,1 Md€"),
+        ("in", "balance", "Excédent des budgets annexes : 0,5 Md€"),
+        ("in", "balance", "Déficit budgétaire de l’État : 31,0 Md€"),
+        ("node", None, "Budget général : 92,0 Md€"),
+        ("out", "spending", "Défense : 30,0 Md€"),
+        ("out", "spending", "Enseignement scolaire : 8,5 Md€"),
+        ("out", "spending", "Autres missions : 10,2 Md€"),
+        ("out", "revenue", "Prélèvement au profit des collectivités territoriales : 25,0 Md€"),
+        ("out", "revenue", "Prélèvement au profit de l’Union européenne : 16,0 Md€"),
+        ("out", "balance", "Déficit des comptes spéciaux : 2,3 Md€"),
+    ]
+
+
+def test_the_table_gives_each_flow_of_a_year_and_each_mission_of_the_band_of_the_others(
+    marts: Path,
+) -> None:
+    table = chart_of(page.PAGE.content(read_marts(page.PAGE))).table
+
+    assert table is not None
+    rows = [r for r in table.rows if r.keys == {"flow_year": 2024}]
+    assert [(r.name, *r.values, r.total) for r in rows] == [
+        ("Impôts et taxes", "entrée", "2024", 7500.0, False),
+        ("Recettes non fiscales", "entrée", "2024", 5200.0, False),
+        ("Fonds de concours et attributions de produits", "entrée", "2024", 1300.0, False),
+        ("Excédent des comptes spéciaux", "entrée", "2024", 40.0, False),
+        ("Déficit budgétaire de l’État", "entrée", "2024", 46000.0, False),
+        ("Total des entrées", "entrée", "2024", 60040.0, True),
+        ("Défense", "sortie", "2024", 9000.0, False),
+        ("Enseignement scolaire", "sortie", "2024", 12000.0, False),
+        ("Autres missions", "sortie", "2024", 7000.0, False),
+        ("dont Justice", "sortie", "2024", 4000.0, False),
+        ("dont Culture", "sortie", "2024", 3000.0, False),
+        ("Prélèvement au profit des collectivités territoriales", "sortie", "2024", 20000.0, False),
+        ("Prélèvement au profit de l’Union européenne", "sortie", "2024", 11000.0, False),
+        ("Déficit des budgets annexes", "sortie", "2024", 1040.0, False),
+        ("Total des sorties", "sortie", "2024", 60040.0, True),
+    ]
 
 
 def test_a_mission_that_reaches_10_billion_in_one_year_has_a_band_and_the_largest_is_first() -> (
@@ -110,6 +207,23 @@ def test_each_reason_of_a_year_with_no_flow_has_its_sentence_with_the_year(
     assert expected in sentence
 
 
+def test_a_year_that_does_not_balance_is_a_choice_whose_sentence_is_in_the_page_with_no_band(
+    marts: Path, tmp_path: Path
+) -> None:
+    site = build(tmp_path / "site", page.PAGE)
+
+    html = read(site, "recettes-et-solde.html")
+    assert french(NOT_BALANCED) in html.text
+    drawn = chart_of(page.PAGE.content(read_marts(page.PAGE)))
+    (control,) = drawn.controls
+    assert [o.value for o in control.options] == [2024, 2025, 2026]
+    assert control.chosen == 2025
+    rows = drawn.spec["datasets"][drawn.spec["data"]["name"]]
+    of_year = [r for r in rows if r["year"] == 2026]
+    assert {r["part"] for r in of_year} == {"none"}
+    assert {one_line(r["text"]) for r in of_year} == {NOT_BALANCED}
+
+
 def tax_frame(*years: tuple[int, str]) -> pd.DataFrame:
     """Return the tax revenue of the source from (year, billions)."""
     rows = [(year, revenue_marts_support.euros(amount)) for year, amount in years]
@@ -150,3 +264,132 @@ def test_the_two_amounts_of_the_taxes_are_explained_with_the_years_in_which_they
     blocks = section.two_tax_amounts(flows, in_source, net_revenue)
 
     assert "".join(p for b in blocks for p in b.parts if isinstance(p, str)) == expected
+
+
+def test_the_page_compares_the_taxes_of_the_two_marts_and_says_nothing_of_a_mart_that_it_lacks(
+    marts: Path,
+) -> None:
+    alone = page.PAGE.content(read_marts(page.PAGE))
+    revenue_marts_support.publish(
+        marts, {page.REVENUE.table}, source_id={t: OPEN for t in revenue_marts_support.SOURCES}
+    )
+
+    both = page.PAGE.content(read_marts(page.PAGE))
+
+    assert "Deux montants" not in words(alone)
+    # The fixture mart of the revenue gives the taxes of 2024 only.
+    assert "impôts et taxes de 2024 sur cette page : 7,5 Md€ dans ce graphique, 6,0 Md€" in words(
+        both
+    )
+
+
+DRAWN = """
+() => {
+  const box = (node) => {
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    return { left, right, top, bottom };
+  };
+  const svg = document.querySelector('.chart svg');
+  return {
+    whole: box(svg),
+    bands: [...svg.querySelectorAll('.mark-rect path')].map(box),
+    names: [...svg.querySelectorAll('.mark-text text')].map((text) => [
+      [...text.children].map((line) => line.textContent).join('\\n') || text.textContent,
+      box(text),
+    ]),
+  };
+}
+"""
+"""The boxes of the drawing, of its bands and of its names, each name with its text."""
+
+
+def middle(box: dict[str, float]) -> float:
+    return (box["top"] + box["bottom"]) / 2
+
+
+def drawn_amounts(browsed: Page) -> dict[str, float]:
+    """Return the amount that the thickness of each band draws, in billions, by its drawn name."""
+    drawn = browsed.evaluate(DRAWN)
+    return {
+        one_line(name): min(
+            (band["bottom"] - band["top"] + SPLIT) * 92 / WIDE.trunk
+            for band in drawn["bands"]
+            if abs(middle(band) - middle(box)) < 2
+        )
+        for name, box in drawn["names"]
+        if not name.startswith("Budget")
+    }
+
+
+def test_choosing_another_year_draws_its_flows_and_choosing_the_first_again_draws_the_first_drawing(
+    browser: Browser, marts: Path, tmp_path: Path
+) -> None:
+    site = build(tmp_path / "site", page.PAGE)
+
+    with browsing(browser, site) as seen:
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        first = drawing(browsed)
+        assert drawn_amounts(browsed)["Impôts et taxes : 52,0 Md€"] == pytest.approx(52, abs=0.05)
+
+        browsed.select_option("#filtre-flow_year", "2024")
+        wait_for_drawing(browsed, first, same=False)
+        assert drawn_amounts(browsed) == pytest.approx(
+            {
+                "Impôts et taxes : 7,5 Md€": 7.5,
+                "Recettes non fiscales : 5,2 Md€": 5.2,
+                "Fonds de concours et attributions de produits : 1,3 Md€": 1.3,
+                "Excédent des comptes spéciaux : 0,04 Md€": 0.86,  # the thinnest line, of 1 px
+                "Déficit budgétaire de l’État : 46,0 Md€": 46,
+                "Défense : 9,0 Md€": 9,
+                "Enseignement scolaire : 12,0 Md€": 12,
+                "Autres missions : 7,0 Md€": 7,
+                "Prélèvement au profit des collectivités territoriales : 20,0 Md€": 20,
+                "Prélèvement au profit de l’Union européenne : 11,0 Md€": 11,
+                "Déficit des budgets annexes : 1,0 Md€": 1.04,
+            },
+            abs=0.05,
+        )
+
+        second = drawing(browsed)
+        browsed.select_option("#filtre-flow_year", "2026")
+        wait_for_drawing(browsed, second, same=False)
+        drawn = browsed.evaluate(DRAWN)
+        assert [one_line(name) for name, _ in drawn["names"]] == [NOT_BALANCED]
+        assert drawn["bands"] == []
+
+        browsed.select_option("#filtre-flow_year", "2025")
+        wait_for_drawing(browsed, first)
+        assert drawing(browsed) == first
+        assert seen.problems == []
+
+
+@pytest.mark.parametrize("width", [320, 1280], ids=["narrow form", "wide form"])
+def test_each_name_is_whole_in_the_drawing_beside_the_bands_and_over_no_other_name(
+    browser: Browser, marts: Path, tmp_path: Path, width: int
+) -> None:
+    site = build(tmp_path / "site", page.PAGE)
+
+    with browsing(browser, site, viewport={"width": width, "height": 800}) as seen:
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        drawn = browsed.evaluate(DRAWN)
+
+    whole = drawn["whole"]
+    names = [box for _, box in drawn["names"]]
+    assert len(names) == 12
+    lines = [line for name, _ in drawn["names"] for line in name.split("\n")]
+    assert [line for line in lines if line.startswith((":", "Md€"))] == []
+    for name in names:
+        assert whole["left"] <= name["left"] and name["right"] <= whole["right"]
+        assert whole["top"] <= name["top"] and name["bottom"] <= whole["bottom"]
+    over = [
+        (one, other)
+        for one, other in combinations([*names, *drawn["bands"]], 2)
+        if one in names
+        and one["left"] < other["right"]
+        and other["left"] < one["right"]
+        and one["top"] < other["bottom"]
+        and other["top"] < one["bottom"]
+    ]
+    assert over == []

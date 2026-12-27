@@ -6,6 +6,8 @@ pays to the local authorities and the European Union, and not the fonds de conco
 is not net revenue minus net spending. A mart that is not published leaves its part with a message
 and the rest of the page standing.
 
+The last part, the chart of the flows, is in `web/pages/budget_flows.py`.
+
 The values of `no_gap_reason` and the labels of the lines are the ones that the marts publish, so
 `tests/test_page_recettes_et_solde.py` checks them against the builder of the marts.
 """
@@ -46,6 +48,7 @@ from web.model import (
     Select,
     Table,
 )
+from web.pages import budget_flows
 from web.state_budget import (
     BREAK_YEAR,
     FONDS,
@@ -654,8 +657,22 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     return (total, year), tuple(blocks)
 
 
-def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
-    """Return one file for each published mart that the page reads."""
+def flows_part(
+    mart: Mart, law: Mart | None, revenue: Chart | None
+) -> tuple[Select, tuple[Block, ...]]:
+    """Return the section of the flows, with the tax revenue that the net revenue holds."""
+    taxes = None if law is None else law.rows[law.rows["line_label"] == TAX_TOTAL]
+    return budget_flows.flows_part(mart, taxes, revenue)
+
+
+def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tuple[Download, ...]:
+    """Return one file for each published mart that the page reads.
+
+    Args:
+        marts: The marts of the page.
+        year: The control of the monthly charts, `None` when they are not there.
+        flow_year: The control of the chart of the flows, `None` when it is not there.
+    """
     made = []
     for name, title, ref in (
         ("totaux-verifies", "Totaux de la loi de finances et somme de leurs lignes", CHECK),
@@ -683,6 +700,8 @@ def downloads(marts: Marts, year: Select | None) -> tuple[Download, ...]:
                 (BALANCE_MONTHS,),
             )
         )
+    if (flows := marts[budget_flows.FLOWS]) is not None and flow_year is not None:
+        made.extend(budget_flows.flow_downloads(flows, flow_year))
     return tuple(made)
 
 
@@ -842,6 +861,9 @@ def content(marts: Marts) -> Content:
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     total, year = months if months is not None else (None, None)
     check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
+    flow_year, flow_blocks = run(
+        marts, budget_flows.FLOWS, lambda mart: flows_part(mart, marts[REVENUE], revenue)
+    )
     figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
     by_line = marts[SECTIONS]
     detail = (
@@ -859,8 +881,9 @@ def content(marts: Marts) -> Content:
             Section(detail, section_blocks),
             Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
             Section("Les totaux de la source qui ne tombent pas juste", check_blocks),
+            Section("D’où vient l’argent et où il va", flow_blocks),
         ),
-        downloads=downloads(marts, year),
+        downloads=downloads(marts, year, flow_year),
     )
 
 
@@ -868,6 +891,6 @@ PAGE = Page(
     path="recettes-et-solde.html",
     title="Recettes et solde",
     content=content,
-    marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS),
+    marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS, budget_flows.FLOWS),
     method=MethodPage.VOTE_AND_EXECUTION,
 )
