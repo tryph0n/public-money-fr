@@ -964,12 +964,10 @@ thead th:first-child {
   caption,
   thead,
   .key-points h2,
-  .chart-filters {
-    break-after: avoid;
-  }
-
+  .chart-filters,
+  h2,
   .total {
-    break-before: avoid;
+    break-after: avoid;
   }
 
   .chart-place,
