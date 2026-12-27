@@ -642,7 +642,8 @@ main > * + .chart {
 /* A choice in the page: ink on the surface over one rule, as a value written on a form. At 16px, a
    phone does not zoom the page when the control takes the focus. */
 .chart-filters select {
-  max-width: 100%;
+  max-width: min(100%, 40ch);
+  text-overflow: ellipsis;
   min-height: var(--target);
   padding: 0 var(--space-1);
   border: 0;
