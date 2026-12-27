@@ -7,7 +7,7 @@ import pytest
 
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
-from tests.general_government_support import mart_rows
+from tests.general_government_support import line, mart_rows
 from web.marts import NOT_PUBLISHED
 from web.model import Block, Chart, Link, Paragraph, Strong
 from web.pages.administrations_publiques import MART, content, five_years
@@ -114,15 +114,19 @@ def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_govern
         pytest.approx([20.0] * 5),
         pytest.approx([4.0, 5.0, 9.0, 9.5, 9.8]),
     ]
-    for chart in (balance, debt):
-        names = [
-            row["text"]
+    for chart, at_the_end, first_row in (
+        (balance, {"État": -3.0, "ODAC": 1.4}, (-3.0, 1.0)),
+        (debt, {"État": 20.0, "ODAC": 9.8}, (20.0, 4.0)),
+    ):
+        labels = {
+            row["text"]: row["value"]
             for layer in chart.spec["layer"]
             if mark_type(layer) == "text"
             for row in chart.spec["datasets"][layer["data"]["name"]]
-            if "1995" not in row["text"]
-        ]
-        assert names == ["État", "ODAC"]
+            if "value" in row
+        }
+        assert labels == pytest.approx(at_the_end)
+        assert chart.table.rows[0].values == pytest.approx(first_row)
 
 
 def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
@@ -141,8 +145,6 @@ def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
         in text
     )
     assert "186 milliards de francs fin 1995, soit 28,4 milliards d’euros" in text
-    assert "dont" not in text
-    assert "L’essentiel" not in text
 
 
 @pytest.mark.parametrize(
@@ -164,6 +166,14 @@ def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
             "la plus basse à 30,0 % du PIB en 1994",
             "dans 2 des 5 années constatées",
             id="surplus in the last year has no deficit figure",
+        ),
+        pytest.param(
+            (-3.0046, -3.06, -2.96, -1.0, 1.0),
+            (40.0, 30.0, 50.0, 45.0, 70.0),
+            [(70.0, 1997, "dette")],
+            "la plus haute à 70,0 % du PIB en 1997, dernière année constatée",
+            "dans 1 des 5 années constatées",
+            id="a value shown as -3,0 is not under -3, and the highest year is the last",
         ),
     ],
 )
@@ -210,3 +220,17 @@ def test_two_rows_for_one_year_of_a_series_stop_the_build(mart: Mart) -> None:
 
     with pytest.raises(ValueError, match="several rows"):
         content({MART: twice})
+
+
+def test_the_note_on_the_sources_gives_the_2025_deficit_of_the_mart_next_to_the_earlier_one() -> (
+    None
+):
+    rows = pd.concat(
+        [mart_rows(), pd.DataFrame([line(2025, "net_lending", "S13", "eur", -151.592e9)])],
+        ignore_index=True,
+    )
+
+    built = content({MART: make_mart(rows)})
+
+    assert "en mai 2026, contre 151,6 ici" in text_of(built.blocks[1])
+    assert "en mai 2026." in text_of(content({MART: make_mart(mart_rows())}).blocks[1])

@@ -64,14 +64,20 @@ MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
 CREDIT_LYONNAIS_YEAR = 1995
 CREDIT_LYONNAIS_LABEL = f"{CREDIT_LYONNAIS_YEAR} : Crédit lyonnais"
+PUBLISHED_YEAR = 2025
 EPFR_DEBT_FRANCS = 186.0
 FRANCS_PER_EURO = 6.55957
 HEIGHT = 320
+SHOWN_DECIMALS = 1
 INSEE_PROVISIONAL_URL = "https://www.insee.fr/fr/statistiques/2381402"
 INSEE_MAY_URL = "https://www.insee.fr/fr/statistiques/8997691"
 INSEE_DEFINITIONS_URL = "https://www.insee.fr/fr/statistiques/4277800"
 BACK_CAST_URL = (
     "https://www.insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf"
+)
+AMECO_QUALITY_URL = (
+    "https://economy-finance.ec.europa.eu/document/download/"
+    "ae8a3bbf-7a9c-446c-a91e-e4e4f721c21d_en?filename=Reference_Metadata_AMECO.pdf"
 )
 AMECO_URL = (
     "https://economy-finance.ec.europa.eu/economic-research-and-databases/"
@@ -93,25 +99,35 @@ INTRO = Paragraph(
     Link("règles communes des trois tests", WORLDS_URL),
     ".",
 )
-LIMITS = Paragraph(
-    "Les chiffres viennent de l’Insee, sauf le solde et les années de prévision, qui viennent de "
-    "la Commission européenne (",
-    Link("AMECO", AMECO_URL),
-    "). Selon l’Insee, au 28 août 2026, ",
-    Link(
-        "les chiffres de 2025 sont provisoires et ceux de 2024 semi-définitifs",
-        INSEE_PROVISIONAL_URL,
-    ),
-    " : un chiffre publié plus tôt peut différer, par exemple ",
-    Link("152,5 milliards d’euros", INSEE_MAY_URL),
-    " pour le déficit de 2025 en mai 2026. Les années avant 2019 sont calculées par l’Insee en "
-    "base 2020 par rétropolation, une méthode qui prolonge vers le passé les séries de la "
-    "nouvelle base (",
-    Link("fiche méthodologique n° 17", BACK_CAST_URL),
-    ") : les années 1978 à 1994 se lisent avec cette limite. Les séries commencent en 1978, "
-    "première année où ce projet vérifie que l’État et les organismes divers d’administration "
-    "centrale s’additionnent aux administrations centrales.",
-)
+
+
+def limits(rows: pd.DataFrame) -> Paragraph:
+    """Say where the figures come from, how far to trust the early and the last years."""
+    earlier = series(rows, "net_lending", GENERAL, "eur").set_index("year")["value"]
+    against = (
+        f", contre {number(-earlier[PUBLISHED_YEAR], 1)} ici"
+        if PUBLISHED_YEAR in earlier.index
+        else ""
+    )
+    return Paragraph(
+        "Les chiffres viennent de l’Insee, sauf le solde de l’ensemble des administrations "
+        "publiques et les années de prévision, qui viennent de la Commission européenne (",
+        Link("AMECO", AMECO_URL),
+        "). Selon l’Insee, au 28 août 2026, ",
+        Link(
+            "les chiffres de 2025 sont provisoires et ceux de 2024 semi-définitifs",
+            INSEE_PROVISIONAL_URL,
+        ),
+        " : un chiffre publié plus tôt peut différer, par exemple ",
+        Link("152,5 milliards d’euros", INSEE_MAY_URL),
+        f" pour le déficit de {PUBLISHED_YEAR} en mai 2026{against}. Les années avant 2019 sont "
+        "calculées par l’Insee en base 2020 par rétropolation, une méthode qui prolonge vers le "
+        "passé les séries de la nouvelle base (",
+        Link("fiche méthodologique n° 17", BACK_CAST_URL),
+        "). Les séries commencent en 1978 : de 1959 à 1977, dans le fichier de l’Insee sur le "
+        "déficit, l’État et les organismes divers d’administration centrale (ODAC), "
+        "additionnés, ne donnent pas le total des administrations centrales.",
+    )
 
 
 def series(rows: pd.DataFrame, indicator: str, sector: str, unit: str) -> pd.DataFrame:
@@ -136,6 +152,15 @@ def series(rows: pd.DataFrame, indicator: str, sector: str, unit: str) -> pd.Dat
     ).sort_values("year", ignore_index=True)
 
 
+def shown(values: Any) -> Any:
+    """Round to the decimals that the tables show, for each count and each comparison of a text."""
+    return (
+        values.round(SHOWN_DECIMALS)
+        if isinstance(values, pd.Series)
+        else round(values, SHOWN_DECIMALS)
+    )
+
+
 def five_years(first: int, last: int) -> list[int]:
     """Return five years that hold both ends, for an axis of numbers."""
     step = (last - first) / 4
@@ -147,8 +172,11 @@ def mark(properties: dict[str, str]) -> dict[str, Any]:
     return dict(properties)
 
 
-def encodings(frame: pd.DataFrame, title: str) -> tuple[alt.X, alt.Y]:
-    """Return the axes of a line chart: five years that hold both ends, and a value axis."""
+def encodings(frame: pd.DataFrame, title: str, floor: float | None = None) -> tuple[alt.X, alt.Y]:
+    """Return the axes of a line chart: five years that hold both ends, and a value axis.
+
+    With `floor`, the value axis starts there, for a series that is never below it.
+    """
     years = five_years(int(frame["year"].min()), int(frame["year"].max()))
     return (
         alt.X(
@@ -161,7 +189,9 @@ def encodings(frame: pd.DataFrame, title: str) -> tuple[alt.X, alt.Y]:
             "value:Q",
             title=title,
             axis=alt.Axis(format=",.0f"),
-            scale=alt.Scale(padding=28),
+            scale=alt.Scale(padding=28, domainMin=floor)
+            if floor is not None
+            else alt.Scale(padding=28),
         ),
     )
 
@@ -196,8 +226,8 @@ def threshold_layers(level: float, text: str, first: int, x: alt.X, y: alt.Y) ->
 
 
 def zero_rule(y: alt.Y) -> alt.Chart:
-    """Draw the zero line in ink, which the dashed thresholds and the grid are not."""
-    zero: alt.Chart = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule().encode(y=y)
+    """Draw the zero line in ink at 40 %, which a line in full ink or the grid is not."""
+    zero: alt.Chart = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(opacity=0.4).encode(y=y)
     return zero
 
 
@@ -267,7 +297,7 @@ def forecast_sentence(frame: pd.DataFrame) -> str:
 
 def signed(value: float) -> str:
     """Write an amount with its sign, the plus sign included."""
-    return f"+{number(value, 1)}" if value > 0 else number(value, 1)
+    return f"+{number(value, 1)}" if shown(value) > 0 else number(value, 1)
 
 
 def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
@@ -276,9 +306,7 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.Data
     x, y = encodings(pct, "Solde, en points de PIB")
     layers = [
         *line_layers(pct, "balance", x, y),
-        *threshold_layers(
-            -MAASTRICHT_DEFICIT, f"Maastricht : {MINUS_SIGN}3", pct["year"].min(), x, y
-        ),
+        *threshold_layers(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3", pct["year"].min(), x, y),
         zero_rule(y),
     ]
     table = Table(
@@ -299,7 +327,7 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.Data
         f"Maastricht ({MINUS_SIGN}3 points de PIB), le trait plein le zéro.{forecast_sentence(pct)}"
         " La série est celle de la Commission européenne (",
         Code("ameco-net-lending"),
-        "), seule série qui donne aussi les années de prévision ; l’Insee publie aussi le solde "
+        "), qui donne aussi les années de prévision ; l’Insee publie aussi le solde "
         "des années constatées, et la page garde celui d’AMECO pour que la série n’ait qu’un "
         "producteur.",
     )
@@ -311,10 +339,10 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
     eur = series(rows, "gross_debt", GENERAL, "eur")
     net = series(rows, "net_debt", GENERAL, "eur")
     first, last = int(pct["year"].min()), int(pct["year"].max())
-    x, y = encodings(pct, "Dette, en points de PIB")
+    x, y = encodings(pct, "Dette, en points de PIB", floor=0)
     layers = [
         *line_layers(pct, "debt", x, y),
-        *threshold_layers(MAASTRICHT_DEBT, "Maastricht : 60", first, x, y),
+        *threshold_layers(MAASTRICHT_DEBT, "Seuil : 60", first, x, y),
     ]
     if first <= CREDIT_LYONNAIS_YEAR <= last:
         layers.extend(year_marker(CREDIT_LYONNAIS_YEAR, CREDIT_LYONNAIS_LABEL, x))
@@ -345,8 +373,8 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
         ") ; pour les années suivantes, c’est celle de la Commission européenne (",
         Code("ameco-gross-debt"),
         "). Avant 1995, la page ne garde que la dette de l’Insee, parce que celle d’AMECO y est "
-        "rétropolée et que la Commission avertit de sa ",
-        Link("qualité limitée", AMECO_URL),
+        "rétropolée et que la Commission indique que ces données ",
+        Link("ne sont pas de la même qualité que les statistiques officielles", AMECO_QUALITY_URL),
         ". La dette nette, que le tableau donne en milliards d’euros depuis 1995, est la dette "
         "brute ",
         Link(
@@ -412,7 +440,7 @@ def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
         table=table,
     )
     wide = long.pivot(index="year", columns="sector", values="value")
-    surplus_years = int((wide > 0).any(axis=1).sum())
+    surplus_years = int((shown(wide) > 0).any(axis=1).sum())
     return (
         Paragraph(
             Strong("Comptabilité nationale."),
@@ -437,25 +465,27 @@ def credit_lyonnais_note(odac_debt: pd.DataFrame, odac_balance: pd.DataFrame) ->
     if year - 1 not in debt.index or year not in debt.index or year not in balance.index:
         return None
     before, after, result = debt[year - 1], debt[year], balance[year]
+    kind = "un déficit" if shown(result) < 0 else "un excédent"
     epfr = EPFR_DEBT_FRANCS / FRANCS_PER_EURO
     return Paragraph(
         f"En {year}, la dette des ODAC passe de {number(before, 1)} à {number(after, 1)} "
         f"milliards d’euros, soit {number(after - before, 1)} de plus, pour "
-        f"{'un déficit' if result < 0 else 'un excédent'} des ODAC de {number(abs(result), 1)} "
-        "milliards d’euros cette année-là. La ",
+        f"{kind} des ODAC de {number(abs(result), 1)} milliards d’euros cette année-là. La ",
         Link("loi n° 95-1251 du 28 novembre 1995", LAW_URL),
         " a créé l’Établissement public de financement et de restructuration (EPFR) pour le "
         "sauvetage du Crédit lyonnais, et l’Insee ",
         Link("classe l’EPFR parmi les ODAC", EPFR_ODAC_URL),
-        ". L’Insee donne par ailleurs la dette de l’EPFR et du CDR, les deux structures de "
-        "défaisance du Crédit lyonnais (elles reprennent des actifs douteux) : ",
+        ". L’Insee donne par ailleurs la dette de l’EPFR et du Consortium de réalisation (CDR), "
+        "les deux structures de défaisance du Crédit lyonnais (elles reprennent des actifs "
+        "douteux) : ",
         Link(
             f"{number(EPFR_DEBT_FRANCS, 0)} milliards de francs fin {year}, soit "
             f"{number(epfr, 1)} milliards d’euros",
             EPFR_DEBT_URL,
         ),
         f" (Économie et Statistique n° 321-322, 1999 ; {number(FRANCS_PER_EURO, 5)} francs pour "
-        "un euro). Les deux montants ne se comparent pas terme à terme : l’un est la hausse de la "
+        "un euro). L’Insee ajoute cette dette à la dette publique dès 1995. Les deux montants ne "
+        "s’additionnent pas et ne se soustraient pas : l’un est la hausse de la "
         "dette des ODAC dans la base 2020 de ce graphique, l’autre la dette de ces deux "
         "structures dans les comptes de la base 1995.",
     )
@@ -488,7 +518,7 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
         state = series(rows, indicator, "state", "eur")
         odac = series(rows, indicator, "odac", "eur")
         frames[indicator] = {"state": state, "odac": odac}
-        x, y = encodings(state, y_title)
+        x, y = encodings(state, y_title, floor=0 if indicator == "gross_debt" else None)
         layers: list[alt.Chart] = [
             alt.Chart(state[["year", "value"]]).mark_line(**mark(look(concept))).encode(x=x, y=y),
             alt.Chart(odac[["year", "value"]]).mark_line().encode(x=x, y=y),
@@ -531,7 +561,7 @@ def state_odac_note(frames: dict[str, pd.DataFrame], central: dict[Any, Any]) ->
     odac = frames["odac"].set_index("year")["value"].to_dict()
     example: tuple[str, ...] = ()
     year = max(odac, key=lambda each: odac[each], default=None)
-    if year is not None and odac[year] > 0 and year in central:
+    if year is not None and shown(odac[year]) > 0 and year in central:
         example = (
             f" Le déficit de l’État peut être plus grand que celui des administrations centrales, "
             f"parce que les ODAC peuvent être en excédent : en {year}, l’État est à "
@@ -546,12 +576,12 @@ def state_odac_note(frames: dict[str, pd.DataFrame], central: dict[Any, Any]) ->
             "spécialisée au niveau national, contrôlés et financés majoritairement par l’État",
             INSEE_DEFINITIONS_URL,
         ),
-        ". C’est l’État en comptabilité nationale, qui n’est ni le solde budgétaire de l’État des "
-        "pages « ",
+        ". Ces chiffres sont ceux de l’État en comptabilité nationale : son solde n’est pas le "
+        "solde budgétaire des pages « ",
         PageLink(budget_vote.PAGE.title, budget_vote.PAGE.path),
         " » et « ",
         PageLink(budget_execute.PAGE.title, budget_execute.PAGE.path),
-        " », ni la dette négociable de la page « ",
+        " », et sa dette n’est pas la dette négociable de la page « ",
         PageLink(ce_que_l_etat_possede_et_doit.PAGE.title, ce_que_l_etat_possede_et_doit.PAGE.path),
         " ».",
         *example,
@@ -580,7 +610,7 @@ def key_figures(deficit: pd.DataFrame, debt: pd.DataFrame) -> tuple[KeyFigure, .
             ),
         )
     ]
-    if outturn_deficit["value"] < 0:
+    if shown(outturn_deficit["value"]) < 0:
         figures.insert(
             0,
             KeyFigure(
@@ -600,7 +630,7 @@ def key_points(
     deficit: pd.DataFrame, debt: pd.DataFrame, deficit_drawn: Chart, debt_drawn: Chart
 ) -> tuple[KeyPoint, ...]:
     outturn = deficit[~deficit["forecast"]]
-    over = int((outturn["value"] < -MAASTRICHT_DEFICIT).sum())
+    over = int((shown(outturn["value"]) < -MAASTRICHT_DEFICIT).sum())
     closed = debt[~debt["forecast"]].reset_index(drop=True)
     ranked = closed.sort_values("value", ignore_index=True)
     lowest, highest, last = ranked.iloc[0], ranked.iloc[-1], closed.iloc[-1]
@@ -608,6 +638,17 @@ def key_points(
     def level(row: pd.Series) -> str:
         return f"{number(row['value'], 1)} % du PIB en {int(row['year'])}"
 
+    if int(highest["year"]) == int(last["year"]):
+        debt_text = (
+            f"La dette publique est la plus basse à {level(lowest)} et la plus haute à "
+            f"{number(highest['value'], 1)} % du PIB en {int(highest['year'])}, dernière année "
+            "constatée : "
+        )
+    else:
+        debt_text = (
+            f"La dette publique est la plus basse à {level(lowest)}, la plus haute à "
+            f"{level(highest)} et, pour la dernière année constatée, à {level(last)} : "
+        )
     return (
         KeyPoint(
             f"Le solde public est plus bas que {MINUS_SIGN}3 points de PIB dans {over} des "
@@ -617,8 +658,7 @@ def key_points(
             ".",
         ),
         KeyPoint(
-            f"La dette publique est la plus basse à {level(lowest)}, la plus haute à "
-            f"{level(highest)} et, pour la dernière année constatée, à {level(last)} : ",
+            debt_text,
             Cite(debt_drawn),
             ".",
         ),
@@ -641,7 +681,7 @@ def page_content(mart: Mart) -> Content:
         key_figures=key_figures(deficit, debt),
         key_points=key_points(deficit, debt, deficit_drawn, debt_drawn),
         facts=tuple(facts),
-        blocks=(INTRO, LIMITS),
+        blocks=(INTRO, limits(rows)),
         sections=(
             Section("Le solde public", deficit_blocks),
             Section("La dette publique", debt_blocks),

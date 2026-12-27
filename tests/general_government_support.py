@@ -66,7 +66,7 @@ def mart_rows(deficit: tuple[float, ...] = DEFICIT, debt: tuple[float, ...] = DE
 def write_fixture_mart(folder: Path) -> None:
     """Write the mart at `<folder>/finance/general_government.parquet`, as `fixture_marts` needs."""
     path = folder / "finance" / f"{TABLE}.parquet"
-    path.parent.mkdir(parents=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     rows = mart_rows().assign(source_id=SOURCE_IDS[0])
     rows = rows.astype(
         {"year": "int16", "indicator": "string", "sector": "string", "unit": "string"}
