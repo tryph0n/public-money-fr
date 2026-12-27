@@ -123,13 +123,13 @@ BUILDER = Builder(
   `build_tables` runs the builder a second time on fresh copies of the frames, without the rows of
   the undeclared sources, and compares the two results. A difference, or an error of the builder on
   those rows, stops the build with a message that names the mart, the table that is read and the
-  ids to declare (the ones that change the result alone, else all the undeclared ones).
+  ids to declare (the ones that change the result alone, else all the undeclared ones), and the error of the builder if it failed.
 - The check sees a source through the `source_id` of the rows of the table that is read. A
   listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
   the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
   A table with no `source_id` column (`nomenclature`) cannot have a declaration.
-- Limits: if one row of a table is made from two sources and names one only, the check cannot see
-  the other. Two sources that give the same value hide each other: the check asks for one of them.
+- Limits: the check cannot see the second source of a row that is made from two sources and names
+  one only. Of two sources that give the same value, it accepts a declaration of either one.
   A declared source that gives no number is not refused.
 - A changed source of `core` still blocks each mart that reads `core`, also when the mart does not
   declare it: `core/tables/blocked.py` and `core/fetch/pins.py` read `Builder.reads` and
