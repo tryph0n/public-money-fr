@@ -1,4 +1,7 @@
-"""The section « D’où vient l’argent et où il va » of the page « Recettes et solde ».
+"""The flows of the State budget on the page « Recettes et solde »: their chart, then its words.
+
+The section « D’où vient l’argent et où il va » holds the chart and its table. The next one explains
+the words that they use, so that a reader meets the chart first and a link reaches the words.
 
 It draws one year of the mart `budget_flows` (`projects/public_finance/budget_flows.py`): every
 inflow goes to the budget général and every outflow leaves it. The mart names a flow by its kind and
@@ -29,6 +32,8 @@ from web.model import (
     Option,
     Paragraph,
     Row,
+    Section,
+    SectionLink,
     Select,
     Table,
 )
@@ -42,6 +47,7 @@ FLOWS = MartRef(
 )
 BUDGET = "Budget général"
 OTHERS = "Autres missions"
+DEFINITIONS = "Les mots du graphique des entrées et des sorties"
 OWN_BAND_FROM = 10
 """The amount, in billions of euros, that gives a mission a band of its own in each year when it
 reaches it in one year of the mart. The 15 missions that do are the ones that a phone has room for;
@@ -280,11 +286,12 @@ def flows_part(
     net_revenue: pd.DataFrame | None,
     net_spending: Mapping[int, Any],
     revenue: Chart | None,
-) -> tuple[Select, tuple[Block, ...]]:
-    """Return the control of the year, and the blocks of the section.
+) -> tuple[tuple[Select, Section], tuple[Block, ...]]:
+    """Return the control and the section of the definitions, then the blocks of the chart.
 
-    What the chart holds is before it, because its table is long and a reader with no JavaScript
-    reads it in full. What compares its totals with other amounts is after it.
+    The text before the chart is short, so that a reader on a phone meets the chart soon. The
+    definitions are in a section of their own after it, with a link before the chart: with no
+    JavaScript, the table of all the years comes between the two.
 
     Args:
         mart: The mart of the flows.
@@ -323,6 +330,7 @@ def flows_part(
         flow_chart(flows, nodes, messages, year),
         (year,),
         table_of(years, messages),
+        thin_bands(float(max(totals.values())) / 1e9),
     )
     beyond = (
         beyond_net_spending(last, years[last], net_spending[last]) if last in net_spending else ""
@@ -332,32 +340,25 @@ def flows_part(
         if net_revenue is None or revenue is None
         else two_net_revenues(rows, net_revenue, revenue)
     )
-    return year, (
-        *reading(len(named), float(max(totals.values())) / 1e9),
-        *definitions(),
+    meanings = definitions(len(named))
+    return (year, meanings), (
+        *reading(meanings),
         picture,
         Paragraph(beyond + two_files(years)),
         *compared,
     )
 
 
-def reading(own: int, largest: float) -> tuple[Block, ...]:
-    """Return how to read the chart and what it does not say.
-
-    Args:
-        own: The number of missions that have a band of their own.
-        largest: The largest total of a year, in billions of euros.
-    """
-    wide, narrow = (number(drawn_true_from(form, largest), 0) for form in (WIDE, NARROW))
+def reading(meanings: Section) -> tuple[Block, ...]:
+    """Return how to read the chart, what it does not say, and the link to its definitions."""
     return (
         Paragraph(
             "Ce graphique suit pendant une année l’argent du budget général, le budget principal "
             "de l’État : d’où il vient, en haut, puis où il va, en bas. Plus une bande est "
             "épaisse, plus le montant est grand ; l’échelle est la même pour toutes les années. "
-            f"Seules les bandes de moins de {wide} Md€ environ ({narrow} Md€ sur un écran étroit) "
-            "sont des traits plus épais que leur montant, pour rester visibles. Les montants sont "
-            "ceux du budget exécuté, c’est-à-dire ce que l’État a encaissé et dépensé dans "
-            "l’année, en euros de cette année-là, sans correction de la hausse des prix."
+            "Les montants sont ceux du budget exécuté, c’est-à-dire ce que l’État a encaissé et "
+            "dépensé dans l’année, en euros de cette année-là, sans correction de la hausse des "
+            "prix."
         ),
         Paragraph(
             "Les deux côtés sont égaux parce que le déficit budgétaire de l’État, ce qui manquait "
@@ -367,6 +368,30 @@ def reading(own: int, largest: float) -> tuple[Block, ...]:
             "l’ensemble des recettes du budget général paie l’ensemble de ses dépenses : aucun "
             "impôt n’y est réservé à une mission."
         ),
+        Paragraph(SectionLink("Les mots du graphique", meanings), " sont expliqués plus bas."),
+    )
+
+
+def thin_bands(largest: float) -> str:
+    """Return which bands are thicker than their amount.
+
+    Args:
+        largest: The largest total of a year, in billions of euros.
+    """
+    wide, narrow = (number(drawn_true_from(form, largest), 0) for form in (WIDE, NARROW))
+    return (
+        f"Seules les bandes de moins de {wide} Md€ environ ({narrow} Md€ sur un écran étroit) sont "
+        "des traits plus épais que leur montant, pour rester visibles."
+    )
+
+
+def definitions(own: int) -> Section:
+    """Return the section on what each band holds that its name does not say.
+
+    Args:
+        own: The number of missions that have a band of their own.
+    """
+    blocks = (
         Paragraph(
             "Une mission est un ensemble de dépenses que le Parlement vote pour une même "
             f"politique. Les {own} missions qui ont dépensé au moins {OWN_BAND_FROM} Md€ dans une "
@@ -377,12 +402,6 @@ def reading(own: int, largest: float) -> tuple[Block, ...]:
             "mission porte son nom le plus récent, et des missions réunies depuis forment une "
             "seule bande dans toutes les années."
         ),
-    )
-
-
-def definitions() -> tuple[Block, ...]:
-    """Return what each flow is that its name does not say."""
-    return (
         Paragraph(
             "En haut, les impôts et taxes sont les recettes fiscales, et les recettes non fiscales "
             "sont ce que l’État reçoit hors impôts, par exemple des dividendes et des amendes. Les "
@@ -409,6 +428,7 @@ def definitions() -> tuple[Block, ...]:
             "budgétaire de l’État : un excédent est en haut, un déficit est en bas."
         ),
     )
+    return Section(DEFINITIONS, blocks)
 
 
 def two_files(years: Mapping[int, list[Line]]) -> str:

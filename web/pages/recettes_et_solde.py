@@ -660,8 +660,8 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
 
 def flows_part(
     mart: Mart, law: Mart | None, check: Mart | None, revenue: Chart | None
-) -> tuple[Select, tuple[Block, ...]]:
-    """Return the section of the flows, with the net revenue and spending that it is compared to.
+) -> tuple[tuple[Select, Section], tuple[Block, ...]]:
+    """Return the parts of the flows, with the net revenue and spending that they are compared to.
 
     A total of the source that its lines do not give (`is_marked`) is left out: the source repeats
     the net spending of an older year in 2019 to 2021.
@@ -872,11 +872,12 @@ def content(marts: Marts) -> Content:
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     total, year = months if months is not None else (None, None)
     check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
-    flow_year, flow_blocks = run(
+    flows, flow_blocks = run(
         marts,
         budget_flows.FLOWS,
         lambda mart: flows_part(mart, marts[REVENUE], marts[CHECK], revenue),
     )
+    flow_year, meanings = flows if flows is not None else (None, None)
     figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
     by_line = marts[SECTIONS]
     detail = (
@@ -895,6 +896,7 @@ def content(marts: Marts) -> Content:
             Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
             Section("Les totaux de la source qui ne tombent pas juste", check_blocks),
             Section("D’où vient l’argent et où il va", flow_blocks),
+            *(() if meanings is None else (meanings,)),
         ),
         downloads=downloads(marts, year, flow_year),
     )

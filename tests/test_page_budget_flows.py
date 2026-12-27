@@ -1,5 +1,6 @@
 """Tests of the section « D’où vient l’argent et où il va » of the page « Recettes et solde »."""
 
+import re
 from decimal import Decimal
 from itertools import combinations
 from pathlib import Path
@@ -343,9 +344,32 @@ def test_the_text_gives_the_amounts_under_which_a_band_is_thicker_than_its_amoun
     marts: Path,
 ) -> None:
     # The largest total is 92: 2 px are 0.86 in a trunk of 215 px, and 1.64 in one of 112 px.
-    assert "moins de 1 Md€ environ (2 Md€ sur un écran étroit)" in words(
-        page.PAGE.content(read_marts(page.PAGE))
-    )
+    note = chart_of(page.PAGE.content(read_marts(page.PAGE))).note
+
+    assert note is not None
+    assert "moins de 1 Md€ environ (2 Md€ sur un écran étroit)" in note
+
+
+def test_the_text_links_to_the_definitions_that_follow_the_drawing_its_note_and_its_table(
+    marts: Path, tmp_path: Path
+) -> None:
+    html = (build(tmp_path / "site", page.PAGE) / "recettes-et-solde.html").read_text("utf-8")
+
+    (target,) = re.findall(r'<a href="#([^"]+)">Les mots du graphique</a>', html)
+    places = [
+        html.index(part)
+        for part in (
+            "Ce graphique suit pendant une année",
+            "Les mots du graphique</a>",
+            '<div class="chart-place">',
+            "Seules les bandes de moins de",
+            "<table>",
+            "Les entrées et les sorties viennent de deux fichiers",
+            f'<section id="{target}">',
+            "Une mission est un ensemble de dépenses",
+        )
+    ]
+    assert places == sorted(places)
 
 
 DRAWN = """

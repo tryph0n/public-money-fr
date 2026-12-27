@@ -360,7 +360,7 @@ money that does not exist. Reason for 5 million:
   with the largest total at 528 billion euros (2023), a flow under about 5 billion on a wide page,
   or 9 billion on a narrow one, is a line of two pixels, thicker than its amount. One pixel would
   fall between two pixels of the screen and lose the contrast of 3:1 of WCAG 2.2 (1.4.11). The
-  text of the page gives the two limits, and the name of each flow gives its amount.
+  note under the chart gives the two limits, and the name of each flow gives its amount.
 - A mission has its own band in every year when it spent at least 10 billion euros in at least one
   year of the table; the band « Autres missions » holds the others. One rule for each year apart
   would make a mission come and go around the limit, and the reader would read a cut that did not

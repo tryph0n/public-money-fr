@@ -592,8 +592,8 @@ Remove the call when the page gets its first mart: a test of `tests/test_site.py
 reads a mart and still says that it is in construction.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
-calls it: `web/pages/budget_flows.py` gives the last section of « Recettes et solde », its control
-and its downloads.
+calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
+of the flows, then the words that it uses), their control and their downloads.
 
 The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
 The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
