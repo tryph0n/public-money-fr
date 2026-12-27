@@ -101,7 +101,7 @@ FUNDS_PAID = Decimal("8309192572.61")
 FUNDS_YEAR = 2024
 FUNDS_BILL = Link(
     "projet de loi relative aux résultats de la gestion et portant approbation des comptes de "
-    "l’année 2024 (texte n° 718 du Sénat)",
+    "l’année 2024 (texte n°\u00a0718 du Sénat)",
     "https://www.senat.fr/leg/pjl24-718.html",
 )
 """The fonds de concours of the general budget paid in `FUNDS_YEAR`.

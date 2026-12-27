@@ -971,8 +971,13 @@ thead th:first-child {
   }
 
   .chart-place,
+  caption,
   tr {
     break-inside: avoid;
+  }
+
+  tbody tr:first-child {
+    break-before: avoid;
   }
 
   .table-scroll,
