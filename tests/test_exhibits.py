@@ -114,6 +114,32 @@ def test_a_citation_in_the_links_or_the_note_of_an_entry_must_find_its_exhibit()
         html_of(Content((shown, Entries((with_note,)))))
 
 
+@pytest.mark.parametrize(
+    ("count", "closed", "line"),
+    [
+        pytest.param(10, [], None, id="no more than the first ones"),
+        pytest.param(11, ["Essai 11"], "1 autre entrée", id="one more"),
+        pytest.param(12, ["Essai 11", "Essai 12"], "2 autres entrées", id="some more"),
+    ],
+)
+def test_a_long_list_of_entries_shows_the_first_ones_and_keeps_the_others_closed(
+    count: int, closed: list[str], line: str | None
+) -> None:
+    entries = tuple(
+        Entry("2020", f"Essai {n}", (Fact("Écart", "1 €"),), Paragraph("Voir le fichier."))
+        for n in range(1, count + 1)
+    )
+
+    html = html_of(Content((Entries(entries, first=10),)))
+
+    before, element, after = html.partition('<details class="more-entries">')
+    inside = after.partition("</details>")[0]
+    assert re.findall(r"Essai \d+", before) == [f"Essai {n}" for n in range(1, 11)]
+    assert re.findall(r"Essai \d+", inside) == closed
+    assert re.findall(r"<summary>(.*)</summary>", inside) == ([line] if line else [])
+    assert bool(element) is bool(closed)
+
+
 def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_caption(
     tmp_path: Path,
 ) -> None:

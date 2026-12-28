@@ -1043,6 +1043,8 @@ Entries(
   `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
   its place from one entry to the next, and two columns fit a phone. The names of the figures are the
   same in each entry of a list.
+- `first` gives the number of entries shown; the others are in a closed `details`, which needs no
+  JavaScript and prints as the reader left it.
 - The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
   one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.
 - `SourceLink(source_id)` links the page that the files of a source come from. The writer takes the

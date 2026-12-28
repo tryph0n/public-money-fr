@@ -91,11 +91,9 @@
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
-{# The items of a list of findings. The years come first in the heading, so a reader who goes from
-   heading to heading tells apart two items on one subject. #}
-{% macro entries(item) -%}
-<ol class="entries">
-{% for entry in item.entries %}
+{# One finding. The years come first in the heading, so a reader who goes from heading to heading
+   tells apart two items on one subject. #}
+{% macro entry_item(entry) -%}
 <li>
 <h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
 {% if entry.label %}
@@ -114,8 +112,27 @@
 {% endif %}
 <p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
 </li>
+{%- endmacro %}
+{# The summary counts the entries and does not say « Voir »: it stays true when the element is open
+   and on paper. #}
+{% macro entries(item) -%}
+{%- set shown = item.first or item.entries|length -%}
+{%- set others = item.entries[shown:] -%}
+<ol class="entries">
+{% for entry in item.entries[:shown] %}
+{{ entry_item(entry) }}
 {% endfor %}
 </ol>
+{% if others %}
+<details class="more-entries">
+<summary>{{ others|length }} {{ "autre entrée" if others|length == 1 else "autres entrées" }}</summary>
+<ol class="entries" start="{{ shown + 1 }}">
+{% for entry in others %}
+{{ entry_item(entry) }}
+{% endfor %}
+</ol>
+</details>
+{% endif %}
 {%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}

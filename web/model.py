@@ -484,9 +484,14 @@ class Entries:
 
     A `Table` holds no link, and one with a long name, four figures and links scrolls sideways on a
     phone. Each entry of this list wraps instead.
+
+    Attributes:
+        entries: The findings, the ones that a reader looks for first at the start.
+        first: The number of entries shown; the others are in a closed `details`. None shows all.
     """
 
     entries: tuple[Entry, ...]
+    first: int | None = None
 
 
 Block = Paragraph | Question | LinkLine | Chart | Table | Entries

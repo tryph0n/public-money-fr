@@ -102,6 +102,9 @@ HEADINGS = {
     TOTAL_UNLIKE_LINES: "Anomalies des sources",
 }
 DISAGREEMENT_POINTS = 0.5
+ENTRIES_SHOWN = 10
+"""The entries that a long list shows. The others are closed: the lists are sorted by size, so the
+main gaps are the first ones, and the page with all its entries is too long for a phone."""
 KIND_LABELS = {"loans_and_advances": "prêts et avances", "guarantees": "garanties"}
 
 DETAIL_PAGES = {
@@ -393,7 +396,7 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             SectionLink("programmes sans crédits au budget voté", no_vote),
             ".",
         ),
-        Entries(tuple(far_from_vote(row) for row in each(rows))),
+        Entries(tuple(far_from_vote(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
 
 
@@ -408,7 +411,7 @@ def revenue_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
             "son écart dépasse 10 %. Une même année peut donc avoir plusieurs entrées, et l’écart "
             "du total contient ceux de ses lignes."
         ),
-        Entries(tuple(far_from_forecast(row) for row in each(rows))),
+        Entries(tuple(far_from_forecast(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
 
 
@@ -454,7 +457,7 @@ def no_vote_blocks(
             "d’affectation spéciale et les budgets annexes de 2015 le sont aussi, car les fichiers "
             "n’ont pas leur budget voté."
         ),
-        Entries(tuple(without_vote(row, voted_files) for row in each(rows))),
+        Entries(tuple(without_vote(row, voted_files) for row in each(rows)), first=ENTRIES_SHOWN),
     )
 
 

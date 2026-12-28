@@ -1083,6 +1083,29 @@ thead th:first-child {
   border-top-color: var(--line-strong);
 }
 
+/* The line that opens the rest of a long list is a row of the list: the same hairline above it. */
+.more-entries {
+  border-top: 1px solid var(--rule);
+}
+
+.more-entries summary {
+  width: fit-content;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--target);
+  cursor: pointer;
+}
+
+.more-entries summary:hover {
+  color: var(--ink);
+}
+
+.more-entries li:first-child {
+  border-top-color: var(--rule);
+}
+
 .entries h3,
 .entries p {
   max-width: var(--measure);
