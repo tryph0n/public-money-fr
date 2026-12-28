@@ -83,6 +83,8 @@
     state.failed = true;
     state.chart.querySelector(".chart-view").hidden = true;
     state.chart.querySelector(".chart-error").hidden = false;
+    const note = state.chart.querySelector(".chart-note");
+    if (note) note.hidden = true;
   }
 
   /* Return the logger of a chart. Vega does not throw an error of an expression, at the first
