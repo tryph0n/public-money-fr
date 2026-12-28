@@ -240,7 +240,10 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                     },
                 ),
             ),
-            x=alt.X("gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f")),
+            # On a phone the names leave the bars less width than the title: it ends where they end.
+            x=alt.X(
+                "gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f", titleAnchor="end")
+            ),
         )
         .properties(height=alt.Step(lines * LINE_HEIGHT + 6), width="container")
     )
