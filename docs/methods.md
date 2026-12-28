@@ -1,8 +1,8 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the tables of project 2 are computed (sections Growth forecasts of the budget bills and Revenue
-and budget balance). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (sections Growth forecasts of the budget bills, Revenue
+and budget balance and State stock marts). The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 
@@ -777,14 +777,17 @@ corrects 1959 to 1977, the State and the ODAC start in 1978 until a person chang
 The early years that stay carry their limit in the texts only, because `macro_fr` has no column for
 a limit. Insee gives the years of base 2020 before 2019 by a back cast (fiche méthodologique
 n°17), and documents the revisions of base 2020 of the deficit and the debt from 1995 only (note of
-March 2024). The AMECO gross debt (`gross_debt`, `gross_debt_linked`) starts in 1977 and is back
-cast before the ESA 2010 series, which usually start in 1995, with a warning of limited quality in
-the reference metadata; in 1978 to 1994 `UDGG` in euros is 6.1 to 18.5 billion euros (2 to 8 %)
-above the Insee debt of base 2020, and from 1995 the two are equal within 0.011 billion euros, so
-`macro_fr` holds three values of the debt of general government for one year and a reader selects
-one source. The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995, mostly
-the debt of the EPFR, created by law n° 95-1251 of 28 November 1995 and classed by Insee in the
-ODAC: a real event, not a change of definition.
+March 2024). The AMECO gross debt starts in 1977 in euros. In each year from 1978 to 1994, `UDGG`
+(`gross_debt`) is 6.1 to 18.5 billion euros (2 to 8 %) above the Insee debt of base 2020, and
+`UDGGL` (`gross_debt_linked`) differs from it by 0.4 to 2.5 billion euros; from 1995 to 2025 both
+are equal to it within 0.011 billion euros. So for each year from 1978 to 2025 `macro_fr` holds
+three values in euros of the debt of general government, and a reader selects one source.
+The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995. Insee classes in
+the ODAC the EPFR, created by law n° 95-1251 of 28 November 1995, and adds the debt of the EPFR and
+the CDR, 186 billion francs (28.4 billion euros) at the end of 1995 in base 95, to the public debt
+from 1995 ([Économie et Statistique n° 321-322, box
+3](https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf)): a real event,
+not a change of definition. The two amounts are in two bases, so they give no share of the rise.
 
 The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
 the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
@@ -1088,6 +1091,71 @@ reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply
   the files give them from 2023.
 - The staff is in full-time equivalents worked (ETPT). Its gap follows the same rule
   (`projects.public_finance.gaps`), so the two subjects give the same reasons.
+
+### General government
+
+`projects.public_finance.general_government` is the one builder of `general_government` (dataset
+`finance`, project 2): one row for each year from 1978, indicator, sector, unit and source, read from
+`macro_fr` of the same build. The table is national accounts (ESA 2010), not the budget accounting of
+the State; the page « Administrations publiques » shows it.
+
+- Indicators: the deficit (`net_lending`, negative for a net borrowing) and the Maastricht debt
+  (`gross_debt`) of general government (`S13`), of its three sub-sectors central government
+  (`S1311`), local government (`S1313`) and social security funds (`S1314`), and of the State
+  (`state`) and the ODAC (`odac`), in euros and in points of GDP; the net debt (`net_debt`) of
+  general government, in euros only, because `macro_fr` holds no share of GDP for it, from 1995.
+  `state` and `odac` are the two parts of `S1311`: the table never sums them with it.
+- The table starts in 1978, the first year of `FIRST_YEAR_STATE_ODAC`: the debt by sub-sector and
+  the split of central government into the State and the ODAC start there in Insee base 2020, so
+  each indicator has the same first year. A year before has no row.
+- Producer of each measure, because `macro_fr` holds two of them for the same year, indicator and
+  sector `S13` and they differ after a revision:
+  - the deficit of `S13` is the AMECO series (`ameco-net-lending`), because it also gives the
+    forecast years (`is_forecast`) and equals the Insee deficit within 0.002 billion euros in each
+    closed year;
+  - the debt of `S13` is the Insee series (`insee-debt-sector`) in each year that Insee holds, in
+    one base, because before 1995 the AMECO debt is 6.1 to 18.5 billion euros above it (see above);
+    the AMECO debt (`ameco-gross-debt`) gives only the later years, per unit: the forecast years and
+    an outcome year that the Insee workbook does not hold yet. `gross_debt_linked` is not read;
+  - the sub-sectors, the State and the ODAC are Insee series (`insee-deficit-sector`,
+    `insee-debt-sector`), and the net debt is `insee-net-debt`.
+- The builder declares these five source ids in `Builder.uses_sources`, so the card, the block
+  « Sources et méthode » and the CSV file credit them and not the other sources of `macro_fr`;
+  `build` stops if a source that it leaves out would change a row. A missing value is a missing
+  row, never zero.
+
+### State stock marts
+
+`projects.public_finance.assets_and_debt` holds the four builders of the page « Ce que l’État
+possède et doit » (dataset `finance`, project 2). Each one reads a table of the same build (through
+`Builder.reads`), keeps the `source_id` of its rows, and gives a month or a year that its series
+does not give no row, because a row with a gap would read as zero.
+
+- `state_balance_totals`: the three totals of the balance sheet of the State, by year and section
+  (`assets`, `liabilities`, `net_position`), taken from the lines of `state_balance_sheet` that
+  carry the labels of the producer (`TOTAL ACTIF (I)`, `TOTAL PASSIF (hors situation nette) (II)`,
+  `SITUATION NETTE (III = I - II)`): other lines repeat their label in a year and section. General
+  accounting of the State, in euros.
+- `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros,
+  one row for each month; for the securities indexed to inflation, the value includes the rise of
+  the capital accrued so far (the budget documents call this amount « valeur actualisée »). The
+  sector `state` in euros also holds the yearly `gross_debt` and `net_lending` of Insee, so the
+  series is chosen by its indicator. The page does not add this debt to the liabilities of the
+  balance sheet: the same securities are in both, counted with other rules.
+- `state_debt_interest`: the payment credits (CP) at the stage `executed` of programme 117 of the
+  general budget, summed over the title groups, one row for each year. Budget accounting. The rows
+  of a year must come from one source; two sources stop the build.
+- `long_term_rate_monthly`: the `long_term_rate` series of `macro_fr` (the Maastricht criterion
+  bond yield of Eurostat), in per cent a year, from January 2006, the first year of the page;
+  `macro_fr` keeps the series from 1980.
+
+Each builder declares the source ids that it uses in `Builder.uses_sources` (the balance sheet
+`state-balance-sheet`, the debt `insee-state-debt`, the rate `eurostat-long-term-rate`, the interest
+the sixteen files of executed credits, 2010 to 2025), so the card, the block « Sources et méthode »
+and the CSV file credit those and not the other sources of the table that it reads.
+
+The page shows the tables with one row for each year (the last month of the year for a monthly
+series); the CSV file of a monthly mart gives every month.
 
 ## Check
 

@@ -138,6 +138,29 @@ FINANCE_SUMMARY = (
     "initial finance law voted and the staff that the State used, in full-time equivalents worked "
     "(ETPT) and not in euros, with their gap, which stands only in the years where the files give "
     "both figures (from the tables state_employment and nomenclature of the dataset core).",
+    "Table general_government: for each year, indicator, sector, unit and source, the deficit "
+    "(net lending, negative for a net borrowing) and the Maastricht debt of general government, "
+    "of its sub-sectors (central government, local government, social security funds) and of "
+    "the State and the ODAC, the parts of central government, in euros and in per cent of GDP, "
+    "and the net debt of general government in euros; these are national accounts, not the "
+    "budget accounting of the State; each value keeps the series of a single producer: the "
+    "deficit of general government is the AMECO series (it also gives the forecast years, "
+    "marked in is_forecast), its debt is the Insee series and, for the later years that Insee "
+    "does not give yet, the AMECO series, and the rest is Insee (from the table macro_fr of the "
+    "dataset core).",
+    "Table state_balance_totals: the totals of the balance sheet of the State at the end "
+    "of each year, in euros (assets, liabilities and net position), taken from the lines of "
+    "the table state_balance_sheet of the dataset core, in the general accounting of the State "
+    "(Direction générale des finances publiques).",
+    "Table state_negotiable_debt: the negotiable debt of the State, in euros, at the end of each "
+    "month; for the securities indexed to inflation it includes the rise of the capital accrued "
+    "so far (a series of the Agence France Trésor that Insee redistributes).",
+    "Table state_debt_interest: the debt charge of the State in each budget year, in euros: "
+    "the payment credits executed on the programme Charge de la dette et trésorerie de "
+    "l'État, summed from the budget lines of the table state_budget_lines of the dataset "
+    "core, in the budget accounting of the State.",
+    "Table long_term_rate_monthly: the long-term interest rate of France at each month, in "
+    "per cent a year, the market rate of the criterion of the Maastricht treaty (Eurostat).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {
@@ -314,6 +337,33 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "the net revenue minus the net spending of the general budget",
             ),
             GlossaryEntry(
+                "net position",
+                "situation nette: the assets of the State minus its liabilities on the balance "
+                "sheet; it is negative when the State owes more than it holds",
+            ),
+            GlossaryEntry(
+                "negotiable debt",
+                "dette négociable: the securities that the State issued and has not repaid; for "
+                "the securities indexed to inflation, the amount includes the rise of the capital "
+                "accrued so far (the budget documents call this amount valeur actualisée); the "
+                "balance sheet counts the same securities with other rules, so the debt series "
+                "and the liabilities do not add up",
+            ),
+            GlossaryEntry(
+                "programme 117",
+                "Charge de la dette et trésorerie de l'État: the programme of the budget that "
+                "holds the interest on the debt and a provision for the indexation of the "
+                "securities indexed to inflation; the column amount_eur of state_debt_interest "
+                "holds its executed payment credits",
+            ),
+            GlossaryEntry(
+                "long-term rate",
+                "taux d'intérêt à long terme: the yield, on the secondary market, of the bonds of "
+                "the State with about ten years left to run (Maastricht criterion, Eurostat); "
+                "it shows the price of a new loan, not the rate paid on the whole debt, which "
+                "was issued over many years",
+            ),
+            GlossaryEntry(
                 "RESF",
                 "rapport économique, social et financier: the report annexed to the finance "
                 "bill, which gives the economic forecast that the bill relies on",
@@ -327,6 +377,12 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "ETPT",
                 "équivalent temps plein travaillé (full-time equivalent worked): a job counted by "
                 "its share of full-time work and of the year worked; it is not an amount in euros",
+            ),
+            GlossaryEntry(
+                "ODAC",
+                "organismes divers d'administration centrale: the public bodies that Insee "
+                "classes in central government next to the State; the State and the ODAC are the "
+                "parts of central government, so a sum never holds them with it",
             ),
         ),
         example_query=ExampleQuery(

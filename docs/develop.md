@@ -596,9 +596,9 @@ calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes
 of the flows, then the words that it uses), their control and their downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
 
-The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
-The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
-pages have theirs: change it in the pull request of the page that makes it false.
+The home page says that several pages of the projects are still empty (`web/pages/home.py`). The
+sentence becomes false when each page has its marts: change it in the pull request of the page that
+makes it false.
 
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
@@ -644,18 +644,23 @@ What the build does when a mart is missing:
 
 The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
 returns the message in place of the part when one of its marts is not published yet. Each part gets
-its own copy of the rows and can change them.
+its own copy of the rows and can change them. A page that draws one chart for each mart may use
+`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Ce que l’État possède et
+doit » does; then the notes that speak of the chart or of its file go with the chart, so that a page
+with no mart does not speak of a table that is not there.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
 (for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
-`tests/budget_flows_marts_support.py` for its chart of the flows and
-`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »), which calls `write_marts` of
-`tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
-tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
-a table that no builder makes, a column that is not in its schema, or a mart with no file in the
-fixture.
+`tests/budget_flows_marts_support.py` for its chart of the flows,
+`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »,
+`tests/general_government_support.py` for the page « Administrations publiques » and
+`tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit »), which calls
+`write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
+`tests/conftest.py` calls. The tests of the site then build the page with rows.
+`tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
+not in its schema, or a mart with no file in the fixture.
 
 ### The block « Sources et méthode »
 
