@@ -18,7 +18,7 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
-from core.tables.nomenclature_finance_laws import FRAME
+from core.tables.nomenclature_finance_laws import FRAME, LAW_STATES
 from core.tables.nomenclature_finance_laws import SOURCE_IDS as FINANCE_LAWS
 from core.tables.nomenclature_finance_laws import law_labels as read_law_labels
 
@@ -534,11 +534,23 @@ def test_reviewed_files_hold_one_row_for_each_key() -> None:
     assert families["source"].str.contains("https://", regex=False).all()
 
 
-def test_the_year_of_a_typed_label_is_the_year_of_its_law() -> None:
+@pytest.fixture
+def typed_labels() -> pd.DataFrame:
+    """The committed labels of the finance laws."""
     files = {
         source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, FRAME)] for source_id in FINANCE_LAWS
     }
-    result = read_law_labels(files, load_manifest())
+    return read_law_labels(files, load_manifest())
+
+
+def test_each_law_names_the_etats_that_print_its_typed_labels(typed_labels: pd.DataFrame) -> None:
+    printed = typed_labels["reference"].str.extract(r"état (.)")[0]
+    states = printed.groupby(typed_labels["source_id"]).unique().map(sorted)
+    assert states.to_dict() == {law: list(declared) for law, declared in LAW_STATES.items()}
+
+
+def test_the_year_of_a_typed_label_is_the_year_of_its_law(typed_labels: pd.DataFrame) -> None:
+    result = typed_labels
     assert (result["source_id"] == "finance-law-" + result["year"].astype("string")).all()
     assert result.loc[0, ["programme_label", "reference"]].tolist() == [
         "Formation aéronautique",

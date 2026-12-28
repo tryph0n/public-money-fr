@@ -28,8 +28,7 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
-from core.tables.nomenclature_finance_laws import SOURCE_IDS as FINANCE_LAWS
-from core.tables.nomenclature_finance_laws import law_label_frames, law_labels
+from core.tables.nomenclature_finance_laws import LAW_STATES, law_label_frames, law_labels
 from core.tables.state_budget import DATASET, SOURCE_IDS, assemble_with_labels
 
 logger = logging.getLogger(__name__)
@@ -74,10 +73,10 @@ NOTE_CODES = (
 )
 NOTE_LAW = (
     "Project choice: from this law, the table takes only the programme labels that no file of "
-    "the State budget gives for its year (for 2015, no file of 2016 either), as the états B, C "
-    "and D of the law print them, typed by hand. The law prints no programme code: the project "
-    "links each label to its code, mainly by the amounts of the line. No amount is taken. The "
-    "rules are on the page State budget model of the documentation, section 6: "
+    "the State budget gives for its year{next_year}, typed by hand as the law prints them "
+    "({states}). The law prints no programme code: the project links each label to its code, "
+    "mainly by the amounts of the line. No amount is taken. The rules are on the page State "
+    "budget model of the documentation, section 6: "
     "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 )
 #: What the table takes from a mission list, in `NOTE_CODES`.
@@ -143,9 +142,17 @@ def _build(
     return nomenclature.table
 
 
+def _law_note(source_id: str, states: tuple[str, ...]) -> str:
+    """Write the change note of a finance law; only a label of 2015 can come from the next year."""
+    return NOTE_LAW.format(
+        next_year=", and no file of 2016 either" if source_id == "finance-law-2015" else "",
+        states=", ".join(f"état {state}" for state in states),
+    )
+
+
 def builders() -> list[Builder]:
     """Return the builder of `nomenclature` (entry point of the package)."""
-    source_ids = (*SOURCE_IDS, *MISSION_LISTS, *FINANCE_LAWS)
+    source_ids = (*SOURCE_IDS, *MISSION_LISTS, *LAW_STATES)
     codes_of_bill = {
         source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_BILL, kind="bill")
         for source_id, dataset in MISSION_BILLS.items()
@@ -160,7 +167,7 @@ def builders() -> list[Builder]:
             source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_LIST, kind="list")
             for source_id, dataset in MISSION_LISTS.items()
         }
-        | dict.fromkeys(FINANCE_LAWS, NOTE_LAW)
+        | {source_id: _law_note(source_id, states) for source_id, states in LAW_STATES.items()}
     )
     return [
         Builder(

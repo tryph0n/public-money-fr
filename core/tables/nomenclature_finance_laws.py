@@ -21,7 +21,16 @@ from core.tables.schemas import PROGRAMME_CODE_PATTERN, text
 
 FRAME = "programme_labels"
 PLACE_COLUMN = "reference"
-SOURCE_IDS = tuple(f"finance-law-{year}" for year in range(2012, 2018))
+#: The laws, each with the états that print the labels typed from it.
+LAW_STATES = {
+    "finance-law-2012": ("C",),
+    "finance-law-2013": ("C",),
+    "finance-law-2014": ("C",),
+    "finance-law-2015": ("B",),
+    "finance-law-2016": ("B", "C", "D"),
+    "finance-law-2017": ("B", "D"),
+}
+SOURCE_IDS = tuple(LAW_STATES)
 SCHEMA = pa.DataFrameSchema(
     {
         "programme_code": text(
