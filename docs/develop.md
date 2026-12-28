@@ -654,7 +654,7 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `write_table`, which checks the schema, in the support module of the page
 (for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
 `tests/budget_flows_marts_support.py` for its chart of the flows,
-`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté » and
+`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »,
 `tests/general_government_support.py` for the page « Administrations publiques » and
 `tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit »), which calls
 `write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
