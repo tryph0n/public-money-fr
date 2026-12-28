@@ -1,13 +1,11 @@
 """The bars of a gap by year, which the chart of each rule draws with a zero line."""
 
-from typing import Any, cast
-
 import altair as alt
 import pandas as pd
 from altair.typing import ChartType
 
 from web.chart_look import Concept
-from web.charts import fill, threshold
+from web.charts import fill, zero_line
 
 CHART_HEIGHT = 300
 
@@ -25,13 +23,6 @@ def gap_layers(
         title: The title of the y axis, with the unit.
     """
     bars = (
-        alt.Chart(rows)
-        .mark_bar(**cast(dict[str, Any], fill(concept)))
-        .encode(x=years, y=alt.Y(f"{gap}:Q", title=title))
+        alt.Chart(rows).mark_bar(**fill(concept)).encode(x=years, y=alt.Y(f"{gap}:Q", title=title))
     )
-    zero = (
-        alt.Chart(pd.DataFrame({"zero": [0]}))
-        .mark_rule(**cast(dict[str, Any], threshold()))
-        .encode(y="zero:Q")
-    )
-    return bars, zero
+    return bars, zero_line()
