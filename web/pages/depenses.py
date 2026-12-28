@@ -857,7 +857,8 @@ def build(
                 + ". ",
             ),
             "Sans choix de mission ni de programme, le graphique additionne le budget général "
-            "seul. Un triangle marque l’année choisie.",
+            "seul.",
+            JsOnly(" Un triangle marque l’année choisie."),
         ),
         figure,
     ]
