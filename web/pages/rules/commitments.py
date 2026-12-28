@@ -123,6 +123,14 @@ MEASURES = {
     ),
 }
 WORLD = "en comptabilité nationale, administrations publiques"
+#: The source of the plans that the Commission's database gives, not the programme itself.
+DATABASE_SOURCE = "scp-database"
+#: The programmes with two scenarios, typed for the one with the lower growth (`docs/methods.md`).
+LOWER_GROWTH_SOURCES = (
+    "stability-programme-france-2001-01",
+    "stability-programme-france-2006-12",
+    "stability-programme-france-2007-11",
+)
 
 
 def marts(test: BudgetTest) -> tuple[MartRef, ...]:
@@ -237,6 +245,89 @@ def plan_paragraph(records: Records) -> Paragraph:
     )
 
 
+def year_list(years: list[int]) -> str:
+    """Return sorted years as « 2002 à 2005, 2007 et 2011 à 2015 »: three in a row make a range."""
+    parts: list[str] = []
+    start = 0
+    for end in range(1, len(years) + 1):
+        if end == len(years) or years[end] != years[end - 1] + 1:
+            run = years[start:end]
+            parts.extend([f"{run[0]} à {run[-1]}"] if len(run) > 2 else map(str, run))
+            start = end
+    return f"{', '.join(parts[:-1])} et {parts[-1]}" if len(parts) > 1 else parts[0]
+
+
+def mixed_years(records: Records) -> list[tuple[int, Records]]:
+    """Return the years whose balance and debt have their plan in two different programmes."""
+    plans: dict[int, dict[str, Any]] = {}
+    for row in records:
+        if row["indicator"] in (BALANCE, DEBT):
+            plans.setdefault(row["target_year"], {})[row["indicator"]] = row
+    return [
+        (year, [rows[BALANCE], rows[DEBT]])
+        for year, rows in plans.items()
+        if len(rows) == 2 and rows[BALANCE]["planned_source_id"] != rows[DEBT]["planned_source_id"]
+    ]
+
+
+def origin_paragraphs(records: Records) -> tuple[Paragraph, ...]:
+    """Say where the plans come from when it is not the programme itself, and which are mixed.
+
+    Each sentence is read from the rows: a section whose rows have no such plan does not say it.
+    """
+    mixed = mixed_years(records)
+    split = {year for year, _ in mixed}
+    database = sorted(
+        {
+            row["target_year"]
+            for row in records
+            if row["planned_source_id"] == DATABASE_SOURCE and row["target_year"] not in split
+        }
+    )
+    scenarios = sorted(
+        {
+            row["document_date"]
+            for row in records
+            if row["planned_source_id"] in LOWER_GROWTH_SOURCES
+        }
+    )
+    paragraphs = []
+    if database:
+        paragraphs.append(
+            Paragraph(
+                f"Les plans de {year_list(database)} sont lus dans une base de données de la "
+                "Commission européenne, et non dans les programmes eux-mêmes."
+            )
+        )
+    for year, rows in mixed:
+        named = [
+            month_of(row["document_date"])
+            + (
+                " (lu dans la base de la Commission)"
+                if row["planned_source_id"] == DATABASE_SOURCE
+                else ""
+            )
+            for row in rows
+        ]
+        paragraphs.append(
+            Paragraph(
+                f"Pour {year}, le solde et la dette viennent de deux programmes : celui "
+                f"{named[0]} pour le solde, celui {named[1]} pour la dette."
+            )
+        )
+    if scenarios:
+        names = [month_of(day) for day in scenarios]
+        listed = f"Le programme {names[0]}" + "".join(f", celui {name}" for name in names[1:-1])
+        listed += f" et celui {names[-1]}" if len(names) > 1 else ""
+        paragraphs.append(
+            Paragraph(
+                f"{listed} {'donnent' if len(names) > 1 else 'donne'} deux scénarios de "
+                "croissance : le plan est celui de la croissance la plus faible."
+            )
+        )
+    return tuple(paragraphs)
+
+
 def net_expenditure_paragraph(records: Records, missing: str) -> tuple[Paragraph, ...]:
     """Say that the net primary expenditure of a plan has no value to compare it with.
 
@@ -297,6 +388,7 @@ def voted_part(records: Records) -> tuple[Block, ...]:
         ),
         drawing,
         plan_paragraph(voted),
+        *origin_paragraphs(voted),
         *(
             (
                 Paragraph(
@@ -387,6 +479,7 @@ def executed_part(records: Records) -> tuple[Block, ...]:
         outturn_paragraph(debt, MEASURES[DEBT]),
         debt_chart,
         plan_paragraph(computed(records)),
+        *origin_paragraphs(computed(records)),
         release_paragraph(computed(records)),
         Paragraph(
             "L’écart de la dette contient aussi ceux des années d’avant : il n’est pas le "

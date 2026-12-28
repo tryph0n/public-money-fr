@@ -1,6 +1,8 @@
 """The section of rule A on the pages of test 2 and test 3, from the mart of five plans."""
 
+import datetime
 import re
+from collections.abc import Hashable
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,15 @@ from web.catalog import SITE
 from web.marts import NOT_PUBLISHED
 from web.model import NOT_COMPUTABLE, Block, Chart, Marts, Paragraph
 from web.pages.rules import BudgetTest
-from web.pages.rules.commitments import DEVIATIONS, blocks, downloads
+from web.pages.rules.commitments import (
+    BALANCE,
+    DEBT,
+    DEVIATIONS,
+    blocks,
+    downloads,
+    origin_paragraphs,
+    year_list,
+)
 
 
 def section(test: BudgetTest) -> tuple[Block, ...]:
@@ -147,3 +157,64 @@ def test_the_built_pages_say_each_result_that_is_not_computable_with_its_reason(
     assert f"la règle est {never} : aucune table du site n’a de valeur votée" in voted
     assert f"la règle est {never} : aucune table du site n’a de valeur observée" in executed
     assert re.search(r'<th scope="row">2024</th> <td[^>]*>non calculable</td>', executed)
+
+
+@pytest.mark.parametrize(
+    ("years", "expected"),
+    [
+        ([2002, 2003, 2004, 2005, 2007, 2011, 2012, 2013], "2002 à 2005, 2007 et 2011 à 2013"),
+        ([2014, 2015], "2014 et 2015"),
+        ([2020], "2020"),
+    ],
+    ids=["ranges and a single year", "two in a row are listed", "one year"],
+)
+def test_the_years_of_a_sentence_group_three_in_a_row_as_a_range(
+    years: list[int], expected: str
+) -> None:
+    assert year_list(years) == expected
+
+
+def plan_row(year: int, indicator: str, source: str, day: datetime.date) -> dict[Hashable, Any]:
+    return {
+        "target_year": year,
+        "indicator": indicator,
+        "planned_source_id": source,
+        "document_date": day,
+    }
+
+
+def said(rows: list[dict[Hashable, Any]]) -> list[str]:
+    return ["".join(str(part) for part in p.parts) for p in origin_paragraphs(rows)]
+
+
+def test_the_plans_of_the_commission_database_and_of_two_scenarios_are_read_from_the_rows() -> None:
+    december_2006, november_2007 = datetime.date(2006, 12, 1), datetime.date(2007, 11, 1)
+    rows = [
+        plan_row(2008, BALANCE, "stability-programme-france-2006-12", december_2006),
+        plan_row(2009, BALANCE, "stability-programme-france-2007-11", november_2007),
+        plan_row(2011, BALANCE, "scp-database", datetime.date(2010, 1, 1)),
+        plan_row(2012, BALANCE, "scp-database", datetime.date(2011, 4, 1)),
+        plan_row(2025, BALANCE, "stability-programme-france-2024", datetime.date(2024, 4, 1)),
+    ]
+
+    assert said(rows) == [
+        "Les plans de 2011 et 2012 sont lus dans une base de données de la Commission "
+        "européenne, et non dans les programmes eux-mêmes.",
+        "Le programme de décembre 2006 et celui de novembre 2007 donnent deux scénarios de "
+        "croissance : le plan est celui de la croissance la plus faible.",
+    ]
+    assert said([rows[-1]]) == []
+
+
+def test_a_year_whose_balance_and_debt_come_from_two_programmes_names_both() -> None:
+    rows = [
+        plan_row(2002, BALANCE, "scp-database", datetime.date(1998, 12, 1)),
+        plan_row(2002, DEBT, "stability-programme-france-2001-01", datetime.date(2001, 1, 1)),
+    ]
+
+    assert said(rows) == [
+        "Pour 2002, le solde et la dette viennent de deux programmes : celui de décembre 1998 "
+        "(lu dans la base de la Commission) pour le solde, celui de janvier 2001 pour la dette.",
+        "Le programme de janvier 2001 donne deux scénarios de croissance : le plan est celui de "
+        "la croissance la plus faible.",
+    ]
