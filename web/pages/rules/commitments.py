@@ -125,12 +125,11 @@ MEASURES = {
 WORLD = "en comptabilité nationale, administrations publiques"
 #: The source of the plans that the Commission's database gives, not the programme itself.
 DATABASE_SOURCE = "scp-database"
-#: The programmes with two scenarios, typed for the one with the lower growth (`docs/methods.md`).
-LOWER_GROWTH_SOURCES = (
-    "stability-programme-france-2001-01",
-    "stability-programme-france-2006-12",
-    "stability-programme-france-2007-11",
-)
+#: The month of the first and of the last stability programme with two growth scenarios. Eight
+#: programmes have two (`docs/methods.md` lists them); in each one the plan of the mart is the
+#: figure of the lower growth.
+FIRST_TWO_SCENARIOS = datetime.date(1998, 12, 1)
+LAST_TWO_SCENARIOS = datetime.date(2007, 11, 1)
 
 
 def marts(test: BudgetTest) -> tuple[MartRef, ...]:
@@ -284,12 +283,10 @@ def origin_paragraphs(records: Records) -> tuple[Paragraph, ...]:
             if row["planned_source_id"] == DATABASE_SOURCE and row["target_year"] not in split
         }
     )
-    scenarios = sorted(
-        {
-            row["document_date"]
-            for row in records
-            if row["planned_source_id"] in LOWER_GROWTH_SOURCES
-        }
+    scenarios = any(
+        row["commitment_type"] == "stability_programme"
+        and FIRST_TWO_SCENARIOS <= row["document_date"] <= LAST_TWO_SCENARIOS
+        for row in records
     )
     paragraphs = []
     if database:
@@ -316,13 +313,14 @@ def origin_paragraphs(records: Records) -> tuple[Paragraph, ...]:
             )
         )
     if scenarios:
-        names = [month_of(day) for day in scenarios]
-        listed = f"Le programme {names[0]}" + "".join(f", celui {name}" for name in names[1:-1])
-        listed += f" et celui {names[-1]}" if len(names) > 1 else ""
+        first, last = (
+            f"{MONTHS[day.month - 1]} {day.year}"
+            for day in (FIRST_TWO_SCENARIOS, LAST_TWO_SCENARIOS)
+        )
         paragraphs.append(
             Paragraph(
-                f"{listed} {'donnent' if len(names) > 1 else 'donne'} deux scénarios de "
-                "croissance : le plan est celui de la croissance la plus faible."
+                f"Plusieurs programmes de stabilité, de {first} à {last}, donnent deux "
+                "scénarios de croissance : le plan est alors celui de la croissance la plus faible."
             )
         )
     return tuple(paragraphs)

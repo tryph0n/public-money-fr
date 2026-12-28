@@ -174,8 +174,15 @@ def test_the_years_of_a_sentence_group_three_in_a_row_as_a_range(
     assert year_list(years) == expected
 
 
-def plan_row(year: int, indicator: str, source: str, day: datetime.date) -> dict[Hashable, Any]:
+def plan_row(
+    year: int,
+    indicator: str,
+    source: str,
+    day: datetime.date,
+    kind: str = "stability_programme",
+) -> dict[Hashable, Any]:
     return {
+        "commitment_type": kind,
         "target_year": year,
         "indicator": indicator,
         "planned_source_id": source,
@@ -183,11 +190,17 @@ def plan_row(year: int, indicator: str, source: str, day: datetime.date) -> dict
     }
 
 
+SCENARIOS = (
+    "Plusieurs programmes de stabilité, de décembre 1998 à novembre 2007, donnent deux "
+    "scénarios de croissance : le plan est alors celui de la croissance la plus faible."
+)
+
+
 def said(rows: list[dict[Hashable, Any]]) -> list[str]:
     return ["".join(str(part) for part in p.parts) for p in origin_paragraphs(rows)]
 
 
-def test_the_plans_of_the_commission_database_and_of_two_scenarios_are_read_from_the_rows() -> None:
+def test_the_origin_of_the_plans_is_read_from_the_rows() -> None:
     december_2006, november_2007 = datetime.date(2006, 12, 1), datetime.date(2007, 11, 1)
     rows = [
         plan_row(2008, BALANCE, "stability-programme-france-2006-12", december_2006),
@@ -200,8 +213,7 @@ def test_the_plans_of_the_commission_database_and_of_two_scenarios_are_read_from
     assert said(rows) == [
         "Les plans de 2011 et 2012 sont lus dans une base de données de la Commission "
         "européenne, et non dans les programmes eux-mêmes.",
-        "Le programme de décembre 2006 et celui de novembre 2007 donnent deux scénarios de "
-        "croissance : le plan est celui de la croissance la plus faible.",
+        SCENARIOS,
     ]
     assert said([rows[-1]]) == []
 
@@ -215,6 +227,5 @@ def test_a_year_whose_balance_and_debt_come_from_two_programmes_names_both() -> 
     assert said(rows) == [
         "Pour 2002, le solde et la dette viennent de deux programmes : celui de décembre 1998 "
         "(lu dans la base de la Commission) pour le solde, celui de janvier 2001 pour la dette.",
-        "Le programme de janvier 2001 donne deux scénarios de croissance : le plan est celui de "
-        "la croissance la plus faible.",
+        SCENARIOS,
     ]
