@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.parse.workbook import column_letters, read_sheet
+from core.parse.workbook import WorkbookError, column_letters, read_sheet
 from tests.workbook import write_workbook
 
 ROWS = {1: ["a", "b"], 2: ["x", "y"], 4: ["z", "w"]}
@@ -34,6 +34,16 @@ def test_the_first_sheet_is_read_by_default(tmp_path: Path) -> None:
 
     assert list(read_sheet(path).columns) == ["a", "b"]
     assert isinstance(read_sheet(path), pd.DataFrame)
+
+
+def test_a_missing_sheet_stops_with_the_file_the_name_and_the_sheets_that_exist(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "book.xlsx"
+    write_workbook(path, ROWS, sheet_name="Data")
+
+    with pytest.raises(WorkbookError, match=r"^book\.xlsx: no sheet 'Figure 1', only 'Data'$"):
+        read_sheet(path, "Figure 1")
 
 
 @pytest.mark.parametrize(

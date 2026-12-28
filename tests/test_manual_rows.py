@@ -16,6 +16,7 @@ from core.parse.decoding import DecodingError
 from core.parse.numbers import AmountError
 from core.parse.pivot import PivotError
 from core.parse.records import RecordsError
+from core.parse.workbook import WorkbookError
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
 from core.tables.build import (
     Builder,
@@ -459,6 +460,7 @@ def extract_with_parser(parse: RowParser, source: Source, manual_dir: Path, tmp_
         RecordsError,
         SectorFileError,
         StaffFileError,
+        WorkbookError,
     ],
 )
 def test_extract_with_a_layout_error_of_a_parser_logs_one_line_and_exits_1(
