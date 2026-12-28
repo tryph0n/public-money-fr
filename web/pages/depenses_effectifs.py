@@ -14,7 +14,10 @@ The section reads the mart `staff_voted_executed` (`projects.public_finance.staf
 and says that the data are not yet published while the mart is not (`web.marts.NOT_PUBLISHED`).
 """
 
+import json
+import math
 import textwrap
+from collections.abc import Iterable
 
 import altair as alt
 import pandas as pd
@@ -73,6 +76,12 @@ lines, never cut, so that a phone reads each name in full and keeps room for the
 NO_LABEL_LIMIT = 0
 """The `labelLimit` of the names of the missions: 0 is no limit, because Vega cuts a name that has
 several lines as a whole, with an ellipsis, wherever the limit lies."""
+
+LABEL_SPACE = 55
+"""The width in pixels that a label of the axis of the gap needs, with the space around it (a label
+such as « −10 000 » is about 50 px wide)."""
+MOST_LABELS = 5
+"""The labels that the axis of the gap shows at most, on a wide screen."""
 
 ETPT = (
     "Les effectifs de l’État sont comptés ici en équivalents temps plein travaillés (ETPT). "
@@ -210,6 +219,64 @@ def years_drawing(totals: pd.DataFrame) -> alt.LayerChart:
     )
 
 
+def nice_steps() -> Iterable[int]:
+    """Yield 1, 2, 5, 10, 20, 50, ... without end."""
+    power = 1
+    while True:
+        for factor in (1, 2, 5):
+            yield factor * power
+        power *= 10
+
+
+def axis_ticks(low: float, high: float, labels: int) -> list[int]:
+    """Return the values of the axis of the gap for a year: zero, and others, at most `labels`.
+
+    Vega chooses its ticks from the width and hides the labels that overlap, so a year whose gaps
+    run on both sides of zero could keep only the zero on a phone. These values are of the data
+    of the year: multiples of a round step, far enough from each other to hold `labels` labels
+    on the width of the axis. When no multiple but zero is in the range, the other value is the
+    largest gap rounded down to a multiple of half a power of ten, so the axis shows zero and one
+    other value.
+
+    Args:
+        low: The smallest gap of the year, at most 0.
+        high: The largest gap of the year, at least 0.
+        labels: The labels that fit on the axis, at least 2.
+
+    Returns:
+        The values in ascending order.
+    """
+    if low == high == 0:
+        return [0]
+    step = next(s for s in nice_steps() if s >= (high - low) / (labels - 1))
+    ticks = [step * k for k in range(math.ceil(low / step), math.floor(high / step) + 1)]
+    if len(ticks) >= 2:
+        return ticks
+    largest = low if -low >= high else high
+    unit = max(1, 10 ** math.floor(math.log10(abs(largest))) // 2)
+    return sorted({0, int(math.copysign(abs(largest) // unit * unit, largest))})
+
+
+def axis_values(records: pd.DataFrame, year: Select) -> alt.ExprRef:
+    """Return the values of the axis of the gap: the ones of the chosen year, for the width.
+
+    The expression reads the year of the control and the width of the chart, and takes the list
+    that `axis_ticks` made for the number of labels that this width holds.
+
+    Args:
+        records: The rows of the chart, with the columns `y` (year) and `gap`.
+        year: The control of the year.
+    """
+    by_year = {}
+    for of_year, gaps in records.groupby("y")["gap"]:
+        low, high = min(float(gaps.min()), 0), max(float(gaps.max()), 0)
+        by_year[str(int(of_year))] = [
+            axis_ticks(low, high, labels) for labels in range(2, MOST_LABELS + 1)
+        ]
+    wanted = f"max(0, min({MOST_LABELS - 2}, floor(width / {LABEL_SPACE}) - 1))"
+    return alt.expr(f"(({json.dumps(by_year)})[toString({year.name})] || [[0]])[{wanted}]")
+
+
 def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
     """Return the chart of the missions: for the chosen year, the gap of each mission, in ETPT."""
     records = pd.DataFrame(
@@ -243,7 +310,9 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
             ),
             # On a phone the names leave the bars less width than the title: it ends where they end.
             x=alt.X(
-                "gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f", titleAnchor="end")
+                "gap:Q",
+                title="Écart, en ETPT",
+                axis=alt.Axis(format=",.0f", titleAnchor="end", values=axis_values(records, year)),
             ),
         )
     )
