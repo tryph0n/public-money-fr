@@ -186,7 +186,7 @@ def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
         f"{points(max(before.values()))} en {max(before, key=before.__getitem__)}, contre "
         f"{points(mean(after.values()))} par an en moyenne de {ADJUSTMENT_BREAK} à {max(after)}. "
         f"Avant {ADJUSTMENT_BREAK}, l’écart explique donc moins la variation du ratio. Des années "
-        f"plus récentes en ont de grands aussi : {points(max(after.values()))} en "
+        f"plus récentes en ont de grands aussi : environ {points(max(after.values()), 0)} en "
         f"{max(after, key=after.__getitem__)}."
     )
 
@@ -194,7 +194,7 @@ def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
 def lyonnais_paragraph(adjustment: float) -> Paragraph:
     """Say why the debt of 1995 stands out, with the figures of the Insee box and no share of it."""
     return Paragraph(
-        f"En {LYONNAIS_YEAR}, la dette a augmenté de {points(adjustment)} de plus que ne "
+        f"En {LYONNAIS_YEAR}, la dette a augmenté d’environ {points(adjustment)} de plus que ne "
         "l’explique l’écart. Cette année-là, la dette des structures qui ont repris les actifs "
         "compromis du Crédit lyonnais s’ajoute à la dette publique : l’Établissement public de "
         "financement et de restructuration (EPFR), créé par la loi du 28 novembre 1995, et le "
@@ -203,8 +203,8 @@ def lyonnais_paragraph(adjustment: float) -> Paragraph:
         "déficit public de 1995 un transfert de 45,5 milliards de francs (0,6 % du PIB) lié à "
         "cette opération (",
         INSEE_ES_321,
-        "). Ce qui est compté dans le solde est dans l’écart, et non dans les "
-        f"{points(adjustment)} de plus. L’État prend en charge les pertes (",
+        "). Ce qui est compté dans le solde est dans l’écart, et non dans ces "
+        "points de PIB de plus. L’État prend en charge les pertes (",
         COUR_DES_COMPTES,
         ").",
     )

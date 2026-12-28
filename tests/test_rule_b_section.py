@@ -62,7 +62,9 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
 def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() -> None:
     text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
 
-    assert "En 1995, la dette a augmenté de 2,8 points de PIB de plus que ne l’explique" in text
+    assert (
+        "En 1995, la dette a augmenté d’environ 2,8 points de PIB de plus que ne l’explique" in text
+    )
     assert "Consortium de réalisation (CDR)" in text
     assert "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année" in text
     assert "45,5 milliards de francs (0,6 % du PIB)" in text
