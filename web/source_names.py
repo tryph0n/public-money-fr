@@ -5,8 +5,12 @@ people who know nothing of the project, so it writes the official French name of
 site that gives the file when it is not the body's own. A person who adds a source to the manifest
 with a producer or a licence that is not here stops the build (`web.sources`), and the test of this
 module names the entry to add.
+
+The titles of the manifest are long, and some are in English. A link inside the text of a page
+(`web.model.SourceLink`) says in a few words what the files are (`file_name`).
 """
 
+import re
 from dataclasses import dataclass
 
 from core.publish.card import CC_BY_4_URL, LICENCE_URL
@@ -125,3 +129,57 @@ ENGLISH_TITLES = frozenset(
     }
 )
 """The ids of the sources whose title in the manifest is wholly English, which the page marks."""
+
+PART_FILES = {
+    "bg": "budget général",
+    "cas": "comptes d’affectation spéciale",
+    "ccf": "comptes de concours financiers",
+    "ba": "budgets annexes",
+}
+"""The part of the budget that a file holds alone, by the mark in the id of its source."""
+
+FILE_NAMES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), name)
+    for pattern, name in (
+        (
+            r"(?:execution|plrg)-(2024|2025)(?:-execution)?",
+            "fichier du budget voté et exécuté de {}",
+        ),
+        (r"(?:execution|plrg?|rap-synthese)-(\d{4})(?:-.+)?", "fichier du budget exécuté de {}"),
+        (r"(?:voted|lfi)-(\d{4})(?:-.+)?", "fichier du budget voté de {}"),
+        (r"plf-(\d{4})-bill(?:-ba)?", "projet de budget de {}"),
+        (r"nomenclature-(\d{4})", "liste des missions et des programmes de {}"),
+        (r"finance-law-(\d{4})", "loi de finances de {}"),
+        (r"programming-law-(\d{4})-(\d{4})", "loi de programmation des finances publiques {}-{}"),
+        (r"resf-plf-(\d{4})", "rapport économique, social et financier du budget de {}"),
+        (r"stability-programme-france-(\d{4})(?:-\d{2})?", "programme de stabilité de {}"),
+        (r"progress-report-france-(\d{4})", "rapport d’avancement annuel de {}"),
+        (r"scp-database", "base des programmes de stabilité de la Commission européenne"),
+        (r"ameco-gdp", "fichier du PIB de la Commission européenne (AMECO)"),
+        (r"ameco-net-lending", "fichier du solde public de la Commission européenne (AMECO)"),
+        (r"insee-debt-sector", "série de la dette publique de l’Insee"),
+        (
+            r"situations-mensuelles-budgetaires-series-longues",
+            "situations mensuelles du budget de l’État",
+        ),
+    )
+)
+"""The form of the id of a source, and what its files are. The id gives the years.
+
+The first form that fits gives the name, so a form with a narrower meaning comes before a wider one:
+the execution files of 2024 and 2025 also hold the voted budget."""
+
+
+def file_name(source_id: str) -> str | None:
+    """Return what the files of a source are, or None for a source that `FILE_NAMES` does not hold.
+
+    The name gives the kind of the file, its year and its part of the budget. It does not tell
+    apart the files of one year that differ by something else (commitments or payments, staff).
+    """
+    for pattern, name in FILE_NAMES:
+        if found := pattern.fullmatch(source_id):
+            part = next(
+                (PART_FILES[mark] for mark in source_id.split("-") if mark in PART_FILES), None
+            )
+            return name.format(*found.groups()) + (f" ({part})" if part else "")
+    return None

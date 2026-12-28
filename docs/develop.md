@@ -658,7 +658,8 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `tests/general_government_support.py` for the page « Administrations publiques »,
 `tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit », and
 `tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
-`tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3), which calls
+`tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3, and
+`tests/highlights_marts_support.py` for the table `highlights`), which calls
 `write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
 `tests/conftest.py` calls. The tests of the site then build the page with rows.
 `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
@@ -1019,6 +1020,39 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
+### A list of findings and the links to the files
+
+`Entries` is a list of items with a few figures each, such as the programmes far from their voted
+budget. A `Table` does not fit: its cells hold no link, and a row with a long name and four figures
+scrolls sideways on a phone.
+
+```python
+Entries(
+    (
+        Entry(
+            period="2020 à 2022",
+            title="Programme 203 : Infrastructures et services de transports",
+            figures=(Fact("Voté en 2022", "3,9 Md€"), Fact("Dépensé en 2022", "8,8 Md€")),
+            links=Paragraph("Fichiers : ", SourceLink("execution-2022"), "."),
+        ),
+    )
+)
+```
+
+- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `label` and
+  `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
+  its place from one entry to the next, and two columns fit a phone. The names of the figures are the
+  same in each entry of a list.
+- `first` gives the number of entries shown; the others are in a closed `details`, which needs no
+  JavaScript and prints as the reader left it.
+- The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
+  one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.
+- `SourceLink(source_id)` links the page that the files of a source come from. The writer takes the
+  address from the block « Sources et méthode » of the page and the text from `file_name` of
+  `web/source_names.py`, so a page types no address. A source that no mart of the page credits, or
+  one whose id has no form in `FILE_NAMES`, stops the build before it writes a file
+  (`web.sources.SourceError`).
+
 ### Key points, key figures and facts
 
 A data page starts with its question, then what it shows. Its question, key points, key figures and
@@ -1056,7 +1090,10 @@ Content(
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
   already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
-  section that is not on the page stops the build.
+  section that is not on the page stops the build. It links to a section of another page with the
+  heading of that section, `PageLink(text, path, heading)`: import the heading from the module of
+  that page, so that a new heading changes both. `tests/test_site.py` fails on a link to a section
+  that the other page does not have.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.

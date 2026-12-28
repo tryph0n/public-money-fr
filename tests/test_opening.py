@@ -24,6 +24,7 @@ from web.model import (
     KeyPoint,
     MethodPage,
     Option,
+    PageLink,
     Paragraph,
     Question,
     Section,
@@ -68,6 +69,15 @@ def test_the_build_stops_on_a_citation_or_a_section_link_whose_target_is_not_on_
 ) -> None:
     with pytest.raises(ValueError, match="which is not on the page"):
         html_of(Content(**changes))  # type: ignore[arg-type]
+
+
+def test_a_link_to_a_section_of_another_page_leads_to_the_id_of_that_section() -> None:
+    heading = "Ce que l’État a encaissé"
+    other = html_of(Content(sections=(Section(heading, (Paragraph("Texte."),)),)))
+    page = html_of(Content((Paragraph(PageLink("Les recettes", "autre.html", heading)),)))
+
+    assert 'href="autre.html#ce-que-l-etat-a-encaisse"' in page
+    assert 'id="ce-que-l-etat-a-encaisse"' in other
 
 
 def test_each_key_point_links_to_an_exhibit_that_exists(tmp_path: Path) -> None:

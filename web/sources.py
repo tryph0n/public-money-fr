@@ -35,6 +35,7 @@ from web.source_names import (
     LICENCES,
     NO_LICENCE_LABEL,
     PRODUCERS,
+    file_name,
 )
 
 
@@ -117,6 +118,19 @@ class SourceFacts:
 
 
 @dataclass(frozen=True)
+class SourceFile:
+    """The link to the files of one source inside the text of a page.
+
+    Attributes:
+        name: What the files are, in French (`web.source_names.file_name`).
+        page_url: The page that the files come from.
+    """
+
+    name: str
+    page_url: str
+
+
+@dataclass(frozen=True)
 class SourcesNote:
     """The block « Sources et méthode » of a page.
 
@@ -151,6 +165,25 @@ class SourcesNote:
             ("notes de modification", any(source.changes for source in self.sources)),
         )
         return tuple(name for name, shown in kinds if shown)
+
+    def file_of(self, source_id: str) -> SourceFile:
+        """Return the link to the files of a source of the page (`web.model.SourceLink`).
+
+        Raises:
+            SourceError: If the page does not credit the source, or the source has no name.
+        """
+        facts = next((source for source in self.sources if source.id == source_id), None)
+        if facts is None:
+            raise SourceError(
+                f"a page links the source {source_id!r}, which none of its marts credits"
+            )
+        name = file_name(source_id)
+        if name is None:
+            raise SourceError(
+                f"a page links the source {source_id!r}, which has no name: add it to FILE_NAMES "
+                "in web/source_names.py"
+            )
+        return SourceFile(name, facts.page_url)
 
     @property
     def groups(self) -> tuple[tuple[SourceFacts, ...], ...]:

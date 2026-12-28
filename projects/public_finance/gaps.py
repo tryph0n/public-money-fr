@@ -6,9 +6,11 @@ the same rule, so that the two marts say the same thing in the same words. Both 
 labels of the programme and of its mission from `nomenclature` (`add_labels`), and stop the build
 when a programme has no row there. A missing figure is
 missing, never zero. The gaps are computed in `Decimal`, from the exact figures, and the percent
-is rounded once.
+is rounded once (`percent_of_voted`). `joined_sources` is the one form of a text column that names
+several source ids.
 """
 
+from collections.abc import Iterable
 from decimal import ROUND_HALF_EVEN, Decimal
 
 import pandas as pd
@@ -31,6 +33,8 @@ REASONS = (
     "voted_zero",
 )
 PERCENT_PLACES = Decimal("0.000001")
+#: Between two source ids in a text column that names the files of an amount.
+SOURCE_SEPARATOR = "; "
 #: The key of a programme in the marts and in `nomenclature`, and the labels taken from there.
 PROGRAMME_KEY = ("year", "budget_part", "programme_code")
 LABELS = ("programme_label", "mission_code", "mission_label", "mission_family")
@@ -42,6 +46,33 @@ def text_column(
     """Return a text column of a mart schema, with the pattern that its whole text must match."""
     checks = pa.Check.str_matches(rf"^{pattern}\Z") if pattern else None
     return pa.Column("string", checks, nullable=nullable, description=description)
+
+
+def percent_of_voted(gap: Decimal, voted: Decimal) -> float:
+    """Return a gap as a percentage of the absolute voted figure, rounded once.
+
+    Args:
+        gap: The gap.
+        voted: The voted figure, not zero.
+
+    Returns:
+        The percentage, with the sign of the gap.
+    """
+    return float((gap / abs(voted) * 100).quantize(PERCENT_PLACES, rounding=ROUND_HALF_EVEN))
+
+
+def joined_sources(cells: Iterable[str]) -> str:
+    """Join the source ids of several cells in one text: each id once, sorted.
+
+    Args:
+        cells: Source ids, or texts that this function already joined.
+
+    Returns:
+        The ids, with `SOURCE_SEPARATOR` between two.
+    """
+    return SOURCE_SEPARATOR.join(
+        sorted({source_id for cell in cells for source_id in cell.split(SOURCE_SEPARATOR)})
+    )
 
 
 def add_labels(frame: pd.DataFrame, nomenclature: pd.DataFrame) -> pd.DataFrame:
@@ -128,10 +159,7 @@ def add_gaps(frame: pd.DataFrame) -> pd.DataFrame:
         if reason == "voted_zero":
             percents.append(None)
         else:
-            percent = (gap / abs(Decimal(str(voted))) * 100).quantize(
-                PERCENT_PLACES, rounding=ROUND_HALF_EVEN
-            )
-            percents.append(float(percent))
+            percents.append(percent_of_voted(gap, Decimal(str(voted))))
     out = frame.copy()
     out["gap"] = pd.Series(gaps, index=frame.index, dtype="object")
     out["gap_pct"] = pd.Series(percents, index=frame.index, dtype="float64")

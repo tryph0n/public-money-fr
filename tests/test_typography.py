@@ -8,7 +8,7 @@ from markupsafe import Markup
 from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
-from web.typography import MINUS_SIGN, alphabetical, french, long_date, number
+from web.typography import MINUS_SIGN, alphabetical, french, long_date, number, signed
 from web.writer import ENVIRONMENT, render_page
 
 NNBSP = "\u202f"
@@ -170,6 +170,20 @@ def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: 
 )
 def test_number_has_the_form_of_the_charts(value: float, decimals: int, expected: str) -> None:
     assert number(value, decimals) == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(922.31, "+922,3", id="above-zero"),
+        pytest.param(-12.0, f"{MINUS_SIGN}12,0", id="below-zero"),
+        pytest.param(0.04, "0,0", id="rounds-to-zero"),
+    ],
+)
+def test_a_signed_number_shows_its_plus_sign_unless_it_rounds_to_zero(
+    value: float, expected: str
+) -> None:
+    assert signed(value) == expected
 
 
 @pytest.mark.parametrize(

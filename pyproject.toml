@@ -57,6 +57,7 @@ general_government = "projects.public_finance.general_government:builders"
 assets_and_debt = "projects.public_finance.assets_and_debt:builders"
 debt_arithmetic = "projects.public_finance.debt_arithmetic:builders"
 commitment_deviations = "projects.public_finance.commitment_deviations:builders"
+highlights = "projects.public_finance.highlights:builders"
 
 [build-system]
 requires = ["hatchling"]

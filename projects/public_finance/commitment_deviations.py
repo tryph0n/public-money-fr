@@ -30,6 +30,7 @@ import pandera.pandas as pa
 
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
+from core.tables.schemas import value_source
 from projects.public_finance.macro_series import closed_series
 
 logger = logging.getLogger(__name__)
@@ -47,18 +48,27 @@ DEBT = "gross_debt"
 NET_EXPENDITURE = ("net_primary_expenditure_growth", "net_primary_expenditure_growth_council")
 #: The indicators that rule A compares, with the AMECO file that gives the outturn of each.
 OUTTURN_SOURCES = {BALANCE: "ameco-net-lending", DEBT: "ameco-gross-debt"}
-#: The sources of `fiscal_commitments` that give a plan or a vote of the table
-#: (`Builder.uses_sources`). Add each new programme and finance law here: without it, the build
-#: stops when the source gives a number.
-COMMITMENT_SOURCES = (
+#: The sources of `fiscal_commitments` that give the plan of the balance of a year, closed or still
+#: open: add a new one with its rows, so that nothing is left to do when the year closes. A test
+#: compares the list with the committed rows.
+BALANCE_PLANS = (
     "scp-database",
     "programming-law-2009-2012",
-    "stability-programme-france-2001-01",
     "stability-programme-france-2004-12",
     "stability-programme-france-2006-12",
     "stability-programme-france-2007-11",
     *(f"stability-programme-france-{year}" for year in (*range(2015, 2020), *range(2021, 2025))),
     "progress-report-france-2025",
+)
+#: The sources of the balance of test 3, plan and outturn: a mart that reads only these rows
+#: declares them.
+EXECUTION_BALANCE_SOURCES = (*BALANCE_PLANS, OUTTURN_SOURCES[BALANCE])
+#: The sources of `fiscal_commitments` that give a plan or a vote of the table
+#: (`Builder.uses_sources`). Add each new finance law here, and a plan that gives no balance:
+#: without it, the build stops when the source gives a number.
+COMMITMENT_SOURCES = (
+    *BALANCE_PLANS,
+    "stability-programme-france-2001-01",
     *(f"finance-law-{year}" for year in range(2014, 2027)),
 )
 UNITS = dict.fromkeys(OUTTURN_SOURCES, "pct_gdp") | dict.fromkeys(NET_EXPENDITURE, "pct")
@@ -127,8 +137,16 @@ SCHEMA = pa.DataFrameSchema(
             description="Place of the planned value in its document; missing for the rows of the "
             "Commission's database.",
         ),
-        "planned_source_id": pa.Column(
-            "string", description="Manifest id of the source of the planned value."
+        "planned_source_id": value_source(
+            "Manifest id of the source of the planned value and of its document.",
+            (
+                "planned_value",
+                "commitment_type",
+                "document",
+                "document_date",
+                "reference",
+                "deviation",
+            ),
         ),
         "compared_value": pa.Column(
             "float64",
@@ -137,10 +155,11 @@ SCHEMA = pa.DataFrameSchema(
             "general government. Test 3: the outturn, the closed year in AMECO. Missing when "
             "`no_deviation_reason` is set.",
         ),
-        "compared_source_id": pa.Column(
-            "string",
+        "compared_source_id": value_source(
+            "Manifest id of the source of `compared_value`; missing when `no_deviation_reason` is "
+            "set.",
+            ("compared_value", "outturn_release_date", "deviation"),
             nullable=True,
-            description="Manifest id of the source of `compared_value`.",
         ),
         "outturn_release_date": pa.Column(
             pa.Date,

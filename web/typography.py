@@ -81,6 +81,12 @@ def number(value: SupportsFloat, decimals: int) -> str:
     return f"{MINUS_SIGN}{text}" if as_float < 0 and rounded else text
 
 
+def signed(value: SupportsFloat, decimals: int = 1) -> str:
+    """Return a number with its sign, the plus sign included; one that rounds to 0 has none."""
+    text = number(value, decimals)
+    return f"+{text}" if float(value) > 0 and text != number(0, decimals) else text
+
+
 def long_date(day: datetime.date) -> str:
     """Return a date as a reader writes it in French: « 1er mars 2026 », « 30 novembre 2026 ».
 

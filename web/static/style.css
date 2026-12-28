@@ -1064,6 +1064,107 @@ thead th:first-child {
   }
 }
 
+/* A list of findings, set like the notes of a printed account: a hairline between two entries, the
+   years first, and the figures in columns that keep their place from one entry to the next. No box
+   and no colour of alert, because an entry is a gap and not a fault. */
+.entries {
+  max-width: none;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries li {
+  padding-block: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.entries li:first-child {
+  border-top-color: var(--line-strong);
+}
+
+/* The line that opens the rest of a long list is a row of the list: the same hairline above it. */
+.more-entries {
+  max-width: none;
+  margin-top: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.more-entries summary {
+  width: fit-content;
+  min-height: var(--target);
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: var(--target);
+  cursor: pointer;
+}
+
+.more-entries summary:hover {
+  color: var(--ink);
+}
+
+.more-entries li:first-child {
+  border-top-color: var(--rule);
+}
+
+.entries h3,
+.entries p {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.entries h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+
+.entry-period {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-period,
+.entry-label,
+.entry-links,
+.entry-figures dt {
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--step--2);
+  font-weight: 400;
+}
+
+.entry-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+
+.entry-figures dd {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.entries .entry-note,
+.entries .entry-links {
+  margin-top: var(--space-3);
+}
+
+.entry-note {
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
+@media print {
+  .entries li {
+    break-inside: avoid;
+  }
+}
+
 /* Sources and method: the source note of a printed account, set in the body type under the exhibits.
    One entry for each producer and licence, with a hairline between entries, and no box. */
 .sources-list {

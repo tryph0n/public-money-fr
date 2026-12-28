@@ -25,10 +25,13 @@ TRUE_WITHOUT_SCRIPT = (
     "pour l’année choisie",
     "choisie (fichier JSON)",
     "Les montants de la vue choisie, chaque année (fichier JSON)",
+    "personne ne choisit une entrée à la main",
+    "Les seuils sont un choix du projet",
 )
 """The sentences that stay: the first holds for the table of the page, the second names a method
 (« Test 3 : l’exécution »), not a control. The third is on a chart whose title gives the year at
-opening. The last two are titles of data files, in the list that replaces the CSV files."""
+opening. The two after it are titles of data files, in the list that replaces the CSV files. The
+last two say who chose the entries and the thresholds of « Écarts marquants »."""
 
 LEFT_TO_ANOTHER_TICKET = {"a-propos-des-donnees.html"}
 

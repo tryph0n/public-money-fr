@@ -7,7 +7,8 @@
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
 {%- elif k == "js_only" -%}<span class="js-only">{% for sub in part.parts %}{{ inline(sub) }}{% endfor %}</span>
 {%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
-{%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
+{%- elif k == "source_link" -%}{% set file = sources.file_of(part.source_id) %}<a href="{{ file.page_url|e }}">{{ file.name }}</a>
+{%- else -%}<a href="{{ part.path|e }}{% if part.heading %}#{{ section_id(part.heading)|e }}{% endif %}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
 {# The caption of an exhibit: its number, then its text. #}
@@ -90,6 +91,49 @@
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
+{# One finding. The years come first in the heading, so a reader who goes from heading to heading
+   tells apart two items on one subject. #}
+{% macro entry_item(entry) -%}
+<li>
+<h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
+{% if entry.label %}
+<p class="entry-label">{{ entry.label }}</p>
+{% endif %}
+<dl class="entry-figures">
+{% for figure in entry.figures %}
+<div>
+<dt>{{ figure.name }}</dt>
+<dd>{{ figure.value }}</dd>
+</div>
+{% endfor %}
+</dl>
+{% if entry.note %}
+<p class="entry-note">{% for part in entry.note.parts %}{{ inline(part) }}{% endfor %}</p>
+{% endif %}
+<p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
+</li>
+{%- endmacro %}
+{# The summary counts the entries and does not say « Voir »: it stays true when the element is open
+   and on paper. #}
+{% macro entries(item) -%}
+{%- set shown = item.first or item.entries|length -%}
+{%- set others = item.entries[shown:] -%}
+<ol class="entries">
+{% for entry in item.entries[:shown] %}
+{{ entry_item(entry) }}
+{% endfor %}
+</ol>
+{% if others %}
+<details class="more-entries">
+<summary>{{ others|length }} {{ "autre entrée" if others|length == 1 else "autres entrées" }}</summary>
+<ol class="entries" start="{{ (shown + 1)|e }}">
+{% for entry in others %}
+{{ entry_item(entry) }}
+{% endfor %}
+</ol>
+</details>
+{% endif %}
+{%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}
 {%- if k == "link_line" -%}
@@ -98,6 +142,8 @@
 <p class="question">{{ item.text }}</p>
 {%- elif k == "chart" -%}
 {{ chart(item) }}
+{%- elif k == "entries" -%}
+{{ entries(item) }}
 {%- elif k == "table" -%}
 <div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
 {{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
