@@ -30,12 +30,14 @@ from web.model import (
     Marts,
     MethodPage,
     Page,
+    PageLink,
     Paragraph,
     Question,
     Row,
     Section,
     Table,
 )
+from web.pages import administrations_publiques
 from web.typography import MONTHS, number
 
 BALANCE = MartRef(
@@ -95,7 +97,9 @@ DEBT_WORLD = Paragraph(
     "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire. Les "
     "mêmes titres sont aussi dans le passif du bilan, comptés avec d’autres règles : les deux "
     "montants ne s’ajoutent pas. La dette négociable n’est pas non plus la dette publique de "
-    "l’ensemble des administrations publiques, qui a sa propre page : la page ne les compare pas.",
+    "l’ensemble des administrations publiques, que montre la page « ",
+    PageLink(administrations_publiques.PAGE.title, administrations_publiques.PAGE.path),
+    " » : la page ne les compare pas.",
 )
 INTEREST_DEFINITIONS = Paragraph(
     "La charge de la dette est le programme 117 « Charge de la dette et trésorerie de l’État » du "
