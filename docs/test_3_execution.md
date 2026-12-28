@@ -163,7 +163,7 @@ ratio rose by 3.1 points, from 112.6 to 115.7 (2025, same series).
   ([Insee, fiche méthodologique n° 17](https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf)).
 - **The interest is the AMECO series**, `interest_expenditure` of `S13` from `ameco-net-lending`
   (code `UYIGE`, « Interest: general government », under the definition of the excessive deficit
-  procedure). In the AMECO release of 30 November 2026 it equals the interest "D41" of Insee in
+  procedure). In the AMECO release of 30 November 2026 it equals the interest `D.41` of Insee in
   each year from 1995 to 2025
   ([table 3.201](https://www.insee.fr/fr/statistiques/8988845)); from 1978 to 1994 the two differ
   by at most 0.17 billion euros (1993). The 64.7 billion euros that Insee gives for 2025 in

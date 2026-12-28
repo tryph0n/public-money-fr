@@ -22,7 +22,7 @@ Reason: the commitments of the State are about general government. The budget of
 | A, balance | voted: `fiscal_commitments`, `commitment_type` `finance_law`, `net_lending`, `pct_gdp` (the « solde effectif » of general government in the article liminaire of the finance law); planned: `fiscal_commitments`, `net_lending`, `pct_gdp`, the [plan of the year](test_3_execution.md#rule-a-the-commitments) | calculable from the finance law for 2014 |
 | A, debt | none | « non calculable »: a debt ratio is a stock, so its gap to the plan does not measure the budget that the law votes |
 | A, net primary expenditure | planned: `fiscal_commitments`, `net_primary_expenditure_growth` and `net_primary_expenditure_growth_council`; no voted value | « non calculable »: no table holds a voted value or an outturn of this indicator |
-| B | none | « non calculable »: the rule needs the interest, the primary balance and the GDP that the law plans, and no table holds them |
+| B | none | « non calculable »: the rule needs the forecasts of the interest, the primary balance and GDP made for the voted budget, and no table holds them |
 | C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_error` | calculable for the budget years 1999 to 2025 |
 | C, revenue | `legislative_texts`: `LFI` and `Exécution` | calculable for 2013 to 2025, shown by [test 1](test_1_vote_and_execution.md#revenue) |
 
@@ -74,13 +74,10 @@ asks what happened and not what a law decided.
 ## Rule B: « non calculable »
 
 [Rule B](test_3_execution.md#rule-b-the-arithmetic-of-the-debt) asks whether the primary balance
-keeps the debt ratio stable. Its inputs for year t are the interest, the primary balance and GDP in
-euros, for general government. No table of the site holds the forecasts of these three amounts
-made for the voted budget. The budget of the State does not replace them, because its interest and
-its balance are in another world: cash, and the State alone.
-
-The rule becomes calculable for the vote if these three forecasts are published with the budget and
-then typed into the tables of the site.
+keeps the debt ratio stable. Its inputs for year t are the interest and the primary balance of
+general government, and GDP in euros. No table of the site holds the forecasts of these three
+amounts made for the voted budget. The budget of the State does not replace them, because its
+interest and its balance are in another world: cash, and the State alone.
 
 ## Rule C: the forecasts of the budget
 

@@ -272,15 +272,13 @@ def not_computable() -> tuple[Block, ...]:
             "publiques suffit pour que le ratio de la dette (la dette publique divisée par le PIB) "
             "ne monte pas. Pour le budget voté, elle est ",
             Strong("non calculable"),
-            ". Elle a besoin des intérêts, du solde primaire et du PIB en euros de l’ensemble des "
-            "administrations publiques, et aucune table du site ne contient les prévisions de ces "
-            "trois montants faites pour le budget voté. Le budget de l’État ne les remplace pas : "
-            "ses intérêts et son solde sont dans un autre monde comptable, celui de la caisse, et "
-            "pour l’État seul.",
+            ". Elle a besoin des intérêts et du solde primaire de l’ensemble des administrations "
+            "publiques, et du PIB en euros, et aucune table du site ne contient les prévisions de "
+            "ces trois montants faites pour le budget voté. Le budget de l’État ne les remplace "
+            "pas : ses intérêts et son solde sont dans un autre monde comptable, celui de la "
+            "caisse, et pour l’État seul.",
         ),
         Paragraph(
-            "La règle deviendra calculable pour le vote si ces trois prévisions sont publiées avec "
-            "le budget, puis saisies dans les tables du site. ",
             PageLink("Le test 3", EXECUTION_PATH),
             " montre la règle sur ce qui s’est passé.",
         ),
