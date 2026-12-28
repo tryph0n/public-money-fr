@@ -195,8 +195,8 @@ Example: 115.7 − 112.6 + (−2.97) = +0.1 point in 2025, so the gap explains a
 - Before 1996 the adjustments raise the debt in most years: 1.2 points of GDP a year on average from
   1979 to 1995, with a maximum of 3.6 in 1982, against 0.2 on average from 1996 to 2025. In these
   years the gap explains less of the change of the ratio. A later year can have a large one too:
-  5.0 points in 2009.
-- In 1995 the debt rose much more than the deficit (adjustment of 2.8 points). That year, the debt
+  about 5 points in 2009.
+- In 1995 the debt rose much more than the deficit (adjustment of about 2.8 points). That year, the debt
   of the structures that took over the impaired assets of the Crédit Lyonnais is added to the public
   debt: the Établissement public de financement et de restructuration (EPFR), created by the law
   n° 95-1251 of 28 November 1995, and the Consortium de réalisation (CDR). In an article of 1999,

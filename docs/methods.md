@@ -1050,7 +1050,8 @@ general government that has all its inputs, from 1979.
   the growth g of GDP at current prices, as fractions, then the primary balance pb* that keeps the
   debt ratio at its level of the year before and the gap between the actual primary balance and pb*,
   in points of GDP. The part of the change of the debt ratio that the gap does not explain is
-  `stock_flow_adjustment`.
+  `stock_flow_adjustment`. The debt ratio is the one that Insee publishes, with one decimal, so the
+  adjustment of a year is right to about 0.1 point.
 - The interest, the primary balance and the GDP are read from the AMECO series of `macro_fr`, the
   debt and its ratio from the Insee series (`insee-debt-sector`), through `Builder.reads`. The AMECO
   debt is not used: before 1995 it is not in the base of the Insee debt. A forecast year has no
