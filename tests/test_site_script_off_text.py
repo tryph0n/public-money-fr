@@ -84,7 +84,7 @@ def named_not_shown(text: str) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("path", sorted(set(EXPECTED_PATHS)))
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_with_javascript_off_no_built_page_names_a_control_or_a_csv_file_it_does_not_show(
     site: Path, path: str
 ) -> None:
