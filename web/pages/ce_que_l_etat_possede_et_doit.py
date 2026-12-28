@@ -375,15 +375,16 @@ def balance_point(years: list[BalanceYear], drawn: Chart) -> KeyPoint:
 
 
 def debt_point(months: list[MonthValue], drawn: Chart) -> KeyPoint | None:
-    last = months[-1]
-    before = [item for item in months if (item.year, item.month) == (last.year - 1, last.month)]
-    if not before:
+    decembers = {item.year: item.value for item in months if item.month == 12}
+    if not decembers:
         return None
-    change = last.value - before[0].value
-    way = "augmenté" if change > 0 else "baissé"
+    year = max(decembers)
+    if year - 1 not in decembers:
+        return None
+    change = decembers[year] - decembers[year - 1]
+    way = "augmenté" if change > 0 else "diminué"
     return KeyPoint(
-        f"En douze mois, jusqu’à {last.name}, la dette négociable de l’État a {way} de "
-        f"{md_text(abs(change))} Md€ (",
+        f"En {year}, la dette négociable de l’État a {way} de {md_text(abs(change))} Md€ (",
         Cite(drawn),
         ").",
     )

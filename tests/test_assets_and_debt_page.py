@@ -152,20 +152,33 @@ def test_the_interest_sentence_names_the_lowest_the_highest_and_the_last_year(
     ("months", "expected"),
     [
         (
-            [MonthValue(2025, 10, 2800e9), MonthValue(2026, 10, 2900e9)],
-            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État a augmenté de "
-            "100,0 Md€ (",
+            [MonthValue(2024, 12, 2800e9), MonthValue(2025, 12, 2900e9)],
+            "En 2025, la dette négociable de l’État a augmenté de 100,0 Md€ (",
         ),
         (
-            [MonthValue(2025, 10, 2900e9), MonthValue(2026, 10, 2800e9)],
-            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État a baissé de "
-            "100,0 Md€ (",
+            [MonthValue(2024, 12, 2900e9), MonthValue(2025, 12, 2800e9)],
+            "En 2025, la dette négociable de l’État a diminué de 100,0 Md€ (",
         ),
-        ([MonthValue(2025, 11, 2800e9), MonthValue(2026, 10, 2900e9)], None),
+        (
+            [
+                MonthValue(2024, 12, 2800e9),
+                MonthValue(2025, 12, 2900e9),
+                MonthValue(2026, 10, 3000e9),
+            ],
+            "En 2025, la dette négociable de l’État a augmenté de 100,0 Md€ (",
+        ),
+        ([MonthValue(2024, 11, 2800e9), MonthValue(2025, 12, 2900e9)], None),
+        ([MonthValue(2025, 10, 2800e9), MonthValue(2026, 10, 2900e9)], None),
     ],
-    ids=["up", "down", "no month a year before"],
+    ids=[
+        "up",
+        "down",
+        "months after the last December are ignored",
+        "no previous December",
+        "no December",
+    ],
 )
-def test_the_debt_sentence_compares_with_the_same_month_a_year_before(
+def test_the_debt_sentence_compares_the_last_two_decembers(
     months: list[MonthValue],
     expected: str | None,
     tmp_path: Path,
