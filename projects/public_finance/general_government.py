@@ -147,6 +147,14 @@ def builders() -> list[Builder]:
     """Return the builder of `general_government` (entry point of the package)."""
     return [
         Builder(
-            TABLE, DATASET, (), assemble, schema=SCHEMA, key=KEY, reads=(MACRO,), changes=CHANGES
+            TABLE,
+            DATASET,
+            (),
+            assemble,
+            schema=SCHEMA,
+            key=KEY,
+            reads=(MACRO,),
+            uses_sources={MACRO: SOURCE_IDS},
+            changes=CHANGES,
         ),
     ]
