@@ -144,19 +144,25 @@ Filled from a later year (the voted amounts of 2010 and 2015 use the programmes 
 | 2010 | 2011 | 332, 333, 334, 753, 754, 755, 781, 782, 785, 786, 865 |
 | 2015 | 2016 | 345 |
 
-Taken from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law of the year, which no file of the year gives):
+Taken from the finance law of the year, because no file of the year gives them (nor a file of 2016 for 2015); the place is the état and the page of the text adopted:
 
-| Year | Programmes | Source |
-| --- | --- | --- |
-| 2012 | 611, 612, 613, 614, 623, 624 | Loi de finances pour 2012, état C, texte adopté n° 808 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/13/ta/ta0808.asp; Journal officiel du 29 décembre 2011 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2011/12/28/BCRX1125684L/jo/texte |
-| 2013 | 612, 613, 614, 623, 624 | Loi de finances pour 2013, état C, texte adopté n° 73 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0073.asp; Journal officiel du 30 décembre 2012 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2012/12/29/EFIX1234869L/jo/texte |
-| 2014 | 612, 613, 614, 623, 624 | Loi de finances pour 2014, état C, texte adopté n° 267 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0267.asp; Journal officiel du 30 décembre 2013 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2013/12/29/EFIX1323580L/jo/texte |
-| 2015 | 532, 542 | Loi de finances pour 2015, état B, texte adopté n° 459 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0459.asp; Journal officiel du 30 décembre 2014 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2014/12/29/FCPX1422605L/jo/texte |
-| 2016 | 336, 337, 338, 532, 542, 551, 552 | Loi de finances pour 2016, état B, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
-| 2016 | 612, 613, 614, 623, 624 | Loi de finances pour 2016, état C, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
-| 2016 | 732, 786, 796, 811, 812, 813, 832, 854, 863 | Loi de finances pour 2016, état D, texte adopté n° 648 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0648.asp; Journal officiel du 30 décembre 2015 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2015/12/29/FCPX1519907L/jo/texte |
-| 2017 | 337, 338, 532, 542, 551, 552 | Loi de finances pour 2017, état B, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp; Journal officiel du 30 décembre 2016 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2016/12/29/ECFX1623958L/jo/texte |
-| 2017 | 795, 796, 811, 812, 813, 825, 832, 854, 863 | Loi de finances pour 2017, état D, texte adopté n° 865 (lecture définitive) de l'Assemblée nationale: https://www.assemblee-nationale.fr/14/ta/ta0865.asp; Journal officiel du 30 décembre 2016 (Légifrance): https://www.legifrance.gouv.fr/eli/loi/2016/12/29/ECFX1623958L/jo/texte |
+| Year | Programmes | Law | Place |
+| --- | --- | --- | --- |
+| 2012 | 611, 612, 613, 614, 623, 624 | `finance-law-2012` | état C, p. 217 |
+| 2013 | 612, 613, 614, 623, 624 | `finance-law-2013` | état C, p. 197 |
+| 2014 | 612, 613, 614, 623, 624 | `finance-law-2014` | état C, p. 229 |
+| 2015 | 532, 542 | `finance-law-2015` | état B, p. 172 |
+| 2016 | 551, 552 | `finance-law-2016` | état B, p. 244 |
+| 2016 | 336, 337, 338 | `finance-law-2016` | état B, p. 245 |
+| 2016 | 532, 542 | `finance-law-2016` | état B, p. 246 |
+| 2016 | 612, 613, 614, 623, 624 | `finance-law-2016` | état C, p. 249 |
+| 2016 | 732, 786, 796 | `finance-law-2016` | état D, p. 252 |
+| 2016 | 811, 812, 813, 832, 854, 863 | `finance-law-2016` | état D, p. 253 |
+| 2017 | 551, 552 | `finance-law-2017` | état B, p. 234 |
+| 2017 | 337, 338 | `finance-law-2017` | état B, p. 235 |
+| 2017 | 532, 542 | `finance-law-2017` | état B, p. 236 |
+| 2017 | 795, 796 | `finance-law-2017` | état D, p. 242 |
+| 2017 | 811, 812, 813, 825, 832, 854, 863 | `finance-law-2017` | état D, p. 243 |
 
 Kept in full where a file cuts a label (the longer label wins):
 

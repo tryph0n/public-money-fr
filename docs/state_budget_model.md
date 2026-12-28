@@ -205,8 +205,8 @@ year with these rules:
   or 2016), because the voted amounts of these two years come from the 2011 and 2016 files and
   use the programmes of the next year; the build lists each label filled this way, with the year
   that gave it. Any other null programme label, and a null label of 2010 or 2015 that no file of
-  the next year gives, comes from the reviewed file `programme_labels.csv` (rule 6), and the
-  build lists it. With no row there, the build fails, even where a later year labels the code,
+  the next year gives, comes from the finance law of the year (rule 6), and the
+  build lists it. With no typed label there, the build fails, even where a later year labels the code,
   because the label of a later year can differ from the label voted that year (programme 624 is
   named differently in 2012 and in 2017).
 - A null mission label of 2024 or 2025 takes the mission label of the bill of the year (the
@@ -534,32 +534,35 @@ it is published:
 4. A second reviewer, who did not write the files, checks them against every mission label.
 5. The owner of the project approves the files in the pull request of [#27](https://github.com/tryph0n/public-money-fr/issues/27).
 
-A third reviewed file, `core/tables/programme_labels.csv` (`year`, `programme_code`,
-`programme_label`, `source`), gives the programme label of a year and programme that no file of the
-year labels (rule 1); for 2010 and 2015, no file of the next year labels it either. The voted files
-of 2010 to 2017 give no programme label, except the voted annex budget file of 2011 (for 2010 and
-2011), so the file holds only pairs of 2012 to 2017: the pairs that no file of the year labels, and
-for 2015 no file of 2016 either. The label is the one of the finance law of that year (état B for
-the budget général, état C for the annex budgets, état D for the special accounts), and `source`
-names the adopted text and links to it, because a label of another year can differ. It then
-gives the date of the Journal officiel and the Légifrance link of the law of the year (its ELI
-link, which holds the date and the NOR), in the form `<text adopted, with its Assemblée nationale
-link>; Journal officiel du <date> (Légifrance): <ELI link>`, because the law is the text published
-in the Journal officiel and the Licence Ouverte 2.0 asks for the date. The labels are the content
-of each finance law as published in the Journal officiel, which the DILA distributes under the
-Licence Ouverte 2.0, so `nomenclature` stays under that licence. The legal notice of
-assemblee-nationale.fr, which forbids commercial reuse, governs only the copy of the files of that
-site, and the project pins no file of these texts and puts none online. The same basis covers the
-texts adopted that the programming laws table pins. The états print
-the mission, then the label and the amounts of each programme, but no code, so each row is linked to
-its code by the voted AE and CP of the line, or else by the action label of the voted file, or else
-as the one line of the mission that no other code matches (programme 613, whose voted amounts are
-above état C), and the pull request lists the evidence of each row. The build fails on a row with no
-budget row, on a row for a year and programme that a file of the year labels (or, for 2010 and 2015,
-a file of the next year), on two rows for one year and programme and on an empty cell, because a
-stale row hides an error; a row stays valid where only a later year labels the pair. The file is
-reviewed and approved as in points 4 and 5
-([#256](https://github.com/tryph0n/public-money-fr/issues/256)).
+The finance laws of 2012 to 2017 give the programme label of a year and programme that no file of
+the year labels (rule 1); for 2015, no file of 2016 labels it either. The voted files of 2010 to
+2017 give no programme label, except the voted annex budget file of 2011 (for 2010 and 2011), so
+only pairs of 2012 to 2017 need a law. The label is the one of the finance law of that year (état B
+for the budget général, état C for the annex budgets, état D for the special accounts), because a
+label of another year can differ.
+
+Each law is a manual source, `finance-law-<year>`: its manifest entry pins the text adopted with its
+hash. The labels are typed by hand in `core/sources/typed/finance-law-<year>/programme_labels.csv`,
+with the état and the page of each one, and `python -m core extract nomenclature` writes the
+committed rows that the build reads (page
+[Type the rows of a pinned document](typed_rows.md)). A typed file has no year: the year is the one
+of its law, so a label cannot name the law of another year.
+
+The labels are the content of each finance law as published in the Journal officiel, which the DILA
+distributes under the Licence Ouverte 2.0, so `nomenclature` stays under that licence. The legal
+notice of assemblee-nationale.fr, which forbids commercial reuse, governs only the copy of the files
+of that site: the project pins the hash of these files and puts none of them online. Each entry gives
+the Légifrance link of its law (the ELI link, which holds the date and the NOR).
+
+The états print the mission, then the label and the amounts of each programme, but no code, so each
+label is linked to its code by the voted AE and CP of the line, or else by the action label of the
+voted file, or else as the one line of the mission that no other code matches (programme 613, whose
+voted amounts are above état C); the evidence of each label is in the pull request of
+[#256](https://github.com/tryph0n/public-money-fr/issues/256). The build fails on a typed label with
+no budget row and on one for a year and programme that a file of the year labels (or, for 2010 and
+2015, a file of the next year), because a stale label hides an error; a label stays valid where only
+a later year labels the pair. A second reviewer and the owner check the typed labels as in points 4
+and 5.
 
 ## 7. One programme from 2010 to 2024
 

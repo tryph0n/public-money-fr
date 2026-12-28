@@ -4,8 +4,8 @@
 budget rows (docs page "State budget model", rule 1). The build merges the frames of each year
 into one row for each year and programme of the budget rows, fills the labels that the rules
 allow, and takes `mission_family` from the two reviewed family files of this folder. The
-third reviewed file, `programme_labels.csv`, gives the programme labels that no file of the
-year gives (for 2010 and 2015, none of the next year either). The
+finance laws of 2012 to 2017 give the programme labels that no file of the year gives (for 2015,
+none of the next year either). The
 mission code of 2011, 2012, 2024 and 2025 comes from four datasets of data.economie.gouv.fr (the
 lists of the finance laws of 2011 and 2012, and the bills of 2024 and 2025).
 """
@@ -27,7 +27,7 @@ LABEL_COLUMNS = ("programme_label", "mission_label")
 #: The years whose voted amounts use the programmes of the next year, so that a file of the next
 #: year gives their programme labels (docs page "State budget model", voted 2010, 2015 and 2023).
 NEXT_YEAR_YEARS = (2010, 2015)
-REVIEWED_FILES = ("mission_families", "programme_families", "programme_labels")
+REVIEWED_FILES = ("mission_families", "programme_families")
 #: The columns of the mission labels and codes that a bill or a mission list gives.
 MISSION_FRAME = ("programme_code", "mission_label", "mission_code", "year", "source_id")
 _SPACES = re.compile(r"\s+")
@@ -82,9 +82,9 @@ class Nomenclature:
     #: compared, with the columns `year`, `programme_code`, `source_id`, `column`, `label` and
     #: `kept` (true for the label of the table).
     label_differences: pd.DataFrame
-    #: Programme labels taken from `programme_labels.csv`, with the columns `year`,
-    #: `programme_code`, `programme_label` and `source`.
-    file_labels: pd.DataFrame
+    #: Programme labels taken from the finance law of the year, with the columns `year`,
+    #: `programme_code`, `programme_label`, `reference` (the place in the law) and `source_id`.
+    law_labels: pd.DataFrame
     #: Labels kept by the rule of the longer label, with the columns `year`, `programme_code`,
     #: `column`, `source_id` and `label` (the kept label, in the text of that file).
     longer_labels: pd.DataFrame
@@ -168,7 +168,7 @@ def build_nomenclature(
     mission_codes: pd.DataFrame,
     mission_families: pd.DataFrame,
     programme_families: pd.DataFrame,
-    programme_labels: pd.DataFrame,
+    law_labels: pd.DataFrame,
     bill_sources: Collection[str] = (),
 ) -> Nomenclature:
     """Merge the label frames of each year into the table `nomenclature`.
@@ -188,9 +188,10 @@ def build_nomenclature(
         mission_families: `mission_label` and `mission_family`, one row for each mission label.
         programme_families: `year`, `programme_code`, `mission_family` and `source`, one row
             for each year and programme with a null mission label.
-        programme_labels: `year`, `programme_code`, `programme_label` and `source`, one row
-            for each year and programme that no file of the year labels (for 2010 and 2015,
-            no file of the next year either).
+        law_labels: `year`, `programme_code`, `programme_label`, `reference` and `source_id`,
+            as `nomenclature_finance_laws.law_labels` gives them, one row for each year and
+            programme that no file of the year labels (for 2010 and 2015, no file of the next
+            year either).
         bill_sources: The source ids of the bills of `state_budget_lines`. The rows of `labels`
             of these sources are the programmes that no other file of the year gives
             (`drop_bill_labels` dropped the others), and the build lists them.
@@ -204,13 +205,13 @@ def build_nomenclature(
             an execution file, a programme label stays null (a label of a later year fills
             nothing), a bill gives two mission labels
             for a programme, a dataset gives two mission codes or two mission labels for a
-            programme, or the reviewed files miss a row, repeat a row, have an empty cell
-            or hold a row that matches nothing or that a file of its year labels.
+            programme, a label of a finance law matches no row or a file of its year gives it,
+            or the reviewed files miss a row, repeat a row, have an empty cell or hold a row
+            that matches nothing.
     """
     files = {
         "mission_families.csv": mission_families,
         "programme_families.csv": programme_families,
-        "programme_labels.csv": programme_labels,
     }
     _fail_if(
         {"empty cells in": [name for name, frame in files.items() if frame.isna().to_numpy().any()]}
@@ -225,7 +226,7 @@ def build_nomenclature(
         labels, set(zip(executed["year"], executed["source_id"], strict=True))
     )
     table = pairs.merge(merged, on=KEY, how="left")
-    table, filled, from_file = _fill_programme_labels(table, merged, programme_labels)
+    table, filled, from_laws = _fill_programme_labels(table, merged, law_labels)
     table, from_bills = _fill_mission_labels(table, bills)
     table, from_datasets, left_null = _fill_mission_codes(table, mission_codes)
     table["mission_family"] = _families(table, mission_families, programme_families)
@@ -239,7 +240,7 @@ def build_nomenclature(
         dataset_codes=from_datasets,
         codes_left_null=left_null,
         label_differences=differences,
-        file_labels=from_file,
+        law_labels=from_laws,
         longer_labels=longer,
         frames_without_rows=without.loc[without["_merge"] == "left_only", [*KEY, "source_id"]],
         bill_only=of_bill.drop_duplicates().merge(pairs[KEY]).reset_index(drop=True),
@@ -247,11 +248,10 @@ def build_nomenclature(
 
 
 def read_reviewed_files(directory: Path = TABLES_DIR) -> dict[str, pd.DataFrame]:
-    """Read the three reviewed files of the build.
+    """Read the two reviewed files of the build.
 
     Args:
-        directory: The folder of `mission_families.csv`, `programme_families.csv` and
-            `programme_labels.csv`.
+        directory: The folder of `mission_families.csv` and `programme_families.csv`.
 
     Returns:
         Each file as text, with `year` as int16, by the name of its argument of
@@ -379,9 +379,9 @@ def _is_longer_group(squeezed: pd.Series, groups: list[pd.Series]) -> pd.Series:
 
 
 def _fill_programme_labels(
-    table: pd.DataFrame, merged: pd.DataFrame, file: pd.DataFrame
+    table: pd.DataFrame, merged: pd.DataFrame, laws: pd.DataFrame
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Fill a null programme label from the next year (2010 and 2015 only), else from the file."""
+    """Fill a null programme label from the next year (2010 and 2015 only), else from the law."""
     need = table.loc[table["programme_label"].isna(), KEY]
     known = merged.dropna(subset=["programme_label"])
     known = known.assign(from_year=known["year"], year=known["year"] - 1)
@@ -389,32 +389,27 @@ def _fill_programme_labels(
     filled = need.merge(known[[*KEY, "from_year", "programme_label"]])
     missing = need.merge(filled[KEY], how="left", indicator=True)
     match = missing.loc[missing["_merge"] == "left_only", KEY].merge(
-        file, how="outer", indicator="found"
+        laws, how="outer", indicator="found"
     )
     unused = match.loc[match["found"] == "right_only", KEY].merge(
         table[KEY], how="left", indicator=True
     )
     _fail_if(
         {
-            "two rows in programme_labels.csv for": _pairs(file[file.duplicated(KEY)]),
-            "rows of programme_labels.csv with no budget row": _pairs(
+            "labels of a finance law with no budget row": _pairs(
                 unused[unused["_merge"] == "left_only"]
             ),
-            "rows of programme_labels.csv for a label that a file gives": _pairs(
-                unused[unused["_merge"] == "both"]
-            ),
-            "no file of the year (2010 and 2015: of the next year) and no row of "
-            "programme_labels.csv gives the programme label": _pairs(
-                match[match["found"] == "left_only"]
-            ),
+            "labels of a finance law that a file gives": _pairs(unused[unused["_merge"] == "both"]),
+            "no file of the year (2010 and 2015: of the next year) and no finance law "
+            "gives the programme label": _pairs(match[match["found"] == "left_only"]),
         }
     )
     filled = filled.sort_values(KEY, ignore_index=True)
-    from_file = match.loc[match["found"] == "both", file.columns].sort_values(
+    from_laws = match.loc[match["found"] == "both", laws.columns].sort_values(
         KEY, ignore_index=True
     )
-    table = _fill(_fill(table, filled, "programme_label"), from_file, "programme_label")
-    return table, filled, from_file
+    table = _fill(_fill(table, filled, "programme_label"), from_laws, "programme_label")
+    return table, filled, from_laws
 
 
 def _fill_mission_labels(

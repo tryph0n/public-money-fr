@@ -7,6 +7,8 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from core.sources.manifest import load_manifest
+from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.nomenclature import (
     Nomenclature,
     NomenclatureError,
@@ -16,6 +18,9 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
+from core.tables.nomenclature_finance_laws import FRAME
+from core.tables.nomenclature_finance_laws import SOURCE_IDS as FINANCE_LAWS
+from core.tables.nomenclature_finance_laws import law_labels as read_law_labels
 
 EXEC = "execution-2018"
 VOTED = "voted-2018"
@@ -69,8 +74,8 @@ def programmes(*rows: tuple[Any, ...]) -> pd.DataFrame:
     return frame("year programme_code mission_family source", *rows)
 
 
-def file_labels(*rows: tuple[Any, ...]) -> pd.DataFrame:
-    return frame("year programme_code programme_label source", *rows)
+def law_labels(*rows: tuple[Any, ...]) -> pd.DataFrame:
+    return frame("year programme_code programme_label reference source_id", *rows)
 
 
 BASE = {
@@ -85,7 +90,7 @@ BASE = {
     "mission_codes": codes(),
     "mission_families": missions(("Mission A", "Family A")),
     "programme_families": programmes((2018, "102", "Family B", "Finance law 2018")),
-    "programme_labels": file_labels(),
+    "law_labels": law_labels(),
 }
 
 
@@ -164,18 +169,16 @@ def test_next_year_gives_the_programme_label_of_2010_and_2015(year: int) -> None
         f"Label {year + 2}",
     ]
     assert result.filled_labels[["year", "from_year"]].values.tolist() == [[year, year + 1]]
-    assert result.file_labels.empty
+    assert result.law_labels.empty
 
 
 @pytest.mark.parametrize(("year", "later"), [(2018, 2019), (2010, 2012), (2015, 2017)])
-def test_file_gives_the_label_that_no_file_of_the_year_gives(year: int, later: int) -> None:
+def test_the_law_gives_the_label_that_no_file_of_the_year_gives(year: int, later: int) -> None:
     given = {year - 1: "Earlier", year: None, later: "Later"}
-    result = build(
-        **programme_102(given, (year,)),
-        programme_labels=file_labels((year, "102", "From the law", "Finance law")),
-    )
+    from_law = (year, "102", "From the law", "état B, p. 1", f"finance-law-{year}")
+    result = build(**programme_102(given, (year,)), law_labels=law_labels(from_law))
     assert result.table["programme_label"].tolist() == ["From the law"]
-    assert result.file_labels.values.tolist() == [[year, "102", "From the law", "Finance law"]]
+    assert result.law_labels.values.tolist() == [list(from_law)]
     assert result.filled_labels.empty
 
 
@@ -403,44 +406,36 @@ def test_list_of_another_year_is_refused(tmp_path: Path) -> None:
                     (2017, "BG", "102", "Earlier", None, None, "voted-2017"),
                 )
             },
-            "programme_labels.csv gives the programme label: \\['2018/102'\\]",
+            "no finance law gives the programme label: \\['2018/102'\\]",
         ),
         (
             programme_102({2011: None, 2012: "Later"}, (2011,)),
-            "programme_labels.csv gives the programme label: \\['2011/102'\\]",
+            "no finance law gives the programme label: \\['2011/102'\\]",
         ),
         (
             programme_102({2018: None, 2019: "Later"}, (2018,)),
-            "programme_labels.csv gives the programme label: \\['2018/102'\\]",
+            "no finance law gives the programme label: \\['2018/102'\\]",
         ),
         (
             programme_102({2010: None, 2012: "Later"}, (2010,)),
-            "programme_labels.csv gives the programme label: \\['2010/102'\\]",
+            "no finance law gives the programme label: \\['2010/102'\\]",
         ),
         (
-            {"programme_labels": file_labels((2018, "103", "R", "Law"))},
-            "programme_labels.csv with no budget row: \\['2018/103'\\]",
+            {"law_labels": law_labels((2018, "103", "R", "état B, p. 1", "law"))},
+            "labels of a finance law with no budget row: \\['2018/103'\\]",
         ),
         (
-            {"programme_labels": file_labels((2018, "102", "R", "Law"))},
-            "programme_labels.csv for a label that a file gives: \\['2018/102'\\]",
+            {"law_labels": law_labels((2018, "102", "R", "état B, p. 1", "law"))},
+            "labels of a finance law that a file gives: \\['2018/102'\\]",
         ),
         *[
             (
                 programme_102({year: None, year + 1: "Next"}, (year,))
-                | {"programme_labels": file_labels((year, "102", "R", "Law"))},
-                f"programme_labels.csv for a label that a file gives: \\['{year}/102'\\]",
+                | {"law_labels": law_labels((year, "102", "R", "état B, p. 1", "law"))},
+                f"labels of a finance law that a file gives: \\['{year}/102'\\]",
             )
             for year in (2010, 2015)
         ],
-        (
-            {"programme_labels": file_labels((2018, "103", "R", "L"), (2018, "103", "S", "L"))},
-            "two rows in programme_labels.csv for: \\['2018/103'\\]",
-        ),
-        (
-            {"programme_labels": file_labels((2018, "102", "R", None))},
-            "empty cells in: \\['programme_labels.csv'\\]",
-        ),
         (
             {"bills": bills((2018, "102", "Mission A", "b"), (2018, "102", "Mission B", "b"))},
             "two mission labels in one bill",
@@ -488,33 +483,18 @@ def test_build_fails(changes: dict[str, pd.DataFrame], message: str) -> None:
 def test_reviewed_files_hold_one_row_for_each_key() -> None:
     files = read_reviewed_files()
     assert not files["mission_families"]["mission_label"].map(normalise_label).duplicated().any()
-    for name in ("programme_families", "programme_labels"):
-        assert not files[name].duplicated(["year", "programme_code"]).any()
-        assert files[name]["source"].str.contains("https://", regex=False).all()
+    families = files["programme_families"]
+    assert not families.duplicated(["year", "programme_code"]).any()
+    assert families["source"].str.contains("https://", regex=False).all()
 
 
-LEGIFRANCE_LAWS = {
-    2012: ("29 décembre 2011", "2011/12/28/BCRX1125684L"),
-    2013: ("30 décembre 2012", "2012/12/29/EFIX1234869L"),
-    2014: ("30 décembre 2013", "2013/12/29/EFIX1323580L"),
-    2015: ("30 décembre 2014", "2014/12/29/FCPX1422605L"),
-    2016: ("30 décembre 2015", "2015/12/29/FCPX1519907L"),
-    2017: ("30 décembre 2016", "2016/12/29/ECFX1623958L"),
-}
-
-
-def test_programme_labels_cite_the_journal_officiel_law_of_their_year() -> None:
-    labels = read_reviewed_files()["programme_labels"]
-    assert set(labels["year"]) == set(LEGIFRANCE_LAWS)
-    for year, source in zip(labels["year"], labels["source"], strict=True):
-        date, eli = LEGIFRANCE_LAWS[year]
-        suffix = (
-            f"; Journal officiel du {date} (Légifrance): "
-            f"https://www.legifrance.gouv.fr/eli/loi/{eli}/jo/texte"
-        )
-        assert source.endswith(suffix), (year, source)
-        citation = source.removesuffix(suffix)
-        assert citation.split(": ")[-1].startswith("https://www.assemblee-nationale.fr/"), (
-            year,
-            source,
-        )
+def test_the_year_of_a_typed_label_is_the_year_of_its_law() -> None:
+    files = {
+        source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, FRAME)] for source_id in FINANCE_LAWS
+    }
+    result = read_law_labels(files, load_manifest())
+    assert (result["source_id"] == "finance-law-" + result["year"].astype("string")).all()
+    assert result.loc[0, ["programme_label", "reference"]].tolist() == [
+        "Formation aéronautique",
+        "état C, p. 217",
+    ]

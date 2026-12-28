@@ -340,7 +340,7 @@ def test_shipped_programming_law_rests_on_the_notice_of_the_assembly_that_hosts_
     assert licence.decision.startswith("Project owner")
 
 
-@pytest.mark.parametrize("year", [2014, 2018, 2025, 2026])
+@pytest.mark.parametrize("year", [2012, 2014, 2018, 2025, 2026])
 def test_shipped_finance_law_rests_on_the_notice_of_the_assembly_that_hosts_its_text(
     year: int,
 ) -> None:

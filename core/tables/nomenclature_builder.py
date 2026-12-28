@@ -3,7 +3,9 @@
 The build reads the sources of `state_budget_lines` for the budget rows and the label frames,
 and two mission lists of data.economie.gouv.fr for the mission codes of 2011 and 2012
 (`nomenclature.py`); the mission codes of 2024 and 2025 come from the label frames of the bills
-of these years, which `bill_sources.SOURCES` marks with their dataset (`mission_dataset`). It
+of these years, which `bill_sources.SOURCES` marks with their dataset (`mission_dataset`). The
+finance laws of 2012 to 2017 give the programme labels that no file of their year gives
+(`nomenclature_finance_laws.py`). It
 also writes the lists of the build, which the command `nomenclature-page` reads, to the folder
 `nomenclature` of the build folder.
 """
@@ -26,6 +28,8 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
+from core.tables.nomenclature_finance_laws import SOURCE_IDS as FINANCE_LAWS
+from core.tables.nomenclature_finance_laws import law_label_frames, law_labels
 from core.tables.state_budget import DATASET, SOURCE_IDS, assemble_with_labels
 
 logger = logging.getLogger(__name__)
@@ -68,6 +72,14 @@ NOTE_CODES = (
     "equals the mission label of the table; else the code stays null, because a {kind} can "
     "differ from the finance law and a code of another mission would be wrong."
 )
+NOTE_LAW = (
+    "Project choice: from this law, the table takes only the programme labels that no file of "
+    "the State budget gives for its year (for 2015, no file of 2016 either), as the états B, C "
+    "and D of the law print them, typed by hand. The law prints no programme code: the project "
+    "links each label to its code, mainly by the amounts of the line. No amount is taken. The "
+    "rules are on the page State budget model of the documentation, section 6: "
+    "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+)
 #: What the table takes from a mission list, in `NOTE_CODES`.
 TAKEN_FROM_LIST = "only the mission code"
 #: What the table takes from a bill of `MISSION_BILLS`, in `NOTE_CODES`.
@@ -85,7 +97,7 @@ def build_from_files(
 
     Args:
         files: The local files of each source, by source id: the sources of
-            `state_budget_lines` and the two mission lists.
+            `state_budget_lines`, the two mission lists and the finance laws.
         manifest: The sources by id.
 
     Returns:
@@ -94,6 +106,8 @@ def build_from_files(
     Raises:
         BuildError: If the State budget sources break a rule of their assembly.
         NomenclatureError: If the labels or the codes break a rule of the nomenclature build.
+        ManualRowsError: If the committed labels of a finance law do not convert.
+        TableError: If the committed labels of a finance law break their schema.
     """
     rows, labels = assemble_with_labels({i: files[i] for i in SOURCE_IDS}, manifest)
     bills = bill_missions(labels, MISSION_BILLS)
@@ -115,6 +129,7 @@ def build_from_files(
         bills,
         pd.concat([bills, lists], ignore_index=True),
         **read_reviewed_files(),
+        law_labels=law_labels(files, manifest),
         bill_sources=bill_sources.SOURCES,
     )
 
@@ -130,7 +145,7 @@ def _build(
 
 def builders() -> list[Builder]:
     """Return the builder of `nomenclature` (entry point of the package)."""
-    source_ids = (*SOURCE_IDS, *MISSION_LISTS)
+    source_ids = (*SOURCE_IDS, *MISSION_LISTS, *FINANCE_LAWS)
     codes_of_bill = {
         source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_BILL, kind="bill")
         for source_id, dataset in MISSION_BILLS.items()
@@ -145,6 +160,7 @@ def builders() -> list[Builder]:
             source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_LIST, kind="list")
             for source_id, dataset in MISSION_LISTS.items()
         }
+        | dict.fromkeys(FINANCE_LAWS, NOTE_LAW)
     )
     return [
         Builder(
@@ -153,6 +169,7 @@ def builders() -> list[Builder]:
             source_ids,
             _build,
             changes=changes,
+            manual_frames=law_label_frames(),
             lists_folder=LISTS_FOLDER,
         )
     ]

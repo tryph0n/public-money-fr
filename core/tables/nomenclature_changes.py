@@ -1,7 +1,7 @@
 """Write the docs page of the programme and mission changes from the table `nomenclature`.
 
 The page compares each year with the year before and lists the labels and mission codes that the
-build of `nomenclature` filled, took from a reviewed file or left null. A gap of a source names the
+build of `nomenclature` filled, took from a finance law or left null. A gap of a source names the
 producer and the files; a gap that a rule of the project causes says so.
 """
 
@@ -114,7 +114,7 @@ def nomenclature_changes_page(nomenclature: Nomenclature) -> str:
         disappear, that change mission label (compared as the build compares them; a programme
         with no mission label in one of the two years is not compared), that change
         `mission_family` and that change budget part. Then it lists the labels and codes that the
-        build filled, took from a reviewed file or left null, with the source of each gap.
+        build filled, took from a finance law or left null, with the source of each gap.
 
     Raises:
         UnexplainedGapError: If a year has a gap of mission codes that the notes of this module
@@ -148,14 +148,17 @@ def nomenclature_changes_page(nomenclature: Nomenclature) -> str:
             [[str(y), str(f), _codes(g["programme_code"])] for (y, f), g in filled],
         ),
     ]
-    from_file = nomenclature.file_labels.groupby(["year", "source"], as_index=False)
+    from_laws = nomenclature.law_labels.groupby(["year", "source_id", "reference"], as_index=False)
     out += [
-        "Taken from the reviewed file `core/tables/programme_labels.csv` (the label of the "
-        "finance law of the year, which no file of the year gives):",
+        "Taken from the finance law of the year, because no file of the year gives them (nor a "
+        "file of 2016 for 2015); the place is the état and the page of the text adopted:",
         "",
         *_table(
-            ["Year", "Programmes", "Source"],
-            [[str(y), _codes(g["programme_code"]), str(s)] for (y, s), g in from_file],
+            ["Year", "Programmes", "Law", "Place"],
+            [
+                [str(y), _codes(g["programme_code"]), f"`{s}`", str(place)]
+                for (y, s, place), g in from_laws
+            ],
         ),
         "Kept in full where a file cuts a label (the longer label wins):",
         "",

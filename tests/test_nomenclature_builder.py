@@ -15,7 +15,7 @@ from core.tables.nomenclature import read_reviewed_files
 from core.tables.nomenclature_builder import build_from_files
 from core.tables.state_budget import SOURCE_IDS
 from tests.raw import LOCK, RAW, downloaded, require_pinned
-from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
+from tests.test_nomenclature import budget, labels, law_labels, missions, programmes
 
 PAGE = Path("docs/nomenclature_changes.md")
 
@@ -48,9 +48,9 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
         lambda: {
             "mission_families": missions(("Mission A", "Family A")),
             "programme_families": programmes(),
-            "programme_labels": file_labels(),
         },
     )
+    monkeypatch.setattr(nomenclature_builder, "law_labels", lambda files, manifest: law_labels())
     files: dict[str, list[Path]] = dict.fromkeys(SOURCE_IDS, [])
     records = {
         "nomenclature-2011": [
