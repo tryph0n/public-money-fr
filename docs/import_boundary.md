@@ -37,7 +37,7 @@ makes between a mart that is not published yet and an error.
 - No page module (`web/pages/`) imports the loader, the writer (`web.writer`) or the template engine
   (`jinja2`), itself or through a module of `web/`: a page that imports `web.build` reaches both.
 - A page module may import `web.model`, `web.marts`, `web.charts` (the layout of a chart),
-  `web.flow_chart` and `web.flow_layout` (a chart of flows), `web.amounts` (amounts in billions),
+  `web.flow_chart` and `web.flow_layout` (a chart of flows), `web.amounts` (amounts in euros),
   `web.typography` (a number, a list or a span of years in a sentence), `web.state_budget` (the
   words and the table that the pages on the budget accounting of the State share), another page
   module (the home page reads the question of each project from its page module, so each question is
