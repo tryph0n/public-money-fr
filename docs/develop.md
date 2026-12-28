@@ -980,6 +980,10 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
+- The order of the rows of a table of years: a short table starts with the oldest year, because the
+  chart above it reads from left to right and the table is its text form; a long table that scrolls
+  (more than `LONG_TABLE` rows) starts with the newest year, because the reader sees only its first
+  rows and looks first for the latest data. A new page follows this rule.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and
