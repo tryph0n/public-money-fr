@@ -266,13 +266,14 @@ class Line(NamedTuple):
 
 
 def lines(rows: pd.DataFrame) -> Iterator[Line]:
-    """Yield the lines of each year: the totals of the parts, then each mission with its programmes.
+    """Yield the lines of each year, newest first: the totals of the parts, then each mission.
 
-    The missions are in the order of their French names, and the total of a mission comes before
+    A table of all the years scrolls, and the reader sees its first rows (`docs/develop.md`). The
+    missions are in the order of their French names, and the total of a mission comes before
     its programmes.
     """
     totals = {(t.year, t.part): t for t in ve.totals(rows)}
-    for year, of_year in rows.groupby("year"):
+    for year, of_year in reversed(list(rows.groupby("year"))):
         year = cast(int, year)
         for part in ve.PARTS:
             if (found := totals.get((year, part))) is not None:
