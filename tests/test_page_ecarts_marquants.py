@@ -183,19 +183,22 @@ def test_the_page_shows_the_lists_in_the_order_of_the_rules_and_the_entries_in_t
 
     assert list(titles.items()) == [
         (
-            "Programmes loin de leur budget voté",
+            page.HEADINGS[page.FAR_FROM_VOTE],
             ["Programme 203", "Programme 114", "Programme 821"],
         ),
         (
-            "Recettes loin de la prévision",
+            page.HEADINGS[page.REVENUE_FAR_FROM_FORECAST],
             ["Total recettes nettes du budget général", "Impôt sur les sociétés"],
         ),
-        ("Années où les trois règles ne vont pas dans le même sens", ["Au-dessus de la référence"]),
+        (page.HEADINGS[page.RULES_DISAGREE], ["Au-dessus de la référence"]),
         (
-            "Programmes sans crédits au budget voté",
+            page.HEADINGS[page.NO_VOTED_CREDITS],
             ["Programme 854", "Programme 356", "Programme 827"],
         ),
-        ("Anomalies des sources", ["Total dépenses nettes du budget général (budget exécuté)"]),
+        (
+            page.HEADINGS[page.TOTAL_UNLIKE_LINES],
+            ["Total dépenses nettes du budget général (budget exécuté)"],
+        ),
     ]
     assert [fact.value for fact in content.facts] == ["9", "1"]
     links = read(site, PAGE.path).attrs_of("a")
