@@ -50,8 +50,12 @@ NOTE = (
     "programme whatever the file that names it; a label or a code that a file lacks is filled "
     "only by the rules of the page State budget model of the documentation (its address ends "
     "this note); the lists of the values filled are written by the build and are not "
-    "published; the mission family comes from three files that the project reviewed, because "
-    "no source gives it. Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+    "published. The mission family is a grouping of the project: two files that the project "
+    "reviewed give it, one for each mission label, and one for the 30 rows with no mission label "
+    "(29 of 2010 and 1 of 2011), from the mission of the programme in the settlement law for "
+    "2009 (text n° 138 (2009-2010) of the Sénat, https://www.senat.fr/leg/tas09-138.html) or for "
+    "2010 (text n° 163 (2010-2011) of the Sénat, https://www.senat.fr/leg/tas10-163.html). "
+    "Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 )
 NOTE_BILL = (
     "Project choice: from this bill, the table takes only the programmes that no other file of "
