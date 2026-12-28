@@ -56,8 +56,8 @@ Where to start:
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the pages
-  « Recettes et solde » and « Finances publiques » show tables once a data refresh has published
-  them, the others do not yet.
+  « Finances publiques », « Recettes et solde » and « Dépenses : voté et exécuté » show tables once a
+  data refresh has published them, the others do not yet.
 
 Links of the project:
 

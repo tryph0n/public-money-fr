@@ -28,14 +28,20 @@ import pandas as pd
 import pandera.pandas as pa
 
 from core.sources.manifest import Source
+from core.tables import bill_staff
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
+from core.tables.state_employment import SOURCES as EMPLOYMENT_SOURCES
 from projects.public_finance.gaps import REASONS, add_gaps, text_column
 from projects.public_finance.spending_voted_executed import NOMENCLATURE
 
 TABLE = "staff_voted_executed"
 DATASET = "finance"
 STATE_EMPLOYMENT = TableRef("core", "state_employment")
+#: The sources of `state_employment` that the mart uses: all but the files of the bill.
+STAFF_SOURCES = tuple(
+    source_id for source_id in EMPLOYMENT_SOURCES if source_id not in bill_staff.SOURCE_IDS.values()
+)
 STAGES = ("voted", "executed")
 KEY = ("year", "budget_part", "programme_code")
 #: The rule of 2010 of the spending mart does not apply: no staff file gives voted 2010.
@@ -180,5 +186,6 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(STATE_EMPLOYMENT, NOMENCLATURE),
+            uses_sources={STATE_EMPLOYMENT: STAFF_SOURCES},
         )
     ]

@@ -36,8 +36,11 @@ import pandera.pandas as pa
 from pandera.engines import pandas_engine
 
 from core.sources.manifest import Source
+from core.tables import bill_sources
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
+from core.tables.state_budget import EXECUTION_G1
+from core.tables.state_budget import SOURCE_IDS as STATE_BUDGET_SOURCES
 from core.tables.state_budget import TABLE as STATE_BUDGET_TABLE
 from projects.public_finance.gaps import REASONS, add_gaps, text_column
 
@@ -47,6 +50,15 @@ DATASET = "finance"
 STATE_BUDGET = TableRef("core", STATE_BUDGET_TABLE)
 NOMENCLATURE = TableRef("core", "nomenclature")
 CREDIT_TYPE = "CP"
+#: The sources of `state_budget_lines` that the marts use: all but the files that hold only the
+#: bill, or only the commitment credits (AE). The marts still credit those through
+#: `nomenclature`, which has no `source_id`; the declaration drops their change notes on amounts.
+SPENDING_SOURCES = tuple(
+    source_id
+    for source_id in STATE_BUDGET_SOURCES
+    if source_id not in bill_sources.SOURCES
+    and EXECUTION_G1.get(source_id, (CREDIT_TYPE,))[0] == CREDIT_TYPE
+)
 #: The five stages between `voted` and `opened` that the files give from 2023, then `opened`.
 PATH_STAGES = (
     "amending_laws",
@@ -330,6 +342,7 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=TITLE_KEY,
             reads=reads,
+            uses_sources={STATE_BUDGET: SPENDING_SOURCES},
         ),
         Builder(
             PROGRAMME_TABLE,
@@ -339,5 +352,6 @@ def builders() -> list[Builder]:
             schema=PROGRAMME_SCHEMA,
             key=PROGRAMME_KEY,
             reads=reads,
+            uses_sources={STATE_BUDGET: SPENDING_SOURCES},
         ),
     ]

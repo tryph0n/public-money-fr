@@ -127,6 +127,17 @@ FINANCE_SUMMARY = (
     "a single row with no flow and the reason (from the tables legislative_texts, "
     "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
     "State).",
+    "Tables spending_voted_executed and spending_voted_executed_programme: for each year, budget "
+    "part and programme (the first also for each title group), the payment credits that the "
+    "initial finance law voted and those that the State executed, in euros, with their gap in "
+    "euros and in per cent of the voted amount, or the reason of a missing gap and, for the "
+    "latest years only, the steps from the vote to the credits opened (from the tables "
+    "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
+    "State).",
+    "Table staff_voted_executed: for each year, budget part and programme, the staff that the "
+    "initial finance law voted and the staff that the State used, in full-time equivalents worked "
+    "(ETPT) and not in euros, with their gap, which stands only in the years where the files give "
+    "both figures (from the tables state_employment and nomenclature of the dataset core).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {
@@ -310,6 +321,11 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "growth error",
                 "column growth_error: the realised growth of the year minus the forecast of its "
                 "bill, in points of growth; a negative value means the bill was too optimistic",
+            ),
+            GlossaryEntry(
+                "ETPT",
+                "équivalent temps plein travaillé (full-time equivalent worked): a job counted by "
+                "its share of full-time work and of the year worked; it is not an amount in euros",
             ),
         ),
         example_query=ExampleQuery(

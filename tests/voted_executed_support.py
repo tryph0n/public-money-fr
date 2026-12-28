@@ -12,22 +12,19 @@ import pytest
 
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV, load_mart
-from core.tables.writer import write_table
+from projects.public_finance import spending_voted_executed as spending_mart
+from projects.public_finance import staff_voted_executed as staff_mart
 from projects.public_finance.spending_voted_executed import (
     DATASET,
     PROGRAMME_KEY,
-    PROGRAMME_SCHEMA,
     PROGRAMME_TABLE,
-    SCHEMA,
     TABLE,
-    TITLE_KEY,
     spending,
 )
-from projects.public_finance.staff_voted_executed import KEY as STAFF_KEY
-from projects.public_finance.staff_voted_executed import SCHEMA as STAFF_SCHEMA
 from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
 from projects.public_finance.staff_voted_executed import staff
 from tests.download_support import build
+from tests.marts_support import write_marts
 from tests.site_support import read
 from tests.sources_support import OPEN
 from web.pages.depenses import PAGE
@@ -72,7 +69,6 @@ def line(
         "credit_type": "CP",
         "basis": basis,
         "amount_eur": (Decimal(amount) * 1_000_000).quantize(Decimal("0.01")),
-        "source_id": OPEN,
     }
 
 
@@ -129,9 +125,10 @@ def nomenclature(lines: pd.DataFrame) -> pd.DataFrame:
     return keys.reset_index(drop=True)
 
 
-def frames() -> tuple[pd.DataFrame, pd.DataFrame]:
+def frames(source_id: str = OPEN) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Return the programme table and the title-group table."""
     lines = pd.DataFrame(state_budget_lines()).astype({"year": "int16"})
+    lines["source_id"] = source_id
     labels = nomenclature(lines)
     return (
         spending(lines, labels, by_title_group=False),
@@ -148,11 +145,10 @@ def staff_row(
         "programme_code": programme,
         "stage": stage,
         "fte": fte,
-        "source_id": OPEN,
     }
 
 
-def staff_frame() -> pd.DataFrame:
+def staff_frame(source_id: str = OPEN) -> pd.DataFrame:
     """Return the staff mart: 2021 voted only, 2022 and 2023 with both stages, 2024 executed only.
 
     2023 holds a programme with a voted figure only (152), one with an executed figure only (153)
@@ -175,42 +171,32 @@ def staff_frame() -> pd.DataFrame:
         staff_row("executed", 1200.0, "150", 2024),
     ]
     employment = pd.DataFrame(rows).astype({"year": "int16"})
+    employment["source_id"] = source_id
     return staff(employment, nomenclature(employment))
 
 
-def write_marts(folder: Path, source_ids: tuple[str, ...] = (OPEN,)) -> None:
-    """Write the three tables where the reader of the marts finds them, from the given sources."""
-    programmes, titles = frames()
-    write_table(
-        staff_frame(),
-        STAFF_TABLE,
-        folder / "finance" / f"{STAFF_TABLE}.parquet",
-        list(source_ids),
-        schema=STAFF_SCHEMA,
-        key=STAFF_KEY,
-    )
-    write_table(
-        programmes,
-        PROGRAMME_TABLE,
-        folder / "finance" / f"{PROGRAMME_TABLE}.parquet",
-        list(source_ids),
-        schema=PROGRAMME_SCHEMA,
-        key=PROGRAMME_KEY,
-    )
-    write_table(
-        titles,
-        TABLE,
-        folder / "finance" / f"{TABLE}.parquet",
-        list(source_ids),
-        schema=SCHEMA,
-        key=TITLE_KEY,
+def publish(folder: Path, source_id: str = OPEN) -> None:
+    """Write the three fixture marts of the page into `folder`.
+
+    Args:
+        folder: The folder of the marts.
+        source_id: The source id of every row: the open source of the fixture manifest, or an id
+            of the real manifest for a build of the whole site.
+    """
+    programmes, titles = frames(source_id)
+    marts = {PROGRAMME_TABLE: programmes, TABLE: titles, STAFF_TABLE: staff_frame(source_id)}
+    write_marts(
+        folder,
+        [*spending_mart.builders(), *staff_mart.builders()],
+        marts,
+        {table: [source_id] for table in marts},
     )
 
 
 def read_marts(folder: Path) -> tuple[Mart, Mart]:
     """Write both tables into `folder` and read them back: the programme table, then the title-group
     table."""
-    write_marts(folder)
+    publish(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         return (
@@ -226,7 +212,7 @@ def depenses_site(folder: Path) -> Iterator[Path]:
     """
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder / "marts"))
-        write_marts(folder / "marts")
+        publish(folder / "marts")
         yield build(folder / "site", PAGE)
 
 

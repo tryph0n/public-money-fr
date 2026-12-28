@@ -20,8 +20,8 @@ from tests.voted_executed_support import (
     chart_records,
     chart_spec,
     depenses_site,
+    publish,
     staff_frame,
-    write_marts,
 )
 from web.pages import depenses_effectifs
 from web.pages.depenses import PAGE
@@ -158,7 +158,7 @@ def test_the_section_says_that_the_data_are_not_published_while_its_mart_is_not(
     tmp_path: Path,
 ) -> None:
     marts = tmp_path / "marts"
-    write_marts(marts)
+    publish(marts)
     (marts / "finance" / f"{STAFF_TABLE}.parquet").unlink()
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(marts))
