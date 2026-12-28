@@ -656,7 +656,9 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `tests/budget_flows_marts_support.py` for its chart of the flows,
 `tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »,
 `tests/general_government_support.py` for the page « Administrations publiques » and
-`tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit »), which calls
+`tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit », and
+`tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
+`tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3), which calls
 `write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
 `tests/conftest.py` calls. The tests of the site then build the page with rows.
 `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
