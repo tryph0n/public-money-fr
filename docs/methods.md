@@ -1024,7 +1024,13 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   `debt_is_a_stock`, `no_outturn` or `not_in_tables`.
 - `Builder.uses_sources` lists the sources of `fiscal_commitments` that give a plan or a vote
   (`COMMITMENT_SOURCES`): a new programme or finance law is added there, or the build stops when
-  it gives a number.
+  it gives a number. The four programmes of January 2001 and of December 2004, December 2006 and
+  November 2007 are in it, as typed from their documents, and the file of the Commission
+  (`scp-database`) for the other years of 2002 to 2015.
+- The section of each page reads from the rows (`planned_source_id`) the years whose plan comes from
+  the file of the Commission and not from the programme, the year with a balance and a debt from
+  two programmes (2002), and the programmes that give two scenarios, for which the plan is the one
+  with the lower growth (the typing rule above).
 
 ### Arithmetic of the debt
 
