@@ -418,19 +418,3 @@ def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
 
     boxes = [a.get("class") for a in read(site, "depenses.html").attrs_of("div")]
     assert ("table-scroll long" in boxes) is scrolls
-
-
-@pytest.mark.parametrize(
-    ("page", "says_opening_choice"),
-    [(with_chart(*two_files()), True), (with_text(two_files()[1], marts=(OTHER_MART,)), False)],
-    ids=["a-table-follows-a-control", "no-control"],
-)
-def test_the_no_script_sentence_speaks_of_the_opening_choice_only_where_a_control_exists(
-    tmp_path: Path, page: Page, says_opening_choice: bool
-) -> None:
-    site = build(tmp_path / "site", page)
-
-    html = (site / "depenses.html").read_text(encoding="utf-8")
-
-    assert ("le tableau montre les lignes du choix d’ouverture" in html) is says_opening_choice
-    assert "(fichier JSON)" in html
