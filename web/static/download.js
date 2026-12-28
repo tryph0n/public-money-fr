@@ -107,13 +107,13 @@
         const sign = box.previousElementSibling;
         if (sign?.classList.contains("table-more")) {
           sign.hidden = !long;
-          sign.querySelector("span").textContent = open.length;
+          sign.querySelector("span").textContent = open.length.toLocaleString("fr-FR");
         }
       }
       const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
         empty.textContent = open.length
-          ? `${open.length} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
+          ? `${open.length.toLocaleString("fr-FR")} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
           : "Aucune ligne ne correspond à vos choix.";
       }
     }
