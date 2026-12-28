@@ -124,27 +124,43 @@ Built on `main`:
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
-- Site: a static site on GitHub Pages, in French (`web/`). The page « Recettes et solde » shows its
-  tables (revenue, budget balance, totals of the source, and the flows of the budget général in the
-  year that the reader chooses), the page « Finances publiques » shows its table (what the State
-  had, decided and did), the page « Dépenses : voté et exécuté » shows its tables (the credits and
-  the staff that Parliament voted and that the State used, by year, mission and programme) and the
-  page « Administrations publiques » shows its table (the deficit and the debt of general
-  government and of its sub-sectors) and the page « Ce que l’État possède et doit » shows its tables
-  (balance sheet, negotiable debt, debt charge, rate), the pages « Test 2 : le budget voté » and
-  « Test 3 : l’exécution » show their sections (the plans of the State against the votes and the
-  outturns, the arithmetic of the debt, the realism of the growth forecasts), and the page « Écarts
-  marquants » shows its lists (the gaps that fixed rules select, each with links to its files) once
-  a data refresh has published them; the other pages do not show tables yet; the page "À propos des données" says how the work is
-  done, what the raw data hold and their limits, and links to the files of each published dataset. It
-  is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
+- Site: a [static site](https://tryph0n.github.io/public-money-fr/) on GitHub Pages, in
+  French (`web/`). It answers the question of project 2, public finance (see
+  [The three questions](#the-three-questions)), on these pages:
+  - [« Finances publiques »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
+    what the State had, what the finance law voted and what the State spent, year by year;
+  - [« Dépenses : voté et exécuté »](https://tryph0n.github.io/public-money-fr/depenses.html):
+    the credits and the staff that Parliament voted and that the State used, by mission and
+    programme;
+  - [« Recettes et solde »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
+    the revenue and the budget balance, voted and collected, and the flows from the revenue to the
+    missions;
+  - [« Test 2 : le budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) and
+    [« Test 3 : l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html):
+    the vote and the outturn against the plans of the State, the arithmetic of the debt and the
+    growth forecasts;
+  - [« Ce que l’État possède et doit »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html):
+    the balance sheet of the State, its negotiable debt, its debt charge and the long-term interest
+    rate;
+  - [« Administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html):
+    the deficit and the debt of general government and of its sub-sectors;
+  - [« Écarts marquants »](https://tryph0n.github.io/public-money-fr/ecarts-marquants.html):
+    the gaps that fixed rules select, each with links to its files.
+
+  The pages of the two other projects, [« Sécurité »](https://tryph0n.github.io/public-money-fr/securite.html)
+  and [« Élection 2027 »](https://tryph0n.github.io/public-money-fr/election-2027.html), give
+  their question and no data yet. The page
+  [« À propos des données »](https://tryph0n.github.io/public-money-fr/a-propos-des-donnees.html)
+  says how the work is done, what the raw data hold and their limits, and links to the files of each
+  published dataset. The site is deployed after `CI` passes on a commit of `main`, and after each run
+  of `data-refresh`. It reads the published tables: a part whose table is not published yet says so.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
   report a data error); explanation pages (the methods of fetch, parse and check, the State budget
   model, the rules of the three tests of project 2, the thresholds of its highlights, the wording
-  rules of the site, the import boundary); and
-  reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
+  rules of the site, the import boundary); an overview of project 2; and reference pages (the data
+  catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
   of the State budget, the pipeline reference, the revenue sources and the staff sources with the
   years and stages of the revenue and staff tables and why the others are missing, and the API
@@ -153,9 +169,8 @@ Built on `main`:
 Not built yet:
 
 - The shared table `performance_indicators` (`core/tables/schemas.py`): no builder writes it yet.
-- The other tables of the three projects (see [The three questions](#the-three-questions)): no
-  builder writes to the datasets `security` and `election`; the table above gives those of
-  `finance`.
+- The tables of projects 1 and 3 (see [The three questions](#the-three-questions)): no builder writes
+  to the datasets `security` and `election`.
 - Next steps: the [milestones](https://github.com/tryph0n/public-money-fr/milestones).
 
 ## Links
@@ -170,11 +185,13 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. Eight pages, « Finances
-  publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
-  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté », « Test 3 :
-  l’exécution » and « Écarts marquants », show their data once a data refresh has published it; the
-  others do not yet.
+- Site, in French: <https://tryph0n.github.io/public-money-fr/>. It answers the question of
+  project 2; the section [Status](#status) lists its pages.
+- Method of project 2: the overview [Public finance](https://public-money-fr.readthedocs.io/en/latest/public_finance.html),
+  then one page for each test:
+  [Test 1: vote and execution](https://public-money-fr.readthedocs.io/en/latest/test_1_vote_and_execution.html),
+  [Test 2: the voted budget](https://public-money-fr.readthedocs.io/en/latest/test_2_voted_budget.html) and
+  [Test 3: the execution](https://public-money-fr.readthedocs.io/en/latest/test_3_execution.html).
 
 ## Use the tables
 

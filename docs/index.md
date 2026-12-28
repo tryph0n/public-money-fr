@@ -23,12 +23,8 @@ Where to start:
   debt of the State and the long-term interest rate), the targets of the stability programmes, of
   the medium-term plan and its progress reports, and of the programming laws, and the voted balance
   of the finance laws; the dataset of project 2,
-  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), the growth
-  forecasts of the budget bills against the growth that happened, the revenue and the budget balance
-  of the State, voted against executed, what the State had, what the finance law voted and what
-  the State spent, year by year, the flows of the budget général from the revenue to the missions,
-  the check of the totals of the laws, the totals of the balance sheet of the State, its negotiable
-  debt, its debt charge and the long-term interest rate. The page of each
+  [public-money-finance](https://huggingface.co/datasets/sam-bot/public-money-finance), the tables
+  that the site shows, which the page [Public finance](public_finance.md) lists. The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of its
   tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page
@@ -47,6 +43,8 @@ Where to start:
   changes of the programmes and missions from one year to the next, and the pages
   [Revenue sources](revenue_sources.md) and [Staff sources](staff_sources.md) give the file of each
   year and stage of the revenue and staff tables, or why there is none.
+- To understand project 2, public finance: the page [Public finance](public_finance.md) gives its
+  question, its three tests, its pages on the site and its tables.
 - To reproduce the data: [Getting started](getting_started.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md). To
@@ -56,10 +54,8 @@ Where to start:
   changed upstream" issue](refresh_failed.md),
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
-- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the pages
-  « Finances publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
-  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté » and « Test 3 :
-  l’exécution » show tables once a data refresh has published them, the others do not yet.
+- To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French. They
+  show the data of project 2; the pages of the security and election projects show no data yet.
 
 Links of the project:
 
@@ -101,6 +97,13 @@ test_3_execution
 highlights_rules
 wording_rules
 import_boundary
+```
+
+```{toctree}
+:hidden:
+:caption: Projects
+
+public_finance
 ```
 
 ```{toctree}
