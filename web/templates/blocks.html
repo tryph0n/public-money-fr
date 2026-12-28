@@ -144,6 +144,13 @@
 {{ chart(item) }}
 {%- elif k == "entries" -%}
 {{ entries(item) }}
+{%- elif k == "fold" -%}
+<details class="fold">
+<summary>{{ item.line }}</summary>
+{% for paragraph in item.paragraphs %}
+{{ block(paragraph) }}
+{% endfor %}
+</details>
 {%- elif k == "table" -%}
 <div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
 {{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}

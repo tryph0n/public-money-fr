@@ -494,7 +494,26 @@ class Entries:
     first: int | None = None
 
 
-Block = Paragraph | Question | LinkLine | Chart | Table | Entries
+@dataclass(frozen=True)
+class Fold:
+    """One line that a reader opens to read the paragraphs under it.
+
+    It keeps a page of many short texts short on the screen. The line is a sentence that is true and
+    useful alone, because a reader of the closed page reads only that.
+
+    Attributes:
+        line: The sentence always shown.
+        paragraphs: What the reader opens. On paper they are all shown.
+    """
+
+    line: str
+    paragraphs: tuple[Paragraph, ...]
+
+    def __post_init__(self) -> None:
+        _check_text("the line of a fold", self.line)
+
+
+Block = Paragraph | Question | LinkLine | Chart | Table | Entries | Fold
 
 
 @dataclass(frozen=True, init=False)

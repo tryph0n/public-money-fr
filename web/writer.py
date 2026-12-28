@@ -34,6 +34,7 @@ from web.model import (
     Column,
     Content,
     Entries,
+    Fold,
     Inline,
     JsOnly,
     KeyFigure,
@@ -75,6 +76,7 @@ KINDS: dict[type, str] = {
     SectionLink: "section_link",
     SourceLink: "source_link",
     Entries: "entries",
+    Fold: "fold",
 }
 
 

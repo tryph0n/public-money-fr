@@ -1053,6 +1053,14 @@ Entries(
   one whose id has no form in `FILE_NAMES`, stops the build before it writes a file
   (`web.sources.SourceError`).
 
+### A line that opens a text
+
+`Fold(line, paragraphs)` is a closed native `details`: the reader sees `line` and opens the
+paragraphs under it, with no JavaScript. The page « À propos des données » uses it for its limits.
+`line` is a whole sentence that is true alone, because it is all that a reader of the closed page
+sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds paragraphs
+only: a chart or a table that is closed has no size to be drawn in.
+
 ### Key points, key figures and facts
 
 A data page starts with its question, then what it shows. Its question, key points, key figures and
