@@ -7,7 +7,7 @@
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
 {%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
 {%- elif k == "source_link" -%}{% set file = sources.file_of(part.source_id) %}<a href="{{ file.page_url|e }}">{{ file.name }}</a>
-{%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
+{%- else -%}<a href="{{ part.path|e }}{% if part.heading %}#{{ section_id(part.heading)|e }}{% endif %}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
 {# The caption of an exhibit: its number, then its text. #}

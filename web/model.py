@@ -30,10 +30,14 @@ class Link:
 
 @dataclass(frozen=True)
 class PageLink:
-    """A link to a page of the site, by its path (for example `index.html`)."""
+    """A link to a page of the site, by its path (for example `index.html`).
+
+    With `heading`, it leads to the section of that page with this heading: the site writes the id.
+    """
 
     text: str
     path: str
+    heading: str | None = None
 
 
 @dataclass(frozen=True)

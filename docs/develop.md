@@ -1067,7 +1067,10 @@ Content(
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
   already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
-  section that is not on the page stops the build.
+  section that is not on the page stops the build. It links to a section of another page with the
+  heading of that section, `PageLink(text, path, heading)`: import the heading from the module of
+  that page, so that a new heading changes both. `tests/test_site.py` fails on a link to a section
+  that the other page does not have.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
