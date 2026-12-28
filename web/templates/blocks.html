@@ -126,7 +126,7 @@
 {% if others %}
 <details class="more-entries">
 <summary>{{ others|length }} {{ "autre entrée" if others|length == 1 else "autres entrées" }}</summary>
-<ol class="entries" start="{{ shown + 1 }}">
+<ol class="entries" start="{{ (shown + 1)|e }}">
 {% for entry in others %}
 {{ entry_item(entry) }}
 {% endfor %}
