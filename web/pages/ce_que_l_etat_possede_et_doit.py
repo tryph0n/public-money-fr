@@ -11,8 +11,9 @@ from typing import Any, NamedTuple
 import altair as alt
 import pandas as pd
 
-from web.chart_look import fill, label, look, threshold
-from web.charts import chart
+from web.amounts import billions, md
+from web.chart_look import threshold
+from web.charts import chart, fill, five_years, label, look
 from web.marts import NOT_PUBLISHED
 from web.model import (
     Block,
@@ -123,13 +124,11 @@ RATE_NOTE = Paragraph(
 )
 
 
-def md(value: float) -> float:
-    """Return euros in billions of euros."""
-    return value / BILLION
-
-
-def md_text(value: float) -> str:
-    return number(md(value), 1)
+def known_billions(value: float) -> float:
+    """Return an amount of euros that the mart gives, in billions (`billions` also takes None)."""
+    in_billions = billions(value)
+    assert in_billions is not None
+    return in_billions
 
 
 def month_name(year: int, month: int) -> str:
@@ -185,12 +184,6 @@ def month_values(rows: pd.DataFrame, column: str) -> list[MonthValue]:
     return sorted(MonthValue(int(year), int(month), float(value)) for year, month, value in triples)
 
 
-def five_years(first: int, last: int) -> list[int]:
-    """Return five years that hold both ends, for an axis of numbers."""
-    step = (last - first) / 4
-    return sorted({round(first + step * index) for index in range(5)})
-
-
 def zero_line() -> Any:
     """Return the line at zero, drawn as a threshold so that it differs from the grid."""
     return alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule(**ZERO).encode(y=alt.Y("zero:Q"))
@@ -208,7 +201,7 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
     names = {"assets": "Actif", "liabilities": "Passif", "net_position": "Situation nette"}
     long = pd.DataFrame(
         [
-            {"year": item.year, "section": section, "series": name, "amount": md(amount)}
+            {"year": item.year, "section": section, "series": name, "amount": billions(amount)}
             for item in years
             for (section, name), amount in zip(
                 names.items(), (item.assets, item.liabilities, item.net_position), strict=True
@@ -251,7 +244,10 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
         "Fin de l’année",
         (Column("Actif (Md€)", 1), Column("Passif (Md€)", 1), Column("Situation nette (Md€)", 1)),
         tuple(
-            Row(str(item.year), (md(item.assets), md(item.liabilities), md(item.net_position)))
+            Row(
+                str(item.year),
+                (billions(item.assets), billions(item.liabilities), billions(item.net_position)),
+            )
             for item in years
         ),
     )
@@ -334,7 +330,7 @@ def rate_chart(months: list[MonthValue]) -> Chart:
 
 
 def interest_chart(years: list[YearValue]) -> Chart:
-    drawn = pd.DataFrame([{"year": item.year, "amount": md(item.value)} for item in years])
+    drawn = pd.DataFrame([{"year": item.year, "amount": billions(item.value)} for item in years])
     bars = (
         alt.Chart(drawn, width="container")
         .mark_bar(**BAR)
@@ -351,7 +347,7 @@ def interest_chart(years: list[YearValue]) -> Chart:
     table = Table(
         "Année",
         (Column("Charge de la dette (Md€)", 1),),
-        tuple(Row(str(item.year), (md(item.value),)) for item in years),
+        tuple(Row(str(item.year), (billions(item.value),)) for item in years),
     )
     return chart(
         "charge-de-la-dette",
@@ -366,9 +362,9 @@ def interest_chart(years: list[YearValue]) -> Chart:
 def balance_point(years: list[BalanceYear], drawn: Chart) -> KeyPoint:
     last = years[-1]
     return KeyPoint(
-        f"Fin {last.year}, l’État possède {md_text(last.assets)} Md€ et doit "
-        f"{md_text(last.liabilities)} Md€ : sa situation nette est de "
-        f"{md_text(last.net_position)} Md€ (comptabilité générale de l’État, ",
+        f"Fin {last.year}, l’État possède {md(last.assets)} Md€ et doit "
+        f"{md(last.liabilities)} Md€ : sa situation nette est de "
+        f"{md(last.net_position)} Md€ (comptabilité générale de l’État, ",
         Cite(drawn),
         ").",
     )
@@ -384,7 +380,7 @@ def debt_point(months: list[MonthValue], drawn: Chart) -> KeyPoint | None:
     change = decembers[year] - decembers[year - 1]
     way = "augmenté" if change > 0 else "diminué"
     return KeyPoint(
-        f"En {year}, la dette négociable de l’État a {way} de {md_text(abs(change))} Md€ (",
+        f"En {year}, la dette négociable de l’État a {way} de {md(abs(change))} Md€ (",
         Cite(drawn),
         ").",
     )
@@ -396,8 +392,8 @@ def interest_point(years: list[YearValue], drawn: Chart) -> KeyPoint:
     last = years[-1]
     return KeyPoint(
         "La charge de la dette dans le budget exécuté (programme 117) est de "
-        f"{md_text(last.value)} Md€ en {last.year}. Depuis {years[0].year}, le plus bas est "
-        f"{md_text(low.value)} Md€ en {low.year} et le plus haut {md_text(high.value)} Md€ "
+        f"{md(last.value)} Md€ en {last.year}. Depuis {years[0].year}, le plus bas est "
+        f"{md(low.value)} Md€ en {low.year} et le plus haut {md(high.value)} Md€ "
         f"en {high.year} (",
         Cite(drawn),
         ").",
@@ -425,7 +421,7 @@ def key_figures(
         last = balance[-1]
         figures.append(
             KeyFigure(
-                md(last.net_position),
+                known_billions(last.net_position),
                 1,
                 "Md€",
                 Paragraph(
@@ -437,7 +433,7 @@ def key_figures(
     if debt:
         figures.append(
             KeyFigure(
-                md(debt[-1].value),
+                known_billions(debt[-1].value),
                 1,
                 "Md€",
                 Paragraph(f"La dette négociable de l’État, fin {debt[-1].name}."),
@@ -446,7 +442,7 @@ def key_figures(
     if interest:
         figures.append(
             KeyFigure(
-                md(interest[-1].value),
+                known_billions(interest[-1].value),
                 1,
                 "Md€",
                 Paragraph(
