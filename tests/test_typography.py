@@ -7,7 +7,7 @@ from markupsafe import Markup
 from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
-from web.typography import MINUS_SIGN, french, number
+from web.typography import MINUS_SIGN, alphabetical, french, number
 from web.writer import ENVIRONMENT, render_page
 
 NNBSP = "\u202f"
@@ -25,7 +25,12 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         ("3 %, 5 €, 87,7 Md€", f"3{NNBSP}%, 5{NNBSP}€, 87,7{NNBSP}Md€"),
         ("un taux de 3% en 2020", "un taux de 3% en 2020"),
         ("à 10:30", "à 10:30"),
-        ("a 'b' c", "a 'b' c"),
+        ("a 'b' c", f"a «{NBSP}b{NBSP}» c"),
+        ('des "biens mal acquis"', f"des «{NBSP}biens mal acquis{NBSP}»"),
+        ("Aide 'pour l'État'", f"Aide «{NBSP}pour l\u2019État{NBSP}»"),
+        ("«Ségur investissement»", f"«{NBSP}Ségur investissement{NBSP}»"),
+        ("un 'b ou un \"c", "un 'b ou un \"c"),
+        ("5' et 10', 12\" et 15\"", "5' et 10', 12\" et 15\""),
         ("1'2", "1'2"),
         ("Un texte sans cas.", "Un texte sans cas."),
     ],
@@ -36,7 +41,12 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         "unit",
         "unit-without-space",
         "colon-after-a-number",
-        "quotes-outside-a-word",
+        "single-quotes-outside-a-word",
+        "double-quotes",
+        "quotes-around-an-apostrophe",
+        "guillemets-without-spaces",
+        "odd-quotes",
+        "unit-signs",
         "apostrophe-between-digits",
         "none",
     ],
@@ -159,3 +169,15 @@ def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: 
 )
 def test_number_has_the_form_of_the_charts(value: float, decimals: int, expected: str) -> None:
     assert number(value, decimals) == expected
+
+
+def test_a_name_with_an_accent_sorts_with_its_letter() -> None:
+    names = ["Travail", "Économie", "Défense", "Enseignement scolaire", "Écologie"]
+
+    assert sorted(names, key=alphabetical) == [
+        "Défense",
+        "Écologie",
+        "Économie",
+        "Enseignement scolaire",
+        "Travail",
+    ]

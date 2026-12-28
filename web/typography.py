@@ -2,6 +2,7 @@
 
 import datetime
 import re
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
 from typing import SupportsFloat
 
@@ -11,6 +12,12 @@ MINUS_SIGN = "\u2212"
 
 STRAIGHT_APOSTROPHE = re.compile(r"(?<=[^\W\d_])'(?=[^\W\d_])")
 """A straight apostrophe between two letters, which `french` sets as U+2019."""
+
+SINGLE_QUOTED = re.compile(r"(?<!\w)'([^']+)'(?!\w)")
+"""A group between straight single quotes that no letter touches outside (`Plan 'X'`)."""
+
+DOUBLE_QUOTED = re.compile(r'(?<!\w)"([^"]+)"')
+"""A group between straight double quotes."""
 
 MONTHS = (
     "janvier",
@@ -29,6 +36,10 @@ MONTHS = (
 
 _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (STRAIGHT_APOSTROPHE, "\u2019"),
+    (SINGLE_QUOTED, "\u00ab \\1 \u00bb"),
+    (DOUBLE_QUOTED, "\u00ab \\1 \u00bb"),
+    (re.compile(r"\u00ab(?=\S)"), "\u00ab "),
+    (re.compile(r"(?<=\S)\u00bb"), " \u00bb"),
     (re.compile(r" (?=[?!;])"), NARROW_NO_BREAK_SPACE),
     (re.compile(r" (?=[:\u00bb])|(?<=\u00ab) "), NO_BREAK_SPACE),
     (re.compile(r"(?<=\d) (?=%|(?:Md)?\u20ac)"), NARROW_NO_BREAK_SPACE),
@@ -36,14 +47,16 @@ _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 
 def french(text: str) -> str:
-    """Return `text` with the French spaces and the curly apostrophe.
+    """Return `text` with the French spaces, the curly apostrophe and the guillemets.
 
     Args:
-        text: Plain text with ordinary spaces and straight apostrophes.
+        text: Plain text with ordinary spaces, straight apostrophes and straight quotes.
 
     Returns:
         The text with U+202F before `?`, `!`, `;` and between a number and `%`, `€` or `Md€`,
-        U+00A0 before `:` and `»` and after `«`, and U+2019 between two letters.
+        U+00A0 before `:` and `»` and after `«`, U+2019 between two letters, and a pair of
+        straight quotes (single, with no letter outside, or double) as `«` and `»` with their
+        spaces. An odd quote stays as it is.
     """
     for pattern, replacement in _RULES:
         text = pattern.sub(replacement, text)
@@ -72,3 +85,22 @@ def long_date(day: datetime.date) -> str:
     """Return a date as a reader writes it in French: « 1er mars 2026 », « 30 novembre 2026 »."""
     first = "1er" if day.day == 1 else str(day.day)
     return f"{first} {MONTHS[day.month - 1]} {day.year}"
+
+
+def list_of(items: list[str]) -> str:
+    """Return the items as « a », « a et b » or « a, b et c »."""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
+
+
+def alphabetical(text: str) -> str:
+    """Return the key that sorts French texts: « Écologie » comes with the E, not after the Z."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+
+
+def period(years: list[int]) -> str:
+    """Return « En 2019 », « De 2019 à 2021 » for consecutive years, else « En 2019 et 2021 »."""
+    if len(years) == 1:
+        return f"En {years[0]}"
+    if years == list(range(years[0], years[-1] + 1)):
+        return f"De {years[0]} à {years[-1]}"
+    return f"En {list_of([str(year) for year in years])}"

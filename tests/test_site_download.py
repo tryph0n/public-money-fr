@@ -23,10 +23,12 @@ from tests.download_support import (
     page_with,
     plain_table,
     settings_of,
+    spending_table,
     two_files,
     with_chart,
     with_text,
 )
+from tests.site_support import read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
 from web.download import DownloadError
 from web.model import (
@@ -43,6 +45,7 @@ from web.model import (
 )
 from web.pages.budget_tests import rule_marts, rules_content
 from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+from web.writer import table_rows
 
 
 @pytest.fixture(autouse=True)
@@ -105,8 +108,20 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
         "rows": [[2022, 10.5], [2023, 11.0], [2024, 12.25]],
     }
     assert settings["controls"] == [
-        {"name": "annee", "element": "filtre-annee", "numeric": True, "unfiltered": 0},
-        {"name": "famille", "element": "filtre-famille", "numeric": False, "unfiltered": "tous"},
+        {
+            "name": "annee",
+            "element": "filtre-annee",
+            "numeric": True,
+            "unfiltered": 0,
+            "follows": None,
+        },
+        {
+            "name": "famille",
+            "element": "filtre-famille",
+            "numeric": False,
+            "unfiltered": "tous",
+            "follows": None,
+        },
     ]
     assert [d["filters"] for d in settings["downloads"]] == [["annee", "famille"], []]
 
@@ -372,3 +387,34 @@ def test_a_page_with_a_chart_or_a_table_and_sources_but_no_download_stops_the_bu
 
     with pytest.raises(DownloadError, match="page 'depenses.html' shows a chart or a table"):
         build(tmp_path / "site", page)
+
+
+@pytest.mark.parametrize(
+    ("opening", "hidden"),
+    [
+        ({"annee": (0, 0), "famille": ("tous", "tous")}, [False, False, False, False]),
+        ({"annee": (2024, 0), "famille": ("tous", "tous")}, [True, False, False, False]),
+        ({"annee": (2024, 0), "famille": ("Défense", "tous")}, [True, False, True, False]),
+        ({}, [False, False, False, False]),
+    ],
+    ids=["every-row", "one-year", "one-year-and-one-family", "no-control"],
+)
+def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
+    opening: dict[str, tuple[str | float, str | float | None]], hidden: list[bool]
+) -> None:
+    rows = table_rows(spending_table(), opening)
+
+    assert [off for _, _, off in rows] == hidden
+
+
+@pytest.mark.parametrize(("count", "scrolls"), [(40, False), (41, True)], ids=["at-limit", "over"])
+def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
+    tmp_path: Path, count: int, scrolls: bool
+) -> None:
+    rows = tuple(Row(f"r{n}", (1.0,)) for n in range(count))
+    table = Table("Ligne", (Column("Montant", 1),), rows, caption="Lignes")
+
+    site = build(tmp_path / "site", page_with((table,), (), marts=()))
+
+    boxes = [a.get("class") for a in read(site, "depenses.html").attrs_of("div")]
+    assert ("table-scroll long" in boxes) is scrolls

@@ -25,6 +25,7 @@ import pandera.pandas as pa
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.manual import ManualFrame, read_rows, rows_file_name, typed_frame
+from core.tables.schemas import text
 from projects.public_finance.macro_series import closed_series
 
 logger = logging.getLogger(__name__)
@@ -42,26 +43,22 @@ SOURCE_IDS = tuple(
     BILL_2000 if year == 2000 else f"resf-plf-{year}" for year in range(FIRST_YEAR, LAST_YEAR + 1)
 )
 MACRO = TableRef("core", "macro_fr")
+#: The one source of `macro_fr` that gives `real_growth`; the other sources of `macro_fr` give
+#: indicators that this table does not read.
+REALISED_GROWTH_SOURCE = "ameco-gdp"
 #: Decimals of the AMECO values (six): the rounding removes only the float noise of the subtraction.
 ERROR_DECIMALS = 6
 
 _YEAR = pa.Column("int16", description="Budget year t: the year of the bill and of the growth.")
-_DOCUMENT = pa.Column(
-    "string",
-    description="Title of the document of the bill (report, or bill for 2000), as in its manifest.",
+_DOCUMENT = text(
+    "Title of the document of the bill (report, or bill for 2000), as in its manifest."
 )
 _DATE = pa.Column(pa.Date, description="Date on which the government filed the bill.")
 _FORECAST = pa.Column(
     "float64", description="Growth of the GDP in volume for year t in the bill of year t, in %."
 )
-_REFERENCE = pa.Column(
-    "string",
-    description="Page of the PDF file (counted from 1, not the printed number) of the forecast.",
-)
-_SOURCE_ID = pa.Column(
-    "string",
-    description="Manifest id of the document of the bill (the report, or the bill for 2000).",
-)
+_REFERENCE = text("Page of the PDF file (counted from 1, not the printed number) of the forecast.")
+_SOURCE_ID = text("Manifest id of the document of the bill (the report, or the bill for 2000).")
 
 FORECAST_SCHEMA = pa.DataFrameSchema(
     {
@@ -193,5 +190,6 @@ def builders() -> list[Builder]:
             key=KEY,
             manual_frames=typed_frames(),
             reads=(MACRO,),
+            uses_sources={MACRO: (REALISED_GROWTH_SOURCE,)},
         )
     ]

@@ -8,8 +8,8 @@ new dependency must earn its place:
 2. A chart type that Vega-Lite has no mark for is first drawn by the same scripts: a Vega spec
    written by hand, where Vega has a layout transform for it (treemap, partition for a sunburst or
    an icicle, tree), or a layout computed by the build in Python and drawn with Vega-Lite marks
-   (Sankey, alluvial). Reason: this adds no script and no licence, and keeps the same locale,
-   controls and tests.
+   (Sankey, alluvial): `web/flow_chart.py` does this for the flows of the budget. Reason: this adds
+   no script and no licence, and keeps the same locale, controls and tests.
 3. Another tool comes only when step 2 fails a need that its pull request states. It is loaded on
    the page of that chart only, it is the lightest tool that does the job (d3-sankey before ECharts
    or Plotly.js), and the page stays within the page-weight limit of the site. Its pull request
@@ -45,9 +45,10 @@ when vega-embed has no handler for it: the end labels and the table give the val
 
 Rules for the charts of the page tickets, each with its reason:
 
-- Each series is named at its line end. On a plot under 420 px wide, the first and the last law of
-  a family of laws keep their label, and a subtitle sentence says what the other lines are,
-  because six grey lines with no name cannot be told apart.
+- Each series is named at its line end, or at its first year when the line ends are too close to
+  each other or to a rule. On a plot under 420 px wide, the first and the last law of a family of
+  laws keep their label, and a subtitle sentence says what the other lines are, because six grey
+  lines with no name cannot be told apart.
 - A threshold rule (`threshold()`) is dashed or in ink, with its label at its left end, and the
   label of the outturn sits away from the latest law, because a 1 px grey threshold looked like
   the zero line and its label sat on a law.
@@ -77,14 +78,26 @@ from pathlib import Path
 from typing import Any
 
 import altair as alt
+import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
-from web.chart_look import fill, label, look, look_problems, threshold
+from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold
 from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
-__all__ = ["chart", "chosen", "fill", "label", "look", "threshold"]
+__all__ = [
+    "Concept",
+    "Stage",
+    "break_rule",
+    "chart",
+    "chosen",
+    "fill",
+    "five_years",
+    "label",
+    "look",
+    "threshold",
+]
 
 NUMBER_LOCALE = {
     "decimal": ",",
@@ -120,6 +133,7 @@ def chart(
     spec: ChartType,
     controls: tuple[Select, ...] = (),
     table: Table | None = None,
+    note: str | None = None,
 ) -> Chart:
     """Return the block of a chart, for the blocks of a page or of a section.
 
@@ -147,6 +161,7 @@ def chart(
         table: The values of the chart, as a table with no caption: the title is its caption. The
             build refuses a chart with none, because the drawing is hidden from screen readers
             and absent without JavaScript.
+        note: How to read the drawing (`web.model.Chart.note`).
 
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
@@ -168,7 +183,30 @@ def chart(
         texts={text: french(text) for text in _strings(parts) if french(text) != text},
         controls=controls,
         table=table,
+        note=note,
     )
+
+
+def five_years(first: int, last: int) -> list[int]:
+    """Return up to five years from `first` to `last`, with both ends, to fit 390 px."""
+    years = list(range(first, last + 1))
+    if len(years) <= 5:
+        return years
+    return sorted({years[round(index * (len(years) - 1) / 4)] for index in range(5)})
+
+
+def break_rule(year: int) -> ChartType:
+    """Return the vertical rule at the start of the band of `year`, between it and the year before.
+
+    The x axis of the chart that it joins has the years as an ordinal field named `year`.
+    """
+    # bandPosition 0 puts the rule at the start of the band of the year.
+    rule: ChartType = (
+        alt.Chart(pd.DataFrame({"year": [year]}))
+        .mark_rule()
+        .encode(x=alt.X("year:O", bandPosition=0))
+    )
+    return rule
 
 
 def chosen(control: Select) -> Expression:

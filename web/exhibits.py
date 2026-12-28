@@ -77,15 +77,15 @@ def exhibits_of(content: Content) -> Exhibits:
         if table.caption is None:
             raise ValueError(f"a table that stands alone needs a caption (header {table.header!r})")
     exhibits = Exhibits(charts, tables)
-    for part in _sentences(content, blocks):
+    for part in sentences(content):
         if isinstance(part, Cite) and not _holds(exhibits, part.target):
             raise ValueError(f"the page cites {_name(part.target)}, which is not on the page")
     return exhibits
 
 
-def _sentences(content: Content, blocks: list[Block]) -> Iterator[Inline]:
+def sentences(content: Content) -> Iterator[Inline]:
     """Yield each inline part of the page that can hold a citation: paragraphs and key content."""
-    for block in blocks:
+    for block in blocks_of(content):
         if isinstance(block, Paragraph):
             yield from block.parts
     for point in content.key_points:

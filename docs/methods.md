@@ -1,8 +1,8 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
-bills). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (sections Growth forecasts of the budget bills, Revenue
+and budget balance and State stock marts). The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 
@@ -777,14 +777,17 @@ corrects 1959 to 1977, the State and the ODAC start in 1978 until a person chang
 The early years that stay carry their limit in the texts only, because `macro_fr` has no column for
 a limit. Insee gives the years of base 2020 before 2019 by a back cast (fiche méthodologique
 n°17), and documents the revisions of base 2020 of the deficit and the debt from 1995 only (note of
-March 2024). The AMECO gross debt (`gross_debt`, `gross_debt_linked`) starts in 1977 and is back
-cast before the ESA 2010 series, which usually start in 1995, with a warning of limited quality in
-the reference metadata; in 1978 to 1994 `UDGG` in euros is 6.1 to 18.5 billion euros (2 to 8 %)
-above the Insee debt of base 2020, and from 1995 the two are equal within 0.011 billion euros, so
-`macro_fr` holds three values of the debt of general government for one year and a reader selects
-one source. The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995, mostly
-the debt of the EPFR, created by law n° 95-1251 of 28 November 1995 and classed by Insee in the
-ODAC: a real event, not a change of definition.
+March 2024). The AMECO gross debt starts in 1977 in euros. In each year from 1978 to 1994, `UDGG`
+(`gross_debt`) is 6.1 to 18.5 billion euros (2 to 8 %) above the Insee debt of base 2020, and
+`UDGGL` (`gross_debt_linked`) differs from it by 0.4 to 2.5 billion euros; from 1995 to 2025 both
+are equal to it within 0.011 billion euros. So for each year from 1978 to 2025 `macro_fr` holds
+three values in euros of the debt of general government, and a reader selects one source.
+The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995. Insee classes in
+the ODAC the EPFR, created by law n° 95-1251 of 28 November 1995, and adds the debt of the EPFR and
+the CDR, 186 billion francs (28.4 billion euros) at the end of 1995 in base 95, to the public debt
+from 1995 ([Économie et Statistique n° 321-322, box
+3](https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf)): a real event,
+not a change of definition. The two amounts are in two bases, so they give no share of the rise.
 
 The monthly series fill `month` (1 to 12). {py:func}`core.tables.macro_fr_insee.state_debt_rows` reads
 the series `001739081` of the dataflow `DETTE-NEGOCIABLE-ETAT` (Agence France Trésor, redistributed
@@ -810,21 +813,27 @@ project (the duties of each licence are in `core/publish/licence_duties.py`).
 
 {py:mod}`core.tables.fiscal_commitments` is the one builder of `fiscal_commitments`, with the same
 shape as `macro_fr`: one function for each source, joined by `assemble`. The first,
-{py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the sheet `SCPs database` of the
-workbook of the European Commission (`scp-database`, `scp_database.xlsx`, downloaded by script) and
-keeps the France rows and three variables: `net_lending` and `gross_debt` in `pct_gdp`, and
-`real_growth` in `pct`. The vintage of a row, `document_date`, is the first day of the month of the
-text of the column `Publication_date`: the month from the first three letters of the first word,
-the year from the four digits; a text with no month or no year stops the build and is named in the
-error. The text `NA` is missing and gives no row. The file stores single-precision numbers, so each
-value is rounded to two decimals, and a value that is not within 0.0001 of such a number stops the
-build. The codebook gives no unit for `gross_debt`: it is a share of GDP (the manifest entry gives
-the proof). `document` is one text that names the file and its producer, because the file gives no
-title for each programme. Four `net_lending` cells of the file are a surplus where the Commission's
-press releases on the programmes (IP/99/113 and IP/00/229) give a deficit: 1.2 for 2002 in December
-1998, and 2.1, 1.7 and 0.5 for 1999, 2000 and 2003 in March 2000. `scp_rows` gives them as -1.2,
--2.1, -1.7 and -0.5, from a fixed list, because a programme can plan a surplus; a listed cell that
-no longer holds its printed value stops the build.
+{py:func}`core.tables.fiscal_commitments_scp.scp_rows`, reads the committed rows of the workbook of
+the European Commission (`scp-database`, `scp_database.xlsx`), a source of kind `manual`: its host
+refused the monthly refresh with HTTP 429, so it is downloaded by hand ([Extract the rows of a
+manual source](extract_rows.md)) and `extract` commits its rows. `build` refuses rows that come from
+a file with another SHA-256 than the manifest gives, and `tests/test_manual_rows.py` compares the
+committed rows with the parser output on a machine that has the workbook. The CI has no copy of it,
+and checks the number of rows and of vintages and the four signs below on the committed rows. The
+parser, {py:func}`core.tables.fiscal_commitments_scp.parse_workbook`, reads the sheet `SCPs
+database` and keeps the France rows and three variables: `net_lending` and `gross_debt` in
+`pct_gdp`, and `real_growth` in `pct`. The vintage of a row, `document_date`, is the first day of
+the month of the text of the column `Publication_date`: the month from the first three letters of
+the first word, the year from the four digits; a text with no month or no year stops `extract` and
+is named in the error. The text `NA` is missing and gives no row. The file stores single-precision
+numbers, so each value is rounded to two decimals, and a value that is not within 0.0001 of such a
+number stops `extract`. The codebook gives no unit for `gross_debt`: it is a share of GDP (the
+manifest entry gives the proof). `document` is one text that names the file and its producer,
+because the file gives no title for each programme. Four `net_lending` cells of the file are a
+surplus where the Commission's press releases on the programmes (IP/99/113 and IP/00/229) give a
+deficit: 1.2 for 2002 in December 1998, and 2.1, 1.7 and 0.5 for 1999, 2000 and 2003 in March 2000.
+`parse_workbook` gives them as -1.2, -2.1, -1.7 and -0.5, from a fixed list, because a programme can
+plan a surplus; a listed cell that no longer holds its printed value stops `extract`.
 
 The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
 April 2015 to April 2024, the plan of October 2024 and its two progress reports, whose values no
@@ -968,6 +977,158 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 - A document that gives no forecast of its year, or a year with no realised growth, has no row. For
   1999 no stability programme came before the bill, and for 2002 the latest programme before the
   bill gives no forecast of the year, so these two years have no check against a programme.
+
+### Revenue and budget balance
+
+`projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,
+which the page « Recettes et solde » shows, `projects.public_finance.budget_flows` the module of
+`budget_flows`, which the same page draws, and `projects.public_finance.three_way` the module of
+`state_budget_three_way`, which the page « Finances publiques » shows. Each table keeps the values
+as published. The tables that read `legislative_texts` select a line by
+its label and its text, never by its level, because the level of a label can differ from one
+text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
+prints stays 0, and its row has a reason instead of a gap. The tables of `core` that they
+read come from the same build (`Builder.reads`), not from the files again.
+
+- `legislative_totals_check` compares each total that `projects.public_finance.totals_check` covers
+  (`Total prélèvements sur recettes`, `Total dépenses nettes du budget général`, `Total recettes
+  fiscales`) with the sum of its lines, for each text and year. A text that does not give all the
+  lines has no sum and no mark. The mark is set when the gap is more than 1 euro. The totals that
+  do not equal their lines are those of the section on `legislative_texts` above; the page
+  « Recettes et solde » names them.
+- `revenue_vote_execution` puts `LFI` against `Exécution` for the revenue lines. The gap is
+  executed minus voted, and its percentage is on the absolute voted amount. The levies on revenue
+  are positive in this table. `no_gap_reason` is `forecast_not_in_file` for the line `Fonds de
+  concours et attribution de produits` when the file gives 0 as voted amount (it is not read as a
+  forecast), and `lines_differ_from_total` for the lines of a total that `legislative_totals_check`
+  marks for `LFI` or `Exécution`: at least one published value of that text is wrong and the check
+  does not say which, so no line gets a gap, and the total keeps its own.
+- `revenue_sections_vote_execution` puts the voted stage against the collected stage of
+  `state_revenue_lines`, for each year that has both (2024 only; the sources of the other years are
+  in [Revenue sources](revenue_sources.md)). It keeps the sections (level 3) and the category
+  totals (level 4) only, because the collected amount of a line below a section is 0 where the file
+  gives none. The levies on revenue are negative, as published. The
+  file gives the refunds of line 18 in a row of its own, with a voted amount of 0, under the label of
+  the second total of section 17, and the voted amount of the tax total is 7.79 billion euros
+  above the finance law, so these two rows have no gap (`line_18_voted_not_in_file`) and the
+  fonds de concours compare on their total only (`fonds_de_concours_total_only`).
+- `budget_balance_years` and `budget_balance_months` give the line `Solde budgétaire`, negative for
+  a deficit. The months are the totals from January as published, and the flow of a month is the
+  total minus that of the month before.
+- `state_budget_three_way` gives, for each year, three series in euros of each year: `had` is
+  `Total recettes nettes du budget général` minus `Total prélèvements sur recettes` plus
+  `Fonds de concours et attribution de produits`, all of `Exécution`; `decided` is `Total dépenses
+  nettes du budget général` of `LFI`; `done` is the same total of `Exécution`. A year that lacks a
+  part of a series has the series missing, not 0. `is_marked` is true when `totals_check` marks
+  the total (a gap of more than 1 euro with the sum of its lines); the amount is then the
+  published one, with `lines_sum_eur` beside it (for `had`, the amount that the lines of the
+  levies give). With `done` as the sum of the seven spending lines, `had` minus `done` plus
+  `Solde des comptes spéciaux` plus `Solde des Budgets annexes` equals `Solde budgétaire` within
+  1 euro for each year of `Exécution`, 2013 to 2025; with the published total of 2019 to 2021 it
+  is off by 6.35, 53.61 and 37.05 billion euros.
+- `budget_flows` gives, for each executed year with revenue lines, the flows of the chart
+  « D’où vient l’argent et où il va », all through one node, the budget général: the taxes, the
+  non-tax revenue, the fonds de concours, the deficit (`Solde budgétaire` with its sign reversed)
+  and each balance above zero of the special accounts and the annex budgets in; the executed
+  payment credits by mission family, the two levies on revenue and each balance below zero out.
+  The convention for the refunds is the one of [Test 1](test_1_vote_and_execution.md): the
+  revenue is net of the refunds of State taxes and the spending leaves out programme 200; the
+  refunds of local taxes (programme 201) are an outflow in every year, and for 2013 to 2022, where
+  the net revenue of the source is also net of them, the line
+  `Remboursements et dégrèvements d'impôts locaux` is added back to the taxes. The year is drawn
+  when the inflows and the outflows differ by at most 5 million euros; else it has one row with no
+  flow, the reason `not_balanced` and the gap in `gap_eur`. The other reasons are
+  `text_line_missing`, `spending_missing` and `negative_flow`. A programme with no mission family
+  in `nomenclature` stops the build. The net spending of `legislative_texts` is not read, because
+  the file shifts it by one year in 2019 to 2021; the spending comes from `state_budget_lines`. A
+  flow of 0 has no row (`Solde des Budgets annexes` of 2013 to 2016 is one). A surplus would be an
+  outflow with the label `Solde budgétaire`. The check does not see a missing flow under the
+  tolerance (`Public transformation and civil service` in 2018) or a mission in the wrong family.
+
+The rule of the test that compares a vote with its execution is on the page
+[Test 1](test_1_vote_and_execution.md).
+
+### Voted and executed spending and staff
+
+`projects.public_finance.spending_voted_executed` is the module of `spending_voted_executed` (one row
+for each year, budget part, programme and title group) and of `spending_voted_executed_programme`
+(all title groups together), and `projects.public_finance.staff_voted_executed` the module of
+`staff_voted_executed`. The page « Dépenses : voté et exécuté » shows the three. The rules and their
+reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply them so:
+
+- Payment credits (`CP`) only. A missing figure is missing, never zero: the row then has no gap, and
+  `no_gap_reason` says why.
+- A programme with a row `unsplit` in one stage is compared on its total, in one row with the title
+  group `unsplit`.
+- The steps between `voted` and `opened` are the stages of `state_budget_lines` with the same names;
+  the files give them from 2023.
+- The staff is in full-time equivalents worked (ETPT). Its gap follows the same rule
+  (`projects.public_finance.gaps`), so the two subjects give the same reasons.
+
+### General government
+
+`projects.public_finance.general_government` is the one builder of `general_government` (dataset
+`finance`, project 2): one row for each year from 1978, indicator, sector, unit and source, read from
+`macro_fr` of the same build. The table is national accounts (ESA 2010), not the budget accounting of
+the State; the page « Administrations publiques » shows it.
+
+- Indicators: the deficit (`net_lending`, negative for a net borrowing) and the Maastricht debt
+  (`gross_debt`) of general government (`S13`), of its three sub-sectors central government
+  (`S1311`), local government (`S1313`) and social security funds (`S1314`), and of the State
+  (`state`) and the ODAC (`odac`), in euros and in points of GDP; the net debt (`net_debt`) of
+  general government, in euros only, because `macro_fr` holds no share of GDP for it, from 1995.
+  `state` and `odac` are the two parts of `S1311`: the table never sums them with it.
+- The table starts in 1978, the first year of `FIRST_YEAR_STATE_ODAC`: the debt by sub-sector and
+  the split of central government into the State and the ODAC start there in Insee base 2020, so
+  each indicator has the same first year. A year before has no row.
+- Producer of each measure, because `macro_fr` holds two of them for the same year, indicator and
+  sector `S13` and they differ after a revision:
+  - the deficit of `S13` is the AMECO series (`ameco-net-lending`), because it also gives the
+    forecast years (`is_forecast`) and equals the Insee deficit within 0.002 billion euros in each
+    closed year;
+  - the debt of `S13` is the Insee series (`insee-debt-sector`) in each year that Insee holds, in
+    one base, because before 1995 the AMECO debt is 6.1 to 18.5 billion euros above it (see above);
+    the AMECO debt (`ameco-gross-debt`) gives only the later years, per unit: the forecast years and
+    an outcome year that the Insee workbook does not hold yet. `gross_debt_linked` is not read;
+  - the sub-sectors, the State and the ODAC are Insee series (`insee-deficit-sector`,
+    `insee-debt-sector`), and the net debt is `insee-net-debt`.
+- The builder declares these five source ids in `Builder.uses_sources`, so the card, the block
+  « Sources et méthode » and the CSV file credit them and not the other sources of `macro_fr`;
+  `build` stops if a source that it leaves out would change a row. A missing value is a missing
+  row, never zero.
+
+### State stock marts
+
+`projects.public_finance.assets_and_debt` holds the four builders of the page « Ce que l’État
+possède et doit » (dataset `finance`, project 2). Each one reads a table of the same build (through
+`Builder.reads`), keeps the `source_id` of its rows, and gives a month or a year that its series
+does not give no row, because a row with a gap would read as zero.
+
+- `state_balance_totals`: the three totals of the balance sheet of the State, by year and section
+  (`assets`, `liabilities`, `net_position`), taken from the lines of `state_balance_sheet` that
+  carry the labels of the producer (`TOTAL ACTIF (I)`, `TOTAL PASSIF (hors situation nette) (II)`,
+  `SITUATION NETTE (III = I - II)`): other lines repeat their label in a year and section. General
+  accounting of the State, in euros.
+- `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros,
+  one row for each month; for the securities indexed to inflation, the value includes the rise of
+  the capital accrued so far (the budget documents call this amount « valeur actualisée »). The
+  sector `state` in euros also holds the yearly `gross_debt` and `net_lending` of Insee, so the
+  series is chosen by its indicator. The page does not add this debt to the liabilities of the
+  balance sheet: the same securities are in both, counted with other rules.
+- `state_debt_interest`: the payment credits (CP) at the stage `executed` of programme 117 of the
+  general budget, summed over the title groups, one row for each year. Budget accounting. The rows
+  of a year must come from one source; two sources stop the build.
+- `long_term_rate_monthly`: the `long_term_rate` series of `macro_fr` (the Maastricht criterion
+  bond yield of Eurostat), in per cent a year, from January 2006, the first year of the page;
+  `macro_fr` keeps the series from 1980.
+
+Each builder declares the source ids that it uses in `Builder.uses_sources` (the balance sheet
+`state-balance-sheet`, the debt `insee-state-debt`, the rate `eurostat-long-term-rate`, the interest
+the sixteen files of executed credits, 2010 to 2025), so the card, the block « Sources et méthode »
+and the CSV file credit those and not the other sources of the table that it reads.
+
+The page shows the tables with one row for each year (the last month of the year for a monthly
+series); the CSV file of a monthly mart gives every month.
 
 ## Check
 

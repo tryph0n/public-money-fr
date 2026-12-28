@@ -62,7 +62,18 @@ class Cite:
     target: "Chart | Table"
 
 
-Inline = str | Code | Link | PageLink | Strong | Cite
+@dataclass(frozen=True)
+class SectionLink:
+    """A link to a section of the page: the site writes the id, which it makes from the heading.
+
+    A page that does not hold the section stops the build.
+    """
+
+    text: str
+    section: "Section"
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink
 
 
 @dataclass(frozen=True, init=False)
@@ -91,10 +102,19 @@ class LinkLine:
 
 @dataclass(frozen=True)
 class Option:
-    """One choice of a control: the value that the charts and the tables read, and its text."""
+    """One choice of a control: the value that the charts and the tables read, and its text.
+
+    Attributes:
+        value: The value that the charts and the tables read.
+        text: The text of the choice.
+        of: Only for a control that follows another (`Select.follows`): the values of the leader
+            for which this choice shows. Empty: the choice shows for each value of the leader.
+            A leader at the value that keeps every row shows every choice.
+    """
 
     value: str | float
     text: str
+    of: tuple[str | float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -109,12 +129,16 @@ class Select:
         label: Text of the label.
         options: The choices, all with a number or all with a text as their value.
         chosen: The value chosen when the page opens.
+        follows: The control whose choice narrows the options of this one, or None. The options
+            name the values of that control that they go with (`Option.of`). A chart lists the
+            leader before the control that follows it.
     """
 
     name: str
     label: str
     options: tuple[Option, ...]
     chosen: str | float
+    follows: "Select | None" = None
 
     def __post_init__(self) -> None:
         if not (self.name.isascii() and self.name.isidentifier()):
@@ -124,6 +148,24 @@ class Select:
             raise ValueError(f"control {self.name}: {self.chosen!r} is not one of its options")
         if len({isinstance(value, str) for value in values}) > 1:
             raise ValueError(f"control {self.name}: its values mix texts and numbers")
+        leader = self.follows
+        for option in self.options:
+            if option.of and leader is None:
+                raise ValueError(
+                    f"control {self.name}: option {option.value!r} has `of`"
+                    " and the control follows none"
+                )
+            for value in option.of:
+                if leader is not None and value not in [o.value for o in leader.options]:
+                    raise ValueError(
+                        f"control {self.name}: option {option.value!r} goes with {value!r}, which "
+                        f"is not one of the options of {leader.name}"
+                    )
+
+    @staticmethod
+    def shows(option: Option, leader_value: str | float, leader_all: str | float | None) -> bool:
+        """Whether an option shows when the leader has a value; `leader_all` keeps every row."""
+        return not option.of or leader_value == leader_all or leader_value in option.of
 
     @property
     def element_id(self) -> str:
@@ -199,6 +241,8 @@ class Chart:
         table: The values that the chart draws. The build refuses a chart with none, because the
             drawing is hidden from screen readers and a page without JavaScript shows no drawing.
             Its caption is the title of the chart, so it has no caption of its own.
+        note: How to read the drawing where the drawing alone would mislead, such as a mark that is
+            not at its scale. It is under the drawing, and absent with it when no script runs.
     """
 
     title: str
@@ -207,6 +251,7 @@ class Chart:
     texts: Mapping[str, str]
     controls: tuple[Select, ...] = ()
     table: "Table | None" = None
+    note: str | None = None
 
 
 MAX_DECIMALS = 6

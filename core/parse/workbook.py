@@ -5,6 +5,12 @@ from typing import Any
 
 import pandas as pd
 
+from core.parse.errors import ParserLayoutError
+
+
+class WorkbookError(ParserLayoutError):
+    """A workbook lacks the sheet that its parser reads."""
+
 
 def read_sheet(path: Path, sheet: str | int = 0, *, header: int | None = 0) -> pd.DataFrame:
     """Read a sheet of a workbook, every cell as an object.
@@ -21,8 +27,16 @@ def read_sheet(path: Path, sheet: str | int = 0, *, header: int | None = 0) -> p
 
     Returns:
         The cells of the sheet as objects.
+
+    Raises:
+        WorkbookError: If the workbook has no sheet of that name; the message gives the file, the
+            name and the sheets of the workbook.
     """
-    return pd.read_excel(path, sheet_name=sheet, header=header, dtype=object, engine="calamine")
+    with pd.ExcelFile(path, engine="calamine") as workbook:
+        if isinstance(sheet, str) and sheet not in workbook.sheet_names:
+            names = ", ".join(repr(name) for name in workbook.sheet_names)
+            raise WorkbookError(f"{path.name}: no sheet {sheet!r}, only {names}")
+        return pd.read_excel(workbook, sheet_name=sheet, header=header, dtype=object)
 
 
 def is_empty(value: Any) -> bool:
