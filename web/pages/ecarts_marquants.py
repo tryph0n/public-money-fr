@@ -11,7 +11,7 @@ Design references, taken from the sources of the page and not from a template:
   the subject first, the figures under them, then where to check. They have no rank number, because
   the order is the size of the gap and not a note.
 - The first screen gives the number of entries of each list and its first entry, and not one largest
-  gap: some large gaps pass no threshold, so the page cannot name the largest one of the budget.
+  gap: some large gaps meet no rule, so the page cannot name the largest one of the budget.
 """
 
 from collections.abc import Iterable, Iterator
@@ -354,7 +354,7 @@ def intro() -> tuple[Block, ...]:
             "Chaque règle a un seuil, écrit au début de sa liste. Les seuils sont un choix du "
             "projet, car aucune loi ni aucune norme n’en fixe pour cet usage : ",
             RULES_PAGE,
-            ". Un grand écart qui ne passe aucun seuil n’est donc pas ici.",
+            ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
         ),
         Paragraph(
             "Les listes vont du plus grand écart au plus petit. « Md€ » veut dire milliards "
