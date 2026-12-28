@@ -1033,6 +1033,9 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   November 2007 are in it, as typed from their documents, and the file of the Commission
   (`scp-database`), for the balance of 2002 and for 2003 to 2005, 2007 and 2011 to 2015. The plan of
   2010 is the programming law of February 2009.
+- When a year closes, the source of its plan moves to `CLOSED_BALANCE_PLANS`, which is a part of that
+  list: `highlights` credits these sources, and its build stops for a missing one only when the year
+  gives an entry.
 - The section of each page reads from the rows (`planned_source_id`) the years whose plan comes from
   the file of the Commission and not from the programme, and the year with a balance and a debt from
   two programmes (2002). The programmes with two scenarios are eight, listed here because no column
@@ -1162,10 +1165,10 @@ and `projects.public_finance.highlights_entries` one function for each rule.
 - `rule` and `rank` give the order of the list. `page` is the path of the page of the site that shows
   the figures, with no extension, and `programme_kind` is a code: the site gives the words.
 - `source_ids` gives the manifest ids of the files of the figures of the row, joined by `; `.
-- The mart declares the one AMECO file that it reads in `macro_fr` (`Builder.uses_sources`). Of its
-  other marts it credits every source, because the rules check each of their years. Rule 3 does not
-  read a few sources of `commitment_deviations`, but that mart has no source column in the sense of
-  `source_columns`, so the build could not check a shorter list.
+- The mart declares the sources of the balance that rule 3 reads in `commitment_deviations`, and the
+  one AMECO file that it reads in `macro_fr` (`Builder.uses_sources`). It credits every source of its
+  other marts: a year with no entry was checked too. For the spending this list also holds the
+  sources of `nomenclature`, which that mart credits in full.
 
 ### General government
 

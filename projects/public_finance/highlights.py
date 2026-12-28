@@ -257,9 +257,10 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(SPENDING, REVENUE, TOTALS, COMMITMENTS, ARITHMETIC, GROWTH, MACRO),
-            # The rules check each year of the other tables, so these keep their full list.
-            # `commitment_deviations` declares no source column, so the sources of its rows that
-            # rule 3 does not read are in the list too: a credit too many, never one missing.
-            uses_sources={MACRO: (debt_arithmetic.AMECO_GDP,)},
+            # The other marts keep their full list: a year with no entry was checked too.
+            uses_sources={
+                COMMITMENTS: commitment_deviations.EXECUTION_BALANCE_SOURCES,
+                MACRO: (debt_arithmetic.AMECO_GDP,),
+            },
         )
     ]
