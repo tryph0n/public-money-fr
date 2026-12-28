@@ -15,8 +15,8 @@ government, code B.9, as a share of GDP) and `gross_debt` is line 1 of table 4 (
 share of GDP). The programme of April 2020 has no table 4 and gives the debt of 2020 in the last
 line of table 2A (suite).
 
-The four older programmes print other tables, and the values are those of the scenario with the
-lower growth where there are two. `docs/methods.md` gives the tables, the scenario and the reason.
+In the four older programmes, the values are those of the scenario with the lower growth where there
+are two. `docs/methods.md` gives the tables and the scenario.
 
 The medium-term plan of October 2024 and its progress reports of April 2025 and April 2026 are
 typed in the same way, with `commitment_type` `medium_term_plan` (`MEDIUM_TERM_IDS`). Besides the

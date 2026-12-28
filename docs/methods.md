@@ -866,21 +866,19 @@ symbol is a decimal (`1¾` is 1.75). `document` is the title of the manifest ent
 `document_date` the first day of the month of the programme (2022-07-01 for the programme of July
 2022).
 
-The four older programmes print their tables under other names, and `reference` gives the page and
-the table of each value. January 2001 (the German version, the only one with the tables): the
-balance on p. 28, the debt on p. 34, the growth on p. 15 (and on p. 13 for 2001, a sentence).
-December 2004 (the French annexes): tableau 2, tableau 7 and the table of the macroeconomic
-hypotheses. December 2006: table 2 line 8, table 4 line 1 and table 1a line 1. November 2007: table
-9b for the balance and the debt, and table 1a line 1. A programme with two scenarios is typed for
-the one with the lower growth, because the file of the Commission takes this one in the vintages
-kept whose programme has two, so the plans of two years stay comparable. In December 2006 and
+For the four older programmes, `reference` gives the page and the table of each value. January 2001
+(the German version, the only one with the tables): the balance on p. 28, the debt on p. 34, the
+growth on p. 15 (and on p. 13 for 2001, a sentence). December 2004 (the French annexes): tableau 2,
+tableau 7 and the table of the macroeconomic hypotheses. December 2006: table 2 line 8, table 4 line
+1 and table 1a line 1. November 2007: table 9b for the balance and the debt, and table 1a line 1. A
+programme with two scenarios is typed for the one with the lower growth. In December 2006 and
 November 2007 it is the "scénario bas". `reference` names it, because the table has no scenario
 column. December 2004 has one scenario. In January 2001 it is the scenario with 2.5 % growth,
-although the programme calls the one with 3 % the objective. They leave out the receipts of the UMTS
-licences, which are exceptional: the main table of the programme (p. 28) gives the balance without
-them. The balance of 2002 and 2003 has no row in January 2001, because p. 28 prints these two years
-for the other scenario only. A range of growth is typed as its midpoint (the rule for the bills,
-below), and `reference` says so.
+although the programme calls the one with 3 % the objective. The rows of January 2001 leave out the
+receipts of the UMTS licences, which are exceptional: the main table of the programme (p. 28) gives
+the balance without them. The balance of 2002 and 2003 has no row in January 2001, because p. 28
+prints these two years for the other scenario only. A range of growth is typed as its midpoint (the
+rule for the bills, below), and `reference` says so.
 
 The plan of October 2024 (`medium-term-plan-france-2024`) and its progress reports of April 2025
 and April 2026 (`progress-report-france-2025` and `-2026`) replace the stability programmes. They
