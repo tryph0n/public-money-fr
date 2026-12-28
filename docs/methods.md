@@ -777,12 +777,12 @@ corrects 1959 to 1977, the State and the ODAC start in 1978 until a person chang
 The early years that stay carry their limit in the texts only, because `macro_fr` has no column for
 a limit. Insee gives the years of base 2020 before 2019 by a back cast (fiche méthodologique
 n°17), and documents the revisions of base 2020 of the deficit and the debt from 1995 only (note of
-March 2024). The AMECO gross debt (`gross_debt`, `gross_debt_linked`) starts in 1977 and is back
-cast before the ESA 2010 series, which usually start in 1995, with a warning of limited quality in
-the reference metadata; in 1978 to 1994 `UDGG` in euros is 6.1 to 18.5 billion euros (2 to 8 %)
-above the Insee debt of base 2020, and from 1995 the two are equal within 0.011 billion euros, so
-`macro_fr` holds three values of the debt of general government for one year and a reader selects
-one source. The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995, mostly
+March 2024). The AMECO gross debt starts in 1977 in euros. In each year from 1978 to 1994, `UDGG`
+(`gross_debt`) is 6.1 to 18.5 billion euros (2 to 8 %) above the Insee debt of base 2020, and
+`UDGGL` (`gross_debt_linked`) differs from it by 0.4 to 2.5 billion euros; from 1995 to 2025 both
+are equal to it within 0.011 billion euros. So for each year from 1978 to 2025 `macro_fr` holds
+three values in euros of the debt of general government, and a reader selects one source.
+The debt of the ODAC rises from 36.6 to 68.1 billion euros between 1994 and 1995, mostly
 the debt of the EPFR, created by law n° 95-1251 of 28 November 1995 and classed by Insee in the
 ODAC: a real event, not a change of definition.
 

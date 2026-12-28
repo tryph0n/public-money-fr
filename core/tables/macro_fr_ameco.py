@@ -93,11 +93,11 @@ CHANGES: dict[str, str] = {
         "1999), are multiplied by one billion to give euros; the years from the one that holds "
         "the date of last update of the entry are flagged as forecasts. One row is written for "
         "each year and series, and the years that AMECO marks NA give no row. Source limit "
-        "(European Commission, AMECO, file AMECO18.TXT): the data before the ESA 2010 series, "
-        "which usually start in 1995, are back cast, and AMECO warns of their limited quality; in "
-        "1978 to 1994 UDGG in euros is 6.1 to 18.5 billion euros (2 to 8 %) above the Insee debt "
-        "of base 2020, so macro_fr holds three values of the debt of general government for "
-        "one year and a reader selects one source."
+        "(European Commission, AMECO, file AMECO18.TXT): in each year from 1978 to 1994, UDGG in "
+        "euros is 6.1 to 18.5 billion euros (2 to 8 %) above the Insee debt of base 2020 and "
+        "UDGGL differs from it by 0.4 to 2.5 billion euros; from 1995 to 2025 both are equal to "
+        "it within 0.011 billion euros. So for each year from 1978 to 2025 macro_fr holds three "
+        "values in euros of the debt of general government, and a reader selects one source."
     ),
     GDP_ID: (
         "Two series of France are selected from AMECO6.TXT: GDP at current prices (UVGD), in "
