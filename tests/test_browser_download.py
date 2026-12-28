@@ -283,16 +283,22 @@ def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
         box = page.locator(".table-scroll")
-        at_opening = box.get_attribute("class")
-        page.select_option("#filtre-annee", "2024")
-        small = box.get_attribute("class")
-        page.select_option("#filtre-annee", "0")
-        undone = box.get_attribute("class")
+        sign = page.locator(".table-more")
 
+        def state() -> tuple[str | None, bool, str]:
+            return box.get_attribute("class"), sign.is_visible(), sign.inner_text()
+
+        at_opening = state()
+        page.select_option("#filtre-annee", "2024")
+        small = state()
+        page.select_option("#filtre-annee", "0")
+        undone = state()
+
+    scrolls = "50 lignes : faites défiler le tableau pour voir la suite."
     assert (at_opening, small, undone) == (
-        "table-scroll long",
-        "table-scroll",
-        "table-scroll long",
+        ("table-scroll long", True, scrolls),
+        ("table-scroll", False, "5 lignes : faites défiler le tableau pour voir la suite."),
+        ("table-scroll long", True, scrolls),
     )
 
 

@@ -429,5 +429,8 @@ def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
 
     site = build(tmp_path / "site", page_with((table,), (), marts=()))
 
-    boxes = [a.get("class") for a in read(site, "depenses.html").attrs_of("div")]
+    built = read(site, "depenses.html")
+    boxes = [a.get("class") for a in built.attrs_of("div")]
+    signs = [a for a in built.attrs_of("p") if a.get("class") == "table-more"]
     assert ("table-scroll long" in boxes) is scrolls
+    assert len(signs) == scrolls

@@ -102,7 +102,13 @@
       });
       const box = body.closest(".table-scroll");
       if (box?.dataset.longTable) {
-        box.classList.toggle("long", open.length > Number(box.dataset.longTable));
+        const long = open.length > Number(box.dataset.longTable);
+        box.classList.toggle("long", long);
+        const sign = box.previousElementSibling;
+        if (sign?.classList.contains("table-more")) {
+          sign.hidden = !long;
+          sign.querySelector("span").textContent = open.length;
+        }
       }
       const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
