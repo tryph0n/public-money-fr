@@ -22,35 +22,14 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     It covers the whole run, because a test module builds the site once in a fixture of its own
     scope, and a new one that forgot the setting would read the Hub without notice.
 
-    Each mart that a page of the site names needs its file here, at `<dataset>/<table>.parquet`,
-    written by `write_table`, which checks the schema. The tests then run the function of each part
-    of the page, which the build does not call while a mart is not published.
-    `tests/test_page_marts.py` fails when a file is missing.
+    Each mart that a page of the site names needs its file here: `publish_site_marts` writes them.
+    The tests then run the function of each part of the page, which the build does not call while a
+    mart is not published. `tests/test_page_marts.py` fails when a file is missing.
     """
     folder = tmp_path_factory.mktemp("marts")
-    from projects.public_finance import three_way
-    from tests.budget_flows_marts_support import publish as publish_flows
-    from tests.commitment_marts_support import publish as publish_commitments
-    from tests.debt_arithmetic_marts_support import publish as publish_debt_arithmetic
-    from tests.general_government_support import write_fixture_mart
-    from tests.growth_forecasts_marts_support import publish as publish_growth_forecasts
-    from tests.highlights_marts_support import publish as publish_highlights
-    from tests.revenue_marts_support import publish
-    from tests.state_stock_marts_support import publish as publish_state_stock
-    from tests.three_way_marts_support import publish as publish_three_way
-    from tests.voted_executed_support import publish as publish_spending
+    from tests.site_marts_support import publish_site_marts
 
-    publish(folder)
-    publish_state_stock(folder)
-    source = "situations-mensuelles-budgetaires-series-longues"
-    publish_three_way(folder, {three_way.TABLE}, source_id=source)
-    publish_flows(folder, source_id=source)
-    publish_spending(folder, source_id=source)
-    write_fixture_mart(folder)
-    publish_debt_arithmetic(folder)
-    publish_commitments(folder)
-    publish_growth_forecasts(folder)
-    publish_highlights(folder)
+    publish_site_marts(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield

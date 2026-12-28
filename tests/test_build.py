@@ -188,6 +188,22 @@ def test_a_failed_builder_names_its_table_and_leaves_no_file(
     assert list((tmp_path / "build").rglob("*.parquet*")) == []
 
 
+def test_a_mart_at_its_limit_is_built_and_one_row_above_is_refused(
+    workspace: list[str], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    assert len(mart_frame()) == 2
+    at_limit = dataclasses.replace(mart_builder("at_limit"), max_rows=2)
+    above = dataclasses.replace(mart_builder("above"), max_rows=1)
+    assert main(["fetch", *workspace, *fetch_options(tmp_path)]) == 0
+
+    assert main(["build", *workspace, *build_options(tmp_path)], [at_limit]) == 0
+    assert main(["build", *workspace, *build_options(tmp_path)], [above]) == 1
+
+    assert "table 'above': 2 rows, above the limit of 1 rows" in caplog.text
+    built = [path.name for path in (tmp_path / "build").rglob("*.parquet*")]
+    assert built == ["at_limit.parquet"]
+
+
 def test_a_builder_gets_the_entry_of_the_manifest_that_the_command_names(
     workspace: list[str], tmp_path: Path
 ) -> None:

@@ -27,6 +27,7 @@ from core.tables.build import Builder, TableRef
 from core.tables.manual import ManualFrame, read_rows, rows_file_name, typed_frame
 from core.tables.schemas import text
 from projects.public_finance.macro_series import closed_series
+from projects.public_finance.mart_limits import five_more_years
 
 logger = logging.getLogger(__name__)
 
@@ -188,6 +189,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(27, per_year=1),
             manual_frames=typed_frames(),
             reads=(MACRO,),
             uses_sources={MACRO: (REALISED_GROWTH_SOURCE,)},

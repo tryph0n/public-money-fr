@@ -28,6 +28,7 @@ import pandera.pandas as pa
 from core.sources.manifest import Source
 from core.tables.build import Builder
 from core.tables.schemas import euros_amount
+from projects.public_finance.mart_limits import five_more_years
 from projects.public_finance.revenue_balance import (
     DATASET,
     EXECUTED_TEXT,
@@ -196,4 +197,15 @@ def builders() -> list[Builder]:
     ) -> pd.DataFrame:
         return three_way_rows(tables[TEXTS])
 
-    return [Builder(TABLE, DATASET, (), assemble, schema=SCHEMA, key=KEY, reads=(TEXTS,))]
+    return [
+        Builder(
+            TABLE,
+            DATASET,
+            (),
+            assemble,
+            schema=SCHEMA,
+            key=KEY,
+            max_rows=five_more_years(39, per_year=3),
+            reads=(TEXTS,),
+        )
+    ]

@@ -32,6 +32,7 @@ from core.tables.macro_fr_ameco import GROSS_DEBT_ID, NET_LENDING_ID
 from core.tables.macro_fr_insee import NET_DEBT_ID
 from core.tables.macro_fr_insee_sectors import DEBT_ID, DEFICIT_ID, FIRST_YEAR_STATE_ODAC
 from core.tables.schemas import SECTORS, UNITS
+from projects.public_finance.mart_limits import five_more_years
 
 TABLE = "general_government"
 DATASET = "finance"
@@ -153,6 +154,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(1195, per_year=25),
             reads=(MACRO,),
             uses_sources={MACRO: SOURCE_IDS},
             changes=CHANGES,
