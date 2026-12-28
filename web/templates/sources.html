@@ -1,7 +1,7 @@
 <section id="sources" aria-labelledby="sources-titre">
 <h2 id="sources-titre">{{ sources_heading }}</h2>
 <p class="sources-intro">Pour la méthode, voir «&nbsp;<a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a>&nbsp;» (page en anglais).</p>
-<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ sources.about_path|e }}">À propos des données</a> dit où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
+<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ sources.about_path|e }}">À propos des données</a> dit comment le travail est fait, quelles sont ses limites et où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
 <ul class="sources-list">
 {% for group in sources.groups %}
 {% set first = group[0] %}

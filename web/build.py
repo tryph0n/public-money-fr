@@ -30,12 +30,14 @@ from core.publish.reader import MartError, MartNotPublished, load_mart
 from core.sources.manifest import Source, load_manifest
 from web.catalog import SITE
 from web.download import DownloadError
+from web.layout import section_id
 from web.model import MartRef, Marts, Page, Site
 from web.pages import a_propos_des_donnees
 from web.sources import SourceError, sources_note
 from web.writer import write_site
 
 DEFAULT_FOLDER = Path("data/site")
+METHOD_PATH = f"{a_propos_des_donnees.PAGE.path}#{section_id(a_propos_des_donnees.METHOD_HEADING)}"
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +91,7 @@ def build_site(
         marts = read_marts(page)
         contents[page.path] = page.content(marts)
         if page.method is not None and (
-            note := sources_note(marts, sources, page.method, a_propos_des_donnees.PAGE.path)
+            note := sources_note(marts, sources, page.method, METHOD_PATH)
         ):
             notes[page.path] = note
             file_notes[page.path] = {
@@ -100,7 +102,7 @@ def build_site(
                         {ref: mart for ref, mart in marts.items() if ref in download.marts},
                         sources,
                         page.method,
-                        a_propos_des_donnees.PAGE.path,
+                        METHOD_PATH,
                     )
                 )
             }

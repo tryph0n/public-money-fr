@@ -135,7 +135,8 @@ Built on `main`:
   « Test 3 : l’exécution » show their sections (the plans of the State against the votes and the
   outturns, the arithmetic of the debt, the realism of the growth forecasts), and the page « Écarts
   marquants » shows its lists (the gaps that fixed rules select, each with links to its files) once
-  a data refresh has published them; the other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
+  a data refresh has published them; the other pages do not show tables yet; the page "À propos des données" says how the work is
+  done, what the raw data hold and their limits, and links to the files of each published dataset. It
   is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,

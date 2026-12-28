@@ -114,6 +114,11 @@ balance and a larger debt for the debt. So each chart says in words what its pos
 - A chart shows a missing year as an empty place with its reason, never as a bar of height zero and
   never as a line that joins the years on each side.
 
+## Euros of each year
+
+The amounts in euros are the euros of their year. No table and no page corrects them for inflation, so a
+part of the difference between two years can come from prices.
+
 ## Origin of each limit
 
 Each limit that a page states says where it comes from:

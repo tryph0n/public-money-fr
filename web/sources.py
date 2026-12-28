@@ -137,7 +137,7 @@ class SourcesNote:
     Attributes:
         sources: Each source of the marts of the page once, in the order of producer then id.
         method: The method page that the block links.
-        about_path: The path of the page « À propos des données », which the build gives.
+        about_path: The path of the method section of « À propos des données », from the build.
     """
 
     sources: tuple[SourceFacts, ...]
@@ -257,7 +257,7 @@ def sources_note(
         marts: The marts of the page, with None for a mart that is not published yet.
         manifest: The sources by id (`core.sources.manifest.load_manifest`).
         method: The method page that the block links (`Page.method`).
-        about_path: The path of the page « À propos des données ».
+        about_path: The path of the method section of « À propos des données ».
 
     Raises:
         SourceError: If a published mart has no source id, or one that the manifest does not hold,

@@ -1189,6 +1189,10 @@ thead th:first-child {
   overflow-wrap: anywhere;
 }
 
+:not(.fold) + .fold {
+  margin-top: var(--space-2);
+}
+
 .fold + :not(.fold) {
   margin-top: var(--space-4);
 }
