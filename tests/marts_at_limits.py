@@ -2,7 +2,7 @@
 
 `uv run python -m tests.marts_at_limits <folder>` writes each mart that a page names with exactly
 the rows of its limit (`Builder.max_rows`), so that `PUBLIC_MONEY_MARTS_DIR=<folder>` makes
-`web.build` write the heaviest site that the limits allow. It reads no network.
+`web.build` write the site with each mart at its limit. It reads no network.
 
 A row must weigh what a real row weighs: one that repeats compresses to nothing. So the rows go
 back in time from `LAST_YEAR`, and each row has its own amounts, with as many digits as real ones.
@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 #: The limits of today accept the data of 2030 (`projects.public_finance.mart_limits`); the laws and
 #: the forecasts of a year come one year before its accounts.
 LAST_YEAR = 2031
+UNITS = ("eur", "pct_gdp")
 EURO, CENT = Decimal(1), Decimal("0.01")
 #: Shares of the rows of the real mart of the programmes on 2026-12-28: no voted amount, no executed
 #: amount, and a move of credits that is 0.
@@ -204,9 +205,6 @@ def general_government(years: Sequence[int], draw: Random) -> pd.DataFrame:
         for amount in [draw.randint(1_000, 3_000_000)]
     ]
     return pd.DataFrame(rows)
-
-
-UNITS = ("eur", "pct_gdp")
 
 
 def totals_check(years: Sequence[int], draw: Random) -> pd.DataFrame:

@@ -684,7 +684,7 @@ mart from the real sources (`uv run python -m core build <table>`), then count i
 of each of its last six years: `rows` is the first count, `per_year` the largest of the six.
 
 `tests/marts_at_limits.py` writes each mart of the site with the rows of its limit, to build the
-heaviest site that the limits allow. It repeats the fixture rows of a mart over earlier years, with
+site with each mart at its limit. It repeats the fixture rows of a mart over earlier years, with
 other amounts, so a new mart needs no code there. Give a mart its own function in `REAL_YEARS` when
 it has hundreds of rows, or when its schema checks one row against another: its rows must weigh as
 much as the real ones after gzip, and rows with a few repeated labels weigh less.
@@ -706,9 +706,9 @@ A file that the page only links, and the data of a download, are not counted: a 
 load them. The limit is `COMMON_LIMIT`, one for all the pages, with its reason next to it.
 
 The job `site` of CI does this twice: on the published marts, and on each mart at its size limit
-(`tests/marts_at_limits.py`), which gives the heaviest pages that the limits of the marts allow. A
+(`tests/marts_at_limits.py`), which gives the pages with each mart at its limit. A
 page that is too heavy only in the second run shows a limit that is too high, before the mart grows
-to it. To run it on your machine, with no network:
+to it. A page whose real rows cite many documents can weigh a few KB more than here, because the fixture rows cite fewer. To run it on your machine, with no network:
 
 ```bash
 export PUBLIC_MONEY_MARTS_DIR=data/marts-at-limits
