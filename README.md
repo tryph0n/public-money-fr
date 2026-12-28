@@ -29,8 +29,8 @@ At this commit, `uv run python -m core build` writes nine tables for the dataset
 twelve, `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
 `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
 `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
-`spending_voted_executed_programme`, `staff_voted_executed` and `general_government`, for the dataset
-of project 2,
+`spending_voted_executed_programme`, `staff_voted_executed` and `general_government`, for the
+dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -80,10 +80,10 @@ laws, as do the tables of `finance` that read them (`legislative_totals_check`,
 `budget_balance_months`, `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
 `spending_voted_executed_programme` and `staff_voted_executed`, this last one in jobs and not in
 euros); `state_balance_sheet` follows the general accounting of the State, on an accrual basis;
-`macro_fr`, `fiscal_commitments`, `budget_growth_forecasts` and `general_government` follow the national accounts (general
-government and its sub-sectors, GDP), except the two monthly series of `macro_fr`, which are
-financial series: the negotiable debt of the State (Agence France Trésor) and the yield of long-term
-government bonds.
+`macro_fr`, `fiscal_commitments`, `budget_growth_forecasts` and `general_government` follow the
+national accounts (general government and its sub-sectors, GDP), except the two monthly series of
+`macro_fr`, which are financial series: the negotiable debt of the State (Agence France Trésor) and
+the yield of long-term government bonds.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
@@ -116,10 +116,10 @@ Built on `main`:
   year that the reader chooses), the page « Finances publiques » shows its table (what the State
   had, decided and did), the page « Dépenses : voté et exécuté » shows its tables (the credits and
   the staff that Parliament voted and that the State used, by year, mission and programme) and the
-  page « Administrations publiques » shows its table (the deficit and the debt of general government
-  and of its sub-sectors) once a data refresh has published them; the other pages do not show tables yet; the page "À propos des
-  données" links to the files of each published dataset. It is deployed after `CI` passes on a
-  commit of `main`, and after each run of `data-refresh`.
+  page « Administrations publiques » shows its table (the deficit and the debt of general
+  government and of its sub-sectors) once a data refresh has published them; the other pages do not
+  show tables yet; the page "À propos des données" links to the files of each published dataset. It
+  is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
@@ -153,9 +153,8 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. Four pages, « Finances
-  publiques », « Recettes et solde », « Dépenses : voté et exécuté » and « Administrations publiques »,
-  show tables once a data
-  refresh has published them; the others do not yet.
+  publiques », « Recettes et solde », « Dépenses : voté et exécuté » and « Administrations
+  publiques », show tables once a data refresh has published them; the others do not yet.
 
 ## Use the tables
 
