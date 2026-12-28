@@ -119,22 +119,31 @@ BUILDER = Builder(
   is not a source of that table, with a message that names the mart, the table and the id. Each
   command that registers the builders (`build`, `validate`, `extract`, `publish`, `coverage`) and
   the docs build stop before any work, and so does the pin report.
-- A source that gives a number and is not declared stops `build`, before the file is written.
-  `build_tables` runs the builder a second time on fresh copies of the frames, without the rows of
-  the undeclared sources, and compares the two results. A difference, or an error of the builder on
-  those rows, stops the build with a message that names the mart, the table that is read and the
-  ids to declare (the ones that change the result alone, else all the undeclared ones), and the
-  error of the builder if it failed.
-- The check sees a source through the `source_id` of the rows of the table that is read. A
-  listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
-  the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
-  A table with no `source_id` column cannot have a declaration.
-- The check does not read the other source columns of a table. `nomenclature` has three, for its
-  labels and its mission code (`source_columns` of `core/tables/schemas.py` gives what each one
-  covers), so do not declare the sources of `nomenclature`: the check would miss a label.
-- Limits: the check cannot see the second source of a row that is made from two sources and names
+- A source that gives a value and is not declared stops `build`, before the file is written.
+  `build_tables` runs the builder a second time on fresh copies of the frames, without what the
+  undeclared sources gave, and compares the two results. A difference, or an error of the builder
+  on those frames, stops the build with a message that names the mart, the table that is read and
+  the ids to declare (the ones that change the result alone, else all the undeclared ones), and
+  the error of the builder if it failed.
+- The check sees a source through the source columns of the table that is read
+  (`source_columns` of `core/tables/schemas.py`). It removes the rows whose `source_id` is an
+  undeclared source. Where a column built with `value_source` names one, it empties the cells that
+  this column covers, and keeps the rest of the row. So for `nomenclature`, declare the sources of
+  the programmes, the labels, the mission codes and the mission families that the mart uses, and
+  not those of a label that it does not use. A table with no source column cannot have a
+  declaration.
+- A listed source that no source column names must be declared, or the build stops, because the
+  rows cannot show if the mart uses it (for example `ameco-gdp`: the rows of
+  `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`). The builder
+  of the table that is read lifts this rule with `Builder.names_every_source=True`: it states that
+  the source columns name the source of every value, so a source that they do not name gave
+  nothing. `nomenclature` sets it, because its build writes a source next to each value. Do not set
+  it for a table that takes a value from a source and names another one.
+- Limits: the check cannot see the second source of a value that is made from two sources and names
   one only. Of two sources that give the same value, it accepts a declaration of either one.
-  A declared source that gives no number is not refused.
+  A declared source that gives no value is not refused. The mission family of the 30 rows of
+  `nomenclature` with no mission label names no source, because a settlement law that is not in
+  the manifest gives it; the change note of the table names these laws.
 - A changed source of `core` still blocks each mart that reads `core`, also when the mart does not
   declare it: `core/tables/blocked.py` and `core/fetch/pins.py` read `Builder.reads` and
   `source_ids` only.

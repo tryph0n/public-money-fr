@@ -11,7 +11,7 @@ import datetime
 import json
 import logging
 import subprocess
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -244,6 +244,19 @@ def check_changes(
     return notes
 
 
+def named_sources(frame: pd.DataFrame, columns: Iterable[str]) -> set[str]:
+    """Return the source ids that some columns of a frame hold.
+
+    Args:
+        frame: The rows of a table.
+        columns: The columns that name a source (`source_columns` of the schema of the table).
+
+    Returns:
+        The ids, once each; a null names no source.
+    """
+    return {str(value) for column in columns for value in frame[column].dropna().unique()}
+
+
 def check_row_sources(
     frame: pd.DataFrame,
     table: str,
@@ -264,8 +277,7 @@ def check_row_sources(
             names the table and each such id.
     """
     columns = source_columns(SCHEMAS[table] if schema is None else schema)
-    named = {str(value) for column in columns for value in frame[column].dropna()}
-    stray = sorted(named - set(source_ids))
+    stray = sorted(named_sources(frame, columns) - set(source_ids))
     if stray:
         raise TableError(
             f"table {table!r}: rows of sources that its source ids do not list: {', '.join(stray)}"

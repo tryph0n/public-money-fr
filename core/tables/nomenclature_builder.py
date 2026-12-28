@@ -178,5 +178,6 @@ def builders() -> list[Builder]:
             changes=changes,
             manual_frames=law_label_frames(),
             lists_folder=LISTS_FOLDER,
+            names_every_source=True,
         )
     ]
