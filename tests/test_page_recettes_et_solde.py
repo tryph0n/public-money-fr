@@ -19,7 +19,7 @@ from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
 from tests.test_browser_download import rows_of, taken
 from web.build import read_marts
-from web.model import Chart, Cite, Content, Paragraph, Table
+from web.model import Chart, Cite, Content, JsOnly, Paragraph, Table
 from web.pages import budget_flows
 from web.pages import recettes_et_solde as page
 
@@ -85,8 +85,17 @@ def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
         yield from units(layer)
 
 
+def flat(parts: Any) -> list[Any]:
+    """Return the parts of a paragraph, those of a `JsOnly` in place."""
+    return [
+        inner
+        for part in parts
+        for inner in (flat(part.parts) if isinstance(part, JsOnly) else [part])
+    ]
+
+
 def text_of(parts: Any) -> str:
-    return "".join(part for part in parts if isinstance(part, str))
+    return "".join(part for part in flat(parts) if isinstance(part, str))
 
 
 def words(content: Content) -> str:
@@ -101,7 +110,7 @@ def paragraph_with(content: Content, text: str) -> Paragraph:
 
 
 def cited(paragraph: Paragraph) -> list[Any]:
-    return [part.target for part in paragraph.parts if isinstance(part, Cite)]
+    return [part.target for part in flat(paragraph.parts) if isinstance(part, Cite)]
 
 
 def first_screen(content: Content) -> str:
