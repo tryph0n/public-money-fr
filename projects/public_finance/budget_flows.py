@@ -39,9 +39,9 @@ from projects.public_finance.totals_check import PSR_LINES, TAX_TOTAL
 TABLE = "budget_flows"
 SPENDING_LINES = TableRef("core", "state_budget_lines")
 NOMENCLATURE = TableRef("core", "nomenclature")
-#: The sources of `state_budget_lines` that the executed payment credits of 2013 to 2025 come
-#: from, one for each year. The mart still credits the others, because it does not declare the
-#: sources that it uses of `nomenclature`; the declaration drops their change notes on amounts.
+#: The sources of the executed payment credits of 2013 to 2025 in `state_budget_lines`, one for
+#: each year. In `nomenclature`, the same files give the mission family of each programme that has
+#: such a credit, because an execution file comes first in the merge of a year.
 SPENDING_SOURCES = (
     "execution-2013",
     "execution-2014",
@@ -423,6 +423,6 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(rb.TEXTS, SPENDING_LINES, NOMENCLATURE),
-            uses_sources={SPENDING_LINES: SPENDING_SOURCES},
+            uses_sources={SPENDING_LINES: SPENDING_SOURCES, NOMENCLATURE: SPENDING_SOURCES},
         )
     ]

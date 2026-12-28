@@ -42,6 +42,43 @@ STATE_EMPLOYMENT = TableRef("core", "state_employment")
 STAFF_SOURCES = tuple(
     source_id for source_id in EMPLOYMENT_SOURCES if source_id not in bill_staff.SOURCE_IDS.values()
 )
+#: The sources of `nomenclature` that name the programmes of the mart, or give their label or
+#: their mission: the files of the State budget, the lists of missions, then the finance laws, which
+#: label the programmes that no file of the year labels (none of 2015 has staff).
+PROGRAMME_SOURCES = (
+    "execution-2011-bg-ae",
+    "execution-2012-ae",
+    "execution-2013",
+    "execution-2014",
+    "plr-2015-execution",
+    "execution-2016",
+    "execution-2017",
+    "execution-2018-msn",
+    "execution-2018-staff",
+    "execution-2019",
+    "execution-2020",
+    "rap-synthese-2021",
+    "rap-synthese-2022",
+    "execution-2023",
+    "plrg-2024-execution",
+    "execution-2025",
+    "voted-2012-ba",
+    "voted-2013-ba",
+    "voted-2014-ba",
+    "voted-2016",
+    "voted-2017",
+    "voted-2023-credits",
+    "plf-2015-bill",
+    "plf-2024-bill",
+    "plf-2025-bill",
+    "nomenclature-2011",
+    "nomenclature-2012",
+    "finance-law-2012",
+    "finance-law-2013",
+    "finance-law-2014",
+    "finance-law-2016",
+    "finance-law-2017",
+)
 STAGES = ("voted", "executed")
 KEY = PROGRAMME_KEY
 #: The rule of 2010 of the spending mart does not apply: no staff file gives voted 2010.
@@ -180,6 +217,6 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(STATE_EMPLOYMENT, NOMENCLATURE),
-            uses_sources={STATE_EMPLOYMENT: STAFF_SOURCES},
+            uses_sources={STATE_EMPLOYMENT: STAFF_SOURCES, NOMENCLATURE: PROGRAMME_SOURCES},
         )
     ]
