@@ -24,7 +24,7 @@ from core.publish.hub import dataset_url, repo_id
 from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
-from web.layout import SOURCES_HEADING, opening_of, section_ids
+from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
     Block,
     Chart,
@@ -42,6 +42,7 @@ from web.model import (
     Paragraph,
     Question,
     Row,
+    SectionLink,
     Select,
     Site,
     Strong,
@@ -66,6 +67,7 @@ KINDS: dict[type, str] = {
     Chart: "chart",
     Table: "table",
     Cite: "cite",
+    SectionLink: "section_link",
 }
 
 
@@ -92,6 +94,7 @@ ENVIRONMENT = Environment(
 )
 ENVIRONMENT.globals["kind"] = kind
 ENVIRONMENT.globals["long_date"] = typography.long_date
+ENVIRONMENT.globals["section_id"] = section_id
 # `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
 # that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
 # for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
@@ -134,18 +137,30 @@ def _cell(column: Column, value: Value) -> Cell:
     return Cell(typography.number(value, column.decimals or 0), True)
 
 
-def table_rows(table: Table) -> list[tuple[Row, list[Cell]]]:
-    """Return each row of a table with its cells, the numbers in the form of the site."""
+LONG_TABLE = 40
+"""The number of rows above which a table scrolls in a box of its own (`.table-scroll.long`)."""
+
+
+def table_rows(
+    table: Table, choices: Mapping[str, tuple[str | float, str | float | None]] | None = None
+) -> list[tuple[Row, list[Cell], bool]]:
+    """Return each row of a table with its cells, the numbers in the form of the site.
+
+    The last item says whether the choices of the page at opening hide the row (`choices` as
+    `download.opening_choices` gives them).
+    """
     return [
         (
             row,
             [_cell(column, value) for column, value in zip(table.columns, row.values, strict=True)],
+            not download.row_shown(row.keys, choices or {}),
         )
         for row in table.rows
     ]
 
 
 ENVIRONMENT.globals["table_rows"] = table_rows
+ENVIRONMENT.globals["long_table"] = LONG_TABLE
 
 
 def figure_text(figure: KeyFigure) -> str:
@@ -219,6 +234,7 @@ def render_page(
         first_readers=first_readers(charts),
         sources=sources,
         download=settings,
+        opening_choices=download.opening_choices(page, content) if settings else {},
         datasets=[
             (repo_id(dataset), dataset_url(repo_id(dataset)))
             for dataset in dict.fromkeys(ref.dataset for ref in page.marts)

@@ -71,7 +71,7 @@ class DatasetText:
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 
-#: The summary of the dataset `finance`: one sentence for its opening, then one line for each of
+#: The summary of the dataset `finance`: its opening, then one line for each of
 #: its tables, in the order of the tables. A new table adds its own line here and nothing else.
 FINANCE_SUMMARY = (
     "Tables of French public finance, in euros unless a line says otherwise: the "
@@ -81,10 +81,73 @@ FINANCE_SUMMARY = (
     "economic, social and financial report annexed to the bill or, for a year whose report was "
     "not found, in the bill itself), the growth that happened, and the error, which is the "
     "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
-    "from the reports of the French government (copies read from web.archive.org, "
+    "from the reports or the bills of the French government (copies read from web.archive.org, "
     "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
     "of the table macro_fr of the dataset core (AMECO, European Commission) in its latest "
     "release, and a year with no forecast or no realised growth has no row.",
+    "Table legislative_totals_check: for each year and each text (initial finance law, last "
+    "amending law, execution), each total that the table legislative_texts of the dataset core "
+    "gives for the levies on revenue, the net spending of the general budget and the tax revenue, "
+    "the sum of its lines, and a mark when they differ; the totals are "
+    "kept as published, in the budget accounting of the State.",
+    "Table revenue_vote_execution: for each year and each revenue line of the initial finance "
+    "law (the net revenue, the tax revenue, each tax line, the non-tax revenue, the fonds de "
+    "concours and the levies on revenue), the voted amount, the executed amount, and their gap in "
+    "euros and in per cent of the voted amount; a line has no gap, with a reason, when its voted "
+    "amount is not a forecast or when it belongs to a total that does not equal its lines "
+    "(from the table legislative_texts of the dataset core, in the budget accounting of the "
+    "State).",
+    "Table revenue_sections_vote_execution: for each year with both stages, the sections and the "
+    "category totals of the revenue of the State, voted against collected net of the refunds and "
+    "tax reliefs of the State, with their gap (none, with a reason, for the refunds of State "
+    "taxes, the tax total and the parts of the fonds de concours); the lines of the table "
+    "state_revenue_lines of the "
+    "dataset core, in the budget accounting of the State.",
+    "Table budget_balance_years: for each year, the budget balance of the State (Solde "
+    "budgétaire) voted in the initial finance law and executed, in euros, negative for a "
+    "deficit, with their gap, as the Direction générale des finances publiques publishes it.",
+    "Table budget_balance_months: for each month, the budget balance of the State as a total "
+    "from January and as the flow of the month, in euros, from the monthly budget situations of "
+    "the Direction générale des finances publiques (table state_monthly of the dataset core).",
+    "Table state_budget_three_way: for each year, what the State had (net revenue minus the "
+    "levies on revenue, plus the fonds de concours, in the execution), the net spending of the "
+    "initial finance law and the net spending of the execution, in euros of each year, in the "
+    "budget accounting of the State (budget général); a total that differs from the sum of its "
+    "lines by more than a euro keeps its published value, with a mark and the sum of its lines "
+    "(from the table legislative_texts of the dataset core).",
+    "Table budget_flows: for each executed year, the flows of the budget général of the State, in "
+    "euros, from each inflow (the taxes, the non-tax revenue, the fonds de concours, the deficit "
+    "and the balances above zero of the special accounts and of the annex budgets) to the budget "
+    "général, and from it to each mission family, to the levies on revenue and to the balances "
+    "below zero; the refunds of State taxes are on neither side and the refunds of local taxes "
+    "are spending in every year, so the taxes of the older years, when the source takes the "
+    "refunds of local taxes off its revenue, are higher than in revenue_vote_execution by those "
+    "refunds; "
+    "a year that does not balance within the tolerance of the method, or that lacks a line, has "
+    "a single row with no flow and the reason (from the tables legislative_texts, "
+    "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
+    "State).",
+    "Tables spending_voted_executed and spending_voted_executed_programme: for each year, budget "
+    "part and programme (the first also for each title group), the payment credits that the "
+    "initial finance law voted and those that the State executed, in euros, with their gap in "
+    "euros and in per cent of the voted amount, or the reason of a missing gap and, for the "
+    "latest years only, the steps from the vote to the credits opened (from the tables "
+    "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
+    "State).",
+    "Table staff_voted_executed: for each year, budget part and programme, the staff that the "
+    "initial finance law voted and the staff that the State used, in full-time equivalents worked "
+    "(ETPT) and not in euros, with their gap, which stands only in the years where the files give "
+    "both figures (from the tables state_employment and nomenclature of the dataset core).",
+    "Table general_government: for each year, indicator, sector, unit and source, the deficit "
+    "(net lending, negative for a net borrowing) and the Maastricht debt of general government, "
+    "of its sub-sectors (central government, local government, social security funds) and of "
+    "the State and the ODAC, the parts of central government, in euros and in per cent of GDP, "
+    "and the net debt of general government in euros; these are national accounts, not the "
+    "budget accounting of the State; each value keeps the series of a single producer: the "
+    "deficit of general government is the AMECO series (it also gives the forecast years, "
+    "marked in is_forecast), its debt is the Insee series and, for the later years that Insee "
+    "does not give yet, the AMECO series, and the rest is Insee (from the table macro_fr of the "
+    "dataset core).",
     "Table state_balance_totals: the totals of the balance sheet of the State at the end "
     "of each year, in euros (assets, liabilities and net position), taken from the lines of "
     "the table state_balance_sheet of the dataset core, in the general accounting of the State "
@@ -139,10 +202,10 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "bdm.insee.fr) and Eurostat (the long-term interest rate, read from the dissemination "
             "API on ec.europa.eu); the European Commission is also the "
             "producer of the older programmes in fiscal_commitments (the file scp_database.xlsx, "
-            "read from economy-finance.ec.europa.eu); the later programmes, the plan and its "
-            "progress reports are typed by hand from the documents of the French government, which "
-            "budget.gouv.fr and commission.europa.eu publish, and whose copies of the Direction "
-            "générale du Trésor are read from web.archive.org; the programming "
+            "downloaded by hand from economy-finance.ec.europa.eu); the later programmes, the plan "
+            "and its progress reports are typed by hand from the documents of the French "
+            "government, which budget.gouv.fr and commission.europa.eu publish, and whose copies "
+            "of the Direction générale du Trésor are read from web.archive.org; the programming "
             "laws and the finance laws are voted by the French Parliament, and their adopted texts "
             "are read from senat.fr and assemblee-nationale.fr. A vintage of the Commission file "
             "also gives the year before it, an estimate and not a target; a typed document "
@@ -254,6 +317,25 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "projet de loi de finances (finance bill): the bill as the government tabled it",
             ),
             GlossaryEntry(
+                "levies on revenue",
+                "prélèvements sur recettes: the part of the revenue of the State that it hands "
+                "over to the local authorities and to the European Union; they are positive in "
+                "revenue_vote_execution and negative in revenue_sections_vote_execution, as "
+                "published",
+            ),
+            GlossaryEntry(
+                "fonds de concours",
+                "money paid to the State for a use set in advance, and gifts and legacies; the "
+                "line of the tables also holds the attributions de produits, the payments for "
+                "services that the State provides; the net revenue does not count them",
+            ),
+            GlossaryEntry(
+                "budget balance",
+                "solde budgétaire: the balance of the budget of the State as the Direction "
+                "générale des finances publiques publishes it, negative for a deficit; it is not "
+                "the net revenue minus the net spending of the general budget",
+            ),
+            GlossaryEntry(
                 "net position",
                 "situation nette: the assets of the State minus its liabilities on the balance "
                 "sheet; it is negative when the State owes more than it holds",
@@ -289,6 +371,17 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "growth error",
                 "column growth_error: the realised growth of the year minus the forecast of its "
                 "bill, in points of growth; a negative value means the bill was too optimistic",
+            ),
+            GlossaryEntry(
+                "ETPT",
+                "équivalent temps plein travaillé (full-time equivalent worked): a job counted by "
+                "its share of full-time work and of the year worked; it is not an amount in euros",
+            ),
+            GlossaryEntry(
+                "ODAC",
+                "organismes divers d'administration centrale: the public bodies that Insee "
+                "classes in central government next to the State; the State and the ODAC are the "
+                "parts of central government, so a sum never holds them with it",
             ),
         ),
         example_query=ExampleQuery(

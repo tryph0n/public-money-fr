@@ -12,8 +12,20 @@ from playwright.sync_api import Browser, Page
 
 from core.publish.reader import MARTS_DIR_ENV
 from tests.browser_support import MARKS, browsing, wait_for_charts
-from tests.download_support import OTHER_MART, build, two_files, with_chart
+from tests.download_support import (
+    FAMILY,
+    FILTERS,
+    OTHER_MART,
+    YEAR,
+    bars,
+    build,
+    page_with,
+    plain_table,
+    two_files,
+    with_chart,
+)
 from tests.sources_support import AMECO, MART, OPEN, PLAIN, write_mart
+from web.model import Column, Download, Row, Table
 
 BOM = "\ufeff"
 SPENDING_BUTTON = "Télécharger : Dépenses par programme (CSV)"
@@ -103,13 +115,13 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
         "depenses.csv",
     )
     assert everything["table"] == sorted(
-        ['Équipement "spécial"', "Soutien, logistique", "École", "C# et F#"]
-    )
+        ["Équipement «\u00a0spécial\u00a0»", "Soutien, logistique", "École", "C# et F#"]
+    ), "the table sets the straight quotes as guillemets; the file keeps the value as it is"
     assert one_choice["table"] == sorted(["Soutien, logistique", "C# et F#"])
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert sentence_after == ""
+    assert sentence_after == "4 lignes affichées."
     assert undone == everything
     assert again == first
 
@@ -246,3 +258,61 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         assert outline == "solid"
         assert seen.foreign == []
         assert seen.problems == []
+
+
+def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
+    browser: Browser, tmp_path: Path
+) -> None:
+    keys = [{"annee": 2023 if n < 45 else 2024, "famille": "Défense"} for n in range(50)]
+    table = Table(
+        "Ligne",
+        (Column("Montant", 1),),
+        tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
+    )
+    frame = pd.DataFrame(keys).assign(programme="x", montant=1.0)
+    page_object = page_with(
+        (bars(table, YEAR, FAMILY),), (Download("depenses", "Lignes", frame, (MART,), FILTERS),)
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
+        write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
+        site = build(tmp_path / "site", page_object)
+
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        box = page.locator(".table-scroll")
+        at_opening = box.get_attribute("class")
+        page.select_option("#filtre-annee", "2024")
+        small = box.get_attribute("class")
+        page.select_option("#filtre-annee", "0")
+        undone = box.get_attribute("class")
+
+    assert (at_opening, small, undone) == (
+        "table-scroll long",
+        "table-scroll",
+        "table-scroll long",
+    )
+
+
+def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
+    browser: Browser, tmp_path: Path
+) -> None:
+    static = Table(
+        "Ligne",
+        (Column("Montant", 1),),
+        tuple(Row(f"ligne {n}", (float(n),)) for n in range(50)),
+        caption="Cinquante lignes",
+    )
+    page_object = page_with(
+        (static, bars(plain_table(), YEAR, FAMILY)), (two_files()[0],), (MART, OTHER_MART)
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
+        write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
+        site = build(tmp_path / "site", page_object)
+
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        classes = page.locator(".table-scroll").first.get_attribute("class")
+
+    assert classes == "table-scroll long"

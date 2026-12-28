@@ -7,7 +7,15 @@
  *
  * A row of a table that has `data-keys` (`{"annee": 2024}`) is hidden when a choice drops it, at
  * opening and at each `input`. A file keeps the rows that the same test keeps. Without JavaScript
- * every row shows and no button shows.
+ * the HTML already hides the rows that the choices at opening drop, no button shows, and a
+ * link gives the data file.
+ *
+ * A control that follows another (`follows` in the settings) keeps only the options that go with
+ * the choice of the leader (`data-of` on the option: a JSON list of values of the leader); a
+ * leader at the value that keeps every row shows all of them. An option is removed from the list,
+ * not hidden, because Safari ignores `hidden` on an option. When the choice of the follower goes,
+ * it takes the first option with no `data-of` (« Tous ») and sends `input`: removing the chosen
+ * option fires no event, and a chart would keep the old choice.
  *
  * A data file is read when the reader asks for its file, not when the page opens: a page of many
  * rows would send them to each reader.
@@ -47,6 +55,36 @@
     return choice.all || (choice.control.numeric ? choice.number === key : choice.value === key);
   }
 
+  /* The whole list of options of each control that follows another, kept before any removal. */
+  const lists = new Map();
+  for (const control of controls.values()) {
+    if (control.follows) lists.set(control.name, [...document.getElementById(control.element).options]);
+  }
+
+  /* Whether an option goes with the choice of the leader. */
+  function goes(option, leader) {
+    if (!option.dataset.of || leader.all) return true;
+    return JSON.parse(option.dataset.of).includes(leader.control.numeric ? leader.number : leader.value);
+  }
+
+  /* Narrow the options of each follower to the choice of its leader (the settings list a leader
+     before its follower). Return the lists whose choice changed. */
+  function narrow() {
+    const changed = [];
+    for (const control of controls.values()) {
+      if (!control.follows) continue;
+      const leader = choices().get(control.follows);
+      const select = document.getElementById(control.element);
+      const before = select.value;
+      const kept = lists.get(control.name).filter((option) => goes(option, leader));
+      select.replaceChildren(...kept);
+      select.value = kept.some((option) => option.value === before)
+        ? before : (kept.find((option) => !option.dataset.of) ?? kept[0]).value;
+      if (select.value !== before) changed.push(select);
+    }
+    return changed;
+  }
+
   function showRows() {
     const picked = choices();
     for (const body of document.querySelectorAll("tbody")) {
@@ -62,9 +100,15 @@
       open.forEach((row, place) => {
         if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
       });
-      const empty = body.closest(".table-scroll")?.nextElementSibling;
+      const box = body.closest(".table-scroll");
+      if (box?.dataset.longTable) {
+        box.classList.toggle("long", open.length > Number(box.dataset.longTable));
+      }
+      const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
-        empty.textContent = open.length ? "" : "Aucune ligne ne correspond à vos choix.";
+        empty.textContent = open.length
+          ? `${open.length} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
+          : "Aucune ligne ne correspond à vos choix.";
       }
     }
   }
@@ -135,8 +179,14 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
+  function onInput() {
+    for (const select of narrow()) select.dispatchEvent(new Event("input", { bubbles: true }));
+    showRows();
+  }
+
+  narrow();
   showRows();
-  document.addEventListener("input", showRows);
+  document.addEventListener("input", onInput);
   for (const item of settings.downloads) {
     const entry = document.querySelector(`.download[data-download="${item.id}"]`);
     const failure = entry.querySelector(".download-error");

@@ -37,3 +37,9 @@ def none_if_missing(value: Any) -> Any:
     A table takes `None` for a value that the source lacks, and refuses `NaN` and `pd.NA`.
     """
     return None if pd.isna(value) else value
+
+
+def latest_with(rows: pd.DataFrame, *columns: str) -> dict[Any, Any] | None:
+    """Return the latest row that has a value in each column, or `None`."""
+    kept = rows.dropna(subset=list(columns)).sort_values("year")
+    return None if kept.empty else kept.to_dict("records")[-1]
