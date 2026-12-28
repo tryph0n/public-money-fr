@@ -706,7 +706,8 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
 
 SHOWN_STEPS = tuple(c for c in ve.PATH_STEPS if c != "asymmetric_fungibility")
 """The steps of the table of the path: the moves inside a programme (`asymmetric_fungibility`) are
-zero for every programme of the files, so the table leaves them out."""
+zero for every programme of the files, but for 0.03 euro of programme 140 in 2023, so the table
+leaves them out."""
 
 PATH_FILE = "Du budget voté aux crédits ouverts, par programme"
 
