@@ -5,7 +5,7 @@ from typing import Any
 
 import altair as alt
 import pytest
-from playwright.sync_api import Browser, Page, ViewportSize
+from playwright.sync_api import Browser, Page, Route, ViewportSize
 
 from tests.browser_support import (
     BASE_URL,
@@ -280,10 +280,13 @@ def test_the_fixture_charts_are_found_drawn(browser: Browser, look_site: Path) -
 def test_a_chart_waits_for_its_font_for_3_s_at_most(browser: Browser, look_site: Path) -> None:
     """The first chart, drawn by hand after the script of the site, tells that a drawing had time.
 
-    The fonts get no answer, and the clock of the page moves only when the test moves it.
+    The fonts get no answer until the end of the test, and the clock of the page moves only when
+    the test moves it. The held requests are then answered, so no task of the browser stays
+    pending and is destroyed during another test (`asyncio` logs « Task was destroyed »).
     """
+    held: list[Route] = []
     with browsing(browser, look_site) as seen:
-        seen.context.route("**/*.woff2", lambda route: None)
+        seen.context.route("**/*.woff2", held.append)
         page = seen.context.new_page()
         page.clock.install(time=0)
         page.clock.pause_at(1000)
@@ -294,3 +297,5 @@ def test_a_chart_waits_for_its_font_for_3_s_at_most(browser: Browser, look_site:
         page.clock.run_for(1)
         wait_for_charts(page)
         assert undrawn_charts(page) == []
+        for route in held:
+            route.fallback()

@@ -102,12 +102,18 @@
       });
       const box = body.closest(".table-scroll");
       if (box?.dataset.longTable) {
-        box.classList.toggle("long", open.length > Number(box.dataset.longTable));
+        const long = open.length > Number(box.dataset.longTable);
+        box.classList.toggle("long", long);
+        const sign = box.previousElementSibling;
+        if (sign?.classList.contains("table-more")) {
+          sign.hidden = !long;
+          sign.querySelector("span").textContent = open.length.toLocaleString("fr-FR");
+        }
       }
       const empty = box?.nextElementSibling;
       if (empty?.classList.contains("table-empty")) {
         empty.textContent = open.length
-          ? `${open.length} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
+          ? `${open.length.toLocaleString("fr-FR")} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
           : "Aucune ligne ne correspond à vos choix.";
       }
     }
@@ -123,8 +129,8 @@
     if (!Array.isArray(data.columns) || !Array.isArray(data.rows)) {
       throw new Error(`${response.url}: not a table of columns and rows`);
     }
-    for (const name of item.filters) {
-      if (!data.columns.includes(name)) throw new Error(`${response.url}: no column ${name}`);
+    for (const { column } of item.filters) {
+      if (!data.columns.includes(column)) throw new Error(`${response.url}: no column ${column}`);
     }
     tables.set(item.id, data);
     return data;
@@ -132,9 +138,10 @@
 
   /* Return the rows of a file that the choices keep. */
   function keptRows(item, { columns, rows }, picked) {
-    const active = item.filters.map((name) => picked.get(name)).filter((choice) => !choice.all);
-    const places = active.map((choice) => columns.indexOf(choice.control.name));
-    return rows.filter((row) => active.every((choice, at) => keeps(choice, row[places[at]])));
+    const active = item.filters
+      .map(({ control, column }) => ({ choice: picked.get(control), at: columns.indexOf(column) }))
+      .filter(({ choice }) => !choice.all);
+    return rows.filter((row) => active.every(({ choice, at }) => keeps(choice, row[at])));
   }
 
   /* Return a text in lower-case ASCII letters and digits, with single hyphens: « Défense » gives
@@ -145,7 +152,7 @@
   }
 
   function fileName(item, picked) {
-    const parts = item.filters.map((name) => picked.get(name)).filter((choice) => !choice.all)
+    const parts = item.filters.map(({ control }) => picked.get(control)).filter((choice) => !choice.all)
       .map((choice) => slug(choice.control.numeric ? String(choice.number) : choice.value))
       .filter(Boolean);
     return `${[item.id, ...parts].join("-")}.csv`;

@@ -27,7 +27,7 @@ CHANGES: dict[str, str] = {
         "One series is selected from the Eurostat dataset irt_lt_mcby_m: the monthly long-term "
         "government bond yield of the Maastricht criterion for France, in per cent. The values "
         "are kept as published. One row is written for each month from January 1980 up to the "
-        "last month that a person read (last_update.through of the entry)."
+        "last month that a person checked in the file."
     ),
 }
 

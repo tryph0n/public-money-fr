@@ -20,6 +20,7 @@ from web.pages.depenses import (
     notes_rows,
     path_blocks,
     path_frame,
+    table_rows,
     total_note,
 )
 
@@ -205,6 +206,21 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
         ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
     ]
     assert ve.VOTED_2010_TOTALS["general"] in "".join(sentence.parts)
+
+
+def test_the_long_tables_start_with_the_newest_year_and_keep_the_order_inside_a_year() -> None:
+    programmes, by_title = (ve.prepare(frame) for frame in frames())
+
+    years = {
+        "table": [row.keys["annee"] for row in table_rows(programmes)],
+        "notes": [row.keys["annee"] for row in notes_rows(programmes, by_title)],
+    }
+
+    for opened in years.values():
+        assert opened == sorted(opened, reverse=True)
+        assert len(set(opened)) > 1
+    first = table_rows(programmes)[0]
+    assert (first.keys["annee"], first.keys["mission"]) == (max(years["table"]), "tous")
 
 
 def lines_of(rows: list[dict[str, Any]]) -> pd.DataFrame:

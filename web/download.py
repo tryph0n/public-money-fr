@@ -111,13 +111,14 @@ def _table(page: Page, download: Download) -> dict[str, Any]:
 
 def _check_filter(page: Page, download: Download, filter_: Filter, table: dict[str, Any]) -> None:
     control = filter_.control
+    column = filter_.column_name
     where = f"page {page.path!r}, download {download.name!r}, filter {control.name!r}"
-    if control.name not in table["columns"]:
+    if column not in table["columns"]:
         raise DownloadError(
-            f"{where}: the rows of the download have no column {control.name!r} "
+            f"{where}: the rows of the download have no column {column!r} "
             f"(columns: {', '.join(table['columns'])})"
         )
-    place = table["columns"].index(control.name)
+    place = table["columns"].index(column)
     for row in table["rows"]:
         value = row[place]
         if value is None:
@@ -402,7 +403,9 @@ def settings(page: Page, content: Content, file_notes: Mapping[str, SourcesNote]
                 "id": d.name,
                 "data": data_file(page, d),
                 "credit": credit_lines(page, d, file_notes[d.name]),
-                "filters": [f.control.name for f in d.filters],
+                "filters": [
+                    {"control": f.control.name, "column": f.column_name} for f in d.filters
+                ],
             }
             for d in content.downloads
         ],

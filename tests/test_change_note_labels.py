@@ -44,3 +44,8 @@ def test_the_change_notes_hold_labels():
 def test_a_wrong_value_in_a_file_is_a_source_error(source_id, fault):
     note = _NOTES[("state_budget_lines", source_id)]
     assert re.search(rf"Source error \([^)]*\): [^.]*{re.escape(fault)}", note)
+
+
+def test_no_change_note_gives_a_field_of_the_manifest():
+    """The cards and the pages show the notes to readers who do not know the manifest."""
+    assert [key for key, note in _NOTES.items() if "last_update" in note] == []

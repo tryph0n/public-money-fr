@@ -34,6 +34,7 @@ from web.model import (
     Column,
     Content,
     Inline,
+    JsOnly,
     KeyFigure,
     Link,
     LinkLine,
@@ -68,6 +69,7 @@ KINDS: dict[type, str] = {
     Chart: "chart",
     Table: "table",
     Cite: "cite",
+    JsOnly: "js_only",
     SectionLink: "section_link",
 }
 

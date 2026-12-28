@@ -34,6 +34,7 @@ from web.model import (
     Download,
     Fact,
     Filter,
+    JsOnly,
     KeyFigure,
     KeyPoint,
     Link,
@@ -169,13 +170,15 @@ def controls(rows: pd.DataFrame, last_year: int) -> tuple[Select, Select, Select
         last_year,
     )
     family = Select(
-        "famille",
+        "mission",
         "Mission",
         (
             Option(ALL, "Toutes les missions"),
             *(
-                Option(key, MISSION_NAMES[key])
-                for key in _in_order(rows["mission_family"].unique())
+                Option(name, name)
+                for name in map(
+                    MISSION_NAMES.__getitem__, _in_order(rows["mission_family"].unique())
+                )
             ),
         ),
         ALL,
@@ -187,7 +190,9 @@ def controls(rows: pd.DataFrame, last_year: int) -> tuple[Select, Select, Select
             Option(ALL, "Tous les programmes"),
             *(
                 Option(
-                    p.programme_code, f"{p.programme_code} {short(p.programme_label)}", p.families
+                    p.programme_code,
+                    f"{p.programme_code} {short(p.programme_label)}",
+                    tuple(MISSION_NAMES[key] for key in p.families),
                 )
                 for p in ve.each(ve.programmes(rows))
             ),
@@ -262,13 +267,14 @@ class Line(NamedTuple):
 
 
 def lines(rows: pd.DataFrame) -> Iterator[Line]:
-    """Yield the lines of each year: the totals of the parts, then each mission with its programmes.
+    """Yield the lines of each year, newest first: the totals of the parts, then each mission.
 
-    The missions are in the order of their French names, and the total of a mission comes before
+    A table of all the years scrolls, and the reader sees its first rows (`docs/develop.md`). The
+    missions are in the order of their French names, and the total of a mission comes before
     its programmes.
     """
     totals = {(t.year, t.part): t for t in ve.totals(rows)}
-    for year, of_year in rows.groupby("year"):
+    for year, of_year in reversed(list(rows.groupby("year"))):
         year = cast(int, year)
         for part in ve.PARTS:
             if (found := totals.get((year, part))) is not None:
@@ -293,7 +299,8 @@ def line_name(line: Line) -> str:
 def line_keys(line: Line) -> dict[str, str | float]:
     """Return the choices that show a line: its year, mission family and programme."""
     programme = ALL if line.row is None else line.row.programme_code
-    return {"annee": line.year, "famille": line.family, "programme": programme}
+    family = ALL if line.family == ALL else MISSION_NAMES[line.family]
+    return {"annee": line.year, "mission": family, "programme": programme}
 
 
 def table_rows(rows: pd.DataFrame) -> list[Row]:
@@ -421,13 +428,12 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of the file: every programme row, with French column names.
 
-    The columns `annee`, `famille` and `programme` are the controls of the page.
+    The columns `annee`, `mission` and `programme` are the controls of the page.
     """
     frame = pd.DataFrame(
         {
             "annee": rows["year"],
             "partie": rows["budget_part"],
-            "famille": rows["mission_family"],
             "mission": rows["mission_family"].map(MISSION_NAMES),
             "programme": rows["programme_code"],
             "libelle_programme": rows["programme_label"],
@@ -455,7 +461,7 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
         {
             "y": r.year,
             "part": r.budget_part,
-            "fam": r.mission_family,
+            "fam": MISSION_NAMES[r.mission_family],
             "prog": r.programme_code,
             "v": billions(r.voted),
             "e": billions(r.executed),
@@ -789,8 +795,11 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
         ),
         table,
         Paragraph(
-            text + f"Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
-            "télécharger dans le bloc « Sources et méthode »."
+            text.rstrip(),
+            JsOnly(
+                f" Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
+                "télécharger dans le bloc « Sources et méthode »."
+            ),
         ),
     )
 
@@ -840,12 +849,16 @@ def build(
         *reading_blocks(latest, rows),
         *gap_figure,
         Paragraph(
-            "Les trois choix ci-dessous changent le ",
-            Cite(figure),
-            ", son tableau"
-            + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
-            + ". Sans choix de mission ni de programme, le graphique additionne le budget général "
-            "seul. Un triangle marque l’année choisie.",
+            JsOnly(
+                "Les trois choix ci-dessous changent le ",
+                Cite(figure),
+                ", son tableau"
+                + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
+                + ". ",
+            ),
+            "Sans choix de mission ni de programme, le graphique additionne le budget général "
+            "seul.",
+            JsOnly(" Un triangle marque l’année choisie."),
         ),
         figure,
     ]

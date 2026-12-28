@@ -775,6 +775,17 @@ main > * + .table-exhibit {
   border-block-end: 1px solid var(--line-strong);
 }
 
+/* The line above a long table: it says in words that the box goes on, whatever the height of a row. */
+.table-more {
+  margin: var(--space-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+}
+
+.table-more:not([hidden]) + .table-scroll {
+  margin-top: var(--space-2);
+}
+
 .table-scroll.long thead th {
   position: sticky;
   top: 0;
@@ -999,6 +1010,10 @@ thead th:first-child {
 
   tbody tr:first-child {
     break-before: avoid;
+  }
+
+  .table-more {
+    display: none;
   }
 
   .table-scroll,

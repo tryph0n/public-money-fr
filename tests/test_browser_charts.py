@@ -166,19 +166,27 @@ def test_the_back_button_leaves_the_list_and_the_charts_on_the_same_year(
 
 
 @pytest.mark.parametrize(
-    ("blocked", "sentence"),
+    ("blocked", "sentence", "notes"),
     [
-        ("vendor/vega-embed.min.js", ERROR_SENTENCE),
-        ("charts.js", WAITING_SENTENCE),
+        ("vendor/vega-embed.min.js", ERROR_SENTENCE, 0),
+        ("chart-themes.js", ERROR_SENTENCE, 0),
+        ("charts.js", WAITING_SENTENCE, 1),
     ],
-    ids=["a chart script is blocked", "the script of the page is blocked"],
+    ids=[
+        "a chart script is blocked",
+        "the themes are blocked",
+        "the script of the page is blocked",
+    ],
 )
 def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
     browser: Browser,
     chart_site: Path,
     blocked: str,
     sentence: str,
+    notes: int,
 ) -> None:
+    """The note of a chart goes with its drawing, unless `charts.js` itself is blocked: no script
+    can then change the page, and the note stays with the waiting sentence."""
     with browsing(browser, chart_site) as seen:
         seen.context.route(f"**/{blocked}", lambda route: route.abort())
         page = seen.open("chart.html")
@@ -188,6 +196,7 @@ def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
         )
         visible = page.locator(".chart-place p:visible").all_inner_texts()
         assert page.locator(".chart-view:visible").count() == 0
+        assert page.locator(".chart-note:visible").count() == notes
     assert visible == [sentence, sentence]
 
 
