@@ -1,16 +1,22 @@
 """Documents of `fiscal_commitments` typed by hand: the programmes, the plan and its reports.
 
-No file gives these vintages, so the values are typed from the thirteen PDF documents (ten
-stability programmes of April 2015 to April 2024, the plan of October 2024 and two progress
-reports), one typed file for each, `core/sources/typed/<source id>/fiscal_commitments.csv` (see the
-page "Type the rows of a pinned document", `docs/typed_rows.md`). In a programme, each value is the
-one of the scenario that the government presents as its own, in the statistical tables that the
-European code of conduct asks for in an annex: `real_growth` is line 1 of table 1A (volume of
-GDP), `net_lending` is line 1 of table 2A (general government, code B.9, as a share of GDP)
-and `gross_debt` is line 1 of table 4 (gross debt, as a share of GDP). The programme of April 2020
-has no table 4 and gives the debt of 2020 in the last line of table 2A (suite). `reference` gives
-the page of the PDF file, counted from 1, which is not the number printed on the page, and the
-table.
+The values are typed from the PDF documents, one typed file for each,
+`core/sources/typed/<source id>/fiscal_commitments.csv` (see the page "Type the rows of a pinned
+document", `docs/typed_rows.md`): the programmes of April 2015 to April 2024, which come after the
+last vintage of the Commission file, four older programmes that this file gets wrong (`LEFT_OUT` in
+`core.tables.fiscal_commitments_scp`), the plan of October 2024 and its two progress reports.
+`reference` gives the page of the PDF file, counted from 1, which is not the number printed on the
+page, and the table.
+
+In a programme of 2015 to 2024, each value is the one of the scenario that the government presents
+as its own, in the statistical tables that the European code of conduct asks for in an annex:
+`real_growth` is line 1 of table 1A (volume of GDP), `net_lending` is line 1 of table 2A (general
+government, code B.9, as a share of GDP) and `gross_debt` is line 1 of table 4 (gross debt, as a
+share of GDP). The programme of April 2020 has no table 4 and gives the debt of 2020 in the last
+line of table 2A (suite).
+
+In the four older programmes, the values are those of the scenario with the lower growth where there
+are two. `docs/methods.md` gives the tables and the scenario.
 
 The medium-term plan of October 2024 and its progress reports of April 2025 and April 2026 are
 typed in the same way, with `commitment_type` `medium_term_plan` (`MEDIUM_TERM_IDS`). Besides the
@@ -33,7 +39,13 @@ from pathlib import Path
 from core.tables.fiscal_commitments_rows import Row, committed_frames, committed_rows
 from core.tables.manual import ManualFrame
 
-PROGRAMME_IDS = tuple(f"stability-programme-france-{year}" for year in range(2015, 2025))
+PROGRAMME_IDS = (
+    "stability-programme-france-2001-01",
+    "stability-programme-france-2004-12",
+    "stability-programme-france-2006-12",
+    "stability-programme-france-2007-11",
+    *(f"stability-programme-france-{year}" for year in range(2015, 2025)),
+)
 MEDIUM_TERM_IDS = (
     "medium-term-plan-france-2024",
     "progress-report-france-2025",
@@ -48,7 +60,7 @@ def typed_frames() -> tuple[ManualFrame, ...]:
 
 
 def typed_rows(files: Mapping[str, list[Path]]) -> list[Row]:
-    """Read the committed rows of the thirteen documents as `Row`.
+    """Read the committed rows of the typed documents as `Row`.
 
     Args:
         files: The local files of each source, by source id.

@@ -3,8 +3,8 @@
 The build refuses two builders of one table in one dataset, so this module holds the one builder of
 the table. Each source adds a function that returns its rows as `Row`
 (`core.tables.fiscal_commitments_rows`), and `assemble` joins them: the workbook of the European
-Commission (`core.tables.fiscal_commitments_scp`), downloaded by hand, is the first, and the ten
-programmes, the plan of 2024 and its two progress reports, typed by hand
+Commission (`core.tables.fiscal_commitments_scp`), downloaded by hand, is the first, and the
+fourteen programmes, the plan of 2024 and its two progress reports, typed by hand
 (`core.tables.fiscal_commitments_typed`), the second, the six programming laws
 (`core.tables.fiscal_commitments_laws`), typed by hand, the third, and the thirteen initial finance
 laws of 2014 to 2026 (`core.tables.fiscal_commitments_finance_laws`), typed by hand, the fourth.
