@@ -2,7 +2,7 @@ import altair as alt
 import pytest
 from altair.typing import ChartType
 
-from web.charts import chart, chosen
+from web.charts import chart, chosen, five_years
 from web.model import Option, Select
 
 YEAR = Select("annee", "Année", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024)
@@ -109,3 +109,8 @@ def test_a_control_that_a_chart_could_not_read_is_refused(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         Select(name, "Libellé", options, chosen=1)
+
+
+def test_five_years_hold_both_ends_and_are_distinct() -> None:
+    assert five_years(1978, 2025) == [1978, 1990, 2002, 2013, 2025]
+    assert five_years(2000, 2001) == [2000, 2001]

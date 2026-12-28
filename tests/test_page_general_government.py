@@ -10,7 +10,7 @@ from core.tables.writer import TableMetadata
 from tests.general_government_support import line, mart_rows
 from web.marts import NOT_PUBLISHED
 from web.model import Block, Chart, Link, Paragraph, Strong
-from web.pages.administrations_publiques import MART, content, five_years
+from web.pages.administrations_publiques import MART, content
 
 
 def make_mart(rows: pd.DataFrame) -> Mart:
@@ -211,11 +211,6 @@ def test_the_key_figures_and_points_read_the_last_outturn_year_and_the_extremes(
     points = ["".join(str(part) for part in point.parts) for point in built.key_points]
     assert deficit_point in points[0]
     assert debt_point in points[1]
-
-
-def test_five_years_hold_both_ends_and_are_distinct() -> None:
-    assert five_years(1978, 2025) == [1978, 1990, 2002, 2013, 2025]
-    assert five_years(2000, 2001) == [2000, 2001]
 
 
 def test_a_missing_mart_gives_the_message_and_no_key_figure_or_download() -> None:

@@ -6,7 +6,7 @@ government, ESA 2010 (`docs/tests_common_rules.md`). The State and the ODAC are 
 central government (`S1311`), so their charts never hold `S1311`, and the stack of the sub-sectors
 holds `S1311`, `S1313` and `S1314` only.
 
-The helpers from `five_years` to `end_label` name no page and no sector, so that they can move
+The helpers from `mark` to `end_label` name no page and no sector, so that they can move
 unchanged into `web/charts.py`.
 """
 
@@ -18,7 +18,7 @@ import pandas as pd
 from core.publish.card import DOCS_URL
 from core.publish.mart import Mart
 from web.chart_look import Concept
-from web.charts import chart, label, look, threshold
+from web.charts import chart, five_years, label, look, threshold
 from web.marts import NOT_PUBLISHED, none_if_missing
 from web.model import (
     Block,
@@ -155,12 +155,6 @@ def shown(values: Any) -> Any:
         if isinstance(values, pd.Series)
         else round(values, SHOWN_DECIMALS)
     )
-
-
-def five_years(first: int, last: int) -> list[int]:
-    """Return five years that hold both ends, for an axis of numbers."""
-    step = (last - first) / 4
-    return sorted({round(first + step * index) for index in range(5)})
 
 
 def mark(properties: dict[str, str]) -> dict[str, Any]:
