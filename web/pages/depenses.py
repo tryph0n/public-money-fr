@@ -169,7 +169,7 @@ def controls(rows: pd.DataFrame, last_year: int) -> tuple[Select, Select, Select
         last_year,
     )
     family = Select(
-        "famille",
+        "mission",
         "Mission",
         (
             Option(ALL, "Toutes les missions"),
@@ -298,7 +298,7 @@ def line_keys(line: Line) -> dict[str, str | float]:
     """Return the choices that show a line: its year, mission family and programme."""
     programme = ALL if line.row is None else line.row.programme_code
     family = ALL if line.family == ALL else MISSION_NAMES[line.family]
-    return {"annee": line.year, "famille": family, "programme": programme}
+    return {"annee": line.year, "mission": family, "programme": programme}
 
 
 def table_rows(rows: pd.DataFrame) -> list[Row]:
@@ -426,8 +426,7 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of the file: every programme row, with French column names.
 
-    The columns `annee`, `mission` and `programme` are the ones that the controls of the page
-    filter (the control of the mission is called `famille` and filters `mission`).
+    The columns `annee`, `mission` and `programme` are the controls of the page.
     """
     frame = pd.DataFrame(
         {
@@ -879,7 +878,7 @@ def build(
                 (PROGRAMMES,),
                 (
                     Filter(picked[0], unfiltered=ALL_YEARS),
-                    Filter(picked[1], unfiltered=ALL, column="mission"),
+                    Filter(picked[1], unfiltered=ALL),
                     Filter(picked[2], unfiltered=ALL),
                 ),
             ),

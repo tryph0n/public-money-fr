@@ -49,14 +49,14 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         page.select_option("#filtre-annee", "0")
         every_year = state(page)
         page.select_option("#filtre-annee", "2024")
-        page.select_option("#filtre-famille", "Défense")
+        page.select_option("#filtre-mission", "Défense")
         programmes = page.locator("#filtre-programme option").all_inner_texts()
         family_bars = state(page)[1]
         page.select_option("#filtre-programme", "154")
         names, programme_bars, programme_texts, file_rows = state(page)
         file_name, _ = taken(page, BUTTON)
         page.select_option("#filtre-programme", "tous")
-        page.select_option("#filtre-famille", "tous")
+        page.select_option("#filtre-mission", "tous")
         page.select_option("#filtre-annee", "2025")
         undone = state(page)
 
