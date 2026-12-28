@@ -250,10 +250,10 @@ def one(name: str = "x", **fields: object) -> Download:
             "download 'x', filter 'poste': the rows of the download have no column",
         ),
         (
-            (one(filters=(Filter(FAMILY, column="famille"),)),),
-            (FAMILY,),
-            "page 'depenses.html', download 'x', filter 'famille': the rows of the download have "
-            "no column 'famille'",
+            (one(filters=(Filter(YEAR, unfiltered=0, column="exercice"),)),),
+            (YEAR,),
+            "page 'depenses.html', download 'x', filter 'annee': the rows of the download have "
+            "no column 'exercice'",
         ),
         (
             (one(filters=(FILTERS[0],)),),
@@ -320,7 +320,7 @@ def one(name: str = "x", **fields: object) -> Download:
     ],
     ids=[
         "a filter on a column that the rows lack",
-        "a filter on a column that its control names and the rows call differently",
+        "a filter that names a column that the rows lack, on a control whose name is a column",
         "a control of a chart that no download declares",
         "a filter that no chart shows",
         "options of another kind than the column",
