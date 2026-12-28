@@ -75,10 +75,6 @@ INSEE_DEFINITIONS_URL = "https://www.insee.fr/fr/statistiques/4277800"
 BACK_CAST_URL = (
     "https://www.insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf"
 )
-AMECO_QUALITY_URL = (
-    "https://economy-finance.ec.europa.eu/document/download/"
-    "ae8a3bbf-7a9c-446c-a91e-e4e4f721c21d_en?filename=Reference_Metadata_AMECO.pdf"
-)
 AMECO_URL = (
     "https://economy-finance.ec.europa.eu/economic-research-and-databases/"
     "economic-databases/ameco-database_en"
@@ -372,11 +368,8 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
         Code("insee-debt-sector"),
         ") ; pour les années suivantes, c’est celle de la Commission européenne (",
         Code("ameco-gross-debt"),
-        "). Avant 1995, la page ne garde que la dette de l’Insee, parce que celle d’AMECO y est "
-        "rétropolée et que la Commission indique que ces données ",
-        Link("ne sont pas de la même qualité que les statistiques officielles", AMECO_QUALITY_URL),
-        ". La dette nette, que le tableau donne en milliards d’euros depuis 1995, est la dette "
-        "brute ",
+        "). De 1978 à 1994, AMECO donne d’autres montants en euros que l’Insee. La dette nette, "
+        "que le tableau donne en milliards d’euros depuis 1995, est la dette brute ",
         Link(
             "moins les dépôts, les crédits et les titres de créance négociables que les "
             "administrations publiques détiennent sur les autres secteurs",
@@ -449,9 +442,11 @@ def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
             "s’additionnent pour donner l’ensemble des administrations publiques, à l’arrondi "
             "près, et la première colonne du tableau donne cet ensemble. Un sous-secteur en "
             f"excédent remonte la barre : dans {surplus_years} des {len(wide)} années, le bas de "
-            "la barre n’est pas le total. Source : l’Insee (",
+            "la barre n’est pas le total. Sources : l’Insee (",
             Code("insee-deficit-sector"),
-            ").",
+            ") pour les trois sous-secteurs et la Commission européenne (",
+            Code("ameco-net-lending"),
+            ") pour l’ensemble.",
         ),
         drawn,
     )
