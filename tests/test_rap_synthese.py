@@ -5,6 +5,7 @@ import pytest
 
 from core.parse.budget_rows import BudgetRowError
 from core.sources.manifest import load_manifest
+from core.tables import rap_synthese
 from core.tables.manual import DEFAULT_ROWS_DIR, read_rows, render_rows, rows_path
 from core.tables.rap_synthese import (
     SOURCES,
@@ -218,7 +219,8 @@ def test_full_file_rebuilds_the_20_rows_of_2021_and_none_of_2022(source_id, capl
     with caplog.at_level("WARNING"):
         parser(source_id)(files)
 
-    rebuilt = [r.message.split(": ")[-1].removesuffix(" (AE, CP)") for r in caplog.records]
+    ours = [r for r in caplog.records if r.name == rap_synthese.__name__]
+    rebuilt = [r.message.split(": ")[-1].removesuffix(" (AE, CP)") for r in ours]
     assert rebuilt == (REBUILT_2021 if source_id == SOURCE else [])
 
 

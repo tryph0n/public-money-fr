@@ -26,7 +26,7 @@ Three rules come before the lists:
 | AE | « autorisations d’engagement », with the reason why the page uses them | the tests use payment credits only |
 | BG, BA, CAS, CCF | « budget général », « budgets annexes », « comptes d’affectation spéciale », « comptes de concours financiers » | an abbreviation of the files is not a name |
 | PSR | « prélèvements sur les recettes au profit des collectivités territoriales », or « de l’Union européenne » | the State collects this money and does not spend it itself |
-| FDC | « fonds de concours (argent versé à l’État pour un usage précis) » at the first use | it explains a part of the gaps of test 1 |
+| FDC | « fonds de concours et attributions de produits (argent versé à l’État pour un usage précis, ou en paiement d’un service) » at the first use | it explains a part of the gaps of test 1 |
 | ETPT | « emplois en équivalent temps plein travaillé (ETPT) » at the first use, then « ETPT » | the abbreviation is on the axis of the chart, so the page explains it |
 | plafond d’emplois, for one programme | « emplois votés du programme » | Parliament votes a ceiling by ministry, not by programme ([staff](test_1_vote_and_execution.md#staff)) |
 

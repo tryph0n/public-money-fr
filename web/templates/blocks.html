@@ -5,6 +5,7 @@
 {%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
+{%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
@@ -76,6 +77,9 @@
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 </div>
+{% if item.note %}
+<p class="chart-note js-only">{{ item.note }}</p>
+{% endif %}
 {{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>

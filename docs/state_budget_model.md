@@ -138,7 +138,7 @@ Stages:
 | `amending_laws` | change made during the year by another finance law (an amending finance law, or a finance law of end of management) or by a decree that cancels credits; the column `LFR` of the files holds all three | 2023 to 2025 |
 | `carried_over` | credits carried over from the year before (reports from year N-1) | 2023 to 2025 |
 | `regulatory_moves` | changes made during the year by decree or order: transfers, moves between programmes, decrees of advance | 2023 to 2025 |
-| `funds_attached` | credits opened from fonds de concours and attributions de produits (FDC and ADP), money given to the State for a set use | 2023 to 2025 |
+| `funds_attached` | credits opened from fonds de concours and attributions de produits (FDC and ADP), money given to the State for a set use, or paid for a service of the State | 2023 to 2025 |
 | `asymmetric_fungibility` | credits moved from title 2 to other titles inside a programme (fongibilité asymétrique); for the BAPOIA annex budget, its moves between titles (`Fongibilite_intertitres`) | 2023 to 2025 |
 | `opened` | all the credits open for the year: `voted` plus the five stages above | 2023 to 2025 |
 | `executed` | credits used in the year: AE consumed, CP spent; the net amount where a file gives a gross and a net amount | 2010 to 2025 |

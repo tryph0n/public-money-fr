@@ -150,7 +150,8 @@ After a change of the summaries, read the notes again. The docs build stops, and
 the cell, when a note is on a cell that is not in the summary or its `has_rows` is no longer true;
 a test (`tests/test_coverage_notes.py`) fails when a cell of 0 has no note. The build also stops
 when no builder is registered, when a change note is empty or names a source that is neither a
-source of its builder nor of a table that it reads, when a source has no entry in the manifest,
+source of its builder nor of a table that it reads (less the sources that a declaration leaves
+out), when a source has no entry in the manifest,
 or when a counted table or source is not one of a registered builder. It also stops on the builders that the commands refuse (`check_builders`): a builder of an unknown dataset, two builders of one table of one dataset, and a table name outside the rules (lowercase letters, digits and underscores, a letter first, not a dataset name). It also stops on a table of
 the summaries that is not a counted table (`COVERAGE_TABLES`), because the page cannot know its
 dataset, and on two counted tables of one name, as the command `coverage` does. The page names each
@@ -195,8 +196,9 @@ counted table of another dataset gets its own section, without the counts.
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table
-    of a dataset adds its text. A summary is two to four sentences with no year range and no
-    count. An extra statement is a heading and a text, for example about personal data.
+    of a dataset adds its text. A summary is two to four sentences, or an opening and one line for
+    each table, with no year range and no count. An extra statement is a heading and a text, for
+    example about personal data.
   - Display name: English, not the slug, with no wording that suggests an official publication,
     because the Licence Ouverte 2.0 forbids a credit that gives the reuse an official character.
     The card prints it as the YAML key `pretty_name` and as its title.
@@ -259,8 +261,11 @@ counted table of another dataset gets its own section, without the counts.
     report or to a test. A count measured once on the pinned file and typed into a note is allowed:
     a changed pin blocks the publish of the datasets that read its source until a pull request pins
     it, and that pull request reads the note again. `build` refuses a note for a source id that is
-    not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`), and an
-    empty note, with an error that names the table and the source id.
+    not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`; a source
+    that a declaration leaves out is not one), and an empty note, with an error that names the table and the source id. For a table that it reads, a
+    builder can declare the sources that it uses (`Builder.uses_sources`): the card then prints the
+    notes of those only, and `build` stops when a source that is left out gives a number
+    (`docs/project_table.md`, "Declare the sources that the mart uses").
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
   content did not change. A file changed by hand but still present is not detected.
@@ -586,8 +591,13 @@ A page that shows no data yet says so with `under_construction` (`web/pages/cons
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
-The home page says that the pages of the projects are still empty (`web/pages/home.py`). The first
-page that gets a mart makes this sentence false: change it in the same pull request.
+A section with much of its own (names, drawing rule, table) has its own module beside the page, which
+calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
+of the flows, then the words that it uses), their control and their downloads.
+
+The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
+The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
+pages have theirs: change it in the pull request of the page that makes it false.
 
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
@@ -637,7 +647,10 @@ its own copy of the rows and can change them.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
-`write_table`, which checks the schema, in the fixture `fixture_marts` of `tests/conftest.py`. The
+`write_table`, which checks the schema, in the support module of the page
+(`tests/revenue_marts_support.py` for the page « Recettes et solde », and
+`tests/budget_flows_marts_support.py` for its chart of the flows), which calls `write_marts` of
+`tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
 fixture.
@@ -864,6 +877,9 @@ chart(
   readers and absent without JavaScript, so the table gives the values. The table of a chart has no
   caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+- When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
+  one sentence under the drawing, above the table. It is hidden with the drawing when no script
+  runs.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
@@ -900,6 +916,12 @@ chart(
 - Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
+- A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
+  each year, the label of the node, a sentence for each year with no flow, and the control.
+  `web/flow_layout.py` computes the places at the build, in px, with no chart library: each side is
+  as wide as its total, so the two sides of a year must be equal before the call. Each year is in
+  the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
+  width. The names are texts of the drawing that wrap in lines, so none is cut.
 
 ### Tables and citations
 
@@ -998,7 +1020,8 @@ Content(
   opening and at least two sections; a page never writes them. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
-  already has, stop the build.
+  already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
+  section that is not on the page stops the build.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
@@ -1042,7 +1065,9 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller. A caption stays on the sheet of its figure or table (`break-after: avoid`).
+  made smaller, and one as high as the sheet leaves room for its caption, its controls and its note.
+  A caption stays on the sheet of its figure or table (`break-after: avoid`), and a note on the sheet
+  of its drawing.
 - **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
   sentence.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees

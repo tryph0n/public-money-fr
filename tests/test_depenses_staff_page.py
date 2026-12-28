@@ -63,13 +63,13 @@ def prose_of(site: Path) -> str:
             id="answer-for-the-last-year-with-both-stages",
         ),
         pytest.param(
-            "Les fichiers lus ici donnent les deux chiffres de 2022 à 2023. En 2021, ils ne "
+            "De 2022 à 2023, les fichiers lus ici donnent les deux chiffres. En 2021, ils ne "
             "donnent que les emplois votés. En 2024, ils ne donnent que les ETPT exécutés. Pour "
             "une année qui n’a qu’un des deux, l’écart n’est pas calculable.",
             id="years-with-one-stage-are-named",
         ),
         pytest.param(
-            "En 2021, 2022, 2024, le total est celui du budget général seul : ces fichiers ne "
+            "En 2021, 2022 et 2024, le total est celui du budget général seul : ces fichiers ne "
             "donnent pas les emplois des budgets annexes de ces années.",
             id="years-without-annex-budgets-are-named",
         ),

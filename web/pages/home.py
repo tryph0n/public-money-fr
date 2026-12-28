@@ -10,7 +10,7 @@ def content(marts: Marts) -> Content:
             Paragraph(
                 "Trois projets de données ouvertes sur l’argent public. "
                 "Chacun répond à une question. Le site est en construction : "
-                "les pages des projets sont encore vides."
+                "la plupart des pages des projets sont encore vides."
             ),
         ),
         sections=tuple(

@@ -44,9 +44,9 @@ class ExampleQuery:
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
-    #: Two to four sentences that say what the tables hold, the unit and the producers. No year
-    #: range and no count, because a build that adds a year would make them false; the Inputs
-    #: table of the card gives the years.
+    #: Two to four sentences, or an opening and one line for each table, that say what the tables
+    #: hold, the unit and the producers. No year range and no count, because a build that adds a
+    #: year would make them false; the Inputs table of the card gives the years.
     summary: str
     #: Each statement is printed under its own heading, after the sections Licence and Use the
     #: data.
@@ -70,6 +70,64 @@ class DatasetText:
 
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+
+#: The summary of the dataset `finance`: its opening, then one line for each of
+#: its tables, in the order of the tables. A new table adds its own line here and nothing else.
+FINANCE_SUMMARY = (
+    "Tables of French public finance, in euros unless a line says otherwise: the "
+    "budget and the series that it is read against. Each table has its line below.",
+    "Table budget_growth_forecasts: for each budget year, the growth of real GDP, in per cent, "
+    "that the finance bill (PLF) of the year relied on, as the government filed it (given in the "
+    "economic, social and financial report annexed to the bill or, for a year whose report was "
+    "not found, in the bill itself), the growth that happened, and the error, which is the "
+    "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
+    "from the reports or the bills of the French government (copies read from web.archive.org, "
+    "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
+    "of the table macro_fr of the dataset core (AMECO, European Commission) in its latest "
+    "release, and a year with no forecast or no realised growth has no row.",
+    "Table legislative_totals_check: for each year and each text (initial finance law, last "
+    "amending law, execution), each total that the table legislative_texts of the dataset core "
+    "gives for the levies on revenue, the net spending of the general budget and the tax revenue, "
+    "the sum of its lines, and a mark when they differ; the totals are "
+    "kept as published, in the budget accounting of the State.",
+    "Table revenue_vote_execution: for each year and each revenue line of the initial finance "
+    "law (the net revenue, the tax revenue, each tax line, the non-tax revenue, the fonds de "
+    "concours and the levies on revenue), the voted amount, the executed amount, and their gap in "
+    "euros and in per cent of the voted amount; a line has no gap, with a reason, when its voted "
+    "amount is not a forecast or when it belongs to a total that does not equal its lines "
+    "(from the table legislative_texts of the dataset core, in the budget accounting of the "
+    "State).",
+    "Table revenue_sections_vote_execution: for each year with both stages, the sections and the "
+    "category totals of the revenue of the State, voted against collected net of the refunds and "
+    "tax reliefs of the State, with their gap (none, with a reason, for the refunds of State "
+    "taxes, the tax total and the parts of the fonds de concours); the lines of the table "
+    "state_revenue_lines of the "
+    "dataset core, in the budget accounting of the State.",
+    "Table budget_balance_years: for each year, the budget balance of the State (Solde "
+    "budgétaire) voted in the initial finance law and executed, in euros, negative for a "
+    "deficit, with their gap, as the Direction générale des finances publiques publishes it.",
+    "Table budget_balance_months: for each month, the budget balance of the State as a total "
+    "from January and as the flow of the month, in euros, from the monthly budget situations of "
+    "the Direction générale des finances publiques (table state_monthly of the dataset core).",
+    "Table state_budget_three_way: for each year, what the State had (net revenue minus the "
+    "levies on revenue, plus the fonds de concours, in the execution), the net spending of the "
+    "initial finance law and the net spending of the execution, in euros of each year, in the "
+    "budget accounting of the State (budget général); a total that differs from the sum of its "
+    "lines by more than a euro keeps its published value, with a mark and the sum of its lines "
+    "(from the table legislative_texts of the dataset core).",
+    "Table budget_flows: for each executed year, the flows of the budget général of the State, in "
+    "euros, from each inflow (the taxes, the non-tax revenue, the fonds de concours, the deficit "
+    "and the balances above zero of the special accounts and of the annex budgets) to the budget "
+    "général, and from it to each mission family, to the levies on revenue and to the balances "
+    "below zero; the refunds of State taxes are on neither side and the refunds of local taxes "
+    "are spending in every year, so the taxes of the older years, when the source takes the "
+    "refunds of local taxes off its revenue, are higher than in revenue_vote_execution by those "
+    "refunds; "
+    "a year that does not balance within the tolerance of the method, or that lacks a line, has "
+    "a single row with no flow and the reason (from the tables legislative_texts, "
+    "state_budget_lines and nomenclature of the dataset core, in the budget accounting of the "
+    "State).",
+)
 
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
@@ -214,27 +272,34 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
     ),
     "finance": DatasetText(
-        summary=(
-            "The growth forecasts of the French budget bills (table budget_growth_forecasts): "
-            "for each budget year, the growth of real GDP, in per cent, that the finance bill "
-            "(PLF) of the year relied on, as the government filed it (given in the economic, "
-            "social and financial report annexed to the bill or, for a year whose report was not "
-            "found, in the bill itself), the growth that happened, and the error, which is the "
-            "realised growth minus the forecast, in points of growth. The forecasts are typed by "
-            "hand from the reports of the French government, which the ministry of finance "
-            "published, and from the bill itself as filed at the Assemblée nationale when no "
-            "report was found; the copies are read from web.archive.org, "
-            "vie-publique.fr and assemblee-nationale.fr. The realised growth is the series "
-            "real_growth of the table macro_fr of the dataset core (AMECO, European Commission), "
-            "in its latest release: a later release can revise past years. A year with no "
-            "forecast or no realised growth has no row."
-        ),
-        display_name="Public Money FR: growth forecasts of the French budget bills (finance)",
+        summary=FINANCE_SUMMARY[0]
+        + "\n\n"
+        + "\n".join(f"- {line}" for line in FINANCE_SUMMARY[1:]),
+        display_name="Public Money FR: French public finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
             GlossaryEntry(
                 "PLF",
                 "projet de loi de finances (finance bill): the bill as the government tabled it",
+            ),
+            GlossaryEntry(
+                "levies on revenue",
+                "prélèvements sur recettes: the part of the revenue of the State that it hands "
+                "over to the local authorities and to the European Union; they are positive in "
+                "revenue_vote_execution and negative in revenue_sections_vote_execution, as "
+                "published",
+            ),
+            GlossaryEntry(
+                "fonds de concours",
+                "money paid to the State for a use set in advance, and gifts and legacies; the "
+                "line of the tables also holds the attributions de produits, the payments for "
+                "services that the State provides; the net revenue does not count them",
+            ),
+            GlossaryEntry(
+                "budget balance",
+                "solde budgétaire: the balance of the budget of the State as the Direction "
+                "générale des finances publiques publishes it, negative for a deficit; it is not "
+                "the net revenue minus the net spending of the general budget",
             ),
             GlossaryEntry(
                 "RESF",

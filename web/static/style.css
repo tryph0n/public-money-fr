@@ -672,6 +672,14 @@ main > * + .chart {
   font-size: var(--step--1);
 }
 
+.chart-note {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+}
+
 /* A chart wider than the page scrolls in its own frame, so the page never scrolls sideways. */
 .chart-view .chart-wrapper {
   overflow-x: auto;
@@ -949,16 +957,22 @@ thead th:first-child {
   }
 }
 
-/* On paper a drawing wider than the sheet is made smaller, because a frame does not scroll there. */
+/* On paper a drawing larger than the sheet is made smaller, because a frame does not scroll there.
+   Its height leaves room for what stays on its sheet: a caption of three lines, a row of controls,
+   the line of the actions and a note of two lines take 15rem. A drawing as high as the sheet left
+   its caption alone on the sheet before, which was then almost empty. */
 @media print {
   .chart-view svg {
     max-width: 100%;
     height: auto;
+    max-height: calc(100vh - 16rem);
   }
 }
 
-/* On paper a caption stays on the sheet of what it names, and a row is not cut between two sheets.
-   A table is not cut by a box that scrolls. */
+/* On paper a caption stays on the sheet of what it names, a note on the sheet of its drawing, and a
+   row is not cut between two sheets. A total stays with the rows that it adds: they come after it
+   in a table that starts with a total, before it in the others. A table is not cut by a box that
+   scrolls. */
 @media print {
   figcaption,
   caption,
@@ -966,12 +980,19 @@ thead th:first-child {
   .key-points h2,
   .chart-filters,
   h2,
-  .total {
+  tbody:has(> .total:first-child) .total {
     break-after: avoid;
   }
 
-  .chart-place,
+  .chart-note,
+  tbody:not(:has(> .total:first-child)) .total {
+    break-before: avoid;
+  }
+
+  figcaption,
   caption,
+  .chart-place,
+  .chart-note,
   tr {
     break-inside: avoid;
   }

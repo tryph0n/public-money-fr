@@ -21,7 +21,8 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.charts import chart, chosen, fill, five_years
+from web.amounts import billions, more_or_less
+from web.charts import Stage, chart, chosen, fill, five_years
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -129,10 +130,6 @@ def amount_text(amount: Decimal) -> str:
 def _programmes(count: int, one: str, several: str) -> str:
     """Return « 1 programme <one> » or « N programmes <several> », for the verb that follows."""
     return f"{count} programme {one}" if count == 1 else f"{count} programmes {several}"
-
-
-def _more_or_less(amount: Decimal) -> str:
-    return "de plus" if amount > 0 else "de moins"
 
 
 def _percent(gap: Decimal | None, voted: Decimal | None) -> float | None:
@@ -335,7 +332,7 @@ def _named(items: tuple[ve.Listed, ...], stage: str) -> str:
 def above_the_law_note(amount: Decimal) -> str:
     """Say that the official voted file differs from the finance law by `amount`."""
     return (
-        f"Le fichier officiel donne ici {amount_text(abs(amount))} {_more_or_less(amount)} que la "
+        f"Le fichier officiel donne ici {amount_text(abs(amount))} {more_or_less(amount)} que la "
         "loi de finances."
     )
 
@@ -454,8 +451,8 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
             "part": r.budget_part,
             "fam": r.mission_family,
             "prog": r.programme_code,
-            "v": None if r.voted is None else float(r.voted) / 1e9,
-            "e": None if r.executed is None else float(r.executed) / 1e9,
+            "v": billions(r.voted),
+            "e": billions(r.executed),
         }
         for r in ve.each(rows)
     ]
@@ -472,16 +469,16 @@ def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.La
         .transform_aggregate(v="sum(v)", e="sum(e)", groupby=["y"])
     )
 
-    def bars(field: str, stage: str, name: str) -> alt.Chart:
+    def bars(field: str, stage: Stage, name: str) -> alt.Chart:
         return (  # type: ignore[no-any-return]
             base.transform_calculate(stage=f"'{name}'")
-            .mark_bar(**fill("spending", stage))  # type: ignore[arg-type]
+            .mark_bar(**fill("spending", stage))
             .encode(
                 x=alt.X(
                     "y:O",
                     title=None,
                     scale=alt.Scale(domain=years),
-                    axis=alt.Axis(labelAngle=0, values=five_years(years)),
+                    axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
                 ),
                 xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
                 y=alt.Y(f"{field}:Q", title="Milliards d’euros"),
@@ -514,19 +511,17 @@ def gap_drawing(general: list[ve.Total]) -> alt.LayerChart:
     The bars start at a line at zero: above it the executed amount is the larger, below it the
     voted one. A year with no gap (2010) has no bar.
     """
-    records = pd.DataFrame(
-        [{"y": t.year, "gap": None if t.gap is None else float(t.gap) / 1e9} for t in general]
-    )
+    records = pd.DataFrame([{"y": t.year, "gap": billions(t.gap)} for t in general])
     years = [t.year for t in general]
     bars = (
         alt.Chart(records)
-        .mark_bar(**fill("spending", "outturn"))  # type: ignore[arg-type]
+        .mark_bar(**fill("spending", "outturn"))
         .encode(
             x=alt.X(
                 "y:O",
                 title=None,
                 scale=alt.Scale(domain=years),
-                axis=alt.Axis(labelAngle=0, values=five_years(years)),
+                axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
             ),
             y=alt.Y("gap:Q", title="Écart, en milliards d’euros"),
         )
@@ -539,15 +534,13 @@ def gap_table(general: list[ve.Total]) -> Table:
     """Return the table of the gap chart: the totals of each year side by side."""
     rows = []
     for t in general:
-        voted = None if t.voted is None else float(t.voted) / 1e9
-        executed = None if t.executed is None else float(t.executed) / 1e9
         rows.append(
             Row(
                 str(t.year),
                 (
-                    voted,
-                    executed,
-                    NOT_COMPUTABLE if t.gap is None else float(t.gap) / 1e9,
+                    billions(t.voted),
+                    billions(t.executed),
+                    NOT_COMPUTABLE if t.gap is None else billions(t.gap),
                     NOT_COMPUTABLE if (p := _percent(t.gap, t.voted)) is None else p,
                 ),
             )
@@ -642,7 +635,7 @@ def key_points(totals: list[ve.Total], figure: Chart, notes: Table | None) -> tu
         points.append(
             KeyPoint(
                 f"En euros, l’écart le plus grand est celui de {biggest.year} : "
-                f"{amount_text(abs(biggest.gap))} {_more_or_less(biggest.gap)} "
+                f"{amount_text(abs(biggest.gap))} {more_or_less(biggest.gap)} "
                 f"que le vote. {amount_text(extra)} viennent de "
                 f"{_programmes(len(biggest.executed_only), 'qui n’a', 'qui n’ont')} "
                 "aucune ligne de budget voté cette année-là. ",
@@ -673,7 +666,7 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
         Paragraph(
             f"En {year}, au budget général, l’État a dépensé {amount_text(total.executed)} pour un "
             f"budget voté de {amount_text(total.voted)} : {amount_text(abs(total.gap))} "
-            f"{_more_or_less(total.gap)} que le vote, soit {number(percent, 1)} %. Un écart n’est "
+            f"{more_or_less(total.gap)} que le vote, soit {number(percent, 1)} %. Un écart n’est "
             "ni une faute ni une prévision : c’est la différence entre deux chiffres, que cette "
             "page montre sans l’expliquer."
         ),

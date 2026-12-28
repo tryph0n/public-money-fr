@@ -1,5 +1,6 @@
 """A built page with charts, opened in a browser: what it draws, asks for and shows on failure."""
 
+import dataclasses
 import re
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,7 @@ def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Two charts that read one control, a page to leave for and come back from, and failures."""
     folder = tmp_path_factory.mktemp("browser-charts")
     link = Paragraph(PageLink("Autre page", "other.html"))
+    noted = dataclasses.replace(read_by_year("textes", "text"), note="Une remarque sur le dessin.")
     faulty = [
         bars("bon", [ROWS[0]]),
         chart(
@@ -81,9 +83,7 @@ def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     write(
         folder,
         {
-            "chart.html": Content(
-                blocks=(read_by_year("barres", "bar"), read_by_year("textes", "text"), link)
-            ),
+            "chart.html": Content(blocks=(read_by_year("barres", "bar"), noted, link)),
             "other.html": Content(blocks=(Paragraph("Une autre page."),)),
             "faulty.html": Content(blocks=tuple(faulty)),
         },
@@ -186,7 +186,7 @@ def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
             "[...document.querySelectorAll('.chart')].every("
             "(chart) => [...chart.querySelectorAll('p')].some((p) => !p.hidden))"
         )
-        visible = page.locator(".chart p:visible").all_inner_texts()
+        visible = page.locator(".chart-place p:visible").all_inner_texts()
         assert page.locator(".chart-view:visible").count() == 0
     assert visible == [sentence, sentence]
 
@@ -200,7 +200,8 @@ def test_without_javascript_a_chart_leaves_its_caption_and_its_table(
             f"Graphique{NBSP}1 – Le graphique barres",
             f"Graphique{NBSP}2 – Le graphique textes",
         ]
-        assert page.locator(".chart-place > :visible, .chart-filters:visible").count() == 0
+        of_the_drawing = ".chart-place > :visible, .chart-filters:visible, .chart-note:visible"
+        assert page.locator(of_the_drawing).count() == 0
         assert page.locator(".chart td:visible").all_inner_texts() == ["120,5", "200,0"] * 2
 
 

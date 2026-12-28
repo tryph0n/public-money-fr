@@ -21,7 +21,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.charts import chart, chosen, fill, five_years
+from web.charts import Stage, chart, chosen, fill, five_years
 from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
@@ -41,7 +41,7 @@ from web.model import (
     Table,
     Value,
 )
-from web.typography import french, number
+from web.typography import french, number, period
 
 STAFF = MartRef(
     "finance",
@@ -113,17 +113,6 @@ gestion 2022 » is -264,50 ETPT. The 291 ETPT voted come from the mart, not from
 its mission is not computed and the text does not claim it."""
 
 
-def _span(years: list[int]) -> str:
-    """Return « de 2017 à 2023 » for years in a row, « en 2021 » for one, else « en 2021, 2023 »."""
-    if len(years) > 1 and years == list(range(years[0], years[-1] + 1)):
-        return f"de {years[0]} à {years[-1]}"
-    return "en " + ", ".join(str(year) for year in years)
-
-
-def _capital(text: str) -> str:
-    return text[0].upper() + text[1:]
-
-
 def _wrapped(name: str) -> str:
     """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
     return "\n".join(textwrap.wrap(french(name), NAME_WIDTH))
@@ -143,7 +132,7 @@ def general_budget_only(rows: pd.DataFrame) -> str:
     if not years:
         return ""
     return (
-        f"{_capital(_span(years))}, le total est celui du budget général seul : ces fichiers ne "
+        f"{period(years)}, le total est celui du budget général seul : ces fichiers ne "
         "donnent pas les emplois des budgets annexes "
         + ("de cette année." if len(years) == 1 else "de ces années.")
     )
@@ -196,16 +185,16 @@ def years_drawing(totals: pd.DataFrame) -> alt.LayerChart:
     years = [int(y) for y in totals["year"]]
     base = alt.Chart(records)
 
-    def bars(field: str, stage: str, name: str) -> alt.Chart:
+    def bars(field: str, stage: Stage, name: str) -> alt.Chart:
         return (  # type: ignore[no-any-return]
             base.transform_calculate(stage=f"'{name}'")
-            .mark_bar(**fill("spending", stage))  # type: ignore[arg-type]
+            .mark_bar(**fill("spending", stage))
             .encode(
                 x=alt.X(
                     "y:O",
                     title=None,
                     scale=alt.Scale(domain=years),
-                    axis=alt.Axis(labelAngle=0, values=five_years(years)),
+                    axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
                 ),
                 xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
                 y=alt.Y(f"{field}:Q", title="Milliers d’ETPT"),
@@ -233,7 +222,7 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
     return (  # type: ignore[no-any-return]
         alt.Chart(records)
         .transform_filter(alt.datum.y == chosen(year))
-        .mark_bar(**fill("spending", "outturn"))  # type: ignore[arg-type]
+        .mark_bar(**fill("spending", "outturn"))
         .encode(
             y=alt.Y(
                 "m:N",
@@ -402,11 +391,11 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     voted_only = [y for y in years_of["voted"] if y not in both]
     executed_only = [y for y in years_of["executed"] if y not in both]
-    cover = f"Les fichiers lus ici donnent les deux chiffres {_span(both)}. " if both else ""
+    cover = f"{period(both)}, les fichiers lus ici donnent les deux chiffres. " if both else ""
     if voted_only:
-        cover += f"{_capital(_span(voted_only))}, ils ne donnent que les emplois votés. "
+        cover += f"{period(voted_only)}, ils ne donnent que les emplois votés. "
     if executed_only:
-        cover += f"{_capital(_span(executed_only))}, ils ne donnent que les ETPT exécutés. "
+        cover += f"{period(executed_only)}, ils ne donnent que les ETPT exécutés. "
     cover += "Pour une année qui n’a qu’un des deux, l’écart n’est pas calculable."
     cover = " ".join(part for part in (cover, general_budget_only(rows)) if part)
     notes = one_stage_notes(rows, both)

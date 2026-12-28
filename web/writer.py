@@ -21,12 +21,11 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from core.publish.hub import dataset_url, repo_id
-from web import download, theme, typography
+from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
-from web.layout import SOURCES_HEADING, opening_of, section_ids
+from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
-    SITE_NAME,
     Block,
     Chart,
     Cite,
@@ -43,6 +42,7 @@ from web.model import (
     Paragraph,
     Question,
     Row,
+    SectionLink,
     Select,
     Site,
     Strong,
@@ -67,6 +67,7 @@ KINDS: dict[type, str] = {
     Chart: "chart",
     Table: "table",
     Cite: "cite",
+    SectionLink: "section_link",
 }
 
 
@@ -93,6 +94,7 @@ ENVIRONMENT = Environment(
 )
 ENVIRONMENT.globals["kind"] = kind
 ENVIRONMENT.globals["long_date"] = typography.long_date
+ENVIRONMENT.globals["section_id"] = section_id
 # `tojson` writes `<`, `>`, `&` and `'` as `\u003c` and so on (RFC 8259, section 7), so a value
 # that holds `</script>` or `<!--` cannot end its data block (HTML standard, section "Restrictions
 # for contents of script elements"). NaN is not JSON: it stops the build, not the chart of a reader.
@@ -219,7 +221,7 @@ def render_page(
         else None
     )
     return ENVIRONMENT.get_template("page.html").render(
-        site_name=SITE_NAME,
+        site_name=model.SITE_NAME,
         site=site,
         page=page,
         content=content,

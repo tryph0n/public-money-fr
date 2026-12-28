@@ -1,8 +1,8 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the table of growth forecasts of project 2 is computed (section Growth forecasts of the budget
-bills). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (sections Growth forecasts of the budget bills and Revenue
+and budget balance). The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 
@@ -968,6 +968,76 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 - A document that gives no forecast of its year, or a year with no realised growth, has no row. For
   1999 no stability programme came before the bill, and for 2002 the latest programme before the
   bill gives no forecast of the year, so these two years have no check against a programme.
+
+### Revenue and budget balance
+
+`projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,
+which the page « Recettes et solde » shows, `projects.public_finance.budget_flows` the module of
+`budget_flows`, which the same page draws, and `projects.public_finance.three_way` the module of
+`state_budget_three_way`, which the page « Finances publiques » shows. Each table keeps the values
+as published. The tables that read `legislative_texts` select a line by
+its label and its text, never by its level, because the level of a label can differ from one
+text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
+prints stays 0, and its row has a reason instead of a gap. The tables of `core` that they
+read come from the same build (`Builder.reads`), not from the files again.
+
+- `legislative_totals_check` compares each total that `projects.public_finance.totals_check` covers
+  (`Total prélèvements sur recettes`, `Total dépenses nettes du budget général`, `Total recettes
+  fiscales`) with the sum of its lines, for each text and year. A text that does not give all the
+  lines has no sum and no mark. The mark is set when the gap is more than 1 euro. The totals that
+  do not equal their lines are those of the section on `legislative_texts` above; the page
+  « Recettes et solde » names them.
+- `revenue_vote_execution` puts `LFI` against `Exécution` for the revenue lines. The gap is
+  executed minus voted, and its percentage is on the absolute voted amount. The levies on revenue
+  are positive in this table. `no_gap_reason` is `forecast_not_in_file` for the line `Fonds de
+  concours et attribution de produits` when the file gives 0 as voted amount (it is not read as a
+  forecast), and `lines_differ_from_total` for the lines of a total that `legislative_totals_check`
+  marks for `LFI` or `Exécution`: at least one published value of that text is wrong and the check
+  does not say which, so no line gets a gap, and the total keeps its own.
+- `revenue_sections_vote_execution` puts the voted stage against the collected stage of
+  `state_revenue_lines`, for each year that has both (2024 only; the sources of the other years are
+  in [Revenue sources](revenue_sources.md)). It keeps the sections (level 3) and the category
+  totals (level 4) only, because the collected amount of a line below a section is 0 where the file
+  gives none. The levies on revenue are negative, as published. The
+  file gives the refunds of line 18 in a row of its own, with a voted amount of 0, under the label of
+  the second total of section 17, and the voted amount of the tax total is 7.79 billion euros
+  above the finance law, so these two rows have no gap (`line_18_voted_not_in_file`) and the
+  fonds de concours compare on their total only (`fonds_de_concours_total_only`).
+- `budget_balance_years` and `budget_balance_months` give the line `Solde budgétaire`, negative for
+  a deficit. The months are the totals from January as published, and the flow of a month is the
+  total minus that of the month before.
+- `state_budget_three_way` gives, for each year, three series in euros of each year: `had` is
+  `Total recettes nettes du budget général` minus `Total prélèvements sur recettes` plus
+  `Fonds de concours et attribution de produits`, all of `Exécution`; `decided` is `Total dépenses
+  nettes du budget général` of `LFI`; `done` is the same total of `Exécution`. A year that lacks a
+  part of a series has the series missing, not 0. `is_marked` is true when `totals_check` marks
+  the total (a gap of more than 1 euro with the sum of its lines); the amount is then the
+  published one, with `lines_sum_eur` beside it (for `had`, the amount that the lines of the
+  levies give). With `done` as the sum of the seven spending lines, `had` minus `done` plus
+  `Solde des comptes spéciaux` plus `Solde des Budgets annexes` equals `Solde budgétaire` within
+  1 euro for each year of `Exécution`, 2013 to 2025; with the published total of 2019 to 2021 it
+  is off by 6.35, 53.61 and 37.05 billion euros.
+- `budget_flows` gives, for each executed year with revenue lines, the flows of the chart
+  « D’où vient l’argent et où il va », all through one node, the budget général: the taxes, the
+  non-tax revenue, the fonds de concours, the deficit (`Solde budgétaire` with its sign reversed)
+  and each balance above zero of the special accounts and the annex budgets in; the executed
+  payment credits by mission family, the two levies on revenue and each balance below zero out.
+  The convention for the refunds is the one of [Test 1](test_1_vote_and_execution.md): the
+  revenue is net of the refunds of State taxes and the spending leaves out programme 200; the
+  refunds of local taxes (programme 201) are an outflow in every year, and for 2013 to 2022, where
+  the net revenue of the source is also net of them, the line
+  `Remboursements et dégrèvements d'impôts locaux` is added back to the taxes. The year is drawn
+  when the inflows and the outflows differ by at most 5 million euros; else it has one row with no
+  flow, the reason `not_balanced` and the gap in `gap_eur`. The other reasons are
+  `text_line_missing`, `spending_missing` and `negative_flow`. A programme with no mission family
+  in `nomenclature` stops the build. The net spending of `legislative_texts` is not read, because
+  the file shifts it by one year in 2019 to 2021; the spending comes from `state_budget_lines`. A
+  flow of 0 has no row (`Solde des Budgets annexes` of 2013 to 2016 is one). A surplus would be an
+  outflow with the label `Solde budgétaire`. The check does not see a missing flow under the
+  tolerance (`Public transformation and civil service` in 2018) or a mission in the wrong family.
+
+The rule of the test that compares a vote with its execution is on the page
+[Test 1](test_1_vote_and_execution.md).
 
 ## Check
 
