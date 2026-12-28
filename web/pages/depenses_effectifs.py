@@ -63,6 +63,7 @@ STAFF = MartRef(
 
 HEADING = "Effectifs : voté et exécuté"
 YEAR_CONTROL = "annee_effectifs"
+YEAR_COLUMN = "annee"
 CHART_HEIGHT = 260
 LINE_HEIGHT = 15
 """The height of one line of a mission name in the chart of the missions, in pixels."""
@@ -323,11 +324,11 @@ def one_stage_notes(rows: pd.DataFrame, both: list[int]) -> list[str]:
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of the file: every programme row, with French column names.
 
-    The column `annee_effectifs` is the control of the section.
+    The column `annee` is the one that the control of the section filters.
     """
     frame = pd.DataFrame(
         {
-            YEAR_CONTROL: rows["year"],
+            YEAR_COLUMN: rows["year"],
             "partie": rows["budget_part"],
             "mission": rows["mission_family"].map(MISSION_NAMES),
             "programme": rows["programme_code"],
@@ -444,7 +445,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
         "Emplois votés et ETPT exécutés, par programme",
         download_frame(rows),
         (STAFF,),
-        (Filter(year),),
+        (Filter(year, column=YEAR_COLUMN),),
     )
     return tuple(blocks), download
 

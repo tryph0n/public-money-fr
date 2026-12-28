@@ -207,7 +207,7 @@ def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
 def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
     frame = staff_frame()
     rows = depenses_effectifs.download_frame(frame)
-    chosen = rows[(rows["annee_effectifs"] == 2023) & (rows["programme"].isin(["152", "153"]))]
+    chosen = rows[(rows["annee"] == 2023) & (rows["programme"].isin(["152", "153"]))]
     assert dict(zip(chosen["programme"], chosen["raison_sans_ecart"], strict=True)) == {
         "152": "no_executed_row",
         "153": "no_voted_row",

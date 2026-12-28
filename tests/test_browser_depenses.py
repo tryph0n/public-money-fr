@@ -49,11 +49,12 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         page.select_option("#filtre-annee", "0")
         every_year = state(page)
         page.select_option("#filtre-annee", "2024")
-        page.select_option("#filtre-famille", "Defence")
+        page.select_option("#filtre-famille", "Défense")
         programmes = page.locator("#filtre-programme option").all_inner_texts()
         family_bars = state(page)[1]
         page.select_option("#filtre-programme", "154")
         names, programme_bars, programme_texts, file_rows = state(page)
+        file_name, _ = taken(page, BUTTON)
         page.select_option("#filtre-programme", "tous")
         page.select_option("#filtre-famille", "tous")
         page.select_option("#filtre-annee", "2025")
@@ -76,8 +77,10 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         "162 Étapes en trop",
     ]
     assert names == ["Crédit sans vote (154, 2024)"]
-    assert [(row[0], row[4]) for row in file_rows[1:]] == [("2024", "154")]
-    assert [(row[6], row[7]) for row in file_rows[1:]] == [("0", "7000000")]
+    assert file_rows[0][:4] == ["annee", "partie", "mission", "programme"]
+    assert [(row[0], row[2], row[3]) for row in file_rows[1:]] == [("2024", "Défense", "154")]
+    assert [(row[5], row[6]) for row in file_rows[1:]] == [("0", "7000000")]
+    assert file_name == "programmes-2024-defense-154.csv"
     # Two bars for the year of the programme and the triangle of the chosen year; the mission
     # draws other amounts; with « toutes les années » four years of two bars and no triangle.
     assert len(programme_bars) == 3

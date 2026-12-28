@@ -456,14 +456,13 @@ def two_files(years: Mapping[int, list[Line]]) -> str:
 
 def flow_downloads(mart: Mart, year: Select) -> tuple[Download, ...]:
     """Return the files of the section: the flows of the chosen year, and of all the years."""
-    rows = mart.rows.rename(columns={"year": year.name})
     return (
         Download(
             "flux-du-budget",
             "Flux du budget général, année choisie",
-            rows,
+            mart.rows,
             (FLOWS,),
-            (Filter(year),),
+            (Filter(year, column="year"),),
         ),
         Download(
             "flux-du-budget-toutes-annees",
