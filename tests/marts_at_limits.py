@@ -313,13 +313,15 @@ def publish_at_limits(folder: Path) -> None:
 
     Raises:
         ValueError: If a mart has no limit, or got fewer rows than its limit.
+        KeyError: If no builder makes a mart: its page would weigh nothing, with no failure.
         FileNotFoundError: If a mart has no fixture rows.
     """
     named = {(ref.dataset, ref.table) for page in SITE.pages for ref in page.marts}
-    builders = [builder for builder in load_builders() if builder.ref in named]
+    builders = {(builder.dataset, builder.table): builder for builder in load_builders()}
     with tempfile.TemporaryDirectory() as temporary:
         publish_site_marts(Path(temporary))
-        for builder in builders:
+        for ref in sorted(named):
+            builder = builders[ref]
             path = Path(temporary) / builder.dataset / f"{builder.table}.parquet"
             rows = at_limit(builder, pd.read_parquet(path))
             if len(rows) != builder.max_rows:
