@@ -31,7 +31,7 @@ from web.model import (
     Table,
 )
 from web.pages.rules import BudgetTest
-from web.pages.rules.wording import points
+from web.pages.rules.wording import AMECO, points
 from web.typography import number
 
 HEADING = "Règle B : l’arithmétique de la dette"
@@ -70,10 +70,6 @@ EXECUTION_PATH = "budget-execute.html"
 COUR_DES_COMPTES = Link(
     "Cour des comptes, l’intervention de l’État dans la crise du secteur financier",
     "https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf",
-)
-AMECO = Link(
-    "base de données AMECO de la Commission européenne",
-    "https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en",
 )
 INSEE_BACK_CAST = Link(
     "Insee, fiche méthodologique n° 17",

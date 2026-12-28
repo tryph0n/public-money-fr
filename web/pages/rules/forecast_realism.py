@@ -36,6 +36,7 @@ from web.model import (
 )
 from web.pages import recettes_et_solde
 from web.pages.rules import BudgetTest
+from web.pages.rules.wording import AMECO, points
 from web.typography import long_date, number
 
 HEADING = "Règle C : le réalisme des prévisions"
@@ -59,10 +60,6 @@ LAST_YEAR = 2025
 UPPER_BOUND_YEAR = 1999
 """The year whose filing date is an upper bound (`docs/methods.md`, growth forecasts)."""
 CHART_HEIGHT = 300
-AMECO = Link(
-    "base de données AMECO de la Commission européenne",
-    "https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en",
-)
 COMMITTEE_REPORT_1999 = Link(
     "rapport n° 1111 de l’Assemblée nationale",
     "https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf",
@@ -78,10 +75,9 @@ def marts(test: BudgetTest) -> tuple[MartRef, ...]:
     return (FORECASTS,)
 
 
-def points(value: float) -> str:
-    """Return a growth gap in points of growth, « point » singular below 2 as in French."""
-    unit = "point" if abs(round(value, 2)) < 2 else "points"
-    return f"{number(value, 2)} {unit} de croissance"
+def growth_points(value: float) -> str:
+    """Return a gap of growth in points of growth, with two decimals."""
+    return points(value, 2, "de croissance")
 
 
 def percent(value: float) -> str:
@@ -175,11 +171,12 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
     return Paragraph(
         f"En {last['year']}, le projet de budget comptait sur une croissance de "
         f"{percent(last['forecast_growth'])} ; la croissance observée est de "
-        f"{percent(last['realised_growth'])}, soit un écart de {points(last['growth_error'])}. "
+        f"{percent(last['realised_growth'])}, soit un écart de "
+        f"{growth_points(last['growth_error'])}. "
         f"Sur les {len(records)} années de {records[0]['year']} à {last['year']}, la croissance "
         f"observée est plus faible que prévu dans {below} d’entre elles ; l’écart le plus bas est "
-        f"de {points(lowest['growth_error'])} en {lowest['year']}, le plus haut de "
-        f"{points(highest['growth_error'])} en {highest['year']}."
+        f"de {growth_points(lowest['growth_error'])} en {lowest['year']}, le plus haut de "
+        f"{growth_points(highest['growth_error'])} en {highest['year']}."
     )
 
 
