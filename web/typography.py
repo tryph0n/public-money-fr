@@ -82,9 +82,12 @@ def number(value: SupportsFloat, decimals: int) -> str:
 
 
 def long_date(day: datetime.date) -> str:
-    """Return a date as a reader writes it in French: « 1er mars 2026 », « 30 novembre 2026 »."""
+    """Return a date as a reader writes it in French: « 1er mars 2026 », « 30 novembre 2026 ».
+
+    The spaces do not break, so that a date does not split between two lines.
+    """
     first = "1er" if day.day == 1 else str(day.day)
-    return f"{first} {MONTHS[day.month - 1]} {day.year}"
+    return f"{first}{NO_BREAK_SPACE}{MONTHS[day.month - 1]}{NO_BREAK_SPACE}{day.year}"
 
 
 def list_of(items: list[str]) -> str:

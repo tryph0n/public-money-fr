@@ -96,7 +96,7 @@ def test_test_3_says_the_last_closed_year_what_each_sign_means_and_the_ameco_rel
     assert "de −7,75 points de PIB en 2020, le plus haut de 0,25 point de PIB en 2022" in text
     assert "est de 109,75 % du PIB" in text
     assert "sous zéro pour 2 des 4 années de 2020 à 2023" in text
-    assert "publication du 14 novembre 2025" in text
+    assert "publication du 14\u00a0novembre\u00a02025" in text
     assert "qui donne ce chiffre pour cette année dans les tables du site" in text
     assert "une publication plus récente peut réviser une année passée" in text
 

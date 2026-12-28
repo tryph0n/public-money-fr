@@ -60,8 +60,8 @@ def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() 
         "Date de dépôt du projet",
     ]
     by_year = {row.name: row.values for row in table.rows}
-    assert by_year["2025"] == (-0.3, 3.6, 3.3, "28 septembre 2024")
-    assert by_year["2001"] == (-1.1, 1.2, 0.1, "28 septembre 2000")
+    assert by_year["2025"] == (-0.3, 3.6, 3.3, "28\u00a0septembre\u00a02024")
+    assert by_year["2001"] == (-1.1, 1.2, 0.1, "28\u00a0septembre\u00a02000")
     assert list(by_year) == [str(year) for year in YEARS]
 
 
@@ -142,9 +142,9 @@ def test_the_date_of_1999_is_given_as_an_upper_bound_next_to_it() -> None:
     shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
 
     dates = {row.name: row.values[-1] for row in table_of(shown).rows}
-    assert dates["1999"] == "au plus tard le 8 octobre 1998"
-    assert dates["2000"] == "28 septembre 1999"
-    assert "le 8 octobre 1998 est la date la plus tardive possible" in texts(shown)
+    assert dates["1999"] == "au plus tard le 8\u00a0octobre\u00a01998"
+    assert dates["2000"] == "28\u00a0septembre\u00a01999"
+    assert "le 8\u00a0octobre\u00a01998 est la date la plus tardive possible" in texts(shown)
     links = [part for block in shown if isinstance(block, Paragraph) for part in block.parts]
     assert (
         Link(
