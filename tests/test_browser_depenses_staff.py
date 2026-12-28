@@ -24,18 +24,23 @@ def seen_missions(page: Page) -> list[str]:
     return page.locator(f"{MISSIONS_TABLE} tbody tr:visible th").all_inner_texts()
 
 
+def bars(page: Page) -> list[list[str]]:
+    """Return the bars of the chart of the missions: its marks, but the line of zero."""
+    return sorted(mark for mark in drawing(page)[3]["marks"] if mark[0] != "line")
+
+
 def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
     browser: Browser, built: Path
 ) -> None:
     with browsing(browser, built) as seen:
         page = seen.open("depenses.html")
         wait_for_charts(page)
-        at_opening = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+        at_opening = (seen_missions(page), bars(page))
         drawn_names = drawing(page)[3]["texts"]
         page.select_option("#filtre-annee_effectifs", "2022")
-        in_2022 = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+        in_2022 = (seen_missions(page), bars(page))
         page.select_option("#filtre-annee_effectifs", "2023")
-        undone = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
+        undone = (seen_missions(page), bars(page))
 
     assert at_opening[0] == [LONG_NAME, "Défense", "Enseignement scolaire"]
     assert in_2022[0] == ["Enseignement scolaire"]
