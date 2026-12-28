@@ -283,3 +283,20 @@ def test_the_paragraph_on_transfers_is_there_with_its_rows_and_absent_without_th
             " ", "".join(p if isinstance(p, str) else p.text for p in paragraph.parts)
         )
     assert shown == text
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "labels", "expected"),
+    [
+        pytest.param(-16814, 11985, 2, [-15000, 0], id="both sides, two labels"),
+        pytest.param(-16814, 11985, 4, [-10000, 0, 10000], id="both sides, four labels"),
+        pytest.param(-17226, 1, 5, [-15000, -10000, -5000, 0], id="negative gaps, five labels"),
+        pytest.param(-3, 0, 2, [-3, 0], id="small values keep zero and one more"),
+        pytest.param(0, 40, 2, [0, 40], id="positive gaps"),
+        pytest.param(0, 0, 3, [0], id="no gap at all"),
+    ],
+)
+def test_the_axis_of_the_gap_has_zero_and_round_values_inside_the_data_range(
+    low: float, high: float, labels: int, expected: list[int]
+) -> None:
+    assert depenses_effectifs.axis_ticks(low, high, labels) == expected

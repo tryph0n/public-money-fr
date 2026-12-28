@@ -1161,8 +1161,10 @@ and `projects.public_finance.highlights_entries` one function for each rule.
   is compared with the value that the mart holds: the percentages of the spending have six decimals,
   and those of the revenue are not rounded. The GDP of rule 2 comes from the AMECO series of
   `macro_fr`, as in `debt_arithmetic`.
-- A row has the figures of its last year. A figure that its rule does not use is missing, and so is a
-  voted amount that the source does not give: a zero is a zero of the source.
+- A row has the figures of the year in `figures_year`: the last year of its series for rule 1, the
+  year of the largest executed amount for rule 5 (the most recent of two equal ones), the year of
+  the entry for the others. A figure that its rule does not use is missing, and so is a voted amount
+  that the source does not give: a zero is a zero of the source.
 - `rule` and `rank` give the order of the list. `page` is the path of the page of the site that shows
   the figures, with no extension, and `programme_kind` is a code: the site gives the words.
 - `source_ids` gives the manifest ids of the files of the figures of the row, joined by `; `.

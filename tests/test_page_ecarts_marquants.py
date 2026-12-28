@@ -193,7 +193,7 @@ def test_the_page_shows_the_lists_in_the_order_of_the_rules_and_the_entries_in_t
         (page.HEADINGS[page.RULES_DISAGREE], ["Au-dessus de la référence"]),
         (
             page.HEADINGS[page.NO_VOTED_CREDITS],
-            ["Programme 854", "Programme 356", "Programme 827"],
+            ["Programme 356", "Programme 854", "Programme 827"],
         ),
         (
             page.HEADINGS[page.TOTAL_UNLIKE_LINES],
@@ -223,7 +223,7 @@ def test_the_first_screen_names_the_first_entry_of_each_list_and_its_place() -> 
     marts = read_marts(PAGE)
     rows = rows_of(marts, HIGHLIGHTS)
     apart = rows[rows["rule"] == page.RULES_DISAGREE]
-    earlier = apart.assign(first_year=2010, last_year=2010)
+    earlier = apart.assign(first_year=2010, last_year=2010, figures_year=2010)
 
     content = PAGE.content(with_rows(marts, HIGHLIGHTS, pd.concat([rows, earlier])))
 
@@ -241,8 +241,10 @@ def test_the_first_screen_names_the_first_entry_of_each_list_and_its_place() -> 
     )
     assert disagree[0] == "2 années"
     assert disagree[1].startswith("En 2010 et 2022, ")
-    assert no_vote[0] == "4,4 Md€"
-    assert "a dépensé ce montant en 2010, sans crédit au budget voté." in no_vote[1]
+    assert no_vote[0] == "17,8 Md€"
+    assert (
+        "« Programme 356, libellé de 2020 » a dépensé ce montant en 2020, sans crédit" in no_vote[1]
+    )
 
 
 def test_the_first_screen_with_one_entry_below_its_vote_and_three_empty_lists() -> None:
@@ -327,7 +329,7 @@ def test_a_year_whose_rules_disagree_says_which_ones_and_gives_the_unit_of_each_
     ("title", "voted", "spent"),
     [
         pytest.param("Programme 854", "Voté en 2010", "Dépensé en 2010", id="one-year"),
-        pytest.param("Programme 356", "Voté de 2020 à 2021", "Dépensé en 2021", id="a-run"),
+        pytest.param("Programme 356", "Voté de 2020 à 2021", "Dépensé en 2020", id="a-run"),
     ],
 )
 def test_a_programme_with_no_vote_has_no_percent_and_is_not_said_to_lack_an_authorisation(
@@ -365,6 +367,36 @@ def test_a_programme_with_no_vote_names_the_voted_file_only_when_its_budget_part
     named = rows_of(marts, HIGHLIGHTS).set_index("programme_code").loc["827", "source_ids"]
     links = [p for p in entry_of(content, "Programme 827").links.parts if isinstance(p, SourceLink)]
     assert [link.source_id for link in links] == [named, *sources]
+
+
+def test_the_voted_file_of_a_run_is_the_one_of_the_year_shown() -> None:
+    marts = read_marts(PAGE)
+    programmes = pd.DataFrame(
+        {
+            "year": [2020, 2021],
+            "budget_part": ["BG", "BG"],
+            "voted_source_id": ["voted-2020", "voted-2021"],
+        }
+    )
+
+    content = PAGE.content(with_rows(marts, VOTED_FILES, programmes))
+
+    links = [p for p in entry_of(content, "Programme 356").links.parts if isinstance(p, SourceLink)]
+    assert [link.source_id for link in links] == ["execution-2020", "voted-2020"]
+
+
+def test_the_file_of_the_page_gives_the_year_of_the_figures_of_each_entry() -> None:
+    (download,) = PAGE.content(read_marts(PAGE)).downloads
+    frame = download.rows.set_index("programme")
+
+    assert frame.loc[
+        "356", ["premiere_annee", "derniere_annee", "annee_des_chiffres"]
+    ].to_list() == [
+        2020,
+        2021,
+        2020,
+    ]
+    assert frame.loc["203", "annee_des_chiffres"] == 2023
 
 
 def test_a_voted_file_that_the_mart_already_names_is_linked_once() -> None:
