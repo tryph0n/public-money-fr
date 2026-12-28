@@ -25,8 +25,8 @@ reuse in a publication.
 ## Status
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
-[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and eleven,
-`budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
+[`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and
+eleven, `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
 `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
 `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
 `spending_voted_executed_programme` and `staff_voted_executed`, for the dataset of project 2,
@@ -114,8 +114,9 @@ Built on `main`:
   year that the reader chooses), the page « Finances publiques » shows its table (what the State
   had, decided and did) and the page « Dépenses : voté et exécuté » shows its tables (the credits and
   the staff that Parliament voted and that the State used, by year, mission and programme) once a
-  data refresh has published them; the other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It is deployed
-  after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
+  data refresh has published them; the other pages do not show tables yet; the page "À propos des
+  données" links to the files of each published dataset. It is deployed after `CI` passes on a
+  commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
@@ -149,7 +150,8 @@ Not built yet:
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
 - Site: <https://tryph0n.github.io/public-money-fr/>. Three pages, « Finances
-  publiques », « Recettes et solde » and « Dépenses : voté et exécuté », show tables once a data refresh has published them; the others do not yet.
+  publiques », « Recettes et solde » and « Dépenses : voté et exécuté », show tables once a data
+  refresh has published them; the others do not yet.
 
 ## Use the tables
 
