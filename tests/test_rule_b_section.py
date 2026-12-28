@@ -68,6 +68,9 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
         "Solde primaire (points de PIB)",
         "Solde primaire qui stabiliserait la dette (points de PIB)",
     ]
+    assert "Croissance du PIB, hausse des prix comprise (%)" in [
+        column.header for column in drawing.table.columns
+    ]
 
 
 def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() -> None:
@@ -79,11 +82,11 @@ def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() ->
     assert "45,5 milliards de francs (0,6 % du PIB)" in text
 
 
-def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_fault() -> None:
+def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast() -> None:
     text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
 
     assert "le ratio de la dette (la dette publique divisée par le PIB)" in text
-    assert "L’écart n’est ni une prévision ni une faute" in text
+    assert "L’écart n’est pas une prévision" in text
     assert "non un objectif que ce site fixe" in text
 
 

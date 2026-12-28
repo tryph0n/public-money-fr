@@ -121,7 +121,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column("Solde primaire (points de PIB)", 2),
             Column("Solde primaire qui stabiliserait la dette (points de PIB)", 2),
             Column("Taux apparent de la dette (%)", 2),
-            Column("Croissance du PIB (%)", 2),
+            Column("Croissance du PIB, hausse des prix comprise (%)", 2),
             Column("Dette de l’année précédente (% du PIB)", 1),
         ),
         tuple(
@@ -240,7 +240,7 @@ def part(mart: Mart) -> tuple[Block, ...]:
             "primaire était trop bas pour garder le ratio stable ; au-dessus de zéro, qu’il était "
             "plus élevé que nécessaire (",
             Cite(drawing),
-            "). L’écart n’est ni une prévision ni une faute : un ratio stable est un point de "
+            "). L’écart n’est pas une prévision : un ratio stable est un point de "
             "comparaison, non un objectif que ce site fixe.",
         ),
         years_sentence(records),
