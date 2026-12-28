@@ -130,7 +130,7 @@ def test_an_entry_with_two_sources_links_its_detail_the_page_of_each_file_and_th
             id="revenue",
         ),
         pytest.param(
-            "Règles A et B",
+            "Au-dessus de la référence",
             [
                 f"budget-execute.html#{section_id(rule.HEADING)}"
                 for rule in (commitments, debt_arithmetic, forecast_realism)
@@ -180,7 +180,7 @@ def test_the_page_shows_the_lists_in_the_order_of_the_rules_and_the_entries_in_t
             "Recettes loin de la prévision",
             ["Total recettes nettes du budget général", "Impôt sur les sociétés"],
         ),
-        ("Années où les trois règles ne vont pas dans le même sens", ["Règles A et B"]),
+        ("Années où les trois règles ne vont pas dans le même sens", ["Au-dessus de la référence"]),
         (
             "Programmes sans crédits au budget voté",
             ["Programme 854", "Programme 356", "Programme 827"],
@@ -243,11 +243,12 @@ def test_a_programme_shows_its_last_year_its_gap_in_words_and_its_label() -> Non
 
 
 def test_a_year_whose_rules_disagree_says_which_ones_and_gives_the_unit_of_each_gap() -> None:
-    entry = entry_of(PAGE.content(read_marts(PAGE)), "Règles")
+    entry = entry_of(PAGE.content(read_marts(PAGE)), "Au-dessus")
 
     assert entry.period == "2022"
     assert entry.title == (
-        "Règles A et B : plus de 0,5 point au-dessus ; règle C : plus de 0,5 point au-dessous"
+        "Au-dessus de la référence : solde public (A) et solde primaire (B) ; "
+        "au-dessous : croissance (C)"
     )
     assert [fact.value for fact in entry.figures] == [
         "0,56 point de PIB de plus",

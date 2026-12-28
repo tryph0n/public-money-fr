@@ -281,31 +281,29 @@ def far_from_forecast(row: Any) -> Entry:
 
 
 def rules_apart(row: Any) -> Entry:
-    """Return the entry of a year whose three rules disagree, with the rules on each side."""
+    """Return the entry of a year whose three rules disagree, with the figures on each side."""
     gaps = {
-        "A": row.commitment_deviation_points,
-        "B": row.stable_balance_gap_points,
-        "C": row.growth_error_points,
+        "solde public (A)": row.commitment_deviation_points,
+        "solde primaire (B)": row.stable_balance_gap_points,
+        "croissance (C)": row.growth_error_points,
     }
-    above = [name for name, value in gaps.items() if value > DISAGREEMENT_POINTS]
-    below = [name for name, value in gaps.items() if value < -DISAGREEMENT_POINTS]
-    sides = " ; ".join(
-        f"{'règle' if len(names) == 1 else 'règles'} {list_of(names)} : plus de "
-        f"{number(DISAGREEMENT_POINTS, 1)} point {side}"
-        for names, side in ((above, "au-dessus"), (below, "au-dessous"))
-    )
+    above = list_of([name for name, value in gaps.items() if value > DISAGREEMENT_POINTS])
+    below = list_of([name for name, value in gaps.items() if value < -DISAGREEMENT_POINTS])
     return Entry(
         period=years(row),
-        title=sides[0].upper() + sides[1:],
+        title=f"Au-dessus de la référence : {above} ; au-dessous : {below}",
         figures=(
-            Fact("Règle A : solde public, par rapport au plan", gap_in_points(gaps["A"])),
+            Fact(
+                "Règle A : solde public, par rapport au plan",
+                gap_in_points(row.commitment_deviation_points),
+            ),
             Fact(
                 "Règle B : solde primaire, par rapport à celui qui stabiliserait la dette",
-                gap_in_points(gaps["B"]),
+                gap_in_points(row.stable_balance_gap_points),
             ),
             Fact(
                 "Règle C : croissance, par rapport à la prévision",
-                gap_in_points(gaps["C"], "de croissance"),
+                gap_in_points(row.growth_error_points, "de croissance"),
             ),
         ),
         links=links(row, sources_of(row)),
