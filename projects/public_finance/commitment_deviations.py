@@ -48,27 +48,27 @@ DEBT = "gross_debt"
 NET_EXPENDITURE = ("net_primary_expenditure_growth", "net_primary_expenditure_growth_council")
 #: The indicators that rule A compares, with the AMECO file that gives the outturn of each.
 OUTTURN_SOURCES = {BALANCE: "ameco-net-lending", DEBT: "ameco-gross-debt"}
-#: The sources of `fiscal_commitments` that plan the balance of a closed year.
-CLOSED_BALANCE_PLANS = (
+#: The sources of `fiscal_commitments` that give the plan of the balance of a year, closed or still
+#: open: add a new one with its rows, so that nothing is left to do when the year closes. A test
+#: compares the list with the committed rows.
+BALANCE_PLANS = (
     "scp-database",
     "programming-law-2009-2012",
     "stability-programme-france-2004-12",
     "stability-programme-france-2006-12",
     "stability-programme-france-2007-11",
     *(f"stability-programme-france-{year}" for year in (*range(2015, 2020), *range(2021, 2025))),
+    "progress-report-france-2025",
 )
 #: The sources of the balance of test 3, plan and outturn: a mart that reads only these rows
-#: declares them. When a year closes, move the source of its plan to the list above. The build does
-#: not always ask for it: it stops only when the source changes the rows of that mart, so for
-#: `highlights` only when the year gives an entry.
-EXECUTION_BALANCE_SOURCES = (*CLOSED_BALANCE_PLANS, OUTTURN_SOURCES[BALANCE])
+#: declares them.
+EXECUTION_BALANCE_SOURCES = (*BALANCE_PLANS, OUTTURN_SOURCES[BALANCE])
 #: The sources of `fiscal_commitments` that give a plan or a vote of the table
-#: (`Builder.uses_sources`). Add each new programme and finance law here: without it, the build
-#: stops when the source gives a number.
+#: (`Builder.uses_sources`). Add each new finance law here, and a plan that gives no balance:
+#: without it, the build stops when the source gives a number.
 COMMITMENT_SOURCES = (
-    *CLOSED_BALANCE_PLANS,
+    *BALANCE_PLANS,
     "stability-programme-france-2001-01",
-    "progress-report-france-2025",
     *(f"finance-law-{year}" for year in range(2014, 2027)),
 )
 UNITS = dict.fromkeys(OUTTURN_SOURCES, "pct_gdp") | dict.fromkeys(NET_EXPENDITURE, "pct")

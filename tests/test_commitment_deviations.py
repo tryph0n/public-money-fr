@@ -8,8 +8,12 @@ import pandas as pd
 import pytest
 
 from core.sources.manifest import Source, load_manifest
+from core.tables import fiscal_commitments
+from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.writer import validate_table
 from projects.public_finance.commitment_deviations import (
+    BALANCE,
+    BALANCE_PLANS,
     COMMITMENTS,
     KEY,
     MACRO,
@@ -131,6 +135,18 @@ class TestPlannedValues:
 
         with pytest.raises(ValueError, match=r"several values .*'net_lending', 2025"):
             planned_values(rows)
+
+    def test_the_declared_plans_of_the_balance_are_those_of_the_committed_rows(self) -> None:
+        # `highlights` credits its plans from this list, and the build does not see a missing one
+        # when its year gives no entry.
+        files = {
+            source_id: [rows_path(DEFAULT_ROWS_DIR, source_id, fiscal_commitments.TABLE)]
+            for source_id in fiscal_commitments.SOURCE_IDS
+        }
+
+        plans = planned_values(fiscal_commitments.assemble(files, load_manifest())).values
+
+        assert set(plans.loc[plans["indicator"] == BALANCE, "source_id"]) == set(BALANCE_PLANS)
 
 
 def test_both_tests_compare_their_value_with_the_same_plan() -> None:
