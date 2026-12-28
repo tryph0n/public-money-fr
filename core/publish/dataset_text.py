@@ -164,6 +164,15 @@ FINANCE_SUMMARY = (
     "the reason; the growth of net primary expenditure has its plan only (from the tables "
     "fiscal_commitments and macro_fr of the dataset core, in the national accounts and not in the "
     "budget accounting of the State).",
+    "Table highlights: the gaps of the tables above that fixed rules select, one row for each: a "
+    "programme far from its voted amount three years running, revenue far from its voted "
+    "forecast, a year on which the plan of the State, the arithmetic of the debt and the growth "
+    "forecast disagree, a published total that differs from the sum of its lines, and a programme "
+    "that spent money with no credits in the voted budget; each row gives the rule, the years, "
+    "the figures that triggered the rule and the ids of their source files, and a figure that "
+    "the rule does not use is missing. It is not a list of the largest gaps, and it gives no cause "
+    "(the figures of the plan, of the debt and of the growth forecast are in the national "
+    "accounts, and the amounts in euros in the budget accounting of the State).",
     "Table state_balance_totals: the totals of the balance sheet of the State at the end "
     "of each year, in euros (assets, liabilities and net position), taken from the lines of "
     "the table state_balance_sheet of the dataset core, in the general accounting of the State "

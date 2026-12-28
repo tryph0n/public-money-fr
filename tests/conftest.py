@@ -34,6 +34,7 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     from tests.debt_arithmetic_marts_support import publish as publish_debt_arithmetic
     from tests.general_government_support import write_fixture_mart
     from tests.growth_forecasts_marts_support import publish as publish_growth_forecasts
+    from tests.highlights_marts_support import publish as publish_highlights
     from tests.revenue_marts_support import publish
     from tests.state_stock_marts_support import publish as publish_state_stock
     from tests.three_way_marts_support import publish as publish_three_way
@@ -49,6 +50,7 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     publish_debt_arithmetic(folder)
     publish_commitments(folder)
     publish_growth_forecasts(folder)
+    publish_highlights(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield

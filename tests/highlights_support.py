@@ -10,6 +10,14 @@ from projects.public_finance.highlights_entries import Entry
 from projects.public_finance.totals_check import SPENDING_LINES, SPENDING_TOTAL, check_totals
 
 FILE = "situations-mensuelles-budgetaires-series-longues"
+#: The files of a year whose id is not `voted-<year>` or `execution-<year>`.
+VOTED_FILES = {2010: "voted-2011-ccf", 2012: "voted-2012-ccf", 2023: "voted-2023-credits"}
+EXECUTED_FILES = {
+    2010: "execution-2010-ccf-cp",
+    2012: "execution-2012-cp",
+    2021: "rap-synthese-2021",
+    2022: "rap-synthese-2022",
+}
 
 
 def spending(
@@ -33,8 +41,8 @@ def spending(
         "gap_eur": None if vote is None else spent - vote,
         "gap_pct": percent_of_voted(spent - vote, vote) if vote else None,
         "funds_attached": None if funds is None else Decimal(funds),
-        "voted_source_id": None if vote is None else f"plf-{year}",
-        "executed_source_id": f"execution-{year}",
+        "voted_source_id": None if vote is None else VOTED_FILES.get(year, f"voted-{year}"),
+        "executed_source_id": EXECUTED_FILES.get(year, f"execution-{year}"),
     }
 
 
