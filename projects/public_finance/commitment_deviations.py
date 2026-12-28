@@ -53,6 +53,10 @@ OUTTURN_SOURCES = {BALANCE: "ameco-net-lending", DEBT: "ameco-gross-debt"}
 COMMITMENT_SOURCES = (
     "scp-database",
     "programming-law-2009-2012",
+    "stability-programme-france-2001-01",
+    "stability-programme-france-2004-12",
+    "stability-programme-france-2006-12",
+    "stability-programme-france-2007-11",
     *(f"stability-programme-france-{year}" for year in (*range(2015, 2020), *range(2021, 2025))),
     "progress-report-france-2025",
     *(f"finance-law-{year}" for year in range(2014, 2027)),
