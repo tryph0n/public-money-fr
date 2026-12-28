@@ -1142,6 +1142,26 @@ reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply
 - The staff is in full-time equivalents worked (ETPT). Its gap follows the same rule
   (`projects.public_finance.gaps`), so the two subjects give the same reasons.
 
+### Highlights
+
+`projects.public_finance.highlights` is the one builder of `highlights` (dataset `finance`,
+project 2): one row for each gap that the rules of the page [Highlights](highlights_rules.md) select.
+`projects.public_finance.highlights_rules` holds the thresholds and the lists with their reasons,
+and `projects.public_finance.highlights_entries` one function for each rule.
+
+- The rules read the marts through `Builder.reads` and compute none of their gaps again. A threshold
+  is compared with the value of the mart, whose percentages have six decimals. The GDP of rule 2
+  comes from the AMECO series of `macro_fr`, as in `debt_arithmetic`.
+- A row has the figures of its last year. A figure that its rule does not use is missing, and so is a
+  voted amount that the source does not give: a zero is a zero of the source.
+- `rule` and `rank` give the order of the list. `page` is the path of the page of the site that shows
+  the figures, with no extension, and `programme_kind` is a code: the site gives the words.
+- `source_ids` gives the manifest ids of the files of the figures of the row, joined by `; `.
+- The mart declares the one AMECO file that it reads in `macro_fr` (`Builder.uses_sources`). Of its
+  other marts it credits every source, because the rules check each of their years. Rule 3 does not
+  read a few sources of `commitment_deviations`, but that mart has no source column in the sense of
+  `source_columns`, so the build could not check a shorter list.
+
 ### General government
 
 `projects.public_finance.general_government` is the one builder of `general_government` (dataset

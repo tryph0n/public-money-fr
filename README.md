@@ -26,13 +26,13 @@ reuse in a publication.
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and
-eighteen, `budget_growth_forecasts`, `commitment_deviations`, `debt_arithmetic`,
+nineteen, `budget_growth_forecasts`, `commitment_deviations`, `debt_arithmetic`,
 `legislative_totals_check`, `revenue_vote_execution`,
 `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
 `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
 `spending_voted_executed_programme`, `staff_voted_executed`, `general_government`,
-`state_balance_totals`, `state_negotiable_debt`, `state_debt_interest` and
-`long_term_rate_monthly`, for the dataset of project 2,
+`state_balance_totals`, `state_negotiable_debt`, `state_debt_interest`,
+`long_term_rate_monthly` and `highlights`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -63,6 +63,7 @@ defines them in full.
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
 | `commitment_deviations` | the balance or the debt of general government that the State planned for one year, in the latest stability programme, programming law or medium-term plan dated before 1 October of the year before, against the balance that the initial finance law voted (`test` 2) or the outturn (`test` 3), and the gap in points of GDP; a row with no gap gives its reason | 2002 to 2026: gap with the vote 2014 to 2026, gap with the outturn 2002 to 2025 |
 | `debt_arithmetic` | the primary balance of general government that would have kept the debt ratio at its level of the year before, the actual primary balance and their gap, in points of GDP, for one year | 1979 to 2025 |
+| `highlights` | one gap of the tables of `finance` that a [fixed rule](https://public-money-fr.readthedocs.io/en/latest/highlights_rules.html) selects (a programme over a series of years, a revenue total or line, a published total or a year), with the figures that triggered the rule and the ids of their source files | 2004 to 2025 |
 | `legislative_totals_check` | one total of `legislative_texts` (the levies on revenue, the net spending of the general budget, the tax revenue), as published, the sum of its lines and a mark when they differ by more than 1 euro, for one year and one text | 2013 to 2025 |
 | `revenue_vote_execution` | the amount, in euros, of one revenue line in the initial finance law and in the execution of one year, and their gap; a line has no gap, with a reason, when its voted amount is not a forecast or its total does not equal its lines | 2013 to 2025 |
 | `revenue_sections_vote_execution` | the amount, in euros, of one section or category total of the revenue of the State, voted and collected net of the refunds and tax reliefs of the State, for one year, and their gap; line 18 (the refunds of State taxes), the tax total and the parts of the fonds de concours have no gap, with a reason | 2024 |
@@ -94,7 +95,8 @@ accounting of the State, on an accrual basis;
 national accounts (general government and its sub-sectors, GDP), except the two monthly series of
 `macro_fr`, which are financial series: the negotiable debt of the State (Agence France Trésor) and
 the yield of long-term government bonds; `state_negotiable_debt` and `long_term_rate_monthly` are
-those two series, each in its own table.
+those two series, each in its own table. `highlights` holds both worlds: its rule 3 compares
+figures of the national accounts, and its other rules amounts of the budget accounting.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
