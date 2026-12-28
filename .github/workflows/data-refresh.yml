@@ -72,9 +72,11 @@ jobs:
       # The browser tests are left out and no browser is installed: a failed download of the
       # browser would fail this job and stop the monthly publish, and `CI` already runs these
       # tests on the same commit, on fixture marts.
+      # One process for each core, as in `CI`: with one process alone, a slow runner took more than
+      # the time limit of the step and stopped the publish (run 52289567810).
       - id: tests
         timeout-minutes: 10
-        run: bash .github/scripts/run-logged.sh tests uv run --no-sync pytest -rsfE -m 'not browser'
+        run: bash .github/scripts/run-logged.sh tests uv run --no-sync pytest -n auto -rsfE -m 'not browser'
       - name: Report the failure
         if: ${{ failure() }}
         run: bash .github/scripts/report-failed-step.sh
