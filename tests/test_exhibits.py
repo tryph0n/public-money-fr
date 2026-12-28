@@ -22,6 +22,9 @@ from web.model import (
     Cite,
     Column,
     Content,
+    Entries,
+    Entry,
+    Fact,
     Page,
     Paragraph,
     Row,
@@ -99,6 +102,16 @@ def test_a_link_to_an_exhibit_that_is_not_on_the_page_is_found_by_the_link_guard
         '<figure id="graphique-1"></figure><a href="#graphique-2">x</a>'
     )
     assert link_problems(tmp_path, "p.html") == ["no id for #graphique-2"]
+
+
+def test_a_citation_in_the_links_or_the_note_of_an_entry_must_find_its_exhibit() -> None:
+    shown, absent = drawn("un"), drawn("deux")
+    entry = Entry("2020", "Essai", (Fact("Écart", "1 €"),), Paragraph("Voir le ", Cite(shown), "."))
+    with_note = dataclasses.replace(entry, note=Paragraph("Voir le ", Cite(absent), "."))
+
+    assert 'href="#graphique-1"' in html_of(Content((shown, Entries((entry,)))))
+    with pytest.raises(ValueError, match="not on the page"):
+        html_of(Content((shown, Entries((with_note,)))))
 
 
 def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_caption(

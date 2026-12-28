@@ -999,6 +999,37 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
+### A list of findings and the links to the files
+
+`Entries` is a list of items with a few figures each, such as the programmes far from their voted
+budget. A `Table` does not fit: its cells hold no link, and a row with a long name and four figures
+scrolls sideways on a phone.
+
+```python
+Entries(
+    (
+        Entry(
+            period="2020 à 2022",
+            title="Programme 203, « Infrastructures et services de transports »",
+            figures=(Fact("Voté en 2022", "6,0 Md€"), Fact("Dépensé en 2022", "12,7 Md€")),
+            links=Paragraph("Fichiers : ", SourceLink("execution-2022"), "."),
+        ),
+    )
+)
+```
+
+- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `label` and
+  `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
+  its place from one entry to the next, and two columns fit a phone. The names of the figures are the
+  same in each entry of a list.
+- The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
+  one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.
+- `SourceLink(source_id)` links the page that the files of a source come from. The writer takes the
+  address from the block « Sources et méthode » of the page and the text from `file_name` of
+  `web/source_names.py`, so a page types no address. A source that no mart of the page credits, or
+  one whose id has no form in `FILE_NAMES`, stops the build before it writes a file
+  (`web.sources.SourceError`).
+
 ### Key points, key figures and facts
 
 A data page starts with its question, then what it shows. Its question, key points, key figures and

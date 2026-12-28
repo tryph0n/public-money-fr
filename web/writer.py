@@ -33,6 +33,7 @@ from web.model import (
     Code,
     Column,
     Content,
+    Entries,
     Inline,
     KeyFigure,
     Link,
@@ -46,6 +47,7 @@ from web.model import (
     SectionLink,
     Select,
     Site,
+    SourceLink,
     Strong,
     Table,
     Value,
@@ -69,6 +71,8 @@ KINDS: dict[type, str] = {
     Table: "table",
     Cite: "cite",
     SectionLink: "section_link",
+    SourceLink: "source_link",
+    Entries: "entries",
 }
 
 
@@ -259,7 +263,11 @@ def write_site(
 
     Raises:
         DownloadError: If a download or a table of a page is not usable
-            (`web.download.data_tables`). It stops the build before the first file is written.
+            (`web.download.data_tables`).
+        SourceError: If a page links a source that it does not credit, or that has no name
+            (`web.sources.SourcesNote.file_of`).
+
+    Each page is made before the first file is written, so an error leaves no half of a site.
     """
     notes = sources or {}
     files = file_sources or {}
@@ -269,16 +277,17 @@ def write_site(
         )
         for page in site.pages
     }
+    texts = {
+        page.path: render_page(
+            site, page, contents[page.path], notes.get(page.path), files.get(page.path)
+        )
+        for page in site.pages
+    }
     folder.mkdir(parents=True, exist_ok=True)
     written = []
     for page in site.pages:
         target = folder / page.path
-        target.write_text(
-            render_page(
-                site, page, contents[page.path], notes.get(page.path), files.get(page.path)
-            ),
-            encoding="utf-8",
-        )
+        target.write_text(texts[page.path], encoding="utf-8")
         written.append(target)
         for item in contents[page.path].downloads:
             target = folder / download.data_file(page, item)

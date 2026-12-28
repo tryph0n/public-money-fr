@@ -73,7 +73,18 @@ class SectionLink:
     section: "Section"
 
 
-Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink
+@dataclass(frozen=True)
+class SourceLink:
+    """A link to the page that the files of one source come from, by the id of the source.
+
+    The build writes the address and a short French name (`web.source_names.file_name`), so a page
+    types neither. A source that the page does not credit, or one with no name, stops the build.
+    """
+
+    source_id: str
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink | SourceLink
 
 
 @dataclass(frozen=True, init=False)
@@ -401,7 +412,55 @@ def _check_value(row: str, column: Column, value: Value) -> None:
         raise ValueError(f"{where}: {value!r} is not a number; give None for a missing value")
 
 
-Block = Paragraph | Question | LinkLine | Chart | Table
+@dataclass(frozen=True)
+class Fact:
+    """A name and its value, for example « Dernière année » and « 2025 »."""
+
+    name: str
+    value: str
+
+    def __post_init__(self) -> None:
+        _check_text("the name of a fact", self.name)
+        _check_text(f"the value of the fact {self.name!r}", self.value)
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One item of a list of findings: what it is about, its few figures and where they come from.
+
+    Attributes:
+        period: The years of the item (« 2019 à 2022 »), which start its heading.
+        title: What the item is about.
+        figures: The figures, each with its name and its unit.
+        links: Where the reader finds the detail and the files.
+        label: The kind of the item, when only some items of the list have one.
+        note: What the figures alone do not say.
+    """
+
+    period: str
+    title: str
+    figures: tuple[Fact, ...]
+    links: Paragraph
+    label: str | None = None
+    note: Paragraph | None = None
+
+    def __post_init__(self) -> None:
+        _check_text("the period of an entry", self.period)
+        _check_text(f"the title of the entry of {self.period}", self.title)
+
+
+@dataclass(frozen=True)
+class Entries:
+    """A list of findings in the order that the page gives.
+
+    A `Table` holds no link, and one with a long name, four figures and links scrolls sideways on a
+    phone. Each entry of this list wraps instead.
+    """
+
+    entries: tuple[Entry, ...]
+
+
+Block = Paragraph | Question | LinkLine | Chart | Table | Entries
 
 
 @dataclass(frozen=True, init=False)
@@ -464,18 +523,6 @@ class KeyFigure:
             raise ValueError(f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}")
         if not self.sentence.parts:
             raise ValueError(f"the key figure of {self.unit!r} has no sentence")
-
-
-@dataclass(frozen=True)
-class Fact:
-    """A name and its value in the margin column, for example « Dernière année » and « 2025 »."""
-
-    name: str
-    value: str
-
-    def __post_init__(self) -> None:
-        _check_text("the name of a fact", self.name)
-        _check_text(f"the value of the fact {self.name!r}", self.value)
 
 
 @dataclass(frozen=True)
@@ -581,6 +628,7 @@ class MethodPage(Enum):
     VOTE_AND_EXECUTION = ("test_1_vote_and_execution", "Test 1 : vote et exécution")
     VOTED_BUDGET = ("test_2_voted_budget", "Test 2 : le budget voté")
     EXECUTION = ("test_3_execution", "Test 3 : l’exécution")
+    HIGHLIGHTS = ("highlights_rules", "Écarts marquants : règles et seuils")
 
     @property
     def stem(self) -> str:

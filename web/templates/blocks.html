@@ -6,6 +6,7 @@
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
 {%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
+{%- elif k == "source_link" -%}{% set file = sources.file_of(part.source_id) %}<a href="{{ file.page_url|e }}">{{ file.name }}</a>
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
@@ -84,6 +85,32 @@
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
+{# The items of a list of findings. The years come first in the heading, so a reader who goes from
+   heading to heading tells apart two items on one subject. #}
+{% macro entries(item) -%}
+<ol class="entries">
+{% for entry in item.entries %}
+<li>
+<h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
+{% if entry.label %}
+<p class="entry-label">{{ entry.label }}</p>
+{% endif %}
+<dl class="entry-figures">
+{% for figure in entry.figures %}
+<div>
+<dt>{{ figure.name }}</dt>
+<dd>{{ figure.value }}</dd>
+</div>
+{% endfor %}
+</dl>
+{% if entry.note %}
+<p class="entry-note">{% for part in entry.note.parts %}{{ inline(part) }}{% endfor %}</p>
+{% endif %}
+<p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
+</li>
+{% endfor %}
+</ol>
+{%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}
 {%- if k == "link_line" -%}
@@ -92,6 +119,8 @@
 <p class="question">{{ item.text }}</p>
 {%- elif k == "chart" -%}
 {{ chart(item) }}
+{%- elif k == "entries" -%}
+{{ entries(item) }}
 {%- elif k == "table" -%}
 <div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
 {{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
