@@ -1085,6 +1085,8 @@ thead th:first-child {
 
 /* The line that opens the rest of a long list is a row of the list: the same hairline above it. */
 .more-entries {
+  max-width: none;
+  margin-top: 0;
   border-top: 1px solid var(--rule);
 }
 
