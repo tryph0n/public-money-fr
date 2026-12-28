@@ -77,7 +77,8 @@ them. The list goes in both directions, because a word that praises judges as mu
 blames. It is one block with one entry for each form, because the check of the texts of the site
 reads it as one list and compares whole words, without regard to upper or lower case. An apostrophe,
 `’` or `'`, separates two words: the check finds « effondrent » in « s’effondrent » and « échec » in
-« l’échec ».
+« l’échec ». It reads `JUDGING_WORDS` of `projects/public_finance/judging_words.py`, and a test
+fails when that constant and this block differ.
 
 ```text
 dérapage, dérapages, déraper, dérape, dérapent, dérapé, dérive, dérives, dériver, dérivé,
