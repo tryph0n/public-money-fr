@@ -830,11 +830,23 @@ because the file gives no title for each programme. Four `net_lending` cells of 
 surplus where the Commission's press releases on the programmes (IP/99/113 and IP/00/229) give a
 deficit: 1.2 for 2002 in December 1998, and 2.1, 1.7 and 0.5 for 1999, 2000 and 2003 in March 2000.
 `parse_workbook` gives them as -1.2, -2.1, -1.7 and -0.5, from a fixed list, because a programme can
-plan a surplus; a listed cell that no longer holds its printed value stops `extract`.
+plan a surplus; a listed cell that no longer holds its printed value stops `extract`. Four vintages of the file are wrong (the audit of 28
+December 2026 read each France cell against its programme): January 2001 mixes two scenarios,
+December 2004 and November 2007 give the balance and the debt one year too early, and December 2006
+is a copy of January 2006. `parse_workbook` gives no row for them, and each programme is typed from
+its document (below), because a cell that is moved or replaced would credit the Commission with a
+value that its file does not give there. A vintage is left out only when its rows are the rows that
+the file holds today (`LEFT_OUT`): a changed value, a cell filled or emptied, or a year added,
+removed or given twice stops `extract` with the vintage, the first year and indicator that differ,
+and both values, because the Commission may have corrected its file. Four cells of the vintages kept
+differ from the document and stay as the file gives them, which the manifest entry lists, because no
+plan of the comparison with the outturns reads one of them; one is the debt of 2002 in December
+1998, net of the pension reserve fund where the column is gross debt.
 
-The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the ten programmes of
-April 2015 to April 2024, the plan of October 2024 and its two progress reports, whose values no
-file gives: each is typed by hand from its PDF in
+The second, {py:func}`core.tables.fiscal_commitments_typed.typed_rows`, reads the fourteen programmes (the
+ten of April 2015 to April 2024, and the four older ones of January 2001, December 2004, December 2006
+and November 2007, which the file gets wrong), the plan of October 2024 and its two progress reports,
+whose values no file gives: each is typed by hand from its PDF in
 `core/sources/typed/<source id>/fiscal_commitments.csv` ([Type the rows of a pinned
 document](typed_rows.md)), with `entry_method` `hand`, and the build reads the committed rows. The
 values are those of the scenario that the government presents as its own, in the statistical tables
@@ -848,6 +860,21 @@ programme of April 2020 covers 2020 only, and its `N/A` cells for later years gi
 that the document prints as a symbol is a decimal (`1¾` is 1.75). `document` is the title of the
 manifest entry, and `document_date` the first day of the month of the programme (2022-07-01 for
 the programme of July 2022).
+
+The four older programmes print their tables under other names, and `reference` gives the page and
+the table of each value. January 2001 (the German version, the only one with the tables): the
+balance on p. 28, the debt on p. 34, the growth on p. 15 (and on p. 13 for 2001, a sentence). December
+2004 (the French annexes): tableau 2, tableau 7 and the table of the macroeconomic hypotheses.
+December 2006: table 2 line 8, table 4 line 1 and table 1a line 1. November 2007: table 9b for the
+balance and the debt, and table 1a line 1. A programme with two scenarios (December 2006 and
+November 2007) is typed for its "scénario bas", the cautious one (the lower growth),, and
+`reference` names it, because the table has no scenario column. December 2004 has one scenario.
+January 2001 is an exception to the rule of the scenario that the government presents as its own:
+the programme calls its scenario with 3 % growth the objective, and the rows are those of the
+scenario with 2.5 %, for the same reason. They leave out the receipts of the UMTS licences, which
+are exceptional: the main table of the programme (p. 28) gives the balance without them. The balance of 2002 and 2003 has no
+row in January 2001, because p. 28 prints these two years for the other scenario only. A range of
+growth is typed as its midpoint (the rule for the bills, below), and `reference` says so.
 
 The plan of October 2024 (`medium-term-plan-france-2024`) and its progress reports of April 2025
 and April 2026 (`progress-report-france-2025` and `-2026`) replace the stability programmes. They
