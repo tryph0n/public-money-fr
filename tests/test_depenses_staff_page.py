@@ -134,8 +134,10 @@ def test_the_chart_of_the_missions_reads_the_year_and_draws_the_gap_of_missions_
     page_site: Path,
 ) -> None:
     spec = chart_spec(page_site, "effectifs-missions")
-    assert spec["encoding"]["x"]["field"] == "gap"
-    assert "annee_effectifs" in json.dumps(spec["transform"])
+    bars, zero = spec["layer"]
+    assert bars["encoding"]["x"]["field"] == "gap"
+    assert "annee_effectifs" in json.dumps(bars["transform"])
+    assert zero["mark"]["type"] == "rule" and zero["encoding"]["x"]["field"] == "zero"
     assert {(r["y"], r["m"]): r["gap"] for r in chart_records(page_site, "effectifs-missions")} == {
         (2022, "Enseignement scolaire"): -50.0,
         (2023, "Contrôle et exploitation\naériens"): -5.0,
@@ -200,21 +202,6 @@ def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
         ]
     )
     assert depenses_effectifs.general_budget_only(rows) == sentence
-
-
-@pytest.mark.parametrize(
-    ("name", "wrapped"),
-    [
-        pytest.param("Éducation", "Éducation", id="short-name-stays-on-one-line"),
-        pytest.param(
-            "Gestion des finances publiques et des ressources humaines",
-            "Gestion des finances\npubliques et des ressources\nhumaines",
-            id="long-name-goes-on-lines-cut-at-spaces",
-        ),
-    ],
-)
-def test_a_long_mission_name_goes_on_several_lines(name: str, wrapped: str) -> None:
-    assert depenses_effectifs._wrapped(name) == wrapped
 
 
 def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:

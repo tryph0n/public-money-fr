@@ -219,7 +219,7 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
         }
     ).dropna()
     lines = max(name.count("\n") + 1 for name in records["m"])
-    return (  # type: ignore[no-any-return]
+    bars = (
         alt.Chart(records)
         .transform_filter(alt.datum.y == chosen(year))
         .mark_bar(**fill("spending", "outturn"))
@@ -245,7 +245,14 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                 "gap:Q", title="Écart, en ETPT", axis=alt.Axis(format=",.0f", titleAnchor="end")
             ),
         )
-        .properties(height=alt.Step(lines * LINE_HEIGHT + 6), width="container")
+    )
+    zero = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(x="zero:Q")
+    return alt.layer(  # type: ignore[return-value]
+        bars,
+        zero,
+        height=alt.Step(lines * LINE_HEIGHT + 6),
+        width="container",
+        padding={"left": 5, "right": 20, "top": 5, "bottom": 5},
     )
 
 
