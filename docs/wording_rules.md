@@ -43,7 +43,7 @@ One word has a different value in each
 | --- | --- | --- |
 | solde or déficit, alone | « solde budgétaire de l’État » for `Solde budgétaire`, or « déficit budgétaire de l’État » for its size when it is below zero; « solde public (ensemble des administrations publiques) » or « déficit public » for `net_lending` of `S13` | two figures of two worlds: −155.9 and −169.1 billion euros in 2024 ([example](tests_common_rules.md#accounting-worlds)) |
 | dette de l’État, for general government | « dette publique (ensemble des administrations publiques) » for `gross_debt` of `S13` | it also holds the debt of the local authorities and social security |
-| dette de l’État, alone | « dette négociable de l’État, en valeur nominale » for `state_debt`; « dettes financières de l’État » for the balance sheet | two figures at the same date, with two rules |
+| dette de l’État, alone | « dette négociable de l’État » for `state_debt`, never « en valeur nominale »; « dettes financières de l’État » for the balance sheet | two figures at the same date, with two rules; in the budget documents, « valeur nominale » is the amount without the indexation, and the series includes it |
 | emprunt or besoin de financement, for the balance of the State | « solde budgétaire de l’État » or « déficit budgétaire de l’État » | the State also borrows to repay the debt that falls due |
 | taux payé par l’État, for the market rate | « taux de marché à long terme » for `long_term_rate` | it is the price of a new loan |
 | taux d’intérêt, for the `r` of rule B | « taux apparent de la dette (intérêts de l’année rapportés à la dette de l’année précédente) » | it is an average over all the loans that are not repaid |

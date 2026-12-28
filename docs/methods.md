@@ -981,12 +981,12 @@ does not give no row, because a row with a gap would read as zero.
   carry the labels of the producer (`TOTAL ACTIF (I)`, `TOTAL PASSIF (hors situation nette) (II)`,
   `SITUATION NETTE (III = I - II)`): other lines repeat their label in a year and section. General
   accounting of the State, in euros.
-- `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros
-  at nominal value, one row for each month; for the securities indexed to inflation, the value
-  counts the rise of the capital accrued so far (« valeur actualisée » in the budget documents). The sector `state` in euros also holds the yearly
-  `gross_debt` and `net_lending` of Insee, so the series is chosen by its indicator. The page
-  does not add this debt to the liabilities of the balance sheet: the same securities are in both,
-  counted with other rules.
+- `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros,
+  one row for each month; for the securities indexed to inflation, the value includes the rise of
+  the capital accrued so far (the budget documents call this amount « valeur actualisée »). The
+  sector `state` in euros also holds the yearly `gross_debt` and `net_lending` of Insee, so the
+  series is chosen by its indicator. The page does not add this debt to the liabilities of the
+  balance sheet: the same securities are in both, counted with other rules.
 - `state_debt_interest`: the payment credits (CP) at the stage `executed` of programme 117 of the
   general budget, summed over the title groups, one row for each year. Budget accounting. The rows
   of a year must come from one source; two sources stop the build.
