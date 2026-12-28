@@ -157,12 +157,6 @@ def holes(
             id="general-budget-2010-says-what-the-file-leaves-out",
         ),
         pytest.param(
-            holes(2010, "CAS", ("760", "5", "6", "voted_2010")),
-            "CAS",
-            [ve.NO_VALUE_REASONS["voted_2010"]],
-            id="another-part-2010",
-        ),
-        pytest.param(
             holes(2010, "BG", ("315", None, "6", "voted_2010")),
             "Economic recovery plan 2009",
             [ve.VOTED_2010_TOTALS["recovery"]],
@@ -192,6 +186,18 @@ def test_a_total_says_what_the_files_lack_only_where_its_rows_carry_that_reason(
     group: pd.DataFrame, part: str, notes: list[str]
 ) -> None:
     assert ve.part_notes(ve.summarise(group, int(group["year"][0]), part)) == notes
+
+
+def test_a_total_of_the_special_accounts_of_2010_has_a_gap_and_no_note() -> None:
+    # The file gives the vote of both programmes on 723, so the total is the vote.
+    group = holes(
+        2010, "CAS", ("722", None, "300", "voted_2010"), ("723", "900", "312", "voted_2010")
+    )
+
+    total = ve.summarise(group, 2010, "CAS")
+
+    assert total.gap == Decimal(-288)
+    assert ve.part_notes(total) == []
 
 
 def test_a_programme_with_a_zero_amount_is_not_named_under_a_total() -> None:

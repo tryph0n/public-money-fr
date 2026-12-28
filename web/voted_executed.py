@@ -90,7 +90,8 @@ VOTED_2010_TOTALS = {
     ),
 }
 """The reason of 2010 for the total of the general budget and for the total of the mission that the
-voted file leaves out; the other totals of 2010 give `NO_VALUE_REASONS["voted_2010"]`."""
+voted file leaves out; the other missions of the general budget give
+`NO_VALUE_REASONS["voted_2010"]`."""
 
 ABOVE_THE_LAW = {
     (2010, "611"): Decimal(22_568_000),
@@ -209,7 +210,10 @@ def summarise(group: pd.DataFrame, year: int, part: str) -> Total:
         part: The budget part, or the key of another set of rows that a page names itself.
     """
     voted, executed = sum_of(group["voted"]), sum_of(group["executed"])
-    reasons = frozenset(group["no_gap_reason"].dropna()) & TOTAL_REASONS
+    # Outside the general budget, the file of 2010 only moves an amount from one programme of the
+    # total to another (722 to 723), so the total is the vote (docs/test_1_vote_and_execution.md).
+    moved = (group["no_gap_reason"] == "voted_2010") & (group["budget_part"] != "BG")
+    reasons = frozenset(group["no_gap_reason"][~moved].dropna()) & TOTAL_REASONS
     comparable = voted is not None and executed is not None and "voted_2010" not in reasons
     off = [
         ABOVE_THE_LAW[r.year, r.programme_code]
