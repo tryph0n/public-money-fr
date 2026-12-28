@@ -100,7 +100,7 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
         "depenses.depenses.data.json",
         "depenses.recettes.data.json",
     ]
-    assert spending["columns"] == ["annee", "famille", "programme", "montant"]
+    assert spending["columns"] == ["annee", "mission", "programme", "montant"]
     assert spending["rows"][0] == [2023, "Défense", 'Équipement "spécial"', 1234.5]
     assert spending["rows"][2][3] is None
     assert revenue == {
@@ -123,7 +123,13 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
             "follows": None,
         },
     ]
-    assert [d["filters"] for d in settings["downloads"]] == [["annee", "famille"], []]
+    assert [d["filters"] for d in settings["downloads"]] == [
+        [
+            {"control": "annee", "column": "annee"},
+            {"control": "famille", "column": "mission"},
+        ],
+        [],
+    ]
 
 
 def test_a_row_with_keys_carries_them_for_the_script(tmp_path: Path) -> None:
@@ -226,9 +232,9 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     assert forecast_realism.downloads({}, BudgetTest.EXECUTION) == ()
 
 
-NO_COLUMN = Select("mission", "Mission", (Option("x", "x"),), "x")
+NO_COLUMN = Select("poste", "Poste", (Option("x", "x"),), "x")
 TEXT_YEAR = Select("annee", "Année", (Option("2024", "2024"),), "2024")
-BIG = pd.DataFrame({"annee": [2**53 + 1], "famille": ["Défense"]})
+BIG = pd.DataFrame({"annee": [2**53 + 1], "mission": ["Défense"]})
 
 
 def one(name: str = "x", **fields: object) -> Download:
@@ -241,7 +247,13 @@ def one(name: str = "x", **fields: object) -> Download:
         (
             (one(filters=(Filter(NO_COLUMN),)),),
             (NO_COLUMN,),
-            "download 'x', filter 'mission': the rows of the download have no column",
+            "download 'x', filter 'poste': the rows of the download have no column",
+        ),
+        (
+            (one(filters=(Filter(FAMILY, column="famille"),)),),
+            (FAMILY,),
+            "page 'depenses.html', download 'x', filter 'famille': the rows of the download have "
+            "no column 'famille'",
         ),
         (
             (one(filters=(FILTERS[0],)),),
@@ -308,6 +320,7 @@ def one(name: str = "x", **fields: object) -> Download:
     ],
     ids=[
         "a filter on a column that the rows lack",
+        "a filter on a column that its control names and the rows call differently",
         "a control of a chart that no download declares",
         "a filter that no chart shows",
         "options of another kind than the column",

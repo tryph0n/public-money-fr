@@ -39,11 +39,11 @@ FAMILY = Select(
     (Option("tous", "Toutes"), Option("Défense", "Défense"), Option("Éducation, culture", "É")),
     "tous",
 )
-FILTERS = (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous"))
+FILTERS = (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous", column="mission"))
 SPENDING = pd.DataFrame(
     {
         "annee": [2023, 2024, 2024, 2024],
-        "famille": ["Défense", "Défense", "Éducation, culture", "Défense"],
+        "mission": ["Défense", "Défense", "Éducation, culture", "Défense"],
         "programme": ['Équipement "spécial"', "Soutien, logistique", "École", "C# et F#"],
         "montant": [1234.5, -20.25, None, 0.1],
     }
@@ -80,7 +80,8 @@ def bars(table: Table | None, *controls: Select) -> Chart:
 
 def programmes_chart(table: Table) -> Chart:
     """A chart that writes the name of each programme that the choices keep."""
-    records = SPENDING.astype(object).where(SPENDING.notna(), None).to_dict("records")
+    named = SPENDING.rename(columns={"mission": FAMILY.name})
+    records = named.astype(object).where(named.notna(), None).to_dict("records")
     kept = ((alt.datum.annee == chosen(YEAR)) | (chosen(YEAR) == 0)) & (
         (alt.datum.famille == chosen(FAMILY)) | (chosen(FAMILY) == "tous")
     )

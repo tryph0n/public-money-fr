@@ -135,9 +135,9 @@ def test_the_file_follows_rfc_4180_and_a_hash_does_not_cut_a_row_for_a_reader_of
     assert text.startswith(
         BOM + "# Argent public, page « Dépenses », fichier « Dépenses par programme »"
     )
-    body = text[text.index("annee,famille") :]
+    body = text[text.index("annee,mission") :]
     assert body == (
-        "annee,famille,programme,montant\r\n"
+        "annee,mission,programme,montant\r\n"
         '2023,Défense,"Équipement ""spécial""",1234.5\r\n'
         '2024,Défense,"Soutien, logistique",-20.25\r\n'
         '2024,"Éducation, culture",École,\r\n'
@@ -269,7 +269,9 @@ def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
         (Column("Montant", 1),),
         tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
     )
-    frame = pd.DataFrame(keys).assign(programme="x", montant=1.0)
+    frame = (
+        pd.DataFrame(keys).rename(columns={"famille": "mission"}).assign(programme="x", montant=1.0)
+    )
     page_object = page_with(
         (bars(table, YEAR, FAMILY),), (Download("depenses", "Lignes", frame, (MART,), FILTERS),)
     )

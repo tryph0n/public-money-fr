@@ -730,7 +730,15 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 - `Download.name` is the name of the file and is unique on the page. `title` is the label of the
   button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
   names the sources of these marts, not of the whole page. Each `Filter` wraps the `Select` of a
-  control; the column that it filters has the name of the control, and `unfiltered` is the option
+  control. The column that it filters is `Filter.column` when the filter gives one, else the name of
+  the control (`Filter.column_name`): the build and `download.js` read that one place, and the
+  settings of the page give the script each pair `{"control", "column"}`. Give `column` when two
+  controls of a page cannot bear the name of the column (the year of the flows is the control
+  `flow_year` and the column `year`, because the year of the monthly balance is the control
+  `year`): a column has one name in all the files of a page, so a reader who joins two files does
+  not guess that two names mean one thing. The `keys` of a row stay the names of the controls.
+  The value of an option is the value of the column, so the options of a mission are its French
+  names, and so is the name of the file after the choice. `unfiltered` is the option
   that keeps every row (two downloads that use one control agree on it). The build stops, with an
   error that names the page and the file, for a filter whose column the rows lack, a control of a
   chart that no download declares, a filter that no chart shows, options of another kind
