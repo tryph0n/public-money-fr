@@ -7,14 +7,14 @@ reads no mart, so it holds whether or not the mart is published.
 
 from collections.abc import Hashable
 from statistics import mean
-from typing import Any, cast
+from typing import Any
 
 import altair as alt
 import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.charts import chart, fill, threshold
+from web.charts import chart
 from web.marts import mart_blocks
 from web.model import (
     Block,
@@ -31,6 +31,7 @@ from web.model import (
     Table,
 )
 from web.pages.rules import BudgetTest
+from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
 from web.pages.rules.wording import AMECO, points
 from web.typography import number
 
@@ -61,7 +62,6 @@ LYONNAIS_YEAR = 1995
 """The year of the defeasance of the Crédit lyonnais (EPFR and CDR), marked on the chart."""
 ADJUSTMENT_BREAK = 1996
 """The first year of the second period of the stock-flow adjustments, as in the method page."""
-CHART_HEIGHT = 300
 INSEE_ES_321 = Link(
     "Insee, Économie et Statistique n° 321-322, encadré 3",
     "https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf",
@@ -90,16 +90,7 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
         title="Année",
         axis=alt.Axis(labelAngle=0, values=[1980, 1990, 2000, 2010, 2020]),
     )
-    bars = (
-        alt.Chart(drawn)
-        .mark_bar(**cast(dict[str, Any], fill("balance")))
-        .encode(x=years, y=alt.Y("gap:Q", title="Écart (points de PIB)"))
-    )
-    zero = (
-        alt.Chart(pd.DataFrame({"zero": [0]}))
-        .mark_rule(**cast(dict[str, Any], threshold()))
-        .encode(y="zero:Q")
-    )
+    layers = gap_layers(drawn, "gap", "balance", years, "Écart (points de PIB)")
     lyonnais = pd.DataFrame(
         {"year": [LYONNAIS_YEAR], "text": [f"{LYONNAIS_YEAR} : Crédit lyonnais"]}
     )
@@ -109,7 +100,7 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
         .mark_text(align="left", dx=4, dy=-4, baseline="bottom")
         .encode(x="year:O", y=alt.value(0), text="text:N")
     )
-    return alt.layer(bars, zero, event, name).properties(width="container", height=CHART_HEIGHT)
+    return alt.layer(*layers, event, name).properties(width="container", height=CHART_HEIGHT)
 
 
 def table_of(records: list[dict[Hashable, Any]]) -> Table:

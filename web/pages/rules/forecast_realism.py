@@ -9,14 +9,14 @@ links, so the gap of the revenue is computed once.
 
 import datetime
 from collections.abc import Hashable, Iterable
-from typing import Any, cast
+from typing import Any
 
 import altair as alt
 import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.charts import chart, fill, threshold
+from web.charts import chart
 from web.marts import mart_blocks
 from web.model import (
     NOT_COMPUTABLE,
@@ -36,6 +36,7 @@ from web.model import (
 )
 from web.pages import recettes_et_solde
 from web.pages.rules import BudgetTest
+from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
 from web.pages.rules.wording import AMECO, points
 from web.typography import long_date, number
 
@@ -59,7 +60,6 @@ LAST_YEAR = 2025
 """The last budget year drawn at least; a later year of the mart extends the chart."""
 UPPER_BOUND_YEAR = 1999
 """The year whose filing date is an upper bound (`docs/methods.md`, growth forecasts)."""
-CHART_HEIGHT = 300
 COMMITTEE_REPORT_1999 = Link(
     "rapport n° 1111 de l’Assemblée nationale",
     "https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf",
@@ -109,17 +109,8 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
         scale=alt.Scale(domain=list(range(FIRST_YEAR, last + 1))),
         axis=alt.Axis(labelAngle=0, values=labelled),
     )
-    bars = (
-        alt.Chart(drawn)
-        .mark_bar(**cast(dict[str, Any], fill("balance")))
-        .encode(x=years, y=alt.Y("growth_error:Q", title="Écart (points de croissance)"))
-    )
-    zero = (
-        alt.Chart(pd.DataFrame({"zero": [0]}))
-        .mark_rule(**cast(dict[str, Any], threshold()))
-        .encode(y="zero:Q")
-    )
-    return alt.layer(bars, zero).properties(width="container", height=CHART_HEIGHT)
+    layers = gap_layers(drawn, "growth_error", "balance", years, "Écart (points de croissance)")
+    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
 
 
 def missing_years(records: list[dict[Hashable, Any]]) -> list[int]:
