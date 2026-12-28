@@ -1010,6 +1010,55 @@ real GDP that the budget bill of the year relied on, the growth that happened an
 - A document that gives no forecast of its year, or a year with no realised growth, has no row. For
   1999 no stability programme came before the bill, so this year has no check against a programme.
 
+### Plans of the State against votes and outturns
+
+`projects.public_finance.commitment_deviations` is the one builder of `commitment_deviations`
+(dataset `finance`, project 2), rule A of [test 2](test_2_voted_budget.md) and
+[test 3](test_3_execution.md): one row for each test, target year and indicator that a plan gives.
+
+- The plan of year t is the latest document of type `stability_programme`, `programming_law` or
+  `medium_term_plan` that gives the indicator for t and is dated before 1 October of t-1. The two
+  tests take the same plan. A pair with no such document has no row, and the build logs it. Two
+  values of the latest document stop the build.
+- Test 2 compares the plan with the balance of the initial finance law (`finance_law`), test 3
+  with the closed years of AMECO in `macro_fr`. The gap is the vote or the outturn minus the plan,
+  in points of GDP.
+- `outturn_release_date` is the `last_update` of the manifest entry of the AMECO file: a later
+  release can revise a past year.
+- A row with no gap keeps its plan, and `no_deviation_reason` gives a code: `no_voted_value`,
+  `debt_is_a_stock`, `no_outturn` or `not_in_tables`.
+- `Builder.uses_sources` lists the sources of `fiscal_commitments` that give a plan or a vote
+  (`COMMITMENT_SOURCES`): a new programme or finance law is added there, or the build stops when
+  it gives a number. The four programmes of January 2001 and of December 2004, December 2006 and
+  November 2007 are in it, as typed from their documents, and the file of the Commission
+  (`scp-database`), for the balance of 2002 and for 2003 to 2005, 2007 and 2011 to 2015. The plan of
+  2010 is the programming law of February 2009.
+- The section of each page reads from the rows (`planned_source_id`) the years whose plan comes from
+  the file of the Commission and not from the programme, and the year with a balance and a debt from
+  two programmes (2002). The programmes with two scenarios are eight, listed here because no column
+  gives the scenario: December 1998, January 2001, January 2002, December 2002, December 2003,
+  January 2006, December 2006 and November 2007. In each of them the plan is the figure of the
+  scenario with the lower growth, read in the programme or in the assessment by the Commission.
+
+### Arithmetic of the debt
+
+`projects.public_finance.debt_arithmetic` is the one builder of `debt_arithmetic` (dataset
+`finance`, project 2), rule B of [test 3](test_3_execution.md): one row for each closed year of
+general government that has all its inputs, from 1979.
+
+- From the interest, the debt and the GDP, the table computes the apparent rate of the debt r and
+  the growth g of GDP at current prices, as fractions, then the primary balance pb* that keeps the
+  debt ratio at its level of the year before and the gap between the actual primary balance and pb*,
+  in points of GDP. The part of the change of the debt ratio that the gap does not explain is
+  `stock_flow_adjustment`. The debt ratio is the one that Insee publishes, with one decimal, so the
+  adjustment of a year is right to about 0.1 point.
+- The interest, the primary balance and the GDP are read from the AMECO series of `macro_fr`, the
+  debt and its ratio from the Insee series (`insee-debt-sector`), through `Builder.reads`. The AMECO
+  debt is not used: before 1995 it is not in the base of the Insee debt. A forecast year has no
+  row, and neither has a year that lacks an input, which is never replaced.
+- The gap does not depend on which interest is used: the primary balance is the net lending plus
+  the interest, so another interest moves `pb` and `pb*` by the same amount.
+
 ### Revenue and budget balance
 
 `projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,

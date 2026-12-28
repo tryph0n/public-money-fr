@@ -58,8 +58,8 @@ Where to start:
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the pages
   « Finances publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
-  publiques » and « Ce que l’État possède et doit » show tables once a data refresh has published
-  them, the others do not yet.
+  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté » and « Test 3 :
+  l’exécution » show tables once a data refresh has published them, the others do not yet.
 
 Links of the project:
 

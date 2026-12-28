@@ -189,14 +189,14 @@ def test_a_page_with_a_chart_and_no_mart_needs_no_download(tmp_path: Path) -> No
 def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(commitments, "MARTS", (MART,))
+    monkeypatch.setattr(commitments, "marts", lambda test: (MART,))
     monkeypatch.setattr(commitments, "blocks", lambda marts, test: (bars(plain_table()),))
     monkeypatch.setattr(
         commitments,
         "downloads",
         lambda marts, test: (Download("engagements", "Engagements", SPENDING, (MART,)),),
     )
-    monkeypatch.setattr(debt_arithmetic, "MARTS", (OTHER_MART,))
+    monkeypatch.setattr(debt_arithmetic, "marts", lambda test: (OTHER_MART,))
     monkeypatch.setattr(
         debt_arithmetic,
         "blocks",
@@ -213,7 +213,7 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
         "depenses.html",
         "Test 3",
         lambda marts: rules_content(marts, BudgetTest.EXECUTION, "x"),
-        rule_marts(),
+        rule_marts(BudgetTest.EXECUTION),
         method=MethodPage.COMMON_RULES,
     )
 

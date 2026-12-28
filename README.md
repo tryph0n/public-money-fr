@@ -26,7 +26,8 @@ reuse in a publication.
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and
-sixteen, `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
+eighteen, `budget_growth_forecasts`, `commitment_deviations`, `debt_arithmetic`,
+`legislative_totals_check`, `revenue_vote_execution`,
 `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
 `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
 `spending_voted_executed_programme`, `staff_voted_executed`, `general_government`,
@@ -60,6 +61,8 @@ defines them in full.
 | `macro_fr` | the value, in euros, per cent of GDP or per cent, of one macro-economic indicator of France for one year (and one month, for a monthly series), sector, unit and source (AMECO and Insee both give the balance and the debt of general government) | 1949 to 2028 (2026 to 2028 are forecasts; the monthly series: `state_debt` from 2009, `long_term_rate` from 1980, up to the last month that a person pinned) |
 | `fiscal_commitments` | the value of one indicator (net lending, gross debt, growth of real GDP or of net primary expenditure) that one document (a stability programme, a programming law of public finances, an initial finance law (`finance_law`, the balance that the law voted for its own year), the medium-term plan of October 2024 or one of its progress reports; the programmes read from the file of the European Commission share one `document` and differ by `document_date`) planned for France for one target year | target years 1998 to 2029 |
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
+| `commitment_deviations` | the balance or the debt of general government that the State planned for one year, in the latest stability programme, programming law or medium-term plan dated before 1 October of the year before, against the balance that the initial finance law voted (`test` 2) or the outturn (`test` 3), and the gap in points of GDP; a row with no gap gives its reason | 2002 to 2026: gap with the vote 2014 to 2026, gap with the outturn 2002 to 2025; the growth of net primary expenditure has its plan only (2026) |
+| `debt_arithmetic` | the primary balance of general government that would have kept the debt ratio at its level of the year before, the actual primary balance and their gap, in points of GDP, for one year | 1979 to 2025 |
 | `legislative_totals_check` | one total of `legislative_texts` (the levies on revenue, the net spending of the general budget, the tax revenue), as published, the sum of its lines and a mark when they differ by more than 1 euro, for one year and one text | 2013 to 2025 |
 | `revenue_vote_execution` | the amount, in euros, of one revenue line in the initial finance law and in the execution of one year, and their gap; a line has no gap, with a reason, when its voted amount is not a forecast or its total does not equal its lines | 2013 to 2025 |
 | `revenue_sections_vote_execution` | the amount, in euros, of one section or category total of the revenue of the State, voted and collected net of the refunds and tax reliefs of the State, for one year, and their gap; line 18 (the refunds of State taxes), the tax total and the parts of the fonds de concours have no gap, with a reason | 2024 |
@@ -86,7 +89,8 @@ laws, as do the tables of `finance` that read them (`legislative_totals_check`,
 `spending_voted_executed_programme`, `staff_voted_executed`, this one in jobs and not in euros,
 and `state_debt_interest`); `state_balance_sheet` and `state_balance_totals` follow the general
 accounting of the State, on an accrual basis;
-`macro_fr`, `fiscal_commitments`, `budget_growth_forecasts` and `general_government` follow the
+`macro_fr`, `fiscal_commitments`, `budget_growth_forecasts`, `commitment_deviations`,
+`debt_arithmetic` and `general_government` follow the
 national accounts (general government and its sub-sectors, GDP), except the two monthly series of
 `macro_fr`, which are financial series: the negotiable debt of the State (Agence France Trésor) and
 the yield of long-term government bonds; `state_negotiable_debt` and `long_term_rate_monthly` are
@@ -113,7 +117,7 @@ Built on `main`:
   and the lists of the nomenclature build in `data/build/nomenclature/`, which `nomenclature-page`
   reads. `uv run python -m core build finance` also writes `macro_fr`, `legislative_texts`,
   `state_monthly`, `state_revenue_lines`, `state_budget_lines`, `state_employment`,
-  `state_balance_sheet` and `nomenclature` in `data/build/core/`, because the tables of `finance` read them.
+  `state_balance_sheet`, `nomenclature` and `fiscal_commitments` in `data/build/core/`, because the tables of `finance` read them.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
@@ -125,8 +129,10 @@ Built on `main`:
   the staff that Parliament voted and that the State used, by year, mission and programme) and the
   page « Administrations publiques » shows its table (the deficit and the debt of general
   government and of its sub-sectors) and the page « Ce que l’État possède et doit » shows its tables
-  (balance sheet, negotiable debt, debt charge, rate) once a data refresh has published them; the
-  other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
+  (balance sheet, negotiable debt, debt charge, rate), and the pages « Test 2 : le budget voté » and
+  « Test 3 : l’exécution » show their sections (the plans of the State against the votes and the
+  outturns, the arithmetic of the debt, the realism of the growth forecasts) once a data refresh has
+  published them; the other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
   is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
@@ -160,10 +166,10 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. Five pages, « Finances
+- Site: <https://tryph0n.github.io/public-money-fr/>. Seven pages, « Finances
   publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
-  publiques » and « Ce que l’État possède et doit », show tables once a data refresh has
-  published them; the others do not yet.
+  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté » and « Test 3 :
+  l’exécution », show tables once a data refresh has published them; the others do not yet.
 
 ## Use the tables
 

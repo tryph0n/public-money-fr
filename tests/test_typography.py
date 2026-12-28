@@ -1,3 +1,4 @@
+import datetime
 import re
 from pathlib import Path
 
@@ -7,7 +8,7 @@ from markupsafe import Markup
 from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
-from web.typography import MINUS_SIGN, alphabetical, french, number
+from web.typography import MINUS_SIGN, alphabetical, french, long_date, number
 from web.writer import ENVIRONMENT, render_page
 
 NNBSP = "\u202f"
@@ -169,6 +170,19 @@ def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: 
 )
 def test_number_has_the_form_of_the_charts(value: float, decimals: int, expected: str) -> None:
     assert number(value, decimals) == expected
+
+
+@pytest.mark.parametrize(
+    ("day", "expected"),
+    [
+        (datetime.date(2026, 3, 1), "1er\u00a0mars\u00a02026"),
+        (datetime.date(2026, 11, 30), "30\u00a0novembre\u00a02026"),
+    ],
+)
+def test_a_long_date_keeps_its_day_month_and_year_on_one_line(
+    day: datetime.date, expected: str
+) -> None:
+    assert long_date(day) == expected
 
 
 def test_a_name_with_an_accent_sorts_with_its_letter() -> None:
