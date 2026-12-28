@@ -2,9 +2,12 @@
 
 The manifest entry `scp-database` is the workbook `scp_database.xlsx` of the European Commission:
 the sheet `SCPs database` holds one row for each country, target year and vintage of a stability or
-convergence programme, 35 variables in columns. `scp_rows` keeps the rows of France and three
-variables, the ones that the methods read (`INDICATORS`); the vintage is the text of the column
-`Publication_date`, read by `publication_date`.
+convergence programme, 35 variables in columns. The owner downloads the workbook by hand, because
+its host refused the monthly refresh (the manifest entry gives the dates). `parse_workbook` runs in
+`extract`, which commits its rows, and `scp_rows` reads the committed rows at the build.
+`parse_workbook` keeps the rows of France and three variables, the ones that the methods read
+(`INDICATORS`); the vintage is the text of the column `Publication_date`, read by
+`publication_date`.
 
 The codebook gives no unit for `gross_debt` and no meaning for the text `NA`. `gross_debt` is a
 share of GDP: the value of the programme of April 2012 for 2011 is 85.8, the debt of 2011 over
@@ -16,16 +19,16 @@ null before the builder sees a cell.
 
 The file stores single-precision numbers (`-2.900000095367` for -2.9), so each value is rounded
 to two decimals; a value that is not within `ROUNDING_TOLERANCE` of a number with two decimals
-stops the build, because it would not be a single-precision copy of one.
+stops `extract`, because it would not be a single-precision copy of one.
 
 Four `net_lending` cells of France hold a surplus where the Commission's own assessments of the
 programmes give a deficit (`SIGN_CORRECTIONS`): the target 2002 of December 1998 (press release
 IP/99/113), and the estimate 1999 and the targets 2000 and 2003 of March 2000 (IP/00/229). The
-file prints 1.2, 2.1, 1.7 and 0.5; `scp_rows` gives -1.2, -2.1, -1.7 and -0.5, the sign of a
+file prints 1.2, 2.1, 1.7 and 0.5; `parse_workbook` gives -1.2, -2.1, -1.7 and -0.5, the sign of a
 deficit in this table, and keeps the size of each value, which is the one of the scenario that the
 file uses in the same row. The corrections are a fixed list and not a rule on the sign, because a
 programme can plan a surplus (April 2018 plans +0.3 for 2022). A listed cell that no longer holds
-its printed value stops the build: the file changed, and a correction applied to another value
+its printed value stops `extract`: the file changed, and a correction applied to another value
 could publish a wrong sign.
 """
 
@@ -35,9 +38,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import NamedTuple
 
+import pandas as pd
+
+from core.parse.errors import ParserLayoutError
 from core.parse.workbook import is_empty, read_sheet
-from core.sources.manifest import Source
-from core.tables.fiscal_commitments_rows import Row
+from core.tables.fiscal_commitments_rows import TABLE, Row, committed_rows, frame_of
+from core.tables.manual import ManualFrame
 
 SOURCE_ID = "scp-database"
 COMMITMENT_TYPE = "stability_programme"
@@ -56,6 +62,8 @@ INDICATORS: dict[str, str] = {
     "gross_debt": "pct_gdp",
     "real_growth": "pct",
 }
+#: The columns that the parser reads.
+COLUMNS = ("country", "year", "Publication_date", *INDICATORS)
 #: Largest distance between a stored value and its rounding to two decimals. Single-precision
 #: numbers of the size of a share of GDP are within 0.00001 of the number that they stand for.
 ROUNDING_TOLERANCE = 1e-4
@@ -74,6 +82,10 @@ MONTHS = (
     "nov",
     "dec",
 )
+
+
+class ScpFileError(ParserLayoutError):
+    """The workbook of the Commission has another layout or value than the parser expects."""
 
 
 class SignCorrection(NamedTuple):
@@ -114,7 +126,7 @@ _WORD = re.compile(r"[A-Za-z]+")
 _YEAR = re.compile(r"\d{4}")
 
 
-def publication_date(text: str) -> datetime.date:
+def publication_date(text: str, where: str) -> datetime.date:
     """Read the vintage of a programme from the text of the column `Publication_date`.
 
     The month is read from the first three letters of the first word, so that `Deccember 2003`
@@ -122,20 +134,29 @@ def publication_date(text: str) -> datetime.date:
 
     Args:
         text: The text of the cell, for example `April 2014`.
+        where: The place of the cell, for the message of an error.
 
     Returns:
         The first day of the month.
 
     Raises:
-        ValueError: If the text holds no month or no four-digit year; the message names the text,
-            because a wrong date would put a value in the wrong vintage.
+        ScpFileError: If the text holds no month or no four-digit year, because a wrong date would
+            put a value in the wrong vintage; the message gives the place and the text.
     """
     word = _WORD.search(text)
     year = _YEAR.search(text)
     abbreviation = word.group()[:3].lower() if word else ""
     if abbreviation not in MONTHS or year is None:
-        raise ValueError(f"Publication_date {text!r}: no month and year")
+        raise ScpFileError(f"{where}: Publication_date {text!r}: no month and year")
     return datetime.date(int(year.group()), MONTHS.index(abbreviation) + 1, 1)
+
+
+def _year(cell: object, where: str) -> int:
+    """Read the target year of a row."""
+    try:
+        return int(str(cell))
+    except ValueError:
+        raise ScpFileError(f"{where}: {cell!r} is not a year") from None
 
 
 def _value(cell: object, where: str) -> float | None:
@@ -145,19 +166,18 @@ def _value(cell: object, where: str) -> float | None:
     try:
         number = float(str(cell).strip())
     except ValueError:
-        raise ValueError(f"{where}: not a number: {cell!r}") from None
+        raise ScpFileError(f"{where}: not a number: {cell!r}") from None
     rounded = round(number, 2)
     if abs(number - rounded) > ROUNDING_TOLERANCE:
-        raise ValueError(f"{where}: {cell!r} is not a number with two decimals")
+        raise ScpFileError(f"{where}: {cell!r} is not a number with two decimals")
     return rounded
 
 
-def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> list[Row]:
-    """Make the rows of `fiscal_commitments` from the workbook of the Commission.
+def parse_workbook(files: list[Path]) -> pd.DataFrame:
+    """Read the workbook of the Commission into rows of `fiscal_commitments`, for `extract`.
 
     Args:
-        files: The local files of each source, by source id.
-        sources: The manifest entry of each source, by source id.
+        files: The workbook, as the one file of the source.
 
     Returns:
         One row for each France row of the sheet and each variable of `INDICATORS` that has a
@@ -165,25 +185,33 @@ def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
         their corrected value, a deficit; every other value keeps its sign.
 
     Raises:
-        ValueError: If a `Publication_date` text holds no month or no year, or a value is not a
-            number with at most two decimals once the single-precision noise is gone, or a cell
-            of `SIGN_CORRECTIONS` does not hold its printed value (the message names the vintage,
-            the target year, the indicator, the printed value and the value of the file).
-        KeyError: If the sheet lacks a column that it reads.
+        WorkbookError: If the workbook lacks the sheet.
+        ScpFileError: If the sheet lacks a column of `COLUMNS`, a `year` is not a whole number, a
+            `Publication_date` text holds no month or no year, a value is not a number with at most
+            two decimals once the single-precision noise is gone, or a cell of `SIGN_CORRECTIONS`
+            does not hold its printed value (the message gives both values). The message names the
+            file, the sheet and the row or the column.
     """
-    (path,) = files[SOURCE_ID]
+    [path] = files
     sheet = read_sheet(path, SHEET)
+    place = f"{path.name}, sheet {SHEET}"
+    missing = [column for column in COLUMNS if column not in sheet.columns]
+    if missing:
+        raise ScpFileError(f"{place}: no column {', '.join(missing)}")
     rows: list[Row] = []
-    for _, record in sheet[sheet["country"] == COUNTRY].iterrows():
-        year = int(record["year"])
-        date = publication_date(str(record["Publication_date"]))
+    for number, record in enumerate(sheet.to_dict("records"), start=2):
+        if record["country"] != COUNTRY:
+            continue
+        row = f"{place}, row {number}"
+        year = _year(record["year"], row)
+        date = publication_date(str(record["Publication_date"]), row)
         for indicator, unit in INDICATORS.items():
-            where = f"{SOURCE_ID}: {record['Publication_date']}, {year}, {indicator}"
+            where = f"{row}: {record['Publication_date']}, {year}, {indicator}"
             value = _value(record[indicator], where)
             correction = SIGN_CORRECTIONS.get((date, year, indicator))
             if correction is not None:
                 if value != correction.printed:
-                    raise ValueError(
+                    raise ScpFileError(
                         f"{where}: the file holds {value!r}, not the printed value "
                         f"{correction.printed!r} of the sign correction; the file changed"
                     )
@@ -203,7 +231,28 @@ def scp_rows(files: Mapping[str, list[Path]], sources: Mapping[str, Source]) -> 
                         SOURCE_ID,
                     )
                 )
-    return rows
+    return frame_of(rows)
+
+
+def scp_frames() -> tuple[ManualFrame, ...]:
+    """Declare the committed file of the workbook (`Builder.manual_frames`)."""
+    return (ManualFrame(SOURCE_ID, TABLE, parse_workbook),)
+
+
+def scp_rows(files: Mapping[str, list[Path]]) -> list[Row]:
+    """Read the committed rows of the workbook as `Row`.
+
+    Args:
+        files: The local files of each source, by source id; for a manual source, the committed
+            rows that `build` gives.
+
+    Returns:
+        The rows of the workbook, in the order of the sheet.
+
+    Raises:
+        ManualRowsError: If the committed file is for another table or a cell does not convert.
+    """
+    return committed_rows(files, (SOURCE_ID,))
 
 
 CHANGES: dict[str, str] = {
