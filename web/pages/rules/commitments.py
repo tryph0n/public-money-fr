@@ -1,21 +1,436 @@
-"""Rule A of tests 2 and 3, the commitments: its section on both pages."""
+"""Rule A of tests 2 and 3, the commitments: its section on both pages.
 
-from web.model import Block, Download, MartRef, Marts
+The mart `commitment_deviations` gives, for each target year, the plan of the State, the voted
+balance (test 2) or the outturn (test 3), and the gap. The two tests take the same plan. A result
+that cannot be computed has a reason code in the mart, which the section turns into a sentence.
+"""
+
+import datetime
+from collections.abc import Hashable
+from dataclasses import dataclass
+from typing import Any
+
+import altair as alt
+import pandas as pd
+from altair.typing import ChartType
+
+from core.publish.mart import Mart
+from web.chart_look import Concept
+from web.charts import chart
+from web.marts import mart_blocks, none_if_missing
+from web.model import (
+    NOT_COMPUTABLE,
+    Block,
+    Chart,
+    Cite,
+    Column,
+    Download,
+    MartRef,
+    Marts,
+    PageLink,
+    Paragraph,
+    Row,
+    Strong,
+    Table,
+)
 from web.pages.rules import BudgetTest
+from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
+from web.pages.rules.wording import AMECO, points
+from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number
 
 HEADING = "Règle A : les engagements"
+DEVIATIONS = MartRef(
+    "finance",
+    "commitment_deviations",
+    (
+        "test",
+        "target_year",
+        "indicator",
+        "unit",
+        "planned_value",
+        "commitment_type",
+        "document",
+        "document_date",
+        "reference",
+        "planned_source_id",
+        "compared_value",
+        "compared_source_id",
+        "outturn_release_date",
+        "deviation",
+        "no_deviation_reason",
+    ),
+)
+TEST_NUMBERS = {BudgetTest.VOTED_BUDGET: 2, BudgetTest.EXECUTION: 3}
+BALANCE = "net_lending"
+DEBT = "gross_debt"
+REASON_NO_VOTED_VALUE = "no_voted_value"
+REASON_NO_OUTTURN = "no_outturn"
+REASON_NOT_IN_TABLES = "not_in_tables"
+EXECUTION_PATH = "budget-execute.html"
+
+DOCUMENT_NAMES = {
+    "stability_programme": "programme de stabilité",
+    "programming_law": "loi de programmation",
+    "medium_term_plan": "plan à moyen terme",
+}
+PROGRESS_REPORT = "Rapport"
+"""How the title of a progress report starts in the mart, which gives it the type of its plan."""
+
+type Records = list[dict[Hashable, Any]]
+
+
+@dataclass(frozen=True)
+class Measure:
+    """How test 3 names and draws one indicator.
+
+    Attributes:
+        exhibit: The name of its chart.
+        subject: The indicator in a sentence, with its article.
+        caption: The caption of its chart, before the world of the figures.
+        concept: What it is about, for the colour of the bars.
+        unit: The unit of the outturn and of the plan.
+        observed: The header of the outturn, without the unit.
+        planned: The header of the plan, without the unit.
+    """
+
+    exhibit: str
+    subject: str
+    caption: str
+    concept: Concept
+    unit: str
+    observed: str
+    planned: str
+
+
+MEASURES = {
+    BALANCE: Measure(
+        "regle-a-solde",
+        "le solde public (ensemble des administrations publiques)",
+        "Écart entre le solde public observé et le solde prévu par le plan",
+        "balance",
+        "points de PIB",
+        "Solde observé",
+        "Solde prévu",
+    ),
+    DEBT: Measure(
+        "regle-a-dette",
+        "la dette publique (ensemble des administrations publiques)",
+        "Écart entre la dette publique observée et la dette prévue par le plan",
+        "debt",
+        "% du PIB",
+        "Dette observée",
+        "Dette prévue",
+    ),
+}
+WORLD = "en comptabilité nationale, administrations publiques"
 
 
 def marts(test: BudgetTest) -> tuple[MartRef, ...]:
-    """Return the marts that the section reads for one test; none yet."""
-    return ()
+    """Return the marts that the section reads: the same for the two tests."""
+    return (DEVIATIONS,)
+
+
+def month_of(day: datetime.date) -> str:
+    """Return a month after « de », elided before a vowel: « d’avril 2024 », « de mai 2024 »."""
+    month = MONTHS[day.month - 1]
+    return f"{'d’' if month[0] in 'ao' else 'de '}{month} {day.year}"
+
+
+def short_name(row: dict[Hashable, Any]) -> str:
+    """Return the short name of the document of a plan, with its date as the source gives it.
+
+    Only the date of a law has a day: the date of the other documents is a month.
+    """
+    kind, day = row["commitment_type"], row["document_date"]
+    if kind == "programming_law":
+        return f"{DOCUMENT_NAMES[kind]} du {long_date(day)}"
+    report = str(row["document"]).startswith(PROGRESS_REPORT)
+    return f"{'rapport d’avancement' if report else DOCUMENT_NAMES[kind]} {month_of(day)}"
+
+
+def computed(records: Records) -> Records:
+    """Return the rows that have a deviation."""
+    return [row for row in records if none_if_missing(row["deviation"]) is not None]
+
+
+def years_without(records: Records, reason: str) -> list[int]:
+    """Return the target years whose deviation is missing for one reason."""
+    return sorted({row["target_year"] for row in records if row["no_deviation_reason"] == reason})
+
+
+def gap_chart(records: Records, concept: Concept, year_title: str) -> ChartType:
+    """Return the bars of the deviation of each target year, with the zero line."""
+    drawn = pd.DataFrame(
+        {
+            "year": [int(row["target_year"]) for row in records],
+            "deviation": [row["deviation"] for row in records],
+        }
+    )
+    first, last = min(drawn["year"]), max(drawn["year"])
+    # The names of two years closer than four years touch on a narrow phone.
+    middle = (year for year in range(first + 4, last - 3) if year % 5 == 0)
+    years = alt.X(
+        "year:O",
+        title=year_title,
+        scale=alt.Scale(domain=list(range(first, last + 1))),
+        axis=alt.Axis(labelAngle=0, values=[first, *middle, last]),
+    )
+    layers = gap_layers(drawn, "deviation", concept, years, "Écart (points de PIB)")
+    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
+
+
+def table_of(records: Records, year_title: str, compared: Column, planned: str) -> Table:
+    """Return the deviation, its two values and the document of the plan, one row per year."""
+    rows = []
+    for row in records:
+        deviation = none_if_missing(row["deviation"])
+        rows.append(
+            Row(
+                str(row["target_year"]),
+                (
+                    NOT_COMPUTABLE if deviation is None else deviation,
+                    none_if_missing(row["compared_value"]),
+                    row["planned_value"],
+                    # One line for each year on a phone, where the table scrolls sideways.
+                    short_name(row).replace(" ", NO_BREAK_SPACE),
+                ),
+            )
+        )
+    return Table(
+        year_title,
+        (
+            Column("Écart (points de PIB)", compared.decimals),
+            compared,
+            Column(planned, 1),
+            Column("Document du plan et sa date"),
+        ),
+        tuple(rows),
+    )
+
+
+def extremes(records: Records, decimals: int) -> str:
+    """Return the sentence on the lowest and the highest deviation, with their years."""
+    lowest = min(records, key=lambda row: row["deviation"])
+    highest = max(records, key=lambda row: row["deviation"])
+    return (
+        f"Le plus bas est de {points(lowest['deviation'], decimals)} en "
+        f"{lowest['target_year']}, le plus haut de {points(highest['deviation'], decimals)} en "
+        f"{highest['target_year']}."
+    )
+
+
+def plan_paragraph(records: Records) -> Paragraph:
+    """Say which document gives the plan of a year, and that a plan can be old."""
+    oldest = max(
+        records,
+        key=lambda row: (
+            12 * row["target_year"] - 12 * row["document_date"].year - row["document_date"].month
+        ),
+    )
+    return Paragraph(
+        "Le plan d’une année est le dernier programme de stabilité, plan à moyen terme (ou son "
+        "rapport d’avancement) ou loi de programmation daté d’avant le 1er octobre de l’année "
+        "précédente. Un document plus récent peut reprendre les chiffres du projet de budget : le "
+        "budget serait alors comparé à lui-même. Les tests 2 et 3 prennent le même plan. Un plan "
+        f"peut être ancien (pour {oldest['target_year']}, {short_name(oldest)})."
+    )
+
+
+def net_expenditure_paragraph(records: Records, missing: str) -> tuple[Paragraph, ...]:
+    """Say that the net primary expenditure of a plan has no value to compare it with.
+
+    Args:
+        records: The rows of the test.
+        missing: The value that no table holds, for example « valeur votée ».
+    """
+    rows = [row for row in records if row["no_deviation_reason"] == REASON_NOT_IN_TABLES]
+    if not rows:
+        return ()
+    names = ", ".join(dict.fromkeys(short_name(row) for row in rows))
+    return (
+        Paragraph(
+            "Pour la croissance de la dépense primaire nette, que des plans prévoient aussi "
+            f"({names}), la règle est ",
+            Strong("non calculable"),
+            f" : aucune table du site n’a de {missing} de cet indicateur.",
+        ),
+    )
+
+
+def voted_part(records: Records) -> tuple[Block, ...]:
+    """Return the section of test 2: the voted balance against the plan."""
+    balance = [row for row in records if row["indicator"] == BALANCE]
+    voted = computed(balance)
+    last = voted[-1]
+    signs = [round(row["deviation"], 1) for row in voted]
+    level = [str(row["target_year"]) for row, sign in zip(voted, signs, strict=True) if sign == 0]
+    drawing = chart(
+        "regle-a-solde",
+        f"Écart entre le solde public voté et le solde prévu par le plan, {WORLD}",
+        gap_chart(voted, "balance", "Année du budget"),
+        table=table_of(
+            voted,
+            "Année du budget",
+            Column("Solde voté (points de PIB)", 1),
+            "Solde prévu (points de PIB)",
+        ),
+    )
+    return (
+        Paragraph(
+            "La règle A demande si le budget voté suit ce que l’État avait prévu dans son dernier "
+            "plan. Chaque loi de finances donne, dans son article liminaire, le solde public "
+            "(ensemble des administrations publiques) qu’elle prévoit. L’écart est ce solde voté "
+            "moins le solde du plan, en points de PIB : sous zéro, le déficit voté est plus élevé "
+            "que prévu ; au-dessus de zéro, il est plus faible (",
+            Cite(drawing),
+            ").",
+        ),
+        Paragraph(
+            f"Pour {last['target_year']}, le solde public voté est de "
+            f"{points(last['compared_value'])}, et le plan ({short_name(last)}) prévoyait "
+            f"{points(last['planned_value'])} : l’écart est de {points(last['deviation'])}. "
+            f"L’écart est sous zéro pour {sum(sign < 0 for sign in signs)} des {len(voted)} "
+            f"budgets de {voted[0]['target_year']} à {last['target_year']}. {extremes(voted, 1)}"
+            + (f" Une année sans barre a un écart de zéro : {', '.join(level)}." if level else "")
+        ),
+        drawing,
+        plan_paragraph(voted),
+        *(
+            (
+                Paragraph(
+                    Strong("Non calculable"),
+                    f" pour les budgets d’avant {voted[0]['target_year']} : aucun article "
+                    "liminaire ne donne leur solde voté.",
+                ),
+            )
+            if years_without(balance, REASON_NO_VOTED_VALUE)
+            else ()
+        ),
+        Paragraph(
+            "Pour la dette publique, la règle est ",
+            Strong("non calculable"),
+            ". La dette d’une année contient les déficits de toutes les années d’avant : son "
+            "écart au plan ne mesure pas le budget que la loi vote. ",
+            PageLink("Le test 3", EXECUTION_PATH),
+            " montre l’écart de la dette sur ce qui s’est passé.",
+        ),
+        *net_expenditure_paragraph(records, "valeur votée"),
+    )
+
+
+def outturn_chart(rows: Records, measure: Measure) -> Chart:
+    """Return the chart of one indicator, with all its target years in the table."""
+    return chart(
+        measure.exhibit,
+        f"{measure.caption}, {WORLD}",
+        gap_chart(computed(rows), measure.concept, "Année"),
+        table=table_of(
+            rows,
+            "Année",
+            Column(f"{measure.observed} ({measure.unit})", 2),
+            f"{measure.planned} ({measure.unit})",
+        ),
+    )
+
+
+def outturn_paragraph(rows: Records, measure: Measure) -> Paragraph:
+    """Say the last closed year of one indicator, then the lowest and the highest deviations."""
+    closed = computed(rows)
+    last = closed[-1]
+    below = sum(row["deviation"] < 0 for row in closed)
+    return Paragraph(
+        f"En {last['target_year']}, {measure.subject} est de "
+        f"{number(last['compared_value'], 2)} {measure.unit}, et le plan ({short_name(last)}) "
+        f"prévoyait {number(last['planned_value'], 1)} {measure.unit} : l’écart est de "
+        f"{points(last['deviation'], 2)}. L’écart est sous zéro pour {below} des {len(closed)} "
+        f"années de {closed[0]['target_year']} à {last['target_year']}. {extremes(closed, 2)}"
+    )
+
+
+def release_paragraph(records: Records) -> Paragraph:
+    """Say which AMECO release gives the outturn, and why its date matters."""
+    dates = " et du ".join(
+        long_date(day) for day in sorted({row["outturn_release_date"] for row in records})
+    )
+    return Paragraph(
+        "Les valeurs observées viennent de la ",
+        AMECO,
+        f", publication du {dates}, et non de la première estimation de chaque année. La date "
+        "compte : une publication plus récente peut réviser une année passée, et l’écart de cette "
+        "année change alors sans que le plan ait changé.",
+    )
+
+
+def executed_part(records: Records) -> tuple[Block, ...]:
+    """Return the section of test 3: the outturn of the balance and of the debt against the plan."""
+    balance, debt = (
+        [row for row in records if row["indicator"] == indicator] for indicator in (BALANCE, DEBT)
+    )
+    balance_chart = outturn_chart(balance, MEASURES[BALANCE])
+    debt_chart = outturn_chart(debt, MEASURES[DEBT])
+    waiting = years_without(records, REASON_NO_OUTTURN)
+    return (
+        Paragraph(
+            "La règle A demande si le solde public et la dette publique ont suivi ce que l’État "
+            "avait prévu dans son dernier plan. L’écart est la valeur observée moins la valeur du "
+            "plan, en points de PIB, et son signe se lit de façon opposée dans les deux "
+            "graphiques. Pour le solde, sous zéro, le déficit est plus élevé que prévu (",
+            Cite(balance_chart),
+            "). Pour la dette, au-dessus de zéro, la dette est plus élevée que prévu (",
+            Cite(debt_chart),
+            "). L’écart dit de combien, et non pourquoi.",
+        ),
+        outturn_paragraph(balance, MEASURES[BALANCE]),
+        balance_chart,
+        outturn_paragraph(debt, MEASURES[DEBT]),
+        debt_chart,
+        plan_paragraph(computed(records)),
+        release_paragraph(computed(records)),
+        Paragraph(
+            "L’écart de la dette contient aussi ceux des années d’avant : il n’est pas le "
+            "résultat d’un seul budget. Les deux écarts contiennent aussi les changements des "
+            "comptes nationaux depuis le plan, car le plan suit les définitions de son époque et "
+            "la valeur observée celles d’aujourd’hui.",
+        ),
+        *(
+            (
+                Paragraph(
+                    Strong("Non calculable"),
+                    f" pour {', '.join(str(year) for year in waiting)} : les données AMECO du "
+                    "site n’ont pas encore de valeur observée. Les tableaux donnent le plan.",
+                ),
+            )
+            if waiting
+            else ()
+        ),
+        *net_expenditure_paragraph(records, "valeur observée"),
+    )
+
+
+def rows_of(mart: Mart, test: BudgetTest) -> pd.DataFrame:
+    """Return the rows of one test, by target year and indicator."""
+    rows = mart.rows[mart.rows["test"] == TEST_NUMBERS[test]]
+    return rows.sort_values(["target_year", "indicator"], ignore_index=True)
 
 
 def blocks(marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
-    """Return the content of the section for one test; none yet."""
-    return ()
+    """Return the content of the section for one test."""
+    make = voted_part if test is BudgetTest.VOTED_BUDGET else executed_part
+    return mart_blocks(marts, lambda mart: make(rows_of(mart, test).to_dict("records")), DEVIATIONS)
 
 
 def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
-    """Return the files of the section for one test; none yet."""
-    return ()
+    """Return the file of the section: the rows of the test, once the mart is published."""
+    mart = marts.get(DEVIATIONS)
+    if mart is None:
+        return ()
+    return (
+        Download(
+            "regle-a-engagements",
+            "Plans de l’État face au budget voté"
+            if test is BudgetTest.VOTED_BUDGET
+            else "Plans de l’État face à l’exécution",
+            rows_of(mart, test),
+            (DEVIATIONS,),
+        ),
+    )

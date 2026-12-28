@@ -1,0 +1,147 @@
+"""The section of rule A on the pages of test 2 and test 3, from the mart of five plans."""
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from core.publish.mart import Mart
+from core.publish.reader import MARTS_DIR_ENV
+from core.tables.writer import TableMetadata
+from tests.commitment_marts_support import SOURCES, frame, publish
+from web.build import build_site
+from web.catalog import SITE
+from web.marts import NOT_PUBLISHED
+from web.model import NOT_COMPUTABLE, Block, Chart, Marts, Paragraph
+from web.pages.rules import BudgetTest
+from web.pages.rules.commitments import DEVIATIONS, blocks, downloads
+
+
+def section(test: BudgetTest) -> tuple[Block, ...]:
+    metadata = TableMetadata("commitment_deviations", tuple(SOURCES), "2025-12-01", "abc")
+    return blocks({DEVIATIONS: Mart("finance", "commitment_deviations", frame(), metadata)}, test)
+
+
+def texts(content: tuple[Block, ...]) -> str:
+    return "\n".join(
+        "".join(
+            part if isinstance(part, str) else getattr(part, "text", "") for part in block.parts
+        )
+        for block in content
+        if isinstance(block, Paragraph)
+    )
+
+
+def charts(content: tuple[Block, ...]) -> list[Chart]:
+    return [block for block in content if isinstance(block, Chart)]
+
+
+def table_rows(drawing: Chart) -> dict[str, tuple[Any, ...]]:
+    """Return the values of the table by year, the document with plain spaces."""
+    assert drawing.table is not None
+    return {
+        row.name: (*row.values[:-1], str(row.values[-1]).replace("\u00a0", " "))
+        for row in drawing.table.rows
+    }
+
+
+def drawn(drawing: Chart) -> dict[int, float]:
+    """Return the values of the bars by year, read through the fields that the bars encode."""
+    bars = drawing.spec["layer"][0]
+    x, y = (bars["encoding"][axis]["field"] for axis in ("x", "y"))
+    rows = drawing.spec["datasets"][bars["data"]["name"]]
+    return {row[x]: row[y] for row in rows}
+
+
+def test_test_2_shows_the_gap_the_vote_the_plan_and_the_document_of_each_voted_budget() -> None:
+    (drawing,) = charts(section(BudgetTest.VOTED_BUDGET))
+
+    assert table_rows(drawing) == {
+        "2021": (-5.5, -8.5, -3.0, "loi de programmation du 22 janvier 2018"),
+        "2022": (0.2, -4.8, -5.0, "programme de stabilité d’avril 2021"),
+        "2023": (0.0, -4.0, -4.0, "plan à moyen terme de juillet 2022"),
+    }
+    assert drawn(drawing) == {2021: -5.5, 2022: 0.2, 2023: 0.0}
+
+
+def test_test_2_says_the_last_vote_the_signs_and_the_years_with_no_bar() -> None:
+    text = texts(section(BudgetTest.VOTED_BUDGET))
+
+    assert "sous zéro, le déficit voté est plus élevé que prévu" in text
+    assert "Pour 2023, le solde public voté est de −4,0 points de PIB" in text
+    assert "l’écart est de 0,0 point de PIB" in text
+    assert "sous zéro pour 1 des 3 budgets de 2021 à 2023" in text
+    assert "de −5,5 points de PIB en 2021, le plus haut de 0,2 point de PIB en 2022" in text
+    assert "Une année sans barre a un écart de zéro : 2023." in text
+
+
+def test_test_3_shows_the_balance_and_the_debt_each_with_its_own_values() -> None:
+    balance, debt = charts(section(BudgetTest.EXECUTION))
+
+    assert drawn(balance) == {2020: -7.75, 2021: -3.5, 2022: 0.25, 2023: -1.5}
+    assert drawn(debt) == {2020: 24.75, 2021: 18.0, 2022: -7.0, 2023: -1.75}
+    assert table_rows(balance)["2020"] == (-7.75, -9.25, -1.5, "programme de stabilité de mai 2017")
+    assert table_rows(debt)["2020"] == (24.75, 114.75, 90.0, "programme de stabilité de mai 2017")
+
+
+def test_test_3_says_the_last_closed_year_what_each_sign_means_and_the_ameco_release() -> None:
+    text = texts(section(BudgetTest.EXECUTION))
+
+    assert "Pour le solde, sous zéro, le déficit est plus élevé que prévu" in text
+    assert "Pour la dette, au-dessus de zéro, la dette est plus élevée que prévu" in text
+    assert "est de −5,50 points de PIB, et le plan (plan à moyen terme de juillet 2022)" in text
+    assert "prévoyait −4,0 points de PIB : l’écart est de −1,50 point de PIB" in text
+    assert "de −7,75 points de PIB en 2020, le plus haut de 0,25 point de PIB en 2022" in text
+    assert "est de 109,75 % du PIB" in text
+    assert "sous zéro pour 2 des 4 années de 2020 à 2023" in text
+    assert "publication du 14 novembre 2025" in text
+    assert "une publication plus récente peut réviser une année passée" in text
+
+
+def test_a_year_with_no_outturn_keeps_its_plan_and_is_not_computable() -> None:
+    shown = section(BudgetTest.EXECUTION)
+
+    plans = [table_rows(drawing)["2024"] for drawing in charts(shown)]
+    report = "rapport d’avancement d’août 2023"
+    assert plans == [(NOT_COMPUTABLE, None, -4.5, report), (NOT_COMPUTABLE, None, 110.0, report)]
+    assert "Non calculable pour 2024 : les données AMECO du site" in texts(shown)
+
+
+def test_a_mart_not_published_gives_its_message_and_no_file() -> None:
+    marts: Marts = {DEVIATIONS: None}
+
+    assert blocks(marts, BudgetTest.EXECUTION) == (NOT_PUBLISHED,)
+    assert downloads(marts, BudgetTest.EXECUTION) == ()
+
+
+def test_the_file_of_a_page_holds_the_rows_of_its_test_only() -> None:
+    metadata = TableMetadata("commitment_deviations", tuple(SOURCES), "2025-12-01", "abc")
+    marts: Marts = {DEVIATIONS: Mart("finance", "commitment_deviations", frame(), metadata)}
+
+    (voted,) = downloads(marts, BudgetTest.VOTED_BUDGET)
+    (executed,) = downloads(marts, BudgetTest.EXECUTION)
+
+    assert set(voted.rows["test"]) == {2}
+    assert set(executed.rows["test"]) == {3}
+    assert {"document", "document_date", "no_deviation_reason"} <= set(voted.rows.columns)
+
+
+def test_the_built_pages_say_each_result_that_is_not_computable_with_its_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    publish(tmp_path / "marts")
+    monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
+
+    build_site(SITE, tmp_path / "site")
+
+    voted, executed = (
+        re.sub(r"\s+", " ", (tmp_path / "site" / name).read_text(encoding="utf-8"))
+        for name in ("budget-vote.html", "budget-execute.html")
+    )
+    never = "<strong>non calculable</strong>"
+    assert "<strong>Non calculable</strong> pour les budgets d’avant 2021" in voted
+    assert f"Pour la dette publique, la règle est {never}. La dette d’une année contient" in voted
+    assert f"la règle est {never} : aucune table du site n’a de valeur votée" in voted
+    assert f"la règle est {never} : aucune table du site n’a de valeur observée" in executed
+    assert re.search(r'<th scope="row">2024</th> <td[^>]*>non calculable</td>', executed)
