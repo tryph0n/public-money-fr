@@ -12,7 +12,13 @@ from web.catalog import SITE
 def test_the_entries_are_in_the_order_of_the_page() -> None:
     def entry(rule: int, gap: str | None, year: int = 2020, **values: object) -> Entry:
         amount = None if gap is None else Decimal(gap)
-        return {"rule": rule, "first_year": year, "last_year": year, "gap_eur": amount} | values
+        return {
+            "rule": rule,
+            "first_year": year,
+            "last_year": year,
+            "figures_year": year,
+            "gap_eur": amount,
+        } | values
 
     disagree = {"commitment_deviation_points": 0.0}
     rows = h.ordered(
@@ -51,7 +57,7 @@ def test_the_table_names_the_kind_and_the_files_of_each_entry() -> None:
     assert rows.loc[[1, 5], "programme_kind"].dropna().to_dict() == {
         (1, 2): "guarantees",
         (1, 3): "loans_and_advances",
-        (5, 1): "loans_and_advances",
+        (5, 2): "loans_and_advances",
         (5, 3): "loans_and_advances",
     }
     monthly = "situations-mensuelles-budgetaires-series-longues"
@@ -64,10 +70,28 @@ def test_the_table_names_the_kind_and_the_files_of_each_entry() -> None:
         (3, 1): "ameco-gdp; ameco-net-lending; insee-debt-sector; resf-plf-2022; "
         "stability-programme-france-2021",
         (4, 1): monthly,
-        (5, 1): "execution-2010-ccf-cp; voted-2011-ccf",
-        (5, 2): "rap-synthese-2021",
+        (5, 1): "execution-2020",
+        (5, 2): "execution-2010-ccf-cp; voted-2011-ccf",
         (5, 3): "execution-2020",
     }
+
+
+def test_the_table_gives_the_year_of_the_figures_of_each_entry() -> None:
+    rows = h.assemble({}, {}, tables()).set_index(["rule", "rank"]).sort_index()
+
+    assert rows["figures_year"].to_dict() == {
+        (1, 1): 2023,
+        (1, 2): 2022,
+        (1, 3): 2012,
+        (2, 1): 2022,
+        (2, 2): 2022,
+        (3, 1): 2022,
+        (4, 1): 2020,
+        (5, 1): 2020,
+        (5, 2): 2010,
+        (5, 3): 2020,
+    }
+    assert rows.loc[(5, 1), ["first_year", "last_year"]].to_list() == [2020, 2021]
 
 
 def test_each_rule_names_a_page_of_the_site() -> None:

@@ -88,8 +88,14 @@ SCHEMA = pa.DataFrameSchema(
         ),
         "last_year": pa.Column(
             "int16",
-            description="Last year of the series (rules 1 and 5), else the year of the entry. The "
-            "figures of the row are those of this year.",
+            description="Last year of the series (rules 1 and 5), else the year of the entry.",
+        ),
+        "figures_year": pa.Column(
+            "int16",
+            description="Year of the figures of the row, of its programme label and of its "
+            "files. Rule 1: the last year of the series. Rule 5: the year of the largest "
+            "`executed_eur` of the series, the most recent of two equal ones. Rules 2, 3 and 4: "
+            "the year of the entry.",
         ),
         "budget_part": text(
             "Rules 1 and 5: budget part of the programme, BG, BA, CAS or CCF.",
@@ -102,7 +108,7 @@ SCHEMA = pa.DataFrameSchema(
             pattern=PROGRAMME_CODE_PATTERN,
         ),
         "programme_label": text(
-            "Rules 1 and 5: programme label of `last_year`, as published.", nullable=True
+            "Rules 1 and 5: programme label of `figures_year`, as published.", nullable=True
         ),
         "programme_kind": text(
             f"Rules 1 and 5: `{LOANS_AND_ADVANCES}` for a programme of the budget part "
@@ -122,19 +128,20 @@ SCHEMA = pa.DataFrameSchema(
             nullable=True,
         ),
         "voted_eur": euros_amount(
-            "Rules 1, 2 and 5: amount of the initial finance law, in euros (payment credits for a "
-            "programme). Rule 5: 0 where the source gives 0, missing where it has no row; in both "
-            "cases the law gives no credits.",
+            "Rules 1, 2 and 5: amount of the initial finance law of `figures_year`, in euros "
+            "(payment credits for a programme). Rule 5: 0 where the source gives 0, missing where "
+            "it has no row; in both cases the law gives no credits.",
             nullable=True,
         ),
         "executed_eur": euros_amount(
-            "Rules 1, 2 and 5: amount spent (payment credits) or collected, in euros.",
+            "Rules 1, 2 and 5: amount spent (payment credits) or collected in `figures_year`, in "
+            "euros.",
             nullable=True,
         ),
         "gap_eur": euros_amount(
-            "The gap, in euros. Rules 1, 2 and 5: `executed_eur` minus `voted_eur`, so the whole "
-            "`executed_eur` for rule 5. Rule 4: `total_eur` minus `lines_sum_eur`. Missing for "
-            "rule 3, which has no amount in euros.",
+            "The gap of `figures_year`, in euros. Rules 1, 2 and 5: `executed_eur` minus "
+            "`voted_eur`, so the whole `executed_eur` for rule 5. Rule 4: `total_eur` minus "
+            "`lines_sum_eur`. Missing for rule 3, which has no amount in euros.",
             nullable=True,
         ),
         "gap_pct": _points(
@@ -146,7 +153,7 @@ SCHEMA = pa.DataFrameSchema(
             "figure that the rule compares with its threshold; a line has its `gap_pct`."
         ),
         "funds_attached_eur": euros_amount(
-            "Rule 1: fonds de concours of `last_year` (money that others pay in for the "
+            "Rule 1: fonds de concours of `figures_year` (money that others pay in for the "
             "programme, which the vote does not hold), in euros. Missing where the source gives "
             "none, as for each year before 2023.",
             nullable=True,
@@ -178,8 +185,9 @@ SCHEMA = pa.DataFrameSchema(
             allowed=tuple(dict.fromkeys(PAGES.values())),
         ),
         "source_ids": text(
-            "Manifest ids of the files that give the figures of the entry, joined by `; `. Rule 5: "
-            "only the file of the spending when the voted budget has no row for the programme."
+            "Manifest ids of the files that give the figures of the entry (of `figures_year`), "
+            "joined by `; `. Rule 5: only the file of the spending when the voted budget has no "
+            "row for the programme."
         ),
     },
     strict=True,

@@ -9,8 +9,9 @@ list from fixed rules can be checked and computed again. This page gives each ru
 with the reason, and the number of entries that it gives. The build writes the entries in the table
 `highlights` of the dataset `finance` ([Methods](methods.md), section Highlights).
 
-- An entry gives the rule, the year (for rules 1 and 5, the first and the last year), the object (a
-  programme, a revenue line, a total or a year), the figures that triggered the rule, and links to
+- An entry gives the rule, the year (for rules 1 and 5, the first and the last year, and the year of
+  its figures), the object (a programme, a revenue line, a total or a year), the figures that
+  triggered the rule, and links to
   the page that shows them and to their sources. It has no adjective, and gives no cause, because
   the rules measure a gap and not why it exists ([wording rules](wording_rules.md)).
 - "More than" is strict: a figure equal to the threshold gives no entry.
@@ -18,7 +19,7 @@ with the reason, and the number of entries that it gives. The build writes the e
 - A figure that is « non calculable » gives no entry, because a rule cannot be checked on it.
 - The list is in the order of rules 1, 2, 3 and 5, then from the largest gap to the smallest, and so
   is the block of rule 4. The size of the gap is the absolute `gap_eur` for rules 1, 2 and 4 (for
-  rules 1 and 5, the `gap_eur` of the last year of the entry), and for rule 3 the distance between
+  rules 1 and 5, the `gap_eur` of the year of its figures), and for rule 3 the distance between
   the largest and the smallest of its three figures. Two entries of the same rule with the same size
   follow the order of the programme code, then of the first year.
 - The thresholds are a choice of the project, because no law or standard sets a gap for one
@@ -34,7 +35,7 @@ the thresholds stay.
 | [2, revenue](#rule-2-revenue-far-from-its-voted-forecast) | total of a year: more than 0.5 point of GDP; line: more than 10 % | 5 totals and 21 lines, 2013 to 2025 |
 | [3, rules A, B and C](#rule-3-the-three-rules-disagree) | one figure above +0.5 point and one below −0.5 point | 6 years of 24, 2002 to 2025 |
 | [4, totals](#rule-4-totals-that-differ-from-their-lines) | more than 1 euro | 4 totals of 77, 2013 to 2025 |
-| [5, programmes with no credits in the voted budget](#rule-5-programmes-with-no-credits-in-the-voted-budget) | no payment credits in the initial finance law, and more than 100 million euros executed, in one year | 37 (36 programmes), last years 2010 to 2025 |
+| [5, programmes with no credits in the voted budget](#rule-5-programmes-with-no-credits-in-the-voted-budget) | no payment credits in the initial finance law, and more than 100 million euros executed, in one year | 37 (36 programmes), years of the figures 2010 to 2025 |
 
 Rules 1, 2, 3 and 5 give facts about the budget. Rule 4 finds errors of a file, so it has its own
 block of the page, [« Anomalies des sources »](#the-block-of-the-source-anomalies).
@@ -60,8 +61,16 @@ The rules on programmes give one entry for a series of years, not one item for e
   rule 5, one year is enough, so they run from the first year of the series to the last: programme
   356 has one entry, 2020 to 2022. A series that reaches the last year of the tables has no special
   mark, and the page does not say that it ended.
-- An entry shows the figures of its last year, and the list is in the order of the absolute
-  `gap_eur` of that year, because a reader then sees the figure that sorts the list.
+- An entry shows the figures of one year, `figures_year` in the table: the last year of the series
+  for rule 1, and the year of the largest `executed` amount for rule 5 (the most recent of two
+  equal ones). The name of the programme, the files, the voted amount and the `gap_eur` are of that
+  year, and the list is in the order of the absolute `gap_eur`, because a reader then sees the
+  figure that sorts the list.
+- Rule 1 keeps the last year, because its gap can change direction from one year to the next, so the
+  last year gives the latest state of the series, and because the gap without the fonds de concours
+  exists only from 2023: an older year would lose it. Rule 5 takes the largest year, because its
+  list answers « how large was the spending with no voted credits », and the last year of a crisis
+  does not say it: programme 356 spent 17,806.2 million euros in 2020 and 100.9 million in 2022.
 
 ## Rule 1: a programme far from its vote, three years running
 
@@ -375,10 +384,11 @@ Conditions, which the code of the site follows:
 
 The entry gives:
 
-- the programme, its code and its name, the budget part, and the first and the last year of the
-  series;
-- the `executed` amount of the last year, which is its `gap_eur`, because the voted amount is zero
-  or has no row. The list is in the order of this amount, from the largest to the smallest;
+- the programme, its code and its name of the year of the figures, the budget part, and the first
+  and the last year of the series;
+- the `executed` amount of the year in which the programme spent the most, which is its `gap_eur`,
+  because the voted amount is zero or has no row. The list is in the order of this amount, from the
+  largest to the smallest;
 - the voted amount, as « aucun crédit voté » whether the table has a row of 0.00 or no row;
 - no percent: the `gap_pct` is « non calculable », so the entry says so with its reason;
 - the label « prêts et avances » for each programme of the budget part `CCF`, as in rule 1 (the
@@ -388,8 +398,8 @@ The entry gives:
 
 The text for the reader says what the figures show and no more:
 
-> En 2022, l’État a dépensé 100,9 millions d’euros de crédits de paiement (ce que l’État peut payer
-> dans l’année) pour le programme 356, alors que le budget voté de 2022 ne lui donnait aucun
+> En 2020, l’État a dépensé 17 806,2 millions d’euros de crédits de paiement (ce que l’État peut
+> payer dans l’année) pour le programme 356, alors que le budget voté de 2020 ne lui donnait aucun
 > crédit. Ces crédits ont été ouverts en cours d’année ou reportés de l’année précédente. Cette
 > liste ne montre pas des dépenses faites sans autorisation.
 
@@ -439,7 +449,7 @@ At more than 1 billion, 23 programme-years leave the list, six of them with exac
 euros (programmes 320, 321, 325, 329 and 864 in 2010, and 367 in 2021). A rule of two years running
 would keep 5 entries of 37, and one of three years 3: the 32 others have one year only.
 
-Entries by last year, 2010 to 2025: 15, 2, 3, 0, 0, 0, 2, 0, 0, 0, 3, 4, 6, 0, 0, 2.
+Entries by year of the figures, 2010 to 2025: 15, 2, 3, 0, 0, 0, 2, 0, 0, 0, 6, 5, 2, 0, 0, 2.
 
 ### How the project checked each case
 
@@ -486,6 +496,6 @@ crise sanitaire », mission « Plan d’urgence face à la crise sanitaire »
 
 The `executed` amount is on the title group `other`, with no row of title 2. The year 2020 is above
 100 million euros, and so are 2021 and 2022 (2022 by 0.9 million), so the programme is one entry,
-2020 to 2022, with the figures of 2022 (100.9 million euros). It is the last of the list, which is
-in the order of this amount. The control in the law for 2020 is programme 185, « Diplomatie culturelle
+2020 to 2022, with the figures of 2020, its largest year (17,806.2 million euros). It is the first
+of the list, which is in the order of this amount. The control in the law for 2020 is programme 185, « Diplomatie culturelle
 et d’influence », with 716,943,811 euros of payment credits in the same annex (p. 487).

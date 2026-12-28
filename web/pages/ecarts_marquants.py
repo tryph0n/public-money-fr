@@ -57,6 +57,7 @@ HIGHLIGHTS = MartRef(
         "rule",
         "first_year",
         "last_year",
+        "figures_year",
         "budget_part",
         "programme_code",
         "programme_label",
@@ -217,8 +218,8 @@ def far_from_vote(row: Any) -> Entry:
         title=programme_name(row),
         label=KIND_LABELS.get(row.programme_kind),
         figures=(
-            Fact(f"Voté en {row.last_year}", amount_text(row.voted_eur)),
-            Fact(f"Dépensé en {row.last_year}", amount_text(row.executed_eur)),
+            Fact(f"Voté en {row.figures_year}", amount_text(row.voted_eur)),
+            Fact(f"Dépensé en {row.figures_year}", amount_text(row.executed_eur)),
             Fact("Écart avec le vote", gap_with_percent(row.gap_eur, row.gap_pct)),
             Fact("Écart sans les fonds de concours", without_funds),
         ),
@@ -237,7 +238,7 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
         voted_files: The source of the voted budget by year and budget part (`voted_files_of`).
     """
     source_ids = sources_of(row)
-    voted = voted_files.get((row.last_year, row.budget_part))
+    voted = voted_files.get((row.figures_year, row.budget_part))
     if voted is not None and voted not in source_ids:
         source_ids.append(voted)
     voted_in = (
@@ -249,7 +250,7 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
         label=KIND_LABELS.get(row.programme_kind),
         figures=(
             Fact(voted_in, "aucun crédit"),
-            Fact(f"Dépensé en {row.last_year}", amount_text(row.executed_eur)),
+            Fact(f"Dépensé en {row.figures_year}", amount_text(row.executed_eur)),
             Fact("Écart en pourcentage", "non calculable, car aucun crédit n’était voté"),
         ),
         note=Paragraph("Cette liste ne montre pas des dépenses faites sans autorisation."),
@@ -351,8 +352,8 @@ def intro() -> tuple[Block, ...]:
             ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
         ),
         Paragraph(
-            "Les listes vont du plus grand écart au plus petit. « Md€ » veut dire milliards "
-            "d’euros, et « M€ » millions d’euros."
+            "Chaque liste va du plus grand écart au plus petit, pour l’année que montre l’entrée. "
+            "« Md€ » veut dire milliards d’euros, et « M€ » millions d’euros."
         ),
     )
 
@@ -371,9 +372,9 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             "cohérent d’actions. Il est dans cette liste quand ses crédits de paiement (ce que "
             "l’État peut payer dans l’année) dépensés s’écartent des crédits votés de plus de 10 % "
             "et de plus de 100 M€, chaque année pendant au moins trois années de suite. Une entrée "
-            "donne les montants de la dernière de ces années. L’écart peut changer de sens d’une "
-            "année à l’autre. Les montants votés de 2015 viennent du fichier du budget de l’année "
-            "suivante."
+            "donne les montants de la dernière de ces années, et la liste suit l’écart de cette "
+            "année. L’écart peut changer de sens d’une année à l’autre. Les montants votés de 2015 "
+            "viennent du fichier du budget de l’année suivante."
         ),
         Paragraph(
             f"L’écart « sans les fonds de concours » retire les {FONDS_EXPLAINED}, que le budget "
@@ -444,8 +445,7 @@ def no_vote_blocks(
             "100 M€ de crédits de paiement dans l’année, alors que le budget voté de cette année "
             "ne lui donnait aucun crédit. Les crédits dépensés ont été ouverts en cours d’année ou "
             "reportés de l’année précédente. Une seule année suffit. Quand plusieurs années se "
-            "suivent, l’entrée donne la dépense de la dernière. L’ordre suit cette dépense : un "
-            "programme qui a dépensé plus une année d’avant peut donc être bas dans la liste."
+            "suivent, l’entrée donne l’année de la plus grande dépense."
         ),
         Paragraph(
             "Les montants votés de 2010 viennent du fichier du budget de 2011. Dix programmes de "
@@ -481,7 +481,7 @@ def first_vote_gap(row: Any) -> tuple[Any, str]:
     """Return the gap of a programme with its vote, and the sentence that says what it is."""
     return row.gap_eur, (
         f"Le programme « {row.programme_label} » a dépensé ce montant "
-        f"{more_or_less(row.gap_eur)} que ses crédits votés en {row.last_year}. "
+        f"{more_or_less(row.gap_eur)} que ses crédits votés en {row.figures_year}. "
     )
 
 
@@ -489,14 +489,14 @@ def first_revenue_gap(row: Any) -> tuple[Any, str]:
     """Return the gap of a revenue with its forecast, and the sentence that says what it is."""
     return row.gap_eur, (
         f"« {row.line_label} » : l’État a encaissé ce montant {more_or_less(row.gap_eur)} que "
-        f"prévu en {row.last_year}. "
+        f"prévu en {row.figures_year}. "
     )
 
 
 def first_spending_without_vote(row: Any) -> tuple[Any, str]:
     """Return the spending of a programme with no vote, and the sentence that says what it is."""
     return row.executed_eur, (
-        f"Le programme « {row.programme_label} » a dépensé ce montant en {row.last_year}, sans "
+        f"Le programme « {row.programme_label} » a dépensé ce montant en {row.figures_year}, sans "
         "crédit au budget voté. "
     )
 
@@ -510,7 +510,7 @@ FIRST_ENTRIES = {
 
 def years_apart(rows: pd.DataFrame, section: Section) -> KeyFigure:
     """Return the number of years whose three rules disagree, with the years."""
-    found = [str(year) for year in sorted(rows["last_year"])]
+    found = [str(year) for year in sorted(rows["figures_year"])]
     limit = f"plus de {number(DISAGREEMENT_POINTS, 1)} point"
     return KeyFigure(
         len(found),
@@ -550,6 +550,7 @@ def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
             "liste": rows["rule"].map(HEADINGS),
             "premiere_annee": rows["first_year"],
             "derniere_annee": rows["last_year"],
+            "annee_des_chiffres": rows["figures_year"],
             "partie": rows["budget_part"],
             "programme": rows["programme_code"],
             "libelle_programme": rows["programme_label"],

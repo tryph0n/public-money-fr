@@ -7,6 +7,7 @@ import pytest
 
 from projects.public_finance import highlights_entries as he
 from tests.highlights_support import (
+    EXECUTED_FILES,
     execution_figures,
     revenue,
     spending,
@@ -182,3 +183,46 @@ def test_rule_5_lists_a_programme_that_spent_with_no_credits_voted(
     assert [(e["programme_code"], e["gap_eur"]) for e in entries] == [
         (code, Decimal(executed))
     ] * selected
+
+
+@pytest.mark.parametrize(
+    ("executed", "shown"),
+    [
+        pytest.param([3, 2, 1], 2020, id="first-year"),
+        pytest.param([2, 4, 3], 2021, id="year-between"),
+        pytest.param([1, 2, 3], 2022, id="last-year"),
+        pytest.param([2, 3, 3], 2022, id="two-equal-largest-years-give-the-most-recent"),
+        pytest.param([3, 1, 3], 2022, id="equal-largest-years-apart"),
+    ],
+)
+def test_rule_5_shows_the_year_of_the_largest_executed_amount_and_names_the_run(
+    executed: list[int], shown: int
+) -> None:
+    rows = [
+        spending("360", 2020 + i, None, f"{amount}000000000.00")
+        for i, amount in enumerate(executed)
+    ]
+
+    for ordered in (rows, rows[::-1]):
+        (entry,) = he.programmes_without_vote(pd.DataFrame(ordered))
+
+        assert (entry["first_year"], entry["last_year"], entry["figures_year"]) == (
+            2020,
+            2022,
+            shown,
+        )
+        assert entry["programme_label"] == f"Programme 360, libellé de {shown}"
+        assert entry["source_ids"] == EXECUTED_FILES.get(shown, f"execution-{shown}")
+        assert entry["executed_eur"] == entry["gap_eur"] == max(executed) * Decimal(10**9)
+
+
+def test_rule_1_keeps_the_figures_of_the_last_year_though_an_earlier_one_has_a_larger_gap() -> None:
+    rows = [
+        spending("203", 2020 + i, BILLION, amount)
+        for i, amount in enumerate(["3000000000.00", "2500000000.00", "2000000000.00"])
+    ]
+
+    (entry,) = he.programmes_far_from_vote(pd.DataFrame(rows))
+
+    assert (entry["figures_year"], entry["gap_eur"]) == (2022, Decimal("1000000000.00"))
+    assert entry["programme_label"] == "Programme 203, libellé de 2022"
