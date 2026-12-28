@@ -127,6 +127,10 @@ Code columns:
 | `source_id` | `state_budget_lines` | manifest id of the source of the row (see the data catalogue) |
 | `mission_code` | `nomenclature` | two letters as published (`JA`); from the files of the year, or from the nomenclature datasets for 2011, 2012, 2024 and 2025; null where neither gives it, or where the dataset gives a code but the table has no mission label or a different one |
 | `mission_family` | `nomenclature` | stable group of missions, so that a renamed mission keeps its group (rule 6) |
+| `source_id` | `nomenclature` | manifest id of the file that gives the programme and its budget part that year (rule 1) |
+| `programme_label_source_id` | `nomenclature` | manifest id of the source of `programme_label`; never null |
+| `mission_label_source_id` | `nomenclature` | manifest id of the source of `mission_label`, from which `mission_family` is set; null where the mission label is null |
+| `mission_code_source_id` | `nomenclature` | manifest id of the source of `mission_code`; null where the code is null |
 
 Stages:
 
@@ -222,6 +226,16 @@ year with these rules:
   A programme that a dataset gives with two codes, or with two mission labels, makes the build
   fail. The codes of the other years come from the frames (rule 1), so the code stays null in
   2010 and 2013 to 2016, and for the programmes that no file of 2017 or 2023 gives with a code.
+- Each value names its source, because the values of one row can come from several files. The label,
+  the mission label and the mission code each have a column for the source of the value kept or
+  filled by the rules above; where two files of the year give the same value, it is an execution
+  file first, then the first id. `source_id` names the file of the programme and its budget part: of
+  the files with a budget row of the programme in the year, an execution file first, a bill last,
+  then the first id. A null value names no source. The family of a row with no mission label comes from
+  a settlement law (rule 6) that is not in the manifest, so it names no source either: the change
+  note of the table names these laws. The build fails on a value with no source and on a source that
+  the table does not list. `core.tables.schemas.source_columns` gives the columns that each source
+  column covers.
 - The build returns the table with these lists (class `Nomenclature`), because the page of the
   changes between years ([Programme and mission changes](nomenclature_changes.md)) is written from
   them. `Nomenclature.to_folder` writes the table and the lists as Parquet files, and the command

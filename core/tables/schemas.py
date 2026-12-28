@@ -79,6 +79,49 @@ def _source_id() -> pa.Column:
     return text("Manifest id of the source file of the row.")
 
 
+#: Key of the pandera metadata of a column that `value_source` built: the columns it covers.
+_COVERS = "covers"
+
+
+def value_source(description: str, covers: tuple[str, ...], *, nullable: bool = False) -> pa.Column:
+    """Build a column that names the source of some columns of the row, not of the whole row.
+
+    Args:
+        description: What the column names; the covered columns are added to it.
+        covers: The columns whose value comes from the source that this column names.
+        nullable: Whether a row can name no source, because the value is null or comes from no
+            source of the manifest.
+
+    Returns:
+        The column, of manifest ids. `source_columns` reads what it covers.
+    """
+    column = text(f"{description} Covers: {', '.join(covers)}.", nullable=nullable)
+    column.metadata = {_COVERS: covers}
+    return column
+
+
+def source_columns(schema: pa.DataFrameSchema) -> dict[str, tuple[str, ...]]:
+    """Return the columns of a table that name a source, each with the columns that it covers.
+
+    Args:
+        schema: The schema of the table.
+
+    Returns:
+        The covered columns by source column: those that `value_source` declares, and for
+        `source_id`, which names the source of the row, each column that no other source column
+        covers. Empty for a table that names no source.
+    """
+    declared = {
+        name: tuple(column.metadata[_COVERS])
+        for name, column in schema.columns.items()
+        if column.metadata and _COVERS in column.metadata
+    }
+    if "source_id" not in schema.columns:
+        return declared
+    apart = {"source_id", *declared, *(name for covers in declared.values() for name in covers)}
+    return {"source_id": tuple(name for name in schema.columns if name not in apart)} | declared
+
+
 def frame_check(
     name: str, columns: tuple[str, ...], rule: Callable[[pd.DataFrame], Any]
 ) -> pa.Check:
@@ -102,6 +145,15 @@ def frame_check_columns(check: pa.Check) -> tuple[str, ...] | None:
     """Return the columns that a rule built by `frame_check` reads, or None for another rule."""
     columns: tuple[str, ...] | None = getattr(check, "columns", None)
     return columns
+
+
+def _null_together(value: str, source: str) -> pa.Check:
+    """Build the rule that a value and the column that names its source are null together."""
+    return frame_check(
+        f"{source}_null_only_when_{value}_is_null",
+        (value, source),
+        lambda frame: frame[value].isna() == frame[source].isna(),
+    )
 
 
 def _schema(
@@ -180,7 +232,30 @@ NOMENCLATURE = _schema(
             nullable=True,
         ),
         "mission_family": text("Stable mission grouping, from the two reviewed family files."),
+        "source_id": text(
+            "Manifest id of the source of the row: the file whose budget rows give the programme "
+            "and its budget part that year (an execution file first, a bill last)."
+        ),
+        "programme_label_source_id": value_source(
+            "Manifest id of the source of the programme label.", ("programme_label",)
+        ),
+        "mission_label_source_id": value_source(
+            "Manifest id of the source of the mission label, from which the project sets the "
+            "family; null where the mission label is null: the family then comes from the "
+            "settlement law that a reviewed file of the project names.",
+            ("mission_label", "mission_family"),
+            nullable=True,
+        ),
+        "mission_code_source_id": value_source(
+            "Manifest id of the source of the mission code; null where the code is null.",
+            ("mission_code",),
+            nullable=True,
+        ),
     },
+    checks=[
+        _null_together("mission_label", "mission_label_source_id"),
+        _null_together("mission_code", "mission_code_source_id"),
+    ],
 )
 
 #: Labels that a State budget parser returns next to its rows (docs page "State budget

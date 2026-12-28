@@ -40,8 +40,8 @@ TABLE = "budget_flows"
 SPENDING_LINES = TableRef("core", "state_budget_lines")
 NOMENCLATURE = TableRef("core", "nomenclature")
 #: The sources of `state_budget_lines` that the executed payment credits of 2013 to 2025 come
-#: from, one for each year. The mart still credits the others, because `nomenclature` has no
-#: `source_id` and credits all its sources; the declaration drops their change notes on amounts.
+#: from, one for each year. The mart still credits the others, because it does not declare the
+#: sources that it uses of `nomenclature`; the declaration drops their change notes on amounts.
 SPENDING_SOURCES = (
     "execution-2013",
     "execution-2014",

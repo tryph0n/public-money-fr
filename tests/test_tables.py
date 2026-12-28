@@ -3,11 +3,19 @@ from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
+import pandera.pandas as pandera_pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from core.tables.schemas import KEYS, LABEL_FRAME, LABEL_FRAME_KEY, SCHEMAS, frame_check_columns
+from core.tables.schemas import (
+    KEYS,
+    LABEL_FRAME,
+    LABEL_FRAME_KEY,
+    SCHEMAS,
+    frame_check_columns,
+    source_columns,
+)
 from core.tables.writer import TableError, read_metadata, validate_table, write_table
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -44,6 +52,10 @@ def good_frames() -> dict[str, pd.DataFrame]:
                 "mission_code": ["JA", None],
                 "mission_label": ["Justice", None],
                 "mission_family": ["justice", "other"],
+                "source_id": ["a", "a"],
+                "programme_label_source_id": ["a", "a"],
+                "mission_label_source_id": ["a", None],
+                "mission_code_source_id": ["a", None],
             }
         ),
         "state_revenue_lines": pd.DataFrame(
@@ -275,8 +287,8 @@ def test_unknown_allowed_value_is_refused() -> None:
 
 def test_null_is_refused_in_a_column_that_is_not_nullable() -> None:
     frame = good_frames()["nomenclature"]
-    frame["programme_label"] = ["One", None]
-    with pytest.raises(TableError, match="programme_label"):
+    frame["programme_label_source_id"] = ["a", None]
+    with pytest.raises(TableError, match="programme_label_source_id"):
         validate_table(frame, "nomenclature")
 
 
@@ -620,6 +632,18 @@ CROSS_COLUMN_CASES = [
         ("year", "stage", "basis"),
     ),
     (
+        "nomenclature",
+        {"mission_label_source_id": [None, None]},
+        "mission_label_source_id_null_only_when_mission_label_is_null",
+        ("mission_label", "mission_label_source_id"),
+    ),
+    (
+        "nomenclature",
+        {"mission_code_source_id": [None, None]},
+        "mission_code_source_id_null_only_when_mission_code_is_null",
+        ("mission_code", "mission_code_source_id"),
+    ),
+    (
         "performance_indicators",
         {"target_value": [None, None]},
         "target_value_filled_when_target_kind_is_numeric",
@@ -721,10 +745,41 @@ def test_an_amount_with_more_than_2_decimals_is_refused_and_no_file_is_written(
     assert not path.exists()
 
 
-def test_rows_of_an_unlisted_source_write_no_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("table", "column"),
+    [("state_budget_lines", "source_id"), ("nomenclature", "mission_label_source_id")],
+    ids=["source of the row", "source of some columns"],
+)
+def test_rows_of_an_unlisted_source_write_no_file(tmp_path: Path, table: str, column: str) -> None:
     path = tmp_path / "t.parquet"
-    frame = good_frames()["state_budget_lines"]
-    frame.loc[1, "source_id"] = "other"
-    with pytest.raises(TableError, match=r"'state_budget_lines'.*do not list: other"):
-        write_table(frame, "state_budget_lines", path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
+    frame = good_frames()[table]
+    frame.loc[0, column] = "other"
+    with pytest.raises(TableError, match=rf"'{table}'.*do not list: other"):
+        write_table(frame, table, path, ["a"], build_date=BUILD_DATE, commit=COMMIT)
     assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    ("schema", "expected"),
+    [
+        (
+            SCHEMAS["nomenclature"],
+            {
+                "source_id": ("year", "programme_code", "budget_part"),
+                "programme_label_source_id": ("programme_label",),
+                "mission_label_source_id": ("mission_label", "mission_family"),
+                "mission_code_source_id": ("mission_code",),
+            },
+        ),
+        (
+            SCHEMAS["state_employment"],
+            {"source_id": ("year", "budget_part", "programme_code", "stage", "fte")},
+        ),
+        (pandera_pd.DataFrameSchema({"year": pandera_pd.Column("int16")}), {}),
+    ],
+    ids=["a source for some columns", "a source for the row", "no source"],
+)
+def test_source_columns_give_the_columns_that_each_source_covers(
+    schema: pandera_pd.DataFrameSchema, expected: dict[str, tuple[str, ...]]
+) -> None:
+    assert source_columns(schema) == expected

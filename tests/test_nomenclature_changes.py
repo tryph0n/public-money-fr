@@ -9,7 +9,7 @@ from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 
 LISTS = {
-    "filled_labels": "year programme_code programme_label from_year",
+    "filled_labels": "year programme_code programme_label from_year source_id",
     "bill_labels": "year programme_code mission_label source_id",
     "label_differences": "year programme_code source_id column label kept",
     "law_labels": "year programme_code programme_label reference source_id",
@@ -100,7 +100,10 @@ def test_a_programme_with_no_mission_label_in_one_year_is_not_a_label_change() -
 @pytest.mark.parametrize(
     ("lists", "expected"),
     [
-        ({"filled_labels": [(2010, "102", "Label", 2011)]}, "| 2010 | 2011 | 102 |"),
+        (
+            {"filled_labels": [(2010, "102", "Label", 2011, "voted-2011-bg")]},
+            "| 2010 | 2011 | 102 |",
+        ),
         (
             {
                 "law_labels": [

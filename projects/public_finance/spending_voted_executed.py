@@ -52,7 +52,8 @@ NOMENCLATURE = TableRef("core", "nomenclature")
 CREDIT_TYPE = "CP"
 #: The sources of `state_budget_lines` that the marts use: all but the files that hold only the
 #: bill, or only the commitment credits (AE). The marts still credit those through
-#: `nomenclature`, which has no `source_id`; the declaration drops their change notes on amounts.
+#: `nomenclature`, whose sources they do not declare; the declaration drops their change notes on
+#: amounts.
 SPENDING_SOURCES = tuple(
     source_id
     for source_id in STATE_BUDGET_SOURCES

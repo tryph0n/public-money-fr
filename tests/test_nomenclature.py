@@ -78,6 +78,12 @@ def law_labels(*rows: tuple[Any, ...]) -> pd.DataFrame:
     return frame("year programme_code programme_label reference source_id", *rows)
 
 
+SOURCE_COLUMNS = [
+    "source_id",
+    "programme_label_source_id",
+    "mission_label_source_id",
+    "mission_code_source_id",
+]
 BASE = {
     "labels": labels(
         (2018, "BG", "101", "P", "AA", "Mission A", EXEC),
@@ -119,8 +125,34 @@ def test_merges_the_files_of_a_year() -> None:
         ["P", "AA", "Family A"],
         ["Q", "-", "Family B"],
     ]
+    assert result.table[SOURCE_COLUMNS].fillna("-").values.tolist() == [
+        [EXEC, VOTED, EXEC, EXEC],
+        [EXEC, VOTED, "-", "-"],
+    ]
     assert result.label_differences.empty
     assert result.frames_without_rows.values.tolist() == [[2018, "103", VOTED]]
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ([("voted", "a-voted"), ("executed", "z-execution")], "z-execution"),
+        ([("bill", "a-bill"), ("voted", "z-voted")], "z-voted"),
+        ([("voted", "z-voted"), ("voted", "a-voted")], "a-voted"),
+    ],
+    ids=["execution first", "bill last", "first id"],
+)
+def test_a_row_names_the_first_file_that_gives_a_budget_row_of_the_programme(
+    rows: list[tuple[str, str]], expected: str
+) -> None:
+    result = build(
+        budget_rows=budget(
+            *[(2018, "BG", "101", stage, source) for stage, source in rows],
+            (2018, "BG", "102", "executed", EXEC),
+        ),
+        bill_sources={"a-bill"},
+    )
+    assert result.table["source_id"].tolist() == [expected, EXEC]
 
 
 def test_a_bill_labels_only_the_programmes_that_no_other_file_of_the_year_labels() -> None:
@@ -168,7 +200,14 @@ def test_next_year_gives_the_programme_label_of_2010_and_2015(year: int) -> None
         f"Label {year + 1}",
         f"Label {year + 2}",
     ]
-    assert result.filled_labels[["year", "from_year"]].values.tolist() == [[year, year + 1]]
+    assert result.table["programme_label_source_id"].tolist() == [
+        f"voted-{year + 1}",
+        f"voted-{year + 1}",
+        f"voted-{year + 2}",
+    ]
+    assert result.filled_labels[["year", "from_year", "source_id"]].values.tolist() == [
+        [year, year + 1, f"voted-{year + 1}"]
+    ]
     assert result.law_labels.empty
 
 
@@ -178,6 +217,7 @@ def test_the_law_gives_the_label_that_no_file_of_the_year_gives(year: int, later
     from_law = (year, "102", "From the law", "état B, p. 1", f"finance-law-{year}")
     result = build(**programme_102(given, (year,)), law_labels=law_labels(from_law))
     assert result.table["programme_label"].tolist() == ["From the law"]
+    assert result.table["programme_label_source_id"].tolist() == [f"finance-law-{year}"]
     assert result.law_labels.values.tolist() == [list(from_law)]
     assert result.filled_labels.empty
 
@@ -244,6 +284,7 @@ def test_longer_label_wins_where_each_label_is_the_start_of_it(
         mission_families=missions((kept_mission, "Family A")),
     )
     assert result.table.loc[0, column] == kept
+    assert result.table.loc[0, f"{column}_source_id"] == (longer_from or EXEC)
     listed = result.longer_labels[["programme_code", "source_id", "label"]].values.tolist()
     assert listed == ([] if longer_from is None else [["101", longer_from, kept]])
 
@@ -265,6 +306,7 @@ def test_bill_gives_a_missing_mission_label() -> None:
         programme_families=programmes((2025, "699", "Family B", "Law")),
     )
     assert result.table["mission_label"].fillna("-").tolist() == ["Mission A", "-"]
+    assert result.table["mission_label_source_id"].fillna("-").tolist() == ["plf-2025-bill", "-"]
     assert result.bill_labels[["programme_code", "source_id"]].values.tolist() == [
         ["612", "plf-2025-bill"]
     ]
@@ -319,6 +361,10 @@ def test_dataset_gives_the_mission_code_where_the_mission_labels_agree() -> None
         ),
     )
     assert result.table["mission_code"].fillna("-").tolist() == ["AA", "-", "-", "-", "-"]
+    assert result.table["mission_code_source_id"].fillna("-").tolist() == [
+        "plf-2024-bill",
+        *["-"] * 4,
+    ]
     assert result.dataset_codes.values.tolist() == [[2024, "101", "AA", "plf-2024-bill"]]
     left = result.codes_left_null.set_index("programme_code")
     assert left[["reason", "dataset_label"]].fillna("-").values.tolist() == [

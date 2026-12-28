@@ -128,7 +128,10 @@ BUILDER = Builder(
 - The check sees a source through the `source_id` of the rows of the table that is read. A
   listed source that no row names must be declared, or the build stops (for example `ameco-gdp`:
   the rows of `budget_growth_forecasts` name the 27 documents, its growth comes from `macro_fr`).
-  A table with no `source_id` column (`nomenclature`) cannot have a declaration.
+  A table with no `source_id` column cannot have a declaration.
+- The check does not read the other source columns of a table. `nomenclature` has three, for its
+  labels and its mission code (`source_columns` of `core/tables/schemas.py` gives what each one
+  covers), so do not declare the sources of `nomenclature`: the check would miss a label.
 - Limits: the check cannot see the second source of a row that is made from two sources and names
   one only. Of two sources that give the same value, it accepts a declaration of either one.
   A declared source that gives no number is not refused.

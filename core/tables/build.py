@@ -790,7 +790,7 @@ def _check_file(
         try:
             frame = pq.read_table(path).to_pandas()
             validate_table(frame, metadata.table, schema=builder.schema, key=builder.key)
-            check_row_sources(frame, metadata.table, metadata.source_ids)
+            check_row_sources(frame, metadata.table, metadata.source_ids, builder.schema)
         except (TableError, pa.ArrowException, OSError) as error:
             problems.append(f"{path}: {error}")
     for source_id in metadata.source_ids:
