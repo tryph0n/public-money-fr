@@ -78,6 +78,38 @@ def test_the_file_of_the_staff_holds_the_year_of_the_missions_that_the_table_sho
     assert undone == at_opening
 
 
+GAP_LABELS = """() => {
+  const axis = [...document.querySelectorAll('.chart')[3].querySelectorAll('g.role-axis')]
+    .find((a) => a.querySelector('g.role-axis-title text')?.textContent === 'Écart, en ETPT');
+  return [...axis.querySelectorAll('g.role-axis-label text')]
+    .filter((t) => getComputedStyle(t).opacity !== '0' && t.getBoundingClientRect().width > 0)
+    .map((t) => [t.textContent, t.getBoundingClientRect().left, t.getBoundingClientRect().right])
+    .sort((a, b) => a[1] - b[1]);
+}"""
+
+
+@pytest.mark.parametrize(("width", "at_least"), [(320, 2), (390, 2), (1280, 3)])
+def test_the_axis_of_the_gap_shows_zero_and_does_not_overlap_its_labels_at_each_width_and_year(
+    browser: Browser, built: Path, width: int, at_least: int
+) -> None:
+    with browsing(browser, built, viewport={"width": width, "height": 900}) as seen:
+        page = seen.open("depenses.html")
+        wait_for_charts(page)
+        years = page.eval_on_selector_all(
+            "#filtre-annee_effectifs option", "o => o.map(x => x.value)"
+        )
+        shown = {}
+        for year in years:
+            page.select_option("#filtre-annee_effectifs", year)
+            page.wait_for_function(f"({GAP_LABELS})().length >= {at_least}")
+            shown[year] = page.evaluate(GAP_LABELS)
+
+    for labels in shown.values():
+        assert "0" in [text for text, _, _ in labels]
+        assert len(labels) >= at_least
+        assert all(a[2] <= b[1] for a, b in zip(labels, labels[1:], strict=False))
+
+
 def test_without_javascript_the_section_shows_its_tables_and_the_file_is_linked(
     browser: Browser, built: Path
 ) -> None:

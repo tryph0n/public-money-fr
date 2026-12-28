@@ -5,8 +5,9 @@ rule only selects: each figure comes from the mart that computes it, so that the
 that shows the figure cannot disagree. A figure that is missing in its mart gives no entry.
 
 An entry holds the values of one row of the table `highlights` (`highlights.SCHEMA`). An entry of
-rules 1 and 5 is a series: a run of years with no break of one programme code, with the figures of
-its last year.
+rules 1 and 5 is a series: a run of years with no break of one programme code. It names the first
+and the last year of the run and shows the figures of one year, `figures_year`: the last year for
+rule 1, the year of the largest executed amount for rule 5.
 """
 
 from collections.abc import Callable
@@ -52,12 +53,23 @@ def _records(frame: pd.DataFrame) -> list[Entry]:
     return [{str(name): value for name, value in row.items()} for row in frame.to_dict("records")]
 
 
-def _entry(rule: int, first_year: int, last_year: int, sources: list[Any], **values: Any) -> Entry:
-    """Return the values of one row; a column that is not given is missing."""
+def _entry(
+    rule: int,
+    first_year: int,
+    last_year: int,
+    sources: list[Any],
+    figures_year: int | None = None,
+    **values: Any,
+) -> Entry:
+    """Return the values of one row; a column that is not given is missing.
+
+    `figures_year` is the year of the figures; it is `last_year` when not given.
+    """
     return {
         "rule": rule,
         "first_year": first_year,
         "last_year": last_year,
+        "figures_year": last_year if figures_year is None else figures_year,
         "page": PAGES[rule],
         "source_ids": joined_sources(str(cell) for cell in sources if pd.notna(cell)),
         **values,
@@ -95,21 +107,28 @@ def _series(spending: pd.DataFrame, passes: Callable[[Entry], bool]) -> list[lis
     return series
 
 
-def _programme_entry(rule: int, series: list[Entry], **figures: Any) -> Entry:
-    """Return the entry of a series of one programme, with the figures of its last year."""
-    last = series[-1]
-    kind = GUARANTEES if last["programme_code"] == GUARANTEES_PROGRAMME else None
+def _programme_entry(rule: int, series: list[Entry], shown: Entry, **figures: Any) -> Entry:
+    """Return the entry of a series of one programme.
+
+    Args:
+        rule: The rule.
+        series: The rows of the run of years.
+        shown: The row of the series whose figures, name and files the entry gives.
+        **figures: The other figures of the entry, of the year of `shown`.
+    """
+    kind = GUARANTEES if shown["programme_code"] == GUARANTEES_PROGRAMME else None
     return _entry(
         rule,
         series[0]["year"],
-        last["year"],
-        [last["voted_source_id"], last["executed_source_id"]],
-        budget_part=last["budget_part"],
-        programme_code=last["programme_code"],
-        programme_label=last["programme_label"],
-        programme_kind=LOANS_AND_ADVANCES if last["budget_part"] == LOANS_PART else kind,
-        voted_eur=last["voted"],
-        executed_eur=last["executed"],
+        series[-1]["year"],
+        [shown["voted_source_id"], shown["executed_source_id"]],
+        figures_year=shown["year"],
+        budget_part=shown["budget_part"],
+        programme_code=shown["programme_code"],
+        programme_label=shown["programme_label"],
+        programme_kind=LOANS_AND_ADVANCES if shown["budget_part"] == LOANS_PART else kind,
+        voted_eur=shown["voted"],
+        executed_eur=shown["executed"],
         **figures,
     )
 
@@ -121,8 +140,9 @@ def programmes_far_from_vote(spending: pd.DataFrame) -> list[Entry]:
         spending: Rows of `spending_voted_executed_programme`.
 
     Returns:
-        One entry for each series long enough. The gap without the fonds de concours is given
-        beside the gap and never selects; the file of `executed` gives them too.
+        One entry for each series long enough, with the figures of its last year. The gap without
+        the fonds de concours is given beside the gap and never selects; the file of `executed`
+        gives them too.
     """
 
     def passes(row: Entry) -> bool:
@@ -151,6 +171,7 @@ def programmes_far_from_vote(spending: pd.DataFrame) -> list[Entry]:
             _programme_entry(
                 FAR_FROM_VOTE,
                 series,
+                last,
                 gap_eur=last["gap_eur"],
                 gap_pct=last["gap_pct"],
                 **without,
@@ -268,8 +289,10 @@ def programmes_without_vote(spending: pd.DataFrame) -> list[Entry]:
         spending: Rows of `spending_voted_executed_programme`.
 
     Returns:
-        One entry for each series, of one year or more. Its gap is the executed amount, because
-        the vote gave nothing; the mart leaves it missing where the voted amount has no row.
+        One entry for each series, of one year or more, with the figures of the year of the
+        largest executed amount (the most recent of two equal ones). Its gap is the executed
+        amount, because the vote gave nothing; the mart leaves it missing where the voted amount
+        has no row.
     """
 
     def passes(row: Entry) -> bool:
@@ -282,7 +305,10 @@ def programmes_without_vote(spending: pd.DataFrame) -> list[Entry]:
             and row["programme_code"] not in PROGRAMMES_WITH_NO_VOTE_IN_SOURCE.get(year, ())
         )
 
-    return [
-        _programme_entry(NO_VOTED_CREDITS, series, gap_eur=series[-1]["executed"])
-        for series in _series(spending, passes)
-    ]
+    entries = []
+    for series in _series(spending, passes):
+        largest = max(series, key=lambda row: (row["executed"], row["year"]))
+        entries.append(
+            _programme_entry(NO_VOTED_CREDITS, series, largest, gap_eur=largest["executed"])
+        )
+    return entries
