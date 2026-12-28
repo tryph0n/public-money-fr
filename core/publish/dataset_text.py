@@ -148,6 +148,19 @@ FINANCE_SUMMARY = (
     "marked in is_forecast), its debt is the Insee series and, for the later years that Insee "
     "does not give yet, the AMECO series, and the rest is Insee (from the table macro_fr of the "
     "dataset core).",
+    "Table state_balance_totals: the totals of the balance sheet of the State at the end "
+    "of each year, in euros (assets, liabilities and net position), taken from the lines of "
+    "the table state_balance_sheet of the dataset core, in the general accounting of the State "
+    "(Direction générale des finances publiques).",
+    "Table state_negotiable_debt: the negotiable debt of the State, in euros, at the end of each "
+    "month; for the securities indexed to inflation it includes the rise of the capital accrued "
+    "so far (a series of the Agence France Trésor that Insee redistributes).",
+    "Table state_debt_interest: the debt charge of the State in each budget year, in euros: "
+    "the payment credits executed on the programme Charge de la dette et trésorerie de "
+    "l'État, summed from the budget lines of the table state_budget_lines of the dataset "
+    "core, in the budget accounting of the State.",
+    "Table long_term_rate_monthly: the long-term interest rate of France at each month, in "
+    "per cent a year, the market rate of the criterion of the Maastricht treaty (Eurostat).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {
@@ -321,6 +334,33 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "solde budgétaire: the balance of the budget of the State as the Direction "
                 "générale des finances publiques publishes it, negative for a deficit; it is not "
                 "the net revenue minus the net spending of the general budget",
+            ),
+            GlossaryEntry(
+                "net position",
+                "situation nette: the assets of the State minus its liabilities on the balance "
+                "sheet; it is negative when the State owes more than it holds",
+            ),
+            GlossaryEntry(
+                "negotiable debt",
+                "dette négociable: the securities that the State issued and has not repaid; for "
+                "the securities indexed to inflation, the amount includes the rise of the capital "
+                "accrued so far (the budget documents call this amount valeur actualisée); the "
+                "balance sheet counts the same securities with other rules, so the debt series "
+                "and the liabilities do not add up",
+            ),
+            GlossaryEntry(
+                "programme 117",
+                "Charge de la dette et trésorerie de l'État: the programme of the budget that "
+                "holds the interest on the debt and a provision for the indexation of the "
+                "securities indexed to inflation; the column amount_eur of state_debt_interest "
+                "holds its executed payment credits",
+            ),
+            GlossaryEntry(
+                "long-term rate",
+                "taux d'intérêt à long terme: the yield, on the secondary market, of the bonds of "
+                "the State with about ten years left to run (Maastricht criterion, Eurostat); "
+                "it shows the price of a new loan, not the rate paid on the whole debt, which "
+                "was issued over many years",
             ),
             GlossaryEntry(
                 "RESF",

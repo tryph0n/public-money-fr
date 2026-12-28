@@ -27,7 +27,8 @@ Where to start:
   forecasts of the budget bills against the growth that happened, the revenue and the budget balance
   of the State, voted against executed, what the State had, what the finance law voted and what
   the State spent, year by year, the flows of the budget général from the revenue to the missions,
-  and the check of the totals of the laws. The page of each
+  the check of the totals of the laws, the totals of the balance sheet of the State, its negotiable
+  debt, its debt charge and the long-term interest rate. The page of each
   dataset shows its card, whose section Tables lists the tables of its last publish, a viewer of its
   tables, and how to read them with DuckDB and pandas. The
   [data dictionary](_generated/data_dictionary.md) gives the columns of each table, and the page
@@ -56,8 +57,9 @@ Where to start:
   [Turn the monthly schedule on again](enable_schedule.md) and the reference of the
   [monthly refresh](develop.md#monthly-refresh).
 - To visit the site: <https://tryph0n.github.io/public-money-fr/>. Its pages are in French; the pages
-  « Finances publiques », « Recettes et solde », « Dépenses : voté et exécuté » and « Administrations
-  publiques » show tables once a data refresh has published them, the others do not yet.
+  « Finances publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
+  publiques » and « Ce que l’État possède et doit » show tables once a data refresh has published
+  them, the others do not yet.
 
 Links of the project:
 
