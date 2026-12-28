@@ -85,8 +85,8 @@ year t − 1. This day is the cut.
 
 The first year is 2002, because no document of the table dated before the cut gives `net_lending` or
 `gross_debt` for an earlier year. The site shows the document and its date for each planned value,
-because a plan can be old: the plan of 2021 is the programme of April 2019, and the plan of 2002 is the
-balance of December 1998 and the debt of January 2001.
+because a plan can be old: the plan of 2021 is the programme of April 2019, and the plan of 2002 is
+the balance of December 1998 and the debt of January 2001.
 
 ### The outturn
 
