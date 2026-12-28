@@ -113,9 +113,9 @@ unavailable source ([Pipeline reference](develop.md#monthly-refresh)).
 ## Step: build
 
 The job stops before `publish`, so each dataset keeps the tables of the last run. When the error
-line says that a table is above its limit of rows, follow [Size limit of a
-mart](develop.md#size-limit-of-a-mart): the next run fails the same way until a pull request fixes
-the rows or raises the limit. For any other error line, read the log of the step.
+line says that a table is above its limit of rows, follow the section "Size limit of a mart" of the
+[Pipeline reference](develop.md): the next run fails the same way until a pull request fixes the
+rows or raises the limit. For any other error line, read the log of the step.
 
 ## Step: publish
 
