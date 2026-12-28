@@ -149,6 +149,7 @@ FILE_NAMES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"programming-law-(\d{4})-(\d{4})", "loi de programmation des finances publiques {}-{}"),
         (r"resf-plf-(\d{4})", "rapport économique, social et financier du budget de {}"),
         (r"stability-programme-france-(\d{4})(?:-\d{2})?", "programme de stabilité de {}"),
+        (r"progress-report-france-(\d{4})", "rapport d’avancement annuel de {}"),
         (r"scp-database", "base des programmes de stabilité de la Commission européenne"),
         (r"ameco-gdp", "fichier du PIB de la Commission européenne (AMECO)"),
         (r"ameco-net-lending", "fichier du solde public de la Commission européenne (AMECO)"),
