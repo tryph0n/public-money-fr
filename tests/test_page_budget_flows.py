@@ -75,6 +75,27 @@ def test_the_kinds_the_reasons_and_the_labels_of_the_section_are_those_of_the_bu
     assert section.FLOW_NAMES["Tax refunds and relief"] == french(bf.LOCAL_REFUNDS_LABEL)
 
 
+@pytest.mark.parametrize(
+    ("kind", "label"),
+    [(bf.KIND_LEVY, "PSR au profit d'un autre"), ("unknown_kind", "Quelque part")],
+    ids=["a levy with an unknown label", "a flow of an unknown kind"],
+)
+def test_a_flow_that_the_page_cannot_name_stops_the_build_and_gives_the_year(
+    kind: str, label: str
+) -> None:
+    rows = pd.DataFrame(
+        {
+            "year": [2031, 2031],
+            "to_label": [section.BUDGET, label],
+            "flow_kind": ["tax_revenue", kind],
+            "amount_eur": [Decimal(100), Decimal(100)],
+        }
+    )
+
+    with pytest.raises(ValueError, match="budget_flows, 2031: a flow has no name in the page"):
+        section.lines_of_year(rows, [])
+
+
 def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_missions_together(
     marts: Path,
 ) -> None:
