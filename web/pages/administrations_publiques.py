@@ -264,7 +264,11 @@ def cell(value: object) -> float | None:
 
 
 def wide_rows(columns: dict[str, pd.DataFrame], with_nature: bool) -> tuple[Row, ...]:
-    """Return one row for each year with one value for each series, a gap being `None`."""
+    """Return one row for each year, the newest first, with one value for each series.
+
+    A table of more than 40 rows scrolls in a box that opens on its first rows, which are then the
+    latest years. A gap is `None`.
+    """
     values = pd.concat({name: f.set_index("year")["value"] for name, f in columns.items()}, axis=1)
     flags = pd.concat([f.set_index("year")["forecast"] for f in columns.values()], axis=1)
     forecast = flags.fillna(False).astype(bool).any(axis=1)
@@ -276,7 +280,7 @@ def wide_rows(columns: dict[str, pd.DataFrame], with_nature: bool) -> tuple[Row,
                 *(("Prévision" if forecast[year] else "Constaté",) if with_nature else ()),
             ),
         )
-        for year in values.index
+        for year in sorted(values.index, reverse=True)
     )
 
 

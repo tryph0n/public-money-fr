@@ -32,6 +32,12 @@ def charts(mart: Mart) -> dict[str, Chart]:
     return {block.title.split(" (")[0]: block for block in blocks(mart) if isinstance(block, Chart)}
 
 
+def row_of(chart: Chart, year: int) -> tuple[object, ...]:
+    """Return the values of the row of the table that is named after `year`."""
+    (row,) = [row for row in chart.table.rows if row.name == str(year)]
+    return row.values
+
+
 def text_of(paragraph: Paragraph) -> str:
     return "".join(
         part.text if isinstance(part, Link | Strong) else str(part) for part in paragraph.parts
@@ -50,6 +56,16 @@ def layer_values(chart: Chart, kind: str) -> list[list[float]]:
         for layer in chart.spec["layer"]
         if mark_type(layer) == kind
     ]
+
+
+def test_each_table_opens_on_the_newest_year_while_the_chart_keeps_its_order(mart: Mart) -> None:
+    for chart in charts(mart).values():
+        years = [row.name for row in chart.table.rows]
+        assert years == sorted(years, reverse=True)
+        for layer in chart.spec["layer"]:
+            if mark_type(layer) == "line":
+                drawn = [row["year"] for row in chart.spec["datasets"][layer["data"]["name"]]]
+                assert drawn == sorted(drawn), "the chart is not reversed"
 
 
 def test_the_forecast_years_are_a_layer_of_their_own_that_joins_the_last_outturn(
@@ -93,7 +109,7 @@ def test_the_stack_has_the_three_sub_sectors_and_the_table_leads_with_the_total(
         "Administrations locales (points de PIB)",
         "Administrations de sécurité sociale (points de PIB)",
     ]
-    assert stack.table.rows[0].values == (-2.0, -1.0, -0.5, -0.25)
+    assert row_of(stack, 1993) == (-2.0, -1.0, -0.5, -0.25)
 
 
 def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_government(
@@ -126,7 +142,7 @@ def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_govern
             if "value" in row
         }
         assert labels == pytest.approx(at_the_end)
-        assert chart.table.rows[0].values == pytest.approx(first_row)
+        assert row_of(chart, 1993) == pytest.approx(first_row)
 
 
 def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
