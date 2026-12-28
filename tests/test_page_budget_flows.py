@@ -72,6 +72,7 @@ def test_the_kinds_the_reasons_and_the_labels_of_the_section_are_those_of_the_bu
     assert set(section.REASONS) == set(bf.REASONS)
     assert section.BUDGET == bf.BUDGET_NODE
     assert set(section.LEVIES) == set(PSR_LINES)
+    assert section.FLOW_NAMES["Tax refunds and relief"] == french(bf.LOCAL_REFUNDS_LABEL)
 
 
 def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_missions_together(
