@@ -1,0 +1,20 @@
+# sha256: 6e6880f85da6bbcbaf57159d7bbf91b9ebff27a0d764a89a777231e0f23758c5
+commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2007,net_lending,-2.4,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2007,gross_debt,64.2,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas; midpoint of the range 2 to 2.5",hand,2007,real_growth,2.25,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2008,net_lending,-2.3,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2008,gross_debt,64.0,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas; midpoint of the range 2 to 2.5 (p. 2 names the point médian, 2 1/4 %)",hand,2008,real_growth,2.25,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2009,net_lending,-1.7,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2009,gross_debt,63.2,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas",hand,2009,real_growth,2.5,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2010,net_lending,-1.2,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2010,gross_debt,61.9,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas",hand,2010,real_growth,2.5,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2011,net_lending,-0.6,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2011,gross_debt,60.2,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas",hand,2011,real_growth,2.5,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2012,net_lending,0.0,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2012,gross_debt,57.9,pct_gdp,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas",hand,2012,real_growth,2.5,pct,stability-programme-france-2007-11

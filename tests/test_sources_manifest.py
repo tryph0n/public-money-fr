@@ -301,6 +301,10 @@ def test_shipped_ameco_is_read_from_the_commission_under_cc_by(source_id: str) -
 @pytest.mark.parametrize(
     "source_id",
     [
+        "stability-programme-france-2001-01",
+        "stability-programme-france-2004-12",
+        "stability-programme-france-2006-12",
+        "stability-programme-france-2007-11",
         *(f"stability-programme-france-{year}" for year in range(2016, 2025)),
         "medium-term-plan-france-2024",
         "progress-report-france-2025",
@@ -393,6 +397,10 @@ def test_shipped_last_update_dates_are_the_producer_dates() -> None:
         "lfi-2019-voted": (datetime.date(2019, 3, 21), "data.economie.gouv.fr/api/"),
         "plrg-2024-execution": (datetime.date(2025, 4, 29), "plrg-2024/attachments"),
         "plr-2015-execution": (datetime.date(2016, 6, 6), "www.data.gouv.fr/api/1/datasets/"),
+        "stability-programme-france-2001-01": (datetime.date(2001, 1, 11), "recommendation_en"),
+        "stability-programme-france-2004-12": (datetime.date(2004, 12, 7), "2004-05_en.htm"),
+        "stability-programme-france-2006-12": (datetime.date(2006, 12, 6), "2006-07_en.htm"),
+        "stability-programme-france-2007-11": (datetime.date(2007, 11, 30), "2007-08_en.htm"),
         "stability-programme-france-2015": (datetime.date(2015, 4, 15), "info.gouv.fr"),
         "stability-programme-france-2016": (datetime.date(2016, 4, 13), "commission.europa.eu"),
         "stability-programme-france-2017": (datetime.date(2017, 4, 12), "Articles/2017/04/12"),

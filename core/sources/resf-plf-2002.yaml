@@ -44,8 +44,8 @@ traps:
 - Local copy in data/manual/resf-plf/044000605.pdf, the name that the download_url gives (the key of the
   fetcher; last_update.files uses it too).
 - 'Forecast. The report gives "2,5 % en 2002, point moyen d’une fourchette dont le point bas serait de
-  2,25 %" (PDF page 5), so the forecast is 2.5 (rule 2 of the range). The latest programme before the
-  bill gives no forecast of 2002, so the forecast has no check against a stability programme. A statement
+  2,25 %" (PDF page 5), so the forecast is 2.5 (rule 2 of the range). The programme of January 2001
+  (stability-programme-france-2001-01, page 15) gives the same 2.5 for 2002 in its scenario with the lower growth, and 3 in the other. A statement
   about another year or another report (the June report for the budget debate, the opinions of the Conseil
   économique et social) is not read: only the report annexed to the bill is a source.'
 - Planned balance. The report gives the planned balance of general government for 2002, -1.4 points of

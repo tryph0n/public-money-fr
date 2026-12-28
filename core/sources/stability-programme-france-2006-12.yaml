@@ -1,0 +1,36 @@
+id: stability-programme-france-2006-12
+title: 'Programme de Stabilité 2008-2010'
+producer: French government, published by the European Commission
+access:
+  kind: manual
+  page_url: https://web.archive.org/web/20120414052019/http://ec.europa.eu/economy_finance/economic_governance/sgp/convergence/programmes/2006-07_en.htm
+  download_url: https://ec.europa.eu/economy_finance/economic_governance/sgp/pdf/20_scps/2006-07/01_programme/2006-12-06_fr_sp_fr.pdf
+  sha256: 276c4b929d6d7eef149727c07dbb30ebc2ead85ef0c8a61e0c83ad88011017c5
+licence:
+  name: notspecified
+  url: https://web.archive.org/web/20240527030114/https://www.budget.gouv.fr/ressources-documentaires/textes-documents-reference/programmes-stabilite-francais
+  read_on: 2026-12-28
+  basis: 'Articles L321-1 and L322-1 of the code des relations entre le public et l''administration. Article L321-1 lets any person reuse public information for other purposes than the public service mission. Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted, and that its source and the date of its last update are named. So the source and the date of the last update are named, and the meaning is not distorted.'
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2006-12-06
+  url: https://web.archive.org/web/20120414052019/http://ec.europa.eu/economy_finance/economic_governance/sgp/convergence/programmes/2006-07_en.htm
+  where: 'The Commission page that lists the programme (Internet Archive copy of 14 April 2012) dates it 06.12.2006, as the name of the file does.'
+  read_on: 2026-12-28
+  files:
+    2006-12-06_fr_sp_fr.pdf: 276c4b929d6d7eef149727c07dbb30ebc2ead85ef0c8a61e0c83ad88011017c5
+grain: PDF of 35 pages with the statistical tables of the annex 1 for the scénario bas and the scénario haut
+years:
+  first: 2006
+  last: 2010
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+  - 'Scenario. The programme has two scenarios, "scénario bas" and "scénario haut", and prints tables 1a, 2 and 4 twice. The typed rows are those of the scénario bas, the cautious one (the lower growth). The Commission takes it as the reference scenario in its assessment of 27 February 2007 (page 5: "the reference scenario for assessing budgetary projections"). The scénario haut is not typed.'
+  - 'Growth. Table 1a, line 1 (page 26) prints "2,0 - 2,5" for 2006 and 2007 and "2 1/4" for 2008 to 2010. The rows of 2006 and 2007 are the midpoint of the range, 2.25, and say so in reference.'
+  - 'The file scp_database.xlsx gives this vintage as a copy of the vintage of January 2006, so its rows are left out (see scp-database) and these rows replace them. The balance is table 2, line 8 (page 29), the debt table 4, line 1 (page 31).'
+  - 'The programme is a document of the French government, hosted by the Commission. The Commission legal notice (CC BY 4.0 for "content owned by the EU") does not cover it, and the page of the stability programmes on budget.gouv.fr (Internet Archive copy of 27 May 2024, the licence url) states no licence. The legal notice of budget.gouv.fr (Licence Ouverte Etalab 2.0 for the contents of that site) says nothing on PDF files one by one or on files hosted on other domains. It is the same case as stability-programme-france-2016, with the same decision of the owner.'
+  - 'Local copy in data/manual/stability-programmes/2006-12-06_fr_sp_fr.pdf, which git ignores: the project never puts the PDF files online. A reader downloads it from download_url and checks it with `uv run python -m core fetch stability-programme-france-2006-12`. The Commission page (page_url) is the Internet Archive copy of 14 April 2012, because the live page now goes to a general page. No request went to economy-finance.ec.europa.eu for this entry.'
+status: verified
+verified_on: 2026-12-28
