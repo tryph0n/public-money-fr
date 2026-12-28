@@ -13,11 +13,12 @@ from web.model import JsOnly as ScriptOnly
 from web.writer import render_page
 
 NOT_SHOWN = re.compile(
-    r"\bCSV\b|télécharg|\bboutons?\b|\bchoix\b|\bchoisi|sélectionn|\bcliqu|\bmenus?\b"
+    r"(?<!\.)\bCSV\b|télécharg|\bboutons?\b|\bchoix\b|\bchoisi|sélectionn|\bcliqu|\bmenus?\b"
     r"|\bcurseur|\blistes? déroulante",
     re.IGNORECASE,
 )
-"""The words of a sentence about a control, a button or a file that a script gives."""
+"""The words of a sentence about a control, a button or a file that a script gives. After a dot,
+`csv` ends the name of a file of a producer (« À propos des données »)."""
 
 TRUE_WITHOUT_SCRIPT = (
     "Sans choix de mission ni de programme",
@@ -32,8 +33,6 @@ TRUE_WITHOUT_SCRIPT = (
 (« Test 3 : l’exécution »), not a control. The third is on a chart whose title gives the year at
 opening. The two after it are titles of data files, in the list that replaces the CSV files. The
 last two say who chose the entries and the thresholds of « Écarts marquants »."""
-
-LEFT_TO_ANOTHER_TICKET = {"a-propos-des-donnees.html"}
 
 
 class Seen(HTMLParser):
@@ -85,7 +84,7 @@ def named_not_shown(text: str) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("path", sorted(set(EXPECTED_PATHS) - LEFT_TO_ANOTHER_TICKET))
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
 def test_with_javascript_off_no_built_page_names_a_control_or_a_csv_file_it_does_not_show(
     site: Path, path: str
 ) -> None:

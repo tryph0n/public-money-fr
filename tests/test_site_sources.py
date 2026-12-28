@@ -111,7 +111,7 @@ def test_the_block_gives_the_credit_the_licence_the_change_and_the_date_of_each_
     assert "Licence : Licence Ouverte v2.0 (Etalab)" in text
     assert links[:2] == [f"{DOCS_URL}tests_common_rules.html", CATALOGUE_URL]
     for link in (
-        "a-propos-des-donnees.html",
+        "a-propos-des-donnees.html#comment-le-travail-est-fait",
         CC_BY_4_URL,
         LICENCE_URL,
         source_page(manifest[AMECO]),

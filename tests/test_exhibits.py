@@ -25,6 +25,7 @@ from web.model import (
     Entries,
     Entry,
     Fact,
+    Fold,
     Page,
     Paragraph,
     Row,
@@ -112,6 +113,15 @@ def test_a_citation_in_the_links_or_the_note_of_an_entry_must_find_its_exhibit()
     assert 'href="#graphique-1"' in html_of(Content((shown, Entries((entry,)))))
     with pytest.raises(ValueError, match="not on the page"):
         html_of(Content((shown, Entries((with_note,)))))
+
+
+def test_a_citation_in_a_fold_must_find_its_exhibit() -> None:
+    shown, absent = drawn("un"), drawn("deux")
+    folds = [Fold("Une ligne.", (Paragraph("Voir le ", Cite(d), "."),)) for d in (shown, absent)]
+
+    assert 'href="#graphique-1"' in html_of(Content((shown, folds[0])))
+    with pytest.raises(ValueError, match="not on the page"):
+        html_of(Content((shown, folds[1])))
 
 
 @pytest.mark.parametrize(

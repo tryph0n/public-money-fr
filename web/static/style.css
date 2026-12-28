@@ -1165,6 +1165,50 @@ thead th:first-child {
   }
 }
 
+/* A line that opens a short text: a row of a list, with the hairline of the other lists above it. The
+   line wraps on a phone, so its height comes from its padding. */
+.fold {
+  max-width: var(--measure);
+  margin-block: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.fold summary {
+  min-height: var(--target);
+  padding-block: var(--space-2);
+  cursor: pointer;
+}
+
+.fold summary:hover {
+  text-decoration: underline 1px;
+}
+
+.fold p {
+  font-size: var(--step--1);
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+:not(.fold) + .fold {
+  margin-top: var(--space-2);
+}
+
+.fold + :not(.fold) {
+  margin-top: var(--space-4);
+}
+
+/* Paper opens nothing, so it shows every text, whatever the reader left closed. */
+@media print {
+  .fold::details-content {
+    content-visibility: visible;
+    block-size: auto;
+  }
+
+  .fold summary {
+    break-after: avoid;
+  }
+}
+
 /* Sources and method: the source note of a printed account, set in the body type under the exhibits.
    One entry for each producer and licence, with a hairline between entries, and no box. */
 .sources-list {

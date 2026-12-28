@@ -11,7 +11,18 @@ its own.
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from web.model import Block, Chart, Cite, Content, Entries, Inline, JsOnly, Paragraph, Table
+from web.model import (
+    Block,
+    Chart,
+    Cite,
+    Content,
+    Entries,
+    Fold,
+    Inline,
+    JsOnly,
+    Paragraph,
+    Table,
+)
 from web.typography import NO_BREAK_SPACE
 
 KINDS = ((Chart, "Graphique"), (Table, "Tableau"))
@@ -95,6 +106,9 @@ def sentences(content: Content) -> Iterator[Inline]:
             for entry in block.entries:
                 yield from _flat(entry.links.parts)
                 yield from _flat(entry.note.parts) if entry.note else ()
+        elif isinstance(block, Fold):
+            for paragraph in block.paragraphs:
+                yield from _flat(paragraph.parts)
     for point in content.key_points:
         yield from _flat(point.parts)
     for figure in content.key_figures:
