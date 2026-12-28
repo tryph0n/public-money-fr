@@ -31,10 +31,12 @@ from core.tables.nomenclature import normalise_label
 from core.tables.writer import read_metadata
 from projects.public_finance import assets_and_debt as ad
 from projects.public_finance import budget_flows as bf
+from projects.public_finance import highlights as hl
 from projects.public_finance import revenue_balance as rb
 from projects.public_finance import spending_voted_executed as sve
 from projects.public_finance import staff_voted_executed as stv
 from projects.public_finance import totals_check as tc
+from projects.public_finance.highlights_entries import FIGURES
 from tests.marts_support import write_marts
 from tests.site_marts_support import publish_site_marts
 from web.catalog import SITE
@@ -51,6 +53,11 @@ NO_VOTED, NO_EXECUTED, NO_MOVE = 0.03, 0.05, 0.4
 FIRST_YEAR_OPENED = 2023
 #: The executed amounts have cents from 2019; the finance laws vote whole euros.
 FIRST_YEAR_CENTS = 2019
+#: The files of the spending and of the vote that the entries of `highlights` cite.
+EXECUTION_FILES = tuple(i for i in sve.SPENDING_SOURCES if i.startswith(("execution", "plr")))
+VOTED_FILES = tuple(i for i in sve.SPENDING_SOURCES if i.startswith(("voted", "lfi")))
+#: Rule 5 of `highlights`, a programme with no credits in the voted budget.
+NO_CREDITS = 5
 
 Rows = list[dict[str, object]]
 Stages = dict[str, Decimal]
@@ -247,6 +254,74 @@ def revenue(years: Sequence[int], draw: Random) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def highlights(years: Sequence[int], draw: Random) -> pd.DataFrame:
+    """Return the entries of ten gaps in each year: three programmes far from their vote (rule 1),
+    three with no credits voted (rule 5), two lines of revenue, a disagreement and a total.
+
+    The labels are the ones of the programmes and of the revenue; the figures differ, to the cent.
+    """
+    rows: Rows = []
+    for year in years:
+        programmes = nomenclature([year]).sample(6, random_state=year).to_dict("records")
+        entries = [(1, programme) for programme in programmes[:3]]
+        entries += [(5, programme) for programme in programmes[3:]]
+        for rule, programme in entries:
+            voted = Decimal(0) if rule == NO_CREDITS else billions(draw)
+            executed = billions(draw) if rule == NO_CREDITS else around(draw, float(voted) * 1.5)
+            row: dict[str, object] = {
+                **{k: programme[k] for k in ("budget_part", "programme_code", "programme_label")},
+                "first_year": year - 2 if rule == 1 else year,
+                "voted_eur": voted,
+                "executed_eur": executed,
+                "gap_eur": executed - voted,
+                "gap_pct": None if rule == NO_CREDITS else float((executed - voted) / voted * 100),
+            }
+            # As the real entries: the file of the spending, and for rule 1 the one of the vote.
+            sources = [draw.choice(EXECUTION_FILES)]
+            sources += [draw.choice(VOTED_FILES)] if rule == 1 else []
+            rows.append(entry(year, rule, row, "; ".join(sorted(sources))))
+        for label in draw.sample(rb.REVENUE_LABELS, 2):
+            voted = billions(draw)
+            gap = around(draw, float(voted) / 8)
+            row = {
+                "line_label": label,
+                "voted_eur": voted,
+                "executed_eur": voted + gap,
+                "gap_eur": gap,
+                "gap_pct": float(gap / voted * 100),
+            }
+            rows.append(entry(year, 2, row, "situations-mensuelles-budgetaires-series-longues"))
+        # Rule 3 holds when one figure is above +0.5 point and one below -0.5.
+        ranges = ((0.6, 5), (-5, -0.6), (-5, 5))
+        figures = {
+            name: round(draw.uniform(*span), 6) for name, span in zip(FIGURES, ranges, strict=True)
+        }
+        rows.append(entry(year, 3, figures, "ameco-gdp; ameco-net-lending; resf-plf-2022"))
+        total, lines = billions(draw), billions(draw)
+        row = {
+            "line_label": tc.SPENDING_TOTAL,
+            "legislative_text": rb.EXECUTED_TEXT,
+            "total_eur": total,
+            "lines_sum_eur": lines,
+            "gap_eur": total - lines,
+        }
+        rows.append(entry(year, 4, row, "situations-mensuelles-budgetaires-series-longues"))
+    return pd.DataFrame(rows).astype({"first_year": "int16"})
+
+
+def entry(year: int, rule: int, figures: dict[str, object], source_ids: str) -> dict[str, object]:
+    """Return a row of `highlights`: the figures of a rule in one year, and its sources."""
+    return {
+        "rule": rule,
+        "rank": 1,
+        "first_year": year,
+        "last_year": year,
+        **figures,
+        "page": hl.PAGES[rule],
+        "source_ids": source_ids,
+    }
+
+
 #: The marts with many rows in a year, or with a rule between rows: each function returns whole
 #: years.
 REAL_YEARS: dict[str, Callable[[Sequence[int], Random], pd.DataFrame]] = {
@@ -258,6 +333,7 @@ REAL_YEARS: dict[str, Callable[[Sequence[int], Random], pd.DataFrame]] = {
     "general_government": general_government,
     "legislative_totals_check": totals_check,
     "revenue_vote_execution": revenue,
+    hl.TABLE: highlights,
 }
 
 
@@ -302,7 +378,8 @@ def at_limit(builder: Builder, small: pd.DataFrame) -> pd.DataFrame:
             rows["source_id"] = small["source_id"].iloc[0]
         rows = rows.reindex(columns=small.columns).astype(object)
         rows = rows.where(rows.notna(), None).astype(small.dtypes)
-        return rows.sort_values("year", kind="stable").tail(limit).reset_index(drop=True)
+        order = "year" if "year" in rows else "last_year"
+        return rows.sort_values(order, kind="stable").tail(limit).reset_index(drop=True)
     a_copy = len(moved_back(small, 0, draw))
     copies = [moved_back(small, copy, draw) for copy in range(-(-limit // a_copy))]
     return pd.concat(copies[::-1], ignore_index=True).tail(limit).reset_index(drop=True)
@@ -328,10 +405,14 @@ def publish_at_limits(folder: Path) -> None:
                 raise ValueError(
                     f"{builder.table}: {len(rows)} rows made, its limit is {builder.max_rows}"
                 )
-            ids = [c for c in rows if c.endswith("source_id")]
-            sources = sorted(
-                {*read_metadata(path).source_ids, *(i for c in ids for i in rows[c].dropna())}
-            )
+            cited = {
+                i
+                for c in rows
+                if c.endswith(("source_id", "source_ids"))
+                for value in rows[c].dropna()
+                for i in value.split("; ")
+            }
+            sources = sorted({*read_metadata(path).source_ids, *cited})
             write_marts(
                 folder,
                 [replace(builder, changes=dict.fromkeys(sources, "one row per year"))],
