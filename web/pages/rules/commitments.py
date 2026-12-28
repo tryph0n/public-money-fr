@@ -272,7 +272,8 @@ def mixed_years(records: Records) -> list[tuple[int, Records]]:
 def origin_paragraphs(records: Records) -> tuple[Paragraph, ...]:
     """Say where the plans come from when it is not the programme itself, and which are mixed.
 
-    Each sentence is read from the rows: a section whose rows have no such plan does not say it.
+    A section whose rows have no such plan does not say the sentence. The years come from the
+    rows; the two months of the programmes with two scenarios are constants.
     """
     mixed = mixed_years(records)
     split = {year for year, _ in mixed}

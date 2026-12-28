@@ -179,10 +179,9 @@ def plan_row(
     indicator: str,
     source: str,
     day: datetime.date,
-    kind: str = "stability_programme",
 ) -> dict[Hashable, Any]:
     return {
-        "commitment_type": kind,
+        "commitment_type": "stability_programme",
         "target_year": year,
         "indicator": indicator,
         "planned_source_id": source,
