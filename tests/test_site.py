@@ -261,9 +261,17 @@ def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
     home = read(site, "index.html")
     assert home.headings == ["Finances publiques", "Sécurité", "Élection 2027"]
     text = " ".join(home.text)
-    assert "Le site est en construction" in text
     assert "minute" not in text
     assert "veille" not in text
+
+
+@pytest.mark.parametrize("project", [project.PAGE for project in PROJECTS], ids=lambda p: p.path)
+def test_home_says_that_a_project_is_in_construction_until_its_page_reads_a_mart(
+    site: Path, project: Page
+) -> None:
+    text = " ".join("".join(read(site, "index.html").text).split())
+    [sentence] = [part for part in text.split(". ") if f"« {project.title} »" in part]
+    assert ("en construction" in sentence) == (not project.marts)
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:

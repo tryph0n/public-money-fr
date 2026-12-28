@@ -1,8 +1,9 @@
 # Methods
 
 This page says how the shared package `core` fetches, parses and checks the source data, and how
-the tables of project 2 are computed (sections Growth forecasts of the budget bills, Revenue
-and budget balance and State stock marts). The rules of the three tests of project 2 are on the page
+the tables of project 2 are computed (from the section Growth forecasts of the budget bills to the
+section State stock marts). The page [Public finance](public_finance.md) is the overview of
+project 2. The rules of the three tests of project 2 are on the page
 [Common rules of the three tests](tests_common_rules.md). The methods of projects 1 and 3 are not
 written yet.
 

@@ -596,9 +596,10 @@ calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes
 of the flows, then the words that it uses), their control and their downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
 
-The home page says that several pages of the projects are still empty (`web/pages/home.py`). The
-sentence becomes false when each page has its marts: change it in the pull request of the page that
-makes it false.
+The home page (`web/pages/home.py`), `README.md` (section Status) and `docs/index.md` say which
+projects show data and which do not yet. Change the three texts in the pull request that gives a
+project its first data: a test of `tests/test_site.py` fails when the sentence of the home page is
+false, and no test checks this sentence in the two other files.
 
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the

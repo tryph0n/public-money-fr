@@ -9,8 +9,11 @@ def content(marts: Marts) -> Content:
         blocks=(
             Paragraph(
                 "Trois projets de données ouvertes sur l’argent public. "
-                "Chacun répond à une question. Le site est en construction : "
-                "plusieurs pages des projets sont encore vides."
+                "Chacun répond à une question. "
+                f"Le projet « {finances_publiques.PAGE.title} » montre ses données : ce que le "
+                "Parlement vote, ce que l’État dépense et encaisse, ce qu’il possède et doit. "
+                f"Les pages « {securite.PAGE.title} » et « {election_2027.PAGE.title} » sont "
+                "encore en construction."
             ),
         ),
         sections=tuple(
