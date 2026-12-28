@@ -650,12 +650,13 @@ A typing error in the name of a table or a column would look like a mart that is
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
 (for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
-`tests/budget_flows_marts_support.py` for its chart of the flows and
-`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »), which calls `write_marts` of
-`tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
-tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
-a table that no builder makes, a column that is not in its schema, or a mart with no file in the
-fixture.
+`tests/budget_flows_marts_support.py` for its chart of the flows,
+`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté » and
+`tests/general_government_support.py` for the page « Administrations publiques »), which calls
+`write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
+`tests/conftest.py` calls. The tests of the site then build the page with rows.
+`tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
+not in its schema, or a mart with no file in the fixture.
 
 ### The block « Sources et méthode »
 

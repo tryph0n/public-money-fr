@@ -30,6 +30,7 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     folder = tmp_path_factory.mktemp("marts")
     from projects.public_finance import three_way
     from tests.budget_flows_marts_support import publish as publish_flows
+    from tests.general_government_support import write_fixture_mart
     from tests.revenue_marts_support import publish
     from tests.three_way_marts_support import publish as publish_three_way
     from tests.voted_executed_support import publish as publish_spending
@@ -39,6 +40,7 @@ def fixture_marts(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     publish_three_way(folder, {three_way.TABLE}, source_id=source)
     publish_flows(folder, source_id=source)
     publish_spending(folder, source_id=source)
+    write_fixture_mart(folder)
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(folder))
         yield
