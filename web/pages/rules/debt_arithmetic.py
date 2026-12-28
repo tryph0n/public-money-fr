@@ -223,10 +223,10 @@ def interest_paragraph() -> Paragraph:
         "Les intérêts, le solde primaire et le PIB viennent d’AMECO (",
         AMECO,
         "), qui donne les intérêts des administrations publiques selon la définition de la "
-        "procédure de déficit excessif. Le choix de la mesure des intérêts ne change pas l’écart de "
-        "la règle : pour un même solde public (ensemble des administrations publiques), des "
-        "intérêts plus élevés relèvent d’autant le solde primaire et le solde primaire qui "
-        "stabiliserait la dette.",
+        "procédure de déficit excessif. Le choix de la mesure des intérêts ne change pas "
+        "l’écart de la règle : pour un même solde public (ensemble des administrations "
+        "publiques), des intérêts plus élevés relèvent d’autant le solde primaire et le solde "
+        "primaire qui stabiliserait la dette.",
     )
 
 
@@ -274,9 +274,9 @@ def not_computable() -> tuple[Block, ...]:
             Strong("non calculable"),
             ". Elle a besoin des intérêts, du solde primaire et du PIB en euros de l’ensemble des "
             "administrations publiques, et aucune table du site ne contient les prévisions de ces "
-            "trois montants faites pour le budget voté. Le budget de l’État ne les remplace pas : ses intérêts et "
-            "son solde sont dans un autre monde comptable, celui de la caisse, et pour l’État "
-            "seul.",
+            "trois montants faites pour le budget voté. Le budget de l’État ne les remplace pas : "
+            "ses intérêts et son solde sont dans un autre monde comptable, celui de la caisse, et "
+            "pour l’État seul.",
         ),
         Paragraph(
             "La règle deviendra calculable pour le vote si ces trois prévisions sont publiées avec "
