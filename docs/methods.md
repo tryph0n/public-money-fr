@@ -486,8 +486,9 @@ and 792 of 2019); the build lists them as `bill_only`. It gives one row for each
 of the budget rows, merges the frames of a year (where each label of a year is the start of the
 longest one, the longest label wins),
 fills a null programme label of 2010 or 2015 from the next year, and any other null programme label
-from the reviewed file `core/tables/programme_labels.csv` (the label of the finance law of the year,
-with its source; a label of a later year fills nothing), and takes `mission_family` from the two
+from the finance law of the year (`finance-law-2012` to `finance-law-2017`: the labels are typed by
+hand with their état and their page, and {py:mod}`core.tables.nomenclature_finance_laws`
+reads their committed rows; a label of a later year fills nothing), and takes `mission_family` from the two
 reviewed files `core/tables/mission_families.csv` and `core/tables/programme_families.csv`. It fails
 on a rule that the data breaks, and returns the lists of the labels that it filled or chose and of
 the programmes of 2011, 2012, 2024 and 2025 whose mission code stays null (the dataset does not give
@@ -496,12 +497,16 @@ the programme, the table has no mission label, or the mission labels differ). Th
 {py:mod}`core.tables.nomenclature_builder` registers it for the dataset `core`: it reads the sources
 of `state_budget_lines` with the same parsers (for a manual source, its committed label frame
 file), takes the mission labels and codes of the two bills from their label frames, adds the two
-lists, writes the table
+lists and the labels typed from the six finance laws, writes the table
 and writes the lists of the build (`Nomenclature.to_folder`) to the folder `nomenclature` of the
 build folder, `data/build/nomenclature` by default. The page [Programme and mission changes](nomenclature_changes.md) lists, for each
 year, the programmes that appear, disappear or change mission label, family or budget part, and the
 source of each label and code gap; the command `nomenclature-page` writes it from the lists of the
 build (`Nomenclature.to_folder`).
+
+Each row names the source of its values: `source_id` for the programme and its budget part,
+`programme_label_source_id`, `mission_label_source_id` (also for the mission family) and
+`mission_code_source_id`.
 
 {py:mod}`core.tables.state_employment` builds `state_employment`, the State staff in ETPT by year,
 budget part, programme and stage. A source of staff files is one entry of its dictionary `SOURCES`,
