@@ -1122,6 +1122,11 @@ does not give no row, because a row with a gap would read as zero.
   bond yield of Eurostat), in per cent a year, from January 2006, the first year of the page;
   `macro_fr` keeps the series from 1980.
 
+Each builder declares the source ids that it uses in `Builder.uses_sources` (the balance sheet
+`state-balance-sheet`, the debt `insee-state-debt`, the rate `eurostat-long-term-rate`, the interest
+the sixteen files of executed credits, 2010 to 2025), so the card, the block « Sources et méthode »
+and the CSV file credit those and not the other sources of the table that it reads.
+
 The page shows the tables with one row for each year (the last month of the year for a monthly
 series); the CSV file of a monthly mart gives every month.
 
