@@ -1031,8 +1031,8 @@ Entries(
     (
         Entry(
             period="2020 à 2022",
-            title="Programme 203, « Infrastructures et services de transports »",
-            figures=(Fact("Voté en 2022", "6,0 Md€"), Fact("Dépensé en 2022", "12,7 Md€")),
+            title="Programme 203 : Infrastructures et services de transports",
+            figures=(Fact("Voté en 2022", "3,9 Md€"), Fact("Dépensé en 2022", "8,8 Md€")),
             links=Paragraph("Fichiers : ", SourceLink("execution-2022"), "."),
         ),
     )
