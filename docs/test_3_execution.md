@@ -215,8 +215,9 @@ A stable ratio is a point of comparison, not a target that this site sets.
 forecast_error(t) = realised(t) - forecast(t)
 ```
 
-The rule is the same for tests 2 and 3, because a forecast is made once, before the vote. It has two
-parts, in two worlds, so they are never on one chart.
+The rule is the same for tests 2 and 3, because the forecast is that of the bill as filed, before
+the vote; the government can change it during the debate. It has two parts, in two worlds, so they
+are never on one chart.
 
 **Growth**, in points of growth, national accounts. `budget_growth_forecasts` gives the growth of GDP
 in volume that each budget bill relied on. Its column `growth_error` is `realised_growth` minus
