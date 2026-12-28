@@ -73,7 +73,22 @@ class SectionLink:
     section: "Section"
 
 
-Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink
+@dataclass(frozen=True, init=False)
+class JsOnly:
+    """A part of a paragraph that only a reader with JavaScript has a use for.
+
+    A sentence about a control or a button names a thing that does not show without a script, so
+    the part hides with the script off (class `js-only`). A paragraph reads well with and without
+    it: the part holds its own full stops and the space that follows them.
+    """
+
+    parts: tuple["Inline", ...]
+
+    def __init__(self, *parts: "Inline") -> None:
+        object.__setattr__(self, "parts", parts)
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink | JsOnly
 
 
 @dataclass(frozen=True, init=False)

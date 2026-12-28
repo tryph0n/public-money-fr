@@ -22,6 +22,7 @@ from web.model import (
     Content,
     Download,
     Fact,
+    JsOnly,
     KeyFigure,
     KeyPoint,
     Link,
@@ -84,7 +85,9 @@ TAX_POWER = Paragraph(
     "garde la ressource que sont ses recettes futures, que le bilan ne compte pas."
 )
 TABLE_NOTE = Paragraph(
-    "Le tableau donne le dernier mois de chaque année ; le fichier CSV donne tous les mois."
+    "Le tableau donne le dernier mois de chaque année",
+    JsOnly(" ; le fichier CSV donne tous les mois"),
+    ".",
 )
 DEBT_WORLD = Paragraph(
     "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, au "

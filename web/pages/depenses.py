@@ -34,6 +34,7 @@ from web.model import (
     Download,
     Fact,
     Filter,
+    JsOnly,
     KeyFigure,
     KeyPoint,
     Link,
@@ -794,8 +795,11 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
         ),
         table,
         Paragraph(
-            text + f"Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
-            "télécharger dans le bloc « Sources et méthode »."
+            text.rstrip(),
+            JsOnly(
+                f" Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
+                "télécharger dans le bloc « Sources et méthode »."
+            ),
         ),
     )
 
@@ -845,11 +849,14 @@ def build(
         *reading_blocks(latest, rows),
         *gap_figure,
         Paragraph(
-            "Les trois choix ci-dessous changent le ",
-            Cite(figure),
-            ", son tableau"
-            + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
-            + ". Sans choix de mission ni de programme, le graphique additionne le budget général "
+            JsOnly(
+                "Les trois choix ci-dessous changent le ",
+                Cite(figure),
+                ", son tableau"
+                + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
+                + ". ",
+            ),
+            "Sans choix de mission ni de programme, le graphique additionne le budget général "
             "seul. Un triangle marque l’année choisie.",
         ),
         figure,
