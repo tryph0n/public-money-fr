@@ -231,8 +231,8 @@ def test_the_first_screen_names_the_first_entry_of_each_list_and_its_place() -> 
     assert vote == (
         "4,0 Md€",
         "Le programme « Programme 203, libellé de 2023 » a dépensé ce montant de plus "
-        "que son vote en 2023. C’est la première des 3 entrées de la liste Programmes loin de leur "
-        "budget voté.",
+        "que ses crédits votés en 2023. C’est la première des 3 entrées de la liste Programmes "
+        "loin de leur budget voté.",
     )
     assert revenue[0] == "40,0 Md€"
     assert (
@@ -255,7 +255,7 @@ def test_the_first_screen_with_one_entry_below_its_vote_and_three_empty_lists() 
 
     ((number, sentence),) = first_screen(content)
     assert number == "0,8 Md€"
-    assert "a dépensé ce montant de moins que son vote en 2022." in sentence
+    assert "a dépensé ce montant de moins que ses crédits votés en 2022." in sentence
     assert "C’est la seule entrée de la liste " in sentence
 
 

@@ -345,8 +345,8 @@ def intro() -> tuple[Block, ...]:
             "n’est pas une faute, et la page ne dit pas d’où il vient."
         ),
         Paragraph(
-            "Chaque liste commence par sa règle et son seuil. Les seuils sont un choix du "
-            "projet, car aucune loi ni aucune norme n’en fixe pour cet usage : ",
+            "Le texte avant chaque liste donne sa règle et son seuil. Les seuils sont un choix "
+            "du projet, car aucune loi ni aucune norme n’en fixe pour cet usage : ",
             RULES_PAGE,
             ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
         ),
@@ -381,9 +381,11 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             "« non disponible »."
         ),
         Paragraph(
-            "Les crédits des programmes marqués « prêts et avances » ou « garanties » ne mesurent "
-            "pas un service qui coûte plus ou moins que son vote." + transfer + " Un programme "
-            "sans crédits votés est dans une autre liste : ",
+            "Les deux réserves de l’État (programmes 551 et 552) n’y sont pas, car leurs crédits "
+            "sont faits pour être répartis entre les autres programmes. Les crédits des programmes "
+            "marqués « prêts et avances » ou « garanties » ne mesurent pas un service qui coûte "
+            "plus ou moins que son vote." + transfer + " Un programme sans crédits votés est dans "
+            "une autre liste : ",
             SectionLink("programmes sans crédits au budget voté", no_vote),
             ".",
         ),
@@ -398,10 +400,11 @@ def revenue_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
             f"{counted(rows)}. La liste compare, pour chaque année depuis 2013, les recettes que "
             "le budget voté prévoyait et celles que l’État a encaissées. Le total des recettes "
             "nettes (après les remboursements et dégrèvements d’impôts) y est quand son écart "
-            "dépasse 0,5 point de PIB. Une ligne de recettes (un impôt, un groupe d’impôts, ou "
-            "l’ensemble des recettes non fiscales) y est quand son écart dépasse 10 %. Une même "
-            "année peut donc avoir plusieurs entrées, et l’écart du total contient ceux de ses "
-            "lignes."
+            "dépasse 0,5 point de PIB. Six lignes de recettes y sont aussi quand leur écart "
+            "dépasse 10 % : l’impôt sur le revenu, l’impôt sur les sociétés, la TVA, la taxe sur "
+            "les produits énergétiques, l’ensemble des autres impôts et l’ensemble des recettes "
+            "non fiscales. Une même année peut donc avoir plusieurs entrées, et l’écart du total "
+            "contient ceux de ses lignes."
         ),
         Entries(tuple(far_from_forecast(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
@@ -478,7 +481,7 @@ def first_vote_gap(row: Any) -> tuple[Any, str]:
     """Return the gap of a programme with its vote, and the sentence that says what it is."""
     return row.gap_eur, (
         f"Le programme « {row.programme_label} » a dépensé ce montant "
-        f"{more_or_less(row.gap_eur)} que son vote en {row.last_year}. "
+        f"{more_or_less(row.gap_eur)} que ses crédits votés en {row.last_year}. "
     )
 
 
