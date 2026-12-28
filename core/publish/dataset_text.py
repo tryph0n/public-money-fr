@@ -89,10 +89,9 @@ FINANCE_SUMMARY = (
     "of each year, in euros (assets, liabilities and net position), taken from the lines of "
     "the table state_balance_sheet of the dataset core, in the general accounting of the State "
     "(Direction générale des finances publiques).",
-    "Table state_negotiable_debt: the negotiable debt of the State, in euros and at nominal "
-    "value, at the end of each month; for the securities indexed to inflation it also counts "
-    "the rise of the capital accrued so far (a series of the Agence France Trésor that Insee "
-    "redistributes).",
+    "Table state_negotiable_debt: the negotiable debt of the State, in euros, at the end of each "
+    "month; for the securities indexed to inflation it includes the rise of the capital accrued "
+    "so far (a series of the Agence France Trésor that Insee redistributes).",
     "Table state_debt_interest: the debt charge of the State in each budget year, in euros: "
     "the payment credits executed on the programme Charge de la dette et trésorerie de "
     "l'État, summed from the budget lines of the table state_budget_lines of the dataset "
@@ -260,12 +259,12 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "sheet; it is negative when the State owes more than it holds",
             ),
             GlossaryEntry(
-                "nominal value",
-                "valeur nominale: the face value of the securities; for the securities indexed "
-                "to inflation, this series also counts the rise of the capital accrued so far "
-                "(valeur actualisée in the budget documents); the balance sheet counts the same "
-                "securities with other rules, so the debt series and the liabilities do not "
-                "add up",
+                "negotiable debt",
+                "dette négociable: the securities that the State issued and has not repaid; for "
+                "the securities indexed to inflation, the amount includes the rise of the capital "
+                "accrued so far (the budget documents call this amount valeur actualisée); the "
+                "balance sheet counts the same securities with other rules, so the debt series "
+                "and the liabilities do not add up",
             ),
             GlossaryEntry(
                 "programme 117",
