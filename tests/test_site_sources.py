@@ -11,6 +11,8 @@ import pytest
 from core.publish.card import CATALOGUE_URL, CC_BY_4_URL, DOCS_URL, LICENCE_URL, source_page
 from core.publish.reader import MARTS_DIR_ENV
 from core.sources.manifest import Licence
+from core.tables.build import registered_builders, table_sources
+from projects.public_finance import highlights
 from tests.publish_support import AMECO
 from tests.sources_support import (
     CHANGE,
@@ -24,9 +26,9 @@ from tests.sources_support import (
 )
 from web import build
 from web.build import build_site, main
-from web.model import Content, MartRef, MethodPage, Page, Paragraph, Site
+from web.model import Content, MartRef, MethodPage, Page, Paragraph, Site, SourceLink
 from web.pages import home
-from web.source_names import ENGLISH_TITLES, LICENCES, PRODUCERS
+from web.source_names import ENGLISH_TITLES, LICENCES, PRODUCERS, file_name
 from web.sources import SourceError
 
 
@@ -339,6 +341,74 @@ def test_an_english_title_is_marked_and_the_block_says_what_is_in_english(
     block = Sources(html)
     assert real.title in block.english
     assert "titres, noms de licences, avis demandés par la licence, notes de modification." in html
+
+
+def linking(source_id: str) -> Page:
+    """Return a page of the fixture mart whose text links one source."""
+    text = Paragraph("Voir le ", SourceLink(source_id), ".")
+    return dataclasses.replace(page_of(MART), content=lambda marts: Content((text,)))
+
+
+def test_a_link_to_a_source_in_the_text_names_its_files_and_leads_to_their_page(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    write_mart(marts_folder, MART, [AMECO])
+
+    html = built(tmp_path, linking(AMECO))
+
+    assert (
+        f'Voir le <a href="{source_page(fixture_manifest()[AMECO])}">'
+        "fichier du solde public de la Commission européenne (AMECO)</a>."
+    ) in html
+
+
+@pytest.mark.parametrize(
+    ("source_id", "message"),
+    [
+        pytest.param(OPEN, "none of its marts credits", id="not credited by the page"),
+        pytest.param(PLAIN, "which has no name", id="credited, with no name"),
+    ],
+)
+def test_a_link_to_a_source_with_no_address_or_no_name_stops_the_build_before_it_writes(
+    source_id: str, message: str, tmp_path: Path, marts_folder: Path
+) -> None:
+    write_mart(marts_folder, MART, [PLAIN])
+
+    with pytest.raises(SourceError, match=message):
+        built(tmp_path, linking(source_id))
+
+    assert not (tmp_path / "site").exists()
+
+
+@pytest.mark.parametrize(
+    ("source_id", "name"),
+    [
+        ("execution-2023", "fichier du budget exécuté de 2023"),
+        ("execution-2025", "fichier du budget voté et exécuté de 2025"),
+        ("voted-2012-ccf", "fichier du budget voté de 2012 (comptes de concours financiers)"),
+        ("programming-law-2009-2012", "loi de programmation des finances publiques 2009-2012"),
+        ("insee-debt-sector", "série de la dette publique de l’Insee"),
+        ("execution-des-lois", None),
+    ],
+    ids=[
+        "one year",
+        "the vote and the execution",
+        "one part of the budget",
+        "two years",
+        "no year",
+        "an unknown form",
+    ],
+)
+def test_the_name_of_a_file_gives_its_kind_its_years_and_its_part(
+    source_id: str, name: str | None
+) -> None:
+    assert file_name(source_id) == name
+
+
+def test_each_source_that_the_highlights_credit_has_a_name() -> None:
+    credited = table_sources(highlights.builders()[0], registered_builders()).source_ids
+
+    assert [source_id for source_id in credited if file_name(source_id) is None] == []
 
 
 def test_the_manifest_has_a_french_name_for_each_producer_and_licence_and_no_stale_one() -> None:

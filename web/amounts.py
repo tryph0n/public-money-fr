@@ -1,5 +1,6 @@
-"""Amounts of euros as billions, for a table or a sentence of a page."""
+"""Amounts of euros as a page writes them, in a table or in a sentence."""
 
+from decimal import Decimal
 from typing import Any
 
 from web.marts import none_if_missing
@@ -15,6 +16,16 @@ def billions(value: Any) -> float | None:
 def md(value: Any, decimals: int = 1) -> str:
     """Return an amount of euros as a number of billions, for a sentence."""
     return number(float(value) / 1e9, decimals)
+
+
+def amount_text(amount: Decimal) -> str:
+    """Return an amount in euros with the unit that fits its size: Md€, M€ or €."""
+    size = abs(amount)
+    if size >= 10**9:
+        return f"{number(amount / 10**9, 1)} Md€"
+    if size >= 10**6:
+        return f"{number(amount / 10**6, 1)} M€"
+    return f"{number(amount, 0)} €"
 
 
 def more_or_less(value: Any) -> str:

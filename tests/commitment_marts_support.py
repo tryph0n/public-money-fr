@@ -11,7 +11,7 @@ from projects.public_finance import commitment_deviations as cd
 from tests.marts_support import write_marts
 
 RELEASE = datetime.date(2025, 11, 14)
-SOURCES = ["ameco-gross-debt", "ameco-net-lending"]
+SOURCES = ["ameco-gross-debt", "ameco-net-lending", "scp-database"]
 #: What the build says of these sources, whose licence asks to name the changes.
 CHANGES = dict.fromkeys(SOURCES, "one row per year")
 PROGRAMME, LAW, PLAN = "stability_programme", "programming_law", "medium_term_plan"

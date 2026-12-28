@@ -6,7 +6,8 @@ does not list the largest gaps of the budget: some large gaps are in no rule
 own block ([« Anomalies des sources »](#the-block-of-the-source-anomalies)). Each rule has a threshold, and
 nothing else adds an entry or removes one. Reason: a list that a person chooses is an opinion, and a
 list from fixed rules can be checked and computed again. This page gives each rule, its threshold
-with the reason, and the number of entries that it gives.
+with the reason, and the number of entries that it gives. The build writes the entries in the table
+`highlights` of the dataset `finance` ([Methods](methods.md), section Highlights).
 
 - An entry gives the rule, the year (for rules 1 and 5, the first and the last year), the object (a
   programme, a revenue line, a total or a year), the figures that triggered the rule, and links to

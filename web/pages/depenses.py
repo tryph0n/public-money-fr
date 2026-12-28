@@ -21,7 +21,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.amounts import billions, more_or_less
+from web.amounts import amount_text, billions, more_or_less
 from web.charts import Stage, chart, chosen, fill, five_years
 from web.marts import NOT_PUBLISHED
 from web.model import (
@@ -52,7 +52,7 @@ from web.model import (
 )
 from web.pages import depenses_effectifs
 from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES, WORLD
-from web.typography import alphabetical, number
+from web.typography import alphabetical, number, signed
 
 PROGRAMMES = MartRef(
     "finance",
@@ -119,16 +119,6 @@ def _million(amount: Decimal | None) -> float | None:
     return None if amount is None else float(amount) / 1e6
 
 
-def amount_text(amount: Decimal) -> str:
-    """Return an amount in euros with the unit that fits its size: Md€, M€ or €."""
-    size = abs(amount)
-    if size >= 10**9:
-        return f"{number(amount / 10**9, 1)} Md€"
-    if size >= 10**6:
-        return f"{number(amount / 10**6, 1)} M€"
-    return f"{number(amount, 0)} €"
-
-
 def _programmes(count: int, one: str, several: str) -> str:
     """Return « 1 programme <one> » or « N programmes <several> », for the verb that follows."""
     return f"{count} programme {one}" if count == 1 else f"{count} programmes {several}"
@@ -138,11 +128,6 @@ def _percent(gap: Decimal | None, voted: Decimal | None) -> float | None:
     if gap is None or not voted:
         return None
     return float(gap / abs(voted) * 100)
-
-
-def _signed(percent: float) -> str:
-    text = number(percent, 1)
-    return f"+{text}" if percent > 0 else text
 
 
 def short(label: str) -> str:
@@ -634,8 +619,8 @@ def key_points(totals: list[ve.Total], figure: Chart, notes: Table | None) -> tu
     points = [
         KeyPoint(
             "Au budget général, l’écart du budget dépensé au budget voté va de "
-            f"{_signed(percents[low])} % en {low} (le plus bas) à {_signed(percents[high])} % en "
-            f"{high} (le plus haut) ; il est de {_signed(percents[last])} % en {last}. ",
+            f"{signed(percents[low])} % en {low} (le plus bas) à {signed(percents[high])} % en "
+            f"{high} (le plus haut) ; il est de {signed(percents[last])} % en {last}. ",
             Cite(figure),
         )
     ]

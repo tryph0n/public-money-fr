@@ -1033,6 +1033,10 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   November 2007 are in it, as typed from their documents, and the file of the Commission
   (`scp-database`), for the balance of 2002 and for 2003 to 2005, 2007 and 2011 to 2015. The plan of
   2010 is the programming law of February 2009.
+- `BALANCE_PLANS`, a part of that list, holds the plans of the balance, also those of the years that
+  are not closed: `highlights` credits them. A new one is added with its rows; a test compares the
+  list with the committed rows, because the build does not see a missing plan when its year gives no
+  entry.
 - The section of each page reads from the rows (`planned_source_id`) the years whose plan comes from
   the file of the Commission and not from the programme, and the year with a balance and a debt from
   two programmes (2002). The programmes with two scenarios are eight, listed here because no column
@@ -1145,6 +1149,27 @@ reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply
   the files give them from 2023.
 - The staff is in full-time equivalents worked (ETPT). Its gap follows the same rule
   (`projects.public_finance.gaps`), so the two subjects give the same reasons.
+
+### Highlights
+
+`projects.public_finance.highlights` is the one builder of `highlights` (dataset `finance`,
+project 2): one row for each gap that the rules of the page [Highlights](highlights_rules.md) select.
+`projects.public_finance.highlights_rules` holds the thresholds and the lists with their reasons,
+and `projects.public_finance.highlights_entries` one function for each rule.
+
+- The rules read the marts through `Builder.reads` and compute none of their gaps again. A threshold
+  is compared with the value that the mart holds: the percentages of the spending have six decimals,
+  and those of the revenue are not rounded. The GDP of rule 2 comes from the AMECO series of
+  `macro_fr`, as in `debt_arithmetic`.
+- A row has the figures of its last year. A figure that its rule does not use is missing, and so is a
+  voted amount that the source does not give: a zero is a zero of the source.
+- `rule` and `rank` give the order of the list. `page` is the path of the page of the site that shows
+  the figures, with no extension, and `programme_kind` is a code: the site gives the words.
+- `source_ids` gives the manifest ids of the files of the figures of the row, joined by `; `.
+- The mart declares the sources of the balance that rule 3 reads in `commitment_deviations`, and the
+  one AMECO file that it reads in `macro_fr` (`Builder.uses_sources`). It credits every source of its
+  other marts: a year with no entry was checked too. For the spending this list also holds the
+  sources of `nomenclature`, which that mart credits in full.
 
 ### General government
 

@@ -43,7 +43,7 @@ from web.model import (
     Strong,
     Table,
 )
-from web.typography import MINUS_SIGN, number
+from web.typography import MINUS_SIGN, number, signed
 
 MART = MartRef(
     "finance",
@@ -285,11 +285,6 @@ def forecast_sentence(frame: pd.DataFrame) -> str:
         f" Les années {years.min()} à {years.max()} sont des prévisions de la Commission "
         "européenne, tracées en tirets : ce ne sont pas des constats."
     )
-
-
-def signed(value: float) -> str:
-    """Write an amount with its sign, the plus sign included."""
-    return f"+{number(value, 1)}" if shown(value) > 0 else number(value, 1)
 
 
 def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
