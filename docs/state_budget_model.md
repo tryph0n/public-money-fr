@@ -135,9 +135,9 @@ Stages:
 | `bill` | credits of the finance bill (projet de loi de finances, PLF), as the government tabled it | where the file of the finance law gives it: voted 2011 to 2014, 2016, 2017, 2021 to 2023; from the files of the bill: 2015 (budget général, annex budgets, CAS and CCF), 2016 and 2017 (annex budgets), 2018 and 2019 (budget général, annex budgets, CAS and CCF), 2020 (budget général, annex budgets, CAS and CCF); from the records of the bill: 2013 and 2014 (annex budgets), 2024 and 2025 (budget général, annex budgets, CAS and CCF) |
 | `amendments` | change of the bill made by the amendments that Parliament adopted; it can be negative | as `bill`, except 2013 to 2020, 2024 and 2025 for the parts that come from the files of a bill, which give no amendments |
 | `voted` | credits of the initial finance law (loi de finances initiale, LFI) | 2010 to 2025 |
-| `amending_laws` | change made by the amending finance laws of the year (lois de finances rectificatives, LFR) | 2023 to 2025 |
+| `amending_laws` | change made during the year by another finance law (an amending finance law, or a finance law of end of management) or by a decree that cancels credits; the column `LFR` of the files holds all three | 2023 to 2025 |
 | `carried_over` | credits carried over from the year before (reports from year N-1) | 2023 to 2025 |
-| `regulatory_moves` | changes made during the year by decree or order: transfers, moves between programmes, decrees of advance, cancellations | 2023 to 2025 |
+| `regulatory_moves` | changes made during the year by decree or order: transfers, moves between programmes, decrees of advance | 2023 to 2025 |
 | `funds_attached` | credits opened from fonds de concours and attributions de produits (FDC and ADP), money given to the State for a set use, or paid for a service of the State | 2023 to 2025 |
 | `asymmetric_fungibility` | credits moved from title 2 to other titles inside a programme (fongibilité asymétrique); for the BAPOIA annex budget, its moves between titles (`Fongibilite_intertitres`) | 2023 to 2025 |
 | `opened` | all the credits open for the year: `voted` plus the five stages above | 2023 to 2025 |

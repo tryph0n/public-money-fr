@@ -642,7 +642,8 @@ main > * + .chart {
 /* A choice in the page: ink on the surface over one rule, as a value written on a form. At 16px, a
    phone does not zoom the page when the control takes the focus. */
 .chart-filters select {
-  max-width: 100%;
+  max-width: min(100%, 40ch);
+  text-overflow: ellipsis;
   min-height: var(--target);
   padding: 0 var(--space-1);
   border: 0;
@@ -763,6 +764,26 @@ main > * + .table-exhibit {
 .table-empty:not(:empty) {
   margin-top: var(--space-3);
   color: var(--ink-2);
+}
+
+/* A table of many rows (`long`) scrolls in a box of its own with its header in view: on a phone, the
+   rows of one year would otherwise take many screens of the page, and the reader would scroll past
+   the sections after the table. The box takes the keys of the keyboard (`tabindex`). */
+.table-scroll.long {
+  max-height: min(32rem, 75svh);
+  overflow-y: auto;
+  border-block-end: 1px solid var(--line-strong);
+}
+
+.table-scroll.long thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.table-scroll.long thead th:first-child {
+  z-index: 2;
 }
 
 .chart .table-scroll {
@@ -949,31 +970,46 @@ thead th:first-child {
 }
 
 /* On paper a caption stays on the sheet of what it names, a note on the sheet of its drawing, and a
-   row is not cut between two sheets. A table is not cut by a box that scrolls. */
+   row is not cut between two sheets. A total stays with the rows that it adds: they come after it
+   in a table that starts with a total, before it in the others. A table is not cut by a box that
+   scrolls. */
 @media print {
   figcaption,
   caption,
   thead,
   .key-points h2,
-  .chart-filters {
+  .chart-filters,
+  h2,
+  tbody:has(> .total:first-child) .total {
     break-after: avoid;
   }
 
   .chart-note,
-  .total {
+  tbody:not(:has(> .total:first-child)) .total {
     break-before: avoid;
   }
 
   figcaption,
+  caption,
   .chart-place,
   .chart-note,
   tr {
     break-inside: avoid;
   }
 
-  .table-scroll {
+  tbody tr:first-child {
+    break-before: avoid;
+  }
+
+  .table-scroll,
+  .table-scroll.long {
+    max-height: none;
     overflow: visible;
-    border-inline-end: 0;
+    border: 0;
+  }
+
+  .table-scroll.long thead th {
+    position: static;
   }
 
   /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */

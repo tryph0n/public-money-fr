@@ -1045,6 +1045,23 @@ read come from the same build (`Builder.reads`), not from the files again.
 The rule of the test that compares a vote with its execution is on the page
 [Test 1](test_1_vote_and_execution.md).
 
+### Voted and executed spending and staff
+
+`projects.public_finance.spending_voted_executed` is the module of `spending_voted_executed` (one row
+for each year, budget part, programme and title group) and of `spending_voted_executed_programme`
+(all title groups together), and `projects.public_finance.staff_voted_executed` the module of
+`staff_voted_executed`. The page « Dépenses : voté et exécuté » shows the three. The rules and their
+reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply them so:
+
+- Payment credits (`CP`) only. A missing figure is missing, never zero: the row then has no gap, and
+  `no_gap_reason` says why.
+- A programme with a row `unsplit` in one stage is compared on its total, in one row with the title
+  group `unsplit`.
+- The steps between `voted` and `opened` are the stages of `state_budget_lines` with the same names;
+  the files give them from 2023.
+- The staff is in full-time equivalents worked (ETPT). Its gap follows the same rule
+  (`projects.public_finance.gaps`), so the two subjects give the same reasons.
+
 ## Check
 
 - {py:func}`core.tables.writer.write_table` checks a table against the schema and the key of

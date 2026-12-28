@@ -593,7 +593,8 @@ reads a mart and still says that it is in construction.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
 calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
-of the flows, then the words that it uses), their control and their downloads.
+of the flows, then the words that it uses), their control and their downloads, and
+`web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
 
 The home page says that most of the pages of the projects are still empty (`web/pages/home.py`).
 The page « Recettes et solde » is the first with its marts. The sentence becomes false when most
@@ -648,8 +649,9 @@ its own copy of the rows and can change them.
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
-(`tests/revenue_marts_support.py` for the page « Recettes et solde », and
-`tests/budget_flows_marts_support.py` for its chart of the flows), which calls `write_marts` of
+(for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
+`tests/budget_flows_marts_support.py` for its chart of the flows and
+`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »), which calls `write_marts` of
 `tests/marts_support.py` and which the fixture `fixture_marts` of `tests/conftest.py` calls. The
 tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
 a table that no builder makes, a column that is not in its schema, or a mart with no file in the
@@ -739,8 +741,12 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   and at each `input` of a control, with the same test as the file (a key is the value of the
   control of that name), and reads no data file. The build refuses a key that no control of the
   page has, a key of another kind than the options, and a table where only some rows have keys.
-  With JavaScript off every row shows. So the name of the row, or a column, also gives its choices
-  (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
+  With JavaScript off the HTML shows the rows of the choices at opening, and the block « Sources et
+  méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
+  `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
+  List the leader before the follower. A table of more than 40 rows (`LONG_TABLE`) scrolls in a box
+  with its header in view, and prints in full. The name of the row, or a column, also gives its
+  choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
   for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
@@ -771,7 +777,8 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
 passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer applies
 `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
-before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets) to each
+before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets, and a pair of
+straight quotes, single or double, as guillemets with their spaces) to each
 plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook
 runs on every `{{ }}` output, so a template marks each value that is not text (URL, path, id,
 `value`, `data-*`, code text, script content) with `|e` or `|tojson`; a test of

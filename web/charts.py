@@ -82,12 +82,13 @@ import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
-from web.chart_look import Concept, fill, label, look, look_problems, threshold
+from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold
 from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
 __all__ = [
     "Concept",
+    "Stage",
     "break_rule",
     "chart",
     "chosen",
