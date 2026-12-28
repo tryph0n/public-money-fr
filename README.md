@@ -99,9 +99,10 @@ Built on `main`:
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a static site on GitHub Pages, in French (`web/`). The page « Ce que l’État possède et
-  doit » shows its tables (balance sheet, negotiable debt, debt charge, rate); the other pages do not show tables yet;
-  the page "À propos des données" links to the files of each published dataset. It is deployed
-  after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
+  doit » shows its tables (balance sheet, negotiable debt, debt charge, rate); the other pages do
+  not show tables yet; the page "À propos des données" links to the files of each published
+  dataset. It is deployed after `CI` passes on a commit of `main`, and after each run of
+  `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
