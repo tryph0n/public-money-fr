@@ -47,6 +47,7 @@ from projects.public_finance.highlights_rules import (
     RULE_ORDER,
     RULES_DISAGREE,
 )
+from projects.public_finance.mart_limits import five_more_years
 from projects.public_finance.revenue_balance import NET_REVENUE_TOTAL
 
 TABLE = "highlights"
@@ -256,6 +257,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(111, per_year=15),
             reads=(SPENDING, REVENUE, TOTALS, COMMITMENTS, ARITHMETIC, GROWTH, MACRO),
             # The other marts keep their full list: a year with no entry was checked too.
             uses_sources={

@@ -34,6 +34,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import euros_amount
 from projects.public_finance import revenue_balance as rb
+from projects.public_finance.mart_limits import five_more_years
 from projects.public_finance.totals_check import PSR_LINES, TAX_TOTAL
 
 TABLE = "budget_flows"
@@ -422,6 +423,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(501, per_year=41),
             reads=(rb.TEXTS, SPENDING_LINES, NOMENCLATURE),
             uses_sources={SPENDING_LINES: SPENDING_SOURCES, NOMENCLATURE: SPENDING_SOURCES},
         )

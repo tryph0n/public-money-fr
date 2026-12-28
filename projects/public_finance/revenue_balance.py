@@ -27,6 +27,7 @@ import pandera.pandas as pa
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import euros_amount
+from projects.public_finance.mart_limits import five_more_years
 from projects.public_finance.totals_check import (
     CHECK_COLUMNS,
     COVERED_TOTALS,
@@ -495,6 +496,7 @@ def _builder(
     make: Callable[[pd.DataFrame], pd.DataFrame],
     schema: pa.DataFrameSchema,
     key: tuple[str, ...],
+    max_rows: int,
     uses: tuple[str, ...] | None = None,
 ) -> Builder:
     """Return the builder of a mart that reads one table.
@@ -518,6 +520,7 @@ def _builder(
         assemble,
         schema=schema,
         key=key,
+        max_rows=max_rows,
         reads=(reads,),
         uses_sources={} if uses is None else {reads: uses},
     )
@@ -526,14 +529,31 @@ def _builder(
 def builders() -> list[Builder]:
     """Return the builders of the five marts (entry point of the package)."""
     return [
-        _builder("legislative_totals_check", TEXTS, check_rows, CHECK_SCHEMA, CHECK_KEY),
-        _builder("revenue_vote_execution", TEXTS, revenue_rows, REVENUE_SCHEMA, REVENUE_KEY),
+        _builder(
+            "legislative_totals_check",
+            TEXTS,
+            check_rows,
+            CHECK_SCHEMA,
+            CHECK_KEY,
+            max_rows=five_more_years(117, per_year=9),
+        ),
+        _builder(
+            "revenue_vote_execution",
+            TEXTS,
+            revenue_rows,
+            REVENUE_SCHEMA,
+            REVENUE_KEY,
+            max_rows=five_more_years(156, per_year=12),
+        ),
         _builder(
             "revenue_sections_vote_execution",
             REVENUE_LINES,
             section_rows,
             SECTIONS_SCHEMA,
             SECTIONS_KEY,
+            # The code names the one year of this mart, and one year has 23 rows: two years. A third
+            # year is a change of the mart, so its author sets the limit again.
+            max_rows=2 * 23,
             uses=(SECTIONS_SOURCE,),
         ),
         _builder(
@@ -542,6 +562,7 @@ def builders() -> list[Builder]:
             balance_year_rows,
             BALANCE_YEARS_SCHEMA,
             BALANCE_YEARS_KEY,
+            max_rows=five_more_years(13, per_year=1),
         ),
         _builder(
             "budget_balance_months",
@@ -549,5 +570,6 @@ def builders() -> list[Builder]:
             balance_month_rows,
             BALANCE_MONTHS_SCHEMA,
             BALANCE_MONTHS_KEY,
+            max_rows=five_more_years(166, per_year=12),
         ),
     ]

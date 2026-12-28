@@ -64,3 +64,16 @@ jobs:
       # the job fails, and a later run can pass.
       - run: uv sync --locked --no-dev
       - run: uv run --no-sync python -m web.build data/site
+      # Fails when a page weighs more than its limit, first with the published marts, then with
+      # each mart at its size limit: a mart that grows within its limit makes no page too heavy.
+      # The support modules of the tests write those marts, so they need the dev group.
+      - name: Weight of the pages
+        run: uv run --no-sync python -m web.page_weight data/site
+      - run: uv sync --locked
+      - name: Weight of the pages with each mart at its size limit
+        env:
+          PUBLIC_MONEY_MARTS_DIR: data/marts-at-limits
+        run: |
+          uv run --no-sync python -m tests.marts_at_limits "$PUBLIC_MONEY_MARTS_DIR"
+          uv run --no-sync python -m web.build data/site-at-limits
+          uv run --no-sync python -m web.page_weight data/site-at-limits

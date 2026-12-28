@@ -156,7 +156,7 @@ def chart(
         title: Text of the caption, which names the chart.
         spec: The chart, written with Altair. A Vega spec written by hand (step 2 of the rule)
             also enters here, when a page first needs one; its controls are then `signals`, and its
-            `data` a list, which `_data_urls` must then read.
+            `data` a list, which `data_urls` must then read.
         controls: The controls that the chart reads.
         table: The values of the chart, as a table with no caption: the title is its caption. The
             build refuses a chart with none, because the drawing is hidden from screen readers
@@ -171,7 +171,7 @@ def chart(
     parts = _with_french_titles(spec.to_dict())
     if "embedOptions" in parts.get("usermeta", {}):
         raise ValueError(f"chart {name}: a page gives no embed option (`usermeta.embedOptions`)")
-    if urls := list(_data_urls(parts)):
+    if urls := list(data_urls(parts)):
         raise ValueError(f"chart {name}: a page takes no data from a URL ({', '.join(urls)})")
     if problems := list(look_problems(parts)):
         raise ValueError(f"chart {name}: {'; '.join(problems)}")
@@ -269,17 +269,17 @@ def _embed_options(name: str, controls: tuple[Select, ...]) -> dict[str, Any]:
     }
 
 
-def _data_urls(node: Any) -> Iterator[str]:
+def data_urls(node: Any) -> Iterator[str]:
     """Yield the URL of each `data` of a part of a spec: a chart, a layer, the table of a lookup."""
     if isinstance(node, list):
         for item in node:
-            yield from _data_urls(item)
+            yield from data_urls(item)
     elif isinstance(node, dict):
         for name, part in node.items():
             if name == "data" and isinstance(part, dict) and "url" in part:
                 yield part["url"]
             elif name not in ROW_KEYS:
-                yield from _data_urls(part)
+                yield from data_urls(part)
 
 
 def _with_french_titles(node: Any, key: str = "") -> Any:

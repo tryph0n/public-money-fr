@@ -32,6 +32,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import value_source
 from projects.public_finance.macro_series import closed_series
+from projects.public_finance.mart_limits import five_more_years
 
 logger = logging.getLogger(__name__)
 
@@ -394,6 +395,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(104, per_year=8),
             reads=(COMMITMENTS, MACRO),
             uses_sources={
                 COMMITMENTS: COMMITMENT_SOURCES,

@@ -660,10 +660,67 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
 `tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3, and
 `tests/highlights_marts_support.py` for the table `highlights`), which calls
-`write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
-`tests/conftest.py` calls. The tests of the site then build the page with rows.
+`write_marts` of `tests/marts_support.py` and which `publish_site_marts` of
+`tests/site_marts_support.py` calls. The tests of the site then build the page with rows.
 `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
 not in its schema, or a mart with no file in the fixture.
+
+### Size limit of a mart
+
+A page carries the rows of its marts, so a mart that grows makes a page heavier with no change of
+its code. `Builder.max_rows` (`core/tables/build.py`) is the most rows that a mart may have. When
+the mart has more, `build` writes no file and stops with an error that names the mart, its rows and
+its limit, so the refresh publishes nothing and opens its issue with that line. Then:
+
+1. Look at the rows that are new since the last published file. Rows that should not be there (a
+   source that repeats its rows, a new category that the mart should leave out) are a fault to fix
+   in the builder or the source, not a reason to raise the limit.
+2. If the rows are right, count them again and set the new limit in the builder, in a pull request.
+
+Each mart of the dataset `finance` has a limit; `tests/test_page_marts.py` fails for one with none.
+`five_more_years(rows, per_year=...)` of `projects/public_finance/mart_limits.py` makes it from two
+counts, and its module says why it adds five years. For a new mart, or a limit to raise, build the
+mart from the real sources (`uv run python -m core build <table>`), then count its rows and the rows
+of each of its last six years: `rows` is the first count, `per_year` the largest of the six.
+
+`tests/marts_at_limits.py` writes each mart of the site with the rows of its limit, to build the
+site with each mart at its limit. It repeats the fixture rows of a mart over earlier years, with
+other amounts, so a new mart needs no code there. Give a mart its own function in `REAL_YEARS` when
+it has hundreds of rows, or when its schema checks one row against another: its rows must weigh as
+much as the real ones after gzip, and rows with a few repeated labels weigh less.
+
+### Weight of a page
+
+The weight of a page is what a first visit downloads: the page, its scripts, styles, icon, fonts and
+images, and the data files that its charts load by URL. Texts count at their size after gzip, as
+GitHub Pages sends them, and fonts at their full size. `web/page_weight.py` reads the built files,
+prints the weight of each page, and exits 1 when a page is above the limit or loads a file that the
+site does not hold (a file of another host, or one that the build did not write):
+
+```bash
+uv run python -m web.build data/site
+uv run python -m web.page_weight data/site
+```
+
+A file that the page only links, and the data of a download, are not counted: a first visit does not
+load them. The limit is `COMMON_LIMIT`, one for all the pages, with its reason next to it.
+
+The job `site` of CI does this twice: on the published marts, and on each mart at its size limit
+(`tests/marts_at_limits.py`), which gives the pages with each mart at its limit. A
+page that is too heavy only in the second run shows a limit that is too high, before the mart grows
+to it. A page whose real rows cite many documents can weigh a few KB more than here, because the fixture rows cite fewer. To run it on your machine, with no network:
+
+```bash
+export PUBLIC_MONEY_MARTS_DIR=data/marts-at-limits
+uv run python -m tests.marts_at_limits "$PUBLIC_MONEY_MARTS_DIR"
+uv run python -m web.build data/site-at-limits
+uv run python -m web.page_weight data/site-at-limits
+```
+
+When a page is above the limit, make the page smaller first: draw or write fewer rows, or move a part
+to another page. If the page needs its size, add a limit for this page next to `COMMON_LIMIT`, with
+its reason, and name the page in the pull request; do not raise the limit of all the pages for one.
+When a page loads a file that the site does not hold, put the file in `web/static/`.
 
 ### The block « Sources et méthode »
 

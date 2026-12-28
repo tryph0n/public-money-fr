@@ -33,6 +33,7 @@ from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
 from core.tables.state_employment import SOURCES as EMPLOYMENT_SOURCES
 from projects.public_finance.gaps import PROGRAMME_KEY, REASONS, add_gaps, add_labels, text_column
+from projects.public_finance.mart_limits import five_more_years
 from projects.public_finance.spending_voted_executed import NOMENCLATURE
 
 TABLE = "staff_voted_executed"
@@ -216,6 +217,7 @@ def builders() -> list[Builder]:
             assemble,
             schema=SCHEMA,
             key=KEY,
+            max_rows=five_more_years(781, per_year=52),
             reads=(STATE_EMPLOYMENT, NOMENCLATURE),
             uses_sources={STATE_EMPLOYMENT: STAFF_SOURCES, NOMENCLATURE: PROGRAMME_SOURCES},
         )
