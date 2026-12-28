@@ -49,7 +49,7 @@ def test_each_chart_names_its_world_in_its_caption(
 
     assert len(titles) == 4
     assert "(comptabilité générale de l’État)" in titles[0]
-    assert "Dette négociable de l’État, en valeur nominale" in titles[1]
+    assert "Dette négociable de l’État" in titles[1]
     assert "(série de l’Agence France Trésor)" in titles[1]
     assert "(comptabilité budgétaire de l’État)" in titles[2]
     assert "Taux de marché à long terme" in titles[3]
@@ -153,13 +153,13 @@ def test_the_interest_sentence_names_the_lowest_the_highest_and_the_last_year(
     [
         (
             [MonthValue(2025, 10, 2800e9), MonthValue(2026, 10, 2900e9)],
-            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État, en valeur "
-            "nominale, a augmenté de 100,0 Md€ (",
+            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État a augmenté de "
+            "100,0 Md€ (",
         ),
         (
             [MonthValue(2025, 10, 2900e9), MonthValue(2026, 10, 2800e9)],
-            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État, en valeur "
-            "nominale, a baissé de 100,0 Md€ (",
+            "En douze mois, jusqu’à octobre 2026, la dette négociable de l’État a baissé de "
+            "100,0 Md€ (",
         ),
         ([MonthValue(2025, 11, 2800e9), MonthValue(2026, 10, 2900e9)], None),
     ],

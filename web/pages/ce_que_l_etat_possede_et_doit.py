@@ -56,9 +56,10 @@ SENATE_REPORT = Link(
     "commission des finances du Sénat",
     "https://www.senat.fr/rap/l25-736-213/l25-736-213_mono.html",
 )
-ASSEMBLEE_REPORT = Link(
-    "Assemblée nationale, rapport n° 1996, annexe 22",
-    "https://www.assemblee-nationale.fr/dyn/opendata/RAPPANR5L17B1996-tIII-a22.html",
+BUDGET_DOCUMENT = Link(
+    "projet annuel de performances 2027, Engagements financiers de l’État, page 40",
+    "https://www.assemblee-nationale.fr/dyn/contenu/visualisation/1128231/file/"
+    "PAP%202027%20-%20Engagements%20financiers%20de%20l%27Etat.pdf",
 )
 EUROSTAT_RATE = Link(
     "critère de Maastricht, Eurostat",
@@ -85,11 +86,11 @@ TABLE_NOTE = Paragraph(
     "Le tableau donne le dernier mois de chaque année ; le fichier CSV donne tous les mois."
 )
 DEBT_WORLD = Paragraph(
-    "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, à leur "
-    "valeur nominale, au dernier jour de chaque mois (série de l’Agence France Trésor, reprise par "
-    "l’Insee). Pour les titres indexés sur l’inflation, elle compte aussi la hausse du capital "
-    "déjà acquise, que les documents budgétaires appellent « valeur actualisée » (",
-    ASSEMBLEE_REPORT,
+    "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, au "
+    "dernier jour de chaque mois (série de l’Agence France Trésor, reprise par l’Insee). Pour les "
+    "titres indexés sur l’inflation, elle comprend la hausse du capital déjà acquise à cette date "
+    "(",
+    BUDGET_DOCUMENT,
     "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire. Les "
     "mêmes titres sont aussi dans le passif du bilan, comptés avec d’autres règles : les deux "
     "montants ne s’ajoutent pas. La dette négociable n’est pas non plus la dette publique de "
@@ -103,9 +104,9 @@ INTEREST_DEFINITIONS = Paragraph(
     "c’est-à-dire dépensés."
 )
 INTEREST_PROVISION = Paragraph(
-    "Ce montant ne compte pas que des intérêts payés : il contient aussi une provision pour la "
-    "hausse, avec l’inflation, du capital à rembourser des titres indexés, qui n’est pas "
-    "décaissée dans l’année (6,9 Md€ en 2024 et 4,9 Md€ en 2025, selon la ",
+    "Le montant de chaque année ne compte pas que des intérêts payés : il contient aussi une "
+    "provision pour la hausse, avec l’inflation, du capital à rembourser des titres indexés, qui "
+    "n’est pas décaissée dans l’année (6,9 Md€ en 2024 et 4,9 Md€ en 2025, selon la ",
     SENATE_REPORT,
     ").",
 )
@@ -308,7 +309,7 @@ def debt_chart(months: list[MonthValue]) -> Chart:
     return monthly_chart(
         months,
         name="dette-negociable",
-        title="Dette négociable de l’État, en valeur nominale, à la fin de chaque mois "
+        title="Dette négociable de l’État à la fin de chaque mois "
         "(série de l’Agence France Trésor)",
         axis_title="Milliards d’euros",
         axis_format=",.0f",
@@ -381,8 +382,8 @@ def debt_point(months: list[MonthValue], drawn: Chart) -> KeyPoint | None:
     change = last.value - before[0].value
     way = "augmenté" if change > 0 else "baissé"
     return KeyPoint(
-        f"En douze mois, jusqu’à {last.name}, la dette négociable de l’État, en valeur "
-        f"nominale, a {way} de {md_text(abs(change))} Md€ (",
+        f"En douze mois, jusqu’à {last.name}, la dette négociable de l’État a {way} de "
+        f"{md_text(abs(change))} Md€ (",
         Cite(drawn),
         ").",
     )
@@ -438,9 +439,7 @@ def key_figures(
                 md(debt[-1].value),
                 1,
                 "Md€",
-                Paragraph(
-                    f"La dette négociable de l’État, en valeur nominale, fin {debt[-1].name}."
-                ),
+                Paragraph(f"La dette négociable de l’État, fin {debt[-1].name}."),
             )
         )
     if interest:
