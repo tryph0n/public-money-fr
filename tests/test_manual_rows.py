@@ -26,6 +26,7 @@ from core.tables.build import (
     builder_files,
     load_builders,
 )
+from core.tables.fiscal_commitments_scp import ScpFileError
 from core.tables.macro_fr_insee_sectors import SectorFileError
 from core.tables.manual import (
     DEFAULT_ROWS_DIR,
@@ -458,6 +459,7 @@ def extract_with_parser(parse: RowParser, source: Source, manual_dir: Path, tmp_
         DecodingError,
         PivotError,
         RecordsError,
+        ScpFileError,
         SectorFileError,
         StaffFileError,
         WorkbookError,

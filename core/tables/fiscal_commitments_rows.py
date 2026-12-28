@@ -1,9 +1,9 @@
 """The row type of `fiscal_commitments`, shared by the functions of its sources.
 
 Each source of the table has a function that returns its rows as `Row`; `frame_of` turns the rows
-of every source into the frame of the table, with the dtypes of the schema, once. The sources whose
-values are typed by hand (the programmes, the plan and its reports, the laws) read their committed
-rows with `committed_rows` and declare their typed files with `committed_frames`.
+of every source into the frame of the table, with the dtypes of the schema, once. Every source reads
+its committed rows with `committed_rows`; those whose values are typed by hand (the programmes, the
+plan and its reports, the laws) declare their typed files with `committed_frames`.
 """
 
 import datetime
@@ -66,15 +66,15 @@ def committed_frames(source_ids: tuple[str, ...]) -> tuple[ManualFrame, ...]:
 
 
 def committed_rows(files: Mapping[str, list[Path]], source_ids: tuple[str, ...]) -> list[Row]:
-    """Read the committed rows of typed documents as `Row`.
+    """Read the committed rows of manual sources as `Row`.
 
     Args:
         files: The local files of each source, by source id; for a manual source, the committed
             rows that `build` gives.
-        source_ids: The documents to read.
+        source_ids: The sources to read.
 
     Returns:
-        The rows of every document, in the order of `source_ids`.
+        The rows of every source, in the order of `source_ids`.
 
     Raises:
         ManualRowsError: If a committed file is for another table or a cell does not convert.
