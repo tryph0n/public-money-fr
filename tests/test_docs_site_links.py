@@ -32,6 +32,7 @@ def test_a_file_links_each_page_of_project_2_with_its_title_and_no_page_that_doe
 
 
 def test_the_overview_gives_the_tables_that_each_page_reads_and_the_shared_tables_behind() -> None:
+    [project_2] = [entry for entry in SITE.menu if isinstance(entry, MenuGroup)]
     text = (ROOT / "docs/public_finance.md").read_text("utf-8")
     rows = {
         title: (set(re.findall("`(.+?)`", tables)), set(re.findall("`(.+?)`", shared)))
@@ -42,6 +43,6 @@ def test_the_overview_gives_the_tables_that_each_page_reads_and_the_shared_table
             {mart.table for mart in page.marts},
             {t for mart in page.marts for t in shared_tables(TableRef(mart.dataset, mart.table))},
         )
-        for page in SITE.pages
+        for page in project_2.pages
         if page.marts
     }

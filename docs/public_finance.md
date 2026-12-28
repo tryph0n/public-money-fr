@@ -21,7 +21,8 @@ The project divides this question into three tests. Three words have a fixed mea
 - The **voted budget** is the first budget law of the year. Later changes are not in it.
 - The **execution** is what the State spent and collected in the year.
 - The **public finances** are the balance and the debt of all public bodies together: the State, its
-  agencies, the local authorities and social security.
+  agencies, the local authorities and social security. The balance is what they collect minus what
+  they spend.
 
 | Test | Question | Method | Pages of the site |
 | --- | --- | --- | --- |
@@ -45,8 +46,9 @@ A test measures a gap. It does not say why the gap exists ([wording rules](wordi
   first page to read. It shows, for each year, what the State had, what the budget law voted and what
   the State spent.
 - [« Ce que l’État possède et doit »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html)
-  shows the balance sheet of the State, its negotiable debt, the cost of the debt in the budget, and
-  the long-term market interest rate, which is the price of a new loan.
+  shows the balance sheet of the State, its negotiable debt (the securities that it issued to borrow
+  and has not repaid), the cost of the debt in the budget, and the long-term market interest rate,
+  which is the price of a new loan.
 - [« Administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html)
   shows the deficit and the debt of all public bodies, and the part of each group of bodies.
 - [« Écarts marquants »](https://tryph0n.github.io/public-money-fr/ecarts-marquants.html) lists the
