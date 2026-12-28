@@ -50,7 +50,7 @@ CHANGES: dict[str, str] = {
         "base 2020): the net debt of general government (series 010777611), published in billions "
         "of euros. Each amount is multiplied by one billion to give euros. The value of a year is "
         "the value of its fourth quarter, the debt at 31 December, so a year whose fourth quarter "
-        "is after the last quarter that a person read (last_update.through of the entry) gives no "
+        "is after the last quarter that a person checked in the file gives no "
         "row; the other quarters are not kept. One row is written for each year from 1995."
     ),
     STATE_DEBT_ID: (
@@ -58,8 +58,7 @@ CHANGES: dict[str, str] = {
         "redistributes (dataflow DETTE-NEGOCIABLE-ETAT): the outstanding negotiable debt of the "
         "State, total (series 001739081), published in millions of euros. Each amount "
         "is multiplied by one million to give euros. One row is written for each month from "
-        "January 2009 up to the last month that a person read (last_update.through of the "
-        "entry)."
+        "January 2009 up to the last month that a person checked in the file."
     ),
 }
 
