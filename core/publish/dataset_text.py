@@ -138,6 +138,16 @@ FINANCE_SUMMARY = (
     "initial finance law voted and the staff that the State used, in full-time equivalents worked "
     "(ETPT) and not in euros, with their gap, which stands only in the years where the files give "
     "both figures (from the tables state_employment and nomenclature of the dataset core).",
+    "Table general_government: for each year, indicator, sector, unit and source, the deficit "
+    "(net lending, negative for a net borrowing) and the Maastricht debt of general government, "
+    "of its sub-sectors (central government, local government, social security funds) and of "
+    "the State and the ODAC, the parts of central government, in euros and in per cent of GDP, "
+    "and the net debt of general government in euros; these are national accounts, not the "
+    "budget accounting of the State; each value keeps the series of a single producer: the "
+    "deficit of general government is the AMECO series (it also gives the forecast years, "
+    "marked in is_forecast), its debt is the Insee series and, for the later years that Insee "
+    "does not give yet, the AMECO series, and the rest is Insee (from the table macro_fr of the "
+    "dataset core).",
 )
 
 DATASET_TEXTS: dict[str, DatasetText] = {
@@ -326,6 +336,12 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "ETPT",
                 "équivalent temps plein travaillé (full-time equivalent worked): a job counted by "
                 "its share of full-time work and of the year worked; it is not an amount in euros",
+            ),
+            GlossaryEntry(
+                "ODAC",
+                "organismes divers d'administration centrale: the public bodies that Insee "
+                "classes in central government next to the State; the State and the ODAC are the "
+                "parts of central government, so a sum never holds them with it",
             ),
         ),
         example_query=ExampleQuery(
