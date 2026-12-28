@@ -12,15 +12,23 @@ from web.model import Cite, Column, Content, MenuGroup, Page, Paragraph, Row, Si
 from web.model import JsOnly as ScriptOnly
 from web.writer import render_page
 
-NOT_SHOWN = re.compile(r"\bCSV\b|Télécharg|\bboutons?\b|\bchoix\b")
+NOT_SHOWN = re.compile(
+    r"\bCSV\b|télécharg|\bboutons?\b|\bchoix\b|\bchoisi|sélectionn|\bcliqu|\bmenus?\b"
+    r"|\bcurseur|\blistes? déroulante",
+    re.IGNORECASE,
+)
 """The words of a sentence about a control, a button or a file that a script gives."""
 
 TRUE_WITHOUT_SCRIPT = (
     "Sans choix de mission ni de programme",
     "Le choix de la mesure des intérêts",
+    "pour l’année choisie",
+    "choisie (fichier JSON)",
+    "Les montants de la vue choisie, chaque année (fichier JSON)",
 )
-"""The sentences with `choix` that stay: the first holds for the table of the page, the second
-names a method (« Test 3 : l’exécution »), not a control."""
+"""The sentences that stay: the first holds for the table of the page, the second names a method
+(« Test 3 : l’exécution »), not a control. The third is on a chart whose title gives the year at
+opening. The last two are titles of data files, in the list that replaces the CSV files."""
 
 LEFT_TO_ANOTHER_TICKET = {"a-propos-des-donnees.html"}
 
