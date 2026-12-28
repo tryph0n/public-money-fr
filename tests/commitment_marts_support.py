@@ -1,13 +1,14 @@
 """The fixture mart of rule A: five plans, the votes and outturns of some of them."""
 
 import datetime
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
-from core.tables.writer import write_table
 from projects.public_finance import commitment_deviations as cd
+from tests.marts_support import write_marts
 
 RELEASE = datetime.date(2025, 11, 14)
 SOURCES = ["ameco-gross-debt", "ameco-net-lending"]
@@ -100,6 +101,5 @@ def frame() -> pd.DataFrame:
 
 def publish(folder: Path) -> None:
     """Write the fixture mart into `<folder>/finance/`."""
-    path = folder / cd.DATASET / f"{cd.TABLE}.parquet"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write_table(frame(), cd.TABLE, path, SOURCES, changes=CHANGES, schema=cd.SCHEMA, key=cd.KEY)
+    builders = [replace(builder, changes=CHANGES) for builder in cd.builders()]
+    write_marts(folder, builders, {cd.TABLE: frame()}, {cd.TABLE: SOURCES})
