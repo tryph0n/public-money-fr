@@ -1033,9 +1033,10 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   November 2007 are in it, as typed from their documents, and the file of the Commission
   (`scp-database`), for the balance of 2002 and for 2003 to 2005, 2007 and 2011 to 2015. The plan of
   2010 is the programming law of February 2009.
-- When a year closes, the source of its plan moves to `CLOSED_BALANCE_PLANS`, which is a part of that
-  list: `highlights` credits these sources, and its build stops for a missing one only when the year
-  gives an entry.
+- `BALANCE_PLANS`, a part of that list, holds the plans of the balance, also those of the years that
+  are not closed: `highlights` credits them. A new one is added with its rows; a test compares the
+  list with the committed rows, because the build does not see a missing plan when its year gives no
+  entry.
 - The section of each page reads from the rows (`planned_source_id`) the years whose plan comes from
   the file of the Commission and not from the programme, and the year with a balance and a debt from
   two programmes (2002). The programmes with two scenarios are eight, listed here because no column
