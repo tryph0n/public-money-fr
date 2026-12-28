@@ -33,7 +33,13 @@ from pathlib import Path
 from core.tables.fiscal_commitments_rows import Row, committed_frames, committed_rows
 from core.tables.manual import ManualFrame
 
-PROGRAMME_IDS = tuple(f"stability-programme-france-{year}" for year in range(2015, 2025))
+PROGRAMME_IDS = (
+    "stability-programme-france-2001-01",
+    "stability-programme-france-2004-12",
+    "stability-programme-france-2006-12",
+    "stability-programme-france-2007-11",
+    *(f"stability-programme-france-{year}" for year in range(2015, 2025)),
+)
 MEDIUM_TERM_IDS = (
     "medium-term-plan-france-2024",
     "progress-report-france-2025",

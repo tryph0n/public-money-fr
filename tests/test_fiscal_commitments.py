@@ -14,6 +14,7 @@ from core.tables.fiscal_commitments_laws import law_rows
 from core.tables.fiscal_commitments_rows import TABLE, frame_of
 from core.tables.fiscal_commitments_scp import (
     DOCUMENT,
+    LEFT_OUT,
     SHEET,
     SOURCE_ID,
     ScpFileError,
@@ -172,17 +173,89 @@ def test_committed_rows_give_the_four_deficits_that_the_file_prints_as_surpluses
     assert not [key for key, value in net_lending.items() if value > 0]
 
 
-def test_committed_rows_give_237_rows_of_16_vintages_with_two_decimals() -> None:
+JANUARY_2001 = [
+    ["FR", "2000", "January2001", "NA", "NA", "3.2"],
+    ["FR", "2001", "January2001", "NA", "NA", "3"],
+    ["FR", "2004", "January2001", "NA", "53", "2.5"],
+]
+
+
+@pytest.mark.parametrize("date", LEFT_OUT, ids=lambda d: f"{d:%Y-%m}")
+def test_a_vintage_left_out_with_the_rows_expected_gives_no_row_and_the_others_stay(
+    tmp_path: Path, date: datetime.date
+) -> None:
+    left_out = [
+        ["FR", str(year), f"{date:%B %Y}", *(cell if cell is not None else "NA" for cell in cells)]
+        for year, cells in LEFT_OUT[date].items()
+    ]
+    kept = ["FR", "2015", "April 2014", "-3", "95", "1"]
+    rows = read(tmp_path, *left_out, kept)
+    assert values(rows) == [
+        (2015, "net_lending", -3.0, "pct_gdp"),
+        (2015, "gross_debt", 95.0, "pct_gdp"),
+        (2015, "real_growth", 1.0, "pct"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("records", "message"),
+    [
+        pytest.param(
+            [*JANUARY_2001[:2], ["FR", "2004", "January2001", "NA", "54", "2.5"]],
+            r"January 2001, 2004, gross_debt: the file holds 54\.0, "
+            r"where the vintage left out has 53\.0",
+            id="a-value-changed",
+        ),
+        pytest.param(
+            [JANUARY_2001[0], ["FR", "2001", "January2001", "-1", "NA", "3"], JANUARY_2001[2]],
+            r"January 2001, 2001, net_lending: the file holds -1\.0, "
+            r"where the vintage left out has no value",
+            id="a-missing-cell-is-filled",
+        ),
+        pytest.param(
+            [*JANUARY_2001[:2], ["FR", "2004", "January2001", "NA", "NA", "2.5"]],
+            r"January 2001, 2004, gross_debt: the file holds no value, "
+            r"where the vintage left out has 53\.0",
+            id="a-cell-is-emptied",
+        ),
+        pytest.param(
+            [*JANUARY_2001, ["FR", "2002", "January2001", "NA", "56", "2.5"]],
+            r"January 2001, 2002, net_lending: the file holds no value, "
+            r"where the vintage left out has no row",
+            id="a-year-is-added",
+        ),
+        pytest.param(
+            JANUARY_2001[1:],
+            r"January 2001, 2000, net_lending: the file holds no row, "
+            r"where the vintage left out has no value",
+            id="a-year-is-removed",
+        ),
+        pytest.param(
+            [*JANUARY_2001, JANUARY_2001[1]],
+            r"January 2001, 2001: the file gives this year twice",
+            id="a-year-is-given-twice",
+        ),
+    ],
+)
+def test_a_vintage_left_out_whose_rows_changed_stops_with_the_year_the_indicator_and_both_values(
+    tmp_path: Path, records: list[list[str]], message: str
+) -> None:
+    with pytest.raises(ScpFileError, match=rf"^scp\.xlsx, sheet SCPs database: {message}"):
+        read(tmp_path, *records)
+
+
+def test_committed_rows_give_185_rows_of_12_vintages_with_two_decimals() -> None:
     whole = assemble(committed_files(), load_manifest())
     SCHEMAS["fiscal_commitments"].validate(whole)
     assert not whole.duplicated(list(KEYS["fiscal_commitments"])).any()
     frame = whole[whole["source_id"] == SOURCE_ID]
-    assert len(frame) == 237
-    assert frame["document_date"].nunique() == 16
+    assert len(frame) == 185
+    assert frame["document_date"].nunique() == 12
+    assert not set(frame["document_date"]) & set(LEFT_OUT)
     assert frame.groupby("indicator").size().to_dict() == {
-        "gross_debt": 77,
-        "net_lending": 77,
-        "real_growth": 83,
+        "gross_debt": 60,
+        "net_lending": 61,
+        "real_growth": 64,
     }
     assert all(Decimal(repr(value)).as_tuple().exponent >= -2 for value in frame["value"])
 
@@ -200,6 +273,26 @@ def span(first: int, last: int, *indicators: str) -> dict[str, range]:
 #: Source id -> (commitment type, date of the vintage, target years of each indicator) of each
 #: typed document.
 DOCUMENTS = {
+    "stability-programme-france-2001-01": (
+        "stability_programme",
+        datetime.date(2001, 1, 1),
+        {
+            "net_lending": [2001, 2004],
+            **span(2001, 2004, "gross_debt", "real_growth"),
+        },
+    ),
+    **{
+        f"stability-programme-france-{ym}": (
+            "stability_programme",
+            datetime.date(int(ym[:4]), int(ym[5:]), 1),
+            span(first, last, *BASE),
+        )
+        for ym, first, last in [
+            ("2004-12", 2004, 2008),
+            ("2006-12", 2006, 2010),
+            ("2007-11", 2007, 2012),
+        ]
+    },
     **{
         f"stability-programme-france-{year}": (
             "stability_programme",
@@ -259,9 +352,38 @@ def test_typed_document_gives_its_indicators_from_its_year_with_its_page(source_
     assert set(rows["document"]) == {load_manifest()[source_id].title}
     assert set(rows["document_date"]) == {document_date}
     assert set(rows["entry_method"]) == {"hand"}
-    assert rows["reference"].str.match(r"^p\. \d+, tableau ").all()
+    assert rows["reference"].str.match(r"^p\. \d+, (tableau|table|texte)[ ;]").all()
     assert rows.groupby("indicator")["unit"].first().to_dict() == {
         i: UNITS.get(i, "pct") for i in years
+    }
+
+
+@pytest.mark.parametrize(
+    ("source_id", "target_year", "net_lending", "gross_debt", "real_growth"),
+    [
+        pytest.param("stability-programme-france-2001-01", 2002, None, 56.3, 2.5, id="jan-2001"),
+        pytest.param("stability-programme-france-2004-12", 2006, -2.2, 64.6, 2.5, id="dec-2004"),
+        pytest.param("stability-programme-france-2006-12", 2008, -1.8, 62.6, 2.25, id="dec-2006"),
+        pytest.param("stability-programme-france-2007-11", 2009, -1.7, 63.2, 2.5, id="nov-2007"),
+    ],
+)
+def test_a_typed_old_programme_gives_the_plan_that_its_document_prints(
+    source_id: str,
+    target_year: int,
+    net_lending: float | None,
+    gross_debt: float,
+    real_growth: float,
+) -> None:
+    frame = frame_of(typed_rows(committed_files()))
+    rows = frame[(frame["source_id"] == source_id) & (frame["target_year"] == target_year)]
+    assert rows.set_index("indicator")["value"].to_dict() == {
+        k: v
+        for k, v in {
+            "net_lending": net_lending,
+            "gross_debt": gross_debt,
+            "real_growth": real_growth,
+        }.items()
+        if v is not None
     }
 
 

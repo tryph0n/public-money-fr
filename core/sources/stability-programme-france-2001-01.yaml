@@ -1,0 +1,38 @@
+id: stability-programme-france-2001-01
+title: 'Programmation pluriannuelle des finances publiques de la France à l''horizon 2004'
+producer: French government, published by the European Commission
+access:
+  kind: manual
+  page_url: https://web.archive.org/web/20120414050025/http://ec.europa.eu/economy_finance/economic_governance/sgp/convergence/programmes/2000-01_en.htm
+  download_url: https://ec.europa.eu/economy_finance/economic_governance/sgp/pdf/20_scps/2000-01/01_programme/fr_2000-12-01_sp_de.pdf
+  sha256: bcede042b8332b8c6a737272d5aeb64f39390d4f3e50582ddbfe1d6995e62815
+licence:
+  name: notspecified
+  url: https://web.archive.org/web/20240527030114/https://www.budget.gouv.fr/ressources-documentaires/textes-documents-reference/programmes-stabilite-francais
+  read_on: 2026-12-28
+  basis: 'Articles L321-1 and L322-1 of the code des relations entre le public et l''administration. Article L321-1 lets any person reuse public information for other purposes than the public service mission. Article L322-1 sets the condition that the information is not altered, that its meaning is not distorted, and that its source and the date of its last update are named. So the source and the date of the last update are named, and the meaning is not distorted.'
+  decision: Project owner, 26 November 2026
+last_update:
+  date: 2001-01-11
+  url: https://ec.europa.eu/economy_finance/economic_governance/sgp/pdf/20_scps/2000-01/03_commission/fr_2001-01-24_recommendation_en.pdf
+  where: 'Commission press release IP/01/91 of 24 January 2001, page 1: the updated programme "was presented on 11 January 2001". The Commission page that lists the programme gives no day for it, and the first page of the French version prints "20 décembre 2000", so last_update uses the day of the press release.'
+  read_on: 2026-12-28
+  files:
+    fr_2000-12-01_sp_de.pdf: bcede042b8332b8c6a737272d5aeb64f39390d4f3e50582ddbfe1d6995e62815
+grain: PDF of 43 pages, in German, with the tables of public finances and of the macroeconomic scenarios
+years:
+  first: 2001
+  last: 2004
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+  - 'Scenario. The programme has two scenarios, one with growth of 2.5 % a year in 2002 to 2004 and one with 3 %. The typed rows are those of the scenario with 2.5 %, the cautious one, as the file of the Commission takes it in the vintages kept whose programme has two. The programme calls the 3 % scenario the objective (press release IP/01/91, page 1: "The favourable scenario is presented as the economic policy objective and the most likely prospect"), so this entry is an exception to the rule of the typed programmes (the scenario that the government presents as its own); docs/methods.md says so.'
+  - 'UMTS. The rows are without the receipts of the UMTS licences: they are exceptional receipts, the main table of the programme (page 28) gives the balance without them, and the next vintage of the file (January 2002) leaves them out too. Page 34 prints four lines of debt (two scenarios, each with and without UMTS); the line taken is "ohne UMTS-Einnahmen" under 2,5%. The same page has a second table for the 3 % scenario only.'
+  - 'Page 28 prints the balance of 2002 and 2003 for the 3 % scenario only (-0.6 and -0.4); they are not values of the 2.5 % scenario, so the balance has no row for these two years. The growth of 2001 is in a sentence (page 13: "zwischen 3% und 3,6%"), so its row is the midpoint, 3.3.'
+  - 'Language. The file is the German version, because only this version has the tables; the French version has 16 pages, with charts of the 3 % scenario. The title is the French title of the same programme, because the site shows a title as French or English.'
+  - 'Date. The first page of the French version prints "20 décembre 2000"; last_update uses the day of the presentation (11 January 2001), and document_date of the rows is the first day of the month that the file gives to the vintage (2001-01-01).'
+  - 'The programme is a document of the French government, hosted by the Commission. The Commission legal notice (CC BY 4.0 for "content owned by the EU") does not cover it, and the page of the stability programmes on budget.gouv.fr (Internet Archive copy of 27 May 2024, the licence url) states no licence. The legal notice of budget.gouv.fr (Licence Ouverte Etalab 2.0 for the contents of that site) says nothing on PDF files one by one or on files hosted on other domains. It is the same case as stability-programme-france-2016, with the same decision of the owner.'
+  - 'Local copy in data/manual/stability-programmes/fr_2000-12-01_sp_de.pdf, which git ignores: the project never puts the PDF files online. A reader downloads it from download_url and checks it with `uv run python -m core fetch stability-programme-france-2001-01`. The Commission page (page_url) is the Internet Archive copy of 14 April 2012, because the live page now goes to a general page. No request went to economy-finance.ec.europa.eu for this entry.'
+status: verified
+verified_on: 2026-12-28

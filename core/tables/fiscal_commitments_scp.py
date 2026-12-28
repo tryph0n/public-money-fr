@@ -30,6 +30,15 @@ file uses in the same row. The corrections are a fixed list and not a rule on th
 programme can plan a surplus (April 2018 plans +0.3 for 2022). A listed cell that no longer holds
 its printed value stops `extract`: the file changed, and a correction applied to another value
 could publish a wrong sign.
+
+Four vintages of France are wrong in the file (`LEFT_OUT`): January 2001 mixes two scenarios,
+December 2004 and November 2007 give the balance and the debt one year too early, and December 2006
+is a copy of January 2006. `parse_workbook` gives no row for them, because
+`fiscal_commitments_typed` types each of the four programmes from its document, and a cell moved or
+replaced would credit the Commission with a value that its file does not give there. It leaves a
+vintage out only when its rows are the ones that the file holds today; any other rows stop
+`extract`, because the Commission changed its file, perhaps to correct it, and a person must
+decide.
 """
 
 import datetime
@@ -122,6 +131,46 @@ SIGN_CORRECTIONS: dict[tuple[datetime.date, int, str], SignCorrection] = {
     ),
 }
 
+#: The three variables of `INDICATORS` of one row, in that order; None for a cell that is missing.
+Cells = tuple[float | None, ...]
+
+#: The four vintages of France that the file gets wrong, with the rows that the file holds for each
+#: today, by `document_date` and target year (read on 28 December 2026, after the rounding). The
+#: file puts the balance and the debt of December 2004 and November 2007 one year too early, gives
+#: December 2006 as a copy of January 2006, and mixes two scenarios in January 2001.
+#: `parse_workbook` gives no row for them (`fiscal_commitments_typed` types each programme from its
+#: document) and stops when the rows of one of them are not these: the Commission changed its file,
+#: perhaps to correct it, and a person must decide.
+LEFT_OUT: dict[datetime.date, dict[int, Cells]] = {
+    datetime.date(2001, 1, 1): {
+        2000: (None, None, 3.2),
+        2001: (None, None, 3.0),
+        2004: (None, 53.0, 2.5),
+    },
+    datetime.date(2004, 12, 1): {
+        2003: (-3.6, 64.8, 2.5),
+        2004: (-2.9, 65.0, 2.5),
+        2005: (-2.2, 64.6, 2.5),
+        2006: (-1.6, 63.6, 2.5),
+        2007: (-0.9, 62.0, 2.5),
+    },
+    datetime.date(2006, 12, 1): {
+        2005: (-3.0, 65.8, 1.75),
+        2006: (-2.9, 66.0, 2.25),
+        2007: (-2.6, 65.6, 2.25),
+        2008: (-1.9, 64.6, 2.25),
+        2009: (-1.0, 62.8, 2.25),
+    },
+    datetime.date(2007, 11, 1): {
+        2006: (-2.4, 64.2, 2.25),
+        2007: (-2.3, 64.0, 2.25),
+        2008: (-1.7, 63.2, 2.25),
+        2009: (-1.2, 61.9, 2.5),
+        2010: (-0.6, 60.2, 2.5),
+        2011: (0.0, 57.9, 2.5),
+    },
+}
+
 _WORD = re.compile(r"[A-Za-z]+")
 _YEAR = re.compile(r"\d{4}")
 
@@ -173,6 +222,48 @@ def _value(cell: object, where: str) -> float | None:
     return rounded
 
 
+def _shown(cells: Cells | None, position: int) -> str:
+    """Write a cell of a row for the message of an error: its value, or what is missing."""
+    if cells is None:
+        return "no row"
+    return "no value" if cells[position] is None else repr(cells[position])
+
+
+def _check_left_out(place: str, date: datetime.date, found: list[tuple[int, Cells]]) -> None:
+    """Compare the rows of a vintage of `LEFT_OUT` with the rows that the file holds today.
+
+    Args:
+        place: The file and the sheet, for the message of an error.
+        date: The vintage, a key of `LEFT_OUT`.
+        found: The target year and the three cells of each France row of the vintage, in the order
+            of the sheet.
+
+    Raises:
+        ScpFileError: If a year is given twice, a year is added or missing, or a cell has another
+            value (a missing cell is a value); the message names the vintage, the first year and
+            indicator that differ, and both values.
+    """
+    expected = LEFT_OUT[date]
+    where = f"{place}: {date:%B %Y}"
+    years = [year for year, _ in found]
+    for year in sorted(set(years)):
+        if years.count(year) > 1:
+            raise ScpFileError(f"{where}, {year}: the file gives this year twice; the file changed")
+    held = dict(found)
+    for year in sorted(set(expected) | set(held)):
+        was, now = expected.get(year), held.get(year)
+        for position, indicator in enumerate(INDICATORS):
+            was_value = None if was is None else was[position]
+            now_value = None if now is None else now[position]
+            if was_value != now_value or (was is None) != (now is None):
+                raise ScpFileError(
+                    f"{where}, {year}, {indicator}: the file holds "
+                    f"{_shown(now, position)}, where the vintage left out has "
+                    f"{_shown(was, position)}; the file changed, so a person must decide "
+                    "whether it is still wrong"
+                )
+
+
 def parse_workbook(files: list[Path]) -> pd.DataFrame:
     """Read the workbook of the Commission into rows of `fiscal_commitments`, for `extract`.
 
@@ -182,15 +273,19 @@ def parse_workbook(files: list[Path]) -> pd.DataFrame:
     Returns:
         One row for each France row of the sheet and each variable of `INDICATORS` that has a
         value; a cell that is missing gives no row. The four cells of `SIGN_CORRECTIONS` give
-        their corrected value, a deficit; every other value keeps its sign.
+        their corrected value, a deficit; every other value keeps its sign. The four vintages of
+        `LEFT_OUT` give no row.
 
     Raises:
         WorkbookError: If the workbook lacks the sheet.
         ScpFileError: If the sheet lacks a column of `COLUMNS`, a `year` is not a whole number, a
             `Publication_date` text holds no month or no year, a value is not a number with at most
             two decimals once the single-precision noise is gone, or a cell of `SIGN_CORRECTIONS`
-            does not hold its printed value (the message gives both values). The message names the
-            file, the sheet and the row or the column.
+            does not hold its printed value (the message gives both values), or the rows of a
+            vintage of `LEFT_OUT` are not the rows expected: a value changed, a missing cell filled
+            or a cell emptied, a year added, removed or given twice (the message names the
+            vintage, the first year and indicator that differ, and both values). The message names
+            the file, the sheet and the row or the column.
     """
     [path] = files
     sheet = read_sheet(path, SHEET)
@@ -199,15 +294,22 @@ def parse_workbook(files: list[Path]) -> pd.DataFrame:
     if missing:
         raise ScpFileError(f"{place}: no column {', '.join(missing)}")
     rows: list[Row] = []
+    left_out: dict[datetime.date, list[tuple[int, Cells]]] = {}
     for number, record in enumerate(sheet.to_dict("records"), start=2):
         if record["country"] != COUNTRY:
             continue
         row = f"{place}, row {number}"
         year = _year(record["year"], row)
         date = publication_date(str(record["Publication_date"]), row)
-        for indicator, unit in INDICATORS.items():
+        cells = tuple(
+            _value(record[indicator], f"{row}: {record['Publication_date']}, {year}, {indicator}")
+            for indicator in INDICATORS
+        )
+        if date in LEFT_OUT:
+            left_out.setdefault(date, []).append((year, cells))
+            continue
+        for (indicator, unit), value in zip(INDICATORS.items(), cells, strict=True):
             where = f"{row}: {record['Publication_date']}, {year}, {indicator}"
-            value = _value(record[indicator], where)
             correction = SIGN_CORRECTIONS.get((date, year, indicator))
             if correction is not None:
                 if value != correction.printed:
@@ -231,6 +333,8 @@ def parse_workbook(files: list[Path]) -> pd.DataFrame:
                         SOURCE_ID,
                     )
                 )
+    for date, found in left_out.items():
+        _check_left_out(place, date, found)
     return frame_of(rows)
 
 
