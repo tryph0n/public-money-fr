@@ -36,7 +36,6 @@ from web.model import (
     Marts,
     MethodPage,
     Page,
-    PageLink,
     Paragraph,
     Question,
     Row,
@@ -44,7 +43,6 @@ from web.model import (
     Strong,
     Table,
 )
-from web.pages import budget_execute, budget_vote, ce_que_l_etat_possede_et_doit
 from web.typography import MINUS_SIGN, number
 
 MART = MartRef(
@@ -570,13 +568,7 @@ def state_odac_note(frames: dict[str, pd.DataFrame], central: dict[Any, Any]) ->
             INSEE_DEFINITIONS_URL,
         ),
         ". Ces chiffres sont ceux de l’État en comptabilité nationale : son solde n’est pas le "
-        "solde budgétaire des pages « ",
-        PageLink(budget_vote.PAGE.title, budget_vote.PAGE.path),
-        " » et « ",
-        PageLink(budget_execute.PAGE.title, budget_execute.PAGE.path),
-        " », et sa dette n’est pas la dette négociable de la page « ",
-        PageLink(ce_que_l_etat_possede_et_doit.PAGE.title, ce_que_l_etat_possede_et_doit.PAGE.path),
-        " ».",
+        "solde budgétaire, et sa dette n’est pas la dette négociable.",
         *example,
         " Source : l’Insee (",
         Code("insee-deficit-sector"),
