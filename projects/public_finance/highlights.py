@@ -177,7 +177,8 @@ SCHEMA = pa.DataFrameSchema(
             allowed=tuple(dict.fromkeys(PAGES.values())),
         ),
         "source_ids": text(
-            "Manifest ids of the files that give the figures of the entry, joined by `; `."
+            "Manifest ids of the files that give the figures of the entry, joined by `; `. Rule 5: "
+            "only the file of the spending when the voted budget has no row for the programme."
         ),
     },
     strict=True,
