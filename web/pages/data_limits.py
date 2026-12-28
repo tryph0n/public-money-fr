@@ -25,7 +25,7 @@ class Limit:
         text: What the sentence means for a reader.
         links: The pages that state the limit.
         source_id: The source whose file has the gap or the error, or one that shows it.
-        file: The file of this source, when it has more than one.
+        file: The one file that has the gap, when the limit is about one file.
         decision: What the project does, after « Décision du projet : ».
     """
 
@@ -50,17 +50,17 @@ CATALOGUE = "_generated/catalogue/"
 SOURCE_LIMITS = (
     Limit(
         "Le budget voté de 2015 est incomplet.",
-        "Il manque les budgets annexes, ceux de certains services de l’État : le fichier de 2016, "
-        "qui redonne les montants votés de 2015, n’a pas de colonne 2015 pour eux.",
+        "Il manque les budgets annexes, ceux de certains services de l’État. Les montants votés de "
+        "2015 viennent des fichiers de 2016, et celui des budgets annexes n’a pas de colonne 2015.",
         (
             docs("budgets annexes", f"{COVERAGE}budget-ba-voted-2015-not-loaded"),
             docs("comptes d’affectation spéciale", f"{COVERAGE}budget-cas-2015-not-loaded"),
         ),
         source_id="voted-2016",
         file="LFI2016-T2_HT2-BA-Programme.csv",
-        decision="ne pas reprendre non plus les comptes d’affectation spéciale (des comptes à "
-        "part, dont les recettes servent un usage précis), parce qu’il manque un programme dans "
-        "les colonnes 2015 de leur fichier.",
+        decision="ne pas reprendre non plus les comptes d’affectation spéciale, des comptes à part "
+        "dont les recettes servent un usage précis. Il manque un programme dans les colonnes 2015 "
+        "de leur fichier.",
     ),
     Limit(
         "Les emplois votés et les emplois réels ne sont pas connus pour toutes les années.",
@@ -70,7 +70,7 @@ SOURCE_LIMITS = (
     ),
     Limit(
         "Les dépenses de 2021 et de 2022 viennent de deux fichiers récupérés à la main.",
-        "Le site du producteur a renvoyé au programme une page sans données à la place des "
+        "Le site du producteur a renvoyé au logiciel une page sans données à la place des "
         "fichiers.",
         (
             docs("fichier de 2021", f"{CATALOGUE}rap-synthese-2021.html"),
@@ -92,7 +92,8 @@ SOURCE_LIMITS = (
         "les lignes.",
         (docs("budget voté de 2023", "state_budget_model.html#voted-2010-2015-and-2023"),),
         source_id="voted-2023-credits",
-        decision="additionner le projet de budget et les amendements du même jeu de données.",
+        decision="additionner le projet de budget et les amendements (les changements votés par "
+        "le Parlement) du même jeu de données.",
     ),
     Limit(
         "Quelques montants de 2023 sont arrondis.",
@@ -100,8 +101,7 @@ SOURCE_LIMITS = (
         (docs("montants de 2023", f"{CATALOGUE}execution-2023.html#traps"),),
         source_id="execution-2023",
         file="Annexe2-Etat_CP-2023.csv",
-        decision="garder ces montants. Dans ses contrôles, un total qui en contient un est « non "
-        "comparable » si l’écart ne dépasse pas ce que l’arrondi explique.",
+        decision="garder ces montants.",
     ),
     Limit(
         "Une recette de 2025 est absente.",
@@ -151,8 +151,8 @@ SOURCE_LIMITS = (
     ),
     Limit(
         "Des chiffres sont recopiés à la main dans des documents.",
-        "C’est le cas des programmes de stabilité, les prévisions que la France envoie à l’Union "
-        "européenne : ce sont des textes, pas des tableaux de données.",
+        "C’est le cas des programmes de stabilité de 2015 à 2024, des prévisions que la France a "
+        "envoyées à l’Union européenne.",
         (docs("saisie d’un document", "typed_rows.html"),),
         source_id="stability-programme-france-2023",
         decision="noter pour chaque chiffre la page du document.",
@@ -169,7 +169,7 @@ PROJECT_LIMITS = (
         decision="comparer les dépenses à ce premier vote.",
     ),
     Limit(
-        "Les recettes détaillées sont celles du budget général seulement.",
+        "Les recettes détaillées sont celles du budget général, le budget principal de l’État.",
         "Les recettes des budgets annexes et des comptes spéciaux n’y sont pas.",
         (docs("recettes", "revenue_sources.html#revenue-that-the-table-does-not-load"),),
         decision="ne pas reprendre les autres fichiers de recettes, et ne comparer une recette "
@@ -180,7 +180,7 @@ PROJECT_LIMITS = (
         "Ce sont les euros de chaque année. Entre deux années, une partie de la différence peut "
         "venir des prix.",
         (docs("euros de chaque année", "tests_common_rules.html#euros-of-each-year"),),
-        decision="montrer les montants tels qu’ils sont publiés.",
+        decision="ne pas corriger les montants de la hausse des prix.",
     ),
     Limit(
         "Un même mot, comme « déficit », a plusieurs valeurs.",
@@ -223,11 +223,20 @@ PROJECT_LIMITS = (
 
 
 def limit_fold(limit: Limit, manifest: Mapping[str, Source]) -> Fold:
-    """Returns the closed line of a limit, with its text, its origin and its links under it."""
+    """Returns the closed line of a limit, with its text, its origin and its links under it.
+
+    Raises:
+        ValueError: If the source of the limit has no French name.
+    """
     paragraphs = [Paragraph(limit.text)]
     if limit.source_id is not None:
         source = manifest[limit.source_id]
-        name = file_name(limit.source_id) or limit.source_id
+        name = file_name(limit.source_id)
+        if name is None:
+            raise ValueError(
+                f"a limit names the source {limit.source_id!r}, which has no name: add it to "
+                "FILE_NAMES in web/source_names.py"
+            )
         file = (" (", Code(limit.file), ")") if limit.file else ()
         producer = PRODUCERS[source.producer]
         paragraphs.append(

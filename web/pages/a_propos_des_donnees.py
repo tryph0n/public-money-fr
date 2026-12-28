@@ -23,37 +23,44 @@ from web.pages.data_limits import PROJECT_LIMITS, SOURCE_LIMITS, docs, limit_fol
 DATASETS = (repo_id("core"), repo_id("finance"))
 METHOD_HEADING = "Comment le travail est fait"
 COVERAGE_PAGE = docs("couverture des données", "_generated/coverage.html")
+IN_ENGLISH = "Les pages de documentation liées dans cette partie sont en anglais."
 
 KINDS = {
     "records": (
-        "Des lignes d’un jeu de données du portail data.economie.gouv.fr",
-        "La Direction du budget y publie le budget voté, les dépenses et les emplois de plusieurs "
-        "années, et des listes de missions et de programmes.",
+        "Des tableaux du portail data.economie.gouv.fr donnent le budget voté, les dépenses et les "
+        "emplois.",
+        "La Direction du budget y publie le budget voté, des projets de budget, les dépenses et "
+        "les emplois de plusieurs années, et des listes de missions et de programmes.",
     ),
     "attachments": (
-        "Des fichiers joints à un jeu de données du même portail",
-        "La Direction du budget y publie le budget voté, les projets de budget et les dépenses "
-        "d’autres années. La Direction générale des Finances publiques y publie les dépenses et "
-        "les recettes des dernières années, la situation du budget chaque mois, et ce que l’État "
-        "possède et doit.",
+        "Des fichiers du portail data.economie.gouv.fr donnent le budget d’autres années, les "
+        "recettes et ce que l’État possède et doit.",
+        "La Direction du budget y publie le budget voté, les projets de budget, les dépenses et "
+        "les emplois d’autres années. La Direction générale des Finances publiques y publie les "
+        "dépenses et les recettes des dernières années, la situation du budget chaque mois, et ce "
+        "que l’État possède et doit.",
     ),
     "data_gouv": (
-        "Des fichiers du portail data.gouv.fr",
+        "Des fichiers du portail data.gouv.fr donnent les dépenses de quelques années.",
         "Les ministères économiques et financiers y publient les dépenses de quelques années, qui "
         "ne sont pas sur l’autre portail.",
     ),
     "archive": (
-        "Un fichier de la base AMECO de la Commission européenne",
-        "Il donne la richesse produite en France (le PIB), le solde et la dette de toutes les "
-        "administrations publiques, avec des prévisions.",
+        "La base AMECO de la Commission européenne donne le PIB, le solde public et la dette "
+        "publique.",
+        "Elle donne la richesse produite en France (le PIB), le solde (recettes moins dépenses) et "
+        "la dette de toutes les administrations publiques (État, collectivités locales, sécurité "
+        "sociale), avec des prévisions.",
     ),
     "url_file": (
-        "Des séries de l’Insee et d’Eurostat",
-        "L’Insee donne la dette publique nette, et la dette de l’État en titres, qui vient de "
-        "l’Agence France Trésor. Eurostat donne le taux d’intérêt à long terme.",
+        "L’Insee et Eurostat donnent des séries sur la dette et sur le taux de marché.",
+        "L’Insee donne la dette publique nette (la dette moins une partie de ce que les "
+        "administrations possèdent) et la dette négociable de l’État (ses emprunts sous forme de "
+        "titres), qui vient de l’Agence France Trésor. Eurostat donne le taux de marché à long "
+        "terme, le prix d’un nouvel emprunt de l’État.",
     ),
     "manual": (
-        "Des documents et des fichiers récupérés à la main",
+        "Des lois, des rapports et quelques fichiers sont récupérés à la main.",
         "Ce sont surtout des textes : les lois publiées par l’Assemblée nationale et le Sénat, les "
         "programmes de stabilité et les rapports économiques du Gouvernement. Il y a aussi des "
         "fichiers de la Direction du budget, de l’Insee et de la Commission européenne.",
@@ -64,9 +71,10 @@ KINDS = {
 METHOD = Section(
     METHOD_HEADING,
     (
+        Paragraph(IN_ENGLISH),
         Paragraph(
             Strong("1. Récupérer. "),
-            "Un programme récupère les fichiers chez leurs producteurs, sauf ceux qu’une personne "
+            "Un logiciel récupère les fichiers chez leurs producteurs, sauf ceux qu’une personne "
             "récupère à la main. Il garde l’empreinte de chacun, un code qui change si le fichier "
             "change (",
             docs("récupération", "methods.html#fetch"),
@@ -74,17 +82,18 @@ METHOD = Section(
         ),
         Paragraph(
             Strong("2. Lire. "),
-            "Le programme lit les montants tels qu’ils sont écrits, sans les arrondir (",
+            "Le logiciel lit les montants tels qu’ils sont écrits, au centime près (",
             docs("lecture", "methods.html#parse"),
             ").",
         ),
         Paragraph(
             Strong("3. Harmoniser. "),
-            "Les fichiers changent de forme d’une année à l’autre. Le programme les met dans des "
+            "Les fichiers changent de forme d’une année à l’autre. Le logiciel les met dans des "
             "tables communes (",
             docs("tables du budget", "state_budget_model.html"),
-            "), et une page liste les ",
-            docs("changements de programmes et de missions", "nomenclature_changes.html"),
+            "). L’État range ses dépenses par mission (une grande politique), puis par programme "
+            "(une partie de cette politique). Une page liste ",
+            docs("leurs changements", "nomenclature_changes.html"),
             ".",
         ),
         Paragraph(
@@ -109,7 +118,7 @@ METHOD = Section(
         ),
         Paragraph(
             Strong("Autres contrôles. "),
-            "Avant de publier, le programme cherche les lignes en double et les colonnes fausses (",
+            "Avant de publier, le logiciel cherche les lignes en double et les colonnes fausses (",
             docs("contrôles", "methods.html#check"),
             "). La page de la ",
             COVERAGE_PAGE,
@@ -119,8 +128,8 @@ METHOD = Section(
             Strong("Mises à jour. "),
             "Une mise à jour est prévue le premier jour de chaque mois. Si des données déjà lues "
             "ont changé chez leur producteur, les jeux de données qui les utilisent attendent "
-            "qu’une personne ait relu leur date. Les fichiers récupérés à la main ne changent que "
-            "si une personne les récupère de nouveau (",
+            "qu’une personne ait relu leur date de mise à jour. Les fichiers récupérés à la "
+            "main ne changent que si une personne les récupère de nouveau (",
             docs("mise à jour", "develop.html#monthly-refresh"),
             ").",
         ),
@@ -147,15 +156,15 @@ def content(marts: Marts) -> Content:
                 "Le ",
                 Link("catalogue des données", CATALOGUE_URL),
                 " décrit chaque source : son producteur, ses années, ses défauts, et la date de "
-                "mise à jour donnée par le producteur, avec l’endroit où elle a été lue.",
+                "mise à jour donnée par le producteur, avec l’endroit où elle a été lue. "
+                f"{IN_ENGLISH}",
             ),
             *(Fold(line, (Paragraph(text),)) for line, text in KINDS.values()),
             Paragraph(
                 Strong("Les limites des fichiers. "),
-                "Seul le producteur peut corriger son fichier. Les autres cases vides, avec leur "
-                "raison, sont sur la page de la ",
+                "Seul leur producteur peut les corriger. La page de la ",
                 COVERAGE_PAGE,
-                ".",
+                " liste les autres cases vides, avec leur raison.",
             ),
             *(limit_fold(limit, manifest) for limit in SOURCE_LIMITS),
         ),
@@ -166,7 +175,9 @@ def content(marts: Marts) -> Content:
             Paragraph(
                 "Ces limites viennent des règles du projet. Chacun peut les discuter sur le ",
                 Link("dépôt public", REPOSITORY_URL),
-                ".",
+                ". Les limites qui viennent des fichiers sont dans la partie « ",
+                SectionLink("Les données brutes", raw_data),
+                f" ». {IN_ENGLISH}",
             ),
             *(limit_fold(limit, manifest) for limit in PROJECT_LIMITS),
         ),
@@ -180,7 +191,7 @@ def content(marts: Marts) -> Content:
                 SectionLink("les données brutes", raw_data),
                 ", et ",
                 SectionLink("les limites du travail", project),
-                ". La documentation liée est en anglais.",
+                ".",
             ),
             Paragraph(
                 "Les tables publiées sont dans les jeux de données ",
