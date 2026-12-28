@@ -285,9 +285,9 @@ and `executed` 149,687.47, so the gap is −1,332.32 ETPT, or −0.9 %.
   and 0.47 in 2024. The site names the programme next to the total, with its 291 voted ETPT.
 - An ETPT is not a person: one person who works half of the time for the whole year, or full time
   for half of the year, is 0.5 ETPT.
-- The figure of a programme is its voted staff, not a ceiling. Parliament votes the ceilings of jobs
-  by ministry for the budget général (*"Ces plafonds sont spécialisés par ministère"*, LOLF, article
-  7, III) and by annex budget, so the site writes « plafond » for these only.
+- The figure of a programme is its voted staff, not a ceiling. The finance law fixes the ceilings
+  of jobs by ministry and by annex budget (LOLF, article 34), so the site writes « plafond » for
+  these only.
 
 ## Flow chart from the revenue to the missions
 
