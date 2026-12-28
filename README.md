@@ -131,10 +131,11 @@ Built on `main`:
   the staff that Parliament voted and that the State used, by year, mission and programme) and the
   page « Administrations publiques » shows its table (the deficit and the debt of general
   government and of its sub-sectors) and the page « Ce que l’État possède et doit » shows its tables
-  (balance sheet, negotiable debt, debt charge, rate), and the pages « Test 2 : le budget voté » and
+  (balance sheet, negotiable debt, debt charge, rate), the pages « Test 2 : le budget voté » and
   « Test 3 : l’exécution » show their sections (the plans of the State against the votes and the
-  outturns, the arithmetic of the debt, the realism of the growth forecasts) once a data refresh has
-  published them; the other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
+  outturns, the arithmetic of the debt, the realism of the growth forecasts), and the page « Écarts
+  marquants » shows its lists (the gaps that fixed rules select, each with links to its files) once
+  a data refresh has published them; the other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
   is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
@@ -168,10 +169,11 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. Seven pages, « Finances
+- Site: <https://tryph0n.github.io/public-money-fr/>. Eight pages, « Finances
   publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
-  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté » and « Test 3 :
-  l’exécution », show tables once a data refresh has published them; the others do not yet.
+  publiques », « Ce que l’État possède et doit », « Test 2 : le budget voté », « Test 3 :
+  l’exécution » and « Écarts marquants », show their data once a data refresh has published it; the
+  others do not yet.
 
 ## Use the tables
 

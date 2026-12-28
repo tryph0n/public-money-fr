@@ -104,6 +104,8 @@ BALANCE_MONTHS = MartRef(
     ("year", "month", "balance_from_january_eur", "balance_of_month_eur"),
 )
 
+REVENUE_HEADING = "Ce que l’État a encaissé"
+CHECK_HEADING = "Les totaux de la source qui ne tombent pas juste"
 QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
 NET_REVENUE = "Total recettes nettes du budget général"
 NET_SPENDING = "Total dépenses nettes du budget général"
@@ -891,10 +893,10 @@ def content(marts: Marts) -> Content:
         key_points=points,
         facts=facts,
         sections=(
-            Section("Ce que l’État a encaissé", revenue_blocks),
+            Section(REVENUE_HEADING, revenue_blocks),
             Section(detail, section_blocks),
             Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
-            Section("Les totaux de la source qui ne tombent pas juste", check_blocks),
+            Section(CHECK_HEADING, check_blocks),
             Section("D’où vient l’argent et où il va", flow_blocks),
             *(() if meanings is None else (meanings,)),
         ),
