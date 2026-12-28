@@ -3,8 +3,8 @@
 Each year, Parliament votes the budget of the French State. This law says how much the State may
 spend in the year, and how much money it expects to collect. At the end of the year, the real amounts
 are often different. Project 2 puts the vote and the real amounts side by side for each year, and
-compares them with the debt and the deficit of the country. A reader can then see each gap, and check
-it in the official files.
+compares them with the debt and the deficit of all public bodies. A reader can then see each gap,
+and check it in the official files.
 
 This page is the overview of project 2: its question, its tests, its pages on the site and its
 tables. The results are on the site, in French.
@@ -29,11 +29,11 @@ The project divides this question into three tests. Three words have a fixed mea
 | 2 | Is the voted budget consistent with the public finances? | [Test 2: the voted budget](test_2_voted_budget.md) | [« Test 2 : le budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) |
 | 3 | Is the execution consistent with the public finances? | [Test 3: the execution](test_3_execution.md) | [« Test 3 : l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html) |
 
-Tests 2 and 3 use the same three rules. Rule A compares the budget with the plans that the State
-published. Rule B asks if the balance, without the interest on the debt, is high enough to keep the
-debt stable as a share of the output of the country (GDP). Rule C compares the forecasts of the
-budget with what happened. When a rule has no figure to compare, the site says so and gives the
-reason.
+Tests 2 and 3 use the same three rules. Rule A compares the balance of all public bodies,
+and in test 3 their debt too, with the plans that the State published. Rule B asks if this balance,
+without the interest on the debt, is high enough to keep their debt stable as a share of the output
+of the country (GDP). Rule C compares the forecasts of the budget with what happened. When a rule has
+no figure to compare, the site says so and gives the reason.
 
 The page [Common rules of the three tests](tests_common_rules.md) gives what the tests share: the
 signs, the missing values, and the three accounting systems, which the site never puts in one chart.
@@ -45,7 +45,8 @@ A test measures a gap. It does not say why the gap exists ([wording rules](wordi
   first page to read. It shows, for each year, what the State had, what the budget law voted and what
   the State spent.
 - [« Ce que l’État possède et doit »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html)
-  shows the balance sheet of the State, its debt, the cost of this debt and the interest rate.
+  shows the balance sheet of the State, its negotiable debt, the cost of the debt in the budget, and
+  the long-term market interest rate, which is the price of a new loan.
 - [« Administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html)
   shows the deficit and the debt of all public bodies, and the part of each group of bodies.
 - [« Écarts marquants »](https://tryph0n.github.io/public-money-fr/ecarts-marquants.html) lists the
@@ -69,7 +70,7 @@ they come from the documents of each budget, with no shared table between.
 | « Test 3 : l’exécution » | `commitment_deviations`, `debt_arithmetic`, `budget_growth_forecasts` | `fiscal_commitments`, `macro_fr` |
 | « Ce que l’État possède et doit » | `state_balance_totals`, `state_negotiable_debt`, `state_debt_interest`, `long_term_rate_monthly` | `state_balance_sheet`, `state_budget_lines`, `macro_fr` |
 | « Administrations publiques » | `general_government` | `macro_fr` |
-| « Écarts marquants » | `highlights`, `spending_voted_executed_programme` | those of the tables that its rules read |
+| « Écarts marquants » | `highlights`, `spending_voted_executed_programme` | `legislative_texts`, `state_budget_lines`, `nomenclature`, `fiscal_commitments`, `macro_fr` |
 
 - The [data dictionary](_generated/data_dictionary.md) gives the columns of each table and their
   units.
