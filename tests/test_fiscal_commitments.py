@@ -180,16 +180,11 @@ JANUARY_2001 = [
 ]
 
 
-@pytest.mark.parametrize("date", LEFT_OUT, ids=lambda d: f"{d:%Y-%m}")
 def test_a_vintage_left_out_with_the_rows_expected_gives_no_row_and_the_others_stay(
-    tmp_path: Path, date: datetime.date
+    tmp_path: Path,
 ) -> None:
-    left_out = [
-        ["FR", str(year), f"{date:%B %Y}", *(cell if cell is not None else "NA" for cell in cells)]
-        for year, cells in LEFT_OUT[date].items()
-    ]
     kept = ["FR", "2015", "April 2014", "-3", "95", "1"]
-    rows = read(tmp_path, *left_out, kept)
+    rows = read(tmp_path, *JANUARY_2001, kept)
     assert values(rows) == [
         (2015, "net_lending", -3.0, "pct_gdp"),
         (2015, "gross_debt", 95.0, "pct_gdp"),

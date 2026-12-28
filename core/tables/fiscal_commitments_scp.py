@@ -229,6 +229,12 @@ def _shown(cells: Cells | None, position: int) -> str:
     return "no value" if cells[position] is None else repr(cells[position])
 
 
+_LEFT_OUT_TAIL = (
+    "; the file changed: compare the whole vintage with its document. If the file is now right, "
+    "remove the vintage from LEFT_OUT and its typed source; else put the new rows in LEFT_OUT"
+)
+
+
 def _check_left_out(place: str, date: datetime.date, found: list[tuple[int, Cells]]) -> None:
     """Compare the rows of a vintage of `LEFT_OUT` with the rows that the file holds today.
 
@@ -248,7 +254,7 @@ def _check_left_out(place: str, date: datetime.date, found: list[tuple[int, Cell
     years = [year for year, _ in found]
     for year in sorted(set(years)):
         if years.count(year) > 1:
-            raise ScpFileError(f"{where}, {year}: the file gives this year twice; the file changed")
+            raise ScpFileError(f"{where}, {year}: the file gives this year twice{_LEFT_OUT_TAIL}")
     held = dict(found)
     for year in sorted(set(expected) | set(held)):
         was, now = expected.get(year), held.get(year)
@@ -259,8 +265,7 @@ def _check_left_out(place: str, date: datetime.date, found: list[tuple[int, Cell
                 raise ScpFileError(
                     f"{where}, {year}, {indicator}: the file holds "
                     f"{_shown(now, position)}, where the vintage left out has "
-                    f"{_shown(was, position)}; the file changed, so a person must decide "
-                    "whether it is still wrong"
+                    f"{_shown(was, position)}{_LEFT_OUT_TAIL}"
                 )
 
 
@@ -285,7 +290,7 @@ def parse_workbook(files: list[Path]) -> pd.DataFrame:
             vintage of `LEFT_OUT` are not the rows expected: a value changed, a missing cell filled
             or a cell emptied, a year added, removed or given twice (the message names the
             vintage, the first year and indicator that differ, and both values). The message names
-            the file, the sheet and the row or the column.
+            the file and the sheet, and the row or the column except for a vintage of `LEFT_OUT`.
     """
     [path] = files
     sheet = read_sheet(path, SHEET)
@@ -361,8 +366,9 @@ def scp_rows(files: Mapping[str, list[Path]]) -> list[Row]:
 
 CHANGES: dict[str, str] = {
     SOURCE_ID: (
-        "The rows of France (country FR) of the sheet SCPs database are kept, and three of the "
-        "35 variables: net_lending and gross_debt, as a share of GDP, and real_growth, in per "
+        "The rows of France (country FR) of the sheet SCPs database are kept, except four "
+        "vintages (below), and three of the 35 variables: net_lending and gross_debt, as a share "
+        "of GDP, and real_growth, in per "
         "cent. The text of Publication_date is read as a date, the first day of the month that "
         "it names, which is the vintage of the programme (document_date). Each value is rounded "
         "to two decimals, because the file stores single-precision numbers. The text NA is read "
@@ -377,6 +383,17 @@ CHANGES: dict[str, str] = {
         "between 0.3% and 0.5% by 2003). Project choice: these four values are -1.2, -2.1, -1.7 "
         "and -0.5, because net_lending is negative for a deficit in this table and only the sign "
         "is wrong: the size is the one of the scenario that the file uses in the same row. The "
-        "other values keep their sign, because a programme can plan a surplus."
+        "other values keep their sign, because a programme can plan a surplus. "
+        "Source error (European Commission, file scp_database.xlsx): four vintages of France are "
+        "wrong. January 2001 mixes two scenarios (the debt of 2004 is from the scenario with 3 % "
+        "growth, the growth from the one with 2.5 %) and gives no balance. December 2004 and "
+        "November 2007 give the balance and the debt one year too early. December 2006 is a copy "
+        "of January 2006. Project choice: these four vintages are left out, and each programme "
+        "is typed by hand from its own document (sources stability-programme-france-2001-01, "
+        "-2004-12, -2006-12 and -2007-11), because a value moved or replaced would credit the "
+        "Commission with a value that its file does not give there. The debt of 2002 in the "
+        "programme of December 1998 (57.6) is net of the pension reserve fund, although the "
+        "column is gross_debt: the programme gives a gross debt of 58.4. It stays as the file "
+        "gives it."
     )
 }
