@@ -41,7 +41,7 @@ from web.model import (
     Table,
     Value,
 )
-from web.state_budget import MISSION_NAMES
+from web.state_budget import MISSION_NAMES, WORLD
 from web.typography import alphabetical, number, period
 
 STAFF = MartRef(
@@ -357,7 +357,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     years_chart = chart(
         "effectifs",
-        "Emplois votés (barres creuses) et ETPT exécutés (barres pleines), par année",
+        f"Emplois votés (barres creuses) et ETPT exécutés (barres pleines), par année, {WORLD}",
         years_drawing(totals),
         (),
         years_table,
@@ -377,8 +377,8 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     missions_chart = chart(
         "effectifs-missions",
-        f"Écart des ETPT exécutés aux emplois votés, par mission, pour l’année choisie ({last} à "
-        "l’ouverture de la page)",
+        f"Écart des ETPT exécutés aux emplois votés, par mission, {WORLD}, pour l’année choisie "
+        f"({last} à l’ouverture de la page)",
         missions_drawing(missions, year),
         (year,),
         missions_table,

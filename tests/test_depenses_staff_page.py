@@ -85,7 +85,8 @@ def prose_of(site: Path) -> str:
             id="programme-with-executed-only-is-named-and-not-given-a-zero",
         ),
         pytest.param(
-            "Écart des ETPT exécutés aux emplois votés, par mission, pour l’année choisie "
+            "Écart des ETPT exécutés aux emplois votés, par mission, comptabilité budgétaire de "
+            "l’État, pour l’année choisie "
             "(2023 à l’ouverture de la page)",
             id="missions-caption-names-the-year-it-opens-on",
         ),

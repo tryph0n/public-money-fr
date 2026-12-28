@@ -50,7 +50,7 @@ from web.model import (
     Table,
 )
 from web.pages import depenses_effectifs
-from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES
+from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES, WORLD
 from web.typography import alphabetical, number
 
 PROGRAMMES = MartRef(
@@ -574,7 +574,7 @@ def gap_blocks(general: list[ve.Total]) -> tuple[Paragraph, Chart]:
     )
     figure = chart(
         "ecart",
-        "Écart du budget dépensé au budget voté, au budget général, par année",
+        f"Écart du budget dépensé au budget voté, au budget général, par année, {WORLD}",
         gap_drawing(general),
         (),
         gap_table(general),
@@ -808,7 +808,7 @@ def build(
     picked = controls(rows, last)
     figure = chart(
         "depenses",
-        "Budget voté (barres creuses) et budget dépensé (barres pleines), par année",
+        f"Budget voté (barres creuses) et budget dépensé (barres pleines), par année, {WORLD}",
         drawing(rows, picked),
         picked,
         Table(
