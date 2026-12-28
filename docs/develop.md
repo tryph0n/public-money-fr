@@ -682,6 +682,27 @@ counts, and its module says why it adds five years. For a new mart, or a limit t
 mart from the real sources (`uv run python -m core build <table>`), then count its rows and the rows
 of each of its last six years: `rows` is the first count, `per_year` the largest of the six.
 
+### Weight of a page
+
+The weight of a page is what a first visit downloads: the page, its scripts, styles, icon, fonts and
+images, and the data files that its charts load by URL. Texts count at their size after gzip, as
+GitHub Pages sends them, and fonts at their full size. `web/page_weight.py` reads the built files,
+prints the weight of each page, and exits 1 when a page is above the limit or loads a file that the
+site does not hold (a file of another host, or one that the build did not write):
+
+```bash
+uv run python -m web.build data/site
+uv run python -m web.page_weight data/site
+```
+
+A file that the page only links, and the data of a download, are not counted: a first visit does not
+load them. The limit is `COMMON_LIMIT`, one for all the pages, with its reason next to it.
+
+When a page is above the limit, make the page smaller first: draw or write fewer rows, or move a part
+to another page. If the page needs its size, add a limit for this page next to `COMMON_LIMIT`, with
+its reason, and name the page in the pull request; do not raise the limit of all the pages for one.
+When a page loads a file that the site does not hold, put the file in `web/static/`.
+
 ### The block « Sources et méthode »
 
 A page that names a published mart gets the block « Sources et méthode » at its end, with no line in

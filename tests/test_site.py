@@ -11,7 +11,6 @@ import pytest
 from tests.site_support import (
     EXPECTED_PATHS,
     PageReader,
-    is_built_relative_path,
     link_problems,
     read,
     tabled,
@@ -21,6 +20,7 @@ from web.build import build_site
 from web.catalog import SITE
 from web.charts import chart, chosen
 from web.model import Chart, Content, MenuGroup, Option, Page, Paragraph, Section, Select, Site
+from web.page_weight import PageFileError, page_files
 from web.pages.home import PROJECTS
 from web.theme import THEME_KEY
 from web.typography import (
@@ -69,9 +69,6 @@ def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
     assert [attrs["href"] for attrs in menu if attrs.get("aria-current") == "page"] == [path]
 
 
-LOADING_TAGS = {"script", "img", "iframe", "source", "link", "video", "audio", "object"}
-
-
 def load_problems(folder: Path, path: str) -> list[str]:
     """Return what the page at `path` loads against the rules of the site (empty when clean)."""
     page = read(folder, path)
@@ -98,19 +95,15 @@ def load_problems(folder: Path, path: str) -> list[str]:
         for i in inline
         if not (i < first_sheet and i < body_start)
     ]
-    for tag, attrs in page.tags:
-        if tag not in LOADING_TAGS:
-            continue
-        for value in (attrs.get("src"), attrs.get("href")):
-            if value and not is_built_relative_path(folder, value):
-                problems.append(f"{tag} loads {value}")
-    for sheet in folder.glob("**/*.css"):
-        css = sheet.read_text(encoding="utf-8")
-        if "//" in css:
-            problems.append(f"{sheet.name} holds //")
-        for url in re.findall(r"url\(\s*['\"]?([^'\")]*)", css):
-            if not is_built_relative_path(sheet.parent, url):
-                problems.append(f"{sheet.name} loads {url}")
+    problems += [
+        f"{sheet.name} holds //"
+        for sheet in folder.glob("**/*.css")
+        if "//" in sheet.read_text(encoding="utf-8")
+    ]
+    try:
+        page_files(folder, path)
+    except PageFileError as error:
+        problems.append(str(error))
     return problems
 
 
@@ -157,28 +150,14 @@ SHEET = '<link rel="stylesheet" href="style.css">'
 @pytest.mark.parametrize(
     ("head", "body", "css"),
     [
-        pytest.param(SHEET + '<script src="https://x.org/a.js"></script>', "", "", id="https"),
-        pytest.param(
-            SHEET + '<script src="//x.org/a.js"></script>', "", "", id="protocol-relative"
-        ),
-        pytest.param(SHEET, '<img src="/style.css">', "", id="leading-slash"),
-        pytest.param(SHEET, '<img src="../style.css">', "", id="parent-folder"),
         pytest.param(SHEET, '<img src="missing.svg">', "", id="file-not-built"),
         pytest.param("<script>a()</script><script>b()</script>" + SHEET, "", "", id="two-scripts"),
-        pytest.param(
-            SHEET + '<link rel="stylesheet" src="style.css" href="https://x.org/a.css">',
-            "",
-            "",
-            id="src-and-href",
-        ),
         pytest.param(SHEET + "<script>a()</script>", "", "", id="script-after-style-sheet"),
         pytest.param(SHEET, "<script>a()</script>", "", id="script-in-body"),
-        pytest.param(SHEET, "", "a { background: url(https://x.org/a.png); }", id="css-url-host"),
-        pytest.param(SHEET, "", "a { background: url('/style.css'); }", id="css-url-slash"),
         pytest.param(SHEET, "", "/* https://x.org */", id="css-double-slash"),
     ],
 )
-def test_load_guard_fails_on_a_page_that_loads_from_elsewhere(
+def test_load_guard_fails_on_a_page_that_breaks_the_rules(
     tmp_path: Path, head: str, body: str, css: str
 ) -> None:
     (tmp_path / "style.css").write_text(css)
@@ -187,8 +166,7 @@ def test_load_guard_fails_on_a_page_that_loads_from_elsewhere(
 
 
 def test_load_guard_accepts_one_early_inline_script_and_a_json_data_block(tmp_path: Path) -> None:
-    (tmp_path / "style.css").write_text("a { background: url(a.svg); }")
-    (tmp_path / "a.svg").write_text("<svg/>")
+    (tmp_path / "style.css").write_text("")
     head = "<script>a()</script>" + SHEET
     body = '<script type="application/json">{"a": "https://x.org"}</script>'
     (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head=head, body=body))

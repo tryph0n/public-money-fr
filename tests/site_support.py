@@ -4,12 +4,12 @@ The built site itself is the fixture `site` of `tests/conftest.py`.
 """
 
 import dataclasses
-import re
 from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
 from web.model import Block, Chart, Column, Content, Row, Table
+from web.page_weight import is_built_relative_path
 
 EXPECTED_PATHS = [
     "index.html",
@@ -67,13 +67,6 @@ def read(site: Path, path: str) -> PageReader:
     reader = PageReader()
     reader.feed((site / path).read_text(encoding="utf-8"))
     return reader
-
-
-def is_built_relative_path(folder: Path, value: str) -> bool:
-    """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
-    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
-        return False
-    return (folder / value).is_file()
 
 
 def link_problems(folder: Path, path: str) -> list[str]:
