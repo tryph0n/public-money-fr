@@ -497,5 +497,6 @@ crise sanitaire », mission « Plan d’urgence face à la crise sanitaire »
 The `executed` amount is on the title group `other`, with no row of title 2. The year 2020 is above
 100 million euros, and so are 2021 and 2022 (2022 by 0.9 million), so the programme is one entry,
 2020 to 2022, with the figures of 2020, its largest year (17,806.2 million euros). It is the first
-of the list, which is in the order of this amount. The control in the law for 2020 is programme 185, « Diplomatie culturelle
-et d’influence », with 716,943,811 euros of payment credits in the same annex (p. 487).
+of the list, which is in the order of this amount. The control in the law for 2020 is programme 185,
+« Diplomatie culturelle et d’influence », with 716,943,811 euros of payment credits in the same
+annex (p. 487).

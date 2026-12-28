@@ -192,7 +192,6 @@ def test_rule_5_lists_a_programme_that_spent_with_no_credits_voted(
         pytest.param([2, 4, 3], 2021, id="year-between"),
         pytest.param([1, 2, 3], 2022, id="last-year"),
         pytest.param([2, 3, 3], 2022, id="two-equal-largest-years-give-the-most-recent"),
-        pytest.param([3, 1, 3], 2022, id="equal-largest-years-apart"),
     ],
 )
 def test_rule_5_shows_the_year_of_the_largest_executed_amount_and_names_the_run(

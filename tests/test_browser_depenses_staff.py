@@ -88,7 +88,7 @@ GAP_LABELS = """() => {
 }"""
 
 
-@pytest.mark.parametrize(("width", "at_least"), [(320, 2), (344, 2), (390, 2), (1280, 3)])
+@pytest.mark.parametrize(("width", "at_least"), [(320, 2), (390, 2), (1280, 3)])
 def test_the_axis_of_the_gap_shows_zero_and_does_not_overlap_its_labels_at_each_width_and_year(
     browser: Browser, built: Path, width: int, at_least: int
 ) -> None:

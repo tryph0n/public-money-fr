@@ -445,7 +445,8 @@ def no_vote_blocks(
             "100 M€ de crédits de paiement dans l’année, alors que le budget voté de cette année "
             "ne lui donnait aucun crédit. Les crédits dépensés ont été ouverts en cours d’année ou "
             "reportés de l’année précédente. Une seule année suffit. Quand plusieurs années se "
-            "suivent, l’entrée donne l’année de la plus grande dépense."
+            "suivent, l’entrée donne la dépense de l’année où le programme a dépensé le plus, et "
+            "la liste suit cette dépense."
         ),
         Paragraph(
             "Les montants votés de 2010 viennent du fichier du budget de 2011. Dix programmes de "
