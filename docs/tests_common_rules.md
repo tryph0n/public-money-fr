@@ -65,7 +65,7 @@ its own name:
 
 | Series | What it is | Name on the site |
 | --- | --- | --- |
-| `state_debt` | the negotiable securities that the State issued and has not repaid, at nominal value, at the end of each month (Agence France Trésor) | « dette négociable de l’État, en valeur nominale » |
+| `state_debt` | the negotiable securities that the State issued and has not repaid, at the end of each month; for the securities indexed to inflation, the amount includes the rise of the capital accrued so far; the budget documents call this amount « valeur actualisée » (Agence France Trésor) | « dette négociable de l’État » |
 | `long_term_rate` | the monthly market rate of the long-term bonds of the French State (Maastricht criterion, Eurostat) | « taux de marché à long terme » |
 
 Reason: each has a near neighbour in a world, and a reader takes one for the other. At the end of

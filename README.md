@@ -26,11 +26,12 @@ reuse in a publication.
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
 [`sam-bot/public-money-core`](https://huggingface.co/datasets/sam-bot/public-money-core) and
-twelve, `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
+sixteen, `budget_growth_forecasts`, `legislative_totals_check`, `revenue_vote_execution`,
 `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`,
 `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
-`spending_voted_executed_programme`, `staff_voted_executed` and `general_government`, for the
-dataset of project 2,
+`spending_voted_executed_programme`, `staff_voted_executed`, `general_government`,
+`state_balance_totals`, `state_negotiable_debt`, `state_debt_interest` and
+`long_term_rate_monthly`, for the dataset of project 2,
 [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
 (see [The three questions](#the-three-questions)). The years below are those of that build.
 `publish` uploads the tables to Hugging Face, and the section Tables of the card of each dataset
@@ -70,6 +71,10 @@ defines them in full.
 | `spending_voted_executed_programme` | the same amounts for one year, budget part and programme, all title groups together | 2010 to 2025; the steps and the credits opened 2023 to 2025 |
 | `staff_voted_executed` | the staff, in full-time equivalents worked (ETPT), that the initial finance law voted and that the State used, for one year, budget part and programme, with their gap and the reason of a missing gap | 2011 to 2025: both figures 2017 to 2023; voted alone 2011 to 2016; executed alone 2024 and 2025 |
 | `general_government` | the deficit (net lending) and the Maastricht debt of general government, of its sub-sectors (central government, local government, social security funds) and of the State and the ODAC, the two parts of central government, in euros and in per cent of GDP, and the net debt of general government in euros, for one year, indicator, sector, unit and source; one producer for each value (the deficit of general government and the debt of the years after the Insee series: AMECO; the rest: Insee) | 1978 to 2028 (2026 to 2028 are forecasts of the deficit and the debt of general government; the net debt 1995 to 2025) |
+| `state_balance_totals` | the total of the assets, of the liabilities and the net position of the balance sheet of the State, in euros, at the end of one year | 2006 to 2024 |
+| `state_negotiable_debt` | the negotiable debt of the State, in euros, at the end of one month | January 2009 to the last month that a person pinned |
+| `state_debt_interest` | the payment credits, in euros, executed in one year on the programme « Charge de la dette et trésorerie de l’État » (117) | 2010 to 2025 |
+| `long_term_rate_monthly` | the long-term interest rate of France, in per cent a year, for one month | January 2006 to the last month that a person pinned |
 
 Accounting world of each table, because a figure of one world does not compare with a figure of
 another without a bridge (for example, the budget balance of the State is not the deficit of general
@@ -78,12 +83,14 @@ government): `state_budget_lines`, `state_revenue_lines`, `state_employment` (jo
 laws, as do the tables of `finance` that read them (`legislative_totals_check`,
 `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`,
 `budget_balance_months`, `state_budget_three_way`, `budget_flows`, `spending_voted_executed`,
-`spending_voted_executed_programme` and `staff_voted_executed`, this last one in jobs and not in
-euros); `state_balance_sheet` follows the general accounting of the State, on an accrual basis;
+`spending_voted_executed_programme`, `staff_voted_executed`, this one in jobs and not in euros,
+and `state_debt_interest`); `state_balance_sheet` and `state_balance_totals` follow the general
+accounting of the State, on an accrual basis;
 `macro_fr`, `fiscal_commitments`, `budget_growth_forecasts` and `general_government` follow the
 national accounts (general government and its sub-sectors, GDP), except the two monthly series of
 `macro_fr`, which are financial series: the negotiable debt of the State (Agence France Trésor) and
-the yield of long-term government bonds.
+the yield of long-term government bonds; `state_negotiable_debt` and `long_term_rate_monthly` are
+those two series, each in its own table.
 
 A stage does not hold every budget part in each of its years. Before you use the figures, read the
 page [Coverage and quality](https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html):
@@ -105,8 +112,8 @@ Built on `main`:
 - Tables: `uv run python -m core build` writes the tables of each dataset in `data/build/<dataset>/`
   and the lists of the nomenclature build in `data/build/nomenclature/`, which `nomenclature-page`
   reads. `uv run python -m core build finance` also writes `macro_fr`, `legislative_texts`,
-  `state_monthly`, `state_revenue_lines`, `state_budget_lines`, `state_employment` and
-  `nomenclature` in `data/build/core/`, because the tables of `finance` read them.
+  `state_monthly`, `state_revenue_lines`, `state_budget_lines`, `state_employment`,
+  `state_balance_sheet` and `nomenclature` in `data/build/core/`, because the tables of `finance` read them.
 - Monthly refresh: the workflow `data-refresh.yml` runs `fetch`, `build`, `validate`, `publish` and a coverage check on
   GitHub Actions only while it is enabled. Its
   [Actions page](https://github.com/tryph0n/public-money-fr/actions/workflows/data-refresh.yml)
@@ -117,8 +124,9 @@ Built on `main`:
   had, decided and did), the page « Dépenses : voté et exécuté » shows its tables (the credits and
   the staff that Parliament voted and that the State used, by year, mission and programme) and the
   page « Administrations publiques » shows its table (the deficit and the debt of general
-  government and of its sub-sectors) once a data refresh has published them; the other pages do not
-  show tables yet; the page "À propos des données" links to the files of each published dataset. It
+  government and of its sub-sectors) and the page « Ce que l’État possède et doit » shows its tables
+  (balance sheet, negotiable debt, debt charge, rate) once a data refresh has published them; the
+  other pages do not show tables yet; the page "À propos des données" links to the files of each published dataset. It
   is deployed after `CI` passes on a commit of `main`, and after each run of `data-refresh`.
 - Docs: a getting-started page with the quick start; how-to guides (add a source, act on a "Data
   refresh failed" or "Pinned source changed upstream" issue, turn the monthly schedule on again,
@@ -152,9 +160,10 @@ Not built yet:
   [`sam-bot/public-money-finance`](https://huggingface.co/datasets/sam-bot/public-money-finance)
   on Hugging Face shows its card, a viewer of its tables, and how to read them with DuckDB and pandas.
 - Coverage and quality of the tables, with the traps of each source: <https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html>.
-- Site: <https://tryph0n.github.io/public-money-fr/>. Four pages, « Finances
-  publiques », « Recettes et solde », « Dépenses : voté et exécuté » and « Administrations
-  publiques », show tables once a data refresh has published them; the others do not yet.
+- Site: <https://tryph0n.github.io/public-money-fr/>. Five pages, « Finances
+  publiques », « Recettes et solde », « Dépenses : voté et exécuté », « Administrations
+  publiques » and « Ce que l’État possède et doit », show tables once a data refresh has
+  published them; the others do not yet.
 
 ## Use the tables
 

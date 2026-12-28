@@ -54,6 +54,7 @@ three_way = "projects.public_finance.three_way:builders"
 spending_voted_executed = "projects.public_finance.spending_voted_executed:builders"
 staff_voted_executed = "projects.public_finance.staff_voted_executed:builders"
 general_government = "projects.public_finance.general_government:builders"
+assets_and_debt = "projects.public_finance.assets_and_debt:builders"
 
 [build-system]
 requires = ["hatchling"]
