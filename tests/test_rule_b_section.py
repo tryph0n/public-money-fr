@@ -77,7 +77,6 @@ def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() ->
     assert "Consortium de réalisation (CDR)" in text
     assert "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année" in text
     assert "45,5 milliards de francs (0,6 % du PIB)" in text
-    assert "Aucune source officielle" not in text
 
 
 def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_fault() -> None:
@@ -88,13 +87,11 @@ def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast_nor_a_
     assert "non un objectif que ce site fixe" in text
 
 
-def test_test_3_says_which_interest_it_uses_and_how_far_it_is_from_the_one_of_insee() -> None:
+def test_test_3_says_which_interest_it_uses_and_that_another_leaves_the_gap_unchanged() -> None:
     text = texts(blocks({DEBT: debt_mart()}, BudgetTest.EXECUTION))
 
     assert "viennent d’AMECO" in text
-    assert "l’Insee comptait 64,7 milliards d’euros en mai 2026" in text
-    assert "Ce choix ne change pas l’écart de la règle" in text
-    assert "0,03" not in text
+    assert "Le choix de la mesure des intérêts ne change pas l’écart de la règle" in text
 
 
 def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() -> None:
@@ -107,7 +104,7 @@ def test_test_2_says_that_the_rule_is_not_computable_with_or_without_the_mart() 
     assert Strong("non calculable") in first.parts
     assert not any(isinstance(block, Chart) for block in with_mart)
     text = texts(with_mart)
-    assert "aucune table du site ne les contient" in text
+    assert "aucune table du site ne contient les prévisions de ces trois montants" in text
     assert "La règle B demande si le solde primaire (solde hors intérêts)" in text
     assert PageLink("Le test 3", "budget-execute.html") in second_parts(with_mart)
 

@@ -71,10 +71,6 @@ COUR_DES_COMPTES = Link(
     "Cour des comptes, l’intervention de l’État dans la crise du secteur financier",
     "https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf",
 )
-INSEE_ACCOUNT_2025 = Link(
-    "Insee Première n° 2106",
-    "https://www.insee.fr/fr/statistiques/8997691",
-)
 AMECO = Link(
     "base de données AMECO de la Commission européenne",
     "https://economy-finance.ec.europa.eu/economic-research-and-databases/economic-databases/ameco-database_en",
@@ -209,11 +205,13 @@ def lyonnais_paragraph(adjustment: float) -> Paragraph:
         "l’explique l’écart. Cette année-là, la dette des structures qui ont repris les actifs "
         "compromis du Crédit lyonnais s’ajoute à la dette publique : l’Établissement public de "
         "financement et de restructuration (EPFR), créé par la loi du 28 novembre 1995, et le "
-        "Consortium de réalisation (CDR). Elle était de 186 milliards de francs fin 1995, soit "
-        "2,4 % du PIB de l’année (",
+        "Consortium de réalisation (CDR). Dans un article de 1999, l’Insee évaluait cette dette à "
+        "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année, et comptait aussi dans le "
+        "déficit public de 1995 un transfert de 45,5 milliards de francs (0,6 % du PIB) lié à "
+        "cette opération (",
         INSEE_ES_321,
-        "). Une partie de l’opération, 45,5 milliards de francs (0,6 % du PIB), est aussi dans le "
-        "solde de 1995, donc dans l’écart. L’État prend en charge les pertes (",
+        "). Ce qui est compté dans le solde est dans l’écart, et non dans les "
+        f"{points(adjustment)} de plus. L’État prend en charge les pertes (",
         COUR_DES_COMPTES,
         ").",
     )
@@ -225,12 +223,10 @@ def interest_paragraph() -> Paragraph:
         "Les intérêts, le solde primaire et le PIB viennent d’AMECO (",
         AMECO,
         "), qui donne les intérêts des administrations publiques selon la définition de la "
-        "procédure de déficit excessif. Ces intérêts peuvent différer de ceux que publie l’Insee : "
-        "pour 2025, l’Insee comptait 64,7 milliards d’euros en mai 2026 (",
-        INSEE_ACCOUNT_2025,
-        "). Ce choix ne change pas l’écart de la règle : le solde primaire est le solde des "
-        "administrations publiques plus ces intérêts, donc des intérêts plus élevés relèveraient "
-        "d’autant ce solde et le solde primaire qui stabiliserait la dette.",
+        "procédure de déficit excessif. Le choix de la mesure des intérêts ne change pas l’écart de "
+        "la règle : pour un même solde public (ensemble des administrations publiques), des "
+        "intérêts plus élevés relèvent d’autant le solde primaire et le solde primaire qui "
+        "stabiliserait la dette.",
     )
 
 
@@ -255,7 +251,8 @@ def part(mart: Mart) -> tuple[Block, ...]:
         drawing,
         Paragraph(
             "La dette est celle de l’Insee en comptabilité nationale, la même série pour toutes "
-            "les années. Avant 2019, l’Insee a recalculé les comptes nationaux en base 2020 (",
+            "les années. L’Insee a reconstitué en base 2020 les comptes nationaux des années "
+            "antérieures à 2019 (",
             INSEE_BACK_CAST,
             "). Le taux apparent de la dette est le rapport des intérêts de l’année à la dette de "
             "l’année précédente. La première année est 1979, car il faut la dette de l’année "
@@ -275,15 +272,15 @@ def not_computable() -> tuple[Block, ...]:
             "publiques suffit pour que le ratio de la dette (la dette publique divisée par le PIB) "
             "ne monte pas. Pour le budget voté, elle est ",
             Strong("non calculable"),
-            ". Elle demande les intérêts, le solde primaire et le PIB en euros de l’ensemble des "
-            "administrations publiques, tels que la loi de finances les prévoit, et aucune table "
-            "du site ne les contient. Le budget de l’État ne les remplace pas : ses intérêts et "
+            ". Elle a besoin des intérêts, du solde primaire et du PIB en euros de l’ensemble des "
+            "administrations publiques, et aucune table du site ne contient les prévisions de ces "
+            "trois montants faites pour le budget voté. Le budget de l’État ne les remplace pas : ses intérêts et "
             "son solde sont dans un autre monde comptable, celui de la caisse, et pour l’État "
             "seul.",
         ),
         Paragraph(
-            "La règle deviendra calculable pour le vote quand les intérêts, le solde primaire et "
-            "le PIB que chaque loi de finances prévoit seront saisis à partir de ses documents. ",
+            "La règle deviendra calculable pour le vote si ces trois prévisions sont publiées avec "
+            "le budget, puis saisies dans les tables du site. ",
             PageLink("Le test 3", EXECUTION_PATH),
             " montre la règle sur ce qui s’est passé.",
         ),
