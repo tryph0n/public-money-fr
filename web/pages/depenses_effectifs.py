@@ -18,6 +18,7 @@ import json
 import math
 import textwrap
 from collections.abc import Iterable
+from typing import cast
 
 import altair as alt
 import pandas as pd
@@ -270,7 +271,7 @@ def axis_values(records: pd.DataFrame, year: Select) -> alt.ExprRef:
     by_year = {}
     for of_year, gaps in records.groupby("y")["gap"]:
         low, high = min(float(gaps.min()), 0), max(float(gaps.max()), 0)
-        by_year[str(int(of_year))] = [
+        by_year[str(int(cast(int, of_year)))] = [
             axis_ticks(low, high, labels) for labels in range(2, MOST_LABELS + 1)
         ]
     wanted = f"max(0, min({MOST_LABELS - 2}, floor(width / {LABEL_SPACE}) - 1))"
