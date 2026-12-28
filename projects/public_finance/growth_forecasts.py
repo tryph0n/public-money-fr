@@ -26,6 +26,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.manual import ManualFrame, read_rows, rows_file_name, typed_frame
 from core.tables.schemas import text
+from projects.public_finance.macro_series import closed_series
 
 logger = logging.getLogger(__name__)
 
@@ -123,16 +124,7 @@ def realised_growth(macro: pd.DataFrame) -> pd.Series:
         ValueError: If two rows give the growth of one year, because the error would then depend
             on the row that comes first.
     """
-    rows = macro[
-        (macro["indicator"] == "real_growth")
-        & (macro["unit"] == "pct")
-        & macro["sector"].isna()
-        & ~macro["is_forecast"]
-    ]
-    repeated = sorted(int(year) for year in rows.loc[rows["year"].duplicated(), "year"].unique())
-    if repeated:
-        raise ValueError(f"macro_fr gives several real_growth rows for the years {repeated}")
-    return rows.set_index("year")["value"].astype("float64")
+    return closed_series(macro, "real_growth", "real_growth", "pct")
 
 
 def forecast_errors(forecasts: pd.DataFrame, macro: pd.DataFrame) -> pd.DataFrame:

@@ -4,7 +4,8 @@ Each module gives the section of its rule for both pages, which `web.pages.budge
 together, so a change of one rule touches one file:
 
 - `HEADING`: the heading of the section;
-- `MARTS`: the marts that the section reads;
+- `marts(test)`: the marts that the section reads for one test; none when the page of that test
+  reads no mart, because a page credits the sources of each mart that it names;
 - `blocks(marts, test)`: the content under the heading for one test; none while the rule shows
   nothing, and the page then leaves out the heading;
 - `downloads(marts, test)`: the CSV files of the rule for one test, a `Download` each, with the

@@ -75,13 +75,29 @@ def test_a_test_page_says_that_it_is_in_construction_while_no_rule_shows_anythin
     assert paragraph.parts[0] == Strong("En construction.")
 
 
+def test_a_rule_gives_its_marts_to_the_page_of_a_test_that_reads_them_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    only_test_3 = MartRef("finance", "only_test_3", ("year",))
+    monkeypatch.setattr(
+        debt_arithmetic,
+        "marts",
+        lambda test: (only_test_3,) if test is BudgetTest.EXECUTION else (),
+    )
+    monkeypatch.setattr(commitments, "marts", lambda test: ())
+    monkeypatch.setattr(forecast_realism, "marts", lambda test: ())
+
+    assert budget_tests.rule_marts(BudgetTest.EXECUTION) == (only_test_3,)
+    assert budget_tests.rule_marts(BudgetTest.VOTED_BUDGET) == ()
+
+
 @pytest.mark.parametrize("page", [budget_vote, budget_execute], ids=["test-2", "test-3"])
 def test_a_test_page_reads_the_marts_of_the_three_rules(
     monkeypatch: pytest.MonkeyPatch, page: ModuleType
 ) -> None:
     refs = {name: MartRef("finance", f"rule_{name}", ("year",)) for name in RULES}
     for name, module in RULES.items():
-        monkeypatch.setattr(module, "MARTS", (refs[name],))
+        monkeypatch.setattr(module, "marts", lambda test, ref=refs[name]: (ref,))
 
     built = runpy.run_path(str(page.__file__))["PAGE"]
 
@@ -93,8 +109,8 @@ def test_a_mart_that_two_rules_read_is_listed_once_in_order(
 ) -> None:
     shared = MartRef("finance", "shared", ("year",))
     own = MartRef("finance", "own", ("year",))
-    monkeypatch.setattr(commitments, "MARTS", (shared,))
-    monkeypatch.setattr(debt_arithmetic, "MARTS", (own, shared))
-    monkeypatch.setattr(forecast_realism, "MARTS", (shared,))
+    monkeypatch.setattr(commitments, "marts", lambda test: (shared,))
+    monkeypatch.setattr(debt_arithmetic, "marts", lambda test: (own, shared))
+    monkeypatch.setattr(forecast_realism, "marts", lambda test: (shared,))
 
-    assert budget_tests.rule_marts() == (shared, own)
+    assert budget_tests.rule_marts(BudgetTest.EXECUTION) == (shared, own)

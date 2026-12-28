@@ -16,6 +16,6 @@ PAGE = Page(
     path="budget-vote.html",
     title="Test 2 : le budget voté",
     content=content,
-    marts=rule_marts(),
+    marts=rule_marts(BudgetTest.VOTED_BUDGET),
     method=MethodPage.VOTED_BUDGET,
 )

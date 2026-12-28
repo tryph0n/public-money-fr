@@ -55,6 +55,8 @@ spending_voted_executed = "projects.public_finance.spending_voted_executed:build
 staff_voted_executed = "projects.public_finance.staff_voted_executed:builders"
 general_government = "projects.public_finance.general_government:builders"
 assets_and_debt = "projects.public_finance.assets_and_debt:builders"
+debt_arithmetic = "projects.public_finance.debt_arithmetic:builders"
+commitment_deviations = "projects.public_finance.commitment_deviations:builders"
 
 [build-system]
 requires = ["hatchling"]

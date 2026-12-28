@@ -209,6 +209,17 @@ def break_rule(year: int) -> ChartType:
     return rule
 
 
+def zero_line() -> ChartType:
+    """Return the line at zero, drawn as a threshold so that it differs from the grid.
+
+    It joins a chart whose y axis is a quantitative field.
+    """
+    line: ChartType = (
+        alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule(**threshold()).encode(y=alt.Y("zero:Q"))
+    )
+    return line
+
+
 def chosen(control: Select) -> Expression:
     """Return the value of a control for an expression of Altair, such as a filter.
 

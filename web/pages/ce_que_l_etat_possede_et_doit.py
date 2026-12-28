@@ -12,8 +12,7 @@ import altair as alt
 import pandas as pd
 
 from web.amounts import billions, md
-from web.chart_look import threshold
-from web.charts import chart, fill, five_years, label, look
+from web.charts import chart, fill, five_years, label, look, zero_line
 from web.marts import NOT_PUBLISHED
 from web.model import (
     Block,
@@ -49,7 +48,6 @@ RATE = MartRef("finance", "long_term_rate_monthly", ("year", "month", "rate_pct"
 
 BILLION = 1e9
 BAR: dict[str, Any] = fill("spending")
-ZERO: dict[str, Any] = threshold()
 
 QUESTION = Question(
     "Que possède l’État, que doit-il, combien paie-t-il pour sa dette, et à quel taux "
@@ -186,11 +184,6 @@ def month_values(rows: pd.DataFrame, column: str) -> list[MonthValue]:
     """Return a monthly series, sorted by month."""
     triples = zip(rows["year"], rows["month"], rows[column], strict=True)
     return sorted(MonthValue(int(year), int(month), float(value)) for year, month, value in triples)
-
-
-def zero_line() -> Any:
-    """Return the line at zero, drawn as a threshold so that it differs from the grid."""
-    return alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule(**ZERO).encode(y=alt.Y("zero:Q"))
 
 
 def last_month_of_each_year(months: list[MonthValue]) -> list[MonthValue]:

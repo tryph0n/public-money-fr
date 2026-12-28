@@ -334,6 +334,14 @@ class Row:
         object.__setattr__(self, "keys", plain)
 
 
+LONG_TABLE = 40
+"""The number of rows above which a table scrolls in a box of its own (`.table-scroll.long`).
+
+A table of more rows opens on its first rows, so it starts with the newest year; a shorter table
+of years starts with the oldest, as its chart does.
+"""
+
+
 @dataclass(frozen=True)
 class Table:
     """A table of numbers. A page gives numbers and decimals; the writer sets their form.
