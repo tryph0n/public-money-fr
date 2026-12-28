@@ -1,35 +1,18 @@
 """The section of rule B on the pages of test 2 and test 3, from a mart of a few years."""
 
-import pandas as pd
-
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
+from tests.debt_arithmetic_marts_support import YEARS, frame
 from web.marts import NOT_PUBLISHED
 from web.model import Chart, Download, Marts, PageLink, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
 from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads
 
-YEARS = [1994, 1995, 1996, 1997]
-ADJUSTMENTS = [0.5, 2.82, -0.4, 0.2]
-
 
 def debt_mart() -> Mart:
-    frame = pd.DataFrame(
-        {
-            "year": YEARS,
-            "interest_rate": [0.07, 0.069, 0.064, 0.06],
-            "gdp_growth": [0.03, 0.035, 0.027, 0.034],
-            "previous_debt_ratio": [41.0, 48.2, 51.6, 57.8],
-            "debt_ratio": [48.2, 51.6, 57.8, 60.6],
-            "primary_balance": [-2.1, -1.65, -0.28, -0.16],
-            "stable_primary_balance": [1.8, 1.72, 2.08, 1.55],
-            "gap": [-3.9, -3.38, -2.36, -1.71],
-            "stock_flow_adjustment": ADJUSTMENTS,
-        }
-    )
     metadata = TableMetadata("debt_arithmetic", ("insee-debt-sector",), "2026-12-27", "abc")
-    return Mart("finance", "debt_arithmetic", frame, metadata)
+    return Mart("finance", "debt_arithmetic", frame(), metadata)
 
 
 def texts(content: tuple[object, ...]) -> str:

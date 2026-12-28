@@ -1,6 +1,5 @@
 """The section of rule C on the pages of test 2 and test 3, from a mart of 1999 to 2025."""
 
-import datetime
 import re
 from pathlib import Path
 
@@ -9,8 +8,8 @@ import pytest
 
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
-from core.tables.writer import TableMetadata, write_table
-from projects.public_finance.growth_forecasts import SCHEMA
+from core.tables.writer import TableMetadata
+from tests.growth_forecasts_marts_support import YEARS, frame, publish
 from web.build import build_site
 from web.catalog import SITE
 from web.marts import NOT_PUBLISHED
@@ -27,42 +26,12 @@ from web.model import (
 from web.pages.rules import BudgetTest
 from web.pages.rules.forecast_realism import FORECASTS, blocks, downloads
 
-YEARS = list(range(1999, 2026))
 MISSING = 2003
-
-
-def error_of(year: int) -> float:
-    """The error of a year: from -1.30 in 1999 up to 1.30 in 2025, except 2025 (-0.30)."""
-    return -0.3 if year == 2025 else round((year - 2012) / 10, 2)
-
-
-def forecast_frame(missing: tuple[int, ...] = ()) -> pd.DataFrame:
-    years = [year for year in YEARS if year not in missing]
-    forecast = [round(1 + (year - 1999) / 10, 2) for year in years]
-    error = [error_of(year) for year in years]
-    return pd.DataFrame(
-        {
-            "year": pd.Series(years, dtype="int16"),
-            "document": pd.Series([f"Rapport pour {year}" for year in years], dtype="string"),
-            "document_date": [
-                datetime.date(1998, 10, 8) if year == 1999 else datetime.date(year - 1, 9, 28)
-                for year in years
-            ],
-            "reference": pd.Series(["p. 4"] * len(years), dtype="string"),
-            "forecast_growth": forecast,
-            "realised_growth": [round(f + e, 6) for f, e in zip(forecast, error, strict=True)],
-            "growth_error": error,
-            "source_id": pd.Series(
-                ["plf-2000-bill" if year == 2000 else f"resf-plf-{year}" for year in years],
-                dtype="string",
-            ),
-        }
-    )
 
 
 def forecast_mart(missing: tuple[int, ...] = ()) -> Mart:
     metadata = TableMetadata("budget_growth_forecasts", ("resf-plf-2025",), "2026-12-27", "abc")
-    return Mart("finance", "budget_growth_forecasts", forecast_frame(missing), metadata)
+    return Mart("finance", "budget_growth_forecasts", frame(missing), metadata)
 
 
 def texts(content: tuple[object, ...]) -> str:
@@ -112,12 +81,12 @@ def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
 
 
 def test_a_year_after_2025_in_the_mart_extends_the_chart_and_the_tables() -> None:
-    frame = forecast_frame()
-    later = frame.iloc[[-1]].assign(year=2026).astype({"year": "int16"})
+    rows = frame()
+    later = rows.iloc[[-1]].assign(year=2026).astype({"year": "int16"})
     mart = Mart(
         "finance",
         "budget_growth_forecasts",
-        pd.concat([frame, later], ignore_index=True),
+        pd.concat([rows, later], ignore_index=True),
         forecast_mart().metadata,
     )
 
@@ -157,16 +126,7 @@ def test_the_built_pages_of_both_tests_show_non_calculable_for_the_missing_year(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     marts = tmp_path / "marts"
-    (marts / "finance").mkdir(parents=True)
-    frame = forecast_frame((MISSING,))
-    write_table(
-        frame,
-        "budget_growth_forecasts",
-        marts / "finance" / "budget_growth_forecasts.parquet",
-        sorted(set(frame["source_id"])),
-        schema=SCHEMA,
-        key=("year",),
-    )
+    publish(marts, (MISSING,))
     monkeypatch.setenv(MARTS_DIR_ENV, str(marts))
 
     build_site(SITE, tmp_path / "site")

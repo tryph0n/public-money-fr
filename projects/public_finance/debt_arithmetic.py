@@ -211,5 +211,6 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(MACRO,),
+            uses_sources={MACRO: (AMECO_BALANCE, AMECO_GDP, INSEE_DEBT)},
         )
     ]

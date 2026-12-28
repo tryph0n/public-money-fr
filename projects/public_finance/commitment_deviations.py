@@ -47,6 +47,16 @@ DEBT = "gross_debt"
 NET_EXPENDITURE = ("net_primary_expenditure_growth", "net_primary_expenditure_growth_council")
 #: The indicators that rule A compares, with the AMECO file that gives the outturn of each.
 OUTTURN_SOURCES = {BALANCE: "ameco-net-lending", DEBT: "ameco-gross-debt"}
+#: The sources of `fiscal_commitments` that give a plan or a vote of the table
+#: (`Builder.uses_sources`). Add each new programme and finance law here: without it, the build
+#: stops when the source gives a number.
+COMMITMENT_SOURCES = (
+    "scp-database",
+    "programming-law-2009-2012",
+    *(f"stability-programme-france-{year}" for year in (*range(2015, 2020), *range(2021, 2025))),
+    "progress-report-france-2025",
+    *(f"finance-law-{year}" for year in range(2014, 2027)),
+)
 UNITS = dict.fromkeys(OUTTURN_SOURCES, "pct_gdp") | dict.fromkeys(NET_EXPENDITURE, "pct")
 
 #: The types of document in which the State sets targets for several years. The list is closed: a
@@ -362,5 +372,9 @@ def builders() -> list[Builder]:
             schema=SCHEMA,
             key=KEY,
             reads=(COMMITMENTS, MACRO),
+            uses_sources={
+                COMMITMENTS: COMMITMENT_SOURCES,
+                MACRO: tuple(OUTTURN_SOURCES.values()),
+            },
         )
     ]
