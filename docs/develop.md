@@ -676,6 +676,12 @@ its limit, so the refresh publishes nothing and opens its issue with that line. 
    in the builder or the source, not a reason to raise the limit.
 2. If the rows are right, count them again and set the new limit in the builder, in a pull request.
 
+Each mart of the dataset `finance` has a limit; `tests/test_page_marts.py` fails for one with none.
+`five_more_years(rows, per_year=...)` of `projects/public_finance/mart_limits.py` makes it from two
+counts, and its module says why it adds five years. For a new mart, or a limit to raise, build the
+mart from the real sources (`uv run python -m core build <table>`), then count its rows and the rows
+of each of its last six years: `rows` is the first count, `per_year` the largest of the six.
+
 ### The block « Sources et méthode »
 
 A page that names a published mart gets the block « Sources et méthode » at its end, with no line in

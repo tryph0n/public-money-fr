@@ -43,6 +43,7 @@ from core.tables.state_budget import EXECUTION_G1
 from core.tables.state_budget import SOURCE_IDS as STATE_BUDGET_SOURCES
 from core.tables.state_budget import TABLE as STATE_BUDGET_TABLE
 from projects.public_finance.gaps import PROGRAMME_KEY, REASONS, add_gaps, add_labels, text_column
+from projects.public_finance.mart_limits import five_more_years
 
 TABLE = "spending_voted_executed"
 PROGRAMME_TABLE = "spending_voted_executed_programme"
@@ -327,6 +328,7 @@ def builders() -> list[Builder]:
             assemble_title_groups,
             schema=SCHEMA,
             key=TITLE_KEY,
+            max_rows=five_more_years(4165, per_year=351),
             reads=reads,
             uses_sources={STATE_BUDGET: SPENDING_SOURCES},
         ),
@@ -337,6 +339,7 @@ def builders() -> list[Builder]:
             assemble_programmes,
             schema=PROGRAMME_SCHEMA,
             key=PROGRAMME_KEY,
+            max_rows=five_more_years(2862, per_year=180),
             reads=reads,
             uses_sources={STATE_BUDGET: SPENDING_SOURCES},
         ),

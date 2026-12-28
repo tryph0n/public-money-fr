@@ -1,4 +1,4 @@
-"""Each page of the site names its marts right, and the tests hold a file of each one."""
+"""Each page names its marts right, each has a fixture file, and a finance mart has a limit."""
 
 from pathlib import Path
 
@@ -37,6 +37,14 @@ def mart_errors(page: Page) -> list[str]:
 
 def test_each_mart_of_the_site_is_a_registered_table_with_a_fixture_mart() -> None:
     assert [error for page in SITE.pages for error in mart_errors(page)] == []
+
+
+def test_each_mart_of_the_finance_dataset_has_a_size_limit() -> None:
+    marts = [builder for builder in load_builders() if builder.dataset == "finance"]
+    assert marts != []
+    assert [mart.table for mart in marts if mart.max_rows is None] == [], (
+        'set `max_rows` in the builder (docs/develop.md, "Size limit of a mart")'
+    )
 
 
 @pytest.mark.parametrize(

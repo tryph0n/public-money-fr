@@ -26,6 +26,7 @@ from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import euros_amount, frame_check, text
 from projects.public_finance.budget_flows import SPENDING_SOURCES
+from projects.public_finance.mart_limits import five_more_years
 
 DATASET = "finance"
 BALANCE_SHEET = TableRef("core", "state_balance_sheet")
@@ -299,6 +300,7 @@ def builders() -> list[Builder]:
             assemble_balance_totals,
             schema=BALANCE_TOTALS_SCHEMA,
             key=BALANCE_TOTALS_KEY,
+            max_rows=five_more_years(57, per_year=3),
             reads=(BALANCE_SHEET,),
             uses_sources={BALANCE_SHEET: (BALANCE_SHEET_ID,)},
         ),
@@ -309,6 +311,7 @@ def builders() -> list[Builder]:
             assemble_negotiable_debt,
             schema=NEGOTIABLE_DEBT_SCHEMA,
             key=NEGOTIABLE_DEBT_KEY,
+            max_rows=five_more_years(214, per_year=12),
             reads=(MACRO,),
             uses_sources={MACRO: (DEBT_ID,)},
         ),
@@ -319,6 +322,7 @@ def builders() -> list[Builder]:
             assemble_interest,
             schema=INTEREST_SCHEMA,
             key=INTEREST_KEY,
+            max_rows=five_more_years(16, per_year=1),
             reads=(BUDGET_LINES,),
             uses_sources={BUDGET_LINES: INTEREST_SOURCES},
         ),
@@ -329,6 +333,7 @@ def builders() -> list[Builder]:
             assemble_rate,
             schema=RATE_SCHEMA,
             key=RATE_KEY,
+            max_rows=five_more_years(251, per_year=12),
             changes={
                 EUROSTAT_RATE_ID: (
                     f"The rows from January {FIRST_RATE_YEAR} are kept, so that the series "
