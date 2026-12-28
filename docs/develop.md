@@ -704,6 +704,18 @@ uv run python -m web.page_weight data/site
 A file that the page only links, and the data of a download, are not counted: a first visit does not
 load them. The limit is `COMMON_LIMIT`, one for all the pages, with its reason next to it.
 
+The job `site` of CI does this twice: on the published marts, and on each mart at its size limit
+(`tests/marts_at_limits.py`), which gives the heaviest pages that the limits of the marts allow. A
+page that is too heavy only in the second run shows a limit that is too high, before the mart grows
+to it. To run it on your machine, with no network:
+
+```bash
+export PUBLIC_MONEY_MARTS_DIR=data/marts-at-limits
+uv run python -m tests.marts_at_limits "$PUBLIC_MONEY_MARTS_DIR"
+uv run python -m web.build data/site-at-limits
+uv run python -m web.page_weight data/site-at-limits
+```
+
 When a page is above the limit, make the page smaller first: draw or write fewer rows, or move a part
 to another page. If the page needs its size, add a limit for this page next to `COMMON_LIMIT`, with
 its reason, and name the page in the pull request; do not raise the limit of all the pages for one.

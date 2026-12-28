@@ -14,7 +14,7 @@ The reference for a developer is the page [Pipeline reference](https://public-mo
 
 Continuous integration (`.github/workflows/ci.yml`) runs ruff (lint and format check), mypy,
 pytest (the browser tests included) and the docs build (job `check`), actionlint on the workflow files (job `workflows`) and
-the build of the static site with the runtime dependencies only (job `site`), on each pull request and on each push to `main`. Run the same checks;
+the build of the static site with the runtime dependencies only and the weight of its pages (job `site`), on each pull request and on each push to `main`. Run the same checks;
 on a clean clone, each one exits 0:
 
 ```sh
