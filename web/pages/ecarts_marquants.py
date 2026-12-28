@@ -10,8 +10,8 @@ Design references, taken from the sources of the page and not from a template:
 - The entries read like the numbered observations of a report of the Cour des comptes: the years and
   the subject first, the figures under them, then where to check. They have no rank number, because
   the order is the size of the gap and not a note.
-- The first screen gives the number of entries of each list and its first entry, and not one largest
-  gap: some large gaps meet no rule, so the page cannot name the largest one of the budget.
+- The first screen names the first entry of each list, and says that it is the first of its list and
+  not the largest gap of the budget: some large gaps meet no rule.
 """
 
 from collections.abc import Iterable, Iterator
@@ -468,35 +468,76 @@ def anomaly_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     )
 
 
-def key_figures(rows: dict[int, pd.DataFrame], lists: dict[int, Section]) -> tuple[KeyFigure, ...]:
-    """Return the number of entries of each list on the budget, with its first entry in words."""
-    first = {rule: next(each(found)) for rule, found in rows.items() if not found.empty}
-    heads: dict[int, Any] = {
-        FAR_FROM_VOTE: lambda row: (
-            f"Au moins trois années de suite. En tête, le programme {row.programme_code} : "
-            f"{gap(row.gap_eur)} que le vote en {row.last_year}."
-        ),
-        REVENUE_FAR_FROM_FORECAST: lambda row: (
-            f"En tête, « {row.line_label} » : {gap(row.gap_eur)} que prévu en {row.last_year}."
-        ),
-        RULES_DISAGREE: lambda row: f"En tête, l’année {row.last_year}.",
-        NO_VOTED_CREDITS: lambda row: (
-            f"En tête, le programme {row.programme_code} : {amount_text(row.executed_eur)} "
-            f"dépensés en {row.last_year}."
-        ),
-    }
-    return tuple(
-        KeyFigure(
-            len(rows[rule]),
-            0,
-            "entrée" if len(rows[rule]) == 1 else "entrées",
-            Paragraph(
-                SectionLink(lists[rule].heading, lists[rule]), ". ", heads[rule](first[rule])
-            ),
-        )
-        for rule in FINDINGS
-        if rule in first
+def place(rows: pd.DataFrame, section: Section) -> tuple[Inline, ...]:
+    """Return the sentence that gives the place of the first entry in its list, and its link."""
+    of = "la seule entrée" if len(rows) == 1 else f"la première des {len(rows)} entrées"
+    return (f"C’est {of} de la liste ", SectionLink(section.heading, section), ".")
+
+
+def first_vote_gap(row: Any) -> tuple[Any, str]:
+    """Return the gap of a programme with its vote, and the sentence that says what it is."""
+    return row.gap_eur, (
+        f"Le programme « {row.programme_label} » a dépensé ce montant "
+        f"{more_or_less(row.gap_eur)} que son vote en {row.last_year}. "
     )
+
+
+def first_revenue_gap(row: Any) -> tuple[Any, str]:
+    """Return the gap of a revenue with its forecast, and the sentence that says what it is."""
+    return row.gap_eur, (
+        f"« {row.line_label} » : l’État a encaissé ce montant {more_or_less(row.gap_eur)} que "
+        f"prévu en {row.last_year}. "
+    )
+
+
+def first_spending_without_vote(row: Any) -> tuple[Any, str]:
+    """Return the spending of a programme with no vote, and the sentence that says what it is."""
+    return row.executed_eur, (
+        f"Le programme « {row.programme_label} » a dépensé ce montant en {row.last_year}, sans "
+        "crédit au budget voté. "
+    )
+
+
+FIRST_ENTRIES = {
+    FAR_FROM_VOTE: first_vote_gap,
+    REVENUE_FAR_FROM_FORECAST: first_revenue_gap,
+    NO_VOTED_CREDITS: first_spending_without_vote,
+}
+
+
+def years_apart(rows: pd.DataFrame, section: Section) -> KeyFigure:
+    """Return the number of years whose three rules disagree, with the years."""
+    found = [str(year) for year in sorted(rows["last_year"])]
+    limit = f"plus de {number(DISAGREEMENT_POINTS, 1)} point"
+    return KeyFigure(
+        len(found),
+        0,
+        "année" if len(found) == 1 else "années",
+        Paragraph(
+            f"En {list_of(found)}, un des trois chiffres (solde public, solde primaire, "
+            f"croissance) est à {limit} au-dessus de sa référence, et un autre à {limit} "
+            "au-dessous : ",
+            SectionLink(section.heading, section),
+            ".",
+        ),
+    )
+
+
+def key_figures(rows: dict[int, pd.DataFrame], lists: dict[int, Section]) -> tuple[KeyFigure, ...]:
+    """Return the first entry of each list on the budget; a list with no entry gives nothing."""
+    figures = []
+    for rule in FINDINGS:
+        found, section = rows[rule], lists[rule]
+        if found.empty:
+            continue
+        if rule == RULES_DISAGREE:
+            figures.append(years_apart(found, section))
+            continue
+        amount, sentence = FIRST_ENTRIES[rule](next(each(found)))
+        figures.append(
+            KeyFigure(abs(amount) / 10**9, 1, "Md€", Paragraph(sentence, *place(found, section)))
+        )
+    return tuple(figures)
 
 
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
@@ -553,7 +594,7 @@ def content(marts: Marts) -> Content:
         sections=tuple(lists[rule] for rule in HEADINGS),
         key_figures=key_figures(rows, lists),
         facts=(
-            Fact("Écarts du budget", str(sum(len(rows[rule]) for rule in FINDINGS))),
+            Fact("Entrées des quatre listes", str(sum(len(rows[rule]) for rule in FINDINGS))),
             Fact("Anomalies des sources, à part", str(len(rows[TOTAL_UNLIKE_LINES]))),
         ),
         downloads=(

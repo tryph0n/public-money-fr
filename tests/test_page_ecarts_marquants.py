@@ -16,10 +16,20 @@ from tests.sources_support import REAL
 from web.build import read_marts
 from web.layout import section_id
 from web.marts import NOT_PUBLISHED
-from web.model import Content, Entries, Entry, MartRef, Marts, Paragraph, SourceLink
+from web.model import (
+    Content,
+    Entries,
+    Entry,
+    MartRef,
+    Marts,
+    Paragraph,
+    SectionLink,
+    SourceLink,
+)
 from web.pages import ecarts_marquants as page
 from web.pages.ecarts_marquants import HIGHLIGHTS, PAGE, VOTED_FILES
 from web.pages.rules import commitments, debt_arithmetic, forecast_realism
+from web.writer import figure_text
 
 
 class EntryReader(HTMLParser):
@@ -187,10 +197,63 @@ def test_the_page_shows_the_lists_in_the_order_of_the_rules_and_the_entries_in_t
         ),
         ("Anomalies des sources", ["Total dépenses nettes du budget général (budget exécuté)"]),
     ]
-    assert [figure.value for figure in content.key_figures] == [3, 2, 1, 3]
     assert [fact.value for fact in content.facts] == ["9", "1"]
     links = read(site, PAGE.path).attrs_of("a")
     assert any(str(link.get("href")).endswith("/_generated/coverage.html") for link in links)
+
+
+def first_screen(content: Content) -> list[tuple[str, str]]:
+    """Return the number and the sentence of each key figure, with the text of its link."""
+    return [
+        (
+            figure_text(figure),
+            "".join(
+                part.text if isinstance(part, SectionLink) else str(part)
+                for part in figure.sentence.parts
+            ),
+        )
+        for figure in content.key_figures
+    ]
+
+
+def test_the_first_screen_names_the_first_entry_of_each_list_and_its_place() -> None:
+    marts = read_marts(PAGE)
+    rows = rows_of(marts, HIGHLIGHTS)
+    apart = rows[rows["rule"] == page.RULES_DISAGREE]
+    earlier = apart.assign(first_year=2010, last_year=2010)
+
+    content = PAGE.content(with_rows(marts, HIGHLIGHTS, pd.concat([rows, earlier])))
+
+    vote, revenue, disagree, no_vote = first_screen(content)
+    assert vote == (
+        "4,0 Md€",
+        "Le programme « Programme 203, libellé de 2023 » a dépensé ce montant de plus "
+        "que son vote en 2023. C’est la première des 3 entrées de la liste Programmes loin de leur "
+        "budget voté.",
+    )
+    assert revenue[0] == "40,0 Md€"
+    assert (
+        "l’État a encaissé ce montant de plus que prévu en 2022. C’est la première des 2"
+        in (revenue[1])
+    )
+    assert disagree[0] == "2 années"
+    assert disagree[1].startswith("En 2010 et 2022, ")
+    assert no_vote[0] == "4,4 Md€"
+    assert "a dépensé ce montant en 2010, sans crédit au budget voté." in no_vote[1]
+
+
+def test_the_first_screen_with_one_entry_below_its_vote_and_three_empty_lists() -> None:
+    marts = read_marts(PAGE)
+    rows = rows_of(marts, HIGHLIGHTS)
+
+    content = PAGE.content(
+        with_rows(marts, HIGHLIGHTS, rows[rows["programme_code"].eq("114").fillna(False)])
+    )
+
+    ((number, sentence),) = first_screen(content)
+    assert number == "0,8 Md€"
+    assert "a dépensé ce montant de moins que son vote en 2022." in sentence
+    assert "C’est la seule entrée de la liste " in sentence
 
 
 def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None:
