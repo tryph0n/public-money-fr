@@ -1,0 +1,37 @@
+id: finance-law-2012
+title: 'Loi n° 2011-1977 du 28 décembre 2011 de finances pour 2012'
+producer: French Parliament (Assemblée nationale)
+access:
+  kind: manual
+  page_url: https://www.assemblee-nationale.fr/13/ta/ta0808.asp
+  download_url: https://www.assemblee-nationale.fr/13/pdf/ta/ta0808.pdf
+  sha256: 98042840f6553d2294aa6ae95d414e474e69c112835817500364adc4a51910c1
+licence:
+  name: notspecified
+  url: https://www.assemblee-nationale.fr/dyn/info-site
+  read_on: 2026-12-26
+  basis: >-
+    The legal notice of assemblee-nationale.fr says: "Les documents « publics » ou « officiels » ne sont couverts par aucun droit d'auteur ( article L.122-5 du code de la propriété intellectuelle ). Ils peuvent donc être reproduits librement. C'est le cas pour les débats et les documents parlementaires. Les informations utilisées ne doivent l'être qu'à des fins personnelles, associatives ou professionnelles, toute utilisation ou reproduction à des fins commerciales ou publicitaires étant interdite. La reproduction des documents (au moyen d'un support papier ou sous forme électronique) est autorisée, sous réserve de la gratuité de leur diffusion, du respect de l'intégrité des documents reproduits, de la mention du nom de l'auteur, de la source, et d'un lien renvoyant vers le document original en ligne sur le site.". The text adopted is a parliamentary document. The dataset is free and not published for advertising, gives values read from the text unchanged, and names assemblee-nationale.fr as the source with a link to the original text. The figures are those of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0.
+  decision: Project owner, 25 December 2026
+last_update:
+  date: 2011-12-29
+  url: https://www.senat.fr/dossier-legislatif/pjlf2012.html
+  where: 'Publication date of the law in the Journal officiel (JORF n°301 du 29 décembre 2011) on the legislative file of senat.fr, which gives the number and the date of the law and the number of the Journal officiel. The law is dated 28 décembre 2011.'
+  read_on: 2026-12-28
+  files:
+    ta0808.pdf: 98042840f6553d2294aa6ae95d414e474e69c112835817500364adc4a51910c1
+grain: PDF of the text adopted of the initial finance law for 2012, with its état C (the credits of the annex budgets by mission and programme)
+years:
+  first: 2012
+  last: 2012
+format: PDF
+encoding: not applicable
+generation: not applicable
+traps:
+- 'The pinned file is the text n° 808 of the Assemblée nationale, adopted definitively in the final reading (lecture définitive) on 21 December 2011, downloaded from assemblee-nationale.fr on 28 December 2026 by script (HTTP 200; robots.txt read, the path is allowed). It is the text that the Parliament adopted at its last reading, which the law of 28 décembre 2011 promulgates.'
+- 'The Conseil constitutionnel found the law partly contrary to the Constitution (decision n° 2011-644 DC); the decision, read on 28 December 2026 on conseil-constitutionnel.fr, censures articles 19, 87, 118, 119, 127, 147 and 159, not the article 66 of état C.'
+- 'The rectificatif of 14 January 2012 (JORF n°0012, JORFTEXT000025145170), read on 28 December 2026 in the open data of the DILA (https://echanges.dila.gouv.fr/OPENDATA/JORF/), corrects words of états A, B and D, not état C, where the typed labels are. The text of the Journal officiel is not pinned, because Légifrance answers HTTP 403 to a script.'
+- 'The text has no article liminaire (the first law with one is the law for 2014), so fiscal_commitments takes nothing from it.'
+- 'The programme labels typed into nomenclature are those that no file of the State budget gives for 2012: état C, p. 217 (the PDF page equals the printed page). The états print the mission, then the label and the amounts of each programme, but no programme code: the page State budget model of the documentation (section 6) says how each label is linked to its code. The labels are part of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0: https://www.legifrance.gouv.fr/eli/loi/2011/12/28/BCRX1125684L/jo/texte'
+status: verified
+verified_on: 2026-12-28

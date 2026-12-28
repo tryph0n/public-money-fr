@@ -11,6 +11,7 @@ from core.markdown import escape
 from core.publish.card import build_card
 from core.publish.dataset_text import DatasetText
 from core.sources.manifest import Source, load_manifest
+from core.tables import nomenclature_builder
 from core.tables.build import (
     Builder,
     BuildError,
@@ -481,10 +482,10 @@ def test_an_undeclared_source_that_gives_a_number_stops_the_build_and_leaves_no_
         ),
         (
             values_table(with_source_column=False),
-            "table 'values' of core has no source_id column",
+            "table 'values' of core has no source column",
         ),
     ],
-    ids=["a listed source that no row names", "no source_id column"],
+    ids=["a listed source that no row names", "no source column"],
 )
 def test_a_source_that_the_rows_cannot_show_or_a_table_with_no_source_column_stops_the_build(
     tmp_path: Path, base: Builder, message: str
@@ -503,3 +504,106 @@ def test_a_listed_source_that_no_row_names_passes_when_it_is_declared(tmp_path: 
     build_mart(tmp_path, mart, values_table(rows=(CC_BY, RAW)))
 
     assert (tmp_path / "build" / "finance" / "mart.parquet").is_file()
+
+
+def test_a_listed_source_that_no_row_names_passes_when_the_table_names_every_source(
+    tmp_path: Path,
+) -> None:
+    """The same table without `names_every_source` stops the build (test above)."""
+    base = dataclasses.replace(values_table(rows=(CC_BY, RAW)), names_every_source=True)
+
+    build_mart(tmp_path, total_mart(only(CC_BY, RAW), (CC_BY, RAW)), base)
+
+    path = tmp_path / "build" / "finance" / "mart.parquet"
+    assert read_metadata(path).source_ids == tuple(sorted((CC_BY, RAW)))
+
+
+NOMENCLATURE = TableRef("core", "nomenclature")
+ROW_FILE = "execution-2016"
+LABEL_LAW = "finance-law-2016"
+MISSION_FILE = "plr-2015-execution"
+CODE_DATASET = "nomenclature-2012"
+GAVE_NOTHING = "execution-2017"
+
+
+def build_programme_mart(tmp_path: Path, column: str, uses: tuple[str, ...]) -> Path:
+    """Build a mart that counts the values of one column of the real table `nomenclature`.
+
+    The table keeps its schema and its `names_every_source`, and has one row, made from four of
+    its five sources.
+    """
+
+    def programmes(*arguments: object) -> pd.DataFrame:
+        row = {
+            "programme_code": "612",
+            "budget_part": "BA",
+            "programme_label": "Navigation aérienne",
+            "mission_code": "CA",
+            "mission_label": "Contrôle et exploitation aériens",
+            "mission_family": "Contrôle et exploitation aériens",
+            "source_id": ROW_FILE,
+            "programme_label_source_id": LABEL_LAW,
+            "mission_label_source_id": MISSION_FILE,
+            "mission_code_source_id": CODE_DATASET,
+        }
+        return pd.DataFrame([row], dtype="string").assign(year=pd.array([2016], dtype="int16"))
+
+    def count(
+        files: Mapping[str, list[Path]],
+        sources: Mapping[str, Source],
+        tables: Mapping[TableRef, pd.DataFrame],
+    ) -> pd.DataFrame:
+        number = float(tables[NOMENCLATURE][column].count())
+        return pd.DataFrame({"year": pd.array([2016], dtype="int16"), "total": [number]})
+
+    (declared,) = nomenclature_builder.builders()
+    base = dataclasses.replace(
+        declared,
+        build=programmes,
+        source_ids=(ROW_FILE, LABEL_LAW, MISSION_FILE, CODE_DATASET, GAVE_NOTHING),
+        changes={},
+    )
+    mart = Builder(
+        "mart",
+        "finance",
+        (),
+        count,
+        schema=TOTAL_SCHEMA,
+        key=("year",),
+        reads=(NOMENCLATURE,),
+        uses_sources={NOMENCLATURE: uses},
+    )
+    build_tables(
+        [mart, base],
+        lock_with_files(tmp_path, *base.source_ids),
+        tmp_path / "raw",
+        tmp_path / "build",
+        load_manifest(),
+    )
+    return tmp_path / "build" / "finance" / "mart.parquet"
+
+
+@pytest.mark.parametrize(
+    ("column", "uses", "missing"),
+    [
+        ("programme_label", (ROW_FILE,), LABEL_LAW),
+        ("mission_label", (ROW_FILE,), MISSION_FILE),
+        ("mission_family", (ROW_FILE,), MISSION_FILE),
+        ("mission_code", (ROW_FILE,), CODE_DATASET),
+        ("budget_part", (), ROW_FILE),
+    ],
+)
+def test_an_undeclared_source_of_a_value_of_nomenclature_stops_the_build(
+    tmp_path: Path, column: str, uses: tuple[str, ...], missing: str
+) -> None:
+    message = f"table 'mart': table 'nomenclature' of core: declare {missing} in uses_sources"
+    with pytest.raises(BuildError, match=message):
+        build_programme_mart(tmp_path, column, uses)
+
+
+def test_the_sources_of_nomenclature_that_give_nothing_to_the_mart_need_no_declaration(
+    tmp_path: Path,
+) -> None:
+    path = build_programme_mart(tmp_path, "budget_part", (ROW_FILE,))
+
+    assert read_metadata(path).source_ids == (ROW_FILE,)

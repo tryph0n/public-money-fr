@@ -482,6 +482,22 @@
         "size": 1862
       }
     },
+    "finance-law-2012": {
+      "ta0808.pdf": {
+        "path": "ta0808.pdf",
+        "retrieved_on": "2026-12-28",
+        "sha256": "98042840f6553d2294aa6ae95d414e474e69c112835817500364adc4a51910c1",
+        "size": 861382
+      }
+    },
+    "finance-law-2013": {
+      "ta0073.pdf": {
+        "path": "ta0073.pdf",
+        "retrieved_on": "2026-12-28",
+        "sha256": "b752e5a88170de8976793609b3697f0f7dbfc85038df7cd21a7f4ad3bfbb6dbd",
+        "size": 849498
+      }
+    },
     "finance-law-2014": {
       "ta0267.pdf": {
         "path": "ta0267.pdf",

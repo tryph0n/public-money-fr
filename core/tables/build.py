@@ -10,7 +10,7 @@ reads those files back and checks them before a publish.
 """
 
 import re
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from functools import partial
@@ -35,9 +35,11 @@ from core.tables.manual import (
     check_header,
     rows_path,
 )
+from core.tables.schemas import SCHEMAS, source_columns
 from core.tables.writer import (
     TableError,
     check_row_sources,
+    named_sources,
     read_metadata,
     validate_table,
     write_table,
@@ -181,16 +183,28 @@ class Builder:
     #: metadata then lists these ones and their notes, and no other source of that table. A
     #: table with no entry keeps its full list. The list is written in the code, because the
     #: page "Coverage and quality" has no built table. `build_tables` stops when a source that
-    #: is left out gives a number (CC BY 4.0 and the Licence Ouverte 2.0 ask for the credit):
-    #: the table built from the rows of the declared sources must equal the table built from all
-    #: the rows. `core/tables/blocked.py` and `core/fetch/pins.py` ignore it: a changed source
-    #: blocks each reader of its dataset.
+    #: is left out gives a value (CC BY 4.0 and the Licence Ouverte 2.0 ask for the credit):
+    #: the table built without the rows and the values of the left-out sources must equal the
+    #: table built from all of them (`check_declared_sources`). `core/tables/blocked.py` and
+    #: `core/fetch/pins.py` ignore it: a changed source blocks each reader of its dataset.
     uses_sources: Mapping[TableRef, tuple[str, ...]] = field(default_factory=dict)
+    #: Whether the source columns of this table (`core.tables.schemas.source_columns`) name the
+    #: source of every value that a source gives. If True, a source that the table lists and no
+    #: cell names gave no value, so a mart that reads the table does not have to declare it in
+    #: `uses_sources`. If False (the default, the safe side), such a source can hide behind a
+    #: row that names another one, and a mart with a declaration must declare it. Set it only
+    #: when the code of this builder writes the source next to each value that it takes.
+    names_every_source: bool = False
 
     @property
     def ref(self) -> TableRef:
         """The identity of the table of this builder."""
         return TableRef(self.dataset, self.table)
+
+    @property
+    def source_columns(self) -> dict[str, tuple[str, ...]]:
+        """The columns of the table that name a source, each with the columns that it covers."""
+        return source_columns(SCHEMAS[self.table] if self.schema is None else self.schema)
 
 
 def manifest_entry(builder: Builder, source_id: str, manifest: Mapping[str, Source]) -> Source:
@@ -591,6 +605,33 @@ def read_frames(builder: Builder, built: Mapping[TableRef, Path]) -> dict[TableR
     return {read: pq.read_table(built[read]).to_pandas() for read in builder.reads}
 
 
+def without_sources(
+    frame: pd.DataFrame, columns: Mapping[str, tuple[str, ...]], source_ids: Collection[str]
+) -> pd.DataFrame:
+    """Take out of a table what some sources gave.
+
+    Args:
+        frame: The rows of the table.
+        columns: The source columns of the table, each with the columns that it covers
+            (`Builder.source_columns`).
+        source_ids: The ids of the sources to take out.
+
+    Returns:
+        The rows that `source_id` gives to another source, with a new index. Where another source
+        column names one of the ids, that cell and the cells that it covers are null.
+    """
+    kept = frame
+    if "source_id" in columns:
+        kept = frame[~frame["source_id"].isin(source_ids)]
+    kept = kept.reset_index(drop=True)
+    for column, covered in columns.items():
+        if column != "source_id":
+            given = kept[column].isin(source_ids)
+            for name in (column, *covered):
+                kept[name] = kept[name].mask(given)
+    return kept
+
+
 def check_declared_sources(
     builder: Builder,
     registered: Sequence[Builder],
@@ -598,11 +639,11 @@ def check_declared_sources(
     result: pd.DataFrame,
     built: Mapping[TableRef, Path],
 ) -> None:
-    """Stop when a source that `Builder.uses_sources` leaves out gives a number of the table.
+    """Stop when a source that `Builder.uses_sources` leaves out gives a value of the table.
 
-    Runs the builder a second time on fresh copies of the frames, with the rows of the left-out
-    sources removed and a new index, and compares the result with the full one. A builder that
-    fails on those rows counts as a difference.
+    Runs the builder a second time on fresh copies of the frames, without the rows and the values
+    of the left-out sources (`without_sources`), and compares the result with the full one. A
+    builder that fails on those frames counts as a difference.
 
     Args:
         builder: The builder, with a declaration.
@@ -612,25 +653,25 @@ def check_declared_sources(
         built: The file of each table that the build wrote, where the frames are read back.
 
     Raises:
-        BuildError: If a declared table has no `source_id` column, lists a source that none of
-            its rows names and that is not declared, or if the rows of the left-out sources
-            change the result. The message names the table that is read and the ids to declare
-            (those that change the result alone, else all the left-out ones), and the first
-            error of the builder if it failed without some rows. The caller adds the name of
-            the mart.
+        BuildError: If a declared table has no source column, or lists a source that no source
+            column names and that is not declared (allowed when the builder of that table sets
+            `Builder.names_every_source`), or if the result changes without the left-out
+            sources. The message names the table that is read and the ids to declare (those
+            that change the result alone, else all the left-out ones), and the first error of
+            the builder if it failed without some values. The caller adds the name of the mart.
     """
     makers = table_makers(registered)
     frames = read_frames(builder, built)
     left_out: dict[TableRef, list[str]] = {}
     for read, declared in builder.uses_sources.items():
         label = f"table {read.table!r} of {read.dataset}"
-        table = frames[read]
-        if "source_id" not in table.columns:
-            raise BuildError(f"{label} has no source_id column: it cannot have a declaration")
-        named = set(table["source_id"].dropna().astype(str))
-        listed = table_sources(makers[read], registered).source_ids
+        maker = makers[read]
+        if not maker.source_columns:
+            raise BuildError(f"{label} has no source column: it cannot have a declaration")
+        named = named_sources(frames[read], maker.source_columns)
+        listed = table_sources(maker, registered).source_ids
         unseen = [i for i in listed if i not in named and i not in declared]
-        if unseen:
+        if unseen and not maker.names_every_source:
             raise BuildError(
                 f"{label} lists {', '.join(unseen)}, which no row names: the rows cannot show if "
                 "the mart uses it, so declare it in uses_sources"
@@ -644,8 +685,7 @@ def check_declared_sources(
     def differs(skipped: Mapping[TableRef, Sequence[str]]) -> bool:
         tables = read_frames(builder, built)
         for read, ids in skipped.items():
-            kept = tables[read][~tables[read]["source_id"].isin(ids)]
-            tables[read] = kept.reset_index(drop=True)
+            tables[read] = without_sources(tables[read], makers[read].source_columns, ids)
         try:
             again = run(tables).reset_index(drop=True)
         except Exception as error:
@@ -665,12 +705,12 @@ def check_declared_sources(
             reason = "each of these sources" if len(ids) > 1 else "this source"
         parts.append(
             f"table {read.table!r} of {read.dataset}: declare {', '.join(ids)} in uses_sources, "
-            f"because the table of the mart changes without the rows of {reason}"
+            f"because the table of the mart changes without the rows and the values of {reason}"
         )
     cause = failures[0] if failures else None
     if cause is not None:
         parts.append(
-            "without rows of undeclared sources the builder failed with "
+            "without the undeclared sources the builder failed with "
             f"{type(cause).__name__}: {cause}"
         )
     raise BuildError("; ".join(parts)) from cause
@@ -716,7 +756,7 @@ def build_tables(
             names it and says to run `fetch`), the committed rows of a manual source are
             missing or come from another file than the one the manifest pins (the message names
             the source and both checksums), a builder fails (the message names the table), or a
-            source that `Builder.uses_sources` leaves out gives a number (see
+            source that `Builder.uses_sources` leaves out gives a value (see
             `check_declared_sources`).
     """
     all_builders = registered or builders
@@ -790,7 +830,7 @@ def _check_file(
         try:
             frame = pq.read_table(path).to_pandas()
             validate_table(frame, metadata.table, schema=builder.schema, key=builder.key)
-            check_row_sources(frame, metadata.table, metadata.source_ids)
+            check_row_sources(frame, metadata.table, metadata.source_ids, builder.schema)
         except (TableError, pa.ArrowException, OSError) as error:
             problems.append(f"{path}: {error}")
     for source_id in metadata.source_ids:
