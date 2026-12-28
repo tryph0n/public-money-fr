@@ -198,8 +198,8 @@ def source_ids_of(
 ) -> dict[str, tuple[str, ...]]:
     """Return the source ids of each table, those of the tables that it reads included.
 
-    The ids are those of its registered builder, then those of the tables that it reads
-    (`table_sources`).
+    The ids are those of its registered builder, then those that it uses of the tables that it
+    reads (`table_sources`).
 
     Args:
         builders: The registered builders.

@@ -27,6 +27,7 @@ from web.model import (
     Paragraph,
     Question,
     Section,
+    SectionLink,
     Select,
     Site,
 )
@@ -55,10 +56,14 @@ def test_a_key_point_without_a_citation_is_refused() -> None:
             "key_figures": (KeyFigure(1, 0, "%", Paragraph("Un chiffre, ", Cite(BALANCE))),),
             "sections": (),
         },
+        {
+            "blocks": (Paragraph(SectionLink("Les mots", Section("Dette", ()))),),
+            "sections": (Section("Solde", ()),),
+        },
     ],
-    ids=["key-point", "key-figure-sentence"],
+    ids=["key-point", "key-figure-sentence", "section-link"],
 )
-def test_the_build_stops_on_a_citation_of_an_exhibit_that_is_not_on_the_page(
+def test_the_build_stops_on_a_citation_or_a_section_link_whose_target_is_not_on_the_page(
     changes: dict[str, object],
 ) -> None:
     with pytest.raises(ValueError, match="which is not on the page"):

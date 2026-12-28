@@ -2,6 +2,7 @@ import datetime
 from decimal import Decimal
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from core.sources.manifest import load_manifest
@@ -15,22 +16,28 @@ from core.tables.fiscal_commitments_scp import (
     DOCUMENT,
     SHEET,
     SOURCE_ID,
+    ScpFileError,
+    parse_workbook,
     publication_date,
     scp_rows,
 )
 from core.tables.fiscal_commitments_typed import SOURCE_IDS, typed_rows
 from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from core.tables.schemas import KEYS, SCHEMAS
-from tests.raw import RAW, require_pinned
 from tests.workbook import write_workbook
 
 HEADER = ["country", "year", "Publication_date", "net_lending", "gross_debt", "real_growth"]
 
 
-def read(tmp_path: Path, *records: list[str]):
+def read(tmp_path: Path, *records: list[str], header: list[str] = HEADER) -> pd.DataFrame:
     path = tmp_path / "scp.xlsx"
-    write_workbook(path, dict(enumerate([HEADER, *records], start=1)), SHEET)
-    return scp_rows({SOURCE_ID: [path]}, {})
+    write_workbook(path, dict(enumerate([header, *records], start=1)), SHEET)
+    return parse_workbook([path])
+
+
+def values(frame: pd.DataFrame) -> list[tuple[object, ...]]:
+    columns = ["target_year", "indicator", "value", "unit"]
+    return list(frame[columns].itertuples(index=False, name=None))
 
 
 @pytest.mark.parametrize(
@@ -45,7 +52,7 @@ def read(tmp_path: Path, *records: list[str]):
 def test_publication_date_is_the_first_day_of_the_month_it_names(
     text: str, expected: datetime.date
 ) -> None:
-    assert publication_date(text) == expected
+    assert publication_date(text, "here") == expected
 
 
 @pytest.mark.parametrize(
@@ -57,9 +64,26 @@ def test_publication_date_is_the_first_day_of_the_month_it_names(
         pytest.param("", id="empty"),
     ],
 )
-def test_publication_date_without_month_or_year_stops_with_the_text(text: str) -> None:
-    with pytest.raises(ValueError, match=rf"Publication_date '{text}': no month and year"):
-        publication_date(text)
+def test_publication_date_without_month_or_year_stops_with_its_place_and_the_text(
+    text: str,
+) -> None:
+    message = rf"^here: Publication_date '{text}': no month and year$"
+    with pytest.raises(ScpFileError, match=message):
+        publication_date(text, "here")
+
+
+def test_a_sheet_without_a_column_stops_with_the_file_the_sheet_and_the_column(
+    tmp_path: Path,
+) -> None:
+    header = ["country", "year", "Publication_date", "net_lending", "debt", "real_growth"]
+    message = r"^scp\.xlsx, sheet SCPs database: no column gross_debt$"
+    with pytest.raises(ScpFileError, match=message):
+        read(tmp_path, ["FR", "2015", "April 2014", "-3", "95", "1"], header=header)
+
+
+def test_a_year_that_is_not_a_whole_number_stops_with_its_row(tmp_path: Path) -> None:
+    with pytest.raises(ScpFileError, match=r"^scp\.xlsx, sheet SCPs database, row 2: 'x' is not a"):
+        read(tmp_path, ["FR", "x", "April 2014", "-3", "95", "1"])
 
 
 def test_france_rows_of_three_indicators_are_kept_with_na_giving_no_row(tmp_path: Path) -> None:
@@ -69,31 +93,30 @@ def test_france_rows_of_three_indicators_are_kept_with_na_giving_no_row(tmp_path
         ["FR", "1999", "December 1998", "NA", "58.7", "2.25"],
         ["DE", "1999", "December 1998", "-1", "60", "2"],
     )
-    assert [(r.target_year, r.indicator, r.value, r.unit) for r in rows] == [
+    assert values(rows) == [
         (1998, "net_lending", -2.9, "pct_gdp"),
         (1998, "gross_debt", 58.2, "pct_gdp"),
         (1998, "real_growth", 3.0, "pct"),
         (1999, "gross_debt", 58.7, "pct_gdp"),
         (1999, "real_growth", 2.25, "pct"),
     ]
-    first = rows[0]
-    assert first.document == DOCUMENT
-    assert first.document_date == datetime.date(1998, 12, 1)
-    assert (first.commitment_type, first.entry_method, first.reference, first.source_id) == (
-        "stability_programme",
-        "file",
-        None,
-        "scp-database",
-    )
+    first = rows.iloc[0]
+    assert first["document"] == DOCUMENT
+    assert first["document_date"] == datetime.date(1998, 12, 1)
+    assert first["commitment_type"] == "stability_programme"
+    assert first["entry_method"] == "file"
+    assert first["source_id"] == "scp-database"
+    assert rows["reference"].isna().all()
 
 
 def test_a_text_that_is_not_a_number_stops_with_its_place(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match=r"April 2014, 2015, gross_debt: not a number: 'abc'"):
+    message = r"^scp\.xlsx, sheet SCPs database, row 2: April 2014, 2015, gross_debt: not a number"
+    with pytest.raises(ScpFileError, match=message):
         read(tmp_path, ["FR", "2015", "April 2014", "-3", "abc", "1"])
 
 
 def test_a_value_with_three_decimals_stops_instead_of_being_rounded(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="is not a number with two decimals"):
+    with pytest.raises(ScpFileError, match="is not a number with two decimals"):
         read(tmp_path, ["FR", "2015", "April 2014", "-3.123", "90", "1"])
 
 
@@ -105,13 +128,13 @@ def test_a_listed_surplus_becomes_a_deficit_and_an_unlisted_one_keeps_its_sign(
         ["FR", "1999", "March 2000", "2.0999999046325684", "60.3", "2.8"],
         ["FR", "2001", "March 2000", "0.4", "58", "3"],
     )
-    assert [(r.target_year, r.indicator, r.value) for r in rows] == [
-        (1999, "net_lending", -2.1),
-        (1999, "gross_debt", 60.3),
-        (1999, "real_growth", 2.8),
-        (2001, "net_lending", 0.4),
-        (2001, "gross_debt", 58.0),
-        (2001, "real_growth", 3.0),
+    assert values(rows) == [
+        (1999, "net_lending", -2.1, "pct_gdp"),
+        (1999, "gross_debt", 60.3, "pct_gdp"),
+        (1999, "real_growth", 2.8, "pct"),
+        (2001, "net_lending", 0.4, "pct_gdp"),
+        (2001, "gross_debt", 58.0, "pct_gdp"),
+        (2001, "real_growth", 3.0, "pct"),
     ]
 
 
@@ -130,13 +153,12 @@ def test_a_listed_cell_that_changed_stops_with_its_place_and_both_values(
         rf"March 2000, 1999, net_lending: the file holds {held}, "
         r"not the printed value 2\.1 of the sign correction"
     )
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ScpFileError, match=message):
         read(tmp_path, ["FR", "1999", "March 2000", cell, "60", "2"])
 
 
-def test_pinned_file_gives_the_four_deficits_that_the_file_prints_as_surpluses() -> None:
-    require_pinned(SOURCE_ID)
-    rows = scp_rows({SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}, load_manifest())
+def test_committed_rows_give_the_four_deficits_that_the_file_prints_as_surpluses() -> None:
+    rows = scp_rows(committed_files())
     net_lending = {
         (r.document_date, r.target_year): r.value for r in rows if r.indicator == "net_lending"
     }
@@ -150,10 +172,8 @@ def test_pinned_file_gives_the_four_deficits_that_the_file_prints_as_surpluses()
     assert not [key for key, value in net_lending.items() if value > 0]
 
 
-def test_pinned_file_gives_237_rows_of_16_vintages_with_two_decimals() -> None:
-    require_pinned(SOURCE_ID)
-    files = {**committed_files(), SOURCE_ID: [RAW / SOURCE_ID / "scp_database.xlsx"]}
-    whole = assemble(files, load_manifest())
+def test_committed_rows_give_237_rows_of_16_vintages_with_two_decimals() -> None:
+    whole = assemble(committed_files(), load_manifest())
     SCHEMAS["fiscal_commitments"].validate(whole)
     assert not whole.duplicated(list(KEYS["fiscal_commitments"])).any()
     frame = whole[whole["source_id"] == SOURCE_ID]
@@ -223,7 +243,7 @@ DOCUMENTS = {
 def committed_files() -> dict[str, list[Path]]:
     return {
         i: [rows_path(DEFAULT_ROWS_DIR, i, TABLE)]
-        for i in (*SOURCE_IDS, *LAW_IDS, *FINANCE_LAW_IDS)
+        for i in (SOURCE_ID, *SOURCE_IDS, *LAW_IDS, *FINANCE_LAW_IDS)
     }
 
 
@@ -348,15 +368,7 @@ def test_finance_law_gives_one_planned_balance_for_its_year_with_its_article_and
     }
 
 
-def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file(
-    tmp_path: Path,
-) -> None:
-    path = tmp_path / "scp.xlsx"
-    write_workbook(
-        path,
-        {1: HEADER, 2: ["FR", "2014", "April 2014", "-3.8", "95.6", "1"]},
-        SHEET,
-    )
-    whole = assemble({**committed_files(), SOURCE_ID: [path]}, load_manifest())
+def test_assemble_joins_the_typed_rows_of_every_document_to_the_commission_file() -> None:
+    whole = assemble(committed_files(), load_manifest())
     assert set(whole["source_id"]) == {SOURCE_ID, *SOURCE_IDS, *LAW_IDS, *FINANCE_LAW_IDS}
     assert (whole["commitment_type"] == "medium_term_plan").sum() == 57

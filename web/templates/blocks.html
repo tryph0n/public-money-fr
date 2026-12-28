@@ -5,6 +5,7 @@
 {%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
+{%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
 {%- else -%}<a href="{{ part.path|e }}">{{ part.text }}</a>
 {%- endif -%}
 {%- endmacro %}
@@ -15,7 +16,9 @@
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
    stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
 {% macro table(item, label, text, caption, hidden) -%}
-<div class="table-scroll" role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+{%- set rows = table_rows(item, opening_choices) -%}
+{%- set shown = rows|rejectattr(2)|list|length -%}
+<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
@@ -27,8 +30,8 @@
 </tr>
 </thead>
 <tbody>
-{% for row, cells in table_rows(item) %}
-<tr{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
+{% for row, cells, off in rows %}
+<tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
 <td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>
@@ -57,7 +60,7 @@
    chart has read the first one, and the two differ. #}
 <select id="{{ control.element_id|e }}" name="{{ control.name|e }}" autocomplete="off">
 {% for option in control.options %}
-<option value="{{ option.value|e }}"{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
+<option value="{{ option.value|e }}"{% if option.of %} data-of='{{ option.of|tojson }}'{% endif %}{% if option.value == control.chosen %} selected{% endif %}>{{ option.text }}</option>
 {% endfor %}
 </select>
 </div>
@@ -74,6 +77,9 @@
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 </div>
+{% if item.note %}
+<p class="chart-note js-only">{{ item.note }}</p>
+{% endif %}
 {{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
