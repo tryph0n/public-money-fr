@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.tables.writer import write_table
-from projects.public_finance.general_government import CHANGES, KEY, SCHEMA, SOURCE_IDS, TABLE
+from projects.public_finance.general_government import SOURCE_IDS, TABLE, builders
+from tests.marts_support import write_marts
 
 
 def line(
@@ -65,10 +65,8 @@ def mart_rows(deficit: tuple[float, ...] = DEFICIT, debt: tuple[float, ...] = DE
 
 def write_fixture_mart(folder: Path) -> None:
     """Write the mart at `<folder>/finance/general_government.parquet`, as `fixture_marts` needs."""
-    path = folder / "finance" / f"{TABLE}.parquet"
-    path.parent.mkdir(parents=True, exist_ok=True)
     rows = mart_rows().assign(source_id=SOURCE_IDS[0])
     rows = rows.astype(
         {"year": "int16", "indicator": "string", "sector": "string", "unit": "string"}
     )
-    write_table(rows, TABLE, path, list(SOURCE_IDS), schema=SCHEMA, key=KEY, changes=CHANGES)
+    write_marts(folder, builders(), {TABLE: rows}, {TABLE: list(SOURCE_IDS)})
