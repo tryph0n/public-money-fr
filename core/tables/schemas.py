@@ -107,9 +107,9 @@ def source_columns(schema: pa.DataFrameSchema) -> dict[str, tuple[str, ...]]:
         schema: The schema of the table.
 
     Returns:
-        The covered columns by source column: those that `value_source` declares, and for
-        `source_id`, which names the source of the row, each column that no other source column
-        covers. Empty for a table that names no source.
+        A mapping from each source column to the columns that it covers. `value_source` declares
+        them; `source_id`, which names the source of the row, covers each column that no other
+        source column covers. Empty for a table that names no source.
     """
     declared = {
         name: tuple(column.metadata[_COVERS])
