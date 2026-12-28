@@ -63,7 +63,7 @@ WORLDS_URL = f"{DOCS_URL}tests_common_rules.html#accounting-worlds"
 MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
 CREDIT_LYONNAIS_YEAR = 1995
-CREDIT_LYONNAIS_LABEL = f"{CREDIT_LYONNAIS_YEAR} : Crédit lyonnais"
+CREDIT_LYONNAIS_LABEL = f"{CREDIT_LYONNAIS_YEAR} :\nCrédit lyonnais"
 PUBLISHED_YEAR = 2025
 EPFR_DEBT_FRANCS = 186.0
 FRANCS_PER_EURO = 6.55957
@@ -171,7 +171,7 @@ def mark(properties: dict[str, str]) -> dict[str, Any]:
 def encodings(frame: pd.DataFrame, title: str, floor: float | None = None) -> tuple[alt.X, alt.Y]:
     """Return the axes of a line chart: five years that hold both ends, and a value axis.
 
-    With `floor`, the value axis starts there, for a series that is never below it.
+    With `floor`, no tick is under it; the padding of 28 px stays below.
     """
     years = five_years(int(frame["year"].min()), int(frame["year"].max()))
     return (
@@ -222,8 +222,8 @@ def threshold_layers(level: float, text: str, first: int, x: alt.X, y: alt.Y) ->
 
 
 def zero_rule(y: alt.Y) -> alt.Chart:
-    """Draw the zero line in ink at 40 %, which a line in full ink or the grid is not."""
-    zero: alt.Chart = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(opacity=0.4).encode(y=y)
+    """Draw the zero line in ink at 50 %, which a line in full ink or the grid is not."""
+    zero: alt.Chart = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(opacity=0.5).encode(y=y)
     return zero
 
 
@@ -233,7 +233,7 @@ def year_marker(year: int, text: str, x: alt.X) -> list[alt.Chart]:
     return [
         alt.Chart(rows).mark_rule().encode(x=x),
         alt.Chart(rows)
-        .mark_text(align="left", baseline="top", dx=4)
+        .mark_text(align="left", baseline="top", dx=4, lineBreak="\n")
         .encode(x=x, y=alt.value(0), text="text:N"),
     ]
 
