@@ -20,7 +20,7 @@ last_update:
   read_on: 2026-12-26
   files:
     ta0459.pdf: c8e5736a3a8d0d2833ec99105379473e3535d7c4b4640bd7b7c49d25abd5eda7
-grain: PDF of the text adopted of the initial finance law for 2015, with its article liminaire (the planned balance of general government)
+grain: PDF of the text adopted of the initial finance law for 2015, with its article liminaire (the planned balance of general government) and its état B (the credits by mission and programme)
 years:
   first: 2015
   last: 2015
@@ -32,6 +32,7 @@ traps:
 - 'The Conseil constitutionnel found the law partly contrary to the Constitution (decision n° 2014-707 DC); the decision, read on 26 December 2026 on conseil-constitutionnel.fr, censures no part of the article liminaire.'
 - 'The article liminaire of the Journal officiel (JORF n°0301 du 30 décembre 2014), read on 26 December 2026 in the open data of the DILA (https://echanges.dila.gouv.fr/OPENDATA/JORF/), prints the same value for the line that is typed. A rectificatif of 4 April 2015 (JORF n°80) changes article 107, not the article liminaire.'
 - 'Légifrance answers HTTP 403 to a script on 26 December 2026, so the text of the Journal officiel is not pinned.'
-- 'The article liminaire (table on PDF page 3, which equals the printed page) gives the planned structural and effective balance of general government in points of GDP for the execution of year 2013, the estimate of year 2014 and the forecast of 2015. Only the line "Solde effectif (1 + 2 + 3)" of the column of the finance law for 2015 is typed (column header "Prévision 2015").'
+- 'The article liminaire (table on PDF page 3, which equals the printed page) gives the planned structural and effective balance of general government in points of GDP for the execution of year 2013, the estimate of year 2014 and the forecast of 2015. Of this table, only the line "Solde effectif (1 + 2 + 3)" of the column of the finance law for 2015 is typed (column header "Prévision 2015").'
+- 'The programme labels typed into nomenclature are those that no file of the State budget gives for 2015 or for 2016: état B, p. 172 (the PDF page equals the printed page). The états print the mission, then the label and the amounts of each programme, but no programme code: the page State budget model of the documentation (section 6) says how each label is linked to its code. The labels are part of the law published in the Journal officiel, which the DILA distributes under the Licence Ouverte 2.0: https://www.legifrance.gouv.fr/eli/loi/2014/12/29/FCPX1422605L/jo/texte'
 status: verified
 verified_on: 2026-12-26

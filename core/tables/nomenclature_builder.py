@@ -3,7 +3,9 @@
 The build reads the sources of `state_budget_lines` for the budget rows and the label frames,
 and two mission lists of data.economie.gouv.fr for the mission codes of 2011 and 2012
 (`nomenclature.py`); the mission codes of 2024 and 2025 come from the label frames of the bills
-of these years, which `bill_sources.SOURCES` marks with their dataset (`mission_dataset`). It
+of these years, which `bill_sources.SOURCES` marks with their dataset (`mission_dataset`). The
+finance laws of 2012 to 2017 give the programme labels that no file of their year gives
+(`nomenclature_finance_laws.py`). It
 also writes the lists of the build, which the command `nomenclature-page` reads, to the folder
 `nomenclature` of the build folder.
 """
@@ -26,6 +28,7 @@ from core.tables.nomenclature import (
     read_mission_list,
     read_reviewed_files,
 )
+from core.tables.nomenclature_finance_laws import LAW_STATES, law_label_frames, law_labels
 from core.tables.state_budget import DATASET, SOURCE_IDS, assemble_with_labels
 
 logger = logging.getLogger(__name__)
@@ -50,8 +53,12 @@ NOTE = (
     "programme whatever the file that names it; a label or a code that a file lacks is filled "
     "only by the rules of the page State budget model of the documentation (its address ends "
     "this note); the lists of the values filled are written by the build and are not "
-    "published; the mission family comes from three files that the project reviewed, because "
-    "no source gives it. Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
+    "published. The mission family is a grouping of the project: two files that the project "
+    "reviewed give it, one for each mission label, and one for the 30 rows with no mission label "
+    "(29 of 2010 and 1 of 2011), from the mission of the programme in the settlement law for "
+    "2009 (text n° 138 (2009-2010) of the Sénat, https://www.senat.fr/leg/tas09-138.html) or for "
+    "2010 (text n° 163 (2010-2011) of the Sénat, https://www.senat.fr/leg/tas10-163.html). "
+    "Address of the page: https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 )
 NOTE_BILL = (
     "Project choice: from this bill, the table takes only the programmes that no other file of "
@@ -63,6 +70,14 @@ NOTE_CODES = (
     "{taken}. A code is taken only where the source gives the programme and its mission label "
     "equals the mission label of the table; else the code stays null, because a {kind} can "
     "differ from the finance law and a code of another mission would be wrong."
+)
+NOTE_LAW = (
+    "Project choice: from this law, the table takes only the programme labels that no file of "
+    "the State budget gives for its year{next_year}, typed by hand as the law prints them "
+    "({states}). The law prints no programme code: the project links each label to its code, "
+    "mainly by the amounts of the line. No amount is taken. The rules are on the page State "
+    "budget model of the documentation, section 6: "
+    "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 )
 #: What the table takes from a mission list, in `NOTE_CODES`.
 TAKEN_FROM_LIST = "only the mission code"
@@ -81,7 +96,7 @@ def build_from_files(
 
     Args:
         files: The local files of each source, by source id: the sources of
-            `state_budget_lines` and the two mission lists.
+            `state_budget_lines`, the two mission lists and the finance laws.
         manifest: The sources by id.
 
     Returns:
@@ -90,6 +105,8 @@ def build_from_files(
     Raises:
         BuildError: If the State budget sources break a rule of their assembly.
         NomenclatureError: If the labels or the codes break a rule of the nomenclature build.
+        ManualRowsError: If the committed labels of a finance law do not convert.
+        TableError: If the committed labels of a finance law break their schema.
     """
     rows, labels = assemble_with_labels({i: files[i] for i in SOURCE_IDS}, manifest)
     bills = bill_missions(labels, MISSION_BILLS)
@@ -111,6 +128,7 @@ def build_from_files(
         bills,
         pd.concat([bills, lists], ignore_index=True),
         **read_reviewed_files(),
+        law_labels=law_labels(files, manifest),
         bill_sources=bill_sources.SOURCES,
     )
 
@@ -124,9 +142,17 @@ def _build(
     return nomenclature.table
 
 
+def _law_note(source_id: str, states: tuple[str, ...]) -> str:
+    """Write the change note of a finance law; only a label of 2015 can come from the next year."""
+    return NOTE_LAW.format(
+        next_year=", and no file of 2016 either" if source_id == "finance-law-2015" else "",
+        states=", ".join(f"état {state}" for state in states),
+    )
+
+
 def builders() -> list[Builder]:
     """Return the builder of `nomenclature` (entry point of the package)."""
-    source_ids = (*SOURCE_IDS, *MISSION_LISTS)
+    source_ids = (*SOURCE_IDS, *MISSION_LISTS, *LAW_STATES)
     codes_of_bill = {
         source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_BILL, kind="bill")
         for source_id, dataset in MISSION_BILLS.items()
@@ -141,6 +167,7 @@ def builders() -> list[Builder]:
             source_id: NOTE_CODES.format(dataset=dataset, taken=TAKEN_FROM_LIST, kind="list")
             for source_id, dataset in MISSION_LISTS.items()
         }
+        | {source_id: _law_note(source_id, states) for source_id, states in LAW_STATES.items()}
     )
     return [
         Builder(
@@ -149,6 +176,8 @@ def builders() -> list[Builder]:
             source_ids,
             _build,
             changes=changes,
+            manual_frames=law_label_frames(),
             lists_folder=LISTS_FOLDER,
+            names_every_source=True,
         )
     ]

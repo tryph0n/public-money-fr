@@ -264,7 +264,7 @@ counted table of another dataset gets its own section, without the counts.
     not in the `source_ids` of the builder or of a table that it reads (`Builder.reads`; a source
     that a declaration leaves out is not one), and an empty note, with an error that names the table and the source id. For a table that it reads, a
     builder can declare the sources that it uses (`Builder.uses_sources`): the card then prints the
-    notes of those only, and `build` stops when a source that is left out gives a number
+    notes of those only, and `build` stops when a source that is left out gives a value
     (`docs/project_table.md`, "Declare the sources that the mart uses").
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
@@ -1094,7 +1094,8 @@ project parser of such a file runs on the machine of the owner, and its rows are
 `core/sources/rows/<source id>/<name>.jsonl`: a header line (source id, name, SHA-256 of the
 raw file, and for typed rows `place_column`, the column of the page or the article, which `build`
 refuses empty) and one JSON line for each row. The name is the table, or `label_frame` for the
-labels of the programmes (the nomenclature reads them). A parser is registered in a
+labels of the programmes, or `programme_labels` for the labels typed from a finance law (the
+nomenclature reads both). A parser is registered in a
 `ManualFrame` of `Builder.manual_frames`, and `build` gives a builder every file that any
 builder declares for a source that it reads.
 How to write the committed rows: [Extract the rows of a manual source](extract_rows.md). Values
@@ -1115,8 +1116,9 @@ allowed values, and the unit of each amount column in its description). `core.ta
 checks a frame against the schema of its table and against the key of that table (a null counts as
 one key value), then writes Parquet with the source ids, the change notes, the build date, the git
 commit and the key of the table in the file metadata. `read_metadata` reads them back. A frame that breaks a schema raises `TableError`,
-which names the column, and no file is written. So does a frame whose `source_id` column holds an id
-that is not in the `source_ids` of the call, because the dataset card takes the sources of a table
+which names the column, and no file is written. So does a frame whose `source_id` column, or another
+source column of its schema ({py:func}`core.tables.schemas.source_columns`), holds an id that is not
+in the `source_ids` of the call, because the dataset card takes the sources of a table
 from them and checks each one; and a project table with an empty key, because the key says what one
 row is. The `amount_eur` columns hold exact euro
 amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount

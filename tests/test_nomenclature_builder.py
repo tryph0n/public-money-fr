@@ -11,10 +11,11 @@ from core.tables.build import (
     load_builders,
     select_builders,
 )
+from core.tables.nomenclature import read_reviewed_files
 from core.tables.nomenclature_builder import build_from_files
 from core.tables.state_budget import SOURCE_IDS
 from tests.raw import LOCK, RAW, downloaded, require_pinned
-from tests.test_nomenclature import budget, file_labels, labels, missions, programmes
+from tests.test_nomenclature import budget, labels, law_labels, missions, programmes
 
 PAGE = Path("docs/nomenclature_changes.md")
 
@@ -47,9 +48,9 @@ def test_the_build_fills_the_mission_code_from_a_bill_and_from_a_list(
         lambda: {
             "mission_families": missions(("Mission A", "Family A")),
             "programme_families": programmes(),
-            "programme_labels": file_labels(),
         },
     )
+    monkeypatch.setattr(nomenclature_builder, "law_labels", lambda files, manifest: law_labels())
     files: dict[str, list[Path]] = dict.fromkeys(SOURCE_IDS, [])
     records = {
         "nomenclature-2011": [
@@ -110,3 +111,13 @@ def test_the_change_note_of_a_mission_list_says_it_takes_only_the_mission_code(
     assert "takes from this source" in note
     assert "only the mission code. A code is taken only where" in note
     assert "bill also gives" not in note
+
+
+def test_the_change_note_names_the_settlement_law_of_each_reviewed_family() -> None:
+    families = read_reviewed_files()["programme_families"]
+    of_year = families["year"].value_counts()
+    links = families["source"].str.extract(r"(https://\S+)$")[0].unique()
+    (builder,) = nomenclature_builder.builders()
+    notes = [builder.changes[source_id] for source_id in SOURCE_IDS]
+    assert all(link in note for link in links for note in notes)
+    assert all(f"({of_year[2010]} of 2010 and {of_year[2011]} of 2011)" in note for note in notes)

@@ -9,10 +9,10 @@ from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
 
 LISTS = {
-    "filled_labels": "year programme_code programme_label from_year",
+    "filled_labels": "year programme_code programme_label from_year source_id",
     "bill_labels": "year programme_code mission_label source_id",
     "label_differences": "year programme_code source_id column label kept",
-    "file_labels": "year programme_code programme_label source",
+    "law_labels": "year programme_code programme_label reference source_id",
     "longer_labels": "year programme_code column source_id label",
     "dataset_codes": "year programme_code mission_code source_id",
     "codes_left_null": "year programme_code reason mission_label dataset_label",
@@ -100,15 +100,18 @@ def test_a_programme_with_no_mission_label_in_one_year_is_not_a_label_change() -
 @pytest.mark.parametrize(
     ("lists", "expected"),
     [
-        ({"filled_labels": [(2010, "102", "Label", 2011)]}, "| 2010 | 2011 | 102 |"),
+        (
+            {"filled_labels": [(2010, "102", "Label", 2011, "voted-2011-bg")]},
+            "| 2010 | 2011 | 102 |",
+        ),
         (
             {
-                "file_labels": [
-                    (2012, "611", "Label", "Finance law 2012"),
-                    (2012, "612", "L", "Finance law 2012"),
+                "law_labels": [
+                    (2012, "611", "Label", "état C, p. 217", "finance-law-2012"),
+                    (2012, "612", "L", "état C, p. 217", "finance-law-2012"),
                 ]
             },
-            "| 2012 | 611, 612 | Finance law 2012 |",
+            "| 2012 | 611, 612 | `finance-law-2012` | état C, p. 217 |",
         ),
         (
             {"longer_labels": [(2023, "379", "programme_label", "voted-2023-credits", "Long")]},
