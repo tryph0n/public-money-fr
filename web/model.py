@@ -184,8 +184,7 @@ class Filter:
 
     A row is kept when its value in the column of the filter is the value chosen, or when the choice
     is `unfiltered`. The column is `column` when it is given, else the name of the control
-    (`Select.name`): a control has one name in a page, and two files of a page may call the same
-    thing differently from the control only when the filter says it.
+    (`Select.name`).
 
     Attributes:
         control: The control. A chart of the page shows it and reads it (`web.charts.chart`).

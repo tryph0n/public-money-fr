@@ -736,9 +736,9 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   controls of a page cannot bear the name of the column (the year of the flows is the control
   `flow_year` and the column `year`, because the year of the monthly balance is the control
   `year`): a column has one name in all the files of a page, so a reader who joins two files does
-  not guess that two names mean one thing. The `keys` of a row stay the names of the controls.
-  The value of an option is the value of the column, so the options of a mission are its French
-  names, and so is the name of the file after the choice. `unfiltered` is the option
+  not guess that two names mean one thing. The value of an option is the value of the column
+  (except `unfiltered`), so the options of a mission are its French names, and the name of the
+  file holds that name in lower-case ASCII letters with hyphens. `unfiltered` is the option
   that keeps every row (two downloads that use one control agree on it). The build stops, with an
   error that names the page and the file, for a filter whose column the rows lack, a control of a
   chart that no download declares, a filter that no chart shows, options of another kind
