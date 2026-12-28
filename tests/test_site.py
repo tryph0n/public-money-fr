@@ -128,6 +128,7 @@ def test_links_are_https_page_anchors_or_built_relative_paths(site: Path, path: 
         pytest.param("../index.html", id="parent-folder"),
         pytest.param("missing.html", id="file-not-built"),
         pytest.param("#missing", id="id-not-on-the-page"),
+        pytest.param("index.html#missing", id="id-not-on-the-other-page"),
     ],
 )
 def test_link_guard_fails_on_a_link_that_breaks_the_rules(tmp_path: Path, href: str) -> None:
@@ -137,10 +138,13 @@ def test_link_guard_fails_on_a_link_that_breaks_the_rules(tmp_path: Path, href: 
     assert link_problems(tmp_path, "p.html")
 
 
-def test_link_guard_accepts_https_an_anchor_on_the_page_and_a_built_file(tmp_path: Path) -> None:
-    (tmp_path / "index.html").write_text("")
+def test_link_guard_accepts_https_a_built_file_and_an_anchor_of_a_built_page(
+    tmp_path: Path,
+) -> None:
+    other = MINIMAL_PAGE.format(head="", body='<h1 id="there">t</h1>')
+    (tmp_path / "index.html").write_text(other)
     body = '<h1 id="here">t</h1><a href="https://x.org/">a</a><a href="#here">b</a>'
-    body += '<a href="index.html">c</a>'
+    body += '<a href="index.html">c</a><a href="index.html#there">d</a>'
     (tmp_path / "p.html").write_text(MINIMAL_PAGE.format(head="", body=body))
     assert link_problems(tmp_path, "p.html") == []
 

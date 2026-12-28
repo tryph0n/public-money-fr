@@ -69,6 +69,11 @@ def read(site: Path, path: str) -> PageReader:
     return reader
 
 
+def ids_of(page: PageReader) -> set[str | None]:
+    """Return the ids of a page, which a link names after a `#`."""
+    return {attrs["id"] for _, attrs in page.tags if "id" in attrs}
+
+
 def is_built_relative_path(folder: Path, value: str) -> bool:
     """Whether `value` is a relative path (no scheme, no leading slash, no `..`) to a built file."""
     if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", value) or value.startswith("/") or ".." in value:
@@ -79,7 +84,7 @@ def is_built_relative_path(folder: Path, value: str) -> bool:
 def link_problems(folder: Path, path: str) -> list[str]:
     """Return the `a` links of the page at `path` that break the rules of the site."""
     page = read(folder, path)
-    ids = {attrs["id"] for _, attrs in page.tags if "id" in attrs}
+    ids = ids_of(page)
     problems = []
     for attrs in page.attrs_of("a"):
         href = attrs.get("href") or ""
@@ -88,8 +93,12 @@ def link_problems(folder: Path, path: str) -> list[str]:
         if href.startswith("#"):
             if href[1:] not in ids:
                 problems.append(f"no id for {href}")
-        elif not is_built_relative_path(folder, href):
+            continue
+        target, _, fragment = href.partition("#")
+        if not is_built_relative_path(folder, target):
             problems.append(f"link to {href}")
+        elif fragment and fragment not in ids_of(read(folder, target)):
+            problems.append(f"no id for {href}")
     return problems
 
 
