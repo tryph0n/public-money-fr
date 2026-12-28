@@ -7,7 +7,7 @@ from markupsafe import Markup
 from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
-from web.typography import MINUS_SIGN, french, number
+from web.typography import MINUS_SIGN, alphabetical, french, number
 from web.writer import ENVIRONMENT, render_page
 
 NNBSP = "\u202f"
@@ -169,3 +169,15 @@ def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: 
 )
 def test_number_has_the_form_of_the_charts(value: float, decimals: int, expected: str) -> None:
     assert number(value, decimals) == expected
+
+
+def test_a_name_with_an_accent_sorts_with_its_letter() -> None:
+    names = ["Travail", "Économie", "Défense", "Enseignement scolaire", "Écologie"]
+
+    assert sorted(names, key=alphabetical) == [
+        "Défense",
+        "Écologie",
+        "Économie",
+        "Enseignement scolaire",
+        "Travail",
+    ]

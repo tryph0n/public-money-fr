@@ -2,6 +2,7 @@
 
 import datetime
 import re
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal
 from typing import SupportsFloat
 
@@ -89,6 +90,11 @@ def long_date(day: datetime.date) -> str:
 def list_of(items: list[str]) -> str:
     """Return the items as « a », « a et b » or « a, b et c »."""
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
+
+
+def alphabetical(text: str) -> str:
+    """Return the key that sorts French texts: « Écologie » comes with the E, not after the Z."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
 
 
 def period(years: list[int]) -> str:

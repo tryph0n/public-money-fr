@@ -14,6 +14,8 @@ from typing import Any, cast
 
 import pandas as pd
 
+from web.state_budget import MISSION_NAMES
+
 KEY = ["year", "budget_part", "programme_code"]
 """The grain of the programme mart."""
 
@@ -44,7 +46,7 @@ PATH_STEPS = (
 PATH_TOLERANCE = Decimal(1)
 """A path that misses the opened credits by one euro or less is complete: amounts are rounded."""
 
-RECOVERY_MISSION = "Plan de relance de l’économie"
+RECOVERY_MISSION = MISSION_NAMES["Economic recovery plan 2009"]
 RECOVERY_VOTED = "4,1 Md€"
 """The vote of 2010 for the mission `RECOVERY_MISSION`, which the voted file of 2010 does not hold
 (4,102,000,000 euros; `docs/test_1_vote_and_execution.md`, « The budget général of 2010 »)."""
@@ -267,20 +269,6 @@ def part_notes(total: Total) -> list[str]:
     if "no_executed_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_executed_part"])
     return notes
-
-
-def families(rows: pd.DataFrame, fallback: dict[str, str]) -> dict[str, str]:
-    """Return the French name of each mission family, by its stable key.
-
-    The name is the latest mission label of the family; `fallback` gives one to a family that has
-    no label in any year.
-    """
-    named = rows.dropna(subset=["mission_label"]).sort_values("year")
-    names = named.groupby("mission_family")["mission_label"].last().to_dict()
-    return {
-        family: names.get(family) or fallback[family]
-        for family in sorted(rows["mission_family"].unique())
-    }
 
 
 def programmes(rows: pd.DataFrame) -> pd.DataFrame:

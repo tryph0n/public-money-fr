@@ -41,7 +41,8 @@ from web.model import (
     Table,
     Value,
 )
-from web.typography import french, number, period
+from web.state_budget import MISSION_NAMES
+from web.typography import alphabetical, number, period
 
 STAFF = MartRef(
     "finance",
@@ -52,7 +53,6 @@ STAFF = MartRef(
         "programme_code",
         "programme_label",
         "mission_family",
-        "mission_label",
         "voted",
         "executed",
         "gap_fte",
@@ -115,7 +115,7 @@ its mission is not computed and the text does not claim it."""
 
 def _wrapped(name: str) -> str:
     """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
-    return "\n".join(textwrap.wrap(french(name), NAME_WIDTH))
+    return "\n".join(textwrap.wrap(name, NAME_WIDTH))
 
 
 def general_budget_only(rows: pd.DataFrame) -> str:
@@ -246,12 +246,12 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
     )
 
 
-def transfers(rows: pd.DataFrame, names: dict[str, str]) -> Paragraph | None:
+def transfers(rows: pd.DataFrame) -> Paragraph | None:
     """Return the paragraph on the jobs that pass from a programme to another, or None.
 
     It says what two documents give (`TRANSFER_COURT`, `TRANSFER_RAP`) and reads the voted staff
-    and the names of the missions from the mart. A sentence is left out when the rows that it names
-    are not in the mart, and the paragraph with it when no sentence is left.
+    from the mart. A sentence is left out when the rows that it names are not in the mart, and the
+    paragraph with it when no sentence is left.
     """
 
     def one(year: int, programme: str) -> pd.Series | None:
@@ -270,9 +270,10 @@ def transfers(rows: pd.DataFrame, names: dict[str, str]) -> Paragraph | None:
             f"({number(source['voted'], 0)} ETPT votés) est transféré au programme {TRANSFER_TO} (",
             TRANSFER_COURT,
             f"). Dans le tableau par mission, le premier est dans la mission "
-            f"« {names[source['mission_family']]} » et le second dans la mission "
-            f"« {names[target['mission_family']]} ». Ces emplois sont comptés dans l’exécution du "
-            f"programme {TRANSFER_TO} : ils sont donc dans les deux totaux de l’État.",
+            f"« {MISSION_NAMES[source['mission_family']]} » et le second dans la mission "
+            f"« {MISSION_NAMES[target['mission_family']]} ». Ces emplois sont comptés dans "
+            f"l’exécution du programme {TRANSFER_TO} : ils sont donc dans les deux totaux "
+            "de l’État.",
         ]
     if city is not None and pd.notna(city["voted"]):
         parts += [
@@ -309,7 +310,7 @@ def one_stage_notes(rows: pd.DataFrame, both: list[int]) -> list[str]:
     return notes
 
 
-def download_frame(rows: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
+def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of the file: every programme row, with French column names.
 
     The column `annee_effectifs` is the control of the section.
@@ -318,7 +319,7 @@ def download_frame(rows: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
         {
             YEAR_CONTROL: rows["year"],
             "partie": rows["budget_part"],
-            "mission": rows["mission_family"].map(names),
+            "mission": rows["mission_family"].map(MISSION_NAMES),
             "programme": rows["programme_code"],
             "libelle_programme": rows["programme_label"],
             "emplois_votes_etpt": rows["voted"],
@@ -340,16 +341,8 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     }
     both = sorted(set(years_of["voted"]) & set(years_of["executed"]))
     totals = _sum(rows, ["year"])
-    found = (
-        rows.dropna(subset=["mission_label"])
-        .sort_values("year")
-        .groupby("mission_family")["mission_label"]
-        .last()
-        .to_dict()
-    )
-    names = {str(f): str(found.get(f, f)) for f in rows["mission_family"].unique()}
     missions = _sum(rows, ["year", "mission_family"])
-    missions["name"] = missions["mission_family"].map(names)
+    missions["name"] = missions["mission_family"].map(MISSION_NAMES)
     last = both[-1]
     year = Select(
         YEAR_CONTROL,
@@ -376,9 +369,10 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
         COLUMNS,
         tuple(
             Row(r["name"], _cells(r), keys={YEAR_CONTROL: int(r["year"])})
-            for _, r in missions[missions["year"].isin(both)]
-            .sort_values(["year", "name"])
-            .iterrows()
+            for _, r in sorted(
+                missions[missions["year"].isin(both)].iterrows(),
+                key=lambda row: (row[1]["year"], alphabetical(row[1]["name"])),
+            )
         ),
     )
     missions_chart = chart(
@@ -431,14 +425,14 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             "barre ; son tableau l’indique.",
         ),
     ]
-    moved = transfers(rows, names)
+    moved = transfers(rows)
     if moved is not None:
         blocks.append(moved)
     blocks.append(missions_chart)
     download = Download(
         "effectifs",
         "Emplois votés et ETPT exécutés, par programme",
-        download_frame(rows, names),
+        download_frame(rows),
         (STAFF,),
         (Filter(year),),
     )

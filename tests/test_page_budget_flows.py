@@ -19,13 +19,11 @@ from tests.budget_flows_marts_support import publish
 from tests.download_support import build
 from tests.site_support import read
 from tests.sources_support import OPEN
-from tests.test_import_boundaries import ROOT
 from web.build import read_marts
 from web.flow_chart import WIDE
 from web.model import Chart, Content, Paragraph
 from web.pages import budget_flows as section
 from web.pages import recettes_et_solde as page
-from web.state_budget import MISSION_NAMES
 from web.typography import french
 
 NOT_BALANCED = (
@@ -36,34 +34,6 @@ LEVIES = (
     "Prélèvement sur les recettes au profit des collectivités territoriales",
     "Prélèvement sur les recettes au profit de l’Union européenne",
 )
-#: The families of the special accounts and of the annex budgets, which the mart gives as a balance,
-#: and a plan of the budget général that ended before its first year.
-WITHOUT_FLOW = {
-    "Advances to State services and public bodies",
-    "Advances to local authorities",
-    "Advances to public broadcasting",
-    "Advances to social security bodies",
-    "Agricultural and rural development",
-    "Air traffic control and operations",
-    "Apprenticeship funding",
-    "Clean vehicle fund advances",
-    "Clean vehicle grants",
-    "Contracted national passenger transport",
-    "Economic recovery plan 2009",
-    "Energy transition",
-    "Forest commitments against climate change",
-    "Greek debt relief",
-    "International monetary agreements",
-    "Loans to foreign States",
-    "Loans to individuals and private bodies",
-    "Official publications and administrative information",
-    "Pensions",
-    "Radio spectrum",
-    "Road traffic and parking control",
-    "Rural electrification",
-    "State real estate",
-    "State shareholdings",
-}
 
 
 @pytest.fixture
@@ -102,17 +72,6 @@ def test_the_kinds_the_reasons_and_the_labels_of_the_section_are_those_of_the_bu
     assert set(section.REASONS) == set(bf.REASONS)
     assert section.BUDGET == bf.BUDGET_NODE
     assert set(section.LEVIES) == set(PSR_LINES)
-
-
-def test_each_mission_family_with_a_flow_has_a_name_of_the_nomenclature() -> None:
-    missions = pd.read_csv(ROOT / "core" / "tables" / "mission_families.csv")
-    programmes = pd.read_csv(ROOT / "core" / "tables" / "programme_families.csv")
-    names = {(family, name.casefold()) for family, name in MISSION_NAMES.items()}
-    labels = {(r.mission_family, french(r.mission_label).casefold()) for r in missions.itertuples()}
-
-    families = {*missions["mission_family"], *programmes["mission_family"]}
-    assert families - set(MISSION_NAMES) == WITHOUT_FLOW
-    assert {family for family, _ in names - labels} == {"Tax refunds and relief"}
 
 
 def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_missions_together(

@@ -49,7 +49,7 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         page.select_option("#filtre-annee", "0")
         every_year = state(page)
         page.select_option("#filtre-annee", "2024")
-        page.select_option("#filtre-famille", "Family B")
+        page.select_option("#filtre-famille", "Defence")
         programmes = page.locator("#filtre-programme option").all_inner_texts()
         family_bars = state(page)[1]
         page.select_option("#filtre-programme", "154")
@@ -61,7 +61,7 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
 
     assert at_opening[0] == [
         "Total du budget général (2025)",
-        "Total Éducation (2025)",
+        "Total Enseignement scolaire (2025)",
         "Soutien de l’enseignement (150, 2025)",
         "Vie de l’élève (151, 2025)",
     ]
@@ -101,7 +101,7 @@ def test_without_javascript_the_table_shows_the_default_year_and_the_data_file_i
 
         assert table_names(page) == [
             "Total du budget général (2025)",
-            "Total Éducation (2025)",
+            "Total Enseignement scolaire (2025)",
             "Soutien de l’enseignement (150, 2025)",
             "Vie de l’élève (151, 2025)",
         ]

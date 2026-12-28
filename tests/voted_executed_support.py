@@ -33,18 +33,22 @@ from tests.sources_support import OPEN
 from web.pages.depenses import PAGE
 
 LABELS = {
-    "150": ("Soutien de l'enseignement", "Éducation", "Family A"),
-    "151": ("Vie de l'élève", "Éducation", "Family A"),
-    "152": ("Réserve", "Défense", "Family B"),
-    "153": ("Nouvelle action", "Défense", "Family B"),
-    "154": ("Crédit sans vote", "Défense", "Family B"),
-    "155": ("Étude extraite", "Défense", "Family B"),
-    "160": ("Chemin cassé", "Défense", "Family B"),
-    "161": ("Ouverture sans vote", "Défense", "Family B"),
-    "162": ("Étapes en trop", "Défense", "Family B"),
-    "200": ("Remboursements et dégrèvements", "Gestion des finances", "Family C"),
-    "760": ("Compte spécial", "Comptes", "Family D"),
-    "900": ("Budget annexe", "Contrôle et exploitation aériens des budgets annexes", "Family E"),
+    "150": ("Soutien de l'enseignement", "Éducation", "School education"),
+    "151": ("Vie de l'élève", "Éducation", "School education"),
+    "152": ("Réserve", "Défense", "Defence"),
+    "153": ("Nouvelle action", "Défense", "Defence"),
+    "154": ("Crédit sans vote", "Défense", "Defence"),
+    "155": ("Étude extraite", "Défense", "Defence"),
+    "160": ("Chemin cassé", "Défense", "Defence"),
+    "161": ("Ouverture sans vote", "Défense", "Defence"),
+    "162": ("Étapes en trop", "Défense", "Defence"),
+    "200": ("Remboursements et dégrèvements", "Gestion des finances", "Tax refunds and relief"),
+    "760": ("Compte spécial", "Comptes", "State real estate"),
+    "900": (
+        "Budget annexe",
+        "Contrôle et exploitation aériens",
+        "Air traffic control and operations",
+    ),
 }
 
 

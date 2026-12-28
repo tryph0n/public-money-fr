@@ -12,7 +12,7 @@ Design references, taken from the sources of the page and not from a template:
   leave out, as the notes of the Cour des comptes on the budget outturn do.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from decimal import Decimal
 from typing import Any, NamedTuple, cast
 
@@ -50,8 +50,8 @@ from web.model import (
     Table,
 )
 from web.pages import depenses_effectifs
-from web.state_budget import FONDS_EXPLAINED
-from web.typography import number
+from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES
+from web.typography import alphabetical, number
 
 PROGRAMMES = MartRef(
     "finance",
@@ -61,7 +61,6 @@ PROGRAMMES = MartRef(
         "budget_part",
         "programme_code",
         "programme_label",
-        "mission_label",
         "mission_family",
         "voted",
         "executed",
@@ -86,8 +85,6 @@ TITLE_GROUPS = MartRef(
 
 ALL = "tous"
 ALL_YEARS = 0
-FAMILY_FALLBACK = {"Economic recovery plan 2009": "Plan de relance de l’économie"}
-"""The name of a mission family that has no mission label in any year."""
 
 GROUP_NAMES = {
     "T2": "les dépenses de personnel",
@@ -154,9 +151,12 @@ def short(label: str) -> str:
     return label[:LABEL_LIMIT].rsplit(" ", 1)[0] + "…"
 
 
-def controls(
-    rows: pd.DataFrame, names: dict[str, str], last_year: int
-) -> tuple[Select, Select, Select]:
+def _in_order(families: Iterable[str]) -> list[str]:
+    """Return the mission families in the alphabetical order of their French names."""
+    return sorted(families, key=lambda family: alphabetical(MISSION_NAMES[family]))
+
+
+def controls(rows: pd.DataFrame, last_year: int) -> tuple[Select, Select, Select]:
     """Return the year, the mission and the programme controls, in the order of a chart.
 
     The programme list follows the mission: a programme shows with the missions that it has had.
@@ -173,7 +173,10 @@ def controls(
         "Mission",
         (
             Option(ALL, "Toutes les missions"),
-            *(Option(key, text) for key, text in sorted(names.items(), key=lambda kv: kv[1])),
+            *(
+                Option(key, MISSION_NAMES[key])
+                for key in _in_order(rows["mission_family"].unique())
+            ),
         ),
         ALL,
     )
@@ -258,7 +261,7 @@ class Line(NamedTuple):
     row: Any
 
 
-def lines(rows: pd.DataFrame, names: dict[str, str]) -> Iterator[Line]:
+def lines(rows: pd.DataFrame) -> Iterator[Line]:
     """Yield the lines of each year: the totals of the parts, then each mission with its programmes.
 
     The missions are in the order of their French names, and the total of a mission comes before
@@ -270,22 +273,21 @@ def lines(rows: pd.DataFrame, names: dict[str, str]) -> Iterator[Line]:
         for part in ve.PARTS:
             if (found := totals.get((year, part))) is not None:
                 yield Line(year, ALL, found, None)
-        by_name = sorted(of_year.groupby("mission_family"), key=lambda kv: names[cast(str, kv[0])])
-        for family, of_family in by_name:
-            family = cast(str, family)
+        for family in _in_order(of_year["mission_family"].unique()):
+            of_family = of_year[of_year["mission_family"] == family]
             yield Line(year, family, ve.summarise(of_family, year, family), None)
             for r in ve.each(of_family.sort_values("programme_code")):
                 yield Line(year, family, None, r)
 
 
-def line_name(line: Line, names: dict[str, str]) -> str:
+def line_name(line: Line) -> str:
     """Return the name of a line: the total of a part or of a mission, or a programme."""
     if line.row is not None:
         return programme_name(line.row)
     assert line.total is not None
     if line.family == ALL:
         return total_name(line.total)
-    return f"Total {names[line.family]} ({line.year})"
+    return f"Total {MISSION_NAMES[line.family]} ({line.year})"
 
 
 def line_keys(line: Line) -> dict[str, str | float]:
@@ -294,15 +296,15 @@ def line_keys(line: Line) -> dict[str, str | float]:
     return {"annee": line.year, "famille": line.family, "programme": programme}
 
 
-def table_rows(rows: pd.DataFrame, names: dict[str, str]) -> list[Row]:
+def table_rows(rows: pd.DataFrame) -> list[Row]:
     """Return the rows of the table: for each year, the totals of the parts, then the missions."""
     out = []
-    for line in lines(rows, names):
+    for line in lines(rows):
         if line.row is not None:
             r = line.row
             out.append(
                 _row(
-                    line_name(line, names),
+                    line_name(line),
                     r.voted,
                     r.executed,
                     r.gap_eur,
@@ -315,7 +317,7 @@ def table_rows(rows: pd.DataFrame, names: dict[str, str]) -> list[Row]:
             assert t is not None
             out.append(
                 _row(
-                    line_name(line, names),
+                    line_name(line),
                     t.voted,
                     t.executed,
                     t.gap,
@@ -382,11 +384,11 @@ def anomaly_note(groups: list[tuple[str, str, Decimal]]) -> str:
     return "Dans ce programme, " + " ; ".join(parts) + "."
 
 
-def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame, names: dict[str, str]) -> list[Row]:
+def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
     """Return the rows of the notes table: the lines of the main table that need a word of care."""
     anomalies = ve.one_sided_groups(by_title, rows)
     out = []
-    for line in lines(rows, names):
+    for line in lines(rows):
         if (r := line.row) is not None:
             sentences = []
             if r.no_gap_reason in ve.NO_VALUE_REASONS:
@@ -407,7 +409,7 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame, names: dict[str, str]
         if note:
             out.append(
                 Row(
-                    line_name(line, names),
+                    line_name(line),
                     (_million(voted), _million(executed), note),
                     total=line.row is None,
                     keys=line_keys(line),
@@ -416,7 +418,7 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame, names: dict[str, str]
     return out
 
 
-def download_frame(rows: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
+def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     """Return the rows of the file: every programme row, with French column names.
 
     The columns `annee`, `famille` and `programme` are the controls of the page.
@@ -426,7 +428,7 @@ def download_frame(rows: pd.DataFrame, names: dict[str, str]) -> pd.DataFrame:
             "annee": rows["year"],
             "partie": rows["budget_part"],
             "famille": rows["mission_family"],
-            "mission": rows["mission_family"].map(names),
+            "mission": rows["mission_family"].map(MISSION_NAMES),
             "programme": rows["programme_code"],
             "libelle_programme": rows["programme_label"],
             "budget_vote_eur": rows["voted"],
@@ -800,11 +802,10 @@ def build(
 ) -> Content:
     """Return the content of the page from its two marts."""
     rows = ve.prepare(programmes.rows)
-    names = ve.families(rows, FAMILY_FALLBACK)
     totals = ve.totals(rows)
     last = ve.last_complete_year(rows)
     latest = next(t for t in totals if t.year == last and t.part == "BG")
-    picked = controls(rows, names, last)
+    picked = controls(rows, last)
     figure = chart(
         "depenses",
         "Budget voté (barres creuses) et budget dépensé (barres pleines), par année",
@@ -818,10 +819,10 @@ def build(
                 Column("Écart (M€)", 1),
                 Column("Écart (%)", 1),
             ),
-            tuple(table_rows(rows, names)),
+            tuple(table_rows(rows)),
         ),
     )
-    lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows), names)
+    lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows))
     notes = (
         Table(
             "Ligne",
@@ -868,7 +869,7 @@ def build(
             Download(
                 "programmes",
                 "Budget voté et budget dépensé, par programme",
-                download_frame(rows, names),
+                download_frame(rows),
                 (PROGRAMMES,),
                 (
                     Filter(picked[0], unfiltered=ALL_YEARS),

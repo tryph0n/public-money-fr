@@ -95,8 +95,8 @@ def prose_of(site: Path) -> str:
             id="years-table-gap-only-where-both-stages-exist",
         ),
         pytest.param(
-            "Contrôle et exploitation aériens des budgets annexes 50 45 −5 −10,0 "
-            "Défense 80 20 −60 −75,0 Éducation 1 600 1 500 −100 −6,3",
+            "Contrôle et exploitation aériens 50 45 −5 −10,0 "
+            "Défense 80 20 −60 −75,0 Enseignement scolaire 1 600 1 500 −100 −6,3",
             id="missions-table-of-the-last-year",
         ),
     ],
@@ -136,10 +136,10 @@ def test_the_chart_of_the_missions_reads_the_year_and_draws_the_gap_of_missions_
     assert spec["encoding"]["x"]["field"] == "gap"
     assert "annee_effectifs" in json.dumps(spec["transform"])
     assert {(r["y"], r["m"]): r["gap"] for r in chart_records(page_site, "effectifs-missions")} == {
-        (2022, "Éducation"): -50.0,
-        (2023, "Contrôle et exploitation\naériens des budgets annexes"): -5.0,
+        (2022, "Enseignement scolaire"): -50.0,
+        (2023, "Contrôle et exploitation\naériens"): -5.0,
         (2023, "Défense"): -60.0,
-        (2023, "Éducation"): -100.0,
+        (2023, "Enseignement scolaire"): -100.0,
     }
 
 
@@ -210,11 +210,6 @@ def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
             "Gestion des finances\npubliques et des ressources\nhumaines",
             id="long-name-goes-on-lines-cut-at-spaces",
         ),
-        pytest.param(
-            "Conseil et contrôle de l'État",
-            "Conseil et contrôle de\nl’État",
-            id="straight-apostrophe-becomes-typographic",
-        ),
     ],
 )
 def test_a_long_mission_name_goes_on_several_lines(name: str, wrapped: str) -> None:
@@ -223,8 +218,7 @@ def test_a_long_mission_name_goes_on_several_lines(name: str, wrapped: str) -> N
 
 def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
     frame = staff_frame()
-    names = {f: f for f in frame["mission_family"].unique()}
-    rows = depenses_effectifs.download_frame(frame, names)
+    rows = depenses_effectifs.download_frame(frame)
     chosen = rows[(rows["annee_effectifs"] == 2023) & (rows["programme"].isin(["152", "153"]))]
     assert dict(zip(chosen["programme"], chosen["raison_sans_ecart"], strict=True)) == {
         "152": "no_executed_row",
@@ -247,7 +241,8 @@ def transfer_rows(*programmes: tuple[int, str, str, float]) -> pd.DataFrame:
     )
 
 
-FAMILY_NAMES = {"housing": "Cohésion des territoires", "ecology": "Écologie, développement"}
+HOUSING = "Territorial cohesion and housing"
+ECOLOGY = "Ecology and sustainable development"
 MOVED = (
     "Des emplois votés pour un programme peuvent passer, pendant l’année, à un programme d’une "
     "autre mission : l’écart des deux missions contient alors ce transfert."
@@ -256,8 +251,8 @@ MOVED_2017 = (
     " En 2017, l’ensemble des moyens du programme 337 (12 288 ETPT votés) est transféré au "
     "programme 217 (Cour des comptes, exécution budgétaire 2017, p. 43). Dans le tableau par "
     "mission, le premier est dans la mission « Cohésion des territoires » et le second dans la "
-    "mission « Écologie, développement ». Ces emplois sont comptés dans l’exécution du "
-    "programme 217 : ils sont donc dans les deux totaux de l’État."
+    "mission « Écologie, développement et mobilité durables ». Ces emplois sont comptés dans "
+    "l’exécution du programme 217 : ils sont donc dans les deux totaux de l’État."
 )
 MOVED_147 = (
     " Au programme 147 (Politique de la ville), 264,5 ETPT sont transférés à d’autres "
@@ -270,21 +265,21 @@ MOVED_147 = (
     [
         pytest.param(
             transfer_rows(
-                (2017, "337", "housing", 12288.0),
-                (2017, "217", "ecology", 28681.0),
-                (2022, "147", "housing", 291.0),
-                (2023, "147", "housing", 291.0),
+                (2017, "337", HOUSING, 12288.0),
+                (2017, "217", ECOLOGY, 28681.0),
+                (2022, "147", HOUSING, 291.0),
+                (2023, "147", HOUSING, 291.0),
             ),
             MOVED + MOVED_2017 + MOVED_147,
             id="both-notes-with-the-figures-of-the-mart",
         ),
         pytest.param(
-            transfer_rows((2022, "147", "housing", 291.0), (2017, "217", "ecology", 1.0)),
+            transfer_rows((2022, "147", HOUSING, 291.0), (2017, "217", ECOLOGY, 1.0)),
             MOVED + MOVED_147,
             id="programme-337-absent-leaves-its-sentence-out",
         ),
         pytest.param(
-            transfer_rows((2023, "147", "housing", 291.0), (2017, "217", "ecology", 1.0)),
+            transfer_rows((2023, "147", HOUSING, 291.0), (2017, "217", ECOLOGY, 1.0)),
             None,
             id="no-row-of-the-notes-no-paragraph",
         ),
@@ -293,7 +288,7 @@ MOVED_147 = (
 def test_the_paragraph_on_transfers_is_there_with_its_rows_and_absent_without_them(
     rows: pd.DataFrame, text: str | None
 ) -> None:
-    paragraph = depenses_effectifs.transfers(rows, FAMILY_NAMES)
+    paragraph = depenses_effectifs.transfers(rows)
     shown = None
     if paragraph is not None:
         shown = SPACES.sub(

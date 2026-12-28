@@ -101,12 +101,13 @@ def prose_of(site: Path) -> str:
             id="2010-programme-says-why",
         ),
         pytest.param(
-            f"Total Éducation (2010) 100,0 110,0 {ve.NO_VALUE_REASONS['voted_2010']}",
+            f"Total Enseignement scolaire (2010) 100,0 110,0 {ve.NO_VALUE_REASONS['voted_2010']}",
             id="2010-mission-total-says-why",
         ),
         pytest.param(
-            "Total du budget général (2025) 170,0 168,0 −2,0 −1,2 Total Éducation (2025) 170,0 "
-            "168,0 −2,0 −1,2 Soutien de l’enseignement (150, 2025) 120,0 118,0 −2,0 −1,7",
+            "Total du budget général (2025) 170,0 168,0 −2,0 −1,2 "
+            "Total Enseignement scolaire (2025) 170,0 168,0 −2,0 −1,2 "
+            "Soutien de l’enseignement (150, 2025) 120,0 118,0 −2,0 −1,7",
             id="part-total-then-mission-total-then-programmes-with-percent-of-the-voted-amount",
         ),
         pytest.param(
@@ -206,12 +207,12 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
     assert ve.VOTED_2010_TOTALS["general"] in "".join(sentence.parts)
 
 
-def lines_of(rows: list[dict[str, Any]]) -> tuple[pd.DataFrame, dict[str, str]]:
-    frame = ve.prepare(
+def lines_of(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    return ve.prepare(
         pd.DataFrame(
             [
                 {
-                    "mission_family": "M",
+                    "mission_family": "Defence",
                     "programme_label": "Programme",
                     "voted_basis": "budget",
                     "executed_basis": "budget",
@@ -226,11 +227,10 @@ def lines_of(rows: list[dict[str, Any]]) -> tuple[pd.DataFrame, dict[str, str]]:
             ]
         )
     )
-    return frame, {"M": "Mission"}
 
 
 def test_a_note_names_a_negative_spending_and_a_voted_file_above_the_law() -> None:
-    rows, names = lines_of(
+    rows = lines_of(
         [
             {
                 "year": 2014,
@@ -252,28 +252,28 @@ def test_a_note_names_a_negative_spending_and_a_voted_file_above_the_law() -> No
         columns=["year", "budget_part", "programme_code", "title_group", "voted", "executed"]
     )
 
-    notes = {r.name: r.values[2] for r in notes_rows(rows, empty, names)}
+    notes = {r.name: r.values[2] for r in notes_rows(rows, empty)}
 
     assert notes["Programme (613, 2014)"] == (
         "Le fichier officiel donne ici 165,5 M€ de plus que la loi de finances. "
         "Le budget dépensé est négatif dans la source officielle."
     )
     assert "Programme (613, 2015)" not in notes
-    assert notes["Total Mission (2014)"] == (
+    assert notes["Total Défense (2014)"] == (
         "Le fichier officiel donne ici 165,5 M€ de plus que la loi de finances."
     )
 
 
 def test_the_refunds_note_is_under_the_total_of_a_part_and_not_under_their_own_mission() -> None:
     general = ve.summarise(
-        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}])[0],
+        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}]),
         2024,
         "BG",
     )
     mission = ve.summarise(
-        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}])[0],
+        lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "200", "voted": 1}]),
         2024,
-        "M",
+        "Tax refunds and relief",
     )
 
     assert "remboursements et dégrèvements" in total_note(general)

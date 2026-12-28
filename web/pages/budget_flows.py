@@ -54,6 +54,13 @@ one year of the mart, in each year in which it spent something. The 15 missions 
 ones that a phone has room for; one list for all the years keeps the order and the names when the
 reader changes the year."""
 
+FLOW_NAMES = {
+    **MISSION_NAMES,
+    "Tax refunds and relief": "Remboursements et dégrèvements d’impôts locaux",
+}
+"""The names of the missions in the chart, which leaves out the refunds of State taxes that the
+mission « Remboursements et dégrèvements » also holds."""
+
 
 class Name(NamedTuple):
     """What the reader sees for a kind of flow, on one side of the budget."""
@@ -129,12 +136,12 @@ def lines_of_year(rows: pd.DataFrame, named: list[str]) -> list[Line]:
     levies = outflows.set_index("to_label")["amount_eur"].to_dict()
     missions = outflows[outflows["flow_kind"] == "mission_family"]
     amounts = missions.set_index("to_label")["amount_eur"].sort_values(ascending=False).to_dict()
-    others = tuple((MISSION_NAMES[str(f)], v) for f, v in amounts.items() if f not in named)
+    others = tuple((FLOW_NAMES[str(f)], v) for f, v in amounts.items() if f not in named)
     together = Line(Name(OTHERS, "spending"), sum(v for _, v in others), False, others)
     lines = [
         *(Line(name, inflows[kind], True) for kind, name in INFLOWS.items() if kind in inflows),
         *(
-            Line(Name(MISSION_NAMES[family], "spending"), amounts[family], False)
+            Line(Name(FLOW_NAMES[family], "spending"), amounts[family], False)
             for family in named
             if family in amounts
         ),

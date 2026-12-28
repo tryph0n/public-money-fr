@@ -10,7 +10,7 @@ from playwright.sync_api import Browser, Page
 from tests.browser_support import browsing, drawing, wait_for_charts
 from tests.voted_executed_support import depenses_site
 
-LONG_NAME = "Contrôle et exploitation aériens des budgets annexes"
+LONG_NAME = "Contrôle et exploitation aériens"
 MISSIONS_TABLE = "table:has(thead th:text-is('Mission'))"
 
 
@@ -37,11 +37,12 @@ def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
         page.select_option("#filtre-annee_effectifs", "2023")
         undone = (seen_missions(page), sorted(drawing(page)[3]["marks"]))
 
-    assert at_opening[0] == [LONG_NAME, "Défense", "Éducation"]
-    assert in_2022[0] == ["Éducation"]
+    assert at_opening[0] == [LONG_NAME, "Défense", "Enseignement scolaire"]
+    assert in_2022[0] == ["Enseignement scolaire"]
     assert len(at_opening[1]) == 3 and len(in_2022[1]) == 1
     assert undone == at_opening
-    assert "aériens des" in " ".join(drawn_names)
+    # The two lines of one name: the text of the drawing joins them with no space.
+    assert "Contrôle et exploitationaériens" in drawn_names
     assert not [text for text in drawn_names if text.endswith("…")]
 
 
@@ -51,6 +52,6 @@ def test_without_javascript_the_section_shows_its_tables_and_the_file_is_linked(
     with browsing(browser, built, java_script_enabled=False) as seen:
         page = seen.open("depenses.html")
         assert page.get_by_text("Un ETPT n’est pas une personne").is_visible()
-        assert seen_missions(page) == [LONG_NAME, "Défense", "Éducation"]
+        assert seen_missions(page) == [LONG_NAME, "Défense", "Enseignement scolaire"]
         link = page.get_by_role("link", name="Emplois votés et ETPT exécutés, par programme")
         assert link.get_attribute("href") == "depenses.effectifs.data.json"

@@ -110,22 +110,18 @@ def test_a_path_is_broken_beyond_one_euro_and_a_path_with_no_vote_that_closes_is
     }
 
 
-def test_a_programme_of_two_families_lists_both_and_a_family_without_label_takes_the_fallback(
+def test_a_programme_of_two_families_lists_both(
     marts: tuple[pd.DataFrame, pd.DataFrame],
 ) -> None:
     rows, _ = marts
     two = pd.concat(
-        [rows, rows[rows["programme_code"] == "150"].assign(mission_family="Family Z")],
+        [rows, rows[rows["programme_code"] == "150"].assign(mission_family="Defence")],
         ignore_index=True,
     )
-    two.loc[two["mission_family"] == "Family Z", "mission_label"] = None
 
     listed = ve.programmes(two).set_index("programme_code")["families"]
-    names = ve.families(two, {"Family Z": "Plan de relance"})
 
-    assert listed["150"] == ("Family A", "Family Z")
-    assert names["Family Z"] == "Plan de relance"
-    assert names["Family A"] == "Éducation"
+    assert listed["150"] == ("Defence", "School education")
 
 
 def holes(
