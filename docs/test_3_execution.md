@@ -163,13 +163,17 @@ ratio rose by 3.1 points, from 112.6 to 115.7 (2025, same series).
   ([Insee, fiche méthodologique n° 17](https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf)).
 - **The interest is the AMECO series**, `interest_expenditure` of `S13` from `ameco-net-lending`
   (code `UYIGE`, « Interest: general government », under the definition of the excessive deficit
-  procedure). It can differ from the figure of Insee: for 2025, Insee counted 64.7 billion euros in
-  May 2026
-  ([Insee Première n° 2106](https://www.insee.fr/fr/statistiques/8997691)). The choice does not
-  change the gap: the primary balance is the net lending plus the interest (AMECO `UBLGI`,
-  « net lending excluding interest », is `UBLGE` plus `UYIGE` in the file), so another interest
-  moves `pb` and `pb*` by the same amount. With 64.7 in 2025 and the net lending kept, `pb` is
-  −2.905, `pb*` is 0.061 and the gap is still −2.97.
+  procedure). In the AMECO release of 30 November 2026 it equals the interest `D41` of Insee in
+  each year from 1995 to 2025
+  ([table 3.201](https://www.insee.fr/fr/statistiques/8988845)); from 1978 to 1994 the two differ
+  by at most 0.17 billion euros (1993). The 64.7 billion euros that Insee gives for 2025 in
+  [Insee Première n° 2106](https://www.insee.fr/fr/statistiques/8997691) is another measure,
+  without the correction for financial intermediation services indirectly measured
+  (« hors correction Sifim »). With the correction it is 65.7. The choice does not change the gap:
+  the primary balance is the net lending plus the interest (AMECO `UBLGI`,
+  « net lending excluding interest », is `UBLGE` plus `UYIGE` in the file), so for the same net
+  lending another interest moves `pb` and `pb*` by the same amount. With 64.7 in 2025 and the net
+  lending kept, `pb` is −2.905, `pb*` is 0.061 and the gap is still −2.97.
 - **The first year is 1979**, because `r` and `pb*` need the debt of the year before, and the Insee
   debt starts in 1978.
 
@@ -193,11 +197,12 @@ Example: 115.7 − 112.6 + (−2.97) = +0.1 point in 2025, so the gap explains a
 - In 1995 the debt rose much more than the deficit (adjustment of 2.8 points). That year, the debt
   of the structures that took over the impaired assets of the Crédit Lyonnais is added to the public
   debt: the Établissement public de financement et de restructuration (EPFR), created by the law
-  n° 95-1251 of 28 November 1995, and the Consortium de réalisation (CDR). It was 186 billion francs
-  at the end of 1995, 2.4 % of the GDP of that year
+  n° 95-1251 of 28 November 1995, and the Consortium de réalisation (CDR). In an article of 1999,
+  Insee put this debt at 186 billion francs at the end of 1995, 2.4 % of the GDP of that year, and
+  counted in the balance of 1995 a capital transfer of 45.5 billion francs (0.6 % of GDP) for the
+  same operation
   ([Insee, Économie et Statistique n° 321-322, encadré 3, p. 38](https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf)).
-  A part of the operation, 45.5 billion francs (0.6 % of GDP), is also in the balance of 1995, so
-  in the gap. The State bears the losses
+  What is counted in the balance is in the gap and not in the adjustment. The State bears the losses
   ([Cour des comptes](https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf)).
   The page marks the year « 1995 : Crédit lyonnais » on the chart and gives no share of the
   adjustment of 1995.
