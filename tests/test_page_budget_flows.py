@@ -353,6 +353,14 @@ def test_the_text_links_to_the_definitions_that_follow_the_drawing_its_note_and_
     assert places == sorted(places)
 
 
+def test_the_definitions_say_why_the_annex_budgets_have_no_band_before_2017(
+    marts: Path, tmp_path: Path
+) -> None:
+    html = (build(tmp_path / "site", page.PAGE) / "recettes-et-solde.html").read_text("utf-8")
+
+    assert "Avant 2017, la source donne 0 pour le solde des budgets annexes." in html
+
+
 DRAWN = """
 () => {
   const box = (node) => {
