@@ -11,7 +11,7 @@ import datetime
 import json
 import logging
 import subprocess
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -22,7 +22,7 @@ import pandera.pandas as pandera_pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
+from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns, source_columns
 
 logger = logging.getLogger(__name__)
 
@@ -244,21 +244,40 @@ def check_changes(
     return notes
 
 
-def check_row_sources(frame: pd.DataFrame, table: str, source_ids: Collection[str]) -> None:
-    """Refuse rows of a source that `source_ids` does not list.
+def named_sources(frame: pd.DataFrame, columns: Iterable[str]) -> set[str]:
+    """Return the source ids that some columns of a frame hold.
 
     Args:
-        frame: The rows of the table; a frame with no `source_id` column passes.
-        table: Name of the table, for the message.
+        frame: The rows of a table.
+        columns: The columns that name a source (`source_columns` of the schema of the table).
+
+    Returns:
+        The ids, once each; a null names no source.
+    """
+    return {str(value) for column in columns for value in frame[column].dropna().unique()}
+
+
+def check_row_sources(
+    frame: pd.DataFrame,
+    table: str,
+    source_ids: Collection[str],
+    schema: pandera_pd.DataFrameSchema | None = None,
+) -> None:
+    """Refuse rows that name a source that `source_ids` does not list.
+
+    Args:
+        frame: The rows of the table, valid against its schema.
+        table: Name of the table.
         source_ids: Manifest ids of the sources of the table.
+        schema: Schema of a project table; omit it for a shared table. Its `source_columns` are
+            the columns to check; a table with none passes.
 
     Raises:
-        TableError: If the `source_id` column holds an id that is not in `source_ids`. The
-            message names the table and each such id.
+        TableError: If a source column holds an id that is not in `source_ids`. The message
+            names the table and each such id.
     """
-    if "source_id" not in frame.columns:
-        return
-    stray = sorted({str(value) for value in frame["source_id"].dropna()} - set(source_ids))
+    columns = source_columns(SCHEMAS[table] if schema is None else schema)
+    stray = sorted(named_sources(frame, columns) - set(source_ids))
     if stray:
         raise TableError(
             f"table {table!r}: rows of sources that its source ids do not list: {', '.join(stray)}"
@@ -301,13 +320,13 @@ def write_table(
     Raises:
         TableError: If the frame breaks the contract of the table, the project table takes
             the name of a shared table or has no key (or an empty one), a column has a type
-            that the writer cannot convert to Arrow, the `source_id` column holds an id that
+            that the writer cannot convert to Arrow, a source column holds an id that
             is not in `source_ids`, or a change note is empty or names a source that is not
             in `source_ids`.
         RuntimeError: If `commit` is omitted and git cannot give it.
     """
     validate_table(frame, table, schema=schema, key=key)
-    check_row_sources(frame, table, source_ids)
+    check_row_sources(frame, table, source_ids, schema)
     notes = check_changes(table, source_ids, changes or {})
     resolved_schema, resolved_key = _resolve(table, schema, key)
     metadata = TableMetadata(
