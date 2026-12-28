@@ -50,6 +50,7 @@ from web.model import (
     Table,
 )
 from web.pages import depenses_effectifs
+from web.state_budget import FONDS_EXPLAINED
 from web.typography import number
 
 PROGRAMMES = MartRef(
@@ -106,11 +107,14 @@ FUNDS_BILL = Link(
     "l’année 2024 (texte n°\u00a0718 du Sénat)",
     "https://www.senat.fr/leg/pjl24-718.html",
 )
-"""The fonds de concours of the general budget paid in `FUNDS_YEAR`.
+"""What the fonds de concours and the attributions de produits of the general budget paid in
+`FUNDS_YEAR`.
 
 `FUNDS_PAID` is the line « Fonds de concours (i) » of article 1er of `FUNDS_BILL`, which the reader
-can open. The « Dépenses brutes hors fonds de concours » of that article, 576 672 389 215,56
-euros, plus this amount are the spending of the page, 584 981 581 788,17 euros."""
+can open. The line holds the attributions de produits too: the Cour des comptes gives its amount
+as « Fonds de concours et att. de produits » (« Le budget de l’État en 2024 », table 9). The
+« Dépenses brutes hors fonds de concours » of that article, 576 672 389 215,56 euros, plus this
+amount are the spending of the page, 584 981 581 788,17 euros."""
 
 
 def _million(amount: Decimal | None) -> float | None:
@@ -686,8 +690,8 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
             held + "Chaque total additionne toutes ses lignes : un programme qui n’a qu’un des "
             "deux budgets compte dans un total seulement, et le tableau des lignes à lire avec "
             "précaution le nomme avec son montant. Au budget général, le budget dépensé contient "
-            "aussi ce que paient les fonds de concours (argent versé à l’État pour un usage "
-            "précis). Le budget voté de cette page ne les contient pas, car les crédits qu’ils "
+            f"aussi ce que paient les {FONDS_EXPLAINED}. "
+            "Le budget voté de cette page ne les contient pas, car les crédits qu’ils "
             "ouvrent s’ajoutent au vote. Sans eux, l’écart serait plus bas : en "
             f"{FUNDS_YEAR}, ils ont payé {amount_text(FUNDS_PAID)}, et le budget dépensé serait "
             "inférieur au budget voté. Source du chiffre de "
@@ -774,8 +778,8 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
             "Entre le budget voté et le budget dépensé, le budget est modifié : rectifications en "
             "cours d’année (par une autre loi de finances ou par un décret qui annule des "
             "crédits), reports de l’année précédente, mouvements réglementaires (par exemple des "
-            "virements et des transferts entre programmes) et fonds de concours (argent versé à "
-            "l’État pour un usage précis). Les fichiers donnent ces étapes et les crédits ouverts "
+            f"virements et des transferts entre programmes), puis les {FONDS_EXPLAINED}, dans la "
+            "colonne « Fonds de concours ». Les fichiers donnent ces étapes et les crédits ouverts "
             "de 2023 à 2025 seulement. La colonne « Manque » est la différence entre les crédits "
             "ouverts et la somme des étapes ; un chemin n’est complet que lorsqu’elle est nulle "
             "(à un euro près, car les montants sont arrondis)."
