@@ -17,6 +17,7 @@ from core.publish.mart import Mart
 from web.charts import chart
 from web.marts import mart_blocks
 from web.model import (
+    LONG_TABLE,
     Block,
     Cite,
     Column,
@@ -104,7 +105,12 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
 
 
 def table_of(records: list[dict[Hashable, Any]]) -> Table:
-    """Return the values of the chart and the inputs of the gap, one row per year."""
+    """Return the values of the chart and the inputs of the gap, one row per year.
+
+    Above `LONG_TABLE` rows the table scrolls in a box that opens on its first rows, which are then
+    the latest years: it starts with the newest year, as the other long tables.
+    """
+    newest_first = len(records) > LONG_TABLE
     return Table(
         "Année",
         (
@@ -127,7 +133,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
                     row["previous_debt_ratio"],
                 ),
             )
-            for row in records
+            for row in (reversed(records) if newest_first else records)
         ),
     )
 

@@ -26,6 +26,7 @@ from web.chart_look import themes_script
 from web.exhibits import exhibits_of
 from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
+    LONG_TABLE,
     Block,
     Chart,
     Cite,
@@ -135,10 +136,6 @@ def _cell(column: Column, value: Value) -> Cell:
     if isinstance(value, str):
         return Cell(value, number)
     return Cell(typography.number(value, column.decimals or 0), True)
-
-
-LONG_TABLE = 40
-"""The number of rows above which a table scrolls in a box of its own (`.table-scroll.long`)."""
 
 
 def table_rows(

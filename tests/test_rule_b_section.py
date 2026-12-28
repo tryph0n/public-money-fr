@@ -1,10 +1,13 @@
 """The section of rule B on the pages of test 2 and test 3, from a mart of a few years."""
 
+import pandas as pd
+import pytest
+
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
 from tests.debt_arithmetic_marts_support import YEARS, frame
 from web.marts import NOT_PUBLISHED
-from web.model import Chart, Download, Marts, PageLink, Paragraph, Strong
+from web.model import LONG_TABLE, Chart, Download, Marts, PageLink, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
 from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads
@@ -113,3 +116,24 @@ def test_only_test_3_with_a_published_mart_gives_the_rows_to_download() -> None:
 def test_the_page_of_test_2_names_no_mart_of_rule_b_and_so_credits_none_of_its_sources() -> None:
     assert DEBT in budget_execute.PAGE.marts
     assert DEBT not in budget_vote.PAGE.marts
+
+
+@pytest.mark.parametrize(
+    ("rows", "first_year"),
+    [(LONG_TABLE, "1958"), (LONG_TABLE + 1, "1997")],
+    ids=["a table of 40 rows starts with the oldest year", "a longer one starts with the newest"],
+)
+def test_the_table_of_more_than_40_rows_starts_with_the_newest_year(
+    rows: int, first_year: str
+) -> None:
+    earlier = frame().iloc[[0] * (rows - len(YEARS))].reset_index(drop=True)
+    earlier["year"] = range(1994 - len(earlier), 1994)
+    mart = Mart("finance", "debt_arithmetic", pd.concat([earlier, frame()]), debt_mart().metadata)
+
+    drawing = next(
+        block for block in blocks({DEBT: mart}, BudgetTest.EXECUTION) if isinstance(block, Chart)
+    )
+
+    assert drawing.table is not None
+    assert len(drawing.table.rows) == rows
+    assert drawing.table.rows[0].name == first_year
