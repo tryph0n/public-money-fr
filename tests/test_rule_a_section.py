@@ -68,6 +68,7 @@ def test_test_2_shows_the_gap_the_vote_the_plan_and_the_document_of_each_voted_b
 def test_test_2_says_the_last_vote_the_signs_and_the_years_with_no_bar() -> None:
     text = texts(section(BudgetTest.VOTED_BUDGET))
 
+    assert "Depuis celle de 2014, chaque loi de finances initiale donne" in text
     assert "sous zéro, le déficit voté est plus élevé que prévu" in text
     assert "Pour 2023, le solde public voté est de −4,0 points de PIB" in text
     assert "l’écart est de 0,0 point de PIB" in text
@@ -96,6 +97,7 @@ def test_test_3_says_the_last_closed_year_what_each_sign_means_and_the_ameco_rel
     assert "est de 109,75 % du PIB" in text
     assert "sous zéro pour 2 des 4 années de 2020 à 2023" in text
     assert "publication du 14 novembre 2025" in text
+    assert "qui donne ce chiffre pour cette année dans les tables du site" in text
     assert "une publication plus récente peut réviser une année passée" in text
 
 

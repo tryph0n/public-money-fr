@@ -229,8 +229,9 @@ def plan_paragraph(records: Records) -> Paragraph:
     )
     return Paragraph(
         "Le plan d’une année est le dernier programme de stabilité, plan à moyen terme (ou son "
-        "rapport d’avancement) ou loi de programmation daté d’avant le 1er octobre de l’année "
-        "précédente. Un document plus récent peut reprendre les chiffres du projet de budget : le "
+        "rapport d’avancement) ou loi de programmation qui donne ce chiffre pour cette année dans "
+        "les tables du site et qui est daté d’avant le 1er octobre de l’année précédente. Un "
+        "document plus récent peut reprendre les chiffres du projet de budget : le "
         "budget serait alors comparé à lui-même. Les tests 2 et 3 prennent le même plan. Un plan "
         f"peut être ancien (pour {oldest['target_year']}, {short_name(oldest)})."
     )
@@ -278,8 +279,9 @@ def voted_part(records: Records) -> tuple[Block, ...]:
     return (
         Paragraph(
             "La règle A demande si le budget voté suit ce que l’État avait prévu dans son dernier "
-            "plan. Chaque loi de finances donne, dans son article liminaire, le solde public "
-            "(ensemble des administrations publiques) qu’elle prévoit. L’écart est ce solde voté "
+            "plan. Depuis celle de 2014, chaque loi de finances initiale donne, dans son article "
+            "liminaire, le solde public (ensemble des administrations publiques) qu’elle prévoit. "
+            "L’écart est ce solde voté "
             "moins le solde du plan, en points de PIB : sous zéro, le déficit voté est plus élevé "
             "que prévu ; au-dessus de zéro, il est plus faible (",
             Cite(drawing),
