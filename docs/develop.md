@@ -659,8 +659,8 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit », and
 `tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
 `tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3), which calls
-`write_marts` of `tests/marts_support.py` and which the fixture `fixture_marts` of
-`tests/conftest.py` calls. The tests of the site then build the page with rows.
+`write_marts` of `tests/marts_support.py` and which `publish_site_marts` of
+`tests/site_marts_support.py` calls. The tests of the site then build the page with rows.
 `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
 not in its schema, or a mart with no file in the fixture.
 
@@ -681,6 +681,12 @@ Each mart of the dataset `finance` has a limit; `tests/test_page_marts.py` fails
 counts, and its module says why it adds five years. For a new mart, or a limit to raise, build the
 mart from the real sources (`uv run python -m core build <table>`), then count its rows and the rows
 of each of its last six years: `rows` is the first count, `per_year` the largest of the six.
+
+`tests/marts_at_limits.py` writes each mart of the site with the rows of its limit, to build the
+heaviest site that the limits allow. It repeats the fixture rows of a mart over earlier years, with
+other amounts, so a new mart needs no code there. Give a mart its own function in `REAL_YEARS` when
+it has hundreds of rows, or when its schema checks one row against another: its rows must weigh as
+much as the real ones after gzip, and rows with a few repeated labels weigh less.
 
 ### Weight of a page
 
