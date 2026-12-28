@@ -158,17 +158,17 @@ SCHEMA = pa.DataFrameSchema(
         "gap_without_funds_pct": _points(
             "Rule 1: `gap_without_funds_eur` in per cent of the absolute `voted_eur`."
         ),
-        "commitment_deviation": _points(
+        "commitment_deviation_points": _points(
             "Rule 3, figure A: balance of general government minus the balance that the State "
             "planned, in points of GDP (`deviation` of `commitment_deviations`)."
         ),
-        "stable_balance_gap": _points(
+        "stable_balance_gap_points": _points(
             "Rule 3, figure B: primary balance minus the one that keeps the debt ratio stable, in "
             "points of GDP (`gap` of `debt_arithmetic`)."
         ),
-        "growth_error": _points(
+        "growth_error_points": _points(
             "Rule 3, figure C: realised growth minus the growth that the budget bill relied on, in "
-            "points of growth (`budget_growth_forecasts`)."
+            "points of growth (`growth_error` of `budget_growth_forecasts`)."
         ),
         "total_eur": euros_amount("Rule 4: the total as published, in euros.", nullable=True),
         "lines_sum_eur": euros_amount("Rule 4: the sum of its lines, in euros.", nullable=True),
