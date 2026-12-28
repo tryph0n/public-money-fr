@@ -42,7 +42,14 @@ from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CO
 from core.tables.state_budget import EXECUTION_G1
 from core.tables.state_budget import SOURCE_IDS as STATE_BUDGET_SOURCES
 from core.tables.state_budget import TABLE as STATE_BUDGET_TABLE
-from projects.public_finance.gaps import PROGRAMME_KEY, REASONS, add_gaps, add_labels, text_column
+from projects.public_finance.gaps import (
+    PROGRAMME_KEY,
+    REASONS,
+    add_gaps,
+    add_labels,
+    joined_sources,
+    text_column,
+)
 
 TABLE = "spending_voted_executed"
 PROGRAMME_TABLE = "spending_voted_executed_programme"
@@ -207,10 +214,6 @@ def collapse_unsplit(lines: pd.DataFrame) -> pd.DataFrame:
     return lines.assign(title_group=lines["title_group"].mask(has_unsplit, UNSPLIT))
 
 
-def _joined(values: pd.Series) -> str:
-    return "; ".join(sorted(set(values)))
-
-
 def _one_basis(values: pd.Series) -> str:
     bases = set(values)
     if len(bases) > 1:
@@ -249,7 +252,7 @@ def stage_amounts(lines: pd.DataFrame, key: tuple[str, ...]) -> pd.DataFrame:
     for stage in ("voted", "executed"):
         part = rows[rows["stage"] == stage].groupby(list(key))
         amounts[f"{stage}_basis"] = part["basis"].agg(_one_basis)
-        amounts[f"{stage}_source_id"] = part["source_id"].agg(_joined)
+        amounts[f"{stage}_source_id"] = part["source_id"].agg(joined_sources)
     return amounts.reset_index()
 
 
