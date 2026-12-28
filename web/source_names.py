@@ -141,6 +141,10 @@ PART_FILES = {
 FILE_NAMES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
     (re.compile(pattern), name)
     for pattern, name in (
+        (
+            r"(?:execution|plrg)-(2024|2025)(?:-execution)?",
+            "fichier du budget voté et exécuté de {}",
+        ),
         (r"(?:execution|plrg?|rap-synthese)-(\d{4})(?:-.+)?", "fichier du budget exécuté de {}"),
         (r"(?:voted|lfi)-(\d{4})(?:-.+)?", "fichier du budget voté de {}"),
         (r"plf-(\d{4})-bill(?:-ba)?", "projet de budget de {}"),
@@ -160,7 +164,10 @@ FILE_NAMES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         ),
     )
 )
-"""The form of the id of a source, and what its files are. The id gives the years."""
+"""The form of the id of a source, and what its files are. The id gives the years.
+
+The first form that fits gives the name, so a form with a narrower meaning comes before a wider one:
+the execution files of 2024 and 2025 also hold the voted budget."""
 
 
 def file_name(source_id: str) -> str | None:

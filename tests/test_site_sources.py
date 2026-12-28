@@ -384,12 +384,20 @@ def test_a_link_to_a_source_with_no_address_or_no_name_stops_the_build_before_it
     ("source_id", "name"),
     [
         ("execution-2023", "fichier du budget exécuté de 2023"),
+        ("execution-2025", "fichier du budget voté et exécuté de 2025"),
         ("voted-2012-ccf", "fichier du budget voté de 2012 (comptes de concours financiers)"),
         ("programming-law-2009-2012", "loi de programmation des finances publiques 2009-2012"),
         ("insee-debt-sector", "série de la dette publique de l’Insee"),
         ("execution-des-lois", None),
     ],
-    ids=["one year", "one part of the budget", "two years", "no year", "an unknown form"],
+    ids=[
+        "one year",
+        "the vote and the execution",
+        "one part of the budget",
+        "two years",
+        "no year",
+        "an unknown form",
+    ],
 )
 def test_the_name_of_a_file_gives_its_kind_its_years_and_its_part(
     source_id: str, name: str | None
