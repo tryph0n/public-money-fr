@@ -265,13 +265,13 @@ def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
     assert "veille" not in text
 
 
-def test_home_says_which_projects_show_data_and_which_are_in_construction(site: Path) -> None:
+@pytest.mark.parametrize("project", [project.PAGE for project in PROJECTS], ids=lambda p: p.path)
+def test_home_says_that_a_project_is_in_construction_until_its_page_reads_a_mart(
+    site: Path, project: Page
+) -> None:
     text = " ".join("".join(read(site, "index.html").text).split())
-    sentences = re.search(r"Le projet (.*?) montre ses données.*Les pages (.*?) sont encore", text)
-    assert sentences
-    shown, in_construction = (re.findall("« (.*?) »", names) for names in sentences.groups())
-    assert shown == [project.PAGE.title for project in PROJECTS if project.PAGE.marts]
-    assert in_construction == [project.PAGE.title for project in PROJECTS if not project.PAGE.marts]
+    [sentence] = [part for part in text.split(". ") if f"« {project.title} »" in part]
+    assert ("en construction" in sentence) == (not project.marts)
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:

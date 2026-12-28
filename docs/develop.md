@@ -596,9 +596,9 @@ calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes
 of the flows, then the words that it uses), their control and their downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
 
-The home page says which projects show data and which pages are still in construction
-(`web/pages/home.py`). Change the sentence in the pull request that gives a project its first data: a
-test of `tests/test_site.py` fails when it names other projects than the pages do.
+The home page (`web/pages/home.py`) and `docs/index.md` say which projects show data and which do not
+yet. Change both texts in the pull request that gives a project its first data: a test of
+`tests/test_site.py` fails when the sentence of the home page is false, and no test reads the other.
 
 The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
