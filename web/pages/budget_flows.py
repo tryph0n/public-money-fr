@@ -48,6 +48,9 @@ FLOWS = MartRef(
 BUDGET = "Budget général"
 OTHERS = "Autres missions"
 DEFINITIONS = "Les mots du graphique des entrées et des sorties"
+ANNEX_BALANCE_FROM = 2017
+"""The first year in which the source gives a balance of the annex budgets: it gives 0 before
+(`state_monthly`, line « Solde des Budgets annexes », December 2013 to December 2016)."""
 OWN_BAND_FROM = 10
 """The amount, in billions of euros, that gives a mission a band of its own when it reaches it in
 one year of the mart, in each year in which it spent something. The 15 missions that do are the
@@ -435,7 +438,8 @@ def definitions(own: int) -> Section:
         Paragraph(
             "Les comptes spéciaux et les budgets annexes ont leurs propres recettes et leurs "
             "propres dépenses. Le graphique n’en montre que le solde, qui compte dans le déficit "
-            "budgétaire de l’État : un excédent est en haut, un déficit est en bas."
+            "budgétaire de l’État : un excédent est en haut, un déficit est en bas. Avant "
+            f"{ANNEX_BALANCE_FROM}, la source donne 0 pour le solde des budgets annexes."
         ),
     )
     return Section(DEFINITIONS, blocks)
@@ -456,14 +460,13 @@ def two_files(years: Mapping[int, list[Line]]) -> str:
 
 def flow_downloads(mart: Mart, year: Select) -> tuple[Download, ...]:
     """Return the files of the section: the flows of the chosen year, and of all the years."""
-    rows = mart.rows.rename(columns={"year": year.name})
     return (
         Download(
             "flux-du-budget",
             "Flux du budget général, année choisie",
-            rows,
+            mart.rows,
             (FLOWS,),
-            (Filter(year),),
+            (Filter(year, column="year"),),
         ),
         Download(
             "flux-du-budget-toutes-annees",

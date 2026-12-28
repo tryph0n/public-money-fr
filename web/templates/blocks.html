@@ -5,6 +5,7 @@
 {%- elif k == "link" -%}<a href="{{ part.url|e }}">{{ part.text }}</a>
 {%- elif k == "strong" -%}<strong>{{ part.text }}</strong>
 {%- elif k == "cite" -%}<a href="#{{ exhibits.anchor(part.target)|e }}">{{ exhibits.label(part.target)|lower }}</a>
+{%- elif k == "js_only" -%}<span class="js-only">{% for sub in part.parts %}{{ inline(sub) }}{% endfor %}</span>
 {%- elif k == "section_link" -%}<a href="#{{ section_id(part.section.heading)|e }}">{{ part.text }}</a>
 {%- elif k == "source_link" -%}{% set file = sources.file_of(part.source_id) %}<a href="{{ file.page_url|e }}">{{ file.name }}</a>
 {%- else -%}<a href="{{ part.path|e }}{% if part.heading %}#{{ section_id(part.heading)|e }}{% endif %}">{{ part.text }}</a>
@@ -19,6 +20,11 @@
 {% macro table(item, label, text, caption, hidden) -%}
 {%- set rows = table_rows(item, opening_choices) -%}
 {%- set shown = rows|rejectattr(2)|list|length -%}
+{# The sign of a table that scrolls, in words: the box shows only its first rows, and the height of a
+   row changes with the zoom and the font. `download.js` keeps it true after each choice. #}
+{% if shown > long_table or item.rows[0].keys %}
+<p class="table-more"{% if shown <= long_table %} hidden{% endif %}><span>{{ shown }}</span> lignes : faites défiler le tableau pour voir la suite.</p>
+{% endif %}
 <div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>

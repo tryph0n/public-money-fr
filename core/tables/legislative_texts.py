@@ -43,9 +43,9 @@ CHANGES = (
     "The amounts are in euros, as the producer publishes them. The producer publishes some "
     "amounts with 3 to 8 decimals; each is rounded to the cent, a half cent away from zero. A "
     "cell with no value gives no row. The extra spaces of the labels are removed. The hierarchy "
-    "level is the number of the first level column. The two files are read up to the year "
-    "last_update.through of each, so a year that the producer adds later is not read until a "
-    "person pins it."
+    "level is the number of the first level column. Each of the two files is read up to the last "
+    "year that a person checked in it, so a year that the producer adds later is not read until "
+    "a person checks it."
 )
 
 

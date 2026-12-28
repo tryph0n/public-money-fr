@@ -733,7 +733,15 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 - `Download.name` is the name of the file and is unique on the page. `title` is the label of the
   button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
   names the sources of these marts, not of the whole page. Each `Filter` wraps the `Select` of a
-  control; the column that it filters has the name of the control, and `unfiltered` is the option
+  control. The column that it filters is `Filter.column` when the filter gives one, else the name of
+  the control (`Filter.column_name`): the build and `download.js` read that one place, and the
+  settings of the page give the script each pair `{"control", "column"}`. Give `column` when two
+  controls of a page cannot bear the name of the column (the year of the flows is the control
+  `flow_year` and the column `year`, because the year of the monthly balance is the control
+  `year`): a column has one name in all the files of a page, so a reader who joins two files does
+  not guess that two names mean one thing. The value of an option is the value of the column
+  (except `unfiltered`), so the options of a mission are its French names, and the name of the
+  file holds that name in lower-case ASCII letters with hyphens. `unfiltered` is the option
   that keeps every row (two downloads that use one control agree on it). The build stops, with an
   error that names the page and the file, for a filter whose column the rows lack, a control of a
   chart that no download declares, a filter that no chart shows, options of another kind
@@ -753,7 +761,9 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
   List the leader before the follower. A table of more than 40 rows (`LONG_TABLE`) scrolls in a box
-  with its header in view, and prints in full. The name of the row, or a column, also gives its
+  with its header in view, and prints in full. The writer puts a line above the box that gives the
+  number of rows and says to scroll; `download.js` keeps it true after each choice, and it does not
+  print. A page writes no such line itself. The name of the row, or a column, also gives its
   choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
@@ -811,6 +821,13 @@ a media query itself.
 
 The inline script in the head of a page puts the class `js` on `<html>` before the first paint. An
 element that only a script fills has the class `js-only`: without JavaScript it takes no place.
+
+A sentence that speaks of a control, a button, a CSV file or a mark of a drawing goes in a
+`JsOnly(...)` part of its paragraph (`web/model.py`), because none of them shows without JavaScript.
+Put the space that joins it to the next text inside the part, and read the paragraph in both states.
+`tests/test_site_script_off_text.py` reads the built pages without JavaScript and fails on a sentence
+that names a control or a file. A sentence that is true in both states goes in its list
+`TRUE_WITHOUT_SCRIPT`, with the reason.
 
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
@@ -894,7 +911,7 @@ chart(
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
   one sentence under the drawing, above the table. It is hidden with the drawing when no script
-  runs.
+  runs, and when the drawing fails.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
@@ -975,6 +992,10 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
+- The order of the rows of a table of years: a short table starts with the oldest year, because the
+  chart above it reads from left to right and the table is its text form; a long table that scrolls
+  (more than `LONG_TABLE` rows) starts with the newest year, because the reader sees only its first
+  rows and looks first for the latest data. A new page follows this rule.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and

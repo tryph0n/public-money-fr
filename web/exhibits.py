@@ -11,7 +11,7 @@ its own.
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from web.model import Block, Chart, Cite, Content, Entries, Inline, Paragraph, Table
+from web.model import Block, Chart, Cite, Content, Entries, Inline, JsOnly, Paragraph, Table
 from web.typography import NO_BREAK_SPACE
 
 KINDS = ((Chart, "Graphique"), (Table, "Tableau"))
@@ -84,18 +84,29 @@ def exhibits_of(content: Content) -> Exhibits:
 
 
 def sentences(content: Content) -> Iterator[Inline]:
-    """Yield each inline part of the page that can hold a citation: paragraphs and key content."""
+    """Yield each inline part of the page that can hold a citation: paragraphs and key content.
+
+    The parts of a `JsOnly` come out one by one, as if they stood in the paragraph.
+    """
     for block in blocks_of(content):
         if isinstance(block, Paragraph):
-            yield from block.parts
+            yield from _flat(block.parts)
         elif isinstance(block, Entries):
             for entry in block.entries:
-                yield from entry.links.parts
-                yield from entry.note.parts if entry.note else ()
+                yield from _flat(entry.links.parts)
+                yield from _flat(entry.note.parts) if entry.note else ()
     for point in content.key_points:
-        yield from point.parts
+        yield from _flat(point.parts)
     for figure in content.key_figures:
-        yield from figure.sentence.parts
+        yield from _flat(figure.sentence.parts)
+
+
+def _flat(parts: tuple[Inline, ...]) -> Iterator[Inline]:
+    for part in parts:
+        if isinstance(part, JsOnly):
+            yield from _flat(part.parts)
+        else:
+            yield part
 
 
 def _holds(exhibits: Exhibits, target: Chart | Table) -> bool:

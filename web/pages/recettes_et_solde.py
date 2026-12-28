@@ -34,6 +34,7 @@ from web.model import (
     Fact,
     Filter,
     Inline,
+    JsOnly,
     KeyFigure,
     KeyPoint,
     MartRef,
@@ -112,7 +113,7 @@ NET_SPENDING = "Total dépenses nettes du budget général"
 TAX_TOTAL = "Total recettes fiscales"
 LEVIES = "Total prélèvements sur recettes"
 TAX_SECTION_TOTAL = "Recettes fiscales (total)"
-BALANCE_FROM = 2017
+BALANCE_FROM = budget_flows.ANNEX_BALANCE_FROM
 VOTED_NAME = "Budget voté"
 EXECUTED_NAME = "Encaissé"
 BALANCE_EXECUTED_NAME = "Exécuté"
@@ -640,12 +641,17 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
             "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
             "celui de décembre est le solde de l’année. Le solde d’un mois est celui de ce "
             "mois seul : les douze mois s’additionnent au total de décembre, mais deux totaux "
-            "depuis janvier ne s’additionnent pas. Le choix de l’année, au-dessus du ",
-            Cite(total),
-            ", vaut aussi pour le ",
-            Cite(flow),
-            ". Sous chaque graphique, le tableau donne le dernier "
-            f"mois publié de chaque année ; le fichier CSV « {MONTHS_FILE} » les donne tous.",
+            "depuis janvier ne s’additionnent pas.",
+            JsOnly(
+                " Le choix de l’année, au-dessus du ",
+                Cite(total),
+                ", vaut aussi pour le ",
+                Cite(flow),
+                ".",
+            ),
+            " Sous chaque graphique, le tableau donne le dernier mois publié de chaque année",
+            JsOnly(f" ; le fichier CSV « {MONTHS_FILE} » les donne tous"),
+            ".",
         ),
         total,
         flow,

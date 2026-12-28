@@ -27,6 +27,7 @@ from web.model import (
     Fact,
     Filter,
     Inline,
+    JsOnly,
     KeyFigure,
     KeyPoint,
     Link,
@@ -339,8 +340,8 @@ def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, .
     return drawn, (
         Paragraph(
             f"Les trois montants sont en euros de chaque année, dans la {WORLD}, pour le budget "
-            "général. Les dépenses sont les dépenses nettes du budget général. Le choix « Voir » "
-            "montre deux des trois montants, ou les trois."
+            "général. Les dépenses sont les dépenses nettes du budget général.",
+            JsOnly(" Le choix « Voir » montre deux des trois montants, ou les trois."),
         ),
         Paragraph(
             "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "

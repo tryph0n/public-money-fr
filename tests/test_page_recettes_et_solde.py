@@ -6,17 +6,20 @@ from typing import Any
 
 import pandas as pd
 import pytest
+from playwright.sync_api import Browser
 
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import budget_flows as bf
 from projects.public_finance import revenue_balance as rb
 from projects.public_finance.totals_check import SPENDING_TOTAL
 from tests import budget_flows_marts_support
+from tests.browser_support import browsing, wait_for_charts
 from tests.download_support import build
 from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
+from tests.test_browser_download import rows_of, taken
 from web.build import read_marts
-from web.model import Chart, Cite, Content, Paragraph, Table
+from web.model import Chart, Cite, Content, JsOnly, Paragraph, Table
 from web.pages import budget_flows
 from web.pages import recettes_et_solde as page
 
@@ -82,8 +85,17 @@ def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
         yield from units(layer)
 
 
+def flat(parts: Any) -> list[Any]:
+    """Return the parts of a paragraph, those of a `JsOnly` in place."""
+    return [
+        inner
+        for part in parts
+        for inner in (flat(part.parts) if isinstance(part, JsOnly) else [part])
+    ]
+
+
 def text_of(parts: Any) -> str:
-    return "".join(part for part in parts if isinstance(part, str))
+    return "".join(part for part in flat(parts) if isinstance(part, str))
 
 
 def words(content: Content) -> str:
@@ -98,7 +110,7 @@ def paragraph_with(content: Content, text: str) -> Paragraph:
 
 
 def cited(paragraph: Paragraph) -> list[Any]:
-    return [part.target for part in paragraph.parts if isinstance(part, Cite)]
+    return [part.target for part in flat(paragraph.parts) if isinstance(part, Cite)]
 
 
 def first_screen(content: Content) -> str:
@@ -604,3 +616,52 @@ def test_with_one_balance_mart_the_message_names_the_missing_part_and_not_the_wh
     texts = [text_of(b.parts) for b in section.blocks if isinstance(b, Paragraph)]
     assert message in texts
     assert not any("Les données de cette partie" in t for t in texts)
+
+
+def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and_undoes(
+    browser: Browser, tmp_path: Path, marts_in: Any
+) -> None:
+    marts = marts_in()
+    site = build(tmp_path / "site", page.PAGE)
+    flows = marts[budget_flows.FLOWS].rows
+    months = marts[page.BALANCE_MONTHS].rows
+    flow_button = "Télécharger : Flux du budget général, année choisie (CSV)"
+    month_button = "Télécharger : Solde budgétaire de chaque mois, année choisie (CSV)"
+
+    def shown(browsed: Any, button: str) -> tuple[Any, ...]:
+        """The name, header and rows of the file, and the years that the flows table shows."""
+        name, text = taken(browsed, button)
+        header, *rows = rows_of(text)
+        table_years = browsed.locator(
+            "table:has(th:text-is('Sens')) tbody tr:visible td:nth-child(3)"
+        )
+        return name, header, rows, table_years.all_inner_texts()
+
+    with browsing(browser, site) as seen:
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        flow_opening = shown(browsed, flow_button)
+        month_opening = shown(browsed, month_button)
+        browsed.select_option("#filtre-flow_year", "2024")
+        flow_2024 = shown(browsed, flow_button)
+        browsed.select_option("#filtre-year", "2024")
+        month_2024 = shown(browsed, month_button)
+        browsed.select_option("#filtre-flow_year", "2025")
+        browsed.select_option("#filtre-year", "2025")
+        flow_undone = shown(browsed, flow_button)
+        month_undone = shown(browsed, month_button)
+
+    for name, header, rows, table_years in (flow_opening, flow_2024):
+        year = rows[0][header.index("year")]
+        assert name == f"flux-du-budget-{year}.csv"
+        assert {row[header.index("year")] for row in rows} == {year}
+        assert len(rows) == (flows["year"] == int(year)).sum()
+        assert set(table_years) == {year}
+    assert flow_2024 != flow_opening
+    assert flow_undone == flow_opening
+    for _, header, rows, _ in (month_opening, month_2024):
+        year = rows[0][header.index("year")]
+        assert {row[header.index("year")] for row in rows} == {year}
+        assert len(rows) == (months["year"] == int(year)).sum()
+    assert (len(month_opening[2]), len(month_2024[2])) == (3, 12)
+    assert month_undone == month_opening

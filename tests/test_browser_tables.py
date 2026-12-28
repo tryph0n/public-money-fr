@@ -246,6 +246,32 @@ def test_the_numbers_of_a_table_are_those_that_the_charts_write_with_their_local
     assert wrote == [number(value, decimals) for value, decimals in cases]
 
 
+@pytest.mark.parametrize("java_script", [True, False], ids=["script-on", "script-off"])
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_table_that_scrolls_says_so_above_its_box_and_a_table_that_does_not_says_nothing(
+    browser: Browser, table_site: Path, width: int, java_script: bool
+) -> None:
+    sign = "50 lignes : faites défiler le tableau pour voir la suite."
+    with browsing(
+        browser,
+        table_site,
+        viewport={"width": width, "height": 800},
+        java_script_enabled=java_script,
+    ) as seen:
+        page = seen.open("boxed.html")
+        box = page.locator(".table-scroll").bounding_box()
+        line = page.locator(".table-more")
+        line_box = line.bounding_box()
+        assert line.inner_text() == sign
+        assert box and line_box
+        assert line_box["y"] + line_box["height"] <= box["y"]
+        assert line_box["y"] + line_box["height"] <= 800
+        page.emulate_media(media="print")
+        assert line.is_hidden()
+
+        assert seen.open("index.html").locator(".table-more").count() == 0
+
+
 def test_a_table_over_the_limit_scrolls_in_a_box_on_the_screen_and_prints_in_full(
     browser: Browser, table_site: Path
 ) -> None:

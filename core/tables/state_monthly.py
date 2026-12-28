@@ -56,8 +56,9 @@ CHANGES = (
     "producer publishes some amounts with 4 to 7 decimals; each is rounded to the cent, a half "
     "cent away from zero. The extra spaces of the labels are removed. The hierarchy level is "
     "the number of the first level column (the second column gives the same level as text, such "
-    "as 'Sous-total de niveau 2'). The two files are read up to the month last_update.through "
-    "of each, so a month that the producer adds later is not read until a person pins it."
+    "as 'Sous-total de niveau 2'). Each of the two files is read up to the last month that a "
+    "person checked in it, so a month that the producer adds later is not read until a person "
+    "checks it."
 )
 
 

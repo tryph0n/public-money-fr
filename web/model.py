@@ -88,7 +88,22 @@ class SourceLink:
     source_id: str
 
 
-Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink | SourceLink
+@dataclass(frozen=True, init=False)
+class JsOnly:
+    """A part of a paragraph that only a reader with JavaScript has a use for.
+
+    A sentence about a control or a button names a thing that does not show without a script, so
+    the part hides with the script off (class `js-only`). A paragraph reads well with and without
+    it: the part holds its own full stops and the space that follows them.
+    """
+
+    parts: tuple["Inline", ...]
+
+    def __init__(self, *parts: "Inline") -> None:
+        object.__setattr__(self, "parts", parts)
+
+
+Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink | SourceLink | JsOnly
 
 
 @dataclass(frozen=True, init=False)
@@ -197,18 +212,28 @@ class Select:
 class Filter:
     """A control of a page, as the download and the tables read it: the column that it filters.
 
-    A row is kept when its value in the column named like the control (`Select.name`) is the value
-    chosen, or when the choice is `unfiltered`.
+    A row is kept when its value in the column of the filter is the value chosen, or when the choice
+    is `unfiltered`. The column is `column` when it is given, else the name of the control
+    (`Select.name`).
 
     Attributes:
         control: The control. A chart of the page shows it and reads it (`web.charts.chart`).
         unfiltered: The value of the option that keeps every row, such as « Toutes les années »;
             None when no option does. It is one of the options of the control. Each download that
             declares the control gives the same value.
+        column: The column of the rows that the control filters; None for the column that has the
+            name of the control. A page gives it when two controls of the page cannot have the name
+            of the column that they filter.
     """
 
     control: Select
     unfiltered: str | float | None = None
+    column: str | None = None
+
+    @property
+    def column_name(self) -> str:
+        """The name of the column that the control filters."""
+        return self.column if self.column is not None else self.control.name
 
 
 @dataclass(frozen=True, eq=False)

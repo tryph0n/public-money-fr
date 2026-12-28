@@ -25,6 +25,7 @@ import pandera.pandas as pa
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import euros_amount, frame_check, text
+from projects.public_finance.budget_flows import SPENDING_SOURCES
 
 DATASET = "finance"
 BALANCE_SHEET = TableRef("core", "state_balance_sheet")
@@ -46,25 +47,15 @@ BALANCE_SHEET_ID = "state-balance-sheet"
 DEBT_ID = "insee-state-debt"
 EUROSTAT_RATE_ID = "eurostat-long-term-rate"
 #: The sources of `state_budget_lines` that the executed payment credits of programme 117 come
-#: from, one for each year, 2010 to 2025. The other sources of the table (the voted stage, the
-#: bills) give no number to `state_debt_interest`; `build` stops if one of them did.
+#: from, one for each year, 2010 to 2025: the three files before the ones of the flows of the
+#: budget, then those (`budget_flows.SPENDING_SOURCES`, the one list that a new year changes). The
+#: other sources of the table (the voted stage, the bills) give no number to `state_debt_interest`;
+#: `build` stops if one of them did.
 INTEREST_SOURCES = (
     "execution-2010-bg-cp",
     "execution-2011-bg-cp",
     "execution-2012-cp",
-    "execution-2013",
-    "execution-2014",
-    "plr-2015-execution",
-    "execution-2016",
-    "execution-2017",
-    "execution-2018-msn",
-    "execution-2019",
-    "execution-2020",
-    "rap-synthese-2021",
-    "rap-synthese-2022",
-    "execution-2023",
-    "plrg-2024-execution",
-    "execution-2025",
+    *SPENDING_SOURCES,
 )
 
 _YEAR = pa.Column("int16", description="Year.")

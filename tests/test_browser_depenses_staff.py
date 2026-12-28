@@ -8,9 +8,11 @@ import pytest
 from playwright.sync_api import Browser, Page
 
 from tests.browser_support import browsing, drawing, wait_for_charts
+from tests.test_browser_download import rows_of, taken
 from tests.voted_executed_support import depenses_site
 
 LONG_NAME = "Contrôle et exploitation aériens"
+STAFF_BUTTON = "Télécharger : Emplois votés et ETPT exécutés, par programme (CSV)"
 MISSIONS_TABLE = "table:has(thead th:text-is('Mission'))"
 
 
@@ -49,6 +51,31 @@ def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
     # The two lines of one name: the text of the drawing joins them with no space.
     assert "Contrôle et exploitationaériens" in drawn_names
     assert not [text for text in drawn_names if text.endswith("…")]
+
+
+def test_the_file_of_the_staff_holds_the_year_of_the_missions_that_the_table_shows_and_undoes(
+    browser: Browser, built: Path
+) -> None:
+    def file_of(page: Page) -> tuple[str, list[str], set[str], set[str]]:
+        name, text = taken(page, STAFF_BUTTON)
+        header, *rows = rows_of(text)
+        years = {row[header.index("annee")] for row in rows}
+        return name, header, years, {row[header.index("mission")] for row in rows}
+
+    with browsing(browser, built) as seen:
+        page = seen.open("depenses.html")
+        wait_for_charts(page)
+        at_opening = (file_of(page), seen_missions(page))
+        page.select_option("#filtre-annee_effectifs", "2022")
+        in_2022 = (file_of(page), seen_missions(page))
+        page.select_option("#filtre-annee_effectifs", "2023")
+        undone = (file_of(page), seen_missions(page))
+
+    assert at_opening[0][1][:3] == ["annee", "partie", "mission"]
+    assert at_opening[0][2:] == ({"2023"}, set(at_opening[1]))
+    assert in_2022[0][2:] == ({"2022"}, set(in_2022[1]))
+    assert in_2022 != at_opening
+    assert undone == at_opening
 
 
 def test_without_javascript_the_section_shows_its_tables_and_the_file_is_linked(
