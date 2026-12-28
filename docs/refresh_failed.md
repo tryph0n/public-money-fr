@@ -1,7 +1,7 @@
 # After a "Data refresh failed" issue
 
 The issue names the step of the monthly refresh that failed (line `Step:`). This page says what
-to do for the steps `fetch`, `pins`, `unavailable`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
+to do for the steps `fetch`, `pins`, `unavailable`, `build`, `publish` and `coverage`; for the other steps, follow the advice in the issue.
 The step `tests` runs before the job that publishes, so a failed test means that nothing was
 published. The job that publishes restores the files that the job of the tests downloaded, so a
 download normally fails in the step `fetch` of the job of the tests. A host that did not answer
@@ -109,6 +109,13 @@ when the host answers, or wait for the next run on the schedule. When the step c
 report or passed its time limit, the line `Host:` says that the error line names no unavailable
 source: read the log of the step, and the `ERROR` lines of the step `fetch`, one for each
 unavailable source ([Pipeline reference](develop.md#monthly-refresh)).
+
+## Step: build
+
+The job stops before `publish`, so each dataset keeps the tables of the last run. When the error
+line says that a table is above its limit of rows, follow [Size limit of a
+mart](develop.md#size-limit-of-a-mart): the next run fails the same way until a pull request fixes
+the rows or raises the limit. For any other error line, read the log of the step.
 
 ## Step: publish
 

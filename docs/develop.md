@@ -664,6 +664,18 @@ and the build would pass. So whoever adds a mart to a page also writes a small f
 `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column that is
 not in its schema, or a mart with no file in the fixture.
 
+### Size limit of a mart
+
+A page carries the rows of its marts, so a mart that grows makes a page heavier with no change of
+its code. `Builder.max_rows` (`core/tables/build.py`) is the most rows that a mart may have. When
+the mart has more, `build` writes no file and stops with an error that names the mart, its rows and
+its limit, so the refresh publishes nothing and opens its issue with that line. Then:
+
+1. Look at the rows that are new since the last published file. Rows that should not be there (a
+   source that repeats its rows, a new category that the mart should leave out) are a fault to fix
+   in the builder or the source, not a reason to raise the limit.
+2. If the rows are right, count them again and set the new limit in the builder, in a pull request.
+
 ### The block « Sources et méthode »
 
 A page that names a published mart gets the block « Sources et méthode » at its end, with no line in

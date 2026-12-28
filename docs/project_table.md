@@ -33,6 +33,9 @@ The page [Data dictionary](_generated/data_dictionary.md) shows the project tabl
 titled with its dataset and its table, made from the schema and the key of its builder, so the new
 table needs no docs edit there.
 
+`Builder.max_rows` is the most rows that the table may have; `build` refuses a table above it. Set it
+for a mart that a page of the site reads ([Size limit of a mart](develop.md#size-limit-of-a-mart)).
+
 ## Read a table of the same build
 
 A mart reads a shared table through the frame that `build` gives it, not through the raw files

@@ -195,6 +195,11 @@ class Builder:
     #: row that names another one, and a mart with a declaration must declare it. Set it only
     #: when the code of this builder writes the source next to each value that it takes.
     names_every_source: bool = False
+    #: The most rows that the table may have; None for no limit. A page of the site carries the
+    #: rows of its marts, so the project that owns a mart sets the limit, with its reason, and
+    #: the page weight check builds each page on marts of this size (`docs/develop.md`, "Size
+    #: limit of a mart"). `build_tables` refuses a table above it.
+    max_rows: int | None = None
 
     @property
     def ref(self) -> TableRef:
@@ -205,6 +210,25 @@ class Builder:
     def source_columns(self) -> dict[str, tuple[str, ...]]:
         """The columns of the table that name a source, each with the columns that it covers."""
         return source_columns(SCHEMAS[self.table] if self.schema is None else self.schema)
+
+
+def check_size(builder: Builder, rows: int) -> None:
+    """Refuse a table with more rows than the limit of its builder.
+
+    Args:
+        builder: The builder of the table.
+        rows: The number of rows that it made.
+
+    Raises:
+        BuildError: If the table is above `Builder.max_rows`. The message gives the size, the
+            limit and what to do, because the issue of a failed refresh holds this line only.
+    """
+    if builder.max_rows is not None and rows > builder.max_rows:
+        raise BuildError(
+            f"{rows} rows, above the limit of {builder.max_rows} rows (`max_rows` of its "
+            "builder). Look first for rows that should not be there; if they are right, raise "
+            'the limit in a pull request (docs/develop.md, "Size limit of a mart")'
+        )
 
 
 def manifest_entry(builder: Builder, source_id: str, manifest: Mapping[str, Source]) -> Source:
@@ -755,9 +779,9 @@ def build_tables(
             names the table and the source), a source has no file in the raw cache (the message
             names it and says to run `fetch`), the committed rows of a manual source are
             missing or come from another file than the one the manifest pins (the message names
-            the source and both checksums), a builder fails (the message names the table), or a
-            source that `Builder.uses_sources` leaves out gives a value (see
-            `check_declared_sources`).
+            the source and both checksums), a builder fails (the message names the table), a
+            table is above its limit (see `check_size`), or a source that
+            `Builder.uses_sources` leaves out gives a value (see `check_declared_sources`).
     """
     all_builders = registered or builders
     builders = build_order(builders, all_builders)
@@ -790,6 +814,7 @@ def build_tables(
                     )
             else:
                 frame = call(*arguments)
+            check_size(builder, len(frame))
             sources_of_table = table_sources(builder, all_builders)
             write_table(
                 frame,
