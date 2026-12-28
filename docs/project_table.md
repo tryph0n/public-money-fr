@@ -34,7 +34,8 @@ titled with its dataset and its table, made from the schema and the key of its b
 table needs no docs edit there.
 
 `Builder.max_rows` is the most rows that the table may have; `build` refuses a table above it. Set it
-for a mart that a page of the site reads ([Size limit of a mart](develop.md#size-limit-of-a-mart)).
+for a mart that a page of the site reads (section "Size limit of a mart" of the
+[Pipeline reference](develop.md)).
 
 ## Read a table of the same build
 
