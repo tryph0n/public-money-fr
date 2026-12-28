@@ -261,9 +261,17 @@ def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
     home = read(site, "index.html")
     assert home.headings == ["Finances publiques", "Sécurité", "Élection 2027"]
     text = " ".join(home.text)
-    assert "Le site est en construction" in text
     assert "minute" not in text
     assert "veille" not in text
+
+
+def test_home_says_which_projects_show_data_and_which_are_in_construction(site: Path) -> None:
+    text = " ".join("".join(read(site, "index.html").text).split())
+    sentences = re.search(r"Le projet (.*?) montre ses données.*Les pages (.*?) sont encore", text)
+    assert sentences
+    shown, in_construction = (re.findall("« (.*?) »", names) for names in sentences.groups())
+    assert shown == [project.PAGE.title for project in PROJECTS if project.PAGE.marts]
+    assert in_construction == [project.PAGE.title for project in PROJECTS if not project.PAGE.marts]
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:
