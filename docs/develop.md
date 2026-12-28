@@ -760,7 +760,9 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
   List the leader before the follower. A table of more than 40 rows (`LONG_TABLE`) scrolls in a box
-  with its header in view, and prints in full. The name of the row, or a column, also gives its
+  with its header in view, and prints in full. The writer puts a line above the box that gives the
+  number of rows and says to scroll; `download.js` keeps it true after each choice, and it does not
+  print. A page writes no such line itself. The name of the row, or a column, also gives its
   choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
@@ -818,6 +820,13 @@ a media query itself.
 
 The inline script in the head of a page puts the class `js` on `<html>` before the first paint. An
 element that only a script fills has the class `js-only`: without JavaScript it takes no place.
+
+A sentence that speaks of a control, a button, a CSV file or a mark of a drawing goes in a
+`JsOnly(...)` part of its paragraph (`web/model.py`), because none of them shows without JavaScript.
+Put the space that joins it to the next text inside the part, and read the paragraph in both states.
+`tests/test_site_script_off_text.py` reads the built pages without JavaScript and fails on a sentence
+that names a control or a file. A sentence that is true in both states goes in its list
+`TRUE_WITHOUT_SCRIPT`, with the reason.
 
 The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
 Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
@@ -901,7 +910,7 @@ chart(
   number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
   one sentence under the drawing, above the table. It is hidden with the drawing when no script
-  runs.
+  runs, and when the drawing fails.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
