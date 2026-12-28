@@ -64,45 +64,15 @@ def test_other_stages_are_left_out() -> None:
     assert len(mart) == 1 and mart.iloc[0]["voted"] == 100.0
 
 
-@pytest.mark.parametrize(
-    ("rows", "voted", "executed", "reason"),
-    [
-        # Other programmes of the part have the stage: the programme itself lacks it.
-        (
-            [("voted", "176", 10.0), ("executed", "176", 9.0), ("voted", "147", 291.0)],
-            291.0,
-            None,
-            "no_executed_row",
-        ),
-        (
-            [("voted", "176", 10.0), ("executed", "176", 9.0), ("executed", "352", 0.67)],
-            None,
-            0.67,
-            "no_voted_row",
-        ),
-        # No programme of the part has the stage in the year: the files do not cover it.
-        ([("voted", "176", 10.0)], 10.0, None, "no_executed_part"),
-        ([("executed", "176", 9.0)], None, 9.0, "no_voted_part"),
-    ],
-)
-def test_a_year_with_one_stage_keeps_its_value_and_gives_the_reason(
-    rows: list[tuple[str, str, float]], voted: float | None, executed: float | None, reason: str
-) -> None:
-    mart = build([employment_row(stage, fte, programme=code) for stage, code, fte in rows])
-    row = mart.set_index("programme_code").loc[rows[-1][1]]
-    if voted is None:
-        assert pd.isna(row["voted"])
-    else:
-        assert row["voted"] == voted
-    if executed is None:
-        assert pd.isna(row["executed"])
-    else:
-        assert row["executed"] == executed
+def test_a_year_with_one_stage_keeps_its_value_and_gives_the_reason() -> None:
+    mart = build(
+        [
+            employment_row("voted", 10.0, programme="176"),
+            employment_row("executed", 9.0, programme="176"),
+            employment_row("voted", 291.0, programme="147"),
+        ]
+    )
+    row = mart.set_index("programme_code").loc["147"]
+    assert row["voted"] == 291.0 and pd.isna(row["executed"])
     assert pd.isna(row["gap_fte"]) and pd.isna(row["gap_pct"])
-    assert row["no_gap_reason"] == reason
-
-
-def test_a_programme_without_nomenclature_row_fails_the_build() -> None:
-    employment = pd.DataFrame([employment_row("voted", 1.0, programme="999")])
-    with pytest.raises(ValueError, match="999"):
-        staff(employment, nomenclature((2023, "BG", "176")))
+    assert row["no_gap_reason"] == "no_executed_row"

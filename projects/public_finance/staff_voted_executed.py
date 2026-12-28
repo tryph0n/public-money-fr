@@ -32,7 +32,7 @@ from core.tables import bill_staff
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CODE_PATTERN
 from core.tables.state_employment import SOURCES as EMPLOYMENT_SOURCES
-from projects.public_finance.gaps import REASONS, add_gaps, text_column
+from projects.public_finance.gaps import PROGRAMME_KEY, REASONS, add_gaps, add_labels, text_column
 from projects.public_finance.spending_voted_executed import NOMENCLATURE
 
 TABLE = "staff_voted_executed"
@@ -43,7 +43,7 @@ STAFF_SOURCES = tuple(
     source_id for source_id in EMPLOYMENT_SOURCES if source_id not in bill_staff.SOURCE_IDS.values()
 )
 STAGES = ("voted", "executed")
-KEY = ("year", "budget_part", "programme_code")
+KEY = PROGRAMME_KEY
 #: The rule of 2010 of the spending mart does not apply: no staff file gives voted 2010.
 REASON_CODES = tuple(reason for reason in REASONS if reason != "voted_2010")
 
@@ -145,13 +145,7 @@ def staff(employment: pd.DataFrame, nomenclature: pd.DataFrame) -> pd.DataFrame:
             "executed_source_id": ids["executed"].astype("string"),
         }
     ).reset_index()
-    labels = nomenclature[
-        [*KEY, "programme_label", "mission_code", "mission_label", "mission_family"]
-    ]
-    frame = frame.merge(labels, on=list(KEY), how="left", validate="m:1")
-    unlabelled = frame.loc[frame["mission_family"].isna(), "programme_code"]
-    if not unlabelled.empty:
-        raise ValueError(f"no nomenclature row for the programmes {sorted(set(unlabelled))}")
+    frame = add_labels(frame, nomenclature)
     frame = add_gaps(frame).rename(columns={"gap": "gap_fte"})
     frame["gap_fte"] = frame["gap_fte"].astype(float)
     return frame[list(SCHEMA.columns)].sort_values(list(KEY)).reset_index(drop=True)

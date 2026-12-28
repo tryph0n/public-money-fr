@@ -2,7 +2,9 @@
 
 `spending_voted_executed` compares amounts in euros and `staff_voted_executed` compares staff in
 full-time equivalents worked. Both give the gap, its percent and the reason of a missing gap with
-the same rule, so that the two marts say the same thing in the same words. A missing figure is
+the same rule, so that the two marts say the same thing in the same words. Both also take the
+labels of the programme and of its mission from `nomenclature` (`add_labels`), and stop the build
+when a programme has no row there. A missing figure is
 missing, never zero. The gaps are computed in `Decimal`, from the exact figures, and the percent
 is rounded once.
 """
@@ -29,6 +31,9 @@ REASONS = (
     "voted_zero",
 )
 PERCENT_PLACES = Decimal("0.000001")
+#: The key of a programme in the marts and in `nomenclature`, and the labels taken from there.
+PROGRAMME_KEY = ("year", "budget_part", "programme_code")
+LABELS = ("programme_label", "mission_code", "mission_label", "mission_family")
 
 
 def text_column(
@@ -37,6 +42,27 @@ def text_column(
     """Return a text column of a mart schema, with the pattern that its whole text must match."""
     checks = pa.Check.str_matches(rf"^{pattern}\Z") if pattern else None
     return pa.Column("string", checks, nullable=nullable, description=description)
+
+
+def add_labels(frame: pd.DataFrame, nomenclature: pd.DataFrame) -> pd.DataFrame:
+    """Add the labels of the programme and of its mission to the rows of a mart.
+
+    Args:
+        frame: Rows with the columns of `PROGRAMME_KEY`.
+        nomenclature: The frame of `nomenclature`.
+
+    Returns:
+        A copy with the columns `LABELS`.
+
+    Raises:
+        ValueError: If a programme has no row in `nomenclature` for its year and budget part.
+    """
+    key = list(PROGRAMME_KEY)
+    out = frame.merge(nomenclature[[*key, *LABELS]], on=key, how="left", validate="m:1")
+    unlabelled = out.loc[out["mission_family"].isna(), "programme_code"]
+    if not unlabelled.empty:
+        raise ValueError(f"no nomenclature row for the programmes {sorted(set(unlabelled))}")
+    return out
 
 
 def _reason(

@@ -42,7 +42,7 @@ from core.tables.schemas import BUDGET_PARTS, MISSION_CODE_PATTERN, PROGRAMME_CO
 from core.tables.state_budget import EXECUTION_G1
 from core.tables.state_budget import SOURCE_IDS as STATE_BUDGET_SOURCES
 from core.tables.state_budget import TABLE as STATE_BUDGET_TABLE
-from projects.public_finance.gaps import REASONS, add_gaps, text_column
+from projects.public_finance.gaps import PROGRAMME_KEY, REASONS, add_gaps, add_labels, text_column
 
 TABLE = "spending_voted_executed"
 PROGRAMME_TABLE = "spending_voted_executed_programme"
@@ -71,7 +71,6 @@ PATH_STAGES = (
 STAGES = ("voted", "executed", *PATH_STAGES)
 UNSPLIT = "unsplit"
 TITLE_KEY = ("year", "budget_part", "programme_code", "title_group")
-PROGRAMME_KEY = ("year", "budget_part", "programme_code")
 _BASES = ("budget", "pdf_extraction")
 
 _EUROS = pandas_engine.Decimal(18, 2)
@@ -273,21 +272,7 @@ def spending(
     """
     key = TITLE_KEY if by_title_group else PROGRAMME_KEY
     schema = SCHEMA if by_title_group else PROGRAMME_SCHEMA
-    labels = nomenclature[
-        [
-            *PROGRAMME_KEY,
-            "programme_label",
-            "mission_code",
-            "mission_label",
-            "mission_family",
-        ]
-    ]
-    frame = stage_amounts(lines, key).merge(
-        labels, on=list(PROGRAMME_KEY), how="left", validate="m:1"
-    )
-    unlabelled = frame.loc[frame["mission_family"].isna(), "programme_code"]
-    if not unlabelled.empty:
-        raise ValueError(f"no nomenclature row for the programmes {sorted(set(unlabelled))}")
+    frame = add_labels(stage_amounts(lines, key), nomenclature)
     frame = add_gaps(frame).rename(columns={"gap": "gap_eur"})
     for column in (*STAGES, "voted_basis", "executed_basis"):
         frame[column] = frame[column].astype(object).where(frame[column].notna(), None)
