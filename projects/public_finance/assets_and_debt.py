@@ -42,7 +42,30 @@ TOTALS = {
 #: financiers de l'État » (`core/sources/rows/rap-synthese-2022/label_frame.jsonl`).
 INTEREST_PROGRAMME = "117"
 FIRST_RATE_YEAR = 2006
+BALANCE_SHEET_ID = "state-balance-sheet"
+DEBT_ID = "insee-state-debt"
 EUROSTAT_RATE_ID = "eurostat-long-term-rate"
+#: The sources of `state_budget_lines` that the executed payment credits of programme 117 come
+#: from, one for each year, 2010 to 2025. The other sources of the table (the voted stage, the
+#: bills) give no number to `state_debt_interest`; `build` stops if one of them did.
+INTEREST_SOURCES = (
+    "execution-2010-bg-cp",
+    "execution-2011-bg-cp",
+    "execution-2012-cp",
+    "execution-2013",
+    "execution-2014",
+    "plr-2015-execution",
+    "execution-2016",
+    "execution-2017",
+    "execution-2018-msn",
+    "execution-2019",
+    "execution-2020",
+    "rap-synthese-2021",
+    "rap-synthese-2022",
+    "execution-2023",
+    "plrg-2024-execution",
+    "execution-2025",
+)
 
 _YEAR = pa.Column("int16", description="Year.")
 _MONTH = pa.Column("int8", pa.Check.in_range(1, 12), description="Month, 1 to 12.")
@@ -286,6 +309,7 @@ def builders() -> list[Builder]:
             schema=BALANCE_TOTALS_SCHEMA,
             key=BALANCE_TOTALS_KEY,
             reads=(BALANCE_SHEET,),
+            uses_sources={BALANCE_SHEET: (BALANCE_SHEET_ID,)},
         ),
         Builder(
             "state_negotiable_debt",
@@ -295,6 +319,7 @@ def builders() -> list[Builder]:
             schema=NEGOTIABLE_DEBT_SCHEMA,
             key=NEGOTIABLE_DEBT_KEY,
             reads=(MACRO,),
+            uses_sources={MACRO: (DEBT_ID,)},
         ),
         Builder(
             "state_debt_interest",
@@ -304,6 +329,7 @@ def builders() -> list[Builder]:
             schema=INTEREST_SCHEMA,
             key=INTEREST_KEY,
             reads=(BUDGET_LINES,),
+            uses_sources={BUDGET_LINES: INTEREST_SOURCES},
         ),
         Builder(
             "long_term_rate_monthly",
@@ -319,5 +345,6 @@ def builders() -> list[Builder]:
                 )
             },
             reads=(MACRO,),
+            uses_sources={MACRO: (EUROSTAT_RATE_ID,)},
         ),
     ]
