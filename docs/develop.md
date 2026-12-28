@@ -641,13 +641,12 @@ doit » does; then the notes that speak of the chart or of its file go with the 
 with no mart does not speak of a table that is not there.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
-and the build would pass. So whoever adds a mart to a page also writes a small file of it in the support module of the
-page, with `write_marts` (`tests/marts_support.py`), which checks the schema.
+and the build would pass. So whoever adds a mart to a page also writes a small file of it in the
+support module of the page, with `write_marts` (`tests/marts_support.py`), which checks the schema.
 `tests/state_stock_marts_support.py` is the example; the fixture `fixture_marts` of
-`tests/conftest.py` calls each of these modules. The
-tests of the site then build the page with rows. `tests/test_page_marts.py` fails when a page names
-a table that no builder makes, a column that is not in its schema, or a mart with no file in the
-fixture.
+`tests/conftest.py` calls each of these modules. The tests of the site then build the page with
+rows. `tests/test_page_marts.py` fails when a page names a table that no builder makes, a column
+that is not in its schema, or a mart with no file in the fixture.
 
 ### The block « Sources et méthode »
 
