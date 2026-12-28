@@ -252,10 +252,7 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
             Fact(f"Dépensé en {row.last_year}", amount_text(row.executed_eur)),
             Fact("Écart en pourcentage", "non calculable, car aucun crédit n’était voté"),
         ),
-        note=Paragraph(
-            "Les crédits dépensés ont été ouverts en cours d’année ou reportés de l’année "
-            "précédente. Cette liste ne montre pas des dépenses faites sans autorisation."
-        ),
+        note=Paragraph("Cette liste ne montre pas des dépenses faites sans autorisation."),
         links=links(row, source_ids),
     )
 
@@ -344,21 +341,18 @@ def intro() -> tuple[Block, ...]:
     """Say what the lists are, what they are not, and how to read an entry."""
     return (
         Paragraph(
-            "Des règles fixes font ces listes. Elles sont les mêmes pour chaque année, personne ne "
-            "choisit une entrée à la main, et la page ne donne pas d’avis. Un écart n’est pas une "
-            "faute, et la page ne dit pas d’où il vient."
+            "Des règles fixes font ces listes : personne ne choisit une entrée à la main. Un écart "
+            "n’est pas une faute, et la page ne dit pas d’où il vient."
         ),
         Paragraph(
-            "Chaque règle a un seuil, écrit au début de sa liste. Les seuils sont un choix du "
+            "Chaque liste commence par sa règle et son seuil. Les seuils sont un choix du "
             "projet, car aucune loi ni aucune norme n’en fixe pour cet usage : ",
             RULES_PAGE,
             ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
         ),
         Paragraph(
             "Les listes vont du plus grand écart au plus petit. « Md€ » veut dire milliards "
-            "d’euros, et « M€ » millions d’euros. Sous chaque entrée, des liens mènent aux "
-            "chiffres détaillés, à la page des fichiers d’où ils viennent et au catalogue, qui "
-            "décrit les colonnes des tables (en anglais)."
+            "d’euros, et « M€ » millions d’euros."
         ),
     )
 
@@ -366,8 +360,8 @@ def intro() -> tuple[Block, ...]:
 def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
     """Return the list of rule 1 with its threshold and its limits."""
     transfer = (
-        " Les programmes 337 et 217 sont un seul transfert : les crédits votés pour le premier "
-        "sont dépensés par le second."
+        " Les crédits votés pour le programme 337 ont été dépensés par le programme 217 : ce "
+        "transfert fait deux entrées."
         if set(rows["programme_code"]) >= TRANSFER
         else ""
     )
@@ -377,8 +371,9 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             "cohérent d’actions. Il est dans cette liste quand ses crédits de paiement (ce que "
             "l’État peut payer dans l’année) dépensés s’écartent des crédits votés de plus de 10 % "
             "et de plus de 100 M€, chaque année pendant au moins trois années de suite. Une entrée "
-            "donne les montants de la dernière de ces années. Les montants votés de 2010 et de "
-            "2015 viennent du fichier du budget de l’année suivante."
+            "donne les montants de la dernière de ces années. L’écart peut changer de sens d’une "
+            "année à l’autre. Les montants votés de 2015 viennent du fichier du budget de l’année "
+            "suivante."
         ),
         Paragraph(
             f"L’écart « sans les fonds de concours » retire les {FONDS_EXPLAINED}, que le budget "
@@ -386,11 +381,9 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             "« non disponible »."
         ),
         Paragraph(
-            "Certains programmes portent la mention « prêts et avances » ou « garanties » : leurs "
-            "crédits ne mesurent pas un service qui coûte plus ou moins que son vote. Les deux "
-            "réserves (programmes 551 et 552) n’y sont pas, car leurs crédits sont faits pour être "
-            "répartis entre les autres programmes." + transfer + " Un programme sans crédits votés "
-            "est dans une autre liste : ",
+            "Les crédits des programmes marqués « prêts et avances » ou « garanties » ne mesurent "
+            "pas un service qui coûte plus ou moins que son vote." + transfer + " Un programme "
+            "sans crédits votés est dans une autre liste : ",
             SectionLink("programmes sans crédits au budget voté", no_vote),
             ".",
         ),
@@ -405,9 +398,10 @@ def revenue_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
             f"{counted(rows)}. La liste compare, pour chaque année depuis 2013, les recettes que "
             "le budget voté prévoyait et celles que l’État a encaissées. Le total des recettes "
             "nettes (après les remboursements et dégrèvements d’impôts) y est quand son écart "
-            "dépasse 0,5 point de PIB. Une ligne de recettes, par exemple un impôt, y est quand "
-            "son écart dépasse 10 %. Une même année peut donc avoir plusieurs entrées, et l’écart "
-            "du total contient ceux de ses lignes."
+            "dépasse 0,5 point de PIB. Une ligne de recettes (un impôt, un groupe d’impôts, ou "
+            "l’ensemble des recettes non fiscales) y est quand son écart dépasse 10 %. Une même "
+            "année peut donc avoir plusieurs entrées, et l’écart du total contient ceux de ses "
+            "lignes."
         ),
         Entries(tuple(far_from_forecast(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
@@ -445,15 +439,15 @@ def no_vote_blocks(
         Paragraph(
             f"{counted(rows)}. Un programme est dans cette liste quand l’État y a dépensé plus de "
             "100 M€ de crédits de paiement dans l’année, alors que le budget voté de cette année "
-            "ne lui donnait aucun crédit. Une seule année suffit. Quand plusieurs années se "
-            "suivent, l’entrée donne la dépense de la dernière."
+            "ne lui donnait aucun crédit. Les crédits dépensés ont été ouverts en cours d’année ou "
+            "reportés de l’année précédente. Une seule année suffit. Quand plusieurs années se "
+            "suivent, l’entrée donne la dépense de la dernière. L’ordre suit cette dépense : un "
+            "programme qui a dépensé plus une année d’avant peut donc être bas dans la liste."
         ),
         Paragraph(
-            "Les sources d’une entrée citent aussi le fichier du budget voté, où le programme "
-            "manque ou vaut zéro. Les montants votés de 2010 viennent du fichier du budget de "
-            "2011 : dix programmes de 2010 dont il ne donne pas le vote sont écartés. Les comptes "
-            "d’affectation spéciale et les budgets annexes de 2015 le sont aussi, car les fichiers "
-            "n’ont pas leur budget voté."
+            "Les montants votés de 2010 viennent du fichier du budget de 2011. Dix programmes de "
+            "2010, et les comptes d’affectation spéciale et les budgets annexes de 2015, sont "
+            "écartés : les fichiers ne donnent pas leur budget voté."
         ),
         Entries(tuple(without_vote(row, voted_files) for row in each(rows)), first=ENTRIES_SHOWN),
     )

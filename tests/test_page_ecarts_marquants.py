@@ -330,7 +330,7 @@ def test_the_page_names_the_transfer_only_when_its_two_programmes_are_in_the_lis
     content = PAGE.content(with_rows(marts, HIGHLIGHTS, rows))
 
     text = words_of(content, page.HEADINGS[page.FAR_FROM_VOTE])
-    assert ("Les programmes 337 et 217 sont un seul transfert" in text) is said
+    assert ("337" in text and "217" in text) is said
 
 
 @pytest.mark.parametrize("missing", [HIGHLIGHTS, VOTED_FILES], ids=["highlights", "spending"])
