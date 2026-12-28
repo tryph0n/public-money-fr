@@ -42,8 +42,8 @@ KINDS = {
     ),
     "data_gouv": (
         "Des fichiers du portail data.gouv.fr donnent les dépenses de quelques années.",
-        "Les ministères économiques et financiers y publient les dépenses de quelques années, qui "
-        "ne sont pas sur l’autre portail.",
+        "Les ministères économiques et financiers publient ces fichiers seulement sur ce portail. "
+        "L’un d’eux donne aussi les emplois.",
     ),
     "archive": (
         "La base AMECO de la Commission européenne donne le PIB, le solde public et la dette "
@@ -56,8 +56,8 @@ KINDS = {
         "L’Insee et Eurostat donnent des séries sur la dette et sur le taux de marché.",
         "L’Insee donne la dette publique nette (la dette moins une partie de ce que les "
         "administrations possèdent) et la dette négociable de l’État (ses emprunts sous forme de "
-        "titres), qui vient de l’Agence France Trésor. Eurostat donne le taux de marché à long "
-        "terme, le prix d’un nouvel emprunt de l’État.",
+        "titres), dont les chiffres viennent de l’Agence France Trésor. Eurostat donne le taux de "
+        "marché à long terme, le prix d’un nouvel emprunt de l’État.",
     ),
     "manual": (
         "Des lois, des rapports et quelques fichiers sont récupérés à la main.",
@@ -162,7 +162,7 @@ def content(marts: Marts) -> Content:
             *(Fold(line, (Paragraph(text),)) for line, text in KINDS.values()),
             Paragraph(
                 Strong("Les limites des fichiers. "),
-                "Seul leur producteur peut les corriger. La page de la ",
+                "Seul le producteur d’un fichier peut le corriger. La page de la ",
                 COVERAGE_PAGE,
                 " liste les autres cases vides, avec leur raison.",
             ),

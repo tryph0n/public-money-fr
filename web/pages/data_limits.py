@@ -25,7 +25,7 @@ class Limit:
         text: What the sentence means for a reader.
         links: The pages that state the limit.
         source_id: The source whose file has the gap or the error, or one that shows it.
-        file: The one file that has the gap, when the limit is about one file.
+        file: A file of this source that has the gap: the only one, or an example.
         decision: What the project does, after « Décision du projet : ».
     """
 
@@ -97,7 +97,7 @@ SOURCE_LIMITS = (
     ),
     Limit(
         "Quelques montants de 2023 sont arrondis.",
-        "Le fichier les écrit avec six chiffres au plus.",
+        "Plusieurs fichiers de 2023 les écrivent avec six chiffres au plus.",
         (docs("montants de 2023", f"{CATALOGUE}execution-2023.html#traps"),),
         source_id="execution-2023",
         file="Annexe2-Etat_CP-2023.csv",
@@ -150,9 +150,9 @@ SOURCE_LIMITS = (
         decision="prendre dans ce cas la date des fichiers eux-mêmes.",
     ),
     Limit(
-        "Des chiffres sont recopiés à la main dans des documents.",
-        "C’est le cas des programmes de stabilité de 2015 à 2024, des prévisions que la France a "
-        "envoyées à l’Union européenne.",
+        "Des chiffres de documents sont recopiés à la main.",
+        "C’est le cas de ceux des programmes de stabilité de 2015 à 2024, des prévisions que la "
+        "France a envoyées à l’Union européenne.",
         (docs("saisie d’un document", "typed_rows.html"),),
         source_id="stability-programme-france-2023",
         decision="noter pour chaque chiffre la page du document.",
