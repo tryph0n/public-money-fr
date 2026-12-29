@@ -2154,11 +2154,47 @@ thead th:first-child {
   }
 }
 
-/* Sources and method: the source note of a printed account, set in the body type under the exhibits.
-   One entry for each producer and licence, with a hairline between entries, and no box. */
+/* Sources and method: the source note of a printed account. A register of the producers stays open,
+   one line for each, its name on the left and its files on the right, as a line of an account has its
+   label and its amount. The fold under it has one entry for each producer and licence. Hairlines
+   part the entries, and no box. */
+.producers {
+  max-width: none;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-note);
+}
+
+.producers li {
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--rule);
+}
+
+.producers li:first-child {
+  border-top-color: var(--line-strong);
+}
+
+@media (min-width: 50em) {
+  .producers li {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+  }
+}
+
+:is(.producers, .sources-list) a {
+  overflow-wrap: anywhere;
+}
+
+#sources > .fold {
+  max-width: none;
+}
+
 .sources-list {
-  max-width: var(--measure);
+  max-width: none;
   margin-bottom: 0;
+  columns: 2 28rem;
+  column-gap: var(--space-5);
   padding: 0;
   list-style: none;
   font-size: var(--size-note);
@@ -2189,8 +2225,9 @@ thead th:first-child {
   font-weight: 400;
 }
 
-.sources-list a {
-  overflow-wrap: anywhere;
+/* On a phone the files of a producer are under its name, on the same line when they fit. */
+.producers .source-name {
+  margin-right: var(--space-1);
 }
 
 @media print {
@@ -2207,19 +2244,25 @@ thead th:first-child {
    the rules of the site, with no icon. download.js shows the list; without the script it
    stays hidden, and the block links the datasets. */
 .downloads {
-  max-width: var(--measure);
+  max-width: none;
   margin-top: var(--space-4);
   font-family: var(--font-ui);
 }
 
-.download-list {
-  margin: 0;
+/* A compact list, in the hairlines of the list of producers: the files side by side where two names
+   fit, each one a line to press, and what holds for all said once over them. */
+.download-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+  column-gap: var(--space-5);
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.download-list > li + li {
-  margin-top: var(--space-4);
+.download-list li {
+  padding-block: var(--space-1);
+  border-top: 1px solid var(--rule);
 }
 
 .download button {
@@ -2237,6 +2280,24 @@ thead th:first-child {
 
 .download button:hover {
   border-color: var(--ink);
+}
+
+.download-list button {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  text-decoration: underline 1px;
+}
+
+.download-list button:hover {
+  text-decoration-thickness: 2px;
+}
+
+.download-list li > .download-note {
+  margin-top: 0;
 }
 
 .download-note,

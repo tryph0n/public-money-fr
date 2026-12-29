@@ -139,6 +139,12 @@ comparer » or in a fold.
 - **« Avant de comparer »** holds one to three questions, each a caveat that changes how the chart
   above reads. It is absent from a page with no chart. Other caveats, long tables and definitions go
   in folds.
+- **« Sources et méthode »** keeps a short register open: the link to the method, then one line for
+  each producer, with its sources, their links and their dates of update. A producer with more than
+  three sources has their number, which leads to the fold. The fold holds the licence, the credit, the
+  notices, the changes and the ids of each source, because these texts serve a reuser and took a
+  third to a half of a page. It is open on paper. The files to download are a list of lines, with
+  what holds for all said once over them.
 - **At 559 px and less** the contents become one closed fold, « Sur cette page », because its links
   push the first chart down.
 - **Figures, years, counts, extremes and sign words** (« déficit » or « excédent », « de plus » or

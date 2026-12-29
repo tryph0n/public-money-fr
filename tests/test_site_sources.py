@@ -40,12 +40,15 @@ def marts_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 class Sources(HTMLParser):
-    """The text of the block, and the links and the languages inside it."""
+    """The text of the block, its text outside and in its fold, its links and its languages."""
 
     def __init__(self, html: str) -> None:
         super().__init__()
         self.inside = False
         self.text = ""
+        self.in_fold = False
+        self.fold = ""
+        self.visible = ""
         self.links: list[dict[str, str | None]] = []
         self.english: list[str] = []
         self._lang_tag: str | None = None
@@ -56,6 +59,8 @@ class Sources(HTMLParser):
         if tag == "section" and values.get("id") == "sources":
             self.inside = True
         elif self.inside:
+            if tag == "details":
+                self.in_fold = True
             if tag == "a":
                 self.links.append(values)
             if values.get("lang") == "en":
@@ -64,12 +69,18 @@ class Sources(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag == "section":
             self.inside = False
+        elif tag == "details":
+            self.in_fold = False
         elif tag == self._lang_tag:
             self._lang_tag = None
 
     def handle_data(self, data: str) -> None:
         if self.inside:
             self.text += data
+            if self.in_fold:
+                self.fold += data
+            else:
+                self.visible += data
             if self._lang_tag:
                 self.english.append(data)
 
@@ -99,6 +110,7 @@ def test_the_block_gives_the_credit_the_licence_the_change_and_the_date_of_each_
     assert "Crédit : Commission européenne" in text
     assert block.english == [
         "Fixture series",
+        "Fixture series",
         "Creative Commons Attribution 4.0 International (CC BY 4.0)",
         "© Fixture Union.",
         CHANGE,
@@ -119,6 +131,36 @@ def test_the_block_gives_the_credit_the_licence_the_change_and_the_date_of_each_
     ):
         assert link in links
     assert "https://fixture.test/lo" not in links
+
+
+def test_the_list_that_stays_visible_names_few_sources_with_their_date_and_counts_many(
+    tmp_path: Path, marts_folder: Path
+) -> None:
+    manifest = fixture_manifest()
+    for number, day in enumerate([(2011, 12, 29), (2024, 5, 2), (2016, 12, 30)]):
+        update = dataclasses.replace(manifest[PLAIN].last_update, date=datetime.date(*day))
+        manifest[f"plain-{number}"] = dataclasses.replace(
+            manifest[PLAIN], id=f"plain-{number}", last_update=update
+        )
+        manifest[f"open-{number}"] = dataclasses.replace(
+            manifest[OPEN], id=f"open-{number}", licence=manifest[PLAIN].licence
+        )
+    manifest["law"] = dataclasses.replace(
+        manifest[PLAIN], id="law", title="Une loi", producer="French Parliament (Sénat)"
+    )
+    write_mart(marts_folder, MART, list(manifest))
+
+    build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
+
+    block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
+    shown = " ".join(block.visible.split())
+    assert "base AMECO Fixture series Cour des comptes" in shown, "it states no date"
+    assert "Sénat Une loi (mise à jour du 1er mars 2026)" in shown
+    assert (
+        "Cour des comptes, sur data.gouv.fr 4 fichiers, "
+        "mises à jour du 29 décembre 2011 au 1er mars 2026"
+    ) in shown
+    assert "sur data.economie.gouv.fr 4 fichiers Sénat" in shown, "one of them has no date"
 
 
 def test_a_page_with_two_marts_has_one_block_with_each_source_once(
@@ -144,7 +186,7 @@ def test_sources_that_share_every_fact_are_listed_in_one_line_with_their_ids(
     build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
 
     block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
-    text = " ".join(block.text.split())
+    text = " ".join(block.fold.split())
     assert text.count("Cour des comptes") == 1
     assert "Identifiants et dernière mise à jour du producteur : plain-file (1er mars 2026)" in text
 
@@ -269,7 +311,7 @@ def test_sources_of_one_line_each_keep_their_date_and_its_link(
     build_site(Site(home.PAGE, (page_of(MART),)), tmp_path / "site", manifest)
 
     block = Sources((tmp_path / "site" / "essai.html").read_text(encoding="utf-8"))
-    text = " ".join(block.text.split())
+    text = " ".join(block.fold.split())
     assert text.count(manifest[PLAIN].producer) == 0
     assert text.count("Cour des comptes") == 1
     assert (
