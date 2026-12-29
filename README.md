@@ -293,24 +293,33 @@ Each line names the file that does it and the docs page that gives its rules.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     manifest["Source manifest<br>core/sources/*.yaml"] --> fetch["fetch"]
     fetch --> pins["Pin check<br>sources.lock.json"]
     pins --> build["build"]
+    manual["Files downloaded<br>by hand<br>and typed values"] --> extract["extract"]
+    extract --> rows["Committed rows<br>core/sources/rows/"]
+    rows --> build
     build --> validate["validate"]
     validate --> publish["publish"]
-    publish --> hf["Hugging Face datasets"]
+    publish --> hf["Hugging Face<br>datasets"]
+    hf --> site["Static site<br>GitHub Pages"]
 ```
 
 1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
    the date of last update of each source. The docs build makes the data catalogue from it.
-2. `fetch` downloads the sources into `data/raw/` and pins each file in `sources.lock.json`.
+2. `fetch` downloads the sources into `data/raw/` and pins each file in `sources.lock.json`. In the
+   monthly refresh, the pin check (`core/fetch/pins.py`) compares these pins with the committed ones
+   before the build.
 3. `build` runs the table builders of the entry point group `public_money_fr.builders`
    (`pyproject.toml`) and writes Parquet tables in `data/build/<dataset>/`. For a source
-   downloaded by hand, a builder reads the rows that `extract` writes and that are committed.
+   downloaded by hand, a builder reads the rows that `extract` writes, from the file or from values
+   that a person typed, and that are committed.
 4. `validate` checks the tables against their schemas, the builders and the manifest, and the
    sources of the rows against the source ids of each file.
 5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
+6. `web.build` reads the published tables and writes the static site, which the workflow
+   `.github/workflows/pages.yml` puts on GitHub Pages.
 
 The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`, `validate`, `publish`
 and a coverage check on the first day of each month and by hand; it skips only the datasets that
