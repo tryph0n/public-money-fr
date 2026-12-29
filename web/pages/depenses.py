@@ -1127,8 +1127,9 @@ def search_blocks(
             "partie. Sans choix de mission ni de programme, les graphiques additionnent le budget "
             "général seul.",
             JsOnly(
-                " Choisissez une mission dans la liste pour voir ses programmes. Un triangle "
-                "marque l’année choisie.",
+                " Choisissez une mission dans la liste ou dans le ",
+                Cite(table),
+                " pour voir ses programmes. Un triangle marque l’année choisie.",
             ),
         ),
         stages_chart,

@@ -922,7 +922,10 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   With JavaScript off the HTML shows the rows of the choices at opening, and the block « Sources et
   méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
-  List the leader before the follower. A table of more rows than `Table.first` (`FIRST_ROWS`, 10)
+  List the leader before the follower. In a table that a chart shares, the name of each row that
+  stands for one choice of the leader and every choice of the follower becomes a button that makes
+  this choice (the total of a mission in « Dépenses »), and « Tout effacer » beside the lists brings
+  back the choices at opening. A table of more rows than `Table.first` (`FIRST_ROWS`, 10)
   shows its first rows and a button « Afficher les n autres lignes », which `web/static/page.js`
   makes; a page gives `first=6` to a table that is tall (the staff table). `download.js` hides the
   rows that a choice drops (the attribute `hidden`) and sends `rows-set` to the box, and `page.js`

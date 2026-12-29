@@ -1297,7 +1297,8 @@ main .sheet {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--space-2);
-  max-width: 100%;
+  /* Without a limit, a list as wide as its longest option takes a line of its own. */
+  max-width: min(100%, 50ch);
 }
 
 .chart-filters label {
@@ -1324,6 +1325,54 @@ main .sheet {
 
 .chart-filters select:hover {
   border-bottom-color: var(--ink);
+}
+
+/* The two buttons that download.js makes where a list follows another: the name of a mission in the
+   table, which reads as a link of the text, and the one that clears the choices. */
+.row-choice {
+  min-height: 1.5rem;
+  /* The box of the table hides what leaves it, so the focus ring needs its width here. */
+  margin-inline-start: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.row-choice:hover {
+  text-decoration-thickness: 2px;
+}
+
+.row-choice:focus-visible {
+  outline-offset: 0;
+}
+
+.reset-choices {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.375rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-control);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-choices:hover {
+  border-color: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .reset-choices {
+    border-color: ButtonText;
+  }
 }
 
 .chart-view {

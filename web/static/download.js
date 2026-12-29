@@ -21,6 +21,10 @@
  * it takes the first option with no `data-of` (« Tous ») and sends `input`: removing the chosen
  * option fires no event, and a chart would keep the old choice.
  *
+ * Where a control follows another, the name of a row of the leader (a mission) in a table that a
+ * chart shares is a button that chooses it, and the lists have a button that brings back the
+ * choices at opening. The script makes both, because they do nothing without it.
+ *
  * A data file is read when the reader asks for its file, not when the page opens: a page of many
  * rows would send them to each reader.
  *
@@ -196,9 +200,91 @@
     showReadings();
   }
 
+  /* Set the value of several lists, then tell the page. The values come first, so that no output is
+     drawn for a pair of choices that the reader did not ask. */
+  function choose(values) {
+    const changed = values.filter(([select, value]) => select.value !== value);
+    for (const [select, value] of changed) select.value = value;
+    for (const [select] of changed) select.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  /* Make a button of the name of each row that stands for one choice of the leader and every choice
+     of its follower. The button and the plain name are both in the cell: the row of the choice
+     already made shows the plain name. */
+  function addRowButtons(leader, follower) {
+    const links = document.querySelectorAll('.chart-links a[href^="#"]');
+    for (const id of new Set([...links].map((link) => link.hash.slice(1)))) {
+      const box = document.getElementById(id);
+      const caption = box?.querySelector("caption");
+      const rows = [...(box?.querySelectorAll("tr[data-keys]") ?? [])].filter((row) => {
+        const keys = JSON.parse(row.dataset.keys);
+        return (
+          leader.name in keys &&
+          keys[leader.name] !== leader.unfiltered &&
+          keys[follower.name] === follower.unfiltered
+        );
+      });
+      if (!caption || !rows.length) continue;
+      caption.tabIndex = -1;
+      for (const row of rows) {
+        const value = String(JSON.parse(row.dataset.keys)[leader.name]);
+        const name = document.createElement("span");
+        name.append(...row.cells[0].childNodes);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "row-choice";
+        button.dataset.value = value;
+        button.textContent = name.textContent;
+        button.addEventListener("click", () => {
+          choose([
+            [document.getElementById(follower.element), String(follower.unfiltered)],
+            [document.getElementById(leader.element), value],
+          ]);
+          caption.focus();
+        });
+        row.cells[0].append(button, name);
+      }
+    }
+  }
+
+  function showRowButtons(leader) {
+    const chosen = document.getElementById(leader.element).value;
+    for (const button of document.querySelectorAll(".row-choice")) {
+      button.hidden = button.dataset.value === chosen;
+      button.nextElementSibling.hidden = !button.hidden;
+    }
+  }
+
+  function addReset(follower) {
+    const group = document.getElementById(follower.element).closest(".chart-filters");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "reset-choices";
+    button.textContent = "Tout effacer";
+    button.addEventListener("click", () => {
+      choose(
+        [...group.querySelectorAll("select")].map((select) => [
+          select,
+          [...select.options].find((option) => option.defaultSelected).value,
+        ]),
+      );
+    });
+    const place = document.createElement("div");
+    place.append(button);
+    group.append(place);
+  }
+
   narrow();
   showRows();
   showReadings();
+  for (const follower of controls.values()) {
+    if (!follower.follows) continue;
+    const leader = controls.get(follower.follows);
+    addRowButtons(leader, follower);
+    addReset(follower);
+    showRowButtons(leader);
+    document.addEventListener("input", () => showRowButtons(leader));
+  }
   document.addEventListener("input", onInput);
   /* A file has a button in the block of sources, and one under each chart that draws its rows. */
   for (const entry of document.querySelectorAll(".download")) {

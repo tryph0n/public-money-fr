@@ -144,6 +144,40 @@ def test_the_chart_makes_room_for_the_wider_numbers_of_a_small_programme(
     assert {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]} == {}
 
 
+@pytest.mark.parametrize("key", ["click", "Enter", "Space"])
+def test_the_name_of_a_mission_shows_its_programmes_and_tout_effacer_brings_all_back(
+    browser: Browser, depenses_built: Path, key: str
+) -> None:
+    with browsing(browser, depenses_built) as seen:
+        page = seen.open("depenses.html")
+        open_folds(page)
+        wait_for_charts(page)
+        at_opening = state(page)
+        mission = page.get_by_role("button", name="Total Enseignement scolaire (2025)")
+
+        mission.focus()
+        if key == "click":
+            mission.click()
+        else:
+            page.keyboard.press(key)
+        focused = page.evaluate("document.activeElement.textContent.trim()")
+        of_mission = state(page)
+        buttons = mission.count()
+        page.get_by_role("button", name="Tout effacer").click()
+        undone = state(page)
+
+        assert seen.problems == []
+
+    assert of_mission[0] == [
+        "Total Enseignement scolaire (2025)",
+        "Soutien de l’enseignement (150, 2025)",
+        "Vie de l’élève (151, 2025)",
+    ]
+    assert "Budget voté, budget dépensé et écart, par mission et par programme" in focused
+    assert buttons == 0
+    assert undone == at_opening
+
+
 def test_without_javascript_the_page_shows_the_default_choices_and_the_data_file_is_linked(
     browser: Browser, depenses_built: Path
 ) -> None:
