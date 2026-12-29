@@ -919,8 +919,10 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   and at each `input` of a control, with the same test as the file (a key is the value of the
   control of that name), and reads no data file. The build refuses a key that no control of the
   page has, a key of another kind than the options, and a table where only some rows have keys.
-  With JavaScript off the HTML shows the rows of the choices at opening, and the block « Sources et
-  méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
+  With JavaScript off the HTML shows the rows of the choices at opening, and the writer puts a
+  sentence over the table that names these choices and links the data file, which holds every row
+  (`opening_rows` in `web/writer.py`); the page writes nothing for it.
+  A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
   List the leader before the follower. In a table that a chart shares, the name of each row that
   stands for one choice of the leader and every choice of the follower becomes a button that makes

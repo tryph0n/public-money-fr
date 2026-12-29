@@ -37,6 +37,7 @@ from web.model import (
     Code,
     Column,
     Content,
+    Download,
     Entries,
     Fold,
     Inline,
@@ -189,6 +190,55 @@ def table_rows(
     ]
 
 
+@dataclass(frozen=True)
+class OpeningRows:
+    """What the page says of a table that shows only some of its rows without JavaScript.
+
+    Attributes:
+        shown: The choices at opening whose rows the table shows, « Année : 2025 ».
+        file: The file with every row, or None when no chart of the page gives one for the table.
+    """
+
+    shown: tuple[str, ...]
+    file: Download | None
+
+
+def opening_rows(
+    table: Table,
+    content: Content,
+    charts: Sequence[Chart],
+    choices: Mapping[str, tuple[str | float, str | float | None]],
+) -> OpeningRows | None:
+    """Return the choices that hide rows of a table at opening and its file, None if none does.
+
+    Args:
+        table: A table of the page.
+        content: What the page shows, with its files.
+        charts: The charts of the page, whose controls the keys of the rows name.
+        choices: The choices of the page at opening (`download.opening_choices`).
+    """
+    hiding = {
+        name
+        for row in table.rows
+        for name, key in row.keys.items()
+        if not download.row_shown({name: key}, choices)
+    }
+    if not hiding:
+        return None
+    controls = {control.name: control for chart in charts for control in chart.controls}
+    names = {chart.file for chart in charts if chart.table == table}
+    return OpeningRows(
+        tuple(
+            f"{control.label} : {option.text}"
+            for name, control in controls.items()
+            if name in hiding
+            for option in control.options
+            if option.value == control.chosen
+        ),
+        next((item for item in content.downloads if item.name in names), None),
+    )
+
+
 def break_place(table: Table) -> int | None:
     """Return the place of the row before which the line of the break of a table goes.
 
@@ -202,6 +252,8 @@ def break_place(table: Table) -> int | None:
 
 ENVIRONMENT.globals["table_rows"] = table_rows
 ENVIRONMENT.globals["break_place"] = break_place
+ENVIRONMENT.globals["opening_rows"] = opening_rows
+ENVIRONMENT.globals["data_file"] = download.data_file
 
 
 def figure_text(figure: KeyFigure) -> str:

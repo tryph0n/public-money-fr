@@ -23,6 +23,11 @@
 {%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
 {%- set rows = table_rows(item, opening_choices) -%}
 {%- set broken_at = break_place(item) -%}
+{%- set opening = opening_rows(item, content, charts, opening_choices) -%}
+{% if opening %}
+<noscript><p>Sans JavaScript, ce tableau montre seulement les lignes de «&nbsp;{{ opening.shown|join(", ") }}&nbsp;».
+{%- if opening.file %} Toutes les lignes sont dans <a href="{{ data_file(page, opening.file)|e }}">{{ opening.file.title }} (fichier JSON)</a>.{% endif %}</p></noscript>
+{% endif %}
 {# The button that shows the rows after the first ones is made by `page.js`: without the script every
    row shows. The box has no `data-first` when the table is short, and the status text after a
    choice needs the name of a row. #}

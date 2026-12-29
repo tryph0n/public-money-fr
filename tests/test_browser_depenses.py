@@ -183,7 +183,7 @@ def test_without_javascript_the_page_shows_the_default_choices_and_the_data_file
 ) -> None:
     with browsing(browser, depenses_built, java_script_enabled=False) as seen:
         page = seen.open("depenses.html")
-        link = page.get_by_role("link", name="Budget voté et budget dépensé, par programme")
+        links = page.get_by_role("link", name="Budget voté et budget dépensé, par programme")
 
         assert table_names(page) == [
             "Total du budget général (2025)",
@@ -191,7 +191,7 @@ def test_without_javascript_the_page_shows_the_default_choices_and_the_data_file
             "Soutien de l’enseignement (150, 2025)",
             "Vie de l’élève (151, 2025)",
         ]
-        assert link.get_attribute("href") == "depenses.programmes.data.json"
+        assert links.first.get_attribute("href") == "depenses.programmes.data.json"
         assert said(page)[1:3] == OPENING_SAID
 
 

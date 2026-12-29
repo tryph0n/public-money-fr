@@ -205,8 +205,9 @@ its sentence, and names it.
 ## Tables, folds and focus
 
 - A long table shows its first 10 rows (6 for the staff table), then a button « Afficher les n
-  autres lignes ». Without JavaScript, no row is behind a button. Each table has a caption with its unit and its
-  years.
+  autres lignes ». Without JavaScript, no row is behind a button, and a table of one chosen year
+  says which year it shows and links the file with every year. Each table has a caption with its
+  unit and its years.
 - On a phone, a table of up to five columns puts the name on its own line; a wider one scrolls in
   its box, with the first column fixed, and the box keeps its name and its keyboard stop. A table of
   four years shows its last column with no scroll at 390 px.

@@ -34,6 +34,7 @@ from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mar
 from web.download import DownloadError
 from web.model import (
     Column,
+    Content,
     Download,
     Filter,
     MartRef,
@@ -47,7 +48,7 @@ from web.model import (
 )
 from web.pages.budget_tests import VOTED_ORDER, rule_marts, rules_content
 from web.pages.rules import BudgetTest, Part, commitments, debt_arithmetic, forecast_realism
-from web.writer import table_rows
+from web.writer import opening_rows, table_rows
 
 OF_EACH_YEAR = tuple(Reading("De 1 à 2.", keys={"annee": year}) for year in (0, 2023, 2024))
 
@@ -449,6 +450,35 @@ def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
     rows = table_rows(spending_table(), opening)
 
     assert [off for _, _, off in rows] == hidden
+
+
+@pytest.mark.parametrize(
+    ("year", "family", "cited", "expected"),
+    [
+        (2024, "tous", True, (("Année : 2024",), "Dépenses par programme")),
+        (2024, "Défense", False, (("Année : 2024", "Famille : Défense"), None)),
+        (0, "tous", True, None),
+    ],
+    ids=["one-choice-and-a-file", "two-choices-and-no-file", "every-row"],
+)
+def test_a_table_names_the_choices_that_hide_its_rows_at_opening_and_the_file_with_every_row(
+    year: int, family: str, cited: bool, expected: tuple[tuple[str, ...], str | None] | None
+) -> None:
+    table = spending_table()
+    controls = (
+        dataclasses.replace(YEAR, chosen=year),
+        dataclasses.replace(FAMILY, chosen=family),
+    )
+    shown = bars(table if cited else plain_table(), *controls)
+    content = Content(
+        blocks=(dataclasses.replace(shown, file="depenses"),), downloads=two_files()[:1]
+    )
+
+    found = opening_rows(
+        table, content, content.blocks, {"annee": (year, 0), "famille": (family, "tous")}
+    )
+
+    assert (found and (found.shown, found.file and found.file.title)) == expected
 
 
 @pytest.mark.parametrize(("count", "folds"), [(10, False), (11, True)], ids=["at-limit", "over"])

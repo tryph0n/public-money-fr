@@ -88,5 +88,5 @@ def test_without_javascript_the_section_shows_its_tables_and_the_file_is_linked(
         page = seen.open("depenses.html")
         assert page.get_by_text("Un ETPT n’est pas une personne").is_visible()
         assert seen_missions(page) == [LONG_NAME, "Défense", "Enseignement scolaire"]
-        link = page.get_by_role("link", name="Emplois votés et ETPT exécutés, par programme")
-        assert link.get_attribute("href") == "depenses.effectifs.data.json"
+        links = page.get_by_role("link", name="Emplois votés et ETPT exécutés, par programme")
+        assert links.first.get_attribute("href") == "depenses.effectifs.data.json"
