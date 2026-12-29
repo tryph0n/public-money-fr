@@ -982,6 +982,23 @@ strong {
   gap: var(--space-4) var(--space-5);
 }
 
+/* The names share one row of the grid and the drawings the next one, so the base lines are level when
+   one name takes two lines. A note under one drawing has a third row. */
+.small-chart {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+.small-charts:has(.small-chart-note) > .small-chart {
+  grid-row: span 3;
+}
+
+.small-chart-name {
+  align-self: end;
+}
+
 .small-chart-name,
 .small-chart-note {
   margin: 0;
@@ -1076,6 +1093,9 @@ strong {
 }
 
 .folder-table {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
   margin: var(--space-2) 0 0;
 }
 

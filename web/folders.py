@@ -23,14 +23,14 @@ class Folder:
         above: The colour key of the folder over it, which shows at each side of its tab; None on
             the desk.
         summary: What the page tells before a reader opens it; None shows the question alone.
-        table: The link to the table of the drawings, on the page.
+        tables: The links to the tables of the drawings, on the page.
     """
 
     page: Page
     number: int
     above: str | None = None
     summary: Summary | None = None
-    table: PageLink | None = None
+    tables: tuple[PageLink, ...] = ()
 
     @property
     def shared_notes(self) -> tuple[str, ...]:
@@ -74,27 +74,48 @@ def _folder(
 ) -> Folder:
     content = contents.get(page.path, Content())
     summary = content.summary
-    exhibit = summary.exhibit if summary else None
     return Folder(
         page,
         project.pages.index(page) + 1,
         above,
         summary,
-        _table_link(page, content, exhibit) if exhibit else None,
+        _table_links(page, content, summary) if summary else (),
     )
 
 
-def _table_link(page: Page, content: Content, exhibit: Chart | Table) -> PageLink:
-    """Return the link to the table of an exhibit, with the years that its rows are named by.
+def _table_links(page: Page, content: Content, summary: Summary) -> tuple[PageLink, ...]:
+    """Return a link to each table of the exhibits of a summary, once, with the years of its rows.
+
+    One link says « Voir le tableau »; of several, each names its table by its number.
 
     Raises:
-        ValueError: If the exhibit is not on the page.
+        ValueError: If an exhibit is not on the page.
     """
-    try:
-        box = exhibits_of(content).table_box(exhibit)
-    except ValueError as error:
-        raise ValueError(f"the summary of {page.path!r}: {error}") from error
-    table = exhibit.table if isinstance(exhibit, Chart) else exhibit
-    years = [int(row.name) for row in table.rows if row.name.isdecimal()] if table else []
-    when = f" de {min(years)} à {max(years)}" if len(set(years)) > 1 else ""
-    return PageLink(f"Voir le tableau{when}", f"{page.path}#{box}")
+    if not summary.exhibits:
+        return ()
+    on_page = exhibits_of(content)
+    holders: list[Chart | Table] = []
+    for exhibit in summary.exhibits:
+        try:
+            holder = on_page.table_holder(exhibit)
+        except ValueError as error:
+            raise ValueError(f"the summary of {page.path!r}: {error}") from error
+        if holder not in holders:
+            holders.append(holder)
+    links = []
+    for holder in holders:
+        name, comma = "le tableau", ""
+        if len(holders) > 1:
+            label = on_page.label(holder).lower()
+            name = f"le {label}" if isinstance(holder, Table) else f"le tableau du {label}"
+            comma = ","
+        years = _years(holder)
+        when = f"{comma} de {min(years)} à {max(years)}" if len(years) > 1 else ""
+        links.append(PageLink(f"Voir {name}{when}", f"{page.path}#{on_page.table_box(holder)}"))
+    return tuple(links)
+
+
+def _years(holder: Chart | Table) -> set[int]:
+    """Return the years that the rows of the table of an exhibit are named by."""
+    table = holder.table if isinstance(holder, Chart) else holder
+    return {int(row.name) for row in table.rows if row.name.isdecimal()} if table else set()

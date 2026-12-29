@@ -16,7 +16,7 @@
 <p>{{ summary.answer }}</p>
 {% endif %}
 </div>
-{% if drawings or (summary and (summary.counts or item.table)) %}
+{% if drawings or (summary and (summary.counts or item.tables)) %}
 <div class="sheet">
 {% if drawings %}
 <div class="small-charts">
@@ -44,8 +44,12 @@
 {% endfor %}
 </dl>
 {% endif %}
-{% if item.table %}
-<p class="folder-table"><a href="{{ item.table.path|e }}">{{ item.table.text }}</a></p>
+{% if item.tables %}
+<p class="folder-table">
+{% for table in item.tables %}
+<a href="{{ table.path|e }}">{{ table.text }}</a>
+{% endfor %}
+</p>
 {% endif %}
 </div>
 {% endif %}

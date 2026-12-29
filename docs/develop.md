@@ -677,7 +677,7 @@ name at the top of the page and the footer read it there.
 
 Each page of a project ends with the folder of the next one, and the last page with the first
 (`web/folders.py`). The home page shows all of them. A folder shows the question of its page, then
-its `Content.summary`: the answer, the small drawings or the counts, and a link to the table that
+its `Content.summary`: the answer, the small drawings or the counts, and a link to each table that
 has the values. A page writes its summary in its own `content`, and no shared file changes:
 
 ```python
@@ -688,7 +688,7 @@ Content(
         drawings=(
             small_bars(paid, "spending", "Dépensé", unit="Md€", system=SYSTEM, broken=BREAK),
         ),
-        exhibit=spending_chart,
+        exhibits=(spending_chart,),
     ),
     ...
 )
@@ -701,8 +701,9 @@ Content(
   notes under the drawing from the values: the unit, the years, the accounting system, the break, a
   forecast, a missing year, a gap of zero. A drawing holds no colour; `style.css` gives the one of its
   concept. Amounts that a reader compares take the same `ends`, so that they have one scale.
-- `exhibit` is the chart or the table of the page that holds the values. The folder links its
-  table, and the build stops when it is not on the page.
+- `exhibits` holds each chart or table of the page that has the values of the drawings. The folder
+  links the table of each; of several links, each one names its table (« Voir le tableau 1, de 2013
+  à 2025 »). The build stops when one is not on the page, or when drawings have none.
 - A page whose answer is a list gives `counts` in place of drawings.
 - A folder shows the question alone when its page has no summary, and also when one mart of the page
   is not published: a page must not compute a summary from rows that it lacks, and the build drops

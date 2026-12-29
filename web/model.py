@@ -801,19 +801,27 @@ class Summary:
             words, and the accounting system that they come from.
         drawings: One to three small drawings (`web.small_chart`), or none.
         counts: Names with their counts, for a page whose answer is a list and not a series.
-        exhibit: The chart or the table of the page whose table gives the values of the drawings,
-            to link that table.
+        exhibits: The charts or the tables of the page whose tables give the values of the
+            drawings, to link each of these tables.
+
+    Raises:
+        ValueError: If there are more than three drawings, or drawings and no exhibit.
     """
 
     answer: str
     drawings: tuple[SmallChart, ...] = ()
     counts: tuple[Fact, ...] = ()
-    exhibit: Chart | Table | None = None
+    exhibits: tuple[Chart | Table, ...] = ()
 
     def __post_init__(self) -> None:
         _check_text("the answer of a summary", self.answer)
         if len(self.drawings) > 3:
             raise ValueError("a summary has at most three small drawings")
+        if self.drawings and not self.exhibits:
+            raise ValueError(
+                "a summary with drawings names the charts or the tables of its page that hold "
+                "their values (`exhibits`)"
+            )
 
 
 @dataclass(frozen=True)

@@ -95,15 +95,15 @@ def test_the_summary_tells_the_amounts_of_the_first_screen_and_links_the_table_o
     summary = content.summary
     assert summary is not None
     assert summary.answer == (
-        "En 2025, au budget général, l’État a dépensé 425,0 Md€ et avait 310,0 Md€, sans compter "
-        "l’argent emprunté. Le Parlement avait voté 420,0 Md€."
+        "En 2025, au budget général (comptabilité budgétaire), l’État a dépensé 425,0 Md€ et avait "
+        "310,0 Md€, sans compter l’argent emprunté. Le Parlement avait voté 420,0 Md€."
     )
     assert [(drawing.name, drawing.last) for drawing in summary.drawings] == [
         ("Ce que l’État avait", "310,0 Md€ en 2025"),
         ("Budget voté", "420,0 Md€ en 2025"),
         ("Dépensé", "425,0 Md€ en 2025"),
     ]
-    assert summary.exhibit is drawn_chart(content)
+    assert summary.exhibits == (drawn_chart(content),)
 
 
 def test_the_summary_draws_the_three_amounts_on_one_scale_with_the_sums_that_the_chart_rings(

@@ -441,9 +441,9 @@ def summary(mart: Mart, drawn: Chart) -> Summary | None:
         (DONE, "spending", "outturn"),
     )
     return Summary(
-        f"En {year}, au budget général, l’État a dépensé {md(amounts[DONE])} Md€ et avait "
-        f"{md(amounts[HAD])} Md€, sans compter l’argent emprunté. Le Parlement avait voté "
-        f"{md(amounts[DECIDED])} Md€.",
+        f"En {year}, au budget général (comptabilité budgétaire), l’État a dépensé "
+        f"{md(amounts[DONE])} Md€ et avait {md(amounts[HAD])} Md€, sans compter l’argent emprunté. "
+        f"Le Parlement avait voté {md(amounts[DECIDED])} Md€.",
         tuple(
             small_bars(
                 [(y, billions(v)) for y, v in zip(frame["year"], frame[name], strict=True)],
@@ -462,7 +462,7 @@ def summary(mart: Mart, drawn: Chart) -> Summary | None:
             )
             for name, concept, stage in forms
         ),
-        exhibit=drawn,
+        exhibits=(drawn,),
     )
 
 

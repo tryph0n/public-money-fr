@@ -3,17 +3,20 @@
 import re
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
+from tests.download_support import bars, programmes_chart
 from tests.publish_support import write_macro
-from tests.site_support import DRAWING, ids_of, page_of, read, site_of
+from tests.site_support import CHART_TABLE, DRAWING, complete, ids_of, page_of, read, site_of
 from web.build import build_site
 from web.model import (
     Block,
     Break,
     Column,
     Content,
+    Download,
     Fact,
     Fold,
     MartRef,
@@ -32,14 +35,18 @@ from web.theme import FOLDERS
 from web.typography import french
 from web.writer import write_site
 
+MACRO = MartRef("core", "macro_fr", ("year", "value"))
 NUMBERS = Table(
     "Année",
     (Column("Montant (Md€)", 1),),
     (Row("2022", (1.0,)), Row("2023", (2.0,))),
     caption="Le montant de chaque année",
 )
-SUMMARY = Summary("En 2023, 2,0 Md€.", (DRAWING,), exhibit=NUMBERS)
+SUMMARY = Summary("En 2023, 2,0 Md€.", (DRAWING,), exhibits=(NUMBERS,))
 TEXT = (Paragraph("Texte."),)
+AMOUNTS = Download(
+    "montants", "Montants", pd.DataFrame({"annee": [2022, 2023], "montant": [1.0, 2.0]}), (MACRO,)
+)
 
 
 def write_two_pages(folder: Path, second: Content) -> str:
@@ -96,8 +103,30 @@ def test_a_folder_shows_its_answer_its_drawing_and_a_link_to_the_table_of_its_pa
     assert box in ids_of(read(tmp_path, "revenue.html"))
 
 
+def test_a_folder_links_each_table_of_its_drawings_once_with_a_text_that_names_it(
+    tmp_path: Path,
+) -> None:
+    sharing, holding = complete(bars(NUMBERS)), complete(programmes_chart(CHART_TABLE))
+    summary = Summary("Réponse.", (DRAWING, DRAWING), exhibits=(sharing, NUMBERS, holding))
+    content = Content((sharing, holding, NUMBERS), summary=summary)
+
+    html = write_two_pages(tmp_path, content)
+
+    links = re.findall(r'<a href="revenue.html#([^"]+)">(.*?)</a>', html)
+    assert links == [
+        ("valeurs-tableau-1", "Voir le tableau\u00a01, de 2022 à 2023"),
+        ("valeurs-graphique-2", "Voir le tableau du graphique\u00a02, de 2023 à 2024"),
+    ]
+    assert {box for box, _ in links} <= ids_of(read(tmp_path, "revenue.html"))
+
+
+def test_a_summary_whose_drawings_have_no_table_is_refused() -> None:
+    with pytest.raises(ValueError, match="hold their values"):
+        Summary("Réponse.", (DRAWING,))
+
+
 def test_a_small_drawing_has_no_style_and_no_colour_of_its_own(tmp_path: Path) -> None:
-    html = write_two_pages(tmp_path, Content(summary=Summary("Réponse.", (DRAWING,))))
+    html = write_two_pages(tmp_path, Content((NUMBERS,), summary=SUMMARY))
 
     (drawing,) = re.findall(r"<svg.*?</svg>", html, re.DOTALL)
     assert set(re.findall(r"([\w-]+)=", drawing)) == {
@@ -119,7 +148,8 @@ def test_drawings_say_once_what_holds_for_all_and_each_what_is_its_own(tmp_path:
         broken=Break(2023),
     )
 
-    html = write_two_pages(tmp_path, Content(summary=Summary("Réponse.", (DRAWING, other))))
+    summary = Summary("Réponse.", (DRAWING, other), exhibits=(NUMBERS,))
+    html = write_two_pages(tmp_path, Content((NUMBERS,), summary=summary))
 
     assert re.findall(r'<p class="small-chart-note">(.*?)</p>', html) == [
         french("Valeur de zéro, sans barre : 2023."),
@@ -133,12 +163,13 @@ def test_a_page_that_lacks_a_mart_shows_its_question_alone_on_its_folder(
 ) -> None:
     write_macro(tmp_path / "marts" / "core" / "macro_fr.parquet", value=7.5)
     monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
-    marts = [MartRef("core", "macro_fr", ("year", "value"))]
+    marts = [MACRO]
     if not published:
         marts.append(MartRef("finance", "voted_vs_executed", ("year", "voted")))
 
     def content(marts: Marts) -> Content:
-        return Content(summary=Summary("Réponse.", (DRAWING,), (Fact("Écarts", "3"),)))
+        summary = Summary("Réponse.", (DRAWING,), (Fact("Écarts", "3"),), (NUMBERS,))
+        return Content((NUMBERS,), downloads=(AMOUNTS,), summary=summary)
 
     first, second = page_of("overview"), page_of("revenue", content, *marts)
     build_site(site_of(first, second), tmp_path / "site")

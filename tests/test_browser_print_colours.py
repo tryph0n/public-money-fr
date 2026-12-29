@@ -1,6 +1,8 @@
 """A page on paper and under the colours of the system, in a browser."""
 
+from dataclasses import replace
 from pathlib import Path
+from typing import Any, Literal
 
 import pytest
 from playwright.sync_api import Browser
@@ -49,8 +51,10 @@ def folded_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_on_paper_the_folds_and_the_entries_behind_a_line_show_but_a_fold_kept_shut_does_not(
     browser: Browser, folded_site: Path, scheme: str
 ) -> None:
-    with browsing(browser, folded_site, color_scheme=scheme) as seen:
+    options: dict[str, Any] = {"color_scheme": scheme, "java_script_enabled": False}
+    with browsing(browser, folded_site, **options) as seen:
         page = seen.open("index.html")
+        assert page.get_by_text("Ligne ouverte.").is_visible()
         assert not page.get_by_text("Texte ouvert.").is_visible()
         assert not page.get_by_text("Essai 3").is_visible()
 
@@ -91,10 +95,33 @@ def stacked_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Return a home page with the folders of two pages, the first with its drawing."""
     folder = tmp_path_factory.mktemp("stacked")
     pages = (page_of("overview"), page_of("revenue"))
-    first = Content(blocks=(TABLE,), summary=Summary("La réponse.", (DRAWING,), exhibit=TABLE))
+    first = Content(blocks=(TABLE,), summary=Summary("La réponse.", (DRAWING,), exhibits=(TABLE,)))
     contents = {"index.html": Content(), "overview.html": first, "revenue.html": Content()}
     write_site(site_of(*pages), contents, folder)
     return folder
+
+
+@pytest.mark.parametrize("media", ["screen", "print"])
+def test_the_base_lines_of_the_drawings_are_level_when_one_name_takes_more_lines(
+    browser: Browser, tmp_path: Path, media: Literal["screen", "print"]
+) -> None:
+    long = replace(DRAWING, name="Ce que l’État avait, sans compter l’argent emprunté")
+    noted = replace(DRAWING, name="Budget voté", notes=(*DRAWING.notes, "Une note à lui seul."))
+    summary = Summary("La réponse.", (long, noted, DRAWING), exhibits=(TABLE,))
+    first = Content(blocks=(TABLE,), summary=summary)
+    contents = {"index.html": Content(), "overview.html": first}
+    write_site(site_of(page_of("overview")), contents, tmp_path)
+
+    with browsing(browser, tmp_path, viewport={"width": 860, "height": 900}) as seen:
+        page = seen.open("index.html")
+        page.emulate_media(media=media)
+        boxes = "(all) => all.map((e) => e.getBoundingClientRect())"
+        names = page.locator(".small-chart-name").evaluate_all(boxes)
+        drawings = page.locator(".small-chart svg").evaluate_all(boxes)
+
+    assert names[0]["height"] > 1.5 * names[2]["height"]
+    assert len({drawing["left"] for drawing in drawings}) == 3
+    assert max(d["bottom"] for d in drawings) - min(d["bottom"] for d in drawings) < 0.5
 
 
 def test_on_paper_the_folders_are_white_at_the_side_of_the_text_and_the_next_one_is_left_out(
