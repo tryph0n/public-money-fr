@@ -65,8 +65,8 @@ they come from the documents of each budget, with no shared table between.
 
 | Page | Tables of `finance` | Shared tables behind them |
 | --- | --- | --- |
-| « Finances publiques » | `state_budget_three_way`, `budget_balance_years`, `revenue_vote_execution` | `legislative_texts` |
-| « Dépenses : voté et exécuté » | `spending_voted_executed`, `spending_voted_executed_programme`, `staff_voted_executed` | `state_budget_lines`, `state_employment`, `nomenclature` |
+| « Finances publiques » | `state_budget_three_way`, `budget_balance_years`, `revenue_vote_execution`, `spending_voted_executed_programme` | `legislative_texts`, `state_budget_lines`, `nomenclature` |
+| « Dépenses : voté et exécuté » | `spending_voted_executed`, `spending_voted_executed_programme`, `staff_voted_executed`, `state_budget_three_way` | `state_budget_lines`, `state_employment`, `nomenclature`, `legislative_texts` |
 | « Recettes et solde » | `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`, `legislative_totals_check`, `budget_flows` | `legislative_texts`, `state_revenue_lines`, `state_monthly`, `state_budget_lines`, `nomenclature` |
 | « Test 2 : le budget voté » | `commitment_deviations`, `budget_growth_forecasts` | `fiscal_commitments`, `macro_fr` |
 | « Test 3 : l’exécution » | `commitment_deviations`, `debt_arithmetic`, `budget_growth_forecasts` | `fiscal_commitments`, `macro_fr` |

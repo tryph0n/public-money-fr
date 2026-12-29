@@ -35,4 +35,8 @@ PAGE = Page(
     title=SITE_NAME,
     heading=f"{SITE_NAME} de la France",
     content=content,
+    description=(
+        "Ce que le Parlement vote et ce que l’État dépense, encaisse et doit, année par année, "
+        "d’après les données publiées."
+    ),
 )

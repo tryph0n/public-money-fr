@@ -54,6 +54,7 @@ from web.model import (
     Table,
     Value,
 )
+from web.share import share_of
 from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -230,6 +231,7 @@ def render_page(
         site=site,
         page=page,
         content=content,
+        share=share_of(site, page, content),
         theme_key=theme.THEME_KEY,
         charts=charts,
         exhibits=exhibits,
