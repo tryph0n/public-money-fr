@@ -916,10 +916,11 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   makes; a page gives `first=6` to a table that is tall (the staff table). `download.js` hides the
   rows that a choice drops (the attribute `hidden`) and sends `rows-set` to the box, and `page.js`
   puts the rest behind the button with the class `behind`, which only the screen hides, so paper
-  prints those rows and not the ones that a choice dropped. `page.js` also writes the hidden status
-  text of the choice (`Agriculture, 2025 : 4 programmes`, from `Table.row_name`), once for each
-  choice. A page writes no button or status itself. The name of the row, or a column, also gives
-  its choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
+  prints those rows and not the ones that a choice dropped. `page.js` also writes a hidden status
+  text after a choice (`Tableau 1, Agriculture, 2025 : 4 programmes`, with `Table.row_name`), one
+  for each table that follows the control. A page writes no button or status itself. The name of the
+  row, or a column, also gives its choices (`Défense, 2024`): else the same name comes back and
+  nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
   for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at

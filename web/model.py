@@ -483,8 +483,9 @@ class Table:
             no caption, takes the one of its drawing.
         first: The number of rows shown before the button that shows the others. With JavaScript
             only: without it, every row shows.
-        row_name: What a row is, in the singular, for the status text after a choice (« Agriculture,
-            2025 : 4 programmes »).
+        row_name: What a row is, in the singular, for the status text after a choice
+            (« Tableau 1, Agriculture, 2025 : 4 programmes »). The plural takes an « s », except
+            after s, x or z (« 12 mois »).
 
     Raises:
         ValueError: If `first` is under 1, a name, a header or a text is not a non-empty `str` (a

@@ -1382,7 +1382,7 @@ main .sheet {
 /* The rows after the first ones wait behind a button (`page.js`). Only the screen hides them: paper
    prints them, and a row that a filter dropped has the attribute `hidden`, which paper keeps. */
 @media screen {
-  tr.behind {
+  .table-scroll tbody tr.behind {
     display: none;
   }
 }
@@ -1552,7 +1552,7 @@ thead th:first-child {
     display: block;
   }
 
-  .stacked tr {
+  .stacked tr:not([hidden]) {
     display: flex;
     flex-wrap: wrap;
   }

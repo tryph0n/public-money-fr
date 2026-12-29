@@ -16,8 +16,9 @@
  * the start, because the state of a box is a function of its filters and of its button alone: the
  * same filters give the same rows, whatever the reader did before. A new choice closes the button
  * again, so the result of a choice starts with its first rows. The first message is the opening of
- * the page and says nothing; each later one is the status text of the box, once, with the choices
- * and the number of rows that they keep.
+ * the page and says nothing; each later one is the status text of the box, with the number of the
+ * table, the choices and the number of rows that they keep. A table that does not follow the
+ * control of a choice says nothing.
  *
  * A link to an element inside a closed fold. A browser that follows the link opens the fold by
  * itself (Chromium does); the others scroll to nothing. Here the folds around the target open on a
@@ -94,19 +95,23 @@
     }
   }
 
-  /* The status text of a box after a choice: « Agriculture, 2025 : 4 programmes ». The same text
-     twice in a row is written once, so a screen reader does not say it twice. */
-  function say(box, label) {
+  /* The status text of a box after a choice: « Tableau 1, Agriculture, 2025 : 4 programmes ». The
+     number tells apart two tables that follow one choice. A text that is the one of the last
+     message is not written: the choice is not one of this table. */
+  function say(box, label, state) {
     const status = box.parentElement.querySelector(":scope > .table-status");
     const count = rowsOf(box).filter((row) => !row.hidden).length;
     const name = box.dataset.rowName;
-    const words = `${count.toLocaleString(FR)} ${count > 1 ? `${name}s` : name}`;
-    const text = label ? `${label} : ${words}` : words;
-    if (status.textContent !== text) status.textContent = text;
+    const plural = /[sxz]$/.test(name) ? name : `${name}s`;
+    const table = box.querySelector("caption .exhibit-number").textContent;
+    const words = `${count.toLocaleString(FR)} ${count > 1 ? plural : name}`;
+    const text = `${label ? `${table}, ${label}` : table} : ${words}`;
+    if (state.said !== null && state.said !== text) status.textContent = text;
+    state.said = text;
   }
 
   function init(box) {
-    const state = { expanded: false, line: null, opened: false };
+    const state = { expanded: false, line: null, said: null };
     states.set(box, state);
     layout(box);
     box.addEventListener("rows-set", (event) => {
@@ -114,8 +119,7 @@
       layout(box);
       const empty = box.parentElement.querySelector(":scope > .table-empty");
       if (empty) empty.hidden = rowsOf(box).some((row) => !row.hidden);
-      if (state.opened) say(box, event.detail.label);
-      state.opened = true;
+      say(box, event.detail.label, state);
     });
   }
 

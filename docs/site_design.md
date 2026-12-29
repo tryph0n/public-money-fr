@@ -221,8 +221,8 @@ its sentence, and names it.
   folds are open and the rows behind a button print; a row that a filter leaves out does not. The
   contents and the folder of the next page do not print, because a link leads nowhere on a sheet.
 - After the button of a table, the focus goes to the first row that it shows. After a choice, the
-  focus stays on the control (WCAG 2.2, 3.2.2), and a hidden status text gives the choice and the
-  number of rows.
+  focus stays on the control (WCAG 2.2, 3.2.2), and a hidden status text for each table that
+  follows the control gives the number of the table, the choice and the number of rows.
 
 ## Widths and accessibility
 

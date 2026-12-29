@@ -121,7 +121,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert status_after == "4 lignes"
+    assert status_after == "Graphique\u00a01 : 4 lignes"
     assert undone == everything
     assert again == first
 
@@ -272,8 +272,11 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         assert seen.problems == []
 
 
-def long_table_site(tmp_path: Path) -> Path:
-    """A page with a table of 60 rows: the family alternates in 2023 (45 rows), 2024 has 15."""
+def long_table_site(tmp_path: Path, *others: Table) -> Path:
+    """A page with a table of 60 rows: the family alternates in 2023 (45 rows), 2024 has 15.
+
+    The tables of `others` come after the chart that holds it.
+    """
     keys = [
         {"annee": 2023, "famille": "Défense" if n % 2 else "Éducation, culture"} for n in range(45)
     ] + [{"annee": 2024, "famille": "Défense"} for _ in range(15)]
@@ -287,7 +290,8 @@ def long_table_site(tmp_path: Path) -> Path:
         pd.DataFrame(keys).rename(columns={"famille": "mission"}).assign(programme="x", montant=1.0)
     )
     page_object = page_with(
-        (bars(table, YEAR, FAMILY),), (Download("depenses", "Lignes", frame, (MART,), FILTERS),)
+        (bars(table, YEAR, FAMILY), *others),
+        (Download("depenses", "Lignes", frame, (MART,), FILTERS),),
     )
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
@@ -304,15 +308,17 @@ def table_state(page: Page) -> tuple[list[str], str, str]:
     return names, button, status.inner_text() if status.count() else ""
 
 
+@pytest.mark.parametrize("width", [390, 1280], ids=["phone", "wide"])
 def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_and_their_undo(
-    browser: Browser, tmp_path: Path
+    browser: Browser, tmp_path: Path, width: int
 ) -> None:
     """Filter, button, other filter, undo, back: the rows are a function of the filters alone.
 
-    A row that a filter left out never comes back with the button.
+    A row that a filter left out never comes back with the button. A phone lays the rows out in
+    another way than a wide screen.
     """
     site = long_table_site(tmp_path)
-    with browsing(browser, site) as seen:
+    with browsing(browser, site, viewport={"width": width, "height": 800}) as seen:
         page = seen.open("depenses.html")
         opening = table_state(page)
         page.select_option("#filtre-famille", "Défense")
@@ -337,35 +343,48 @@ def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_an
     assert in_2024[0] == names(range(45, 55)), "a new choice starts again on its first rows"
     assert in_2024[1] == "Afficher les 5 autres lignes"
     assert undone == defense, "the undo gives back the same rows, button and status"
-    assert back == (*opening[:2], "60 programmes"), "the status text speaks of the choice undone"
+    assert back == (*opening[:2], "Graphique\u00a01 : 60 programmes"), "no choice is left"
 
 
-def test_one_choice_writes_one_status_text_with_the_rows_that_it_keeps_and_none_is_said(
+def test_a_choice_writes_one_status_text_for_each_table_that_follows_it_and_none_for_another(
     browser: Browser, tmp_path: Path
 ) -> None:
-    site = long_table_site(tmp_path)
+    by_year = Table(
+        "Mois",
+        (Column("Montant", 1),),
+        tuple(
+            Row(f"mois {n}", (1.0,), keys={"annee": year})
+            for n, year in enumerate((2023, 2024, 2024))
+        ),
+        caption="Les mois de chaque année",
+        row_name="mois",
+    )
+    site = long_table_site(tmp_path, by_year)
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
         page.evaluate(
             """() => {
                 window.written = [];
-                new MutationObserver(() => written.push(document.querySelector('.table-status')
-                    .textContent)).observe(document.querySelector('.table-status'),
-                    {childList: true, characterData: true, subtree: true});
+                for (const status of document.querySelectorAll('.table-status')) {
+                    new MutationObserver(() => written.push(status.textContent)).observe(status,
+                        {childList: true, characterData: true, subtree: true});
+                }
             }"""
         )
-        at_opening = page.locator(".table-status").inner_text()
-        page.select_option("#filtre-annee", "2024")
+        at_opening = page.get_by_role("status").all_inner_texts()
         page.select_option("#filtre-famille", "Éducation, culture")
-        written = page.evaluate("written")
-        message = page.locator(".table-empty")
-        visible = message.is_visible()
-        role = page.locator(".table-status").get_attribute("role")
+        after_family = page.evaluate("written.splice(0)")
+        page.select_option("#filtre-annee", "2024")
+        after_year = page.evaluate("written.splice(0)")
+        empty = [message.is_visible() for message in page.locator(".table-empty").all()]
 
-    assert at_opening == ""
-    assert written == ["2024 : 15 programmes", "2024, É : 0 programme"]
-    assert visible
-    assert role == "status"
+    assert at_opening == ["", ""]
+    assert after_family == ["Graphique\u00a01, É : 23 programmes"]
+    assert after_year == [
+        "Graphique\u00a01, 2024, É : 0 programme",
+        "Tableau\u00a01, 2024 : 2 mois",
+    ]
+    assert empty == [True, False]
 
 
 def test_a_table_with_no_choice_has_its_button_on_a_page_with_a_download(
