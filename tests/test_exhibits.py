@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from tests.site_support import CHART_TABLE, PageReader, link_problems, read
-from web.charts import chart
+from tests.site_support import CHART_TABLE, PageReader, complete, link_problems, read
+from web.charts import chart, stages
 from web.exhibits import exhibits_of
 from web.marts import none_if_missing
 from web.model import (
@@ -28,6 +28,7 @@ from web.model import (
     Fold,
     Page,
     Paragraph,
+    Reading,
     Row,
     Section,
     Site,
@@ -39,9 +40,11 @@ from web.writer import render_page, write_site
 NNBSP, NBSP = NARROW_NO_BREAK_SPACE, NO_BREAK_SPACE
 
 
-def drawn(name: str, table: Table | None = CHART_TABLE) -> Chart:
+def drawn(name: str, **parts: object) -> Chart:
+    """Return a complete chart, or with `parts` in place of its own."""
     bars = alt.Chart(alt.Data(values=[{"a": 1}])).mark_bar().encode(x="a:Q")
-    return chart(name, f"Le graphique {name}", bars, table=table)
+    block = complete(chart(name, f"Le graphique {name}", bars))
+    return dataclasses.replace(block, **parts)  # type: ignore[arg-type]
 
 
 def alone(caption: str | None = "Crédits") -> Table:
@@ -72,7 +75,9 @@ def test_exhibits_are_numbered_by_kind_in_reading_order_and_a_citation_links_to_
 
     figures = [attrs for attrs in page.attrs_of("figure") if "id" in attrs]
     assert [attrs["id"] for attrs in figures] == ["graphique-1", "graphique-2"]
-    assert [attrs["id"] for attrs in page.attrs_of("div") if attrs.get("id")] == ["tableau-1"]
+    assert [attrs["id"] for attrs in page.attrs_of("div") if "table-exhibit" in attrs["class"]] == [
+        "tableau-1"
+    ]
     names = [text for text in page.text if re.fullmatch(r"(Graphique|Tableau)\xa0\d", text)]
     assert names == [
         *[f"Graphique{NBSP}1"] * 2,
@@ -154,7 +159,7 @@ def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_capt
     tmp_path: Path,
 ) -> None:
     page = write_page(tmp_path, Content(blocks=(drawn("un"), drawn("deux"))))
-    captions = [attrs for tag, attrs in page.tags if tag in {"figcaption", "caption"}]
+    captions = [attrs for tag, attrs in page.tags if tag in {"h3", "caption"}]
     assert [(attrs["id"], attrs.get("class")) for attrs in captions] == [
         ("legende-graphique-1", None),
         ("legende-graphique-1-tableau", "visually-hidden"),
@@ -170,11 +175,63 @@ def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_capt
 
 
 @pytest.mark.parametrize(
+    ("sources", "line"),
+    [
+        (("Insee",), f"Source{NBSP}: Insee."),
+        (("Insee", "DGFiP", "Eurostat"), f"Sources{NBSP}: Insee, DGFiP et Eurostat."),
+    ],
+    ids=["one", "several"],
+)
+def test_a_chart_gives_its_title_its_last_figure_its_key_its_sentence_then_its_source_line(
+    tmp_path: Path, sources: tuple[str, ...], line: str
+) -> None:
+    said = Reading("De 1,0 Md€ en 2024 à 2,0 Md€ en 2025.", "2,0 Md€", "en 2025, dépensé")
+    block = drawn(
+        "un",
+        key=stages("spending", "Voté", "Dépensé"),
+        readings=(said,),
+        system="comptabilité nationale",
+        sources=sources,
+    )
+
+    page = write_page(tmp_path, Content(blocks=(block,)))
+
+    expected = [
+        "Le graphique un",
+        f"2,0{NNBSP}Md€",
+        "en 2025, dépensé",
+        "Voté",
+        "Dépensé",
+        f"De 1,0{NNBSP}Md€ en 2024 à 2,0{NNBSP}Md€ en 2025.",
+        f"Graphique{NBSP}1",
+        f". Comptabilité nationale. {line}",
+        "Voir le tableau",
+    ]
+    texts = [text.strip() for text in page.text if text.strip()]
+    start = texts.index("Le graphique un")
+    assert [text for text in texts[start:] if text in expected][: len(expected)] == expected
+
+
+@pytest.mark.parametrize(
     ("content", "message"),
     [
-        pytest.param(Content(blocks=(drawn("un", None),)), "with no table", id="chart-no-table"),
+        *[
+            pytest.param(
+                Content(blocks=(drawn("un"), drawn("deux", **{part: lack}))),
+                f"the chart 'Le graphique deux' with no {word}",
+                id=f"chart-no-{part}",
+            )
+            for part, lack, word in (
+                ("table", None, "table"),
+                ("system", "", "accounting system"),
+                ("sources", (), "source"),
+                ("readings", (), "reading"),
+            )
+        ],
         pytest.param(
-            Content(blocks=(drawn("un", alone("Légende")),)), "has a caption", id="chart-caption"
+            Content(blocks=(drawn("un", table=alone("Légende")),)),
+            "'Le graphique un' names the table 'Légende', which is not on the page",
+            id="shared-table-not-there",
         ),
         pytest.param(Content(blocks=(alone(None),)), "needs a caption", id="table-no-caption"),
         pytest.param(
@@ -195,6 +252,19 @@ def test_the_build_stops_on_an_exhibit_that_breaks_a_rule(content: Content, mess
         exhibits_of(content)
     with pytest.raises(ValueError, match=message):
         html_of(content)
+
+
+def test_two_charts_share_a_table_of_the_page_that_a_fold_holds(tmp_path: Path) -> None:
+    before, shared = alone("Avant"), alone("Les trois montants")
+    first, second = drawn("un", table=shared), drawn("deux", table=shared)
+    fold = Fold("Les montants de chaque année.", (Paragraph(Cite(second)), shared))
+
+    page = write_page(tmp_path, Content(blocks=(before, first, second, fold)))
+
+    links = [attrs["href"] for attrs in page.attrs_of("a") if "#valeurs" in str(attrs.get("href"))]
+    assert links == ["#valeurs-tableau-2"] * 2
+    assert len(page.attrs_of("table")) == 2
+    assert link_problems(tmp_path, "page.html") == []
 
 
 def test_numbers_have_the_form_of_the_charts_and_a_total_is_marked(tmp_path: Path) -> None:

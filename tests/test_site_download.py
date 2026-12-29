@@ -3,6 +3,7 @@
 import dataclasses
 import datetime
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,7 +29,7 @@ from tests.download_support import (
     with_chart,
     with_text,
 )
-from tests.site_support import read
+from tests.site_support import complete, read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
 from web.download import DownloadError
 from web.model import (
@@ -39,6 +40,7 @@ from web.model import (
     MethodPage,
     Option,
     Page,
+    Reading,
     Row,
     Select,
     Table,
@@ -46,6 +48,8 @@ from web.model import (
 from web.pages.budget_tests import rule_marts, rules_content
 from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
 from web.writer import table_rows
+
+OF_EACH_YEAR = tuple(Reading("De 1 à 2.", keys={"annee": year}) for year in (0, 2023, 2024))
 
 
 @pytest.fixture(autouse=True)
@@ -153,6 +157,25 @@ def test_a_numpy_number_as_a_key_is_accepted_and_written_as_a_plain_number(tmp_p
     assert """data-keys='{"annee": 2024}'""" in (site / "depenses.html").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("readings", "message"),
+    [
+        ((Reading("Tout."),), "its readings name none"),
+        ((Reading("Tout.", keys={"mois": 1}),), "key 'mois': no control"),
+        (OF_EACH_YEAR[:-1], "0 readings for the choice {'annee': 2024}, not one"),
+        ((*OF_EACH_YEAR, Reading("Tout.")), "2 readings for the choice {'annee': 0}, not one"),
+    ],
+    ids=["no choice named", "a control that the chart lacks", "a choice with none", "with two"],
+)
+def test_a_choice_with_no_reading_or_with_two_stops_the_build_and_names_the_chart(
+    tmp_path: Path, readings: tuple[Reading, ...], message: str
+) -> None:
+    drawn = dataclasses.replace(bars(plain_table(), YEAR, FAMILY), readings=readings)
+
+    with pytest.raises(DownloadError, match=f"chart 'Les barres'.*{re.escape(message)}"):
+        build(tmp_path / "site", page_with((drawn,), (one(),)))
+
+
 def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Path) -> None:
     rows = pd.DataFrame(
         {
@@ -195,8 +218,9 @@ def test_a_page_with_a_chart_and_no_mart_needs_no_download(tmp_path: Path) -> No
 def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    shown = complete(bars(plain_table()), "engagements")
     monkeypatch.setattr(commitments, "marts", lambda test: (MART,))
-    monkeypatch.setattr(commitments, "blocks", lambda marts, test: (bars(plain_table()),))
+    monkeypatch.setattr(commitments, "blocks", lambda marts, test: (shown,))
     monkeypatch.setattr(
         commitments,
         "downloads",
@@ -347,6 +371,13 @@ def test_a_download_that_the_script_could_not_apply_stops_the_build_and_names_it
         build(tmp_path / "site", page)
 
     assert not (tmp_path / "site").exists()
+
+
+def test_a_chart_that_names_a_file_that_the_page_lacks_stops_the_build(tmp_path: Path) -> None:
+    drawing = dataclasses.replace(bars(plain_table(), YEAR, FAMILY), file="recettes")
+
+    with pytest.raises(DownloadError, match="chart 'Les barres': `file` is 'recettes', which is"):
+        build(tmp_path / "site", page_with((drawing,), (one(),)))
 
 
 @pytest.mark.parametrize(

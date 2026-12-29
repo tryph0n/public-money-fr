@@ -10,6 +10,10 @@
  * the HTML already hides the rows that the choices at opening drop, no button shows, and a
  * link gives the data file.
  *
+ * The figure and the sentence of a chart that have `data-choice` show when each of its values is the
+ * one chosen, also for the value that keeps every row: « Toutes » has a sentence of its own. The
+ * build writes those of every choice, so this script computes no value and writes no text.
+ *
  * A control that follows another (`follows` in the settings) keeps only the options that go with
  * the choice of the leader (`data-of` on the option: a JSON list of values of the leader); a
  * leader at the value that keeps every row shows all of them. An option is removed from the list,
@@ -119,6 +123,16 @@
     }
   }
 
+  function showReadings() {
+    const picked = choices();
+    for (const part of document.querySelectorAll(".chart [data-choice]")) {
+      part.hidden = !Object.entries(JSON.parse(part.dataset.choice)).every(([name, key]) => {
+        const { control, value, number } = picked.get(name);
+        return (control.numeric ? number : value) === key;
+      });
+    }
+  }
+
   /* Read the data file of a download once, relative to the page: the site is online under a
      folder. */
   async function load(item) {
@@ -189,13 +203,16 @@
   function onInput() {
     for (const select of narrow()) select.dispatchEvent(new Event("input", { bubbles: true }));
     showRows();
+    showReadings();
   }
 
   narrow();
   showRows();
+  showReadings();
   document.addEventListener("input", onInput);
-  for (const item of settings.downloads) {
-    const entry = document.querySelector(`.download[data-download="${item.id}"]`);
+  /* A file has a button in the block of sources, and one under each chart that draws its rows. */
+  for (const entry of document.querySelectorAll(".download")) {
+    const item = settings.downloads.find(({ id }) => id === entry.dataset.download);
     const failure = entry.querySelector(".download-error");
     entry.querySelector("button").addEventListener("click", async () => {
       try {
@@ -206,6 +223,7 @@
         failure.hidden = false;
       }
     });
+    entry.hidden = false;
   }
   document.querySelector(".download-list").hidden = false;
 })();

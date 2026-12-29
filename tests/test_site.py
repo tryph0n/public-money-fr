@@ -12,9 +12,9 @@ import pytest
 from tests.site_support import (
     EXPECTED_PATHS,
     PageReader,
+    completed,
     link_problems,
     read,
-    tabled,
 )
 from tests.test_import_boundaries import ROOT
 from web.build import build_site
@@ -470,7 +470,7 @@ def fixture_chart(name: str, *controls: Select) -> Chart:
 
 def write_page(folder: Path, content: Content) -> PageReader:
     page = Page("page.html", "Page", lambda _: content)
-    write_site(Site(home=page, menu=()), {page.path: tabled(content)}, folder)
+    write_site(Site(home=page, menu=()), {page.path: completed(content)}, folder)
     return read(folder, "page.html")
 
 

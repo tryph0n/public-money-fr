@@ -12,12 +12,13 @@ here, and `web.flow_chart` draws the bands.
 """
 
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from typing import Any, NamedTuple
 
 import pandas as pd
 
 from core.publish.mart import Mart
-from web.amounts import md
+from web.amounts import in_md, md
 from web.charts import Concept, chart
 from web.flow_chart import NARROW, WIDE, flow_chart
 from web.flow_layout import Flow, drawn_true_from
@@ -31,13 +32,15 @@ from web.model import (
     MartRef,
     Option,
     Paragraph,
+    Reading,
     Row,
     Section,
     SectionLink,
     Select,
     Table,
 )
-from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES, WORLD
+from web.readings import ranking
+from web.state_budget import FONDS_EXPLAINED, GENERAL_BUDGET, MISSION_NAMES
 from web.typography import list_of, number, period
 
 FLOWS = MartRef(
@@ -45,6 +48,8 @@ FLOWS = MartRef(
     "budget_flows",
     ("year", "from_label", "to_label", "flow_kind", "amount_eur", "reason", "gap_eur"),
 )
+FLOW_SOURCES = ("DGFiP", "Direction du budget")
+"""Who publishes the revenue and the balances, then the spending by mission."""
 BUDGET = "Budget général"
 OTHERS = "Autres missions"
 DEFINITIONS = "Les mots du graphique des entrées et des sorties"
@@ -163,7 +168,7 @@ def lines_of_year(rows: pd.DataFrame, named: list[str]) -> list[Line]:
 
 def in_billions(amount: Any) -> str:
     """Return an amount with its unit, with a second decimal under 0.1 billion."""
-    return f"{md(amount, 1 if float(amount) >= 1e8 else 2)} Md€"
+    return in_md(amount, 1 if float(amount) >= 1e8 else 2)
 
 
 def not_balanced(gap: Any) -> str:
@@ -195,6 +200,20 @@ REASONS: dict[str, Callable[[Any], str]] = {
 def message(row: Mapping[Any, Any]) -> str:
     """Return the sentence that stands in place of the chart of a year with no flow."""
     return f"Pas de graphique pour {row['year']} : {REASONS[row['reason']](row['gap_eur'])}."
+
+
+def year_reading(year: int, lines: list[Line]) -> Reading:
+    """Return the total of a year, the same on the two sides, and the largest flow of each side."""
+    inflows, outflows = (
+        [(line.name.text, line.amount) for line in lines if line.inflow == side]
+        for side in (True, False)
+    )
+    return ranking(
+        f"en {year}",
+        ("total des entrées, égal à celui des sorties", sum(amount for _, amount in inflows)),
+        {"entrée la plus grande": inflows, "sortie la plus grande": outflows},
+        in_billions,
+    )
 
 
 def table_of(years: Mapping[int, list[Line]], messages: Mapping[int, str]) -> Table:
@@ -336,12 +355,21 @@ def flows_part(
     nodes = {y: f"Budget\u00a0général en {y} : {in_billions(total)}" for y, total in totals.items()}
     picture = chart(
         "flux-du-budget",
-        "D’où vient l’argent du budget général de l’État et où il va, en une année, budget "
-        f"exécuté, {WORLD}, en milliards d’euros (Md€)",
+        "D’où vient l’argent du budget général de l’État et où il va, en une année",
         flow_chart(flows, nodes, messages, year),
         (year,),
         table_of(years, messages),
-        thin_bands(float(max(totals.values())) / 1e9),
+        system=GENERAL_BUDGET,
+        sources=FLOW_SOURCES,
+        readings=tuple(
+            replace(
+                year_reading(y, years[y]) if y in years else Reading(messages[y]),
+                keys={year.name: y},
+            )
+            for y in sorted({*years, *messages})
+        ),
+        file="flux-du-budget",
+        note=thin_bands(float(max(totals.values())) / 1e9),
     )
     beyond = (
         beyond_net_spending(last, years[last], net_spending[last]) if last in net_spending else ""

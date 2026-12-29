@@ -17,7 +17,15 @@ FONDS_EXPLAINED = (
     "fonds de concours et les attributions de produits "
     "(argent versé à l’État pour un usage précis, ou en paiement d’un service)"
 )
+GENERAL_BUDGET = f"{WORLD}, budget général"
+"""The accounting system of a chart that draws the budget général only."""
+CREDITS_SOURCES = ("Direction du budget", "DGFiP", "Assemblée nationale")
+"""Who publishes the credits and the staff ceilings, voted and executed, by programme."""
+SITUATION_SOURCES = ("DGFiP (situations mensuelles budgétaires de l’État)",)
+"""Who publishes the revenue, the spending and the balance of the State, by year and by month."""
 BREAK_YEAR = 2023
+BREAK_NOTE = f"Le trait vertical marque la rupture de {BREAK_YEAR}."
+"""How to read the rule of a chart that crosses the break; the text of its page explains it."""
 TEXT_NAMES = {
     "LFI": "budget voté",
     "Exécution": "budget exécuté",

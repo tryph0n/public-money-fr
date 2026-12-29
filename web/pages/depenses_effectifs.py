@@ -18,6 +18,7 @@ import json
 import math
 import textwrap
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import cast
 
 import altair as alt
@@ -25,7 +26,8 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.charts import Stage, chart, chosen, fill, five_years
+from web.amounts import by_sign
+from web.charts import Stage, chart, chosen, fill, five_years, stages
 from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
@@ -39,13 +41,15 @@ from web.model import (
     Marts,
     Option,
     Paragraph,
+    Reading,
     Row,
     Section,
     Select,
     Table,
     Value,
 )
-from web.state_budget import MISSION_NAMES, WORLD
+from web.readings import HIGHEST, NEITHER, TOP, by_year, ranking, reading
+from web.state_budget import CREDITS_SOURCES, MISSION_NAMES, WORLD
 from web.typography import alphabetical, number, period
 
 STAFF = MartRef(
@@ -68,6 +72,8 @@ STAFF = MartRef(
 HEADING = "Effectifs : voté et exécuté"
 YEAR_CONTROL = "annee_effectifs"
 YEAR_COLUMN = "annee"
+STAFF_FILE = "effectifs"
+"""The name of the file of the two charts, one row for each programme and year."""
 CHART_HEIGHT = 260
 LINE_HEIGHT = 15
 """The height of one line of a mission name in the chart of the missions, in pixels."""
@@ -123,6 +129,47 @@ gestion 2022 » is -264,50 ETPT. The 291 ETPT voted come from the mart, not from
 2023 the report gives -249,25 ETPT, but programme 147 has no executed row that year, so the gap of
 its mission is not computed and the text does not claim it."""
 
+AIDES_YEAR = 2023
+"""The year from which the rest of the staff that supports disabled pupils (AESH) moves into the
+count.
+
+The State paid them before from the same programme, on credits that are not staff costs (« hors
+titre 2 »), and an ETPT is counted only on staff costs (« titre 2 »)."""
+AIDES = "230"
+AIDES_OUTSIDE_ETPT = 41056
+"""The ETPT of the AESH « hors titre 2 » in 2022: the State pays them and the count lacks them."""
+AIDES_OUTSIDE = Link(
+    "rapport annuel de performances 2023 de l’enseignement scolaire, p. 160",
+    "https://www2.assemblee-nationale.fr/static/16/pdf/RAP2023_BG_Enseignement_scolaire_EC.pdf",
+)
+"""The annual performance report of 2023 of the mission « Enseignement scolaire ».
+
+Page 160, programme 230, « Dépenses de rémunération des accompagnants d’élèves en situation de
+handicap »: 35,107 ETPT « T2 » and 41,056 « HT2 » in 2022, then 43,634 and 35,182 in 2023. Page 154
+explains the gap of the programme in 2023 (`AIDES_GAP`): « les sous exécutions successives des
+mesures de périmètre liée au passage sur le titre 2 des AESH ». Page 153 counts 3,065 ETPT of
+« assistants d’éducation » in 2023 and none in 2022: they move in the same way."""
+AIDES_GAP = Link(
+    "rapport annuel de performances 2023 de l’enseignement scolaire, p. 154", AIDES_OUTSIDE.url
+)
+AIDES_ANSWER = Link(
+    "réponse du Gouvernement à la question écrite n° 10088",
+    "https://www.assemblee-nationale.fr/dyn/17/questions/QANR5L17QE10088",
+)
+"""The answer of 23 December 2025: « En 2023 et 2024, tous les AESH ont été transférés sous plafond
+d'emplois »."""
+AIDES_FIRST = Link(
+    "Sénat, rapport sur le projet de loi de finances pour 2018, p. 23",
+    "https://www.senat.fr/rap/l17-108-314/l17-108-3141.pdf",
+)
+"""The first move, of 2018: « 6 400 ETPT résultant de la transformation de contrats aidés en
+contrats d’accompagnement d’élèves en situation de handicap »."""
+AIDES_NOTE = (
+    f"Depuis {AIDES_YEAR}, des accompagnants d’élèves en situation de handicap que l’État payait "
+    "déjà sont entrés dans ce compte : ces années ne se comparent pas directement aux précédentes."
+)
+"""What the sentence of the chart of the years says of the move."""
+
 
 def _wrapped(name: str) -> str:
     """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
@@ -173,6 +220,29 @@ def _cells(row: pd.Series) -> tuple[Value, ...]:
         none_if_missing(row["executed"]),
         NOT_COMPUTABLE if gap is None else gap,
         NOT_COMPUTABLE if pct is None else pct,
+    )
+
+
+def full_time(value: float) -> str:
+    """Return a number of full-time equivalents with its unit."""
+    return f"{number(value, 0)} ETPT"
+
+
+def missions_reading(year: int, missions: pd.DataFrame, total: object) -> Reading:
+    """Return the gap of all the missions in a year, and the highest and lowest ones."""
+    of_year = missions[missions["year"] == year]
+    gaps = list(zip(of_year["name"], of_year["gap"], strict=True))
+    return ranking(
+        f"en {year}",
+        ("toutes les missions", total),
+        {HIGHEST: gaps},
+        full_time,
+        lowest=True,
+        meaning=by_sign(
+            "moins d’ETPT exécutés que d’emplois votés",
+            "plus d’ETPT exécutés que d’emplois votés",
+            "autant d’ETPT exécutés que d’emplois votés",
+        ),
     )
 
 
@@ -299,6 +369,7 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                 sort="x",
                 axis=alt.Axis(
                     labelLimit=NO_LABEL_LIMIT,
+                    labelOverlap=False,
                     labelExpr="split(datum.label, '\\n')",
                     labelOffset={
                         "condition": [
@@ -327,20 +398,60 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
     )
 
 
-def transfers(rows: pd.DataFrame) -> Paragraph | None:
-    """Return the paragraph on the jobs that pass from a programme to another, or None.
+def row_of(rows: pd.DataFrame, year: int, programme: str) -> pd.Series | None:
+    """Return the row of a programme in a year, or None."""
+    found = rows[(rows["year"] == year) & (rows["programme_code"] == programme)]
+    return None if found.empty else found.iloc[0]
 
-    It says what two documents give (`TRANSFER_COURT`, `TRANSFER_RAP`) and reads the voted staff
-    from the mart. A sentence is left out when the rows that it names are not in the mart, and the
-    paragraph with it when no sentence is left.
+
+def aides(rows: pd.DataFrame, totals: pd.DataFrame) -> Paragraph | None:
+    """Return the paragraph on the staff that the count takes in from `AIDES_YEAR`, or None.
+
+    It compares the year before with the last one, with and without the programme that pays them.
+    It is None when the mart lacks the executed staff of the programme in one of the two years:
+    the two totals then do not cross the move, or the text could not say what it changes.
+
+    Args:
+        rows: The rows of the mart.
+        totals: The totals of each year, from `_sum`.
     """
+    executed = totals.dropna(subset="executed").set_index("year")["executed"]
+    before, last = AIDES_YEAR - 1, int(executed.index.max())
+    then, now = row_of(rows, before, AIDES), row_of(rows, last, AIDES)
+    if last < AIDES_YEAR or then is None or now is None:
+        return None
+    if pd.isna(then["executed"]) or pd.isna(now["executed"]):
+        return None
+    without = [
+        number(executed[year] - row["executed"], 0) for year, row in ((before, then), (last, now))
+    ]
+    return Paragraph(
+        f"Ce que ce compte contient change en {AIDES_YEAR}. En {before}, l’État payait "
+        f"{number(AIDES_OUTSIDE_ETPT, 0)} ETPT d’accompagnants d’élèves en situation de handicap "
+        "(AESH) sans les compter dans ces emplois (",
+        AIDES_OUTSIDE,
+        "). Les autres AESH y étaient déjà. Depuis les passages de 2023 et 2024, tous sont dans ce "
+        "compte (",
+        AIDES_ANSWER,
+        f"). Ils sont surtout dans le programme {AIDES} ({now['programme_label']}), qui passe de "
+        f"{number(then['executed'], 0)} ETPT exécutés en {before} à {number(now['executed'], 0)} "
+        f"en {last}. Sans ce programme, le total passe de {without[0]} à {without[1]}. Le "
+        "programme a aussi reçu une partie des assistants d’éducation, payés avant de la même "
+        "façon, et des emplois créés. Un premier passage, plus petit, date de 2018 (",
+        AIDES_FIRST,
+        "). Pour une même année, les emplois votés et les ETPT exécutés suivent la même règle.",
+    )
 
-    def one(year: int, programme: str) -> pd.Series | None:
-        found = rows[(rows["year"] == year) & (rows["programme_code"] == programme)]
-        return None if found.empty else found.iloc[0]
 
-    source, target = one(TRANSFER_YEAR, TRANSFER_FROM), one(TRANSFER_YEAR, TRANSFER_TO)
-    city = one(TRANSFER_CITY_YEAR, TRANSFER_CITY)
+def transfers(rows: pd.DataFrame) -> Paragraph | None:
+    """Return the paragraph on the transfers that a gap contains, or None.
+
+    It says what three documents give (`TRANSFER_COURT`, `TRANSFER_RAP`, `AIDES_GAP`) and reads the
+    staff from the mart. A sentence is left out when the rows that it names are not in the mart, and
+    the paragraph with it when no sentence is left.
+    """
+    source, target = (row_of(rows, TRANSFER_YEAR, code) for code in (TRANSFER_FROM, TRANSFER_TO))
+    city, school = row_of(rows, TRANSFER_CITY_YEAR, TRANSFER_CITY), row_of(rows, AIDES_YEAR, AIDES)
     parts: list[str | Link] = [
         "Des emplois votés pour un programme peuvent passer, pendant l’année, à un programme "
         "d’une autre mission : l’écart des deux missions contient alors ce transfert."
@@ -362,6 +473,14 @@ def transfers(rows: pd.DataFrame) -> Paragraph | None:
             f"{number(TRANSFER_CITY_ETPT, 1)} ETPT sont transférés à d’autres programmes en "
             f"{TRANSFER_CITY_YEAR}, pour {number(city['voted'], 0)} votés (",
             TRANSFER_RAP,
+            ").",
+        ]
+    if school is not None and (gap := none_if_missing(school["gap_fte"])) is not None:
+        parts += [
+            f" Au programme {AIDES} ({school['programme_label']}), une partie de l’écart de "
+            f"{AIDES_YEAR} ({number(gap, 0)} ETPT) vient des accompagnants d’élèves en situation "
+            "de handicap : ils sont entrés dans ce compte moins vite que le vote ne le prévoyait (",
+            AIDES_GAP,
             ").",
         ]
     return Paragraph(*parts) if len(parts) > 1 else None
@@ -436,15 +555,28 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
         COLUMNS,
         tuple(Row(str(int(r["year"])), _cells(r)) for _, r in totals.iterrows()),
     )
+    moved_in = aides(rows, totals)
     years_chart = chart(
         "effectifs",
-        f"Emplois votés (barres creuses) et ETPT exécutés (barres pleines), par année, {WORLD}",
+        "Emplois votés et ETPT exécutés, par année",
         years_drawing(totals),
-        (),
-        years_table,
+        table=years_table,
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=(
+            reading(
+                by_year(zip(totals["year"], totals["executed"], strict=True)),
+                full_time,
+                subject="exécutés",
+                extremes=TOP if moved_in is None else NEITHER,
+                after="" if moved_in is None else AIDES_NOTE,
+            ),
+        ),
+        key=stages("spending", "Emplois votés", "ETPT exécutés"),
+        file=STAFF_FILE,
     )
-    by_year = totals.set_index("year")
-    latest = by_year.loc[last].to_dict()
+    latest = totals.set_index("year").loc[last].to_dict()
+    gap_of = dict(zip(totals["year"], totals["gap"], strict=True))
     missions_table = Table(
         "Mission",
         COLUMNS,
@@ -458,11 +590,17 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     missions_chart = chart(
         "effectifs-missions",
-        f"Écart des ETPT exécutés aux emplois votés, par mission, {WORLD}, pour l’année choisie "
-        f"({last} à l’ouverture de la page)",
+        "Écart des ETPT exécutés aux emplois votés, par mission",
         missions_drawing(missions, year),
         (year,),
         missions_table,
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=tuple(
+            replace(missions_reading(y, missions, gap_of[y]), keys={YEAR_CONTROL: y}) for y in both
+        ),
+        file=STAFF_FILE,
+        fixed_text=True,
     )
     voted_only = [y for y in years_of["voted"] if y not in both]
     executed_only = [y for y in years_of["executed"] if y not in both]
@@ -488,6 +626,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             " et son tableau donnent les totaux de chaque année. " + cover,
         ),
         years_chart,
+        *(() if moved_in is None else (moved_in,)),
     ]
     if notes:
         blocks.append(
@@ -511,7 +650,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
         blocks.append(moved)
     blocks.append(missions_chart)
     download = Download(
-        "effectifs",
+        STAFF_FILE,
         "Emplois votés et ETPT exécutés, par programme",
         download_frame(rows),
         (STAFF,),

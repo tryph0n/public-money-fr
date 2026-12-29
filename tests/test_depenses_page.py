@@ -1,5 +1,6 @@
 """The page « Dépenses », built from the small marts of the support module."""
 
+import dataclasses
 import re
 from collections.abc import Iterator
 from decimal import Decimal
@@ -14,6 +15,7 @@ from tests.voted_executed_support import chart_spec, depenses_site, frames
 from web import voted_executed as ve
 from web.model import NOT_COMPUTABLE
 from web.pages.depenses import (
+    choice_readings,
     gap_blocks,
     general_totals,
     key_figures,
@@ -178,6 +180,44 @@ def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_e
     assert programme_200["credits_ouverts_eur"] == pytest.approx(43_500_000.5)
 
 
+def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one() -> None:
+    rows = ve.prepare(frames()[0])
+    rows.loc[(rows["programme_code"] == "150") & (rows["year"] == 2010), "mission_family"] = (
+        "Defence"
+    )
+
+    readings = choice_readings(rows, general_totals(ve.totals(rows)))
+
+    found = {(r.keys.get("mission"), r.keys["programme"]): r.sentence for r in readings}
+    said = "Programme 150 « Soutien de l'enseignement »"
+    assert {key: text for key, text in found.items() if key[1] == "150"} == {
+        ("tous", "150"): f"{said}, budget dépensé : de 110,0 M€ en 2010 à 118,0 M€ en 2025 "
+        "(valeur la plus haute).",
+        ("Défense", "150"): f"{said}, mission « Défense », budget dépensé : une seule valeur, "
+        "110,0 M€ en 2010. Pas de valeur ensuite.",
+        ("Enseignement scolaire", "150"): f"{said}, mission « Enseignement scolaire », budget "
+        "dépensé : de 110,0 M€ en 2024 à 118,0 M€ en 2025.",
+    }
+    assert found["Contrôle et exploitation aériens", "tous"] == (
+        "Mission « Contrôle et exploitation aériens », budget dépensé : pas de valeur."
+    )
+    assert [key for key in found if key[1] == "154"] == [(None, "154")]
+
+
+def test_the_figure_of_a_negative_spending_says_that_the_source_gives_it() -> None:
+    rows = ve.prepare(frames()[0])
+    rows.loc[(rows["programme_code"] == "151") & (rows["year"] == 2025), "executed"] = Decimal(-5e6)
+
+    readings = choice_readings(rows, general_totals(ve.totals(rows)))
+
+    (said,) = [r for r in readings if r.keys["programme"] == "151"]
+    assert (said.figure, said.beside) == (
+        "−5,0 M€",
+        "en 2025, programme 151 « Vie de l'élève », budget dépensé, "
+        "un montant négatif dans la source officielle",
+    )
+
+
 def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_the_totals() -> None:
     totals = ve.totals(ve.prepare(frames()[0]))
 
@@ -206,6 +246,15 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
         ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
     ]
     assert ve.VOTED_2010_TOTALS["general"] in "".join(sentence.parts)
+
+
+def test_the_figure_of_the_gap_says_that_a_negative_gap_is_a_smaller_spent_amount() -> None:
+    general = general_totals(ve.totals(ve.prepare(frames()[0])))
+    last = dataclasses.replace(general[-1], gap=Decimal(-2_000_000_000))
+
+    _, figure = gap_blocks([*general[:-1], last])
+
+    assert figure.readings[0].beside == "en 2025, un budget dépensé plus petit que le budget voté"
 
 
 def test_the_long_tables_start_with_the_newest_year_and_keep_the_order_inside_a_year() -> None:

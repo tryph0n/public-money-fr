@@ -4,7 +4,7 @@ from pathlib import Path
 
 import altair as alt
 
-from tests.site_support import CHART_TABLE, project_site
+from tests.site_support import CHART_TABLE, complete, project_site
 from web.charts import chart
 from web.model import (
     Cite,
@@ -20,11 +20,12 @@ from web.model import Page as SitePage
 from web.pages.finances_publiques import QUESTION
 from web.writer import write_site
 
-DEBT = chart(
-    "dette",
-    "La dette des administrations publiques, en points de PIB",
-    alt.Chart(alt.Data(values=[{"a": 1}])).mark_bar().encode(x="a:Q"),
-    table=CHART_TABLE,
+DEBT = complete(
+    chart(
+        "dette",
+        "La dette des administrations publiques, en points de PIB",
+        alt.Chart(alt.Data(values=[{"a": 1}])).mark_bar().encode(x="a:Q"),
+    )
 )
 BALANCE = Table(
     CHART_TABLE.header, CHART_TABLE.columns, CHART_TABLE.rows, caption="Le solde, en M€"

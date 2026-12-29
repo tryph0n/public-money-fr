@@ -68,11 +68,10 @@ def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() 
 def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
     shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
 
-    bars = next(block for block in shown if isinstance(block, Chart)).spec["layer"][0]
-    assert bars["encoding"]["y"]["field"] == "growth_error"
-    drawn = next(
-        iter(next(block for block in shown if isinstance(block, Chart)).spec["datasets"].values())
-    )
+    drawing = next(block for block in shown if isinstance(block, Chart))
+    assert drawing.readings[0].beside == "en 2025, une croissance plus faible que prévu"
+    assert drawing.spec["layer"][0]["encoding"]["y"]["field"] == "growth_error"
+    drawn = next(iter(drawing.spec["datasets"].values()))
     assert [(row["year"], row["growth_error"]) for row in drawn[:3]] == [
         (1999, -1.3),
         (2000, -1.2),

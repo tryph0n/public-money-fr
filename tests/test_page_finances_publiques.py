@@ -134,6 +134,17 @@ def test_each_view_draws_its_series_with_the_amounts_of_that_series_and_no_other
     }
 
 
+def test_the_words_of_a_view_speak_of_a_series_that_it_draws(content_of: Any) -> None:
+    drawn = drawn_chart(content_of())
+
+    assert {r.keys["view"]: (r.figure, r.beside) for r in drawn.readings} == {
+        "three": ("425,0 Md€", "en 2025, dépensé"),
+        "had_decided": ("420,0 Md€", "en 2025, budget voté"),
+        "decided_done": ("425,0 Md€", "en 2025, dépensé"),
+        "had_done": ("425,0 Md€", "en 2025, dépensé"),
+    }
+
+
 def test_each_line_is_drawn_from_the_rows_of_its_own_series(content_of: Any) -> None:
     drawn = drawn_chart(content_of())
 

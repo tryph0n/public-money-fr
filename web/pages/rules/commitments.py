@@ -15,6 +15,7 @@ import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
+from web.amounts import by_sign
 from web.chart_look import Concept
 from web.charts import chart
 from web.marts import mart_blocks, none_if_missing
@@ -29,13 +30,15 @@ from web.model import (
     Marts,
     PageLink,
     Paragraph,
+    Reading,
     Row,
     Strong,
     Table,
 )
 from web.pages.rules import BudgetTest
 from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, points
+from web.pages.rules.wording import AMECO, WORLD, gap_reading, points
+from web.readings import Meaning
 from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number
 
 HEADING = "Règle A : les engagements"
@@ -91,6 +94,7 @@ class Measure:
         unit: The unit of the outturn and of the plan.
         observed: The header of the outturn, without the unit.
         planned: The header of the plan, without the unit.
+        meaning: Says what the sign of its gap means.
     """
 
     exhibit: str
@@ -100,6 +104,7 @@ class Measure:
     unit: str
     observed: str
     planned: str
+    meaning: Meaning
 
 
 MEASURES = {
@@ -111,6 +116,11 @@ MEASURES = {
         "points de PIB",
         "Solde observé",
         "Solde prévu",
+        by_sign(
+            "un solde plus bas que prévu",
+            "un solde plus élevé que prévu",
+            "un solde égal au solde prévu",
+        ),
     ),
     DEBT: Measure(
         "regle-a-dette",
@@ -120,9 +130,35 @@ MEASURES = {
         "% du PIB",
         "Dette observée",
         "Dette prévue",
+        by_sign(
+            "une dette plus basse que prévu",
+            "une dette plus élevée que prévu",
+            "une dette égale à la dette prévue",
+        ),
     ),
 }
-WORLD = "en comptabilité nationale, administrations publiques"
+
+VOTED_MEANING = by_sign(
+    "un solde voté plus bas que prévu",
+    "un solde voté plus élevé que prévu",
+    "un solde voté égal au solde prévu",
+)
+"""Says what the sign of the gap of test 2 means."""
+
+VOTED_SOURCES = (
+    "Gouvernement français",
+    "Commission européenne (base des programmes de stabilité)",
+    "Assemblée nationale",
+)
+"""Who publishes the plans, then the budget laws that the first chart compares with them."""
+OUTTURN_SOURCES = (
+    "Gouvernement français",
+    "Sénat",
+    "Commission européenne (AMECO et base des programmes de stabilité)",
+)
+"""Who publishes the plans, then the outturn of the two other charts."""
+FILE = "regle-a-engagements"
+"""The name of the file of the rule, which holds the values of its charts."""
 #: The source of the plans that the Commission's database gives, not the programme itself.
 DATABASE_SOURCE = "scp-database"
 #: The month of the first and of the last stability programme with two growth scenarios. Eight
@@ -224,6 +260,12 @@ def extremes(records: Records, decimals: int) -> str:
         f"{lowest['target_year']}, le plus haut de {points(highest['deviation'], decimals)} en "
         f"{highest['target_year']}."
     )
+
+
+def deviations_reading(records: Records, decimals: int, meaning: Meaning) -> Reading:
+    """Return the reading of the deviations that a chart draws, with the decimals of its table."""
+    gaps = ((row["target_year"], row["deviation"]) for row in records)
+    return gap_reading(gaps, lambda value: points(value, decimals), meaning)
 
 
 def plan_paragraph(records: Records) -> Paragraph:
@@ -357,8 +399,12 @@ def voted_part(records: Records) -> tuple[Block, ...]:
     level = [str(row["target_year"]) for row, sign in zip(voted, signs, strict=True) if sign == 0]
     drawing = chart(
         "regle-a-solde",
-        f"Écart entre le solde public voté et le solde prévu par le plan, {WORLD}",
+        "Écart entre le solde public voté et le solde prévu par le plan",
         gap_chart(voted, "balance", "Année du budget"),
+        system=WORLD,
+        sources=VOTED_SOURCES,
+        readings=(deviations_reading(voted, 1, VOTED_MEANING),),
+        file=FILE,
         table=table_of(
             voted,
             "Année du budget",
@@ -413,10 +459,15 @@ def voted_part(records: Records) -> tuple[Block, ...]:
 
 def outturn_chart(rows: Records, measure: Measure) -> Chart:
     """Return the chart of one indicator, with all its target years in the table."""
+    closed = computed(rows)
     return chart(
         measure.exhibit,
-        f"{measure.caption}, {WORLD}",
-        gap_chart(computed(rows), measure.concept, "Année"),
+        measure.caption,
+        gap_chart(closed, measure.concept, "Année"),
+        system=WORLD,
+        sources=OUTTURN_SOURCES,
+        readings=(deviations_reading(closed, 2, measure.meaning),),
+        file=FILE,
         table=table_of(
             rows,
             "Année",
@@ -520,7 +571,7 @@ def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
         return ()
     return (
         Download(
-            "regle-a-engagements",
+            FILE,
             "Plans de l’État face au budget voté"
             if test is BudgetTest.VOTED_BUDGET
             else "Plans de l’État face à l’exécution",

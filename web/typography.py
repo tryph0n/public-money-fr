@@ -19,6 +19,12 @@ SINGLE_QUOTED = re.compile(r"(?<!\w)'([^']+)'(?!\w)")
 DOUBLE_QUOTED = re.compile(r'(?<!\w)"([^"]+)"')
 """A group between straight double quotes."""
 
+NESTED_GUILLEMETS = re.compile("«[^«»]*(?:«[^«»]*»[^«»]*)+»")
+"""A group between guillemets that holds another one: « La mission « Défense » en 2025 »."""
+
+INNER_GUILLEMETS = re.compile(r"(?<!^)«\s*([^«»]*?)\s*»")
+"""The groups inside one that `NESTED_GUILLEMETS` finds, which starts with its outer «."""
+
 MONTHS = (
     "janvier",
     "février",
@@ -42,7 +48,8 @@ _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?<=\S)\u00bb"), " \u00bb"),
     (re.compile(r" (?=[?!;])"), NARROW_NO_BREAK_SPACE),
     (re.compile(r" (?=[:\u00bb])|(?<=\u00ab) "), NO_BREAK_SPACE),
-    (re.compile(r"(?<=\d) (?=%|(?:Md)?\u20ac)"), NARROW_NO_BREAK_SPACE),
+    (re.compile(r"(?<=\d) (?=%|(?:Md?)?\u20ac)"), NARROW_NO_BREAK_SPACE),
+    (re.compile(r"(?<=\d) (?=points?\b|ETPT\b)"), NO_BREAK_SPACE),
 )
 
 
@@ -53,14 +60,15 @@ def french(text: str) -> str:
         text: Plain text with ordinary spaces, straight apostrophes and straight quotes.
 
     Returns:
-        The text with U+202F before `?`, `!`, `;` and between a number and `%`, `€` or `Md€`,
+        The text with U+202F before `?`, `!`, `;` and between a number and `%`, `€`, `M€` or `Md€`,
         U+00A0 before `:` and `»` and after `«`, U+2019 between two letters, and a pair of
         straight quotes (single, with no letter outside, or double) as `«` and `»` with their
-        spaces. An odd quote stays as it is.
+        spaces. A group between guillemets inside another one takes `“` and `”`, so that a reader
+        sees which one ends. An odd quote stays as it is.
     """
     for pattern, replacement in _RULES:
         text = pattern.sub(replacement, text)
-    return text
+    return NESTED_GUILLEMETS.sub(lambda m: INNER_GUILLEMETS.sub(r"“\1”", m[0]), text)
 
 
 def number(value: SupportsFloat, decimals: int) -> str:
@@ -94,6 +102,11 @@ def long_date(day: datetime.date) -> str:
     """
     first = "1er" if day.day == 1 else str(day.day)
     return f"{first}{NO_BREAK_SPACE}{MONTHS[day.month - 1]}{NO_BREAK_SPACE}{day.year}"
+
+
+def capital(text: str) -> str:
+    """Return a text with a capital at its start and its other letters as they are."""
+    return text[:1].upper() + text[1:]
 
 
 def list_of(items: list[str]) -> str:

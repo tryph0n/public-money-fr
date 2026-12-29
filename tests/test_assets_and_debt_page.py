@@ -42,20 +42,17 @@ def words(content: Content) -> str:
     return " ".join(texts)
 
 
-def test_each_chart_names_its_world_in_its_caption(
+def test_each_chart_names_its_accounts_or_its_series(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content = page_on(set(SOURCES), tmp_path, monkeypatch)
 
-    titles = [drawn.title for drawn in charts(content)]
-
-    assert len(titles) == 4
-    assert "(comptabilité générale de l’État)" in titles[0]
-    assert "Dette négociable de l’État" in titles[1]
-    assert "(série de l’Agence France Trésor)" in titles[1]
-    assert "(comptabilité budgétaire de l’État)" in titles[2]
-    assert "Taux de marché à long terme" in titles[3]
-    assert "(série d’Eurostat)" in titles[3]
+    assert {drawn.file: drawn.system for drawn in charts(content)} == {
+        "bilan": "comptabilité générale de l’État",
+        "dette-negociable": "série de l’Agence France Trésor",
+        "charge-de-la-dette": "comptabilité budgétaire de l’État",
+        "taux-long-terme": "série d’Eurostat",
+    }
 
 
 def test_the_page_says_that_the_power_to_levy_tax_is_not_on_the_balance_sheet(
@@ -89,6 +86,9 @@ def test_the_chart_tables_show_the_mart_values_in_billions_of_euros(
     balance, debt, interest, rate = (drawn.table for drawn in charts(content))
 
     assert [row.values for row in balance.rows][-1] == (1300.0, 3300.0, -2000.0)
+    assert charts(content)[0].readings[0].beside == (
+        "fin 2024, situation nette, un passif plus grand que l’actif"
+    )
     records = [
         row
         for rows in charts(content)[0].spec["datasets"].values()

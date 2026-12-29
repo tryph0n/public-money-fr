@@ -12,7 +12,8 @@
  * colours are in the drawing, which the style sheet does not repaint. It draws with the config of
  * that theme (`window.chartThemes`, from chart-themes.js; `window.themeInForce`, from theme.js), after
  * the font of the site has loaded or 3 s at most, because Vega measures a text with the font that it
- * finds.
+ * finds. Its text and its height grow with the font of the browser, which it reads when the page
+ * opens (`larger`).
  */
 (() => {
   const FUNCTION = "frenchText";
@@ -60,6 +61,54 @@
     return group;
   }
 
+  /* A reader who chose a larger font in the browser gets a larger text in the charts too, from the
+     14.5 px of the default font to 22 px: over that, two labels of a chart touch. */
+  const TEXT = 14.5;
+  const LARGEST_TEXT = 22;
+  const DEFAULT_FONT = 16;
+  const rootFont = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const growth = Math.min(Math.max(rootFont / DEFAULT_FONT, 1), LARGEST_TEXT / TEXT);
+  /* The properties of a chart that go with the size of its text. */
+  const TEXT_SIZES = /fontSize$|^(labelLimit|labelOffset|labelPadding|height|continuousHeight)$/i;
+  const ROWS = new Set(["data", "datasets"]);
+
+  /* Return a size `growth` times larger: a number, or a condition, an expression or a step. */
+  function grown(size) {
+    if (typeof size === "number") return size * growth;
+    if (typeof size?.expr === "string") return { ...size, expr: `(${size.expr}) * ${growth}` };
+    if (Array.isArray(size)) return size.map(grown);
+    if (size && typeof size === "object") {
+      return Object.fromEntries(Object.entries(size).map(([key, part]) => [key, grown(part)]));
+    }
+    return size;
+  }
+
+  /* Return a spec or a config with the sizes of the larger text. */
+  function larger(part) {
+    if (Array.isArray(part)) return part.map(larger);
+    if (!part || typeof part !== "object") return part;
+    return Object.fromEntries(Object.entries(part).map(([key, value]) => [
+      key,
+      ROWS.has(key) ? value : TEXT_SIZES.test(key) ? grown(value) : larger(value),
+    ]));
+  }
+
+  /* A chart with the parameter `enlarged` (`ENLARGED` of `web/charts.py`) keeps one text size,
+     because its names have no place for a larger one. The parameter tells its spec that the reader
+     has a larger font, so the flow chart takes its narrow form. */
+  const keepsItsText = (spec) => Boolean(spec.params?.some(({ name }) => name === "enlarged"));
+
+  /* Return a chart in its theme, for the font of the browser. */
+  function sized(spec, colours) {
+    /* The config goes in the spec, not in the options, so the code that the menu shows draws the
+       same chart. The spec has a config of its own for the size of its view. */
+    const whole = { ...spec, config: { ...colours, view: { ...colours.view, ...spec.config?.view } } };
+    if (growth === 1) return whole;
+    if (!keepsItsText(spec)) return larger(whole);
+    const params = spec.params.map((param) => (param.name === "enlarged" ? { ...param, value: true } : param));
+    return { ...whole, params };
+  }
+
   /* The state of each chart: `place` is the box of its drawing, `theme` the theme of its drawing,
      `clear` takes the drawing down, `near` tells that the reader sees the place or soon will, `busy`
      that a drawing is under way, and `failed` that no other drawing may start. */
@@ -104,7 +153,7 @@
      recommends for a text that waits for its font: without a limit, the chart would never draw. */
   async function fontsLoaded() {
     const { font } = window.chartThemes[window.themeInForce()];
-    const loads = ["400", "600", "700"].map((weight) => document.fonts.load(`${weight} 14px ${font}`));
+    const loads = ["400", "600", "700"].map((weight) => document.fonts.load(`${weight} ${TEXT}px ${font}`));
     const limit = new Promise((resolve) => setTimeout(resolve, 3000));
     await Promise.race([Promise.all(loads), limit]).catch((error) => console.warn(error));
   }
@@ -117,7 +166,7 @@
     const svg = frame.querySelector("svg");
     svg.setAttribute("aria-hidden", "true");
     for (const name of ["role", "aria-label", "aria-roledescription"]) frame.removeAttribute(name);
-    const stop = { role: "group", "aria-labelledby": chart.querySelector("figcaption").id, tabindex: "0" };
+    const stop = { role: "group", "aria-labelledby": chart.getAttribute("aria-labelledby"), tabindex: "0" };
     function setStop() {
       const scrolls = frame.scrollWidth > frame.clientWidth;
       for (const [name, value] of Object.entries(stop)) {
@@ -130,6 +179,19 @@
     observer.observe(frame);
     observer.observe(svg);
     return observer;
+  }
+
+  /* End the name of each action of the menu with the number of the chart, for a screen reader: the
+     menu of each chart has the same words. The label that vega-embed gives would hide the number. */
+  function nameActions(chart, view) {
+    const number = chart.querySelector(".chart-source .exhibit-number").textContent;
+    for (const action of view.querySelectorAll("summary, .vega-actions a")) {
+      const hidden = document.createElement("span");
+      hidden.className = "visually-hidden";
+      hidden.textContent = `, ${number}`;
+      action.append(hidden);
+      action.removeAttribute("aria-label");
+    }
   }
 
   /* Read what the reader did in the drawing of a chart, and return the function that does it again in
@@ -158,12 +220,8 @@
     const view = chart.querySelector(".chart-view");
     const putBack = state.theme ? placeIn(view) : () => {};
     state.theme = window.themeInForce();
-    const colours = window.chartThemes[state.theme];
-    /* The config goes in the spec, not in the options, so the code that the menu shows draws the
-       same chart. The spec has a config of its own for the size of its view. */
-    const config = { ...colours, view: { ...colours.view, ...spec.config?.view } };
     state.clear();
-    const embedded = await vegaEmbed(view, { ...spec, config }, {
+    const embedded = await vegaEmbed(view, sized(spec, window.chartThemes[state.theme]), {
       ...options,
       logger: loggerOf(state),
       expressionFunctions: { [FUNCTION]: show },
@@ -175,6 +233,7 @@
       embedded.finalize();
     };
     view.querySelector("summary").textContent = options.i18n.CLICK_TO_VIEW_ACTIONS;
+    nameActions(chart, view);
     putBack();
   }
 
@@ -198,7 +257,8 @@
   for (const { chart, data: { spec } } of charts) {
     const filters = chart.querySelector(".chart-filters");
     if (filters) filters.hidden = false;
-    if (spec.height > 0) chart.style.setProperty("--plot-height", `${spec.height}px`);
+    const height = spec.height * (keepsItsText(spec) ? 1 : growth);
+    if (height > 0) chart.style.setProperty("--plot-height", `${height}px`);
   }
 
   /* Draw a chart when its place is within one screen of the reader. The place is the box of the

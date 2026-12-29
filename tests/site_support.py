@@ -8,7 +8,7 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
-from web.model import Block, Chart, Column, Content, Page, Project, Row, Site, Table
+from web.model import Block, Chart, Column, Content, Page, Project, Reading, Row, Site, Table
 from web.page_weight import is_built_relative_path
 
 EXPECTED_PATHS = [
@@ -106,23 +106,41 @@ def link_problems(folder: Path, path: str) -> list[str]:
 CHART_TABLE = Table(
     "Année", (Column("Montant (M€)", 1),), (Row("2023", (120.5,)), Row("2024", (Decimal("200"),)))
 )
-"""The table that `tabled` gives a chart that has none."""
+"""The table that `completed` gives a chart that has none."""
 
 
-def tabled(content: Content) -> Content:
-    """Return the content of a page with `CHART_TABLE` in each chart that has no table.
+def default_readings(chart: Chart) -> tuple[Reading, ...]:
+    """Return one reading, or one for each option of the first control of the chart."""
+    said = "De 120,5 M€ en 2023 à 200,0 M€ en 2024."
+    if not chart.controls:
+        return (Reading(said),)
+    first = chart.controls[0]
+    return tuple(Reading(said, keys={first.name: option.value}) for option in first.options)
 
-    The build refuses a chart with no table (`web.exhibits`), and most tests of charts are about
-    the drawing, so they build their pages through this and write no table each.
+
+def complete(chart: Chart, file: str = "") -> Chart:
+    """Return the chart with each part that the build asks for: those of the chart, or a default."""
+    return dataclasses.replace(
+        chart,
+        table=chart.table or CHART_TABLE,
+        system=chart.system or "comptabilité budgétaire de l’État",
+        sources=chart.sources or ("Insee",),
+        readings=chart.readings or default_readings(chart),
+        file=chart.file or file,
+    )
+
+
+def completed(content: Content) -> Content:
+    """Return the content of a page where no chart lacks a part (`complete`).
+
+    The build refuses a chart with no table, no source, no accounting system or no reading
+    (`web.exhibits`), and most tests of charts are about the drawing, so they build their pages
+    through this. A chart that names no file takes the first one of the page.
     """
+    file = content.downloads[0].name if content.downloads else ""
 
     def give(blocks: tuple[Block, ...]) -> tuple[Block, ...]:
-        return tuple(
-            dataclasses.replace(block, table=CHART_TABLE)
-            if isinstance(block, Chart) and block.table is None
-            else block
-            for block in blocks
-        )
+        return tuple(complete(b, file) if isinstance(b, Chart) else b for b in blocks)
 
     return dataclasses.replace(
         content,

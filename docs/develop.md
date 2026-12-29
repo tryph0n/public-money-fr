@@ -905,16 +905,16 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 ## Site typography
 
 Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
-passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer applies
-`web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
-before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets, and a pair of
-straight quotes, single or double, as guillemets with their spaces) to each
-plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook
-runs on every `{{ }}` output, so a template marks each value that is not text (URL, path, id,
-`value`, `data-*`, code text, script content) with `|e` or `|tojson`; a test of
-`tests/test_typography.py` fails on an unmarked output in a tag, a `<script>` or a `<style>`. The two
-spaces and the minus sign are constants of `web/typography.py`, which the number format of the charts
-reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
+passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer
+applies `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow
+no-break space before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets,
+and a pair of straight quotes, single or double, as guillemets with their spaces, and “ ” for a
+group between guillemets inside another one) to each plain-text value of the templates, through the
+`finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so a template marks
+each value that is not text (URL, path, id, `value`, `data-*`, code text, script content) with `|e`
+or `|tojson`; a test of `tests/test_typography.py` fails on an unmarked output in a tag, a
+`<script>` or a `<style>`. The two spaces and the minus sign are constants of `web/typography.py`,
+which the number format of the charts reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
@@ -1024,15 +1024,37 @@ chart(
         (Column("2024 (M€)", 1), Column("2025 (M€)", 1)),
         (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
     ),
+    system=GENERAL_BUDGET,
+    sources=CREDITS_SOURCES,
+    readings=(ranking("en 2025", ("toutes les missions", total), {HIGHEST: missions}, in_md),),
+    file="depenses",
 )
 ```
 
-- A chart has its table, and the build refuses a chart with none: the drawing is hidden from screen
-  readers and absent without JavaScript, so the table gives the values. The table of a chart has no
-  caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
-  number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+- A chart reads alone, so it carries more than its drawing, and the build refuses a chart that lacks
+  one of these parts, with the title of the chart in the message (`CHART_PARTS` in
+  `web/exhibits.py`):
+  - `table`: the drawing is hidden from screen readers and absent without JavaScript, so the table
+    gives the values. With no caption, it stands under the chart: the title of the chart is its
+    caption, hidden with `.visually-hidden`, and it has no number of its own, because it is a part of
+    the exhibit « Graphique N ». With a caption, it is a table of the page, which several charts can
+    share (see [Tables](#tables-and-citations)).
+  - `system`: the accounting system of the amounts, or the name of a series that is in none. The
+    constants of the pages of the State are in `web/state_budget.py`, those of the national accounts
+    in `web/pages/rules/wording.py`.
+  - `sources`: who publishes the values, for the line under the drawing.
+  - `readings`: the last figure and the sentence (see [below](#the-figure-and-the-sentence-of-a-chart)).
+- `file` is the name of the `Download` that holds the values, for the button « Télécharger (CSV) »
+  under the chart. On a page with downloads, the build refuses a chart that names none of them.
+- `key=stages("spending", "Budget voté", "Budget dépensé")` names the two stages of a chart that has
+  no name beside its bars.
+- The title is a heading (`h3`), so a chart stands in a section, after the `h2` of the page. The
+  number, the system and the sources are in the line under the drawing, not in the title.
+- `charts.js` makes the text and the height of a chart larger with the font of the browser.
+  `fixed_text=True` keeps the size of a chart whose names have no place for a larger text on a phone;
+  `docs/site_design.md` lists these charts, and `tests/test_browser_chart_text.py` fails on another.
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
-  one sentence under the drawing, above the table. It is hidden with the drawing when no script
+  one sentence under the drawing, above its sentence. It is hidden with the drawing when no script
   runs, and when the drawing fails.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
@@ -1079,6 +1101,53 @@ chart(
   as wide as its total, so the two sides of a year must be equal before the call. Each year is in
   the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
   width. The names are texts of the drawing that wrap in lines, so none is cut.
+
+### The figure and the sentence of a chart
+
+`web/readings.py` makes the last figure of a chart and its visible sentence from the values, so a
+refresh of the data changes them and a page types no year and no value. A function returns a
+`Reading`, with the figure, what stands beside it, and the sentence:
+
+- `reading(points, amount, subject=…, extremes=…, meaning=…, after=…)` reads a series: its first
+  and last values with their dates, and its highest one. Give `extremes=BOTH` for a gap, and
+  `NEITHER` when its years do not all compare. Give a `subject` when the chart draws several series,
+  so the sentence says which one it speaks of. A value that the source lacks is never the last
+  figure. Give it measured values only, and say in `after` that forecasts follow.
+- `balance_reading(points, amount, subject=…, after=…)` reads a balance: the figure has « un
+  déficit » or « un excédent » beside it. When no value is above zero, the sentence names the
+  smallest and the largest deficit, because « valeur la plus haute » is then the smallest one.
+- `since_break(values, amount, break_year, subject)` reads a series whose measure changes in one
+  year (`BREAK_YEAR` in `web/state_budget.py`): the sentence starts there and says why.
+- `ranking(when, total, highest, amount, lowest=…, meaning=…)` reads a chart of one date: its total,
+  and its highest value with its name.
+
+`amount` writes a value with its unit (`in_md` of `web/amounts.py`, `points` of
+`web/pages/rules/wording.py`). A figure whose sign says something needs `meaning`, the words that
+say what is below what: `by_sign(below, above, level)` of `web/amounts.py` makes it. Two values are
+the same when their texts are the same, because the reader sees the texts. Read the sentences of a
+page as a reader does after a change: a series can have one value, two equal ends, or its highest
+value many times.
+
+When a control changes what the chart draws, give one reading for each choice, with its `keys`:
+
+```python
+readings = tuple(
+    replace(ranking(...), keys={"annee": year})
+    for year in years  # dataclasses.replace
+)
+```
+
+- The writer puts every reading in the page, and hides those of the choices not made. So the page of
+  a reader with no JavaScript has the figure and the sentence of the choices at opening, and
+  `download.js` shows those of a later choice with no value computed and no text written.
+- A reading shows when each value of `keys` is the one chosen. This differs from the row of a table,
+  which shows also under the choice that keeps every row: « Toutes les missions » has a sentence of
+  its own, not the sentences of all the missions together.
+- A control that is not in `keys` does not change the reading. Leave out each control that does not
+  change what the reading says: each reading is HTML, and a page with 200 programmes has many.
+- The build stops when a choice that a reader can make has no reading or has two, and when the chart
+  has a control that no reading names (`web.download.DownloadError`). A choice that a list which
+  follows another cannot give needs no reading.
 
 ### Tables and citations
 
@@ -1130,8 +1199,11 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
   the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
   `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
-  may come before the exhibit. A `Cite` of an exhibit that is not on the page, an exhibit put twice
-  and a table with a caption inside a chart stop the build.
+  may come before the exhibit. A `Cite` of an exhibit that is not on the page and an exhibit put
+  twice stop the build.
+- Several charts can share one table: give the table a `caption`, put it on the page once, where it
+  reads best (also in a `Fold`), and give the same object as `table` of each chart. The link « Voir le
+  tableau » of each chart then goes to it. The build stops when that table is not on the page.
 - The headers are `th` with `scope`, the caption is a `caption`, the numbers are aligned to the right
   with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
   reaches and which the caption names. The caption wraps at the width of the box and the column of
@@ -1180,11 +1252,12 @@ Entries(
 
 ### A line that opens a text
 
-`Fold(line, paragraphs)` is a closed native `details`: the reader sees `line` and opens the
-paragraphs under it, with no JavaScript. The page « À propos des données » uses it for its limits.
+`Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
+it, with no JavaScript. The page « À propos des données » uses it for its limits.
 `line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds paragraphs
-only: a chart or a table that is closed has no size to be drawn in.
+sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds any block. A
+chart or a table in it has its number in the reading order of the page, and the browser opens the
+fold when a link goes to a block in it.
 
 ### Key points, key figures and facts
 
@@ -1273,11 +1346,12 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller, and one as high as the sheet leaves room for its caption, its controls and its note.
+  made smaller, and one as high as the sheet leaves room for its title, its figure, its controls, its
+  note, its sentence and its source line. The menu of the drawing and the links under it do not print.
   A caption stays on the sheet of its figure or table (`break-after: avoid`), and a note on the sheet
   of its drawing.
-- **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
-  sentence.
+- **Without JavaScript**, a chart leaves its title, its last figure, its sentence, its source line and
+  its table: no control, no empty place, no download button and no sentence of failure.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
   them all drawn. `undrawn_charts` uses it: the test of the built pages checks each chart of each page.
 

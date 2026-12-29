@@ -84,7 +84,7 @@ from altair.expr.core import Expression
 from altair.typing import ChartType
 
 from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold, trunk
-from web.model import Chart, Select, Table
+from web.model import Chart, KeyItem, Reading, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
 __all__ = [
@@ -97,6 +97,7 @@ __all__ = [
     "five_years",
     "label",
     "look",
+    "stages",
     "threshold",
     "trunk",
 ]
@@ -125,6 +126,10 @@ ACTION_LABELS = {
     "EDITOR_ACTION": "Ouvrir dans l’éditeur de Vega (autre site)",
 }
 
+ENLARGED = "enlarged"
+"""The parameter of a chart that keeps its text size with a larger browser font. `charts.js` sets it
+to true then, so a spec can read it and take another form."""
+
 TEXT_KEYS = ("title", "text", "subtitle")
 ROW_KEYS = ("data", "datasets")
 
@@ -135,7 +140,14 @@ def chart(
     spec: ChartType,
     controls: tuple[Select, ...] = (),
     table: Table | None = None,
+    *,
+    system: str = "",
+    sources: tuple[str, ...] = (),
+    readings: tuple[Reading, ...] = (),
+    key: tuple[KeyItem, ...] = (),
+    file: str = "",
     note: str | None = None,
+    fixed_text: bool = False,
 ) -> Chart:
     """Return the block of a chart, for the blocks of a page or of a section.
 
@@ -155,15 +167,22 @@ def chart(
 
     Args:
         name: Short name in ASCII, for the image that a reader saves (`solde-public`).
-        title: Text of the caption, which names the chart.
+        title: The heading of the chart, which says what it draws. The number, the accounting
+            system and the source are not in it: they are on the line under the drawing.
         spec: The chart, written with Altair. A Vega spec written by hand (step 2 of the rule)
             also enters here, when a page first needs one; its controls are then `signals`, and its
             `data` a list, which `data_urls` must then read.
         controls: The controls that the chart reads.
-        table: The values of the chart, as a table with no caption: the title is its caption. The
-            build refuses a chart with none, because the drawing is hidden from screen readers
-            and absent without JavaScript.
+        table: The values of the chart, as a table with no caption: the title is its caption.
+        system: The accounting system of the amounts, or the name of the series.
+        sources: The producers of the values.
+        readings: The last figure and the sentence, from `web.readings`.
+        key: The names of the stages, from `stages`.
+        file: The name of the file of `Content.downloads` that holds the values.
         note: How to read the drawing (`web.model.Chart.note`).
+        fixed_text: Whether the text keeps its size when the browser has a larger font: only for a
+            chart whose labels would then be cut or cover each other on a phone. The section
+            « Charts » of `docs/site_design.md` lists them.
 
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
@@ -177,16 +196,27 @@ def chart(
         raise ValueError(f"chart {name}: a page takes no data from a URL ({', '.join(urls)})")
     if problems := list(look_problems(parts)):
         raise ValueError(f"chart {name}: {'; '.join(problems)}")
-    parts["params"] = [*map(_parameter, controls), *parts.get("params", [])]
+    fixed = [{"name": ENLARGED, "value": False}] if fixed_text else []
+    parts["params"] = [*map(_parameter, controls), *fixed, *parts.get("params", [])]
     return Chart(
         title=title,
         spec=parts,
         options=_embed_options(name, controls),
         texts={text: french(text) for text in _strings(parts) if french(text) != text},
         controls=controls,
+        system=system,
+        sources=sources,
+        readings=readings,
+        key=key,
         table=table,
+        file=file,
         note=note,
     )
+
+
+def stages(concept: Concept, voted: str, outturn: str) -> tuple[KeyItem, KeyItem]:
+    """Return the key of a chart of two stages: the name of the voted one, then of the other."""
+    return KeyItem(voted, concept, "voted"), KeyItem(outturn, concept, "outturn")
 
 
 def five_years(first: int, last: int) -> list[int]:

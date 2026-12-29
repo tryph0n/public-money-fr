@@ -269,19 +269,83 @@ class Download:
 
 
 @dataclass(frozen=True)
+class KeyItem:
+    """One stage of the key of a chart: a small bar in its colour, then its name.
+
+    Attributes:
+        text: The name of the stage on this chart (« Budget voté », « Encaissé »).
+        concept: The concept that the bars are about, a colour of `web.theme.TONES`.
+        stage: The stage of the budget, which gives the form: an outline when it is voted.
+    """
+
+    text: str
+    concept: str
+    stage: str
+
+
+def _plain_keys(keys: Mapping[str, Any]) -> dict[str, str | float]:
+    """Return the choices of a row or of a reading, each NumPy number as a plain number."""
+    return {name: key.item() if hasattr(key, "item") else key for name, key in keys.items()}
+
+
+@dataclass(frozen=True)
+class Reading:
+    """What a chart says in words: its last figure, and one sentence that reads its values.
+
+    `web.readings` makes it from the values, so that no page types a year or a value.
+
+    Attributes:
+        sentence: The sentence under the drawing, which a screen reader reads in its place.
+        figure: The last value that exists, with its unit; empty when there is none.
+        beside: What follows the figure: its date, then what it measures when the title does not
+            say it (« en 2025, un déficit »).
+        keys: The choice of each control that the reading is for, by the name of the control:
+            `{"mission": "Défense", "programme": "tous"}`. A control that does not change what the
+            reading says is left out. The page shows the reading when each value is the one chosen,
+            and not also when the choice keeps every row, as for a row of a table (`Row.keys`): the
+            total of all the missions has a reading of its own.
+    """
+
+    sentence: str
+    figure: str = ""
+    beside: str = ""
+    keys: Mapping[str, str | float] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "keys", _plain_keys(self.keys))
+        _check_text("the sentence of a chart", self.sentence)
+        if self.figure:
+            _check_text(f"the date of the figure {self.figure!r}", self.beside)
+
+
+@dataclass(frozen=True)
 class Chart:
     """A chart with its title and its controls, made by `web.charts.chart`.
 
+    The build refuses a chart with no table, no source, no accounting system and no reading, and
+    names it (`web.exhibits.exhibits_of`).
+
     Attributes:
-        title: Text of the caption.
+        title: The heading of the chart.
         spec: The spec, as the JSON object that vega-embed draws.
         options: The options of vega-embed.
         texts: The French form of each string of the spec that is not in French typography. The
             page shows it in place of the string, which stays the key of the rows.
         controls: The controls that the chart reads.
-        table: The values that the chart draws. The build refuses a chart with none, because the
-            drawing is hidden from screen readers and a page without JavaScript shows no drawing.
-            Its caption is the title of the chart, so it has no caption of its own.
+        system: The accounting system of the amounts (« comptabilité budgétaire de l’État »), or
+            the name of a series that is in none (« série d’Eurostat »). One chart has one system.
+        sources: The producers of the values, each as a short name with what it publishes when the
+            name does not say it.
+        readings: The last figure and the sentence of the drawing: one reading, or one for each
+            choice when the choices change what the chart draws. The build refuses a choice with no
+            reading or with two (`web.download.data_tables`).
+        key: The name of each stage, when the chart draws two stages with no name beside them.
+        table: The values that the chart draws, for a reader that the drawing does not reach: it is
+            hidden from screen readers, and a page without JavaScript shows none. With no caption,
+            it stands under the chart, whose title is its caption. With a caption, it is a table of
+            the page (« Tableau N »), which the page puts where it wants, also in a `Fold`; several
+            charts can then name it, and « Voir le tableau » of each goes to it.
+        file: The name of the `Download` that holds the values of the chart.
         note: How to read the drawing where the drawing alone would mislead, such as a mark that is
             not at its scale. It is under the drawing, and absent with it when no script runs.
     """
@@ -291,7 +355,12 @@ class Chart:
     options: Mapping[str, Any]
     texts: Mapping[str, str]
     controls: tuple[Select, ...] = ()
+    system: str = ""
+    sources: tuple[str, ...] = ()
+    readings: tuple[Reading, ...] = ()
+    key: tuple[KeyItem, ...] = ()
     table: "Table | None" = None
+    file: str = ""
     note: str | None = None
 
 
@@ -359,10 +428,7 @@ class Row:
     keys: Mapping[str, str | float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        plain = {
-            name: key.item() if hasattr(key, "item") else key for name, key in self.keys.items()
-        }
-        object.__setattr__(self, "keys", plain)
+        object.__setattr__(self, "keys", _plain_keys(self.keys))
 
 
 LONG_TABLE = 40
@@ -377,8 +443,8 @@ of years starts with the oldest, as its chart does.
 class Table:
     """A table of numbers. A page gives numbers and decimals; the writer sets their form.
 
-    Its caption is a real `caption`. The table of a chart has none of its own (see `Chart.table`);
-    a table that stands alone has one, and the site numbers it « Tableau N ».
+    Its caption is a real `caption`. The table that a chart draws under it has none of its own; a
+    table that stands alone has one, and the site numbers it « Tableau N ». See `Chart.table`.
 
     A series that covers years of its own (a programming law) is a row with its years in a column of
     texts, not a column for each year, because a screen reader reads each empty cell of a grid.
@@ -387,7 +453,7 @@ class Table:
         header: Text of the header of the column of the row names.
         columns: The other columns.
         rows: The rows.
-        caption: Text of the caption, without the number; None for the table of a chart.
+        caption: Text of the caption, without the number; None for a table under its chart.
 
     Raises:
         ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
@@ -497,18 +563,19 @@ class Entries:
 
 @dataclass(frozen=True)
 class Fold:
-    """One line that a reader opens to read the paragraphs under it.
+    """One line that a reader opens to read what is under it.
 
-    It keeps a page of many short texts short on the screen. The line is a sentence that is true and
-    useful alone, because a reader of the closed page reads only that.
+    It keeps a page of many short texts or of a long table short on the screen. The line is a
+    sentence that is true and useful alone, because a reader of the closed page reads only that.
 
     Attributes:
         line: The sentence always shown.
-        paragraphs: What the reader opens. On paper they are all shown.
+        blocks: What the reader opens. On paper they are all shown. A chart or a table in it has its
+            number in the reading order of the page, as any other, and a link to it opens the fold.
     """
 
     line: str
-    paragraphs: tuple[Paragraph, ...]
+    blocks: "tuple[Block, ...]"
 
     def __post_init__(self) -> None:
         _check_text("the line of a fold", self.line)

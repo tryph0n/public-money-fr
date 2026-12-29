@@ -7,11 +7,17 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page
 
-from tests.browser_support import axe_violations, browsing, drawing, wait_for_charts
+from tests.browser_support import axe_violations, browsing, drawing, said, wait_for_charts
 from tests.test_browser_download import rows_of, taken
 from tests.voted_executed_support import depenses_site
 
 BUTTON = "Télécharger : Budget voté et budget dépensé, par programme (CSV)"
+
+OPENING_SAID = [
+    "0,2\u202fMd€ en 2025, budget général, budget dépensé",
+    "Budget général, budget dépensé\u00a0: de 0,1\u202fMd€ en 2010 à 0,2\u202fMd€ en 2025 "
+    "(valeur la plus haute, comme en 2023 et en 2024).",
+]
 
 
 @pytest.fixture(scope="module")
@@ -24,9 +30,10 @@ def table_names(page: Page) -> list[str]:
     return page.locator("table").nth(1).locator("tbody tr:visible th").all_inner_texts()
 
 
-def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[str]]]:
-    """What the three outputs show now: the rows of the table, the marks and texts of the chart
-    and the file. Vega redraws marks in another order after a change, so they are sorted."""
+def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[str]], list[str]]:
+    """What the outputs show now: the rows of the table, the marks and texts of the chart, the file,
+    then the figure and the sentence. Vega redraws marks in another order after a change, so they
+    are sorted."""
     chart = drawing(page)[1]
     _, text = taken(page, BUTTON)
     return (
@@ -34,6 +41,7 @@ def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[
         sorted(chart["marks"]),
         sorted(chart["texts"]),
         rows_of(text),
+        said(page)[2:4],
     )
 
 
@@ -51,9 +59,9 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
         page.select_option("#filtre-annee", "2024")
         page.select_option("#filtre-mission", "Défense")
         programmes = page.locator("#filtre-programme option").all_inner_texts()
-        family_bars = state(page)[1]
+        _, family_bars, _, _, family_said = state(page)
         page.select_option("#filtre-programme", "154")
-        names, programme_bars, programme_texts, file_rows = state(page)
+        names, programme_bars, programme_texts, file_rows, programme_said = state(page)
         file_name, _ = taken(page, BUTTON)
         page.select_option("#filtre-programme", "tous")
         page.select_option("#filtre-mission", "tous")
@@ -88,6 +96,14 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
     assert len(every_year[1]) == 8
     assert len(at_opening[1]) == 9
     assert undone == at_opening
+    # The year only marks its place, so the figure and the sentence are those of the other choices.
+    assert every_year[4] == at_opening[4] == OPENING_SAID
+    assert family_said[0] == "21,0\u202fM€ en 2024, mission «\u00a0Défense\u00a0», budget dépensé"
+    assert programme_said == [
+        "7,0\u202fM€ en 2024, programme 154 «\u00a0Crédit sans vote\u00a0», budget dépensé",
+        "Programme 154 «\u00a0Crédit sans vote\u00a0», budget dépensé\u00a0: une seule valeur, "
+        "7,0\u202fM€ en 2024. Pas de valeur ensuite.",
+    ]
     # A year with no row of the choice keeps its place on the axis, and a year with no gap keeps
     # its place in the gap chart: a bar is never drawn under another year.
     assert {"2010", "2025"} <= set(programme_texts)
@@ -95,7 +111,7 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
     assert any(mark[0] == "line" for mark in gap_chart["marks"])
 
 
-def test_without_javascript_the_table_shows_the_default_year_and_the_data_file_is_linked(
+def test_without_javascript_the_page_shows_the_default_choices_and_the_data_file_is_linked(
     browser: Browser, depenses_built: Path
 ) -> None:
     with browsing(browser, depenses_built, java_script_enabled=False) as seen:
@@ -109,6 +125,7 @@ def test_without_javascript_the_table_shows_the_default_year_and_the_data_file_i
             "Vie de l’élève (151, 2025)",
         ]
         assert link.get_attribute("href") == "depenses.programmes.data.json"
+        assert said(page)[2:4] == OPENING_SAID
 
 
 @pytest.mark.parametrize(

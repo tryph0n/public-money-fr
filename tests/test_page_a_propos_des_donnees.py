@@ -32,7 +32,7 @@ def test_the_page_describes_each_kind_of_access_that_a_published_table_uses() ->
 
 def said(fold: Fold) -> str:
     """Returns the text under the line of a fold, as a reader sees it."""
-    parts = [part for paragraph in fold.paragraphs for part in paragraph.parts]
+    parts = [part for paragraph in fold.blocks for part in paragraph.parts]
     return "".join(part if isinstance(part, str) else part.text for part in parts)
 
 
@@ -43,7 +43,7 @@ def test_each_limit_says_its_origin_and_each_limit_of_a_file_its_producer_and_fi
         source = manifest[limit.source_id]
         fold = limit_fold(limit, manifest)
         text = said(fold)
-        urls = [p.url for par in fold.paragraphs for p in par.parts if isinstance(p, Link)]
+        urls = [p.url for par in fold.blocks for p in par.parts if isinstance(p, Link)]
         assert "Source : " in text
         assert source_page(source) in urls
         assert PRODUCERS[source.producer] in text

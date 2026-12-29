@@ -71,7 +71,7 @@ def test_each_table_opens_on_the_newest_year_while_the_chart_keeps_its_order(mar
 def test_the_forecast_years_are_a_layer_of_their_own_that_joins_the_last_outturn(
     mart: Mart,
 ) -> None:
-    deficit = charts(mart)["Solde public de chaque année"]
+    deficit = charts(mart)["Solde public de chaque année, négatif pour un déficit"]
 
     layers = {
         style: [layer for layer in deficit.spec["layer"] if layer["mark"].get("style") == style]

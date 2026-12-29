@@ -550,9 +550,21 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
 
     total = chart_of(content, "Solde budgétaire de l’État, total depuis le 1er janvier")
     flow = chart_of(content, "Solde budgétaire de l’État de chaque mois pris seul")
-    for drawn, field, march, last in (
-        (total, "from_january", -30.0, {"décembre 2024": (-120.0,), "mars 2025": (-15.0,)}),
-        (flow, "of_month", -10.0, {"décembre 2024": (-10.0,), "mars 2025": (-5.0,)}),
+    for drawn, field, march, last, figures in (
+        (
+            total,
+            "from_january",
+            -30.0,
+            {"décembre 2024": (-120.0,), "mars 2025": (-15.0,)},
+            {2024: "−120,0 Md€", 2025: "−15,0 Md€"},
+        ),
+        (
+            flow,
+            "of_month",
+            -10.0,
+            {"décembre 2024": (-10.0,), "mars 2025": (-5.0,)},
+            {2024: "−10,0 Md€", 2025: "−5,0 Md€"},
+        ),
     ):
         (unit,) = units(drawn.spec)
         assert unit["encoding"]["y"]["field"] == field
@@ -560,6 +572,7 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
         assert next(r[field] for r in rows if (r["year"], r["month"]) == (2024, 3)) == march
         assert drawn.table is not None
         assert {r.name: r.values for r in drawn.table.rows} == last
+        assert {r.keys["year"]: r.figure for r in drawn.readings} == figures
     text = words(content)
     both = paragraph_with(content, "Le choix de l’année, au-dessus du ")
     assert cited(both) == [total, flow]

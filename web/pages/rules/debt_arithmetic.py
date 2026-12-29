@@ -14,6 +14,7 @@ import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
+from web.amounts import balance_word, by_sign
 from web.charts import chart
 from web.marts import mart_blocks
 from web.model import (
@@ -33,7 +34,7 @@ from web.model import (
 )
 from web.pages.rules import BudgetTest
 from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, points
+from web.pages.rules.wording import AMECO, COMMISSION, INSEE, WORLD, gap_reading, points
 from web.typography import number
 
 HEADING = "Règle B : l’arithmétique de la dette"
@@ -77,10 +78,8 @@ INSEE_BACK_CAST = Link(
     "https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf",
 )
 
-CAPTION = (
-    "Écart entre le solde primaire et celui qui stabiliserait la dette, "
-    "en comptabilité nationale, administrations publiques"
-)
+CAPTION = "Écart entre le solde primaire et celui qui stabiliserait la dette"
+FILE = "regle-b-dette"
 
 
 def gap_chart(rows: pd.DataFrame) -> ChartType:
@@ -93,12 +92,12 @@ def gap_chart(rows: pd.DataFrame) -> ChartType:
     )
     layers = gap_layers(drawn, "gap", "balance", years, "Écart (points de PIB)")
     lyonnais = pd.DataFrame(
-        {"year": [LYONNAIS_YEAR], "text": [f"{LYONNAIS_YEAR} : Crédit lyonnais"]}
+        {"year": [LYONNAIS_YEAR], "text": [f"{LYONNAIS_YEAR} :\nCrédit lyonnais"]}
     )
     event = alt.Chart(lyonnais).mark_rule().encode(x="year:O")
     name = (
         alt.Chart(lyonnais)
-        .mark_text(align="left", dx=4, dy=-4, baseline="bottom")
+        .mark_text(align="left", dx=4, dy=-4, baseline="top", lineBreak="\n")
         .encode(x="year:O", y=alt.value(0), text="text:N")
     )
     return alt.layer(*layers, event, name).properties(width="container", height=CHART_HEIGHT)
@@ -140,7 +139,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
 
 def balance_in_words(value: float) -> str:
     """Return the primary balance with its sign in words: a deficit or a surplus."""
-    return f"{points(value, 2)} ({'un déficit' if value < 0 else 'un excédent'})"
+    return f"{points(value, 2)} ({balance_word(value)})"
 
 
 def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
@@ -228,7 +227,27 @@ def part(mart: Mart) -> tuple[Block, ...]:
     rows = mart.rows.sort_values("year").reset_index(drop=True)
     records = rows.to_dict("records")
     adjustments = {int(row["year"]): float(row["stock_flow_adjustment"]) for row in records}
-    drawing = chart("regle-b", CAPTION, gap_chart(rows), table=table_of(records))
+    drawing = chart(
+        "regle-b",
+        CAPTION,
+        gap_chart(rows),
+        table=table_of(records),
+        system=WORLD,
+        sources=(INSEE, COMMISSION),
+        readings=(
+            gap_reading(
+                ((row["year"], row["gap"]) for row in records),
+                lambda v: points(v, 2),
+                by_sign(
+                    "un solde primaire trop bas pour garder stable le ratio de la dette",
+                    "un solde primaire plus élevé que nécessaire pour garder stable le ratio de "
+                    "la dette",
+                    "un solde primaire qui garde stable le ratio de la dette",
+                ),
+            ),
+        ),
+        file=FILE,
+    )
     return (
         Paragraph(
             "La règle B demande si, chaque année, le solde primaire (solde hors intérêts) des "
@@ -292,7 +311,7 @@ def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
         return ()
     return (
         Download(
-            "regle-b-dette",
+            FILE,
             "Arithmétique de la dette de chaque année",
             mart.rows.sort_values("year"),
             (DEBT,),

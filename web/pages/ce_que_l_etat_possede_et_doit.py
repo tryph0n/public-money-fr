@@ -11,7 +11,7 @@ from typing import Any, NamedTuple
 import altair as alt
 import pandas as pd
 
-from web.amounts import billions, md
+from web.amounts import billions, by_sign, in_md, md
 from web.charts import chart, fill, five_years, label, look, zero_line
 from web.marts import NOT_PUBLISHED
 from web.model import (
@@ -37,6 +37,9 @@ from web.model import (
     Table,
 )
 from web.pages import administrations_publiques
+from web.pages.rules.wording import INSEE
+from web.readings import BOTTOM, Amount, by_year, reading
+from web.state_budget import CREDITS_SOURCES, WORLD
 from web.typography import MONTHS, number
 
 BALANCE = MartRef(
@@ -248,11 +251,25 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
     )
     return chart(
         "bilan",
-        "Bilan de l’État au 31 décembre : actif, passif et situation nette "
-        "(comptabilité générale de l’État)",
+        "Bilan de l’État au 31 décembre : actif, passif et situation nette",
         layers,
-        (),
-        table,
+        table=table,
+        system="comptabilité générale de l’État",
+        sources=("DGFiP (compte général de l’État)",),
+        readings=(
+            reading(
+                [(f"fin {item.year}", item.net_position) for item in years],
+                in_md,
+                subject="situation nette",
+                extremes=BOTTOM,
+                meaning=by_sign(
+                    "un passif plus grand que l’actif",
+                    "un actif plus grand que le passif",
+                    "un actif égal au passif",
+                ),
+            ),
+        ),
+        file="bilan",
     )
 
 
@@ -266,6 +283,10 @@ def monthly_chart(
     style: dict[str, Any],
     column: Column,
     scale: float,
+    system: str,
+    source: str,
+    date: str,
+    amount: Amount,
     zero: bool = False,
 ) -> Chart:
     drawn = pd.DataFrame(
@@ -293,20 +314,32 @@ def monthly_chart(
         (column,),
         tuple(Row(item.name, (item.value / scale,)) for item in last_month_of_each_year(months)),
     )
-    return chart(name, title, line, (), table)
+    return chart(
+        name,
+        title,
+        line,
+        table=table,
+        system=system,
+        sources=(source,),
+        readings=(reading([(f"{date} {item.name}", item.value) for item in months], amount),),
+        file=name,
+    )
 
 
 def debt_chart(months: list[MonthValue]) -> Chart:
     return monthly_chart(
         months,
         name="dette-negociable",
-        title="Dette négociable de l’État à la fin de chaque mois "
-        "(série de l’Agence France Trésor)",
+        title="Dette négociable de l’État à la fin de chaque mois",
         axis_title="Milliards d’euros",
         axis_format=",.0f",
         style={},
         column=Column("Dette négociable (Md€)", 1),
         scale=BILLION,
+        system="série de l’Agence France Trésor",
+        source=INSEE,
+        date="fin",
+        amount=in_md,
     )
 
 
@@ -314,12 +347,16 @@ def rate_chart(months: list[MonthValue]) -> Chart:
     return monthly_chart(
         months,
         name="taux-long-terme",
-        title="Taux de marché à long terme de la France, chaque mois (série d’Eurostat)",
+        title="Taux de marché à long terme de la France, chaque mois",
         axis_title="Pour cent par an",
         axis_format=",.1f",
         style={},
         column=Column("Taux de marché à long terme (%)", 2),
         scale=1.0,
+        system="série d’Eurostat",
+        source="Eurostat",
+        date="en",
+        amount=lambda rate: f"{number(rate, 2)} %",
         zero=True,
     )
 
@@ -347,10 +384,13 @@ def interest_chart(years: list[YearValue]) -> Chart:
     return chart(
         "charge-de-la-dette",
         "Charge de la dette de l’État dans le budget exécuté : crédits de paiement du programme "
-        "117 (comptabilité budgétaire de l’État)",
+        "117",
         bars,
-        (),
-        table,
+        table=table,
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=(reading(by_year((item.year, item.value) for item in years), in_md),),
+        file="charge-de-la-dette",
     )
 
 

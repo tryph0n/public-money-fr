@@ -20,13 +20,16 @@ the dash of the line of that stage. No text has a tone: a name or a value is in 
 is in ink, and a colour read from a field is a grey (the third one is, in the light theme, also the
 grey of the comparison), and a text reads none, because a tone means one concept.
 
-The themes set the sans stack of `web/theme.py` and text of 14 px at least ("The minimum font size
-for chart text elements is 14 pixels (px) for legibility.", ONS Service Manual, Typography, "Default
-styling for all text"): the title and the labels of an axis, a legend and the header of a facet
-each have their own size key in the config, `font` alone does not set a size. The marks are hidden
-from screen readers (`"aria": false` on the config and on its marks): the caption of the figure
-names the chart and its table gives the values, because a drawing of 237 marks with English labels,
-2 of them with no name, is noise (WCAG 2.2, 1.1.1 and 3.1.2).
+The themes set the sans stack of `web/theme.py` and text of 14.5 px, over the least size ("The
+minimum font size for chart text elements is 14 pixels (px) for legibility.", ONS Service Manual,
+Typography, "Default styling for all text"); `charts.js` makes it larger with the font of the
+browser. The title and the labels of an axis, a legend and the header of a facet each have their
+own size key in the config, `font` alone does not set a size.
+
+The marks are hidden from screen readers (`"aria": false` on the config and on its marks): the
+caption of the figure names the chart, a sentence gives its first, last and highest values, and its
+table gives the others, because a drawing of 237 marks with English labels, 2 of them with no name,
+is noise (WCAG 2.2, 1.1.1 and 3.1.2).
 """
 
 import json
@@ -68,8 +71,18 @@ VALUE_WEIGHT = 700
 """The weight of the figure of a bar."""
 OUTLINE_WIDTH = 1
 """The width in px of the outline of a filled bar whose inside is not its tone."""
-MIN_FONT_SIZE = 14
-"""The smallest text of a chart, in px (ONS Service Manual, Typography)."""
+FONT_SIZE = 14.5
+"""The text of a chart, in px at the default font of the browser."""
+LABEL_LIMITS = {"axis": 180, "legend": 160}
+"""The widest label, in px: the defaults of Vega, written here so that `charts.js` makes them larger
+with the text."""
+LABEL_SEPARATION = 4
+"""The least space between two labels of an axis, in px: with less, one label of two goes, so the
+years stay apart on a small screen with a larger text."""
+
+YEAR_PADDING = 4
+"""Between a tick of the horizontal axis and its label, in px. The 2 px of Vega let the first year
+touch the lowest number of the vertical axis when `charts.js` makes the text larger."""
 
 FORMATS: dict[str, Any] = {
     "timeFormat": "%-d %B %Y",
@@ -196,11 +209,11 @@ def chart_config(mode: str) -> dict[str, Any]:
     ink, ink_2, strong, rule, surface = (
         getattr(COLOURS[name], mode) for name in ("ink", "ink-2", "line-strong", "rule", "surface")
     )
-    text = {"font": FONT_UI, "fontSize": MIN_FONT_SIZE, "color": ink}
-    label_text = {"labelFont": FONT_UI, "labelFontSize": MIN_FONT_SIZE, "labelColor": ink_2}
+    text = {"font": FONT_UI, "fontSize": FONT_SIZE, "color": ink}
+    label_text = {"labelFont": FONT_UI, "labelFontSize": FONT_SIZE, "labelColor": ink_2}
     title_text = {
         "titleFont": FONT_UI,
-        "titleFontSize": MIN_FONT_SIZE,
+        "titleFontSize": FONT_SIZE,
         "titleFontWeight": 600,
         "titleColor": ink,
     }
@@ -220,7 +233,7 @@ def chart_config(mode: str) -> dict[str, Any]:
             "fontWeight": 600,
             "anchor": "start",
             "subtitleFont": FONT_UI,
-            "subtitleFontSize": MIN_FONT_SIZE,
+            "subtitleFontSize": FONT_SIZE,
             "subtitleColor": ink_2,
         },
         "axis": {
@@ -230,19 +243,24 @@ def chart_config(mode: str) -> dict[str, Any]:
             "domainColor": strong,
             "tickColor": strong,
             "gridColor": rule,
+            "labelLimit": LABEL_LIMITS["axis"],
+            "labelOverlap": True,
+            "labelSeparation": LABEL_SEPARATION,
         },
+        "axisX": {"labelPadding": YEAR_PADDING},
         "legend": {
             "aria": False,
             **label_text,
             **title_text,
             "symbolType": "square",
+            "labelLimit": LABEL_LIMITS["legend"],
         },
         "header": {**label_text, **title_text},
         "range": {
             "category": [ink, ink_2, strong],
             **dict.fromkeys(("ordinal", "ramp", "heatmap", "diverging"), greys),
         },
-        "scale": {"minStrokeWidth": MIN_WIDTH, "minFontSize": MIN_FONT_SIZE},
+        "scale": {"minStrokeWidth": MIN_WIDTH, "minFontSize": FONT_SIZE},
         "style": {
             "rule": {"color": ink, "strokeWidth": MIN_WIDTH},
             "tick": {"thickness": MIN_WIDTH},

@@ -14,15 +14,16 @@ The values of `no_gap_reason` and the labels of the lines are the ones that the 
 
 import math
 from collections.abc import Callable
-from typing import Any
+from dataclasses import replace
+from typing import Any, cast
 
 import altair as alt
 import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.amounts import billions, deficit_or_surplus, md, more_or_less
-from web.charts import break_rule, chart, chosen, fill, five_years, look
+from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
+from web.charts import break_rule, chart, chosen, fill, five_years, look, stages
 from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
@@ -43,16 +44,20 @@ from web.model import (
     Option,
     Page,
     Paragraph,
+    Reading,
     Row,
     Section,
     Select,
     Table,
 )
 from web.pages import budget_flows
+from web.readings import Dated, balance_reading, by_year, since_break
 from web.state_budget import (
+    BREAK_NOTE,
     BREAK_YEAR,
     FONDS,
     FONDS_EXPLAINED,
+    SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
     WORLD,
@@ -247,12 +252,18 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
             for r in net
         ),
     )
-    title = (
-        "Recettes nettes de l’État par année : budget voté (contour) et encaissé (plein), "
-        f"{WORLD}. Le trait vertical marque la rupture de {BREAK_YEAR}"
-    )
+    collected = [(r["year"], r["executed_eur"]) for r in net]
     drawn = chart(
-        "recettes", title, alt.layer(bars, break_rule(BREAK_YEAR), width="container"), (), table
+        "recettes",
+        "Recettes nettes de l’État par année",
+        alt.layer(bars, break_rule(BREAK_YEAR), width="container"),
+        table=table,
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=(since_break(collected, in_md, BREAK_YEAR, EXECUTED_NAME.lower()),),
+        key=stages("revenue", VOTED_NAME, EXECUTED_NAME),
+        file="recettes",
+        note=BREAK_NOTE,
     )
     latest = latest_with(pd.DataFrame(net), "executed_eur")
     levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
@@ -538,11 +549,18 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
             for r in rows.to_dict("records")
         ),
     )
-    title = (
-        "Solde budgétaire de l’État par année : budget voté (contour) et exécuté (plein), "
-        f"{WORLD}, négatif pour un déficit"
+    executed = by_year(zip(rows["year"], rows["executed_eur"], strict=True))
+    drawn = chart(
+        "solde-annuel",
+        "Solde budgétaire de l’État par année, négatif pour un déficit",
+        bars.properties(width="container"),
+        table=table,
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=(balance_reading(executed, in_md, subject=BALANCE_EXECUTED_NAME.lower()),),
+        key=stages("balance", VOTED_NAME, BALANCE_EXECUTED_NAME),
+        file="solde-annuel",
     )
-    drawn = chart("solde-annuel", title, bars.properties(width="container"), (), table)
     return drawn, (
         Paragraph(
             "Le solde budgétaire de l’État est négatif quand l’État a dépensé plus qu’il n’a "
@@ -592,6 +610,29 @@ def month_table(drawn: pd.DataFrame, column: str, header: str) -> Table:
     )
 
 
+def months_readings(
+    mart: Mart, year: Select, column: str, date: str, subject: str
+) -> tuple[Reading, ...]:
+    """Return the reading of the months of each year that a reader can choose.
+
+    Args:
+        mart: The mart of the monthly balances.
+        year: The control of the year.
+        column: The column of the balance, in euros.
+        date: The word that dates a value before its month: « fin » for a total, « en » for a flow.
+        subject: What the balance is of.
+    """
+    found = []
+    for y, rows in mart.rows.sort_values("month").groupby("year"):
+        months: list[Dated] = [
+            (f"{date} {MONTHS[month - 1]} {y}", value)
+            for month, value in zip(rows["month"], rows[column], strict=True)
+        ]
+        said = balance_reading(months, in_md, subject=subject)
+        found.append(replace(said, keys={year.name: cast(int, y)}))
+    return tuple(found)
+
+
 def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     """Return the two monthly charts, the total from January and the flow of each month.
 
@@ -621,17 +662,27 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     )
     total = chart(
         "solde-depuis-janvier",
-        f"Solde budgétaire de l’État, total depuis le 1er janvier, mois par mois, {WORLD}",
+        "Solde budgétaire de l’État, total depuis le 1er janvier, mois par mois",
         total_line,
         (year,),
         month_table(drawn, "from_january", "Total depuis le 1er janvier (Md€)"),
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=months_readings(
+            mart, year, "balance_from_january_eur", "fin", "total depuis le 1er janvier"
+        ),
+        file="solde-mensuel",
     )
     flow = chart(
         "solde-du-mois",
-        f"Solde budgétaire de l’État de chaque mois pris seul, {WORLD}",
+        "Solde budgétaire de l’État de chaque mois pris seul",
         flow_bars,
         (year,),
         month_table(drawn, "of_month", "Solde du mois seul (Md€)"),
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=months_readings(mart, year, "balance_of_month_eur", "en", "solde du mois seul"),
+        file="solde-mensuel",
     )
     last = drawn.iloc[-1]
     blocks: list[Block] = [

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page
 
-from tests.browser_support import browsing, drawing, wait_for_charts
+from tests.browser_support import browsing, drawing, said, wait_for_charts
 from tests.test_browser_download import rows_of, taken
 from tests.voted_executed_support import depenses_site
 
@@ -37,16 +37,18 @@ def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
     with browsing(browser, built) as seen:
         page = seen.open("depenses.html")
         wait_for_charts(page)
-        at_opening = (seen_missions(page), bars(page))
+        at_opening = (seen_missions(page), bars(page), said(page)[-2:])
         drawn_names = drawing(page)[3]["texts"]
         page.select_option("#filtre-annee_effectifs", "2022")
-        in_2022 = (seen_missions(page), bars(page))
+        in_2022 = (seen_missions(page), bars(page), said(page)[-2:])
         page.select_option("#filtre-annee_effectifs", "2023")
-        undone = (seen_missions(page), bars(page))
+        undone = (seen_missions(page), bars(page), said(page)[-2:])
 
     assert at_opening[0] == [LONG_NAME, "Défense", "Enseignement scolaire"]
     assert in_2022[0] == ["Enseignement scolaire"]
     assert len(at_opening[1]) == 3 and len(in_2022[1]) == 1
+    assert "en 2023" in at_opening[2][0] and "En 2023" in at_opening[2][1]
+    assert "en 2022" in in_2022[2][0] and "En 2022" in in_2022[2][1]
     assert undone == at_opening
     # The two lines of one name: the text of the drawing joins them with no space.
     assert "Contrôle et exploitationaériens" in drawn_names

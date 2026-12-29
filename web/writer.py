@@ -179,6 +179,17 @@ def figure_text(figure: KeyFigure) -> str:
 ENVIRONMENT.globals["figure_text"] = figure_text
 
 
+def source_line(chart: Chart) -> str:
+    """Return what follows the number under a chart: its accounting system, then its sources."""
+    word = "Sources" if len(chart.sources) > 1 else "Source"
+    producers = typography.list_of(list(chart.sources))
+    return f"{typography.capital(chart.system)}. {word} : {producers}."
+
+
+ENVIRONMENT.globals["source_line"] = source_line
+ENVIRONMENT.globals["reading_shown"] = download.reading_shown
+
+
 def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
     """Return the first chart that reads each control, by the name of the control.
 
@@ -244,6 +255,7 @@ def render_page(
         first_readers=first_readers(charts),
         sources=sources,
         download=settings,
+        file_titles={item.name: item.title for item in content.downloads},
         opening_choices=download.opening_choices(page, content) if settings else {},
         datasets=[
             (repo_id(dataset), dataset_url(repo_id(dataset)))

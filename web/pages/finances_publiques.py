@@ -8,13 +8,14 @@ concours collected. A mart that is not published leaves its part with a message 
 page standing.
 """
 
+from dataclasses import replace
 from typing import Any
 
 import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
-from web.amounts import billions, deficit_or_surplus, md, more_or_less
+from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
 from web.charts import break_rule, chart, chosen, fill, five_years, label, look
 from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
@@ -39,6 +40,7 @@ from web.model import (
     PageLink,
     Paragraph,
     Question,
+    Reading,
     Row,
     Section,
     Select,
@@ -51,10 +53,14 @@ from web.pages import (
     depenses,
     recettes_et_solde,
 )
+from web.readings import since_break
 from web.state_budget import (
+    BREAK_NOTE,
     BREAK_YEAR,
     FONDS,
     FONDS_EXPLAINED,
+    GENERAL_BUDGET,
+    SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
     WORLD,
@@ -144,6 +150,14 @@ def chart_rows(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(pieces, ignore_index=True)
 
 
+def view_reading(frame: pd.DataFrame, view: str) -> Reading:
+    """Return the reading of a view: the spending, or the vote when the view has no spending."""
+    series = DONE if DONE in SERIES_OF_VIEW[view] else DECIDED
+    values = zip(frame["year"], frame[series], strict=True)
+    found = since_break(values, in_md, BREAK_YEAR, NAMES[series].lower())
+    return replace(found, keys={VIEW.name: view})
+
+
 def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     """Return the chart of the series of the chosen view, with their names and the break.
 
@@ -188,17 +202,17 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     if rows["marked"].any():
         ringed = alt.Chart(rows[rows["marked"]]).encode(x=x, y=y)
         layers.append(ringed.mark_point(shape="circle", size=260).transform_filter(shown))
-    title = (
-        "Ce que l’État avait, le budget voté et ce que l’État a dépensé, par année, "
-        f"{WORLD}, budget général, en euros de chaque année. Le trait vertical marque la rupture "
-        f"de {BREAK_YEAR}."
-    )
     return chart(
         "trois-montants",
-        title,
+        "Ce que l’État avait, le budget voté et ce que l’État a dépensé, par année",
         alt.layer(*layers, break_rule(BREAK_YEAR), width="container"),
         (VIEW,),
         table,
+        system=GENERAL_BUDGET,
+        sources=SITUATION_SOURCES,
+        readings=tuple(view_reading(frame, view) for view in SERIES_OF_VIEW),
+        file="trois-montants-vue",
+        note=BREAK_NOTE,
     )
 
 

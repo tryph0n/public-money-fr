@@ -7,9 +7,9 @@ import pytest
 from playwright.sync_api import Browser
 
 from tests.browser_support import axe_violations, browsing
-from tests.site_support import project_site
+from tests.site_support import completed, project_site
 from web.charts import NUMBER_LOCALE, chart
-from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Site, Table
+from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Section, Site, Table
 from web.model import Page as SitePage
 from web.typography import number
 from web.writer import LONG_TABLE, write_site
@@ -57,10 +57,17 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("browser-tables")
     pages = {
         "index.html": Content(
-            blocks=(
-                Paragraph("Un texte."),
-                years_table("Les crédits", ("Enseignement", "Défense", "Culture")),
-                chart("un", "Le graphique", bars(TALL), table=years_table(None, ("A", "B"))),
+            sections=(
+                Section(
+                    "Une section",
+                    (
+                        Paragraph("Un texte."),
+                        years_table("Les crédits", ("Enseignement", "Défense", "Culture")),
+                        chart(
+                            "un", "Le graphique", bars(TALL), table=years_table(None, ("A", "B"))
+                        ),
+                    ),
+                ),
             )
         ),
         "long.html": Content(
@@ -79,7 +86,7 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         ),
     }
     home, *others = [SitePage(path, title=path, content=lambda _: Content()) for path in pages]
-    write_site(Site(home, tuple(others)), pages, folder)
+    write_site(Site(home, tuple(others)), {k: completed(v) for k, v in pages.items()}, folder)
     return folder
 
 

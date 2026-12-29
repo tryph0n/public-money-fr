@@ -2,7 +2,8 @@
 
 A page declares `Content.downloads` (`web.model.Download`): for each file, its rows, its marts and
 the filters that choose among the rows. Rows of a table of the page may carry `keys`
-(`web.model.Row`), the same choices. This module makes from them, with no HTML:
+(`web.model.Row`), the same choices, and so may the readings of a chart (`web.model.Reading`). This
+module makes from them, with no HTML:
 
 - the data file of each download, read by `web/static/download.js` when the reader asks for the CSV
   file, and not put in the page, because a page of 16 years of programmes would send all its rows to
@@ -20,6 +21,7 @@ comment line, then the header. A byte order mark opens the file: Excel on Window
 UTF-8 only with it, and reads the accents of a file without it in the code page of the system.
 """
 
+import itertools
 import json
 import math
 import re
@@ -34,7 +36,7 @@ import pandas as pd
 
 from web import model
 from web.exhibits import exhibits_of
-from web.model import Content, Download, Filter, Page, Select, Table
+from web.model import Chart, Content, Download, Filter, Page, Reading, Select
 from web.sources import SourcesNote
 
 DATA_SUFFIX = ".data.json"
@@ -51,7 +53,8 @@ class DownloadError(ValueError):
     whose values are not of the kind of its options, a filter that no chart of the page shows, a
     control that a chart shows and no download declares, two downloads that give a control a
     different `unfiltered` value, a key of a table row that names no control of the page, is of
-    another kind than its options or is not one of them, a download with none of its marts
+    another kind than its options or is not one of them, a choice for which a chart has no figure
+    and sentence of its own or has two, a download with none of its marts
     published or that names a mart the page does not declare, a value that a JSON number does not
     hold exactly, a page with no block « Sources et méthode » or that shows a chart or a table and
     declares no download. The build stops on it as on a `SourceError`.
@@ -219,19 +222,60 @@ def row_shown(
     )
 
 
-def _check_keys(page: Page, table: Table, controls: dict[str, Select]) -> None:
-    for row in table.rows:
-        for name, key in row.keys.items():
-            where = f"page {page.path!r}, row {row.name!r}, key {name!r}"
-            control = controls.get(name)
-            if control is None:
-                raise DownloadError(f"{where}: no control of the page has this name")
-            numeric = isinstance(key, Real) and not isinstance(key, bool)
-            if numeric != control.is_numeric:
-                kind = "numbers" if control.is_numeric else "texts"
-                raise DownloadError(f"{where}: the options of the control are {kind}, not {key!r}")
-            if key not in [option.value for option in control.options]:
-                raise DownloadError(f"{where}: {key!r} is not one of the options of the control")
+def reading_shown(reading: Reading, chart: Chart) -> bool:
+    """Whether the page shows a reading of a chart at opening: `showReadings` of `download.js`.
+
+    Its choices must be the ones made, also for the value that keeps every row.
+    """
+    chosen = {control.name: control.chosen for control in chart.controls}
+    return all(chosen.get(name) == key for name, key in reading.keys.items())
+
+
+def _check_keys(where: str, keys: Mapping[str, str | float], controls: dict[str, Select]) -> None:
+    for name, key in keys.items():
+        place = f"{where}, key {name!r}"
+        control = controls.get(name)
+        if control is None:
+            raise DownloadError(f"{place}: no control of the page has this name")
+        numeric = isinstance(key, Real) and not isinstance(key, bool)
+        if numeric != control.is_numeric:
+            kind = "numbers" if control.is_numeric else "texts"
+            raise DownloadError(f"{place}: the options of the control are {kind}, not {key!r}")
+        if key not in [option.value for option in control.options]:
+            raise DownloadError(f"{place}: {key!r} is not one of the options of the control")
+
+
+def _check_readings(page: Page, chart: Chart, unfiltered: dict[str, str | float | None]) -> None:
+    """Check that each choice that a reader can make shows one reading of the chart.
+
+    Without it, a chart would keep the figure of another choice, or show none.
+    """
+    where = f"page {page.path!r}, chart {chart.title!r}"
+    named = {name for reading in chart.readings for name in reading.keys}
+    if chart.controls and not named:
+        raise DownloadError(
+            f"{where}: it follows a choice and its readings name none: give one for each choice"
+        )
+    for reading in chart.readings:
+        _check_keys(where, reading.keys, {c.name: c for c in chart.controls})
+    controls = [control for control in chart.controls if control.name in named]
+    for options in itertools.product(*(control.options for control in controls)):
+        choice = {c.name: option.value for c, option in zip(controls, options, strict=True)}
+        if not all(
+            control.follows is None
+            or control.follows.name not in choice
+            or control.shows(
+                option, choice[control.follows.name], unfiltered.get(control.follows.name)
+            )
+            for control, option in zip(controls, options, strict=True)
+        ):
+            continue
+        found = sum(
+            all(choice[name] == key for name, key in reading.keys.items())
+            for reading in chart.readings
+        )
+        if found != 1:
+            raise DownloadError(f"{where}: {found} readings for the choice {choice}, not one")
 
 
 def _check_follows(
@@ -286,9 +330,10 @@ def data_tables(
             lack, holds values of another kind than its column, an `unfiltered` value is not an
             option or differs between two downloads, a control that a chart shows is declared by no
             download, a filter is shown by no chart, a key of a row names a control that the page
-            lacks, a value is not exact in JSON, or the page shows a chart or a table, has a
-            block of sources and declares no download. The message names the page, and the
-            download and the filter.
+            lacks, a chart names no file of the page or has not one reading for each choice, a value
+            is not exact in JSON, or the page shows a chart or a table, has a block of sources and
+            declares no download. The message names the page, and the download, the filter or the
+            chart.
     """
     exhibits = exhibits_of(content)
     shown = bool(exhibits.charts or exhibits.tables)
@@ -313,6 +358,12 @@ def data_tables(
         d.name: _check_download(page, d, file_notes.get(d.name), controls)
         for d in content.downloads
     }
+    for chart in exhibits.charts:
+        if chart.file not in tables:
+            raise DownloadError(
+                f"page {page.path!r}, chart {chart.title!r}: `file` is {chart.file!r}, which is "
+                f"not a download of the page ({', '.join(tables)})"
+            )
     declared = _unfiltered(page, content.downloads)
     _check_follows(page, controls, declared)
     for name in controls:
@@ -321,8 +372,11 @@ def data_tables(
                 f"page {page.path!r}, filter {name!r}: a chart shows this control and no download "
                 "declares it, so a file would hold rows that the page does not show"
             )
+    for chart in exhibits.charts:
+        _check_readings(page, chart, declared)
     for table in [*exhibits.tables, *(c.table for c in exhibits.charts if c.table)]:
-        _check_keys(page, table, controls)
+        for row in table.rows:
+            _check_keys(f"page {page.path!r}, row {row.name!r}", row.keys, controls)
     return tables
 
 

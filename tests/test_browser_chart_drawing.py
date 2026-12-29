@@ -7,9 +7,9 @@ import pytest
 from playwright.sync_api import Browser, Page, Route, ViewportSize
 
 from tests.browser_support import BASE_URL, browsing, choose_theme, drawing, wait_for_charts
-from tests.site_support import tabled
+from tests.site_support import completed
 from web.charts import chart, chosen
-from web.model import Chart, Content, Option, Paragraph, Select, Site
+from web.model import Chart, Content, Option, Paragraph, Reading, Select, Site
 from web.model import Page as SitePage
 from web.theme import COLOURS, THEME_KEY
 from web.writer import write_site
@@ -35,17 +35,26 @@ def tall(name: str) -> Chart:
 
 
 def with_all_its_parts(name: str) -> Chart:
-    """Return a high chart with a caption of three lines, a control and a note of two lines."""
+    """Return a high chart with a title, a sentence and a source of several lines each."""
     base = alt.Chart(alt.Data(values=ROWS)).transform_filter(alt.datum.annee == chosen(YEARS))
     drawn = base.mark_point().encode(x="nom:N", y="annee:Q")
-    title = "Le graphique qui a un titre long, une année au choix et une remarque sous le dessin"
     return chart(
         name,
-        f"{title}, avec ses mesures, sa source et son unité, en milliards d’euros (Md€)",
+        "Le graphique qui a un titre long, une année au choix et une remarque sous le dessin",
         drawn.properties(width="container", height=480),
         (YEARS,),
-        note="Une remarque sur le dessin, assez longue pour prendre deux lignes sur la feuille, "
-        "comme celle d’un vrai graphique.",
+        note="Une remarque sur le dessin, assez longue pour prendre trois lignes sur la feuille, "
+        "comme celle du graphique le plus haut du site, qui dit comment lire le dessin.",
+        system="comptabilité budgétaire de l’État, budget général",
+        sources=("DGFiP", "Direction du budget", "Assemblée nationale"),
+        readings=(
+            Reading(
+                "De 1 018,1 Md€ fin janvier 2009 à 2 921,1 Md€ fin octobre 2026. Valeur la plus "
+                "haute : 2 923,8 Md€ fin août 2026.",
+                "2 921,1 Md€",
+                "fin octobre 2026",
+            ),
+        ),
     )
 
 
@@ -67,7 +76,7 @@ def drawing_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "long.html": Content(blocks=tuple(b for item in charts for b in (LONG_TEXT, item))),
         "full.html": Content(blocks=(with_all_its_parts("complet"),)),
     }
-    write_site(Site(pair, (long, full)), {k: tabled(v) for k, v in contents.items()}, folder)
+    write_site(Site(pair, (long, full)), {k: completed(v) for k, v in contents.items()}, folder)
     return folder
 
 
@@ -336,17 +345,17 @@ def test_a_printed_page_has_each_chart_whole_in_the_light_theme(
         wait_for_first_theme(page, "dark")
 
 
-def test_a_drawing_higher_than_a_sheet_is_printed_on_the_sheet_of_its_caption_and_its_note(
+def test_a_drawing_higher_than_a_sheet_is_printed_on_one_sheet_from_its_title_to_its_source(
     browser: Browser, drawing_site: Path
 ) -> None:
-    from_caption_to_note = """(chart) =>
-      chart.querySelector('.chart-note').getBoundingClientRect().bottom
+    from_title_to_source = """(chart) =>
+      chart.querySelector('.chart-source').getBoundingClientRect().bottom
       - chart.querySelector('figcaption').getBoundingClientRect().top"""
-    sheet: ViewportSize = {"width": 700, "height": 530}
+    sheet: ViewportSize = {"width": 700, "height": 800}
     with browsing(browser, drawing_site, viewport=sheet) as seen:
         page = seen.open("full.html")
         figure = page.locator("#graphique-1")
-        figure.locator("svg").wait_for()
-        assert figure.evaluate(from_caption_to_note) > sheet["height"]
+        figure.locator(".chart-view svg").wait_for()
+        assert figure.evaluate(from_title_to_source) > sheet["height"]
         page.emulate_media(media="print")
-        assert figure.evaluate(from_caption_to_note) <= sheet["height"]
+        assert figure.evaluate(from_title_to_source) <= sheet["height"]

@@ -4,11 +4,11 @@ A report cites its exhibits by number, and a number written by hand goes false w
 added above it. So a page never writes a number or an id: it puts a `Cite` of the block in a
 paragraph, a key point or the sentence of a key figure, and this module gives the number
 (« Graphique 2 », « Tableau 1 ») and the id (`graphique-2`) that the writer sets on the exhibit and
-on the link. The table of a chart is a part of the exhibit of the chart and has no number of
+on the link. A table with no caption is a part of the exhibit of its chart and has no number of
 its own.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from web.model import (
@@ -27,11 +27,31 @@ from web.typography import NO_BREAK_SPACE
 
 KINDS = ((Chart, "Graphique"), (Table, "Tableau"))
 
+CHART_PARTS = {
+    "table": "table: the drawing is hidden from screen readers and absent without JavaScript, so "
+    "its table gives the values",
+    "system": "accounting system (`system`): the reader must know which accounts it compares, or "
+    "the name of the series that is in none",
+    "sources": "source (`sources`): the line under the drawing says who publishes the values",
+    "readings": "reading (`readings`): a screen reader gets nothing from the drawing",
+}
+"""What each chart must have, with the end of the message of the build when it lacks it."""
+
 
 def blocks_of(content: Content) -> list[Block]:
-    """Return the blocks of a page in reading order: before the sections, in them, then after."""
+    """Return the blocks of a page in reading order: before the sections, in them, then after.
+
+    A fold comes before the blocks that it holds.
+    """
     in_sections = [block for section in content.sections for block in section.blocks]
-    return [*content.blocks, *in_sections, *content.closing]
+    return list(_unfolded([*content.blocks, *in_sections, *content.closing]))
+
+
+def _unfolded(blocks: Iterable[Block]) -> Iterator[Block]:
+    for block in blocks:
+        yield block
+        if isinstance(block, Fold):
+            yield from _unfolded(block.blocks)
 
 
 @dataclass(frozen=True)
@@ -65,9 +85,10 @@ def exhibits_of(content: Content) -> Exhibits:
     """Number the exhibits of a page and check the rules that rest on them.
 
     Raises:
-        ValueError: If a chart has no table or one with a caption of its own, a table that stands
-            alone has no caption, an exhibit is on the page twice (a citation would not tell which
-            one), or a `Cite` names an exhibit that is not on the page.
+        ValueError: If a chart lacks one of `CHART_PARTS` or names a table with a caption that is
+            not on the page, a table that stands alone has no caption, an exhibit is on the page
+            twice (a citation would not tell which one), or a `Cite` names an exhibit that is not on
+            the page.
     """
     blocks = blocks_of(content)
     charts = tuple(block for block in blocks if isinstance(block, Chart))
@@ -77,13 +98,14 @@ def exhibits_of(content: Content) -> Exhibits:
         if exhibit in every[:place]:
             raise ValueError(f"the page has {_name(exhibit)} twice")
     for chart in charts:
-        if chart.table is None:
+        for name, reason in CHART_PARTS.items():
+            if not getattr(chart, name):
+                raise ValueError(f"the page has {_name(chart)} with no {reason}")
+        if chart.table and chart.table.caption is not None and chart.table not in tables:
             raise ValueError(
-                f"the page has {_name(chart)} with no table: the drawing is hidden from screen "
-                "readers and absent without JavaScript, so its table gives the values"
+                f"{_name(chart)} names {_name(chart.table)}, which is not on the page: put it "
+                "there, or give it no caption and it stands under the chart"
             )
-        if chart.table.caption is not None:
-            raise ValueError(f"the table of {_name(chart)} has a caption: the title is its caption")
     for table in tables:
         if table.caption is None:
             raise ValueError(f"a table that stands alone needs a caption (header {table.header!r})")
@@ -106,9 +128,6 @@ def sentences(content: Content) -> Iterator[Inline]:
             for entry in block.entries:
                 yield from _flat(entry.links.parts)
                 yield from _flat(entry.note.parts) if entry.note else ()
-        elif isinstance(block, Fold):
-            for paragraph in block.paragraphs:
-                yield from _flat(paragraph.parts)
     for point in content.key_points:
         yield from _flat(point.parts)
     for figure in content.key_figures:

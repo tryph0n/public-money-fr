@@ -12,10 +12,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
+from core.tables.writer import TableMetadata
 from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
 from tests.download_support import build
 from tests.site_support import read
+from tests.sources_support import OPEN
 from tests.voted_executed_support import (
     chart_records,
     chart_spec,
@@ -23,6 +26,7 @@ from tests.voted_executed_support import (
     publish,
     staff_frame,
 )
+from web.model import Chart, Paragraph, Reading
 from web.pages import depenses_effectifs
 from web.pages.depenses import PAGE
 
@@ -85,10 +89,13 @@ def prose_of(site: Path) -> str:
             id="programme-with-executed-only-is-named-and-not-given-a-zero",
         ),
         pytest.param(
-            "Écart des ETPT exécutés aux emplois votés, par mission, comptabilité budgétaire de "
-            "l’État, pour l’année choisie "
-            "(2023 à l’ouverture de la page)",
-            id="missions-caption-names-the-year-it-opens-on",
+            "En 2023, valeur la plus haute : −5 ETPT (Contrôle et exploitation aériens) ; valeur "
+            "la plus basse : −100 ETPT (Enseignement scolaire).",
+            id="missions-sentence-names-the-year-it-opens-on",
+        ),
+        pytest.param(
+            "en 2023, toutes les missions, moins d’ETPT exécutés que d’emplois votés",
+            id="missions-figure-says-what-its-sign-means",
         ),
         pytest.param(
             "2021 1 000 pas de valeur non calculable non calculable 2022 1 500 1 450 −50 −3,3 "
@@ -214,15 +221,85 @@ def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
     }
 
 
-def transfer_rows(*programmes: tuple[int, str, str, float]) -> pd.DataFrame:
+def text_of(paragraph: Paragraph | None) -> str | None:
+    if paragraph is None:
+        return None
+    parts = (
+        part if isinstance(part, str) else getattr(part, "text", "") for part in paragraph.parts
+    )
+    return SPACES.sub(" ", "".join(parts))
+
+
+def staff_with_aides(last: int, without: int | None = None) -> pd.DataFrame:
+    """Return the staff mart up to a year, its programme 151 as the programme of the AESH.
+
+    The executed staff of that programme is left out in the year `without`.
+    """
+    rows = staff_frame()
+    rows = rows[rows["year"] <= last].replace({"programme_code": {"151": "230"}})
+    rows.loc[(rows["programme_code"] == "230") & (rows["year"] == without), "executed"] = None
+    return rows.reset_index(drop=True)
+
+
+def years_chart(rows: pd.DataFrame) -> tuple[Reading, str | None]:
+    """Return what the chart of the years says, then the paragraph on the AESH after it."""
+    metadata = TableMetadata(STAFF_TABLE, (OPEN,), "2026-12-27", "abc")
+    blocks, _ = depenses_effectifs.blocks_and_download(Mart("finance", STAFF_TABLE, rows, metadata))
+    place = next(i for i, block in enumerate(blocks) if isinstance(block, Chart))
+    drawn, after = blocks[place], blocks[place + 1]
+    assert isinstance(drawn, Chart)
+    said = text_of(after) if isinstance(after, Paragraph) else None
+    return drawn.readings[0], said if said and "AESH" in said else None
+
+
+def test_the_chart_of_the_years_warns_of_the_aesh_that_enter_the_count_and_gives_no_highest() -> (
+    None
+):
+    reading, paragraph = years_chart(staff_with_aides(2023))
+
+    assert SPACES.sub(" ", reading.sentence) == (
+        "Exécutés : de 1 450 ETPT en 2022 à 1 565 ETPT en 2023. Depuis 2023, des accompagnants "
+        "d’élèves en situation de handicap que l’État payait déjà sont entrés dans ce compte : "
+        "ces années ne se comparent pas directement aux précédentes."
+    )
+    assert paragraph is not None
+    assert "qui passe de 550 ETPT exécutés en 2022 à 500 en 2023." in paragraph
+    assert "Sans ce programme, le total passe de 900 à 1 065." in paragraph
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param(staff_with_aides(2022), id="no-year-after-the-move"),
+        pytest.param(staff_with_aides(2023, without=2022), id="no-value-before-the-move"),
+        pytest.param(staff_with_aides(2023, without=2023), id="no-value-in-the-last-year"),
+        pytest.param(staff_with_aides(2024), id="no-row-in-the-last-year"),
+    ],
+)
+def test_the_paragraph_on_the_aesh_is_absent_when_the_mart_lacks_what_it_compares(
+    rows: pd.DataFrame,
+) -> None:
+    reading, paragraph = years_chart(rows)
+
+    assert paragraph is None
+    assert "accompagnants" not in reading.sentence
+
+
+PROGRAMMES = {"147": "Politique de la ville", "230": "Vie de l’élève"}
+
+
+def transfer_rows(
+    *programmes: tuple[int, str, str, float], gap: float | None = None
+) -> pd.DataFrame:
     return pd.DataFrame(
         [
             {
                 "year": year,
                 "programme_code": code,
-                "programme_label": "Politique de la ville" if code == "147" else "Conduite",
+                "programme_label": PROGRAMMES.get(code, "Conduite"),
                 "mission_family": family,
                 "voted": voted,
+                "gap_fte": gap,
             }
             for year, code, family, voted in programmes
         ]
@@ -247,6 +324,14 @@ MOVED_147 = (
     "programmes en 2022, pour 291 votés (rapport annuel de performances 2023, p. 217)."
 )
 
+SCHOOL = "School education"
+MOVED_230 = (
+    " Au programme 230 (Vie de l’élève), une partie de l’écart de 2023 (−6 666 ETPT) vient des "
+    "accompagnants d’élèves en situation de handicap : ils sont entrés dans ce compte moins vite "
+    "que le vote ne le prévoyait (rapport annuel de performances 2023 de l’enseignement scolaire, "
+    "p. 154)."
+)
+
 
 @pytest.mark.parametrize(
     ("rows", "text"),
@@ -267,6 +352,16 @@ MOVED_147 = (
             id="programme-337-absent-leaves-its-sentence-out",
         ),
         pytest.param(
+            transfer_rows((2023, "230", SCHOOL, 79607.89), gap=-6665.89),
+            MOVED + MOVED_230,
+            id="programme-230-gives-its-gap",
+        ),
+        pytest.param(
+            transfer_rows((2023, "230", SCHOOL, 79607.89)),
+            None,
+            id="programme-230-without-a-gap",
+        ),
+        pytest.param(
             transfer_rows((2023, "147", HOUSING, 291.0), (2017, "217", ECOLOGY, 1.0)),
             None,
             id="no-row-of-the-notes-no-paragraph",
@@ -276,13 +371,7 @@ MOVED_147 = (
 def test_the_paragraph_on_transfers_is_there_with_its_rows_and_absent_without_them(
     rows: pd.DataFrame, text: str | None
 ) -> None:
-    paragraph = depenses_effectifs.transfers(rows)
-    shown = None
-    if paragraph is not None:
-        shown = SPACES.sub(
-            " ", "".join(p if isinstance(p, str) else p.text for p in paragraph.parts)
-        )
-    assert shown == text
+    assert text_of(depenses_effectifs.transfers(rows)) == text
 
 
 @pytest.mark.parametrize(

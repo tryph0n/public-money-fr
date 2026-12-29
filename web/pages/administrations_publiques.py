@@ -10,6 +10,7 @@ The helpers from `mark` to `end_label` name no page and no sector, so that they 
 unchanged into `web/charts.py`.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import altair as alt
@@ -37,11 +38,14 @@ from web.model import (
     MethodPage,
     Page,
     Paragraph,
+    Reading,
     Row,
     Section,
     Strong,
     Table,
 )
+from web.pages.rules.wording import COMMISSION, INSEE, points
+from web.readings import balance_reading, by_year, reading
 from web.typography import MINUS_SIGN, number, signed
 
 MART = MartRef(
@@ -50,12 +54,15 @@ MART = MartRef(
     ("year", "indicator", "sector", "unit", "value", "is_forecast", "source_id"),
 )
 GENERAL = "S13"
+CENTRAL = "Administrations centrales"
 SUB_SECTORS = {
-    "S1311": "Administrations centrales",
+    "S1311": CENTRAL,
     "S1313": "Administrations locales",
     "S1314": "Administrations de sécurité sociale",
 }
 WORLD = "comptabilité nationale, administrations publiques, SEC 2010"
+FILE = "administrations-publiques"
+"""The name of the file of the page, which holds the values of its charts."""
 WORLDS_URL = f"{DOCS_URL}tests_common_rules.html#accounting-worlds"
 MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
@@ -282,6 +289,25 @@ def forecast_sentence(frame: pd.DataFrame) -> str:
     )
 
 
+def measured(
+    frame: pd.DataFrame, read: Callable[..., Reading] = reading, subject: str = ""
+) -> Reading:
+    """Return the reading of a series in points of GDP: its measured years, never a forecast.
+
+    Args:
+        frame: The years of the series, from `series`.
+        read: What makes the reading: `reading`, or `balance_reading` for a balance.
+        subject: The series that the sentence speaks of, when the chart draws several.
+    """
+    known, forecast = frame[~frame["forecast"]], frame[frame["forecast"]]["year"]
+    return read(
+        by_year(zip(known["year"], known["value"], strict=True)),
+        lambda value: points(value, SHOWN_DECIMALS),
+        subject=subject,
+        after="" if forecast.empty else f"Des prévisions ensuite, jusqu’en {forecast.max()}.",
+    )
+
+
 def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
     pct = series(rows, "net_lending", GENERAL, "pct_gdp")
     eur = series(rows, "net_lending", GENERAL, "eur")
@@ -298,9 +324,13 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.Data
     )
     drawn = chart(
         "solde-public",
-        f"Solde public de chaque année ({WORLD})",
+        "Solde public de chaque année, négatif pour un déficit",
         alt.layer(*layers).properties(width="container", height=HEIGHT),
         table=table,
+        system=WORLD,
+        sources=(COMMISSION,),
+        readings=(measured(pct, balance_reading),),
+        file=FILE,
     )
     note = Paragraph(
         Strong("Comptabilité nationale."),
@@ -340,9 +370,13 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
     )
     drawn = chart(
         "dette-publique",
-        f"Dette publique au sens de Maastricht ({WORLD})",
+        "Dette publique au sens de Maastricht",
         alt.layer(*layers).properties(width="container", height=HEIGHT),
         table=table,
+        system=WORLD,
+        sources=(INSEE, COMMISSION),
+        readings=(measured(pct),),
+        file=FILE,
     )
     note = Paragraph(
         Strong("Comptabilité nationale."),
@@ -414,9 +448,14 @@ def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
     )
     drawn = chart(
         "solde-par-sous-secteur",
-        f"Solde public des trois sous-secteurs ({WORLD})",
+        "Solde public des trois sous-secteurs",
         alt.layer(bars, zero_rule(y)).properties(width="container", height=HEIGHT),
         table=table,
+        system=WORLD,
+        sources=(INSEE, COMMISSION),
+        readings=(measured(frames[CENTRAL], balance_reading, subject=CENTRAL.lower()),),
+        file=FILE,
+        fixed_text=True,
     )
     wide = long.pivot(index="year", columns="sector", values="value")
     surplus_years = int((shown(wide) > 0).any(axis=1).sum())
@@ -517,9 +556,20 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
         )
         charts[indicator] = chart(
             name,
-            f"{title} ({WORLD})",
+            title,
             alt.layer(*layers).properties(width="container", height=HEIGHT),
             table=table,
+            system=WORLD,
+            sources=(INSEE,),
+            readings=(
+                (balance_reading if indicator == "net_lending" else reading)(
+                    by_year(zip(state["year"], state["value"], strict=True)),
+                    lambda value: f"{number(value, SHOWN_DECIMALS)} Md€",
+                    subject="État",
+                ),
+            ),
+            file=FILE,
+            fixed_text=indicator == "gross_debt",
         )
     central = series(rows, "net_lending", "S1311", "eur").set_index("year")["value"].to_dict()
     return (
@@ -667,7 +717,7 @@ def page_content(mart: Mart) -> Content:
         ),
         downloads=(
             Download(
-                "administrations-publiques",
+                FILE,
                 "Solde et dette de chaque année, par secteur",
                 rows[list(MART.columns)].sort_values(
                     ["indicator", "sector", "unit", "year"], ignore_index=True

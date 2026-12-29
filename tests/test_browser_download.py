@@ -126,6 +126,18 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert again == first
 
 
+def test_the_button_under_a_chart_gives_the_file_of_the_list_of_the_page(
+    browser: Browser, download_site: Path
+) -> None:
+    with browsing(browser, download_site) as seen:
+        page = seen.open("depenses.html")
+        choose(page, "2024", "Défense")
+
+        under_the_chart = taken(page, "Télécharger (CSV) : Dépenses par programme")
+
+        assert under_the_chart == taken(page, SPENDING_BUTTON)
+
+
 def test_the_file_follows_rfc_4180_and_a_hash_does_not_cut_a_row_for_a_reader_of_comments(
     browser: Browser, download_site: Path
 ) -> None:
@@ -253,7 +265,7 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         buttons.first.focus()
         outline = buttons.first.evaluate("(b) => getComputedStyle(b).outlineStyle")
 
-        assert len(sizes) == 2
+        assert len(sizes) == 3, "one beside the chart, two in the block of sources"
         assert all(box and box["width"] >= 24 and box["height"] >= 24 for box in sizes)
         assert outline == "solid"
         assert seen.foreign == []

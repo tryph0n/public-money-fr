@@ -30,9 +30,9 @@ TRUE_WITHOUT_SCRIPT = (
     "Les seuils sont un choix du projet",
 )
 """The sentences that stay: the first holds for the table of the page, the second names a method
-(« Cohérence de l’exécution »), not a control. The third is on a chart whose title gives the year at
-opening. The two after it are titles of data files, in the list that replaces the CSV files. The
-last two say who chose the entries and the thresholds of « Écarts marquants »."""
+(« Cohérence de l’exécution »), not a control. The third is on a chart whose last figure gives the
+year at opening. The two after it are titles of data files, in the list that replaces the CSV files.
+The last two say who chose the entries and the thresholds of « Écarts marquants »."""
 
 
 class Seen(HTMLParser):
@@ -121,11 +121,11 @@ def one_line(text: str) -> str:
         (
             "recettes-et-solde.html",
             "ne s’additionnent pas. Sous chaque graphique, le tableau donne le dernier mois "
-            "publié de chaque année. Graphique",
+            "publié de chaque année. Solde",
             "ne s’additionnent pas. Le choix de l’année, au-dessus du graphique N, vaut aussi "
             "pour le graphique N. Sous chaque graphique, le tableau donne le dernier mois publié "
             "de chaque année ; le fichier CSV « Solde budgétaire de chaque mois, toutes les "
-            "années » les donne tous. Graphique",
+            "années » les donne tous. Solde",
         ),
         (
             "ce-que-l-etat-possede-et-doit.html",

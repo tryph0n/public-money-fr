@@ -63,7 +63,7 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     every: list[Chart | Table] = [*exhibits.charts, *exhibits.tables]
     for exhibit in every:
         anchor = exhibits.anchor(exhibit)
-        taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau"}
+        taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau", f"valeurs-{anchor}"}
     taken |= {control.element_id for chart in exhibits.charts for control in chart.controls}
     ids: list[str] = []
     for section in content.sections:

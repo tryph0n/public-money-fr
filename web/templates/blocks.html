@@ -16,8 +16,11 @@
 <span class="exhibit-number">{{ label }}</span> – {{ text }}
 {%- endmacro %}
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
-   stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
-{% macro table(item, label, text, caption, hidden) -%}
+   stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10), so a link to the box
+   takes the reader who follows it into the table. #}
+{% macro table(item, label, text, anchor, hidden) -%}
+{%- set box = "valeurs-" ~ anchor -%}
+{%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
 {%- set rows = table_rows(item, opening_choices) -%}
 {%- set shown = rows|rejectattr(2)|list|length -%}
 {# The sign of a table that scrolls, in words: the box shows only its first rows, and the height of a
@@ -25,7 +28,7 @@
 {% if shown > long_table or item.rows[0].keys %}
 <p class="table-more"{% if shown <= long_table %} hidden{% endif %}><span>{{ shown }}</span> lignes : faites défiler le tableau pour voir la suite.</p>
 {% endif %}
-<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+<div id="{{ box|e }}" class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
@@ -52,11 +55,38 @@
 <p class="table-empty" role="status"></p>
 {% endif %}
 {%- endmacro %}
+{# The sentence of a file that did not load, beside each button that gives it. #}
+{% macro download_error() -%}
+<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
+{%- endmacro %}
+{# The choices that show the figure or the sentence of a reading, and whether those at opening hide
+   it. `download.js` shows those of each later choice. #}
+{% macro said(kind, reading, chart) %}
+<p class="chart-{{ kind|e }}"{% if reading.keys %} data-choice='{{ reading.keys|tojson }}'{% if not reading_shown(reading, chart) %} hidden{% endif %}{% endif %}>{{ caller() }}</p>
+{% endmacro %}
+{# A chart reads alone: title, last figure, key, drawing, sentence, source, then its table and its file.
+   The hidden words after « Voir le tableau » and « Télécharger (CSV) » tell apart the links of two
+   charts for a reader who hears them out of their place (WCAG 2.2, 2.4.4). #}
 {% macro chart(item) -%}
 {%- set label = exhibits.label(item) %}
-{%- set caption = "legende-" ~ exhibits.anchor(item) %}
-<figure class="chart sheet" id="{{ exhibits.anchor(item)|e }}" aria-labelledby="{{ caption|e }}">
-<figcaption id="{{ caption|e }}">{{ title(label, item.title) }}</figcaption>
+{%- set anchor = exhibits.anchor(item) %}
+{%- set caption = "legende-" ~ anchor %}
+{# A table with a caption is an exhibit of the page, which several charts can share. #}
+{%- set shared = item.table.caption is not none %}
+<figure class="chart sheet" id="{{ anchor|e }}" aria-labelledby="{{ caption|e }}">
+<figcaption>
+<h3 id="{{ caption|e }}">{{ item.title }}</h3>
+{% for reading in item.readings if reading.figure %}
+{% call said("figure", reading, item) %}<strong>{{ reading.figure }}</strong> {{ reading.beside }}{% endcall %}
+{% endfor %}
+{% if item.key %}
+<ul class="chart-key js-only">
+{% for stage in item.key %}
+<li><svg viewBox="0 0 18 18" aria-hidden="true"><rect class="{{ stage.stage|e }} {{ stage.concept|e }}" x="2" y="2" width="14" height="14"/></svg>{{ stage.text }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</figcaption>
 {% for control in item.controls if first_readers[control.name] is sameas item %}
 {% if loop.first %}
 <div class="chart-filters" hidden>
@@ -87,7 +117,24 @@
 {% if item.note %}
 <p class="chart-note js-only">{{ item.note }}</p>
 {% endif %}
-{{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
+{% for reading in item.readings %}
+{% call said("reading", reading, item) %}{{ reading.sentence }}{% endcall %}
+{% endfor %}
+<div class="chart-foot">
+<p class="chart-source"><span class="exhibit-number">{{ label }}</span>. {{ source_line(item) }}</p>
+<div class="chart-links">
+<a href="#valeurs-{{ (exhibits.anchor(item.table) if shared else anchor)|e }}">Voir le tableau<span class="visually-hidden"> du {{ label|lower }}</span></a>
+{% if download %}
+<div class="download" data-download="{{ item.file|e }}" hidden>
+<button type="button">Télécharger (CSV)<span class="visually-hidden"> : {{ file_titles[item.file] }}</span></button>
+{{ download_error() }}
+</div>
+{% endif %}
+</div>
+</div>
+{% if not shared %}
+{{ table(item.table, label, item.title, anchor, true) }}
+{% endif %}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
@@ -149,13 +196,13 @@
 {%- elif k == "fold" -%}
 <details class="fold">
 <summary>{{ item.line }}</summary>
-{% for paragraph in item.paragraphs %}
-{{ block(paragraph) }}
+{% for inside in item.blocks %}
+{{ block(inside) }}
 {% endfor %}
 </details>
 {%- elif k == "table" -%}
 <div class="table-exhibit sheet" id="{{ exhibits.anchor(item)|e }}">
-{{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
+{{ table(item, exhibits.label(item), item.caption, exhibits.anchor(item), false) }}
 </div>
 {%- else -%}
 <p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>

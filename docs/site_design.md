@@ -62,7 +62,7 @@ has its number, and no text says « le dossier bleu », because some folder colo
   because the State collects this money and does not spend it itself.
 - **No green and red, no arrow, no word that judges a gap.** A gap is a measure: the site does not
   say that it is good or bad (see the [wording rules](wording_rules.md)). No rank either.
-- **The accounting system is named** in the title or the caption of each chart (« comptabilité
+- **The accounting system is named** in the title or the source line of each chart (« comptabilité
   budgétaire de l’État », « comptabilité générale de l’État » or « comptabilité nationale », or the name of the series, for the two series in no system), and
   one chart never holds two systems ([accounting worlds](tests_common_rules.md#accounting-worlds)).
   A chart says « solde budgétaire de l’État » or « solde public », not « solde » alone, at first
@@ -81,8 +81,7 @@ has its number, and no text says « le dossier bleu », because some folder colo
 - **Sizes**, in px at the default browser font: `h1` 31 to 56, `h2` 26 to 34, `h3` 22, figure of a
   chart 24, first sentence 19, text 17, controls and table heads 16, notes, captions and tabs 15.
   Nothing on a page is smaller; the text of a chart is 14.5, and grows with the browser font up to
-  22 px. A chart whose labels touch at the larger size keeps 14.5 px (the zoom of the browser still
-  enlarges it).
+  22 px, except in the charts of the [limit](#charts).
 - **Spaces**: 4, 8, 12, 16, 24, 32 and 48 px. Page margin 48, 28, 20 or 16 px. Widest content 1,344
   px. A line of text stops at 68 characters, because a longer line is harder to follow.
 - **Corners**: 12 px on top of a tab, 6 px on a control, none on a sheet. No shadow, no gradient.
@@ -136,10 +135,31 @@ comparer » or in a fold.
 
 The charts are Vega-Lite. A chart reads alone: its title; the last figure with its unit and its
 year; a key when there are two stages; the drawing; one visible sentence from the data (first, last
-and highest values with their years, and the lowest for a balance or a gap; a chart of one year
-gives its highest value with its name); the source line, with
-the number of the chart; the links « Voir le tableau » and « Télécharger (CSV) ». Each chart has its
-table and its file, and a chart has no tooltip and no second axis.
+and highest values with their years, and the lowest for a balance or a gap; a balance that is never
+above zero gives its smallest and its largest deficit; the balance sheet gives only its lowest
+value, and the staff chart no extreme; a chart of one year gives its highest value with its name);
+the source line, with the number of the chart; the links « Voir le tableau » and
+« Télécharger (CSV) ». Each chart has its table and its file, and a chart has no tooltip and no
+second axis. The build refuses a chart that lacks its table, its source, its accounting system or
+its sentence, and names it.
+
+- **The last figure is measured**: a forecast is never the figure of a chart, and a last year with no
+  value gives the last measured year. The sentence then says « Pas de valeur ensuite. » or « Des
+  prévisions ensuite, jusqu’en 2028. »
+- **The number is in the source line**, not in the title: the texts cite it, also on paper, and a
+  title that is a question reads better without it.
+- **A larger browser font** gives a larger text and a higher drawing, from 14.5 to 22 px. The page
+  reads the font when it opens, so a reader who changes it opens the page again. Three charts keep
+  14.5 px, because at 22 px on a phone their names would be cut or cover each other; the zoom of the
+  browser still enlarges them:
+
+  | Chart | What touches |
+  |---|---|
+  | « Solde public des trois sous-secteurs » | The names of three lines that end close to each other |
+  | « Dette de l’État et des ODAC au sens de Maastricht » | The names at the end of the lines and the label of 1995 |
+  | « Écart des ETPT exécutés aux emplois votés, par mission » | The names of the missions, which would take the place of the bars |
+
+  The flow chart keeps its text too, in its narrow form (see below).
 
 | Data | Form |
 |---|---|
@@ -154,8 +174,9 @@ table and its file, and a chart has no tooltip and no second axis.
 - Bars start at zero. The same kind of data is drawn in the same way on every page, by one shared
   function for each form.
 - **Break of 2023** in the net amounts of the budget: a line in dashes `5 5` between 2022 and 2023,
-  labelled « Rupture de 2023 », on each chart that has it. The table repeats it as a line across. The sentence of such a series starts in 2023, because the amounts
-  before do not compare directly. National accounts have no such break.
+  labelled « Rupture de 2023 », on each chart that has it. The table repeats it as a line across.
+  The sentence of such a series starts in 2023, because the amounts before do not compare directly.
+  National accounts have no such break.
 - **Reference lines** (3 %, 60 %, a year): dotted, 1.4 px, second text colour, named at the left end above the line.
 - **A missing year** shows « n. c. » on the zero line when the year has at least 24 px; else an
   empty place, and the years are named under the chart. A gap of zero has no bar, and the text says so.

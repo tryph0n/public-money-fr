@@ -1,11 +1,10 @@
 """The section of rule B on the pages of test 2 and test 3, from a mart of a few years."""
 
-import pandas as pd
 import pytest
 
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
-from tests.debt_arithmetic_marts_support import YEARS, frame
+from tests.debt_arithmetic_marts_support import YEARS, frame, frame_over
 from web.marts import NOT_PUBLISHED
 from web.model import LONG_TABLE, Chart, Download, Marts, PageLink, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
@@ -39,6 +38,9 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
     drawing = next(block for block in shown if isinstance(block, Chart))
     assert drawing.table is not None
     assert [row.name for row in drawing.table.rows] == ["1994", "1995", "1996", "1997"]
+    assert drawing.readings[0].beside == (
+        "en 1997, un solde primaire trop bas pour garder stable le ratio de la dette"
+    )
     text = texts(shown)
     assert "La règle ignore les ajustements stock-flux" in text
     assert "l’écart est de −1,71 point de PIB" in text
@@ -128,9 +130,8 @@ def test_the_page_of_test_2_names_no_mart_of_rule_b_and_so_credits_none_of_its_s
 def test_the_table_of_more_than_40_rows_starts_with_the_newest_year(
     rows: int, first_year: str
 ) -> None:
-    earlier = frame().iloc[[0] * (rows - len(YEARS))].reset_index(drop=True)
-    earlier["year"] = range(1994 - len(earlier), 1994)
-    mart = Mart("finance", "debt_arithmetic", pd.concat([earlier, frame()]), debt_mart().metadata)
+    since = frame_over(YEARS[-1] + 1 - rows, YEARS[-1])
+    mart = Mart("finance", "debt_arithmetic", since, debt_mart().metadata)
 
     drawing = next(
         block for block in blocks({DEBT: mart}, BudgetTest.EXECUTION) if isinstance(block, Chart)

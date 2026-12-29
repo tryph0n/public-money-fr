@@ -1,7 +1,18 @@
 """The words that the sections of the rules share."""
 
-from web.model import Link
+from collections.abc import Iterable
+from typing import Any
+
+from web.model import Link, Reading
+from web.readings import BOTH, Amount, Meaning, by_year, reading
 from web.typography import number
+
+WORLD = "comptabilité nationale, administrations publiques"
+"""The accounting system of the charts of the rules."""
+COMMISSION = "Commission européenne (AMECO)"
+"""Who publishes the outturn that a rule compares, as the source line of a chart names it."""
+INSEE = "Insee"
+"""Who publishes the national accounts of France, as the source line of a chart names it."""
 
 #: Below this absolute value, French writes « point » in the singular.
 PLURAL_FROM = 2
@@ -23,3 +34,14 @@ def points(value: float, decimals: int = 1, of: str = "de PIB") -> str:
     """
     unit = "point" if abs(round(value, decimals)) < PLURAL_FROM else "points"
     return f"{number(value, decimals)} {unit} {of}"
+
+
+def gap_reading(gaps: Iterable[tuple[int, Any]], amount: Amount, meaning: Meaning) -> Reading:
+    """Return the reading of the gap of a rule by year, with its highest and its lowest value.
+
+    Args:
+        gaps: The years and their gaps.
+        amount: Writes a gap with its unit.
+        meaning: Gives the words that say what the sign of the last gap means.
+    """
+    return reading(by_year(gaps), amount, extremes=BOTH, meaning=meaning)

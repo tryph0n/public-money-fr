@@ -27,22 +27,16 @@ from tests.look_support import (
     panels_chart,
     trunk_chart,
 )
-from tests.site_support import tabled
+from tests.site_support import completed
 from web.charts import chart, fill
-from web.model import Content, Site
+from web.model import Content, Section, Site
 from web.model import Page as SitePage
 from web.theme import COLOURS, FILLS, TONES
-from web.typography import NO_BREAK_SPACE as NBSP
 from web.writer import write_site
 
 PHONE: ViewportSize = {"width": 390, "height": 800}
 WIDE: ViewportSize = {"width": 1280, "height": 900}
-CAPTIONS = [
-    f"Graphique{NBSP}{number} – {caption}"
-    for number, caption in enumerate(
-        [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION, TRUNK_CAPTION], 1
-    )
-]
+CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION, TRUNK_CAPTION]
 STAGES = {
     "outturn": ("2.5", None),
     "voted": ("1.5", None),
@@ -94,8 +88,9 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("browser-look")
     look = SitePage("look.html", title="Essai", content=lambda _: Content())
     neutral = SitePage("neutral.html", title="Gris", content=lambda _: Content())
+    forms = (lines_chart(), fills_chart(), panels_chart(), trunk_chart())
     contents = {
-        "look.html": Content(blocks=(lines_chart(), fills_chart(), panels_chart(), trunk_chart())),
+        "look.html": Content(sections=(Section("Les formes", forms),)),
         "neutral.html": Content(
             blocks=(
                 chart("sans-champ", "sans-champ", BARS),
@@ -105,7 +100,7 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             )
         ),
     }
-    write_site(Site(look, (neutral,)), {k: tabled(v) for k, v in contents.items()}, folder)
+    write_site(Site(look, (neutral,)), {k: completed(v) for k, v in contents.items()}, folder)
     return folder
 
 
@@ -216,7 +211,7 @@ def test_a_width_or_a_text_size_read_from_a_field_starts_at_the_least_that_reads
             f"(chart) => [...chart.querySelectorAll('{MARKS}')]"
             ".filter((mark) => mark.textContent).map((mark) => getComputedStyle(mark).fontSize)"
         )
-    assert (widths[0], sizes[0]) == ("1.5", "14px")
+    assert (widths[0], sizes[0]) == ("1.5", "14.5px")
 
 
 def test_a_point_a_circle_a_square_and_a_tick_have_their_full_tone(

@@ -12,7 +12,7 @@ from typing import Any
 import altair as alt
 from altair.typing import ChartType
 
-from web.charts import Concept, chosen, fill
+from web.charts import ENLARGED, Concept, chosen, fill
 from web.flow_layout import LINE_HEIGHT, Flow, Form, Layout, layout, lines_of
 from web.model import Select
 from web.typography import french
@@ -174,7 +174,10 @@ def _drawing(
         alt.layer(*layers, data=alt.InlineData(values=rows), width="container")
         .properties(height=round(places[NARROW].height))
         .add_params(
-            alt.param(name="narrow", expr=f"width < {WIDE_FROM}"),
+            # `charts.js` sets it with a larger browser font: the places of the names are made for
+            # one text size, so the chart takes the form of a small screen and its text stays.
+            alt.param(name=ENLARGED, value=False),
+            alt.param(name="narrow", expr=f"width < {WIDE_FROM} || {ENLARGED}"),
             # The height of the view is a signal of Vega, and a parameter of its name sets it.
             alt.param(name="height", expr=height),
         )

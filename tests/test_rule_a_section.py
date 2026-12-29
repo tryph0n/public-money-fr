@@ -73,6 +73,7 @@ def test_test_2_shows_the_gap_the_vote_the_plan_and_the_document_of_each_voted_b
         "2023": (0.0, -4.0, -4.0, "plan à moyen terme de juillet 2022"),
     }
     assert drawn(drawing) == {2021: -5.5, 2022: 0.2, 2023: 0.0}
+    assert drawing.readings[0].beside == "en 2023, un solde voté égal au solde prévu"
 
 
 def test_test_2_says_the_last_vote_the_signs_and_the_years_with_no_bar() -> None:
@@ -92,6 +93,10 @@ def test_test_3_shows_the_balance_and_the_debt_each_with_its_own_values() -> Non
 
     assert drawn(balance) == {2020: -7.75, 2021: -3.5, 2022: 0.25, 2023: -1.5}
     assert drawn(debt) == {2020: 24.75, 2021: 18.0, 2022: -7.0, 2023: -1.75}
+    assert [drawing.readings[0].beside for drawing in (balance, debt)] == [
+        "en 2023, un solde plus bas que prévu",
+        "en 2023, une dette plus basse que prévu",
+    ]
     assert table_rows(balance)["2020"] == (-7.75, -9.25, -1.5, "programme de stabilité de mai 2017")
     assert table_rows(debt)["2020"] == (24.75, 114.75, 90.0, "programme de stabilité de mai 2017")
 

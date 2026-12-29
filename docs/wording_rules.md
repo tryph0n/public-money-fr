@@ -50,8 +50,8 @@ One word has a different value in each
 | solde stabilisant, alone | « solde primaire qui stabiliserait la dette », with « solde primaire (solde hors intérêts) » at the first use | the page of rule B compares the two |
 
 The names of the three worlds are « comptabilité budgétaire de l’État », « comptabilité générale de
-l’État » and « comptabilité nationale ». The title or the caption of each chart holds one of them, or
-the name of one of [the two series in no world](tests_common_rules.md#accounting-worlds).
+l’État » and « comptabilité nationale ». The title or the source line of each chart holds one of
+them, or the name of one of [the two series in no world](tests_common_rules.md#accounting-worlds).
 
 ## Names of the results
 

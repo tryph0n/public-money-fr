@@ -1,7 +1,7 @@
 <section id="sources" aria-labelledby="sources-titre">
 <h2 id="sources-titre">{{ sources_heading }}</h2>
 <p class="sources-intro">Pour la méthode, voir «&nbsp;<a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a>&nbsp;» (page en anglais).</p>
-<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ sources.about_path|e }}">À propos des données</a> dit comment le travail est fait, quelles sont ses limites et où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
+<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page «&nbsp;À propos des données&nbsp;» dit <a href="{{ sources.about_path|e }}">comment le travail est fait</a>, quelles sont ses limites et où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
 <ul class="sources-list">
 {% for group in sources.groups %}
 {% set first = group[0] %}
@@ -35,7 +35,7 @@
 <li class="download" data-download="{{ item.name|e }}">
 <button type="button">Télécharger : {{ item.title }} (CSV)</button>
 <p class="download-note">Le fichier contient {% if item.filters %}les lignes de «&nbsp;{{ item.title }}&nbsp;» qui correspondent à vos choix{% else %}toutes les lignes de «&nbsp;{{ item.title }}&nbsp;», quels que soient vos choix{% endif %}, précédées des sources et des licences.</p>
-<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
+{{ blocks.download_error() }}
 </li>
 {% endfor %}
 </ul>

@@ -13,6 +13,7 @@ Design references, taken from the sources of the page and not from a template:
 """
 
 from collections.abc import Iterable, Iterator
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, NamedTuple, cast
 
@@ -21,8 +22,8 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.amounts import amount_text, billions, more_or_less
-from web.charts import Stage, chart, chosen, fill, five_years
+from web.amounts import amount_text, billions, by_sign, in_md, more_or_less
+from web.charts import Stage, chart, chosen, fill, five_years, stages
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -44,13 +45,21 @@ from web.model import (
     Option,
     Page,
     Paragraph,
+    Reading,
     Row,
     Section,
     Select,
     Table,
 )
 from web.pages import depenses_effectifs
-from web.state_budget import FONDS_EXPLAINED, MISSION_NAMES, WORLD
+from web.readings import BOTH, by_year, reading
+from web.state_budget import (
+    CREDITS_SOURCES,
+    FONDS_EXPLAINED,
+    GENERAL_BUDGET,
+    MISSION_NAMES,
+    WORLD,
+)
 from web.typography import alphabetical, number, signed
 
 PROGRAMMES = MartRef(
@@ -83,6 +92,8 @@ TITLE_GROUPS = MartRef(
     ("year", "budget_part", "programme_code", "title_group", "voted", "executed"),
 )
 
+PROGRAMMES_FILE = "programmes"
+"""The name of the file of the two charts, one row for each programme and year."""
 ALL = "tous"
 ALL_YEARS = 0
 
@@ -501,6 +512,59 @@ def general_totals(totals: list[ve.Total]) -> list[ve.Total]:
     return sorted((t for t in totals if t.part == "BG"), key=lambda t: t.year)
 
 
+NEGATIVE_SPENDING = by_sign("un montant négatif dans la source officielle", "", "")
+"""Says beside a figure that its minus sign is no error of the page; `notes_rows` names the rows."""
+
+
+def choice_readings(rows: pd.DataFrame, general: list[ve.Total]) -> tuple[Reading, ...]:
+    """Return the figure and the sentence of the budget spent, for each mission and programme.
+
+    They speak of the amounts that `drawing` adds for the choice. The year has no reading of its
+    own, because it only marks a place on the drawing. A programme that was in one mission only
+    reads the same whether its mission is chosen or not, so one reading serves the two choices: the
+    page would hold twice as many of them.
+    """
+    years = sorted(rows["year"].unique())
+
+    def spent(kept: pd.DataFrame, subject: str, keys: dict[str, str]) -> Reading:
+        by = {year: ve.sum_of(of_year["executed"]) for year, of_year in kept.groupby("year")}
+        found = reading(
+            by_year((year, by.get(year)) for year in years),
+            lambda value: amount_text(Decimal(value)),
+            subject=f"{subject}, budget dépensé",
+            meaning=NEGATIVE_SPENDING,
+        )
+        return replace(found, keys=keys)
+
+    out = [
+        replace(
+            reading(
+                by_year((t.year, t.executed) for t in general),
+                in_md,
+                subject="budget général, budget dépensé",
+            ),
+            keys={"mission": ALL, "programme": ALL},
+        )
+    ]
+    for family, of_family in rows.groupby("mission_family"):
+        name = MISSION_NAMES[cast(str, family)]
+        out.append(spent(of_family, f"mission « {name} »", {"mission": name, "programme": ALL}))
+    of_code = dict(iter(rows.groupby("programme_code")))
+    for p in ve.each(ve.programmes(rows)):
+        kept = of_code[p.programme_code]
+        subject = f"programme {p.programme_code} « {short(p.programme_label)} »"
+        own = {"programme": p.programme_code}
+        if len(p.families) == 1:
+            out.append(spent(kept, subject, own))
+            continue
+        out.append(spent(kept, subject, {"mission": ALL, **own}))
+        for key in p.families:
+            name = MISSION_NAMES[key]
+            within = kept[kept["mission_family"] == key]
+            out.append(spent(within, f"{subject}, mission « {name} »", {"mission": name, **own}))
+    return tuple(out)
+
+
 def gap_drawing(general: list[ve.Total]) -> alt.LayerChart:
     """Return the chart of the gap of the general budget, in Md€: a bar for each year with a gap.
 
@@ -564,10 +628,24 @@ def gap_blocks(general: list[ve.Total]) -> tuple[Paragraph, Chart]:
     )
     figure = chart(
         "ecart",
-        f"Écart du budget dépensé au budget voté, au budget général, par année, {WORLD}",
+        "Écart du budget dépensé au budget voté, au budget général, par année",
         gap_drawing(general),
-        (),
-        gap_table(general),
+        table=gap_table(general),
+        system=GENERAL_BUDGET,
+        sources=CREDITS_SOURCES,
+        readings=(
+            reading(
+                by_year((t.year, t.gap) for t in general),
+                in_md,
+                extremes=BOTH,
+                meaning=by_sign(
+                    "un budget dépensé plus petit que le budget voté",
+                    "un budget dépensé plus grand que le budget voté",
+                    "un budget dépensé égal au budget voté",
+                ),
+            ),
+        ),
+        file=PROGRAMMES_FILE,
     )
     return (
         Paragraph(
@@ -800,9 +878,10 @@ def build(
     last = ve.last_complete_year(rows)
     latest = next(t for t in totals if t.year == last and t.part == "BG")
     picked = controls(rows, last)
+    general = general_totals(totals)
     figure = chart(
         "depenses",
-        f"Budget voté (barres creuses) et budget dépensé (barres pleines), par année, {WORLD}",
+        "Budget voté et budget dépensé, par année",
         drawing(rows, picked),
         picked,
         Table(
@@ -815,6 +894,11 @@ def build(
             ),
             tuple(table_rows(rows)),
         ),
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=choice_readings(rows, general),
+        key=stages("spending", "Budget voté", "Budget dépensé"),
+        file=PROGRAMMES_FILE,
     )
     lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows))
     notes = (
@@ -828,7 +912,7 @@ def build(
         if lines_of_notes
         else None
     )
-    gap_figure = gap_blocks(general_totals(totals))
+    gap_figure = gap_blocks(general)
     blocks: list[Block] = [
         *reading_blocks(latest, rows),
         *gap_figure,
@@ -864,7 +948,7 @@ def build(
         ),
         downloads=(
             Download(
-                "programmes",
+                PROGRAMMES_FILE,
                 "Budget voté et budget dépensé, par programme",
                 download_frame(rows),
                 (PROGRAMMES,),

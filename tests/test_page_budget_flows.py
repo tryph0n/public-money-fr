@@ -203,6 +203,9 @@ def test_a_year_that_does_not_balance_is_a_choice_whose_sentence_is_in_the_page_
     (control,) = drawn.controls
     assert [o.value for o in control.options] == [2024, 2025, 2026]
     assert control.chosen == 2025
+    assert [(r.sentence, r.figure) for r in drawn.readings if r.keys["flow_year"] == 2026] == [
+        (NOT_BALANCED, "")
+    ]
     rows = drawn.spec["datasets"][drawn.spec["data"]["name"]]
     of_year = [r for r in rows if r["year"] == 2026]
     assert {r["part"] for r in of_year} == {"none"}

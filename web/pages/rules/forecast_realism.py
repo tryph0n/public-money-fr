@@ -16,6 +16,7 @@ import pandas as pd
 from altair.typing import ChartType
 
 from core.publish.mart import Mart
+from web.amounts import by_sign
 from web.charts import chart
 from web.marts import mart_blocks
 from web.model import (
@@ -37,7 +38,7 @@ from web.model import (
 from web.pages import recettes_et_solde
 from web.pages.rules import BudgetTest
 from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, points
+from web.pages.rules.wording import AMECO, COMMISSION, gap_reading, points
 from web.typography import long_date, number
 
 HEADING = "Règle C : le réalisme des prévisions"
@@ -64,6 +65,7 @@ COMMITTEE_REPORT_1999 = Link(
     "rapport n° 1111 de l’Assemblée nationale",
     "https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf",
 )
+FILE = "regle-c-previsions"
 CAPTION = (
     "Écart entre la croissance observée et celle que le projet de budget prévoyait, "
     "en points de croissance du PIB en volume"
@@ -207,7 +209,26 @@ def part(mart: Mart) -> tuple[Block, ...]:
     """Return the section from the mart."""
     rows = mart.rows.sort_values("year").reset_index(drop=True)
     records = rows.to_dict("records")
-    drawing = chart("regle-c", CAPTION, gap_chart(rows), table=table_of(records))
+    drawing = chart(
+        "regle-c",
+        CAPTION,
+        gap_chart(rows),
+        table=table_of(records),
+        system="comptabilité nationale",
+        sources=("Gouvernement français", "Assemblée nationale", COMMISSION),
+        readings=(
+            gap_reading(
+                ((row["year"], row["growth_error"]) for row in records),
+                growth_points,
+                by_sign(
+                    "une croissance plus faible que prévu",
+                    "une croissance plus forte que prévu",
+                    "une croissance égale à la prévision",
+                ),
+            ),
+        ),
+        file=FILE,
+    )
     absent = missing_years(records)
     return (
         Paragraph(
@@ -255,7 +276,7 @@ def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
         return ()
     return (
         Download(
-            "regle-c-previsions",
+            FILE,
             "Prévisions de croissance des projets de budget et croissance observée",
             mart.rows.sort_values("year"),
             (FORECASTS,),
