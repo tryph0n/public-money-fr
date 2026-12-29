@@ -10,6 +10,8 @@ from web.model import Content, Marts, Page, Question, Site
 from web.share import share_of
 
 SHARED = {
+    "og:type",
+    "og:url",
     "og:title",
     "og:description",
     "og:image",
@@ -37,6 +39,10 @@ def test_each_page_declares_each_tag_once_with_its_own_title_and_the_image_of_th
     values = dict(tags)
     assert sorted(name for name, _ in tags) == sorted(SHARED)
     assert values["og:title"] == read(site, path).title
+    assert values["og:type"] == "website"
+    assert values["og:url"] == "https://tryph0n.github.io/public-money-fr/" + (
+        "" if path == "index.html" else path
+    )
     assert values["og:image"] == "https://tryph0n.github.io/public-money-fr/preview.png"
     assert (values["og:image:width"], values["og:image:height"]) == ("1200", "630")
     assert values["og:image:alt"].startswith("Graphique en barres\u00a0: le budget voté de l’État")

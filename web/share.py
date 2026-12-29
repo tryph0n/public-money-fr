@@ -35,6 +35,7 @@ class Share:
 
     title: str
     description: str
+    address: str
     image: str = SITE_ADDRESS + IMAGE_FILE
     image_width: int = IMAGE_WIDTH
     image_height: int = IMAGE_HEIGHT
@@ -51,4 +52,5 @@ def share_of(site: Site, page: Page, content: Content) -> Share:
     return Share(
         title=typography.french(site.document_title(page)),
         description=typography.french(page.description or question or page.title),
+        address=SITE_ADDRESS if page == site.home else SITE_ADDRESS + page.path,
     )

@@ -470,7 +470,6 @@ def key_texts(
         ]
     fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
     in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
-    gross = marts[GROSS]
     mart, gross = marts[THREE_WAY], marts[GROSS]
     found = reconcile(year, mart.rows, gross.rows) if mart and gross else None
     reconciled = (

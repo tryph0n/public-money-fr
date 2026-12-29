@@ -108,12 +108,14 @@ def test_each_page_gives_its_gap_the_figure_of_the_other_and_the_refunds() -> No
 
     assert text_of(on_net_page(found, OTHER)) == (
         " La page « Autre page » donne, pour 2025, 4,4 Md€ de moins que le vote. Elle compte "
-        "aussi les remboursements et dégrèvements d’impôts de l’État : 136,8 Md€ dépensés pour "
+        "aussi les remboursements et dégrèvements d’impôts de l’État (programme 200) : "
+        "136,8 Md€ dépensés pour "
         "143,6 Md€ votés, soit 6,7 Md€ de moins. Sans eux, l’écart devient 2,4 Md€ de plus."
     )
     assert text_of(on_gross_page(found, OTHER)) == (
         "La page « Autre page » donne, pour 2025, 2,4 Md€ de plus que le vote, parce qu’elle ne "
-        "compte pas les remboursements et dégrèvements d’impôts de l’État. Ils représentent "
+        "compte pas les remboursements et dégrèvements d’impôts de l’État (programme 200). "
+        "Ils représentent "
         "136,8 Md€ dépensés pour 143,6 Md€ votés, soit 6,7 Md€ de moins : sans eux, l’écart de "
         "4,4 Md€ de moins devient un écart de 2,4 Md€ de plus."
     )
@@ -128,12 +130,14 @@ def test_the_direction_words_follow_the_signs_when_they_are_the_opposite_ones() 
 
     assert text_of(on_net_page(found, OTHER)) == (
         " La page « Autre page » donne, pour 2025, 5,0 Md€ de plus que le vote. Elle compte "
-        "aussi les remboursements et dégrèvements d’impôts de l’État : 35,0 Md€ dépensés pour "
+        "aussi les remboursements et dégrèvements d’impôts de l’État (programme 200) : "
+        "35,0 Md€ dépensés pour "
         "20,0 Md€ votés, soit 15,0 Md€ de plus. Sans eux, l’écart devient 10,0 Md€ de moins."
     )
     assert text_of(on_gross_page(found, OTHER)) == (
         "La page « Autre page » donne, pour 2025, 10,0 Md€ de moins que le vote, parce qu’elle "
-        "ne compte pas les remboursements et dégrèvements d’impôts de l’État. Ils représentent "
+        "ne compte pas les remboursements et dégrèvements d’impôts de l’État (programme 200). "
+        "Ils représentent "
         "35,0 Md€ dépensés pour 20,0 Md€ votés, soit 15,0 Md€ de plus : sans eux, l’écart de "
         "5,0 Md€ de plus devient un écart de 10,0 Md€ de moins."
     )

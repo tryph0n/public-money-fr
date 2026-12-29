@@ -118,8 +118,8 @@ def on_net_page(found: Reconciliation, other: PageLink) -> tuple[Inline, ...]:
         " La page « ",
         other,
         f" » donne, pour {found.year}, {_gap(found.gross_gap)} que le vote. Elle compte aussi les "
-        f"remboursements et dégrèvements d’impôts de l’État : {_refunds(found)}. Sans eux, "
-        f"l’écart devient {_gap(found.net_gap)}.",
+        f"remboursements et dégrèvements d’impôts de l’État (programme 200) : {_refunds(found)}. "
+        f"Sans eux, l’écart devient {_gap(found.net_gap)}.",
     )
 
 
@@ -129,7 +129,7 @@ def on_gross_page(found: Reconciliation, other: PageLink) -> tuple[Inline, ...]:
         "La page « ",
         other,
         f" » donne, pour {found.year}, {_gap(found.net_gap)} que le vote, parce qu’elle ne compte "
-        "pas les remboursements et dégrèvements d’impôts de l’État. Ils représentent "
-        f"{_refunds(found)} : sans eux, l’écart de {_gap(found.gross_gap)} devient un écart de "
-        f"{_gap(found.net_gap)}.",
+        "pas les remboursements et dégrèvements d’impôts de l’État (programme 200). Ils "
+        f"représentent {_refunds(found)} : sans eux, l’écart de {_gap(found.gross_gap)} "
+        f"devient un écart de {_gap(found.net_gap)}.",
     )
