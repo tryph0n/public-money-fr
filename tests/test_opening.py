@@ -14,7 +14,7 @@ from tests.opening_support import (
     opening_content,
     write_opening_site,
 )
-from tests.site_support import link_problems, read
+from tests.site_support import link_problems, project_site, read
 from web.layout import section_id
 from web.model import (
     NOT_COMPUTABLE,
@@ -140,7 +140,7 @@ def test_a_key_figure_without_a_sentence_is_refused() -> None:
         KeyFigure(1.0, 1, "%", Paragraph())
 
 
-def test_the_html_reads_the_question_then_key_figures_then_key_points_then_facts_then_contents(
+def test_the_html_reads_the_question_then_contents_then_key_figures_then_key_points_then_facts(
     tmp_path: Path,
 ) -> None:
     folder = write_opening_site(tmp_path)
@@ -151,11 +151,11 @@ def test_the_html_reads_the_question_then_key_figures_then_key_points_then_facts
         for marker in (
             "</h1>",
             'class="question"',
+            'class="contents"',
             'id="chiffres"',
             'id="points"',
             'class="facts"',
-            'class="contents"',
-            'class="chart"',
+            'id="graphique-1"',
         )
     ]
     assert places == sorted(places)
@@ -188,25 +188,37 @@ def test_the_contents_end_with_the_block_sources_when_the_page_has_one() -> None
     page = SitePage("index.html", "Accueil", lambda marts: content)
     note = SourcesNote((), MethodPage.COMMON_RULES, "a-propos-des-donnees.html")
 
-    html = render_page(Site(page, ()), page, content, note)
+    site = project_site(page)
+
+    html = render_page(site, site.home, content, note)
 
     nav = html.split('<nav class="contents"')[1].split("</nav>")[0]
     assert re.findall(r'<a href="#([^"]+)">(.*?)</a>', nav)[-1] == ("sources", "Sources et méthode")
     assert 'id="sources"' in html
 
 
-def test_a_page_with_one_section_has_no_contents_and_a_page_with_facts_only_has_no_lead() -> None:
-    one = html_of(opening_content(sections=opening_content().sections[:1]))
-    facts_only = html_of(Content(facts=FACTS))
+@pytest.mark.parametrize(
+    ("in_project", "sections", "shown"),
+    [(True, 2, True), (True, 1, False), (False, 2, False)],
+    ids=["two-sections", "one-section", "outside-a-project"],
+)
+def test_the_contents_are_on_a_page_of_a_project_with_two_sections_and_need_no_opening(
+    in_project: bool, sections: int, shown: bool
+) -> None:
+    content = Content(sections=opening_content().sections[:sections])
+    page = SitePage("index.html", "Page", lambda _: content)
+    site = project_site(page) if in_project else Site(page, ())
 
-    assert 'class="contents"' not in one
-    assert 'class="margin"' in facts_only and 'class="lead"' not in facts_only
+    html = render_page(site, site.home, content)
+
+    assert ('class="contents"' in html) is shown
+    assert "opening" not in html and "<aside" not in html
 
 
-def test_a_page_with_none_of_the_new_content_has_no_opening() -> None:
-    html = html_of(dataclasses.replace(opening_content(), key_points=(), key_figures=(), facts=()))
+def test_a_page_with_facts_only_has_no_lead() -> None:
+    html = html_of(Content(facts=FACTS))
 
-    assert "opening" not in html and "Sommaire" not in html and "<aside" not in html
+    assert 'class="margin"' in html and 'class="lead"' not in html
 
 
 @pytest.mark.parametrize(

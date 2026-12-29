@@ -86,6 +86,21 @@ def browsing(
         context.close()
 
 
+def open_folds(page: Page) -> None:
+    """Open each fold of the page, as a reader who reads all of it does."""
+    page.evaluate("document.querySelectorAll('details').forEach((fold) => { fold.open = true; })")
+
+
+def set_browser_font(page: Page, size: int) -> None:
+    """Set the default font size of the browser, in pixels, as a reader does in its settings.
+
+    It moves `rem` and the `em` of a media query together. A `font-size` on `html` moves only the
+    first, and a zoom changes the width of the screen too.
+    """
+    sizes = {"standard": size, "fixed": size}
+    page.context.new_cdp_session(page).send("Page.setFontSizes", {"fontSizes": sizes})
+
+
 def axe_violations(page: Page) -> list[dict[str, Any]]:
     """Run axe-core on the page, in its present state, and return each violation it finds.
 

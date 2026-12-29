@@ -607,7 +607,7 @@ class Content:
         closing: The content after the last section.
         key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
         key_figures: The numbers that the page shows first, after its question.
-        facts: The name and value pairs of the margin column, for example the last year.
+        facts: The name and value pairs beside the key points, for example the last year.
         downloads: The files that a reader can take, one for each set of rows that the page shows.
             The build refuses a download on a page with no block « Sources et méthode », which
             gives the credit lines, and a page with a chart or a table, a block of sources and no

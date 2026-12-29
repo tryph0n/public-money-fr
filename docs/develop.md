@@ -638,7 +638,33 @@ sections together, and says that the page is in construction while no rule retur
 The header links the projects and the other pages as plain links, with no script. The tabs of a
 project are an ordered list of links in a `nav` on each page of that project; the tab of the page has
 `aria-current="page"`, and the list is never a `tablist`, because each tab is a link to another
-page. The theme switch is in the footer.
+page. The theme switch is in the footer. A row of tabs takes as many tabs as fit with their longest
+word whole, then the next tab goes to a new row, so a ninth tab needs no change of the style sheet.
+Each number and each name holds two hidden copies of itself (`data-text` in `page.html`), one in the
+weight of the current tab and one in the weight of the others. A tab keeps the size of the wider one,
+current or not, so the row has the same height on each page and the title does not move.
+
+### The frame of a page
+
+`page.html` gives a page one of two frames, from its place in the catalogue:
+
+- A page of a project: `.folder`, a band in the colour of its tab as wide as the window, with the
+  question, the contents and the first sheet (the opening), then `.parts`, the rest of the page on
+  the desk.
+- Any other page, the home page too: `.plain`, one sheet with the outline of a folder.
+
+A chart, a table and a list of entries each lie on a `.sheet`, which `blocks.html` writes. Put no
+control, no data colour and no second text straight on `.folder`: `tests/test_browser_frame.py`
+fails on each page that does. The three elements are as wide as the window, and `--edge` is the
+space at their two sides, so their contents line up. A child of a frame or of a section stops at the
+length of a line of text; a part that needs the whole width sets `max-width: none` in its own rule.
+
+The same test file reads each page of the catalogue, with its folds open, at the widths of the
+design, with no script, with the browser font at 200 % and with the text spacing of WCAG 2.2, 1.4.12.
+It fails on a page that scrolls sideways, on a text that leaves its box or covers another one, on a
+control under 24 px, and on a focus ring that is cut. A new page is read with no new test. Give a
+breakpoint in `em` and not in `px`, so that a larger browser font gives a page the layout of a
+narrower screen.
 
 The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
 name at the top of the page and the footer read it there.
@@ -779,7 +805,7 @@ a page cannot forget the credit that a licence asks for. The facts of the source
   change notes), and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
 - The sources that share the producer, the licence and the same notes are one line, with their ids
   in a row; each line links its licence.
-- The block is the last entry of the « Sommaire » of a page that has one.
+- The block is the last entry of the contents of a page that has them.
 - The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`. It
   has no default: the build refuses a page that names marts and no method page, so the page of a
   test cannot link the common rules by omission. A value of that list is a file of `docs/`, which
@@ -1192,8 +1218,11 @@ Content(
   a page may import: `Paragraph("La dette atteint ", number(115.7, 1), " % du PIB.")`. A figure
   with no value is not a key figure: leave it out (`KeyFigure` refuses `None` and `NaN`).
 - The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
-  named « Sommaire » that the site makes from the headings of the sections, when the page has an
-  opening and at least two sections; a page never writes them. Each section has an id made from its
+  named « Sur cette page » that the site makes from the headings of the sections, when the page is in
+  a project and has at least two sections; a page never writes them. They are a `details` that is
+  closed at 559 px and less, where the links would push the first chart down. On a wider screen the
+  style sheet shows the links with no fold (`::details-content`), so no script is needed; a browser
+  that does not know this selector keeps the fold. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
   one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
   already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
@@ -1208,14 +1237,14 @@ Content(
   opening, so a reader sees what the page answers before the answers. `Content` refuses a
   `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
   question of each project).
-- The place: the opening comes right after the question, before the other blocks, so before any
-  chart. The order of the HTML is key figures, key points, facts, contents, which is also the order of
-  a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
-  sentence, under a question of the length of the real ones. From 62rem the facts and the contents
-  sit in the margin column at the right of the key figures and the key points; the order of the
-  keyboard stays the order of the HTML, because no `order` and no grid area moves an element
-  (WCAG 2.2, 2.4.3). A chart or a table below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
-  nowhere, and the facts stay.
+- The place: the contents come right after the question, on the folder, then the opening, on the
+  first sheet, before the other blocks, so before any chart. The order of the HTML is contents, key
+  figures, key points, facts, which is also the order of a single column (WCAG 2.2, 1.3.2). The
+  figures come before the points so that a phone shows one early, with its sentence. From 1100 px the
+  facts sit at the right of the key figures and the key points; the order of the keyboard stays the
+  order of the HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart
+  or a table below keeps the full width of the frame. On paper the contents go, because a link of a
+  printed page leads nowhere, and the facts stay.
 - A page that gives no key point, key figure or fact has no opening; its question, if any, stays
   under the heading and the blocks follow.
 - The test `tests/test_browser_opening.py` shows, on a phone, the first key figure and its sentence

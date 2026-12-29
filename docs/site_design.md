@@ -87,7 +87,8 @@ has its number, and no text says « le dossier bleu », because some folder colo
   px. A line of text stops at 68 characters, because a longer line is harder to follow.
 - **Corners**: 12 px on top of a tab, 6 px on a control, none on a sheet. No shadow, no gradient.
 - **Units**: sizes are in `rem` and breakpoints in `em`, so a larger browser font gets the narrower
-  layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719 and 559 px.
+  layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719, 559 and 304 px.
+  The last one is for a phone with a large font: a long word of a title may take a hyphen there.
 - **French text**: the typographic apostrophe `’` (U+2019); a narrow no-break space (U+202F) before
   `; ? ! %`, before a unit and between thousands; a no-break space (U+00A0) before `:` and `»` and
   after `«`. The functions of the site set these spaces, also in text that a script writes.
@@ -99,8 +100,9 @@ has its number, and no text says « le dossier bleu », because some folder colo
 - **Tabs**: an ordered list of links in a `nav`, always visible, also without JavaScript, one row
   from 940 px, two rows of four below, four rows of two on a phone. The current one has
   `aria-current="page"`, a heavier weight and a bar in the text colour, so colour is not the only
-  sign. Never `role="tablist"`: these are links. At 760 px and less, tabs keep square bottom corners,
-  so that they still look like folders. A name is never cut, also with a browser font at 200 %.
+  sign; below 940 px it also has a frame, because most rows do not touch the folder.
+  Never `role="tablist"`: these are links. At 760 px and less, tabs keep square bottom corners, so
+  that they still look like folders. A name is never cut, also with a browser font at 200 %.
 - **One list is the project**: its name and its pages, each with the key of its folder colour. The
   tabs, the numbers, the next folder, the home page and the browser title come from it, so a page
   added to the project cannot be forgotten.

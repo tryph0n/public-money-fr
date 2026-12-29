@@ -234,7 +234,12 @@ def render_page(
         charts=charts,
         exhibits=exhibits,
         section_ids=ids,
-        opening=opening_of(content, ids, sources is not None),
+        opening=opening_of(
+            content,
+            ids,
+            in_project=site.project_of(page) is not None,
+            has_sources=sources is not None,
+        ),
         sources_heading=SOURCES_HEADING,
         first_readers=first_readers(charts),
         sources=sources,

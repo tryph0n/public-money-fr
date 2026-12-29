@@ -22,6 +22,7 @@ from web.model import (
     Option,
     Page,
     Paragraph,
+    Project,
     Row,
     Select,
     Site,
@@ -129,8 +130,9 @@ def with_text(*downloads: Download, marts: tuple[MartRef, ...] = (MART, OTHER_MA
 
 
 def build(folder: Path, page: Page) -> Path:
-    """Build a site of `page` and return its folder."""
-    build_site(Site(home.PAGE, (page,)), folder, fixture_manifest())
+    """Build a site of `page`, in a project when it has a folder colour, and return its folder."""
+    entry = Project("Projet", (page,)) if page.folder else page
+    build_site(Site(home.PAGE, (entry,)), folder, fixture_manifest())
     return folder
 
 

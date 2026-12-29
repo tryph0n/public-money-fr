@@ -27,19 +27,12 @@ class Opening:
 
     Attributes:
         lead: Whether there are key points or key figures.
-        margin: Whether the margin column has facts or contents.
         contents: The id and the heading of each section, which the contents list; empty when the
-            page has no opening, or fewer than two sections.
+            page is not in a project, or has fewer than two sections.
     """
 
     lead: bool
-    margin: bool
     contents: tuple[tuple[str, str], ...]
-
-    @property
-    def shown(self) -> bool:
-        """Whether the page has an opening."""
-        return self.lead or self.margin
 
 
 def section_id(heading: str) -> str:
@@ -88,16 +81,16 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     return tuple(ids)
 
 
-def opening_of(content: Content, ids: tuple[str, ...], has_sources: bool = False) -> Opening:
+def opening_of(
+    content: Content, ids: tuple[str, ...], *, in_project: bool, has_sources: bool
+) -> Opening:
     """Return the opening of a page: what its top shows, and the contents made from its sections.
 
     The block « Sources et méthode » is a section of the page, so the contents end with it when the
     page has one.
     """
-    lead = bool(content.key_points or content.key_figures)
-    shown = lead or bool(content.facts)
     headings = [section.heading for section in content.sections]
-    contents = tuple(zip(ids, headings, strict=True)) if shown and len(ids) > 1 else ()
+    contents = tuple(zip(ids, headings, strict=True)) if in_project and len(ids) > 1 else ()
     if contents and has_sources:
         contents += ((SOURCES_ID, SOURCES_HEADING),)
-    return Opening(lead, bool(content.facts or contents), contents)
+    return Opening(bool(content.key_points or content.key_figures), contents)

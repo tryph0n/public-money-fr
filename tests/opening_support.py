@@ -4,7 +4,7 @@ from pathlib import Path
 
 import altair as alt
 
-from tests.site_support import CHART_TABLE
+from tests.site_support import CHART_TABLE, project_site
 from web.charts import chart
 from web.model import (
     Cite,
@@ -14,7 +14,6 @@ from web.model import (
     KeyPoint,
     Paragraph,
     Section,
-    Site,
     Table,
 )
 from web.model import Page as SitePage
@@ -77,5 +76,5 @@ def write_opening_site(folder: Path, content: Content | None = None) -> Path:
     """Write a site of one page, `index.html`, with the fixture page; return the folder."""
     given = content or opening_content()
     page = SitePage("index.html", "Page de données", lambda _: given)
-    write_site(Site(page, ()), {page.path: given}, folder)
+    write_site(project_site(page), {page.path: given}, folder)
     return folder

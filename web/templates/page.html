@@ -47,18 +47,33 @@
 <nav class="tabs" aria-label="Pages de {{ project.name|e }}">
 <ol>
 {% for tab in project.pages %}
-<li class="folder-{{ tab.folder|e }}"><a href="{{ tab.path|e }}"{% if tab is sameas page %} aria-current="page"{% endif %}><span>{{ loop.index }}</span><span>{{ tab.title }}</span></a></li>
+<li class="folder-{{ tab.folder|e }}"><a href="{{ tab.path|e }}"{% if tab is sameas page %} aria-current="page"{% endif %}><span data-text="{{ loop.index|e }}"><span>{{ loop.index }}</span></span><span data-text="{{ tab.title|e }}"><span>{{ tab.title }}</span></span></a></li>
 {% endfor %}
 </ol>
 </nav>
 {% endif %}
-<main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
+<main id="contenu">
+{# The top of a page of a project is a folder in the colour of its tab: the question, the contents and
+   the first sheet. What follows lies on the desk. Any other page is one plain sheet. #}
+<div class="{% if project %}folder folder-{{ page.folder|e }}{% else %}plain{% endif %}">
 <h1>{{ page.heading or page.title }}</h1>
 {% if content.question %}
 {{ blocks.block(content.question) }}
 {% endif %}
-{% if opening.shown %}
-<div class="opening">
+{% if opening.contents %}
+<nav class="contents" id="sommaire" aria-label="Sur cette page">
+<details>
+<summary>Sur cette page</summary>
+<ul>
+{% for id, heading in opening.contents %}
+<li><a href="#{{ id|e }}">{{ heading }}</a></li>
+{% endfor %}
+</ul>
+</details>
+</nav>
+{% endif %}
+{% if opening.lead or content.facts %}
+<div class="sheet opening">
 {% if opening.lead %}
 <div class="lead">
 {% if content.key_figures %}
@@ -86,9 +101,8 @@
 {% endif %}
 </div>
 {% endif %}
-{% if opening.margin %}
-<aside class="margin" aria-label="Repères de la page">
 {% if content.facts %}
+<aside class="margin" aria-label="Repères de la page">
 <dl class="facts">
 {% for fact in content.facts %}
 <div>
@@ -97,20 +111,13 @@
 </div>
 {% endfor %}
 </dl>
-{% endif %}
-{% if opening.contents %}
-<nav class="contents" aria-labelledby="sommaire">
-<p id="sommaire">Sommaire</p>
-<ul>
-{% for id, heading in opening.contents %}
-<li><a href="#{{ id|e }}">{{ heading }}</a></li>
-{% endfor %}
-</ul>
-</nav>
-{% endif %}
 </aside>
 {% endif %}
 </div>
+{% endif %}
+{% if project %}
+</div>
+<div class="parts">
 {% endif %}
 {% for block in content.blocks %}
 {{ blocks.block(block) }}
@@ -129,6 +136,7 @@
 {% if sources %}
 {% include "sources.html" %}
 {% endif %}
+</div>
 </main>
 <footer class="site-footer">
 <div class="bar">
@@ -144,9 +152,9 @@
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>
-<p class="credit">Polices Young Serif et Rethink Sans, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-young-serif.txt">licence de Young Serif</a>, <a href="fonts/OFL-rethink-sans.txt">licence de Rethink Sans</a>).</p>
+<p>Polices Young Serif et Rethink Sans, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-young-serif.txt">licence de Young Serif</a>, <a href="fonts/OFL-rethink-sans.txt">licence de Rethink Sans</a>).</p>
 {% if charts %}
-<p class="credit">Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
+<p>Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
 {% endif %}
 </div>
 </footer>

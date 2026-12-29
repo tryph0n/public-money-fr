@@ -7,11 +7,11 @@ from typing import Any
 import pytest
 from playwright.sync_api import Browser, Route
 
-from tests.browser_support import BASE_URL, axe_violations, browsing, choose_theme
+from tests.browser_support import BASE_URL, axe_violations, browsing, choose_theme, open_folds
 from tests.site_support import EXPECTED_PATHS
 from web.theme import THEME_KEY
 
-SURFACE = "getComputedStyle(document.body).backgroundColor"
+BACKGROUND = "getComputedStyle(document.body).backgroundColor"
 THEME = "document.documentElement.dataset.theme ?? null"
 
 
@@ -21,20 +21,21 @@ def test_a_page_has_no_axe_violation_in_the_four_states_of_the_theme_switch(
 ) -> None:
     with browsing(browser, site, color_scheme="light") as seen:
         page = seen.open(path)
-        light = page.evaluate(SURFACE)
+        open_folds(page)
+        light = page.evaluate(BACKGROUND)
         violations = {"system light": axe_violations(page)}
 
         page.emulate_media(color_scheme="dark")
-        dark = page.evaluate(SURFACE)
+        dark = page.evaluate(BACKGROUND)
         violations["system dark"] = axe_violations(page)
 
         choose_theme(page, "Clair")
-        assert page.evaluate(SURFACE) == light
+        assert page.evaluate(BACKGROUND) == light
         violations["stored Clair on a dark system"] = axe_violations(page)
 
         page.emulate_media(color_scheme="light")
         choose_theme(page, "Sombre")
-        assert page.evaluate(SURFACE) == dark
+        assert page.evaluate(BACKGROUND) == dark
         violations["stored Sombre on a light system"] = axe_violations(page)
 
     assert light != dark
@@ -139,17 +140,17 @@ def test_a_choice_made_in_one_tab_reaches_a_second_tab_and_the_system_choice_und
 ) -> None:
     with browsing(browser, site) as seen:
         first, second = seen.open("index.html"), seen.open("securite.html")
-        start = second.evaluate(SURFACE)
+        start = second.evaluate(BACKGROUND)
 
         choose_theme(first, "Sombre")
         second.wait_for_function("document.documentElement.dataset.theme === 'dark'")
         assert second.is_checked("input[value=dark]")
-        dark = second.evaluate(SURFACE)
+        dark = second.evaluate(BACKGROUND)
 
         choose_theme(first, "Système")
         second.wait_for_function("document.documentElement.dataset.theme === undefined")
         assert second.is_checked("input[value=system]")
-        assert second.evaluate(SURFACE) == start
+        assert second.evaluate(BACKGROUND) == start
     assert dark != start
 
 

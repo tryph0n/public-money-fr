@@ -8,7 +8,7 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
-from web.model import Block, Chart, Column, Content, Row, Table
+from web.model import Block, Chart, Column, Content, Page, Project, Row, Site, Table
 from web.page_weight import is_built_relative_path
 
 EXPECTED_PATHS = [
@@ -25,6 +25,14 @@ EXPECTED_PATHS = [
     "election-2027.html",
     "a-propos-des-donnees.html",
 ]
+
+
+def project_site(page: Page) -> Site:
+    """Return a site whose one page is in a project, so that it has the frame of a data page."""
+    held = dataclasses.replace(
+        page, heading=page.heading or page.title, folder=page.folder or "overview"
+    )
+    return Site(held, (Project("Projet", (held,)),))
 
 
 class PageReader(HTMLParser):

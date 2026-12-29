@@ -55,7 +55,7 @@
 {% macro chart(item) -%}
 {%- set label = exhibits.label(item) %}
 {%- set caption = "legende-" ~ exhibits.anchor(item) %}
-<figure class="chart" id="{{ exhibits.anchor(item)|e }}" aria-labelledby="{{ caption|e }}">
+<figure class="chart sheet" id="{{ exhibits.anchor(item)|e }}" aria-labelledby="{{ caption|e }}">
 <figcaption id="{{ caption|e }}">{{ title(label, item.title) }}</figcaption>
 {% for control in item.controls if first_readers[control.name] is sameas item %}
 {% if loop.first %}
@@ -118,6 +118,7 @@
 {% macro entries(item) -%}
 {%- set shown = item.first or item.entries|length -%}
 {%- set others = item.entries[shown:] -%}
+<div class="sheet">
 <ol class="entries">
 {% for entry in item.entries[:shown] %}
 {{ entry_item(entry) }}
@@ -133,6 +134,7 @@
 </ol>
 </details>
 {% endif %}
+</div>
 {%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}
@@ -152,7 +154,7 @@
 {% endfor %}
 </details>
 {%- elif k == "table" -%}
-<div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
+<div class="table-exhibit sheet" id="{{ exhibits.anchor(item)|e }}">
 {{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
 </div>
 {%- else -%}

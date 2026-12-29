@@ -2,9 +2,11 @@
  * Style sheet of the site, written by hand. Colours and font stacks come from tokens.css,
  * which web/theme.py writes at each build: this file uses them only through var(--...).
  *
- * The look is that of a printed account: text on the page surface, hairlines between parts,
- * a double rule under the site name. The only fills are the folder colours of the tabs; every other
- * colour is a concept in a chart.
+ * The look is that of paper folders on a desk. A page of a project is a folder in the colour of its
+ * tab; its charts and tables lie on white sheets, set as printed accounts, with hairlines. The folder
+ * colour is only behind the title and the contents: no colour of a chart, no control and no second
+ * text goes on it, because their contrast can be too low there. Every other colour is a concept in a
+ * chart.
  */
 
 @font-face {
@@ -26,16 +28,17 @@
 }
 
 :root {
-  /* Type scale, at a root size of 16px: 14, 15, 18 (body), 21, 24, 28, 36, 44, 52. */
-  --step--2: 0.875rem;
-  --step--1: 0.9375rem;
-  --step-0: 1.125rem;
-  --step-1: 1.3125rem;
-  --step-2: 1.5rem;
-  --step-3: 1.75rem;
-  --step-4: 2.25rem;
-  --step-5: 2.75rem;
-  --step-6: 3.25rem;
+  /* Type sizes, at a root size of 16px: 15, 16, 17, 19, 24, 22, 26 to 34, 31 to 56. No text of a
+     page is smaller than a note. The part in rem of each clamp keeps a title growing with the font
+     of the browser. */
+  --size-note: 0.9375rem;
+  --size-control: 1rem;
+  --size-text: 1.0625rem;
+  --size-lead: 1.1875rem;
+  --size-figure: 1.5rem;
+  --size-h3: 1.375rem;
+  --size-h2: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+  --size-h1: clamp(1.9375rem, 1.35rem + 2.5vw, 3.5rem);
 
   /* Spacing scale, on a 4px base. */
   --space-1: 0.25rem;
@@ -45,15 +48,39 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --space-7: 3rem;
-  --space-8: 4rem;
 
-  /* Layout: a text column, a gutter and a column for the notes of the data pages. */
-  --measure: 37rem;
+  /* The longest line of text: 19 lines of 20 stop at 68 characters. It is in em, so that a note and
+     a first sentence stop at the same count; `68ch` counts the width of a zero, which is wider than
+     the average letter, and gives lines of 85. */
+  --measure: 30em;
+
+  /* Layout: the widest content, the least margin at each side of it, and the space that keeps the
+     content in the middle of a box as wide as the window. The colour of a folder then goes from one
+     side of the window to the other. */
+  --page: 84rem;
   --gutter: 3rem;
-  --margin: 15rem;
-  --page: calc(var(--measure) + var(--gutter) + var(--margin));
-  --pad: 1.25rem;
+  --edge: max(var(--gutter), calc((100% - var(--page)) / 2));
   --target: 2.75rem;
+}
+
+/* The breakpoints of the site are in em, so a larger font of the browser gets the narrower layout. At
+   the default font they are 1180, 1099, 939, 859, 799, 719 and 559 px. */
+@media (max-width: 68.6875em) {
+  :root {
+    --gutter: 1.75rem;
+  }
+}
+
+@media (max-width: 53.6875em) {
+  :root {
+    --gutter: 1.25rem;
+  }
+}
+
+@media (max-width: 34.9375em) {
+  :root {
+    --gutter: 1rem;
+  }
 }
 
 *,
@@ -75,11 +102,11 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  background: var(--desk);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--step-0);
-  line-height: 1.875rem;
+  font-size: var(--size-text);
+  line-height: 1.5;
   overflow-wrap: break-word;
 }
 
@@ -96,26 +123,26 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
 code {
   font-family: var(--font-code);
-  font-size: 0.85em;
+  font-size: max(0.9em, var(--size-note));
   overflow-wrap: anywhere;
 }
 
 .skip-link {
   position: absolute;
   top: var(--space-2);
-  left: var(--pad);
+  left: var(--gutter);
   z-index: 1;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--ink);
   background: var(--surface);
   font-family: var(--font-ui);
-  font-size: 1rem;
+  font-size: var(--size-control);
   transform: translateY(-200%);
 }
 
@@ -130,48 +157,44 @@ html:not(.js) .js-only {
 }
 
 .bar {
-  width: min(100% - 2 * var(--pad), var(--page));
-  margin-inline: auto;
+  padding-inline: var(--edge);
 }
 
 /* Header: the wordmark and the links to the projects. The links wrap under the wordmark when the
    row is full. */
-
-.site-header {
-  border-bottom: 1px solid var(--line-strong);
-  font-family: var(--font-ui);
-}
 
 .site-header .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0 var(--space-5);
-  padding-block: var(--space-3) var(--space-2);
+  gap: 0 var(--space-6);
+  padding-block: var(--space-3);
 }
 
-/* The site name over a double rule, the rule under the total of an account. */
 .brand {
-  padding-bottom: 1px;
-  border-bottom: 3px double var(--ink);
   color: var(--ink);
   font-family: var(--font-text);
-  font-size: var(--step-1);
-  font-weight: 600;
-  line-height: 1.6rem;
+  font-size: 1.6875rem;
+  line-height: 1.2;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
 .brand:hover {
-  border-bottom-color: var(--ink-2);
+  text-decoration: underline 2px;
+}
+
+@media (max-width: 49.9375em) {
+  .brand {
+    font-size: 1.5rem;
+  }
 }
 
 .projects ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-4);
+  gap: 0 var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -180,64 +203,87 @@ html:not(.js) .js-only {
 .projects a {
   display: block;
   padding-block: calc((var(--target) - 1.25rem) / 2);
-  color: var(--ink-2);
-  font-size: var(--step--1);
+  color: var(--ink);
+  font-size: var(--size-control);
+  font-weight: 550;
   line-height: 1.25rem;
   text-decoration: none;
   text-underline-offset: 0.45em;
 }
 
 .projects a:hover {
-  color: var(--ink);
   text-decoration: underline 1px;
 }
 
 .projects a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-  text-decoration: underline 2px var(--ink);
+  font-weight: 700;
+  text-decoration: underline 3px;
 }
 
-/* The tabs of a project: one row of folder tabs, each in the colour of its folder. The current tab
-   is heavier and has a bar in the text colour; it is not the colour alone that marks it. A hairline
-   frames each tab, because the folder of the gaps is as light as the page. Under
-   940px the names take two rows of four tabs, then four rows of two on a phone, so that no name is
-   cut. The bottom corners are square at each width, as on a folder. The side padding is small so that
-   the eight names end inside the column of the page. */
-.tabs {
-  font-family: var(--font-ui);
-}
+/* The tabs of a project, in the colours of their folders. The current one is heavier and has a bar in
+   the text colour, so colour is not its only sign; in one row it also stands higher and opens on its
+   folder. They have no hairline: on the desk each folder colour shows its own edge.
 
+   No tab is narrower than the longest word of its name: a row that is too short for that sends its
+   last tabs to the next one. So no name is cut and the page never scrolls sideways, whatever the
+   number of tabs, the font of the browser or the space between letters. */
 .tabs ol {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0 var(--space-1);
-  width: min(100% - 2 * var(--pad), var(--page));
-  margin: var(--space-3) auto 0;
-  padding: 0;
+  margin: 0;
+  padding: 0 var(--edge);
   list-style: none;
+}
+
+.tabs li {
+  --rise: var(--space-2);
+  --height: 4rem;
+  display: flex;
+  flex: 1 1 min-content;
+  min-width: min-content;
+  padding-top: var(--rise);
 }
 
 .tabs a {
   display: flex;
+  flex: 1;
   gap: 0.35em;
-  height: 100%;
-  min-height: 4rem;
-  padding: var(--space-2) 0.45rem;
-  border: 1px solid var(--line-strong);
-  border-bottom: 0;
+  min-height: var(--height);
+  padding: 0.7rem var(--space-3) var(--space-2);
   border-radius: 0.75rem 0.75rem 0 0;
   background: var(--folder);
   color: var(--on-folder);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
 }
 
-.tabs a > :first-child {
-  flex: none;
+/* The number and the name each have two hidden copies in their own place, one in the weight of the
+   current tab and one in the weight of the others. A tab then has the size of the wider of the two,
+   current or not: the names wrap in the same way on each page, and the title does not move from one
+   page to the next. Both copies are needed: the heavy weight is the narrower one in Rethink Sans and
+   the wider one in most fonts of a system, which show while the font loads. */
+.tabs a > span {
+  display: grid;
+}
+
+.tabs a > span > span,
+.tabs a > span::before,
+.tabs a > span::after {
+  grid-area: 1 / 1;
+}
+
+.tabs a > span::before,
+.tabs a > span::after {
+  content: attr(data-text);
+  visibility: hidden;
+  font-weight: 600;
+}
+
+.tabs a > span::after {
+  font-weight: 800;
 }
 
 .tabs a:hover {
@@ -249,32 +295,51 @@ html:not(.js) .js-only {
 }
 
 .tabs a[aria-current] {
-  font-weight: 800;
+  min-height: calc(var(--height) + var(--rise));
+  margin-top: calc(-1 * var(--rise));
+  padding-top: calc(0.7rem + var(--rise));
   box-shadow: inset 0 0.4rem 0 var(--ink);
-  padding-top: var(--space-4);
+  font-weight: 800;
 }
 
+@media (max-width: 73.75em) {
+  .tabs a {
+    padding-inline: 0.45rem;
+  }
+}
+
+/* Two rows of four tabs, then four rows of two on a phone. The current tab has a frame, because most
+   rows do not touch the folder. Its focus ring lies along the frame and makes it thicker. */
 @media (max-width: 58.6875em) {
   .tabs ol {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-1);
   }
 
+  .tabs li {
+    --rise: 0rem;
+    --height: 3.25rem;
+    flex-basis: 22%;
+  }
+
   .tabs a {
-    min-height: 3.25rem;
     align-items: center;
+  }
+
+  .tabs a[aria-current] {
+    box-shadow:
+      inset 0 0.4rem 0 var(--ink),
+      inset 0 0 0 2px var(--ink);
   }
 }
 
 @media (max-width: 34.9375em) {
-  .tabs ol {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .tabs li {
+    --height: 2.75rem;
+    flex-basis: 40%;
   }
 
   .tabs a {
-    min-height: 2.75rem;
-    padding: var(--space-2);
+    padding-inline: var(--space-2);
   }
 }
 
@@ -285,7 +350,7 @@ html:not(.js) .js-only {
   min-inline-size: 0;
   border: 0;
   color: var(--ink-2);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
 }
 
 .theme-switch:not([hidden]) {
@@ -348,29 +413,102 @@ html:not(.js) .js-only {
 }
 
 .theme-switch input:focus-visible + span {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
-/* Page body: the frame holds a text column of 37rem and a margin column, which stays empty on a page
-   with no facts, no key point and no key figure. */
+/* Page body. The folder is a band of its colour as wide as the window; the parts of the page come
+   after it, on the desk. A chart, a table or a list of figures lies on a sheet, square and with no
+   shadow. */
 
 main {
   flex: 1;
-  width: min(100% - 2 * var(--pad), var(--page));
-  margin-inline: auto;
-  padding-block: var(--space-7) var(--space-8);
 }
 
-main > *,
-section > * {
+.folder {
+  padding: var(--space-5) var(--edge) var(--space-7);
+  background: var(--folder);
+  color: var(--on-folder);
+}
+
+.parts {
+  padding: var(--space-6) var(--edge) var(--space-7);
+}
+
+.sheet {
+  padding: var(--space-5);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* A page outside a project: one sheet with the outline of a folder and of its empty tab. The outline
+   is a full line, because dashes mean a forecast on this site. */
+.plain {
+  position: relative;
+  margin: var(--space-7) var(--edge);
+  padding: var(--space-5);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.plain::before {
+  content: "";
+  position: absolute;
+  inset: auto auto 100% -2px;
+  width: 8.5rem;
+  height: 1.375rem;
+  border: 2px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--surface);
+  /* Not a shadow to see: it covers the hairline between the tab and the sheet on a screen whose scale
+     is not a whole number. */
+  box-shadow: 0 3px 0 -2px var(--surface);
+}
+
+@media (max-width: 34.9375em) {
+  .folder {
+    padding-block: var(--space-4) var(--space-6);
+  }
+
+  .sheet,
+  .plain {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  /* On the desk of a phone, a sheet goes from one side of the screen to the other: its table or its
+     chart keeps the width of the text. */
+  .parts .sheet {
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+  }
+}
+
+/* A plain page is a sheet already: its tables and lists need no other. */
+.plain .sheet {
+  padding: 0;
+}
+
+/* The parts of a page, one under the other, at the length of a line of text. `:where` gives these
+   rules no weight, so the rule of a part changes them with no more than its own class. */
+:where(.folder, .plain, .parts, section) > * {
   max-width: var(--measure);
   margin-block: 0;
 }
 
-main > * + *,
-section > * + * {
+:where(.folder, .plain, .parts, section) > * + * {
   margin-top: var(--space-4);
+}
+
+/* The parts that take the whole width, each with a line length of its own for its texts. */
+main section,
+.contents,
+.sheet {
+  max-width: none;
+}
+
+.folder > h1 {
+  max-width: 22em;
 }
 
 h1,
@@ -381,33 +519,26 @@ h3 {
   text-wrap: balance;
 }
 
+/* A phone with a large browser font: a long word of a title does not fit on a line, and a break with
+   no hyphen reads as two words. At the default font size the width is 304 px, under that of a common
+   phone, so a title there keeps its words whole. */
+@media (max-width: 19em) {
+  h1,
+  h2 {
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
+  }
+}
+
 h1 {
-  font-size: var(--step-4);
-  line-height: 2.75rem;
+  font-size: var(--size-h1);
+  line-height: 1.1;
   letter-spacing: -0.015em;
 }
 
-/* The home title, the one display title of the site, steps up on wide screens with media queries
-   (not viewport units). */
-@media (min-width: 36rem) {
-  .home > h1 {
-    font-size: var(--step-5);
-    line-height: 3.25rem;
-    letter-spacing: -0.02em;
-  }
-}
-
-@media (min-width: 62rem) {
-  .home > h1 {
-    font-size: var(--step-6);
-    line-height: 3.5rem;
-    letter-spacing: -0.022em;
-  }
-}
-
 h2 {
-  font-size: var(--step-3);
-  line-height: 2.25rem;
+  font-size: var(--size-h2);
+  line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
@@ -416,27 +547,56 @@ li {
   text-wrap: pretty;
 }
 
-h1 + p {
-  margin-top: var(--space-5);
+/* The contents of a page of a project, on its folder, under the question: a closed fold on a phone,
+   where the links would push the first chart down, and a row of links on a wider screen. A browser
+   that cannot show the content of a closed fold keeps the fold at each width. */
+.contents summary {
+  min-height: var(--target);
+  padding-block: var(--space-1);
+  font-size: var(--size-control);
+  font-weight: 600;
+  cursor: pointer;
 }
 
-/* The opening of a data page: the key figures, then the key points, then the margin column; the
-   question of the page is above it, right under the heading. The HTML has this order and so has the
-   reading on one column. From 62rem the margin column sits at the right of the first two, and the
-   order of the keyboard stays that of the screen (no `order`, no grid area). The figures come
-   first so that a phone shows one with its sentence under a question of the length of a real one.
-   A chart or a table below keeps the full width of the frame. */
+@media (min-width: 35em) {
+  @supports selector(::details-content) {
+    .contents summary {
+      display: none;
+    }
 
-.opening {
-  max-width: none;
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
+    .contents details::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
 }
+
+.contents ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contents a {
+  display: block;
+  padding-block: var(--space-1);
+  color: inherit;
+  font-size: var(--size-control);
+  font-weight: 600;
+  text-decoration-color: currentColor;
+}
+
+/* The opening of a data page, the first sheet of its folder: the key figures side by side, then the
+   key points, then the facts. The HTML has this order and so has the reading on one column. From
+   1100px the facts sit at the right of the first two, and the order of the keyboard stays that of
+   the screen (no `order`, no grid area). */
 
 .opening h2 {
-  font-size: var(--step-1);
-  line-height: 1.75rem;
+  font-size: var(--size-h3);
+  line-height: 1.2;
   letter-spacing: 0;
 }
 
@@ -449,34 +609,26 @@ h1 + p {
   margin-top: var(--space-3);
 }
 
-.key-figures {
-  max-width: none;
-}
-
 .key-figures + .key-points {
   margin-top: var(--space-5);
 }
 
 .key-figures ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-4) var(--space-5);
   max-width: none;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.key-figures li {
-  margin: 0;
-  padding-block: var(--space-3);
-  border-bottom: 1px solid var(--rule);
-}
-
 /* The number and its unit are one text that does not break over two lines, from a screen of 20rem.
    A narrower one, which a reader at a large text size has, breaks it rather than scroll sideways. */
 .figure-value {
   display: block;
-  font-size: var(--step-3);
-  font-weight: 600;
-  line-height: 2.5rem;
+  font-size: var(--size-figure);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -489,19 +641,12 @@ h1 + p {
 .figure-sentence {
   display: block;
   max-width: var(--measure);
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 .margin {
-  margin-top: var(--space-6);
-  font-family: var(--font-ui);
-  font-size: var(--step--1);
-  line-height: 1.5rem;
-}
-
-.margin > * + * {
   margin-top: var(--space-5);
+  font-size: var(--size-note);
 }
 
 .facts {
@@ -520,7 +665,7 @@ h1 + p {
 
 .facts dt {
   color: var(--ink-2);
-  font-size: var(--step--2);
+  font-size: var(--size-note);
 }
 
 .facts dd {
@@ -529,35 +674,29 @@ h1 + p {
   font-variant-numeric: tabular-nums;
 }
 
-.contents p {
-  margin: 0;
-  padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--ink);
-  color: var(--ink-2);
-  font-size: var(--step--2);
-}
+/* Under the key points, the facts are side by side. */
+@media (max-width: 68.6875em) {
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: var(--space-3) var(--space-5);
+  }
 
-.contents ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.contents a {
-  display: block;
-  padding-block: var(--space-2);
-  border-bottom: 1px solid var(--rule);
+  .facts > div {
+    padding: 0;
+    border: 0;
+  }
 }
 
 section[id] {
   scroll-margin-top: var(--space-5);
 }
 
-@media (min-width: 62rem) {
+@media (min-width: 68.75em) {
   .opening {
     display: grid;
-    grid-template-columns: var(--measure) var(--margin);
-    column-gap: var(--gutter);
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    column-gap: var(--space-7);
     align-items: start;
   }
 
@@ -565,50 +704,23 @@ section[id] {
     grid-column: 2;
     margin-top: 0;
   }
-
-  .figure-value {
-    font-size: var(--step-4);
-    line-height: 2.75rem;
-  }
 }
 
-/* Sections: a rule over the full width of the frame, ink above the first, hairlines after. */
-main > section {
-  max-width: none;
+main > div > * + section {
   margin-top: var(--space-7);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--rule);
 }
 
-main > section:first-of-type {
-  border-top-color: var(--ink);
+main > div > section ~ p {
+  margin-top: var(--space-6);
 }
 
-main > section + section {
-  margin-top: var(--space-5);
-}
-
-main > section ~ p {
-  max-width: none;
-  margin-top: var(--space-7);
-  padding-top: var(--space-4);
-  padding-inline-end: max(0px, calc(100% - var(--measure)));
-  border-top: 1px solid var(--rule);
-  color: var(--ink-2);
-}
-
-/* The question of a project: the serif, larger than the body; 28px under a heading of the home
-   page. */
+/* The question of a project: the first sentence of its page, larger than the text. */
 .question {
-  font-size: var(--step-2);
-  line-height: 2.25rem;
-  letter-spacing: -0.005em;
+  font-size: var(--size-lead);
 }
 
 section > .question {
   margin-top: var(--space-2);
-  font-size: var(--step-3);
-  letter-spacing: -0.01em;
 }
 
 h2 a {
@@ -623,21 +735,18 @@ strong {
 /* Charts: the caption, the controls in a row, the drawing, then the actions as a line of text. */
 
 .chart {
-  max-width: none;
   margin: 0;
   font-family: var(--font-ui);
 }
 
-section > * + .chart,
-main > * + .chart {
-  margin-top: var(--space-6);
+main .sheet {
+  margin-top: var(--space-5);
 }
 
 .chart figcaption {
   max-width: var(--measure);
-  font-size: var(--step-0);
+  font-size: var(--size-text);
   font-weight: 600;
-  line-height: 1.625rem;
 }
 
 .js .chart-filters {
@@ -662,7 +771,7 @@ main > * + .chart {
 
 .chart-filters label {
   color: var(--ink-2);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
 }
 
 /* A choice in the page: ink on the surface over one rule, as a value written on a form. At 16px, a
@@ -678,7 +787,7 @@ main > * + .chart {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--size-control);
   cursor: pointer;
 }
 
@@ -695,15 +804,14 @@ main > * + .chart {
   min-height: calc(var(--plot-height, 300px) + 6.25rem);
   margin: 0;
   color: var(--ink-2);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
 }
 
 .chart-note {
   max-width: var(--measure);
   margin: 0 0 var(--space-4);
   color: var(--ink-2);
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 /* A chart wider than the page scrolls in its own frame, so the page never scrolls sideways. */
@@ -719,7 +827,7 @@ main > * + .chart {
 .vega-actions a {
   min-height: var(--target);
   color: var(--ink-2);
-  font-size: var(--step--2);
+  font-size: var(--size-note);
   line-height: var(--target);
   cursor: pointer;
 }
@@ -761,13 +869,7 @@ main > * + .chart {
 }
 
 .table-exhibit {
-  max-width: none;
   font-family: var(--font-ui);
-}
-
-section > * + .table-exhibit,
-main > * + .table-exhibit {
-  margin-top: var(--space-6);
 }
 
 /* A table wider than the screen scrolls in this box and not in the page. The box is a stop of the
@@ -805,7 +907,7 @@ main > * + .table-exhibit {
 .table-more {
   margin: var(--space-4) 0 0;
   color: var(--ink-2);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
 }
 
 .table-more:not([hidden]) + .table-scroll {
@@ -835,7 +937,7 @@ table {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: var(--step--1);
+  font-size: var(--size-note);
   font-variant-numeric: tabular-nums;
   line-height: 1.375rem;
 }
@@ -847,9 +949,8 @@ caption {
   left: 0;
   max-width: 100cqi;
   padding-bottom: var(--space-2);
-  font-size: var(--step-0);
+  font-size: var(--size-text);
   font-weight: 600;
-  line-height: 1.625rem;
   text-align: left;
 }
 
@@ -874,6 +975,7 @@ td:last-child {
 thead th {
   border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--ink);
+  font-size: var(--size-control);
   font-weight: 600;
   vertical-align: bottom;
 }
@@ -901,9 +1003,9 @@ tbody tr.before-total > * {
   color: var(--ink-2);
 }
 
-/* The row names stay in view when a wide table scrolls, over the page colour. Their right edge is a
-   rule, because a figure cut under them has no other visible edge and « -17 769,0 » reads as
-   « 17 769,0 ». It also shows in forced colours. */
+/* The row names stay in view when a wide table scrolls, over the colour of the sheet. Their right
+   edge is a rule, because a figure cut under them has no other visible edge and « -17 769,0 » reads
+   as « 17 769,0 ». It also shows in forced colours. */
 tbody th,
 thead th:first-child {
   position: sticky;
@@ -933,14 +1035,13 @@ thead th:first-child {
   }
 }
 
-/* Footer: on the page surface, under a rule. */
+/* Footer: on the desk, under a rule. */
 
 .site-footer {
   border-top: 1px solid var(--line-strong);
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 .site-footer .bar {
@@ -955,14 +1056,7 @@ thead th:first-child {
   margin: 0;
 }
 
-.credit {
-  font-size: var(--step--2);
-}
-
 .footer-brand {
-  justify-self: start;
-  padding-bottom: 1px;
-  border-bottom: 3px double var(--ink-2);
   color: var(--ink);
   font-weight: 600;
 }
@@ -1047,6 +1141,19 @@ thead th:first-child {
     position: static;
   }
 
+  /* Paper is white and has no window: no desk, no folder colour, and no space at the sides. */
+  body,
+  .folder {
+    background: var(--surface);
+  }
+
+  .folder,
+  .parts,
+  .sheet {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
   /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */
   .contents {
     display: none;
@@ -1099,8 +1206,9 @@ thead th:first-child {
   border-top: 1px solid var(--rule);
 }
 
-.entries li:first-child {
-  border-top-color: var(--line-strong);
+.sheet > .entries > li:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
 /* The line that opens the rest of a long list is a row of the list: the same hairline above it. */
@@ -1115,17 +1223,13 @@ thead th:first-child {
   min-height: var(--target);
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--step--1);
+  font-size: var(--size-note);
   line-height: var(--target);
   cursor: pointer;
 }
 
 .more-entries summary:hover {
   color: var(--ink);
-}
-
-.more-entries li:first-child {
-  border-top-color: var(--rule);
 }
 
 .entries h3,
@@ -1135,9 +1239,9 @@ thead th:first-child {
 }
 
 .entries h3 {
-  font-size: 1rem;
+  font-size: var(--size-text);
   font-weight: 600;
-  line-height: 1.5rem;
+  line-height: 1.5;
 }
 
 .entry-period {
@@ -1151,7 +1255,7 @@ thead th:first-child {
 .entry-figures dt {
   color: var(--ink-2);
   font-family: var(--font-ui);
-  font-size: var(--step--2);
+  font-size: var(--size-note);
   font-weight: 400;
 }
 
@@ -1175,8 +1279,7 @@ thead th:first-child {
 }
 
 .entry-note {
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 @media print {
@@ -1204,8 +1307,7 @@ thead th:first-child {
 }
 
 .fold p {
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
   overflow-wrap: anywhere;
 }
 
@@ -1236,8 +1338,7 @@ thead th:first-child {
   margin-bottom: 0;
   padding: 0;
   list-style: none;
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 .sources-list li {
@@ -1250,8 +1351,7 @@ thead th:first-child {
 }
 
 .sources-intro {
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 .source-line {
@@ -1281,7 +1381,7 @@ thead th:first-child {
 }
 
 /* The download of the rows shown, at the end of the block of sources: a text button in the type and
-   the rules of the site, square, with no icon. download.js shows the list; without the script it
+   the rules of the site, with no icon. download.js shows the list; without the script it
    stays hidden, and the block links the datasets. */
 .downloads {
   max-width: var(--measure);
@@ -1303,11 +1403,11 @@ thead th:first-child {
   min-height: var(--target);
   padding: 0 var(--space-4);
   border: 1px solid var(--line-strong);
-  border-radius: 0;
+  border-radius: 0.375rem;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 1rem;
+  font-size: var(--size-control);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1319,8 +1419,7 @@ thead th:first-child {
 .download-note,
 .download-error {
   margin-block: var(--space-2) 0;
-  font-size: var(--step--1);
-  line-height: 1.5rem;
+  font-size: var(--size-note);
 }
 
 .download-note {

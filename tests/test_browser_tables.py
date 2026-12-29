@@ -7,6 +7,7 @@ import pytest
 from playwright.sync_api import Browser
 
 from tests.browser_support import axe_violations, browsing
+from tests.site_support import project_site
 from web.charts import NUMBER_LOCALE, chart
 from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Site, Table
 from web.model import Page as SitePage
@@ -101,7 +102,7 @@ def test_a_table_of_four_years_shows_its_last_column_with_no_scroll_on_a_phone(
     )
     page = SitePage("index.html", title="Page", content=lambda _: Content())
     content = Content(blocks=(Table("Mission", YEARS, rows, "Les crédits"),))
-    write_site(Site(page, ()), {"index.html": content}, tmp_path)
+    write_site(project_site(page), {"index.html": content}, tmp_path)
     with browsing(browser, tmp_path, viewport={"width": width, "height": 800}) as seen:
         page_ = seen.open("index.html")
         scroll_width, client_width = page_.locator(".table-scroll").evaluate(

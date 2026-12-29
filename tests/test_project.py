@@ -56,7 +56,9 @@ def test_a_ninth_page_is_the_ninth_tab_and_gives_its_title_to_the_page(
     html = render_page(site, pages[-1], Content())
 
     tabs = re.findall(
-        r'<li class="folder-(\w+)"><a href="[^"]+"( aria-current="page")?><span>(\d+)</span>', html
+        r'<li class="folder-(\w+)"><a href="[^"]+"( aria-current="page")?>'
+        r"<span[^>]*><span>(\d+)</span>",
+        html,
     )
     assert [int(number) for _, _, number in tabs] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
     assert [key for key, _, _ in tabs] == [*FOLDERS]
