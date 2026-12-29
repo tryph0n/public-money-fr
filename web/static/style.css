@@ -1792,7 +1792,6 @@ thead th:first-child {
 /* A line that opens a short text: a row of a list, with the hairline of the other lists above it. The
    line wraps on a phone, so its height comes from its padding. */
 .fold {
-  max-width: var(--measure);
   margin-block: 0;
   border-top: 1px solid var(--rule);
 }
@@ -1807,7 +1806,14 @@ thead th:first-child {
   text-decoration: underline 1px;
 }
 
-.fold p {
+.fold:has(> .sheet, > .chart, > .table-exhibit) {
+  max-width: none;
+}
+
+/* A fold holds a sheet, a chart or a text: the sheet and the chart keep the width and the size that
+   they have outside a fold, and only its own sentences are set at the width of a line of text. */
+.fold > p {
+  max-width: var(--measure);
   font-size: var(--size-note);
   overflow-wrap: anywhere;
 }

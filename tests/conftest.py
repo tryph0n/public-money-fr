@@ -12,7 +12,7 @@ from core.publish.dataset_text import DATASET_TEXTS
 from core.publish.reader import MARTS_DIR_ENV
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser
+    from playwright.sync_api import Browser, Playwright
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -153,7 +153,7 @@ def test_tables_text(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(DATASET_TEXTS, "core", core)
 
 
-BROWSER_FIXTURES = frozenset({"browser"})
+BROWSER_FIXTURES = frozenset({"browser", "firefox"})
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -168,11 +168,30 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
 
 
 @pytest.fixture(scope="session")
-def browser() -> "Iterator[Browser]":
-    """One headless Chromium for the run: each test opens its own context in it."""
+def playwright_driver() -> "Iterator[Playwright]":
+    """One Playwright driver for the run: a second one cannot start beside it."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
-        chromium = playwright.chromium.launch()
-        yield chromium
-        chromium.close()
+        yield playwright
+
+
+@pytest.fixture(scope="session")
+def browser(playwright_driver: "Playwright") -> "Iterator[Browser]":
+    """One headless Chromium for the run: each test opens its own context in it."""
+    chromium = playwright_driver.chromium.launch()
+    yield chromium
+    chromium.close()
+
+
+@pytest.fixture(scope="session")
+def firefox(playwright_driver: "Playwright") -> "Iterator[Browser]":
+    """One headless Firefox for the run, or a skip of the test when none is installed."""
+    from playwright.sync_api import Error
+
+    try:
+        engine = playwright_driver.firefox.launch()
+    except Error:
+        pytest.skip("Playwright Firefox is not installed")
+    yield engine
+    engine.close()

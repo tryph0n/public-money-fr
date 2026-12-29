@@ -1327,8 +1327,10 @@ Entries(
 it, with no JavaScript. The page « À propos des données » uses it for its limits.
 `line` is a whole sentence that is true alone, because it is all that a reader of the closed page
 sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds any block. A
-chart or a table in it has its number in the reading order of the page, and the browser opens the
-fold when a link goes to a block in it.
+chart or a table in it has its number in the reading order of the page, and it keeps its width and
+text size; only the sentences of the fold keep the width of a line of text. The fold opens when a
+link goes to a block in it: the browser does it for most, and `page.js` does it too on a click, on
+a change of the address and when the page opens at an address, for a browser that does not.
 
 ### Key points, key figures and facts
 
