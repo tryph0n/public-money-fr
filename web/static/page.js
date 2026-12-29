@@ -19,10 +19,6 @@
  * the page and says nothing; each later one is the status text of the box, with the number of the
  * table, the choices and the number of rows that they keep. A table that does not follow the
  * control of a choice says nothing.
- *
- * A link to an element inside a closed fold. A browser that follows the link opens the fold by
- * itself (Chromium does); the others scroll to nothing. Here the folds around the target open on a
- * click of the link, on a change of the address and when the page opens at that address.
  */
 (() => {
   const FR = "fr-FR";
@@ -124,25 +120,4 @@
   }
 
   for (const box of document.querySelectorAll(".table-scroll")) init(box);
-
-  /* Open each closed fold around the element of the address; true when one was closed. */
-  function reveal(id) {
-    let opened = false;
-    const target = id ? document.getElementById(decodeURIComponent(id)) : null;
-    for (let fold = target?.closest("details"); fold; fold = fold.parentElement?.closest("details")) {
-      if (!fold.open) {
-        fold.open = true;
-        opened = true;
-      }
-    }
-    if (opened) target.scrollIntoView();
-    return opened;
-  }
-
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest?.("a[href^='#']");
-    if (link) reveal(link.hash.slice(1));
-  });
-  window.addEventListener("hashchange", () => reveal(location.hash.slice(1)));
-  reveal(location.hash.slice(1));
 })();

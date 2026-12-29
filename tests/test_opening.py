@@ -22,6 +22,7 @@ from web.model import (
     Caveat,
     Cite,
     Content,
+    Fold,
     Inline,
     KeyFigure,
     KeyPoint,
@@ -50,6 +51,12 @@ def html_of(content: Content) -> str:
 def caveat(link: Inline) -> BeforeComparing:
     """The block « Avant de comparer » with one question, whose answer holds `link`."""
     return BeforeComparing((Caveat("Quels montants ?", (Paragraph("Voir ", link, "."),)),))
+
+
+def test_a_fold_with_an_id_that_the_page_already_has_is_refused() -> None:
+    fold = Fold("Les mots de la dette.", (Paragraph("Texte."),), id="dette")
+    with pytest.raises(ValueError, match="fold 'Les mots de la dette.' has the id 'dette'"):
+        html_of(Content(sections=(Section("Dette", (Paragraph("Texte."), fold)),)))
 
 
 def test_a_second_block_before_comparing_is_refused() -> None:

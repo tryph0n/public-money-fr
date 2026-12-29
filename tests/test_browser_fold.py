@@ -70,6 +70,26 @@ def test_a_page_opened_at_the_address_of_a_table_in_a_closed_fold_opens_the_fold
         assert 0 <= box["y"] < page.viewport_size["height"]  # type: ignore[index]
 
 
+@pytest.mark.parametrize("engine", ["browser", "firefox"])
+def test_a_page_opened_at_the_id_of_a_fold_opens_it_and_shows_its_line(
+    request: pytest.FixtureRequest, tmp_path: Path, engine: str
+) -> None:
+    browser: Browser = request.getfixturevalue(engine)
+    filler = tuple(Paragraph(f"Paragraphe {n}.") for n in range(60))
+    fold = Fold("Ligne.", (Paragraph("Texte."),), id="ancienne-section")
+    content = Content(blocks=(*filler, fold, *filler))
+    home = Page("index.html", "Accueil", lambda _: content)
+    write_site(Site(home=home, menu=()), {home.path: content}, tmp_path)
+
+    with browsing(browser, tmp_path) as seen:
+        page = seen.open("index.html#ancienne-section")
+
+        page.get_by_text("Texte.").wait_for(state="visible")
+        line = page.get_by_text("Ligne.").bounding_box()
+        assert line is not None
+        assert 0 <= line["y"] < page.viewport_size["height"]  # type: ignore[index]
+
+
 def test_a_table_in_a_fold_has_the_width_and_the_text_size_that_it_has_outside_one(
     browser: Browser, tmp_path: Path
 ) -> None:

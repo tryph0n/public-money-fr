@@ -1334,8 +1334,11 @@ fold with `open_on_paper=False` stays closed, for the folds of a list of more th
 entries. The rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds any block. A
 chart or a table in it has its number in the reading order of the page, and it keeps its width and
 text size; only the sentences of the fold keep the width of a line of text. The fold opens when a
-link goes to a block in it: the browser does it for most, and `page.js` does it too on a click, on
-a change of the address and when the page opens at an address, for a browser that does not.
+link goes to a block in it, on a click and when the page opens at the address: the browser does it,
+with no script. A fold that takes the content of a section that is online keeps the links to it:
+`Fold(line, blocks, id="ancienne-section")`, with the id of that section. The build refuses an id
+that the page already has. The folder of the next page has the id `pour-aller-plus-loin` on a page
+where no section and no fold has it.
 
 ### The caveats before a comparison
 

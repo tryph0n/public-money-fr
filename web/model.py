@@ -612,11 +612,14 @@ class Fold:
             number in the reading order of the page, as any other, and a link to it opens the fold.
         open_on_paper: False for a fold that stays closed on paper, as the folds of a list of
             more than a hundred entries, whose text would fill the sheets.
+        id: The id of the section whose content the fold takes, so that a link to that section
+            still leads to it and opens the fold. None for a fold that takes the place of none.
     """
 
     line: str
     blocks: "tuple[Block, ...]"
     open_on_paper: bool = True
+    id: str | None = None
 
     def __post_init__(self) -> None:
         _check_text("the line of a fold", self.line)

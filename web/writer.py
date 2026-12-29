@@ -27,7 +27,7 @@ from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
 from web.folders import folders_of, next_folder
-from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
+from web.layout import SOURCES_HEADING, next_folder_id, opening_of, section_id, section_ids
 from web.model import (
     BeforeComparing,
     Block,
@@ -294,6 +294,7 @@ def render_page(
         sources_heading=SOURCES_HEADING,
         projects=[(each, folders_of(each, contents or {})) for each in shown],
         next_folder=next_folder(project, page, contents or {}) if project else None,
+        next_folder_id=next_folder_id(content, ids),
         first_readers=first_readers(charts),
         sources=sources,
         download=settings,

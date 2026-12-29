@@ -8,8 +8,24 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
-from web.model import Block, Chart, Column, Content, Page, Project, Reading, Row, Site, Table
+from web.model import (
+    Block,
+    Break,
+    Chart,
+    Column,
+    Content,
+    MartRef,
+    MethodPage,
+    Page,
+    PageFunction,
+    Project,
+    Reading,
+    Row,
+    Site,
+    Table,
+)
 from web.page_weight import is_built_relative_path
+from web.small_chart import small_bars
 
 EXPECTED_PATHS = [
     "index.html",
@@ -25,6 +41,35 @@ EXPECTED_PATHS = [
     "election-2027.html",
     "a-propos-des-donnees.html",
 ]
+
+
+DRAWING = small_bars(
+    [(2022, 1.0), (2023, 2.0)],
+    "spending",
+    "Dépensé",
+    unit="Md€",
+    system="comptabilité budgétaire de l’État",
+    broken=Break(2023),
+)
+"""A small drawing with a break, as the summary of a page holds it."""
+
+
+def page_of(name: str, content: PageFunction = lambda _: Content(), *marts: MartRef) -> Page:
+    """Return a page of a project, whose folder has the colour `name`."""
+    return Page(
+        f"{name}.html",
+        name,
+        content,
+        marts,
+        heading=f"Question {name} ?",
+        method=MethodPage.COMMON_RULES,
+        folder=name,
+    )
+
+
+def site_of(*pages: Page) -> Site:
+    """Return a site with a home page and one project, which holds `pages`."""
+    return Site(Page("index.html", "Accueil", lambda _: Content()), (Project("Essai", pages),))
 
 
 def project_site(page: Page) -> Site:

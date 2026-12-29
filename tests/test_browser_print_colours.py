@@ -6,9 +6,7 @@ import pytest
 from playwright.sync_api import Browser
 
 from tests.browser_support import browsing
-from tests.site_support import project_site
-from tests.test_folders import DRAWING, site_of
-from tests.test_folders import page as page_of
+from tests.site_support import DRAWING, page_of, project_site, site_of
 from web.model import (
     Column,
     Content,

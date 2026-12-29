@@ -25,8 +25,9 @@ has its number, and no text says « le dossier bleu », because some folder colo
 | 7 | `budget-execute.html` | Cohérence de l’exécution | L’exécution est-elle cohérente avec les finances publiques ? | `#d9dde4` | `#353b48` |
 | 8 | `ecarts-marquants.html` | Écarts marquants | Où le budget s’est-il éloigné de ce qui était voté ou prévu ? | `#ffffff` | `#1d212b` |
 
-- No address of a page changes, because other sites link them. The `id` of a section keeps its
-  value too, for the same reason.
+- No address of a page changes, because other sites link them. The `id` of a section keeps its value
+  too, for the same reason: it stays on the section, or goes on the fold that takes its content. The
+  folder of the next page has the id `pour-aller-plus-loin` when no section or fold has it.
 - A second project chooses its folder colours with its first page, because its pages are not known.
 - Sécurité, Élection 2027 and « À propos des données » are not in a project: a plain sheet with the
   outline of a folder, no tabs, no folder colour and no next folder.
@@ -217,7 +218,7 @@ its sentence, and names it.
 - On a phone, a table of up to five columns puts the name on its own line; a wider one scrolls in
   its box, with the first column fixed, and the box keeps its name and its keyboard stop. A table of
   four years shows its last column with no scroll at 390 px.
-- A fold can hold any block. A link to an element in a closed fold opens the fold. On paper, the
+- A fold can hold any block. A link to a fold or to an element in it opens the fold. On paper, the
   folds are open and the rows behind a button print; a row that a filter leaves out does not. The
   contents and the folder of the next page do not print, because a link leads nowhere on a sheet.
 - After the button of a table, the focus goes to the first row that it shows. After a choice, the

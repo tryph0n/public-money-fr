@@ -7,18 +7,18 @@ import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
 from tests.publish_support import write_macro
-from tests.site_support import ids_of, read
+from tests.site_support import DRAWING, ids_of, page_of, read, site_of
 from web.build import build_site
 from web.model import (
+    Block,
     Break,
     Column,
     Content,
     Fact,
+    Fold,
     MartRef,
     Marts,
-    MethodPage,
-    Page,
-    PageFunction,
+    Paragraph,
     Project,
     Row,
     Section,
@@ -38,36 +38,13 @@ NUMBERS = Table(
     (Row("2022", (1.0,)), Row("2023", (2.0,))),
     caption="Le montant de chaque année",
 )
-DRAWING = small_bars(
-    [(2022, 1.0), (2023, 2.0)],
-    "spending",
-    "Dépensé",
-    unit="Md€",
-    system="comptabilité budgétaire de l’État",
-    broken=Break(2023),
-)
 SUMMARY = Summary("En 2023, 2,0 Md€.", (DRAWING,), exhibit=NUMBERS)
-
-
-def page(name: str, content: PageFunction = lambda _: Content(), *marts: MartRef) -> Page:
-    return Page(
-        f"{name}.html",
-        name,
-        content,
-        marts,
-        heading=f"Question {name} ?",
-        method=MethodPage.COMMON_RULES,
-        folder=name,
-    )
-
-
-def site_of(*pages: Page) -> Site:
-    return Site(Page("index.html", "Accueil", lambda _: Content()), (Project("Essai", pages),))
+TEXT = (Paragraph("Texte."),)
 
 
 def write_two_pages(folder: Path, second: Content) -> str:
     """Write a project of two pages and return the folder of the second, at the end of the first."""
-    pages = (page("overview"), page("revenue"))
+    pages = (page_of("overview"), page_of("revenue"))
     contents = {"index.html": Content(), "overview.html": Content(), "revenue.html": second}
     write_site(site_of(*pages), contents, folder)
     return next_folder(folder, "overview.html")
@@ -90,7 +67,7 @@ def test_nine_pages_have_nine_folders_on_the_home_page_and_each_ends_with_the_ne
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setitem(FOLDERS, "ninth", FOLDERS["gaps"])
-    pages = [page(key) for key in FOLDERS]
+    pages = [page_of(key) for key in FOLDERS]
 
     write_site(
         site_of(*pages), {"index.html": Content()} | {p.path: Content() for p in pages}, tmp_path
@@ -163,7 +140,7 @@ def test_a_page_that_lacks_a_mart_shows_its_question_alone_on_its_folder(
     def content(marts: Marts) -> Content:
         return Content(summary=Summary("Réponse.", (DRAWING,), (Fact("Écarts", "3"),)))
 
-    first, second = page("overview"), page("revenue", content, *marts)
+    first, second = page_of("overview"), page_of("revenue", content, *marts)
     build_site(site_of(first, second), tmp_path / "site")
 
     html = next_folder(tmp_path / "site", first.path)
@@ -179,8 +156,25 @@ def test_a_summary_that_names_a_table_that_its_page_lacks_stops_the_build(tmp_pa
     assert not (tmp_path / "site").exists()
 
 
+@pytest.mark.parametrize(
+    ("blocks", "sections", "holder"),
+    [
+        pytest.param((), (), "nav", id="neither"),
+        pytest.param((), (Section("Pour aller plus loin", TEXT),), "section", id="a section"),
+        pytest.param((Fold("Ligne.", TEXT, id="pour-aller-plus-loin"),), (), "span", id="a fold"),
+    ],
+)
+def test_the_link_to_further_reading_leads_to_the_next_folder_or_to_the_part_that_has_its_id(
+    tmp_path: Path, blocks: tuple[Block, ...], sections: tuple[Section, ...], holder: str
+) -> None:
+    write_two_pages(tmp_path, Content(blocks=blocks, sections=sections))
+
+    tags = read(tmp_path, "revenue.html").tags
+    assert [tag for tag, attrs in tags if attrs.get("id") == "pour-aller-plus-loin"] == [holder]
+
+
 def test_a_page_with_no_other_page_in_its_project_has_no_next_folder(tmp_path: Path) -> None:
-    alone = page("overview")
+    alone = page_of("overview")
 
     write_site(
         Site(securite.PAGE, (Project("Essai", (alone,)),)),

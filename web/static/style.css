@@ -1852,8 +1852,16 @@ thead th:first-child {
 /* A line that opens a short text: a row of a list, with the hairline of the other lists above it. The
    line wraps on a phone, so its height comes from its padding. */
 .fold {
+  position: relative;
   margin-block: 0;
   border-top: 1px solid var(--rule);
+}
+
+/* The target of a link to the fold is in its content, and lies at its top: the line then shows. */
+.fold-target {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: var(--space-5);
 }
 
 .fold summary {

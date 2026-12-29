@@ -11,7 +11,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from web.exhibits import Exhibits, blocks_of, sentences
-from web.model import BeforeComparing, Chart, Content, SectionLink, Table
+from web.model import BeforeComparing, Chart, Content, Fold, SectionLink, Table
 
 SOURCES_ID = "sources"
 SOURCES_HEADING = "Sources et méthode"
@@ -28,7 +28,11 @@ RESERVED_IDS = frozenset(
         "sources-titre",
     }
 )
-"""The ids that the layout sets itself, which no section takes."""
+"""The ids that the layout sets itself, which no section and no fold takes."""
+
+NEXT_FOLDER_ID = "pour-aller-plus-loin"
+"""The id of the folder of the next page, which took the place of the section « Pour aller plus
+loin ». A page whose section or fold has this id keeps it there (`next_folder_id`)."""
 
 
 @dataclass(frozen=True)
@@ -65,10 +69,10 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     """Return the id of each section of the page, in order.
 
     Raises:
-        ValueError: If two sections give one id, or an id is one that the page already has (the id
-            of an exhibit, of its caption, of a control of a chart or of a part of the layout), the
-            page has the block « Avant de comparer » twice, or a `SectionLink` names a section that
-            is not on the page.
+        ValueError: If two sections or folds have one id, or an id is one that the page already has
+            (the id of an exhibit, of its caption, of a control of a chart or of a part of the
+            layout), the page has the block « Avant de comparer » twice, or a `SectionLink`
+            names a section that is not on the page.
     """
     if sum(isinstance(block, BeforeComparing) for block in blocks_of(content)) > 1:
         raise ValueError("the page has the block « Avant de comparer » twice")
@@ -78,20 +82,40 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
         anchor = exhibits.anchor(exhibit)
         taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau", f"valeurs-{anchor}"}
     taken |= {control.element_id for chart in exhibits.charts for control in chart.controls}
-    ids: list[str] = []
-    for section in content.sections:
-        found = section_id(section.heading)
-        if found in taken or found in ids:
-            raise ValueError(
-                f"the section {section.heading!r} gives the id {found!r}, which is not new"
-            )
-        ids.append(found)
+    named = [
+        *((f"section {each.heading!r}", section_id(each.heading)) for each in content.sections),
+        *((f"fold {fold.line!r}", found) for fold, found in _fold_ids(content)),
+    ]
+    for name, found in named:
+        if found in taken:
+            raise ValueError(f"the {name} has the id {found!r}, which is not new")
+        taken.add(found)
     for part in sentences(content):
         if isinstance(part, SectionLink) and part.section not in content.sections:
             raise ValueError(
                 f"the page links to the section {part.section.heading!r}, which is not on the page"
             )
-    return tuple(ids)
+    return tuple(section_id(section.heading) for section in content.sections)
+
+
+def next_folder_id(content: Content, ids: tuple[str, ...]) -> str | None:
+    """Return the id of the folder of the next page, or None when the page uses it elsewhere.
+
+    Args:
+        content: What the page shows.
+        ids: The ids of its sections (`section_ids`).
+    """
+    used = {*ids, *(found for _, found in _fold_ids(content))}
+    return None if NEXT_FOLDER_ID in used else NEXT_FOLDER_ID
+
+
+def _fold_ids(content: Content) -> list[tuple[Fold, str]]:
+    """Return each fold of the page that has an id, with its id."""
+    return [
+        (block, block.id)
+        for block in blocks_of(content)
+        if isinstance(block, Fold) and block.id is not None
+    ]
 
 
 def opening_of(

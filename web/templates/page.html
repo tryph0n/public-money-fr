@@ -154,7 +154,7 @@
 {% endif %}
 </div>
 {% if next_folder %}
-<nav class="next-folder" aria-label="Page suivante">
+<nav class="next-folder"{% if next_folder_id %} id="{{ next_folder_id|e }}"{% endif %} aria-label="Page suivante">
 {{ folders.folder(next_folder, "h2") }}
 </nav>
 {% endif %}
