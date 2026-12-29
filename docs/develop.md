@@ -972,7 +972,9 @@ the layout are custom properties at the top of `web/static/style.css`.
 
 `web/static/theme.js` is the one owner of the theme in force: the choice that the reader stored with
 the switch, else the theme of the system. Under forced colours it is the theme of the system whatever
-the choice, because the page then has the colours of the system. A printed page is light. The style
+the choice, because the page then has the colours of the system: a tab, a folder and a sheet then
+draw an edge in a system colour, and the current tab a thicker one, because its bar is a shadow that
+the system colours remove. A printed page is light. The style
 sheet follows a change by itself. A script that draws with the colours of a theme reads
 `window.themeInForce()` (`"light"` or `"dark"`), and draws again on the event `themechange` of the
 window, which comes only when the theme in force is another one. It never reads the stored choice or
@@ -1326,7 +1328,9 @@ Entries(
 `Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
 it, with no JavaScript. The page « À propos des données » uses it for its limits.
 `line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds any block. A
+sees. On paper every fold is open, and so are the entries behind the line of a long `Entries`; a
+fold with `open_on_paper=False` stays closed, for the folds of a list of more than a hundred
+entries. The rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds any block. A
 chart or a table in it has its number in the reading order of the page, and it keeps its width and
 text size; only the sentences of the fold keep the width of a line of text. The fold opens when a
 link goes to a block in it: the browser does it for most, and `page.js` does it too on a click, on

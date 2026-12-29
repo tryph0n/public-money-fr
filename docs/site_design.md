@@ -218,9 +218,11 @@ its sentence, and names it.
   its box, with the first column fixed, and the box keeps its name and its keyboard stop. A table of
   four years shows its last column with no scroll at 390 px.
 - A fold can hold any block. A link to an element in a closed fold opens the fold. On paper, the
-  folds are open and the rows behind a button print; a row that a filter leaves out does not.
-- After a button or a choice, the focus goes to a visible element of the result, and a hidden status
-  text gives the choice and the number of rows.
+  folds are open and the rows behind a button print; a row that a filter leaves out does not. The
+  contents and the folder of the next page do not print, because a link leads nowhere on a sheet.
+- After the button of a table, the focus goes to the first row that it shows. After a choice, the
+  focus stays on the control (WCAG 2.2, 3.2.2), and a hidden status text gives the choice and the
+  number of rows.
 
 ## Widths and accessibility
 

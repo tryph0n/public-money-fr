@@ -392,3 +392,21 @@ def test_a_table_with_no_choice_has_its_button_on_a_page_with_a_download(
     first_rows = [f"ligne {n}" for n in range(10)]
     assert state[0] == [*first_rows, "Défense"], "then the table of the chart"
     assert state[1] == "Afficher les 40 autres lignes"
+
+
+def test_on_paper_the_rows_behind_the_button_print_and_the_rows_a_filter_left_out_do_not(
+    browser: Browser, tmp_path: Path
+) -> None:
+    site = long_table_site(tmp_path)
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        page.select_option("#filtre-famille", "Défense")
+        on_screen = table_state(page)[0]
+        assert len(on_screen) == 10
+
+        page.emulate_media(media="print")
+
+        names = page.locator("tbody tr:visible th").all_inner_texts()
+        assert len(names) == 37
+        assert "ligne 0" not in names
+        assert "ligne 1" in names

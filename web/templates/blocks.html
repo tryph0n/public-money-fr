@@ -196,7 +196,7 @@
 {%- elif k == "entries" -%}
 {{ entries(item) }}
 {%- elif k == "fold" -%}
-<details class="fold">
+<details class="fold{% if not item.open_on_paper %} shut-on-paper{% endif %}">
 <summary>{{ item.line }}</summary>
 {% for inside in item.blocks %}
 {{ block(inside) }}

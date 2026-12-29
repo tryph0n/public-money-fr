@@ -609,10 +609,13 @@ class Fold:
         line: The sentence always shown.
         blocks: What the reader opens. On paper they are all shown. A chart or a table in it has its
             number in the reading order of the page, as any other, and a link to it opens the fold.
+        open_on_paper: False for a fold that stays closed on paper, as the folds of a list of
+            more than a hundred entries, whose text would fill the sheets.
     """
 
     line: str
     blocks: "tuple[Block, ...]"
+    open_on_paper: bool = True
 
     def __post_init__(self) -> None:
         _check_text("the line of a fold", self.line)

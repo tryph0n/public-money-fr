@@ -484,6 +484,33 @@ main {
   }
 }
 
+/* The colours of the system replace the ones of the page: a tab, a folder and a sheet have no edge
+   but the one that they draw. The current tab is a frame of the colour of a selection, which the
+   bar on its top (a shadow, gone with the colours) was. */
+@media (forced-colors: active) {
+  .tabs a {
+    border: 1px solid CanvasText;
+  }
+
+  .tabs a[aria-current] {
+    border: 3px solid Highlight;
+  }
+
+  .folder,
+  .folder-body {
+    border-block: 1px solid CanvasText;
+  }
+
+  .folder-tab {
+    border: 1px solid CanvasText;
+    border-bottom: 0;
+  }
+
+  .sheet {
+    border: 1px solid CanvasText;
+  }
+}
+
 /* A plain page is a sheet already: its tables and lists need no other. */
 .plain .sheet {
   padding: 0;
@@ -1655,20 +1682,41 @@ thead th:first-child {
   }
 
   /* Paper is white and has no window: no desk, no folder colour, and no space at the sides. */
+  :root {
+    --edge: 0rem;
+  }
+
   body,
-  .folder {
+  .folder,
+  .folder-top,
+  .folder-tab,
+  .folder-body {
     background: var(--surface);
   }
 
-  .folder,
-  .parts,
-  .sheet {
+  .sheet,
+  .folder-body .sheet {
     margin-inline: 0;
     padding-inline: 0;
   }
 
-  /* A link of a sheet leads nowhere, so the contents go; the facts stay, one column. */
-  .contents {
+  .folder-stack .folder-tab {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .folder-top {
+    break-after: avoid;
+  }
+
+  .folder-body {
+    break-inside: avoid;
+  }
+
+  /* A link leads nowhere on a sheet, so the contents and the next page go; the facts stay, one
+     column. */
+  .contents,
+  .next-folder {
     display: none;
   }
 
@@ -1838,14 +1886,17 @@ thead th:first-child {
   margin-top: var(--space-4);
 }
 
-/* Paper opens nothing, so it shows every text, whatever the reader left closed. */
+/* Paper opens nothing, so it shows every text, whatever the reader left closed: the folds, and the
+   entries behind the line of a long list. A fold with `shut-on-paper` stays as it is. */
 @media print {
-  .fold::details-content {
+  .fold:not(.shut-on-paper)::details-content,
+  .more-entries::details-content {
     content-visibility: visible;
     block-size: auto;
   }
 
-  .fold summary {
+  .fold summary,
+  .more-entries summary {
     break-after: avoid;
   }
 }
