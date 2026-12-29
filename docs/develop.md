@@ -226,7 +226,8 @@ statement that no table publishes it.
   - `## Use the data` gives a DuckDB block and a pandas block on the default table of the
     dataset, each with the `hf://datasets/<repo id>/<file>` path of the file that the publish
     uploads (`core/publish/hub.py` builds it), then sentences on Polars, the `datasets`
-    library and the pin of a commit. A dataset text may give an example query (`example_query`,
+    library, the tag of a version (`@v<version>`, with the `hf://` path from `hub.hf_path`, and a
+    link to `## Versions`) and the pin of a commit. A dataset text may give an example query (`example_query`,
     the query and the sentence that says why it filters, with no path, year or result figure);
     with none, the DuckDB block reads the first rows of the default table.
   - The display name, the summary, the default table, the example query, the glossary and the
@@ -307,6 +308,19 @@ statement that no table publishes it.
     builder can declare the sources that it uses (`Builder.uses_sources`): the card then prints the
     notes of those only, and `build` stops when a source that is left out gives a value
     (`docs/project_table.md`, "Declare the sources that the mart uses").
+- After the upload, the publish tags the commit of the upload `v<version>`, with the version that
+  the card gives (`DatasetText.version`, read from the file of versions), unless the dataset
+  already has that tag. It never moves, creates again or deletes a tag, also when the data
+  changed. It reads the tags and creates the missing one also when the content did not change, so
+  a tag that failed once comes with the next run, on the last commit of the dataset, which holds
+  the same version. A dataset with no version gets no tag. If the Hub refuses the tag or its tags
+  cannot be read, the data stays published: the command logs an `ERROR` line that names the
+  dataset and the tag, goes on with the next dataset, and exits with code 1 ([After a "Data
+  refresh failed" issue](refresh_failed.md#step-publish)). A failed tag is not a `PublishStop`,
+  because it comes after the upload. If the data changes before the next run, the tag goes on the
+  second upload of the version, which has the same tables and columns. The publish tags only the
+  version of the card: a tag of an older version that was never created stays missing, and a
+  person can create it on the commit of the first upload of that version.
 - A second publish of the same content creates no commit, unless a file of the upload is missing
   from the dataset (for example deleted by hand): that file is uploaded again, even when the
   content did not change. A file changed by hand but still present is not detected.
@@ -320,10 +334,11 @@ statement that no table publishes it.
   YAML only, not the body, and a value outside the Hub lists gives a warning that does not stop
   the publish. A timeout, a network error or another HTTP error of the check is not caught and
   no write call is made.
-- `--dry-run` prints the files and the card and makes no network call, so it makes no check; it
-  does not read the dataset, so it shows neither a refusal nor an unchanged hash, and it does
-  not show a rejection of the Hub.
-- A network or Hub error ends the command with the error of the library and a non-zero exit code.
+- `--dry-run` prints the files, the version and the card and makes no network call, so it makes no
+  check; it does not read the dataset, so it shows neither a refusal, an unchanged hash nor a
+  missing tag, and it does not show a rejection of the Hub.
+- A network or Hub error ends the command with the error of the library and a non-zero exit code,
+  except an error of the tag after the upload (above).
 - A real run reads the token from the `HF_TOKEN` environment variable only; it is a GitHub
   Actions secret.
 - A dataset with no registered builder is skipped with a notice, so the command goes on.
@@ -373,8 +388,9 @@ tables. Run `uv run python -m core version <dataset> --note "..."` with a senten
 gives the smallest number.
 
 When a pull request changes a table, a key, a column, its type, its empty cells or its allowed
-values, ask: does the card of the dataset on Hugging Face give the version of the last entry? If it
-does, the version is published: add an entry (1 and 2 below). If it does not, the version is not
+values, ask: does the card of the dataset on Hugging Face give the version of the last entry? (The tag
+`v<version>` of the dataset also shows it, but a version is published when the card gives it, also
+when its tag is missing, see [Publishing](#publishing).) If it does, the version is published: add an entry (1 and 2 below). If it does not, the version is not
 published yet: complete that entry (3, then 2).
 
 1. Run `uv run python -m core version <dataset>`. It compares the tables of the code with the last
@@ -394,7 +410,8 @@ published yet: complete that entry (3, then 2).
    before it, and never falls: after a change that is undone, lower `version` by hand. When the
    tables equal the version before again and no line is left, the command removes the entry. Read
    the lines again after each run: a generated line that you edited by hand can hide a later change.
-   The command cannot know that the version is published: on a published one the change would be
+   The command works offline and does not read the tags of the Hub, so it cannot know that the
+   version is published: on a published one the change would be
    rewritten in the history, and only the diff of the pull request shows it.
 
 `tests/test_versions.py` (`test_the_versions_of_each_dataset_match_the_tables_of_the_code`) fails in

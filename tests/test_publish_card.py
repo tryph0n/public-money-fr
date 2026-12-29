@@ -730,14 +730,24 @@ def test_use_section_of_core_gives_the_example_query_as_written_with_no_figure(
     assert f"({MODEL_URL}#grain-and-columns)" in section
 
 
-def test_use_section_names_the_default_table_and_pins_a_commit_of_the_dataset(
+def test_use_section_names_the_default_table_and_reads_a_version_at_its_tag_or_a_commit(
     manifest: dict[str, Source],
 ) -> None:
+    text = dataclasses.replace(TEXT, versions=(Entry("2.1.0", ("A change.",), {}),))
+    section = use_section(
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, text)
+    )
+    assert "loads `macro_fr` when no subset is given" in section
+    assert "hf://datasets/sam-bot/public-money-core@v2.1.0/data/macro_fr.parquet" in section
+    assert "(#versions)" in section
+    assert f"]({HUB}/commits/main)" in section
+
+
+def test_use_section_of_a_text_with_no_version_has_no_tag(manifest: dict[str, Source]) -> None:
     section = use_section(
         build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     )
-    assert "loads `macro_fr` when no subset is given" in section
-    assert "hf://datasets/sam-bot/public-money-core@<commit>/data/macro_fr.parquet" in section
+    assert "@v" not in section
     assert f"]({HUB}/commits/main)" in section
 
 

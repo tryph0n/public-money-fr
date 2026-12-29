@@ -315,8 +315,8 @@ def _licence_section(repo_name: str, url: str) -> list[str]:
 
 
 def _use_section(repo_id: str, text: DatasetText) -> list[str]:
-    path = hub.hf_path(repo_id, hub.table_file(text.default_table))
-    pinned = hub.hf_path(repo_id, hub.table_file(text.default_table), "<commit>")
+    file = hub.table_file(text.default_table)
+    path = hub.hf_path(repo_id, file)
     query = text.example_query
     sql = f"SELECT * FROM '{path}' LIMIT 10;"
     if query:
@@ -361,9 +361,26 @@ def _use_section(repo_id: str, text: DatasetText) -> list[str]:
             f'`{text.default_table}` when no subset is given; the "Use this dataset" button '
             "of this page gives that code.",
             "",
-            "The branch `main` changes at each refresh. To read a fixed version, put "
-            f"`@<commit>` after the dataset name in the path (`{pinned}`) and pick the commit in "
-            f"the [commit history]({hub.dataset_url(repo_id)}/commits/main) of the dataset.",
+            "The branch `main` changes at each refresh.",
+            "",
+        ]
+    )
+    if text.version:
+        tagged = hub.hf_path(repo_id, file, hub.tag_of(text.version))
+        lines.extend(
+            [
+                f"To read one version, put its tag, `@v<version>`, after the dataset name in the "
+                f"path (`{tagged}` reads version {text.version}). A version keeps the rows and "
+                "values of its first publish, so it does not get the later refreshes. The "
+                "[Versions](#versions) section below lists the versions.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "To read the state of one refresh, put its commit after the dataset name in the same "
+            "way (`@<commit>`) and pick the commit in the "
+            f"[commit history]({hub.dataset_url(repo_id)}/commits/main) of the dataset.",
             "",
         ]
     )

@@ -252,7 +252,27 @@ EOF
 From the folder of a clone (see [Quick start](#quick-start)), `uv run python -` runs the same
 code with the versions that the project pins. Each refresh can change the values, so this README
 quotes none. The section "Use the data" of the
-dataset card gives a query with DuckDB, and how to read a fixed version of a table.
+dataset card gives a query with DuckDB.
+
+To read one version of a table, put the tag of the version after the dataset name in the path, for
+example `@v0.9.0`:
+
+```python
+pd.read_parquet(
+    "hf://datasets/sam-bot/public-money-core@v0.9.0/data/state_budget_lines.parquet",
+    dtype_backend="pyarrow",
+)
+```
+
+A version keeps the rows and values of its first publish, so it does not get the later refreshes
+of the data. The section
+[Versions](https://huggingface.co/datasets/sam-bot/public-money-core#versions) of the dataset card
+lists the versions and what changed in each; the `finance` dataset has its own versions and its
+own tags. The publish creates the tag of a version after the upload and never moves it.
+
+The first version of each dataset is 0.9.0. The tables and columns can still change until version
+1.0.0, and such a change gets a new version. A tag keeps the files of its version for good, so code
+that reads a tag does not break.
 
 ## What the pipeline guarantees
 
