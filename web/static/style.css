@@ -1953,7 +1953,6 @@ thead th:first-child {
 }
 
 .entry-period,
-.entry-label,
 .entry-links,
 .entry-figures dt {
   color: var(--ink-2);

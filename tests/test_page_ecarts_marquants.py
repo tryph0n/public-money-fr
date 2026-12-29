@@ -19,15 +19,14 @@ from web.model import (
     Content,
     Entries,
     Entry,
+    Fold,
     MartRef,
     Marts,
     Paragraph,
-    SectionLink,
     SourceLink,
 )
 from web.pages import ecarts_marquants as page
 from web.pages.ecarts_marquants import HIGHLIGHTS, PAGE, VOTED_FILES
-from web.writer import figure_text
 
 
 class EntryReader(HTMLParser):
@@ -109,12 +108,14 @@ def figures_of(entry: Entry) -> dict[str, str]:
 def words_of(content: Content, heading: str) -> str:
     """Return the text of the paragraphs of a section."""
     blocks = next(s.blocks for s in content.sections if s.heading == heading)
-    return " ".join(
-        part
+    paragraphs = [
+        inside
         for block in blocks
-        if isinstance(block, Paragraph)
-        for part in block.parts
-        if isinstance(part, str)
+        for inside in (block.blocks if isinstance(block, Fold) else (block,))
+        if isinstance(inside, Paragraph)
+    ]
+    return " ".join(
+        part for paragraph in paragraphs for part in paragraph.parts if isinstance(part, str)
     )
 
 
@@ -199,65 +200,8 @@ def test_the_page_shows_the_lists_in_the_order_of_the_rules_and_the_entries_in_t
             ["Total dépenses nettes du budget général (budget exécuté)"],
         ),
     ]
-    assert [fact.value for fact in content.facts] == ["9", "1"]
     links = read(site, PAGE.path).attrs_of("a")
     assert any(str(link.get("href")).endswith("/_generated/coverage.html") for link in links)
-
-
-def first_screen(content: Content) -> list[tuple[str, str]]:
-    """Return the number and the sentence of each key figure, with the text of its link."""
-    return [
-        (
-            figure_text(figure),
-            "".join(
-                part.text if isinstance(part, SectionLink) else str(part)
-                for part in figure.sentence.parts
-            ),
-        )
-        for figure in content.key_figures
-    ]
-
-
-def test_the_first_screen_names_the_first_entry_of_each_list_and_its_place() -> None:
-    marts = read_marts(PAGE)
-    rows = rows_of(marts, HIGHLIGHTS)
-    apart = rows[rows["rule"] == page.RULES_DISAGREE]
-    earlier = apart.assign(first_year=2010, last_year=2010, figures_year=2010)
-
-    content = PAGE.content(with_rows(marts, HIGHLIGHTS, pd.concat([rows, earlier])))
-
-    vote, revenue, disagree, no_vote = first_screen(content)
-    assert vote == (
-        "4,0 Md€",
-        "Le programme « Programme 203, libellé de 2023 » a dépensé ce montant de plus "
-        "que ses crédits votés en 2023. C’est la première des 3 entrées de la liste Programmes "
-        "loin de leur budget voté.",
-    )
-    assert revenue[0] == "40,0 Md€"
-    assert (
-        "l’État a encaissé ce montant de plus que prévu en 2022. C’est la première des 2"
-        in (revenue[1])
-    )
-    assert disagree[0] == "2 années"
-    assert disagree[1].startswith("En 2010 et 2022, ")
-    assert no_vote[0] == "17,8 Md€"
-    assert (
-        "« Programme 356, libellé de 2020 » a dépensé ce montant en 2020, sans crédit" in no_vote[1]
-    )
-
-
-def test_the_first_screen_with_one_entry_below_its_vote_and_three_empty_lists() -> None:
-    marts = read_marts(PAGE)
-    rows = rows_of(marts, HIGHLIGHTS)
-
-    content = PAGE.content(
-        with_rows(marts, HIGHLIGHTS, rows[rows["programme_code"].eq("114").fillna(False)])
-    )
-
-    ((number, sentence),) = first_screen(content)
-    assert number == "0,8 Md€"
-    assert "a dépensé ce montant de moins que ses crédits votés en 2022." in sentence
-    assert "C’est la seule entrée de la liste " in sentence
 
 
 def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None:
@@ -272,7 +216,7 @@ def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None
         rules.NO_VOTED_CREDITS,
         rules.TOTAL_UNLIKE_LINES,
     )
-    assert page.KIND_LABELS == {
+    assert page.KIND_NAMES == {
         rules.LOANS_AND_ADVANCES: "prêts et avances",
         rules.GUARANTEES: "garanties",
     }
@@ -291,20 +235,21 @@ def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None
     assert len(rules.PROGRAMMES_WITH_NO_VOTE_IN_SOURCE[2010]) == 10
 
 
-def test_a_programme_shows_its_last_year_its_gap_in_words_and_its_label() -> None:
+def test_a_programme_shows_its_last_year_its_gap_in_words_and_its_kind_in_its_title() -> None:
     content = PAGE.content(read_marts(PAGE))
 
     with_funds = entry_of(content, "Programme 203")
     guarantees = entry_of(content, "Programme 114")
 
-    assert (with_funds.period, with_funds.label) == ("2021 à 2023", None)
+    assert with_funds.period == "2021 à 2023"
+    assert with_funds.title == "Programme 203 : Programme 203, libellé de 2023"
     assert figures_of(with_funds) == {
         "Voté en 2023": "4,0 Md€",
         "Dépensé en 2023": "8,0 Md€",
         "Écart avec le vote": "4,0 Md€ de plus, soit 100,0 %",
         "Écart sans les fonds de concours": "100,0 M€ de plus, soit 2,5 %",
     }
-    assert guarantees.label == "garanties"
+    assert guarantees.title.endswith(" (garanties)")
     assert figures_of(guarantees)["Écart avec le vote"] == "800,0 M€ de moins, soit 32,0 %"
     assert figures_of(guarantees)["Écart sans les fonds de concours"] == "non disponible"
 

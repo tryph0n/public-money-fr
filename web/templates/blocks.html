@@ -145,9 +145,6 @@
 {% macro entry_item(entry) -%}
 <li>
 <h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
-{% if entry.label %}
-<p class="entry-label">{{ entry.label }}</p>
-{% endif %}
 <dl class="entry-figures">
 {% for figure in entry.figures %}
 <div>

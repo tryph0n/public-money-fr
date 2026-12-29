@@ -1355,8 +1355,8 @@ Entries(
 )
 ```
 
-- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `label` and
-  `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
+- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `note`,
+  and one line of links. The figures wrap in columns of one width, so the same figure keeps
   its place from one entry to the next, and two columns fit a phone. The names of the figures are the
   same in each entry of a list.
 - The page holds every entry, so a reader with no script, and paper, get them all. `first` gives the

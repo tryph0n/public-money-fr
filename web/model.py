@@ -567,7 +567,6 @@ class Entry:
         title: What the item is about.
         figures: The figures, each with its name and its unit.
         links: Where the reader finds the detail and the files.
-        label: The kind of the item, when only some items of the list have one.
         note: What the figures alone do not say.
     """
 
@@ -575,7 +574,6 @@ class Entry:
     title: str
     figures: tuple[Fact, ...]
     links: Paragraph
-    label: str | None = None
     note: Paragraph | None = None
 
     def __post_init__(self) -> None:

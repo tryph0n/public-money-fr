@@ -8,6 +8,7 @@ from playwright.sync_api import Browser, Page
 from tests.browser_support import browsing
 from web.model import Content, Entries, Entry, Fact, Paragraph, Section, Site
 from web.model import Page as SitePage
+from web.pages.ecarts_marquants import PAGE as GAPS
 from web.writer import write_site
 
 LIST_A = "Liste A"
@@ -188,3 +189,15 @@ def test_paper_shows_every_entry_that_the_button_hides_on_the_screen(
         page.emulate_media(media="print")
 
         assert visible(page) == EVERY_TITLE
+
+
+def test_at_760_px_the_first_entry_of_the_page_starts_within_900_px_of_the_top(
+    browser: Browser, site: Path
+) -> None:
+    with browsing(browser, site, viewport={"width": 760, "height": 900}) as seen:
+        page = seen.open(GAPS.path)
+
+        box = page.locator(".entries li").first.bounding_box()
+
+        assert box is not None
+        assert box["y"] + page.evaluate("window.scrollY") <= 900
