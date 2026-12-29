@@ -592,11 +592,16 @@ class Entries:
 
     Attributes:
         entries: The findings, the ones that a reader looks for first at the start.
-        first: The number of entries shown; the others are in a closed `details`. None shows all.
+        first: The number of entries that the script shows first, with a button for the others.
+            The page holds them all, so without the script and on paper each one is shown. None
+            shows all.
+        apart: Whether the list is outside the count of the other lists of the page (the anomalies
+            of the source files, which are not findings on the budget).
     """
 
     entries: tuple[Entry, ...]
     first: int | None = None
+    apart: bool = False
 
 
 @dataclass(frozen=True)

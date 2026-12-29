@@ -1359,8 +1359,11 @@ Entries(
   `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
   its place from one entry to the next, and two columns fit a phone. The names of the figures are the
   same in each entry of a list.
-- `first` gives the number of entries shown; the others are in a closed `details`, which needs no
-  JavaScript and prints as the reader left it.
+- The page holds every entry, so a reader with no script, and paper, get them all. `first` gives the
+  number of entries that `web/static/entries.js` shows first (three on a phone); a button shows the
+  others. The script also adds a search that ignores accents and capitals, and the choice of one
+  list among the lists of the page. `apart=True` marks a list outside the count and outside the
+  choices, such as the anomalies of the sources.
 - The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
   one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.
 - `SourceLink(source_id)` links the page that the files of a source come from. The writer takes the
@@ -1374,7 +1377,7 @@ Entries(
 `Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
 it, with no JavaScript. The page « À propos des données » uses it for its limits.
 `line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, and so are the entries behind the line of a long `Entries`; a
+sees. On paper every fold is open, and so are the entries behind the button of a long `Entries`; a
 fold with `open_on_paper=False` stays closed, for the folds of a list of more than a hundred
 entries. The rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds any block. A
 chart or a table in it has its number in the reading order of the page, and it keeps its width and

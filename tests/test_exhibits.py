@@ -131,29 +131,25 @@ def test_a_citation_in_a_fold_must_find_its_exhibit() -> None:
 
 
 @pytest.mark.parametrize(
-    ("count", "closed", "line"),
+    ("entries", "attributes"),
     [
-        pytest.param(10, [], None, id="no more than the first ones"),
-        pytest.param(11, ["Essai 11"], "1 autre entrée", id="one more"),
-        pytest.param(12, ["Essai 11", "Essai 12"], "2 autres entrées", id="some more"),
+        pytest.param(Entries((), first=5), ' data-first="5"', id="first"),
+        pytest.param(Entries((), apart=True), " data-apart", id="apart"),
+        pytest.param(Entries(()), "", id="plain"),
     ],
 )
-def test_a_long_list_of_entries_shows_the_first_ones_and_keeps_the_others_closed(
-    count: int, closed: list[str], line: str | None
+def test_a_list_of_entries_holds_every_entry_and_tells_the_script_how_many_to_show_first(
+    entries: Entries, attributes: str
 ) -> None:
-    entries = tuple(
+    found = tuple(
         Entry("2020", f"Essai {n}", (Fact("Écart", "1 €"),), Paragraph("Voir le fichier."))
-        for n in range(1, count + 1)
+        for n in range(1, 13)
     )
 
-    html = html_of(Content((Entries(entries, first=10),)))
+    html = html_of(Content((dataclasses.replace(entries, entries=found),)))
 
-    before, element, after = html.partition('<details class="more-entries">')
-    inside = after.partition("</details>")[0]
-    assert re.findall(r"Essai \d+", before) == [f"Essai {n}" for n in range(1, 11)]
-    assert re.findall(r"Essai \d+", inside) == closed
-    assert re.findall(r"<summary>(.*)</summary>", inside) == ([line] if line else [])
-    assert bool(element) is bool(closed)
+    assert re.findall(r"Essai \d+", html) == [f"Essai {n}" for n in range(1, 13)]
+    assert f'<ol class="entries"{attributes}>' in html
 
 
 def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_caption(

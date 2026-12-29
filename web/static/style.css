@@ -649,7 +649,7 @@ li {
 
 .key-figures ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-4) var(--space-5);
   max-width: none;
   margin: 0;
@@ -1810,25 +1810,129 @@ thead th:first-child {
   border-top: 0;
 }
 
-/* The line that opens the rest of a long list is a row of the list: the same hairline above it. */
-.more-entries {
-  max-width: none;
-  margin-top: 0;
-  border-top: 1px solid var(--rule);
+/* The search and the choice of a list (`entries.js`), as the choices of a chart: a value on a rule.
+   Under 940px the four lists are one `select`, because four options push the entries down. */
+.entry-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2) var(--space-5);
+  margin-block: var(--space-1) var(--space-2);
+  font-family: var(--font-ui);
 }
 
-.more-entries summary {
-  width: fit-content;
+/* The first entry stays near the line of the rule that opens above it, and the form near the
+   line above it: the first entry is to start within the first screen of a tablet. */
+.fold + .sheet:has(> .entries),
+.fold + .entry-filter {
+  margin-top: var(--space-2);
+}
+
+.fold + .sheet:has(> .entries) {
+  padding-top: var(--space-4);
+}
+
+.entry-filter + section {
+  margin-top: var(--space-3);
+}
+
+.entry-filter label,
+.entry-filter legend {
+  color: var(--ink-2);
+  font-size: var(--size-note);
+}
+
+.entry-filter input[type="search"],
+.entry-filter select {
+  width: 100%;
+  max-width: 40ch;
+  min-height: var(--target);
+  padding: 0 var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-control);
+}
+
+.entry-filter > div {
+  display: grid;
+}
+
+.entry-filter .choices {
+  display: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.entry-filter .choices label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-height: var(--target);
   color: var(--ink-2);
-  font-family: var(--font-ui);
-  font-size: var(--size-note);
-  line-height: var(--target);
+  font-size: var(--size-control);
   cursor: pointer;
 }
 
-.more-entries summary:hover {
+.entry-filter .choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.entry-filter .choices input:checked + span {
+  border-bottom: 2px solid var(--ink);
   color: var(--ink);
+  font-weight: 600;
+}
+
+.entry-filter .choices input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.entry-status:empty {
+  display: none;
+}
+
+.entry-status {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--size-note);
+}
+
+@media (min-width: 58.75em) {
+  .entry-filter .choice-select {
+    display: none;
+  }
+
+  .entry-filter .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+  }
+
+  .entry-filter .choices legend {
+    float: left;
+    width: 100%;
+  }
+}
+
+/* The entries after the first ones wait behind a button. Only the screen hides them: paper prints
+   them, and an entry that a search left out has the attribute `hidden`, which paper keeps. */
+@media screen {
+  .entries li.behind {
+    display: none;
+  }
 }
 
 .entries h3,
@@ -1932,17 +2036,15 @@ thead th:first-child {
   margin-top: var(--space-4);
 }
 
-/* Paper opens nothing, so it shows every text, whatever the reader left closed: the folds, and the
-   entries behind the line of a long list. A fold with `shut-on-paper` stays as it is. */
+/* Paper opens nothing, so it shows every text, whatever the reader left closed. A fold with
+   `shut-on-paper` stays as it is. */
 @media print {
-  .fold:not(.shut-on-paper)::details-content,
-  .more-entries::details-content {
+  .fold:not(.shut-on-paper)::details-content {
     content-visibility: visible;
     block-size: auto;
   }
 
-  .fold summary,
-  .more-entries summary {
+  .fold summary {
     break-after: avoid;
   }
 }

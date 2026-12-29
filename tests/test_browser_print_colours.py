@@ -19,6 +19,7 @@ from web.model import (
     Page,
     Paragraph,
     Row,
+    Section,
     Summary,
     Table,
 )
@@ -38,9 +39,9 @@ def folded_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
         blocks=(
             Fold("Ligne ouverte.", (Paragraph("Texte ouvert."),)),
             Fold("Ligne fermée.", (Paragraph("Texte fermé."),), open_on_paper=False),
-            Entries(ENTRIES, first=1),
             TABLE,
-        )
+        ),
+        sections=(Section("Liste", (Entries(ENTRIES, first=1),)),),
     )
     page = Page("index.html", "Page", lambda _: content)
     write_site(project_site(page), {page.path: content}, folder)
@@ -51,7 +52,7 @@ def folded_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_on_paper_the_folds_and_the_entries_behind_a_line_show_but_a_fold_kept_shut_does_not(
     browser: Browser, folded_site: Path, scheme: str
 ) -> None:
-    options: dict[str, Any] = {"color_scheme": scheme, "java_script_enabled": False}
+    options: dict[str, Any] = {"color_scheme": scheme}
     with browsing(browser, folded_site, **options) as seen:
         page = seen.open("index.html")
         assert page.get_by_text("Ligne ouverte.").is_visible()

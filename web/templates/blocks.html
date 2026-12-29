@@ -162,27 +162,15 @@
 <p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
 </li>
 {%- endmacro %}
-{# The summary counts the entries and does not say « Voir »: it stays true when the element is open
-   and on paper. #}
+{# Every entry is in the page, so a page without the script and the paper show them all.
+   `entries.js` hides the ones after `data-first` behind a button. #}
 {% macro entries(item) -%}
-{%- set shown = item.first or item.entries|length -%}
-{%- set others = item.entries[shown:] -%}
 <div class="sheet">
-<ol class="entries">
-{% for entry in item.entries[:shown] %}
+<ol class="entries"{% if item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.apart %} data-apart{% endif %}>
+{% for entry in item.entries %}
 {{ entry_item(entry) }}
 {% endfor %}
 </ol>
-{% if others %}
-<details class="more-entries">
-<summary>{{ others|length }} {{ "autre entrée" if others|length == 1 else "autres entrées" }}</summary>
-<ol class="entries" start="{{ (shown + 1)|e }}">
-{% for entry in others %}
-{{ entry_item(entry) }}
-{% endfor %}
-</ol>
-</details>
-{% endif %}
 </div>
 {%- endmacro %}
 {% macro block(item) -%}

@@ -25,7 +25,7 @@ from markupsafe import Markup, escape
 from core.publish.hub import dataset_url, repo_id
 from web import download, model, theme, typography
 from web.chart_look import themes_script
-from web.exhibits import exhibits_of
+from web.exhibits import blocks_of, exhibits_of
 from web.folders import folders_of, next_folder
 from web.layout import SOURCES_HEADING, next_folder_id, opening_of, section_id, section_ids
 from web.model import (
@@ -287,6 +287,7 @@ def render_page(
         share=share_of(site, page, content),
         theme_key=theme.THEME_KEY,
         charts=charts,
+        has_entries=any(isinstance(block, Entries) for block in blocks_of(content)),
         exhibits=exhibits,
         section_ids=ids,
         opening=opening_of(
