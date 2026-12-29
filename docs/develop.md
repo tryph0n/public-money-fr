@@ -625,8 +625,8 @@ Remove the call when the page gets its first mart: a test of `tests/test_site.py
 reads a mart and still says that it is in construction.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
-calls it: `web/pages/budget_flows.py` gives two sections of « Recettes et solde budgétaire » (the chart
-of the flows, then the words that it uses), their control and their downloads, and
+calls it: `web/pages/budget_flows.py` gives a section of « Recettes et solde budgétaire » (the chart
+of the flows, then two folds: its table, and the words that it uses), its control and its downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses ».
 
 The home page shows the folder of each page of each project, one under the other, from the list of the
@@ -1039,8 +1039,8 @@ the script. The licences do not declare a Reserved Font Name, so the fonts keep 
 fonts before them) and the hash of each licence file on the committed files.
 
 Rethink Sans has no `tnum` or `lnum` feature: its figures are already tabular and lining. Its
-digits are 0.60 em wide at weight 400, so a table of four years and the names of the narrow flow
-chart (`NARROW` in `web/flow_chart.py`) are sized for that width.
+digits are 0.60 em wide at weight 400, so a table of four years and the names of the flow chart
+(`MEDIUM`, `WIDE` and `LIST_LETTERS` in `web/flow_chart.py`) are sized for that width.
 
 ## The image for shared links
 
@@ -1222,11 +1222,14 @@ line, from 240 to 1,200 px and with a font of 200 %.
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
 - A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
-  each year, the label of the node, a sentence for each year with no flow, and the control.
-  `web/flow_layout.py` computes the places at the build, in px, with no chart library: each side is
-  as wide as its total, so the two sides of a year must be equal before the call. Each year is in
-  the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
+  each year, the text of the trunk, the titles of the lists, a sentence for each year with no flow,
+  and the control. `web/flow_layout.py` computes the places at the build, in px, with no chart
+  library: each side fills the trunk, so the two sides of a year must be equal before the call. A
+  flow of a year is one row, with its place in each of the three forms: two lists of bars for a
+  phone, and a trunk with short or long lines for its names. The chart takes the form that fits its
   width. The names are texts of the drawing that wrap in lines, so none is cut.
+- The browser computes the points of the curves of the flow chart, with `sequence` and `flatten` of
+  Vega-Lite. Do not write them at the build: they weighed about three times the whole chart.
 
 ### The figure and the sentence of a chart
 

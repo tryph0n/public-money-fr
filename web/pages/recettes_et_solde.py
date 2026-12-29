@@ -695,7 +695,7 @@ def months_folds(table: Table) -> tuple[Fold, ...]:
 
 def flows_part(
     mart: Mart, law: Mart | None, check: Mart | None, revenue: Chart | None
-) -> tuple[tuple[Select, Section], tuple[Block, ...]]:
+) -> tuple[Select, tuple[Block, ...]]:
     """Return the parts of the flows, with the net revenue and spending that they are compared to.
 
     A total of the source that its lines do not give (`is_marked`) is left out: the source repeats
@@ -866,12 +866,11 @@ def content(marts: Marts) -> Content:
     balance, balance_blocks = run(marts, BALANCE_YEARS, balance_years_part)
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
     by_month, year = months if months is not None else (None, None)
-    flows, flow_blocks = run(
+    flow_year, flow_blocks = run(
         marts,
         budget_flows.FLOWS,
         lambda mart: flows_part(mart, marts[REVENUE], marts[CHECK], revenue),
     )
-    flow_year, meanings = flows if flows is not None else (None, None)
     detail, detail_blocks = run(marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE]))
     by_line, collected = marts[SECTIONS], marts[REVENUE]
     of_year = f"de {by_line.rows['year'].max()}" if by_line is not None else "d’une année"
@@ -880,7 +879,6 @@ def content(marts: Marts) -> Content:
             Section(REVENUE_HEADING, revenue_blocks),
             Section("Le solde budgétaire de l’État", balance_blocks),
             Section("D’où vient l’argent et où il va", flow_blocks),
-            *(() if meanings is None else (meanings,)),
             Section("Le solde budgétaire de l’État, mois par mois", month_blocks),
         ),
         closing=(

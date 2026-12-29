@@ -674,6 +674,7 @@ def test_after_a_choice_the_file_of_the_flows_holds_the_rows_of_the_year_and_und
     with browsing(browser, site) as seen:
         browsed = seen.open("recettes-et-solde.html")
         wait_for_charts(browsed)
+        browsed.get_by_text("Le tableau, avec chaque mission", exact=True).click()
         flow_opening = shown(browsed, flow_button)
         browsed.select_option("#filtre-flow_year", "2024")
         flow_2024 = shown(browsed, flow_button)
