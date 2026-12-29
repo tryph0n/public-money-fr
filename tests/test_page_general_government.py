@@ -1,5 +1,8 @@
 """Tests of the page of general government: what its charts and texts hold and how it builds."""
 
+from collections.abc import Iterable, Iterator
+from typing import Any
+
 import pandas as pd
 import pytest
 
@@ -8,7 +11,7 @@ from core.tables.writer import TableMetadata
 from tests.form_support import drawn_levels, units
 from tests.general_government_support import line, mart_rows
 from web.marts import NOT_PUBLISHED
-from web.model import Block, Chart, Link, Paragraph, Strong
+from web.model import BeforeComparing, Chart, Content, Fold, Link, Paragraph, Strong, Table
 from web.pages.administrations_publiques import MART, content
 
 STAGES = ("outturn", "forecast")
@@ -24,18 +27,34 @@ def mart() -> Mart:
     return make_mart(mart_rows())
 
 
-def blocks(mart: Mart) -> list[Block]:
+def flat(items: Iterable[Any]) -> Iterator[Any]:
+    """Yield the blocks, those in a fold and those that answer a caveat included."""
+    for item in items:
+        yield item
+        if isinstance(item, Fold):
+            yield from flat(item.blocks)
+        if isinstance(item, BeforeComparing):
+            for caveat in item.caveats:
+                yield from flat(caveat.answer)
+
+
+def blocks(mart: Mart) -> list[Any]:
     built = content({MART: mart})
-    return [block for section in built.sections for block in section.blocks]
+    return list(flat([*(b for s in built.sections for b in s.blocks), *built.closing]))
 
 
 def charts(mart: Mart) -> dict[str, Chart]:
     return {block.title.split(" (")[0]: block for block in blocks(mart) if isinstance(block, Chart)}
 
 
+def table_of(chart: Chart) -> Table:
+    assert chart.table is not None
+    return chart.table
+
+
 def row_of(chart: Chart, year: int) -> tuple[object, ...]:
     """Return the values of the row of the table that is named after `year`."""
-    (row,) = [row for row in chart.table.rows if row.name == str(year)]
+    (row,) = [row for row in table_of(chart).rows if row.name == str(year)]
     return row.values
 
 
@@ -45,10 +64,29 @@ def text_of(paragraph: Paragraph) -> str:
     )
 
 
+def y_domain(chart: Chart) -> list[float]:
+    return next(
+        unit["encoding"]["y"]["scale"]["domain"]
+        for unit in units(chart.spec)
+        if "domain" in unit["encoding"]["y"].get("scale", {})
+    )
+
+
 def test_each_table_opens_on_the_newest_year(mart: Mart) -> None:
     for chart in charts(mart).values():
-        years = [row.name for row in chart.table.rows]
+        years = [row.name for row in table_of(chart).rows]
         assert years == sorted(years, reverse=True)
+
+
+def test_the_sections_come_in_the_order_of_the_questions(mart: Mart) -> None:
+    built = content({MART: mart})
+
+    assert [section.heading for section in built.sections] == [
+        "La dette publique",
+        "Le solde public",
+        "Les trois sous-secteurs",
+        "L’État et les organismes divers d’administration centrale",
+    ]
 
 
 @pytest.mark.parametrize(
@@ -69,27 +107,68 @@ def test_a_forecast_year_is_drawn_apart_from_the_measured_ones(
     assert drawn == {"outturn": [1993, 1994, 1995, 1996, 1997], "forecast": forecast}
 
 
-def test_the_stack_has_the_three_sub_sectors_and_the_table_leads_with_the_total(
+def test_a_year_that_becomes_measured_leaves_the_dashes_the_outlines_and_the_notes() -> None:
+    rows = mart_rows()
+    measured = make_mart(rows.assign(is_forecast=False))
+
+    built = charts(measured)
+
+    debt = built["Dette publique au sens de Maastricht"]
+    balance = built["Solde public de chaque année, négatif pour un déficit"]
+    assert list(drawn_levels(debt.spec, "line.debt.outturn")) == [
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+    ]
+    assert list(drawn_levels(debt.spec, "line.debt.forecast")) == []
+    assert list(drawn_levels(balance.spec, "fill.balance.forecast")) == []
+    assert (debt.note, balance.note, balance.key) == (None, None, ())
+    assert len(content({MART: measured}).closing[0].caveats) == 2
+
+
+def test_the_notes_under_the_charts_name_the_forecast_years_and_how_they_are_drawn(
     mart: Mart,
 ) -> None:
-    stack = charts(mart)["Solde public des trois sous-secteurs"]
+    built = charts(mart)
 
-    bars = next(unit for unit in units(stack.spec) if unit["mark"]["type"] == "bar")
+    assert built["Dette publique au sens de Maastricht"].note == (
+        "En tirets : prévisions de la Commission européenne, 1998"
+    )
+    assert built["Solde public de chaque année, négatif pour un déficit"].note == (
+        "En contour : prévisions de la Commission européenne, 1998"
+    )
 
-    rows = stack.spec["datasets"][bars["data"]["name"]]
-    assert {(row["sector"], row["value"]) for row in rows} == {
-        ("Administrations centrales", -1.0),
-        ("Administrations locales", -0.5),
-        ("Administrations de sécurité sociale", -0.25),
-        ("Administrations de sécurité sociale", 0.25),
-    }
-    assert [column.header for column in stack.table.columns] == [
+
+def test_the_three_sub_sectors_have_a_chart_each_on_one_scale_and_share_one_table_and_file(
+    mart: Mart,
+) -> None:
+    built = charts(mart)
+    names = (
+        "Solde public des administrations centrales",
+        "Solde public des administrations locales",
+        "Solde public des administrations de sécurité sociale",
+    )
+
+    sub_sectors = [built[name] for name in names]
+
+    assert [list(drawn_levels(c.spec, "fill.balance.outturn").values()) for c in sub_sectors] == [
+        pytest.approx([-1.0] * 5),
+        pytest.approx([-0.5] * 5),
+        pytest.approx([-0.25, -0.25, -0.25, 0.25, -0.25]),
+    ]
+    assert [y_domain(c) for c in sub_sectors] == [[-1.0, 0.25]] * 3
+    assert sub_sectors[0].table is sub_sectors[1].table is sub_sectors[2].table
+    assert {c.file for c in sub_sectors} == {"administrations-publiques"}
+    assert [column.header for column in table_of(sub_sectors[0]).columns] == [
         "Ensemble des administrations publiques (points de PIB)",
         "Administrations centrales (points de PIB)",
         "Administrations locales (points de PIB)",
         "Administrations de sécurité sociale (points de PIB)",
     ]
-    assert row_of(stack, 1993) == (-2.0, -1.0, -0.5, -0.25)
+    assert row_of(sub_sectors[0], 1993) == (-2.0, -1.0, -0.5, -0.25)
 
 
 def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_government(
@@ -133,77 +212,21 @@ def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(
     assert "186 milliards de francs fin 1995, soit 28,4 milliards d’euros" in text
 
 
-@pytest.mark.parametrize(
-    ("deficit", "debt", "figures", "debt_point", "deficit_point"),
-    [
-        pytest.param(
-            (-2.0, -4.0, -3.5, -1.0, -6.0),
-            (40.0, 30.0, 50.0, 45.0, 42.0),
-            [(6.0, 1997, "déficit"), (42.0, 1997, "dette")],
-            "la plus basse à 30,0 % du PIB en 1994, la plus haute à 50,0 % du PIB en 1995 et, "
-            "pour la dernière année constatée, à 42,0 % du PIB en 1997",
-            "dans 3 des 5 années constatées de 1993 à 1997",
-            id="deficit in the last year, forecast year ignored",
-        ),
-        pytest.param(
-            (-2.0, -4.0, -3.5, -1.0, 1.0),
-            (40.0, 30.0, 50.0, 45.0, 42.0),
-            [(42.0, 1997, "dette")],
-            "la plus basse à 30,0 % du PIB en 1994",
-            "dans 2 des 5 années constatées",
-            id="surplus in the last year has no deficit figure",
-        ),
-        pytest.param(
-            (-3.0046, -3.06, -2.96, -1.0, 1.0),
-            (40.0, 30.0, 50.0, 45.0, 70.0),
-            [(70.0, 1997, "dette")],
-            "la plus haute à 70,0 % du PIB en 1997, dernière année constatée",
-            "dans 1 des 5 années constatées",
-            id="a value shown as -3,0 is not under -3, and the highest year is the last",
-        ),
-    ],
-)
-def test_the_key_figures_and_points_read_the_last_outturn_year_and_the_extremes(
-    deficit: tuple[float, ...],
-    debt: tuple[float, ...],
-    figures: list[tuple[float, int, str]],
-    debt_point: str,
-    deficit_point: str,
-) -> None:
-    built = content({MART: make_mart(mart_rows(deficit, debt))})
+def test_the_page_asks_the_three_questions_to_ask_before_comparing(mart: Mart) -> None:
+    (before,) = [b for b in content({MART: mart}).closing if isinstance(b, BeforeComparing)]
 
-    assert [
-        (figure.value, int(text_of(figure.sentence)[-5:-1]), word)
-        for figure in built.key_figures
-        for word in ("déficit", "dette")
-        if word in text_of(figure.sentence)
-    ] == figures
-    points = ["".join(str(part) for part in point.parts) for point in built.key_points]
-    assert deficit_point in points[0]
-    assert debt_point in points[1]
-
-
-def test_a_missing_mart_gives_the_message_and_no_key_figure_or_download() -> None:
-    built = content({MART: None})
-
-    assert built.blocks == (NOT_PUBLISHED,)
-    assert (built.key_figures, built.key_points, built.downloads, built.sections) == (
-        (),
-        (),
-        (),
-        (),
+    assert [caveat.question for caveat in before.caveats] == [
+        "Ces chiffres sont-ils ceux du budget de l’État ?",
+        "Le dernier chiffre mesuré est-il définitif ?",
+        "Une prévision est-elle un résultat ?",
+    ]
+    assert "son solde n’est pas le solde budgétaire" in text_of(before.caveats[0].answer[1])
+    assert text_of(before.caveats[2].answer[0]).startswith(
+        "Non. En 1998, les chiffres sont des prévisions de la Commission européenne"
     )
 
 
-def test_two_rows_for_one_year_of_a_series_stop_the_build(mart: Mart) -> None:
-    duplicated = pd.concat([mart.rows, mart.rows.iloc[[0]]], ignore_index=True)
-    twice = Mart(mart.dataset, mart.table, duplicated, mart.metadata)
-
-    with pytest.raises(ValueError, match="several rows"):
-        content({MART: twice})
-
-
-def test_the_note_on_the_sources_gives_the_2025_deficit_of_the_mart_next_to_the_earlier_one() -> (
+def test_the_caveat_on_the_last_year_gives_the_2025_deficit_of_the_mart_and_the_earlier_one() -> (
     None
 ):
     rows = pd.concat(
@@ -212,6 +235,84 @@ def test_the_note_on_the_sources_gives_the_2025_deficit_of_the_mart_next_to_the_
     )
 
     built = content({MART: make_mart(rows)})
+    without = content({MART: make_mart(mart_rows())})
 
-    assert "en mai 2026, contre 151,6 ici" in text_of(built.blocks[1])
-    assert "en mai 2026." in text_of(content({MART: make_mart(mart_rows())}).blocks[1])
+    def last_year(page: Content) -> str:
+        (before,) = [b for b in page.closing if isinstance(b, BeforeComparing)]
+        return text_of(before.caveats[1].answer[0])
+
+    assert "en mai 2026, contre 151,6 ici" in last_year(built)
+    assert "en mai 2026." in last_year(without)
+
+
+@pytest.mark.parametrize(
+    ("shift", "deficit", "answer"),
+    [
+        pytest.param(
+            0,
+            (-2.0, -4.0, -3.5, -1.0, -6.0),
+            "En 1997, le déficit public (ensemble des administrations publiques) est de 6,0 % "
+            "du PIB et la dette publique de 42,0 % du PIB.",
+            id="a deficit, and a year that is not the provisional one",
+        ),
+        pytest.param(
+            0,
+            (-2.0, -4.0, -3.5, -1.0, 1.0),
+            "En 1997, l’excédent public (ensemble des administrations publiques) est de 1,0 % "
+            "du PIB et la dette publique de 42,0 % du PIB.",
+            id="a surplus",
+        ),
+        pytest.param(
+            0,
+            (-2.0, -4.0, -3.5, -1.0, 0.0),
+            "En 1997, le solde public (ensemble des administrations publiques) est nul et la "
+            "dette publique de 42,0 % du PIB.",
+            id="a balance of zero",
+        ),
+        pytest.param(
+            28,
+            (-2.0, -4.0, -3.5, -1.0, -5.1),
+            "En 2025, le déficit public (ensemble des administrations publiques) est de 5,1 % "
+            "du PIB et la dette publique de 42,0 % du PIB, chiffres provisoires.",
+            id="the provisional year says so",
+        ),
+    ],
+)
+def test_the_summary_gives_the_last_measured_balance_and_debt_with_the_sign_in_words(
+    shift: int, deficit: tuple[float, ...], answer: str
+) -> None:
+    rows = mart_rows(deficit)
+    rows = rows.assign(year=rows["year"] + shift)
+
+    summary = content({MART: make_mart(rows)}).summary
+
+    assert summary is not None
+    assert summary.answer.replace("\u202f", " ").replace("\u00a0", " ") == (
+        f"{answer} Ces chiffres viennent de la comptabilité nationale : ils ne s’ajoutent pas à "
+        "ceux du budget de l’État."
+    )
+    assert summary.exhibits == (charts(make_mart(rows))["Dette publique au sens de Maastricht"],)
+
+
+def test_the_summary_draws_the_public_debt_with_its_forecast_in_dashes(mart: Mart) -> None:
+    summary = content({MART: mart}).summary
+
+    assert summary is not None
+    (drawing,) = summary.drawings
+    assert (drawing.name, drawing.last) == ("Dette publique", "42,0 % du PIB en 1997")
+    assert any(mark.look == "line first debt forecast" for mark in drawing.marks)
+
+
+def test_a_missing_mart_gives_the_message_and_no_summary_or_download() -> None:
+    built = content({MART: None})
+
+    assert built.blocks == (NOT_PUBLISHED,)
+    assert (built.summary, built.downloads, built.sections, built.closing) == (None, (), (), ())
+
+
+def test_two_rows_for_one_year_of_a_series_stop_the_build(mart: Mart) -> None:
+    duplicated = pd.concat([mart.rows, mart.rows.iloc[[0]]], ignore_index=True)
+    twice = Mart(mart.dataset, mart.table, duplicated, mart.metadata)
+
+    with pytest.raises(ValueError, match="several rows"):
+        content({MART: twice})

@@ -1,36 +1,39 @@
-"""The page of general government: its deficit and its debt, in national accounts.
+"""The page of general government: its debt and its deficit, in national accounts.
 
 The mart is `general_government` (`projects.public_finance.general_government`): one producer for
 each value, from 1978. A chart holds one accounting world, here national accounts, general
 government, ESA 2010 (`docs/tests_common_rules.md`). The State and the ODAC are the two parts of
-central government (`S1311`), so their charts never hold `S1311`, and the stack of the sub-sectors
-holds `S1311`, `S1313` and `S1314` only.
+central government (`S1311`), so their charts never hold `S1311`, and the three charts of the
+sub-sectors hold `S1311`, `S1313` and `S1314` only.
+
+No series declares a break. The measured years of a series come from one producer, in one
+definition (the Insee for the debt and the sub-sectors, the European Commission for the balance of
+general government); the forecast years follow on in the same definition and are drawn apart. The
+year of the Crédit lyonnais is a mark, because the debt that it adds is a fact of that year, not
+another way of counting.
 """
 
 from collections.abc import Callable
 from typing import Any
 
-import altair as alt
 import pandas as pd
 
 from core.publish.card import DOCS_URL
 from core.publish.mart import Mart
+from web.amounts import by_sign
 from web.chart_forms import Reference, Series, YearMark, gap_bars, year_lines
 from web.chart_look import Concept
-from web.chart_plot import few_years
-from web.charts import chart, forecasts, zero_line
+from web.charts import chart, forecasts
 from web.marts import NOT_PUBLISHED, none_if_missing
 from web.model import (
-    Block,
+    BeforeComparing,
+    Caveat,
     Chart,
-    Cite,
     Code,
     Column,
     Content,
     Download,
-    Fact,
-    KeyFigure,
-    KeyPoint,
+    Fold,
     Link,
     MartRef,
     Marts,
@@ -40,12 +43,13 @@ from web.model import (
     Reading,
     Row,
     Section,
-    Strong,
+    Summary,
     Table,
 )
 from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, points
 from web.readings import balance_reading, by_year, reading
-from web.typography import MINUS_SIGN, number, signed
+from web.small_chart import small_lines
+from web.typography import MINUS_SIGN, number, period, signed, year_list
 
 MART = MartRef(
     "finance",
@@ -59,16 +63,21 @@ SUB_SECTORS = {
     "S1313": "Administrations locales",
     "S1314": "Administrations de sécurité sociale",
 }
+SUB_SECTOR_CHARTS = {
+    "S1311": "solde-administrations-centrales",
+    "S1313": "solde-administrations-locales",
+    "S1314": "solde-securite-sociale",
+}
 WORLD = "comptabilité nationale, administrations publiques, SEC 2010"
 FILE = "administrations-publiques"
 """The name of the file of the page, which holds the values of its charts."""
 WORLDS_URL = f"{DOCS_URL}tests_common_rules.html#accounting-worlds"
 MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
-PUBLISHED_YEAR = 2025
+PROVISIONAL_YEAR = 2025
+"""The last year that the Insee gives as provisional (its note of 28 August 2026)."""
 EPFR_DEBT_FRANCS = 186.0
 FRANCS_PER_EURO = 6.55957
-HEIGHT = 320
 SHOWN_DECIMALS = 1
 INSEE_PROVISIONAL_URL = "https://www.insee.fr/fr/statistiques/2381402"
 INSEE_MAY_URL = "https://www.insee.fr/fr/statistiques/8997691"
@@ -84,43 +93,21 @@ LAW_URL = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000000556124"
 EPFR_ODAC_URL = "https://www.insee.fr/fr/statistiques/fichier/version-html/1563409/Dette_2013T4.pdf"
 EPFR_DEBT_URL = "https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf"
 
-INTRO = Paragraph(
-    "Cette page compte l’ensemble des administrations publiques selon la comptabilité "
-    "nationale : le système européen de comptes (SEC 2010) fixe ses définitions dans l’Union "
-    "européenne. Elle ne mêle jamais ses chiffres à ceux du budget de l’État, qui sont d’un autre "
-    "monde comptable : voir les ",
-    Link("règles communes des trois tests", WORLDS_URL),
-    ".",
+NOT_THE_BUDGET = (
+    Paragraph(
+        "Non. Cette page compte l’ensemble des administrations publiques selon la comptabilité "
+        "nationale : le système européen de comptes (SEC 2010) fixe ses définitions dans l’Union "
+        "européenne. Elle ne mêle jamais ses chiffres à ceux du budget de l’État, qui sont d’un "
+        "autre monde comptable : voir les ",
+        Link("règles communes des trois tests", WORLDS_URL),
+        ".",
+    ),
+    Paragraph(
+        "Le solde et la dette de l’État que la page montre sont ceux de la comptabilité "
+        "nationale : son solde n’est pas le solde budgétaire, et sa dette n’est pas la dette "
+        "négociable."
+    ),
 )
-
-
-def limits(rows: pd.DataFrame) -> Paragraph:
-    """Say where the figures come from, how far to trust the early and the last years."""
-    earlier = series(rows, "net_lending", GENERAL, "eur").set_index("year")["value"]
-    against = (
-        f", contre {number(-earlier[PUBLISHED_YEAR], 1)} ici"
-        if PUBLISHED_YEAR in earlier.index
-        else ""
-    )
-    return Paragraph(
-        "Les chiffres viennent de l’Insee, sauf le solde de l’ensemble des administrations "
-        "publiques et les années de prévision, qui viennent de la Commission européenne (",
-        Link("AMECO", AMECO_URL),
-        "). Selon l’Insee, au 28 août 2026, ",
-        Link(
-            "les chiffres de 2025 sont provisoires et ceux de 2024 semi-définitifs",
-            INSEE_PROVISIONAL_URL,
-        ),
-        " : un chiffre publié plus tôt peut différer, par exemple ",
-        Link("152,5 milliards d’euros", INSEE_MAY_URL),
-        f" pour le déficit de {PUBLISHED_YEAR} en mai 2026{against}. Les années avant 2019 sont "
-        "calculées par l’Insee en base 2020 par rétropolation, une méthode qui prolonge vers le "
-        "passé les séries de la nouvelle base (",
-        Link("fiche méthodologique n° 17", BACK_CAST_URL),
-        "). Les séries commencent en 1978 : de 1959 à 1977, dans le fichier de l’Insee sur le "
-        "déficit, l’État et les organismes divers d’administration centrale (ODAC), "
-        "additionnés, ne donnent pas le total des administrations centrales.",
-    )
 
 
 def series(rows: pd.DataFrame, indicator: str, sector: str, unit: str) -> pd.DataFrame:
@@ -146,7 +133,7 @@ def series(rows: pd.DataFrame, indicator: str, sector: str, unit: str) -> pd.Dat
 
 
 def shown(values: Any) -> Any:
-    """Round to the decimals that the tables show, for each count and each comparison of a text."""
+    """Round to the decimals that the tables show, for each comparison of a text."""
     return (
         values.round(SHOWN_DECIMALS)
         if isinstance(values, pd.Series)
@@ -186,15 +173,17 @@ def drawn_values(frame: pd.DataFrame, *, forecast: bool = False) -> list[tuple[i
     return list(zip(kept["year"], kept["value"], strict=True))
 
 
-def forecast_sentence(frame: pd.DataFrame, look: str) -> str:
-    """Say which years are forecasts and how the chart draws them, when the series has any."""
-    years = frame[frame["forecast"]]["year"]
-    if years.empty:
-        return ""
-    return (
-        f" Les années {years.min()} à {years.max()} sont des prévisions de la Commission "
-        f"européenne, tracées en {look} : ce ne sont pas des constats."
-    )
+def forecast_year_list(*frames: pd.DataFrame) -> list[int]:
+    """Return the forecast years of the series, or none when they have none."""
+    return sorted({int(year) for frame in frames for year in frame[frame["forecast"]]["year"]})
+
+
+def forecast_note(frame: pd.DataFrame, look: str) -> str | None:
+    """Return the line under a chart that tells how its forecast years are drawn."""
+    years = forecast_year_list(frame)
+    if not years:
+        return None
+    return f"En {look} : prévisions de la Commission européenne, {year_list(years)}"
 
 
 def measured(
@@ -216,48 +205,8 @@ def measured(
     )
 
 
-def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
-    pct = series(rows, "net_lending", GENERAL, "pct_gdp")
-    eur = series(rows, "net_lending", GENERAL, "eur")
-    later = drawn_values(pct, forecast=True)
-    table = Table(
-        "Année",
-        (Column("Solde (points de PIB)", 1), Column("Solde (Md€)", 1), Column("Nature")),
-        wide_rows({"pct": pct, "eur": eur}, with_nature=True),
-    )
-    drawn = chart(
-        "solde-public",
-        "Solde public de chaque année, négatif pour un déficit",
-        gap_bars(
-            drawn_values(pct),
-            "balance",
-            unit="Points de PIB",
-            forecast=later,
-            references=(Reference(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3"),),
-        ),
-        table=table,
-        system=WORLD,
-        sources=(COMMISSION,),
-        readings=(measured(pct, balance_reading),),
-        key=forecasts("balance") if later else (),
-        file=FILE,
-    )
-    note = Paragraph(
-        Strong("Comptabilité nationale."),
-        " Le solde public est négatif quand l’ensemble des administrations publiques dépense "
-        "plus qu’il ne reçoit : c’est un déficit. La ligne pointillée est le seuil du traité de "
-        f"Maastricht ({MINUS_SIGN}3 points de PIB), le trait plein le zéro."
-        f"{forecast_sentence(pct, 'contour')}"
-        " La série est celle de la Commission européenne (",
-        Code("ameco-net-lending"),
-        "), qui donne aussi les années de prévision ; l’Insee publie aussi le solde "
-        "des années constatées, et la page garde celui d’AMECO pour que la série n’ait qu’un "
-        "producteur.",
-    )
-    return drawn, (note, drawn), pct
-
-
-def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
+def debt_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
+    """Return the chart of the public debt in points of GDP, and the series that it draws."""
     pct = series(rows, "gross_debt", GENERAL, "pct_gdp")
     eur = series(rows, "gross_debt", GENERAL, "eur")
     net = series(rows, "net_debt", GENERAL, "eur")
@@ -284,157 +233,101 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
         system=WORLD,
         sources=(INSEE, COMMISSION),
         readings=(measured(pct),),
+        note=forecast_note(pct, "tirets"),
         file=FILE,
     )
-    note = Paragraph(
-        Strong("Comptabilité nationale."),
-        " La dette publique est la dette de l’ensemble des administrations publiques au "
-        "31 décembre, au sens du traité de Maastricht, dont le seuil est la ligne pointillée "
-        f"(60 points de PIB).{forecast_sentence(pct, 'tirets')} "
-        f"Le trait vertical de {CREDIT_LYONNAIS.year} "
-        "marque le sauvetage du Crédit lyonnais, expliqué plus bas avec la dette des ODAC. Pour "
-        "chaque année que l’Insee donne, la série est la sienne (",
-        Code("insee-debt-sector"),
-        ") ; pour les années suivantes, c’est celle de la Commission européenne (",
-        Code("ameco-gross-debt"),
-        "). De 1978 à 1994, AMECO donne d’autres montants en euros que l’Insee. La dette nette, "
-        "que le tableau donne en milliards d’euros depuis 1995, est la dette brute ",
-        Link(
-            "moins les dépôts, les crédits et les titres de créance négociables que les "
-            "administrations publiques détiennent sur les autres secteurs",
-            INSEE_DEFINITIONS_URL,
+    return drawn, pct
+
+
+def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
+    """Return the chart of the public balance in points of GDP, and the series that it draws."""
+    pct = series(rows, "net_lending", GENERAL, "pct_gdp")
+    eur = series(rows, "net_lending", GENERAL, "eur")
+    later = drawn_values(pct, forecast=True)
+    table = Table(
+        "Année",
+        (Column("Solde (points de PIB)", 1), Column("Solde (Md€)", 1), Column("Nature")),
+        wide_rows({"pct": pct, "eur": eur}, with_nature=True),
+    )
+    drawn = chart(
+        "solde-public",
+        "Solde public de chaque année, négatif pour un déficit",
+        gap_bars(
+            drawn_values(pct),
+            "balance",
+            unit="Points de PIB",
+            forecast=later,
+            references=(Reference(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3"),),
         ),
-        " (",
-        Code("insee-net-debt"),
-        ").",
+        table=table,
+        system=WORLD,
+        sources=(COMMISSION,),
+        readings=(measured(pct, balance_reading),),
+        key=forecasts("balance") if later else (),
+        note=forecast_note(pct, "contour"),
+        file=FILE,
     )
-    return drawn, (note, drawn), pct
+    return drawn, pct
 
 
-def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
-    """Stack the deficit of the three sub-sectors, which add up to general government."""
+def sub_sector_charts(rows: pd.DataFrame) -> tuple[tuple[Chart, ...], Table]:
+    """Return one chart for each sub-sector, on one scale, and the table that they share.
+
+    The three sub-sectors add up to general government, whose column leads the table.
+    """
     total = series(rows, "net_lending", GENERAL, "pct_gdp")
-    frames = {
-        name: series(rows, "net_lending", sector, "pct_gdp") for sector, name in SUB_SECTORS.items()
-    }
-    long = pd.concat([f.assign(sector=name) for name, f in frames.items()])[
-        ["year", "sector", "value"]
-    ]
-    total = total[total["year"].isin(long["year"])]
-    first, last = int(long["year"].min()), int(long["year"].max())
-    x = alt.X(
-        "year:O",
-        title="Année",
-        axis=alt.Axis(format="d", labelAngle=0, values=few_years(first, last)),
-    )
-    y = alt.Y(
-        "value:Q",
-        title="Solde, en points de PIB",
-        axis=alt.Axis(format=",.0f"),
-        scale=alt.Scale(padding=28),
-    )
-    bars = (
-        alt.Chart(long)
-        .mark_bar()
-        .encode(
-            x=x,
-            y=y,
-            color=alt.Color(
-                "sector:N",
-                title="Sous-secteur",
-                scale=alt.Scale(domain=list(SUB_SECTORS.values())),
-                legend=alt.Legend(orient="top", columns=1, labelLimit=240),
-            ),
-        )
-    )
+    frames = {sector: series(rows, "net_lending", sector, "pct_gdp") for sector in SUB_SECTORS}
+    every = [value for frame in frames.values() for value in frame["value"]]
+    ends = (min(0.0, *every), max(0.0, *every))
+    kept = set().union(*(set(frame["year"]) for frame in frames.values()))
+    total = total[total["year"].isin(kept)]
+    names = {sector: SUB_SECTORS[sector] for sector in frames}
     table = Table(
         "Année",
         (
             Column("Ensemble des administrations publiques (points de PIB)", 1),
-            *(Column(f"{name} (points de PIB)", 1) for name in SUB_SECTORS.values()),
+            *(Column(f"{name} (points de PIB)", 1) for name in names.values()),
         ),
-        wide_rows({"total": total, **frames}, with_nature=False),
-    )
-    drawn = chart(
-        "solde-par-sous-secteur",
-        "Solde public des trois sous-secteurs",
-        alt.layer(bars, zero_line()).properties(width="container", height=HEIGHT),
-        table=table,
-        system=WORLD,
-        sources=(INSEE, COMMISSION),
-        readings=(measured(frames[CENTRAL], balance_reading, subject=CENTRAL.lower()),),
-        file=FILE,
-        fixed_text=True,
-    )
-    wide = long.pivot(index="year", columns="sector", values="value")
-    surplus_years = int((shown(wide) > 0).any(axis=1).sum())
-    return (
-        Paragraph(
-            Strong("Comptabilité nationale."),
-            " Les administrations centrales (l’État et les organismes divers d’administration "
-            "centrale), les administrations locales et les administrations de sécurité sociale "
-            "s’additionnent pour donner l’ensemble des administrations publiques, à l’arrondi "
-            "près, et la première colonne du tableau donne cet ensemble. Un sous-secteur en "
-            f"excédent remonte la barre : dans {surplus_years} des {len(wide)} années, le bas de "
-            "la barre n’est pas le total. Sources : l’Insee (",
-            Code("insee-deficit-sector"),
-            ") pour les trois sous-secteurs et la Commission européenne (",
-            Code("ameco-net-lending"),
-            ") pour l’ensemble.",
+        wide_rows({"total": total, **{names[s]: frame for s, frame in frames.items()}}, False),
+        caption=(
+            "Solde public de l’ensemble des administrations publiques et de ses trois "
+            "sous-secteurs, en points de PIB, négatif pour un déficit "
+            f"({WORLD})"
         ),
-        drawn,
     )
+    drawn = []
+    for sector, frame in frames.items():
+        later = drawn_values(frame, forecast=True)
+        drawn.append(
+            chart(
+                SUB_SECTOR_CHARTS[sector],
+                f"Solde public des {names[sector].lower()}",
+                gap_bars(
+                    drawn_values(frame),
+                    "balance",
+                    unit="Points de PIB",
+                    forecast=later,
+                    ends=ends,
+                ),
+                table=table,
+                system=WORLD,
+                sources=(INSEE, COMMISSION),
+                readings=(measured(frame, balance_reading),),
+                key=forecasts("balance") if later else (),
+                file=FILE,
+            )
+        )
+    return tuple(drawn), table
 
 
-def credit_lyonnais_note(odac_debt: pd.DataFrame, odac_balance: pd.DataFrame) -> Paragraph | None:
-    """Give the two amounts of 1995 side by side, or nothing when the mart lacks that year."""
-    debt = odac_debt.set_index("year")["value"]
-    balance = odac_balance.set_index("year")["value"]
-    year = CREDIT_LYONNAIS.year
-    if year - 1 not in debt.index or year not in debt.index or year not in balance.index:
-        return None
-    before, after, result = debt[year - 1], debt[year], balance[year]
-    kind = "un déficit" if shown(result) < 0 else "un excédent"
-    epfr = EPFR_DEBT_FRANCS / FRANCS_PER_EURO
-    return Paragraph(
-        f"En {year}, la dette des ODAC passe de {number(before, 1)} à {number(after, 1)} "
-        f"milliards d’euros, soit {number(after - before, 1)} de plus, pour "
-        f"{kind} des ODAC de {number(abs(result), 1)} milliards d’euros cette année-là. La ",
-        Link("loi n° 95-1251 du 28 novembre 1995", LAW_URL),
-        " a créé l’Établissement public de financement et de restructuration (EPFR) pour le "
-        "sauvetage du Crédit lyonnais, et l’Insee ",
-        Link("classe l’EPFR parmi les ODAC", EPFR_ODAC_URL),
-        ". L’Insee donne par ailleurs la dette de l’EPFR et du Consortium de réalisation (CDR), "
-        "les deux structures de défaisance du Crédit lyonnais (elles reprennent des actifs "
-        "douteux) : ",
-        Link(
-            f"{number(EPFR_DEBT_FRANCS, 0)} milliards de francs fin {year}, soit "
-            f"{number(epfr, 1)} milliards d’euros",
-            EPFR_DEBT_URL,
-        ),
-        f" (Économie et Statistique n° 321-322, 1999 ; {number(FRANCS_PER_EURO, 5)} francs pour "
-        "un euro). L’Insee ajoute cette dette à la dette publique dès 1995. Les deux montants ne "
-        "s’additionnent pas et ne se soustraient pas : l’un est la hausse de la "
-        "dette des ODAC dans la base 2020 de ce graphique, l’autre la dette de ces deux "
-        "structures dans les comptes de la base 1995.",
-    )
+def state_odac_charts(rows: pd.DataFrame) -> tuple[Chart, Chart]:
+    """Split central government into the State and the ODAC: the balance, then the debt.
 
-
-def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
-    """Split central government into the State and the ODAC, for the deficit and for the debt.
-
-    The two charts hold `state` and `odac` only, never `S1311`, their sum.
+    The two charts hold `state` and `odac` only, never `S1311`, their sum. The State is drawn in
+    the colour of the concept, the ODAC in the comparison grey.
     """
-    charts: dict[str, Chart] = {}
-    frames: dict[str, dict[str, pd.DataFrame]] = {}
     specs: list[tuple[str, Concept, str, str, tuple[YearMark, ...]]] = [
-        (
-            "net_lending",
-            "balance",
-            "etat-et-odac-solde",
-            "Solde de l’État et des ODAC",
-            (),
-        ),
+        ("net_lending", "balance", "etat-et-odac-solde", "Solde de l’État et des ODAC", ()),
         (
             "gross_debt",
             "debt",
@@ -443,182 +336,294 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
             (CREDIT_LYONNAIS,),
         ),
     ]
+    drawn = []
     for indicator, concept, name, title, marks in specs:
         state = series(rows, indicator, "state", "eur")
         odac = series(rows, indicator, "odac", "eur")
-        frames[indicator] = {"state": state, "odac": odac}
         table = Table(
             "Année",
             (Column("État (Md€)", 1), Column("ODAC (Md€)", 1)),
             wide_rows({"state": state, "odac": odac}, with_nature=False),
         )
-        charts[indicator] = chart(
-            name,
-            title,
-            year_lines(
-                (
-                    Series(drawn_values(state), concept, "État"),
-                    Series(drawn_values(odac), "comparison", "ODAC"),
+        drawn.append(
+            chart(
+                name,
+                title,
+                year_lines(
+                    (
+                        Series(drawn_values(state), concept, "État"),
+                        Series(drawn_values(odac), "comparison", "ODAC"),
+                    ),
+                    unit="Milliards d’euros",
+                    marks=marks,
                 ),
-                unit="Milliards d’euros",
-                marks=marks,
-            ),
-            table=table,
-            system=WORLD,
-            sources=(INSEE,),
-            readings=(
-                (balance_reading if indicator == "net_lending" else reading)(
-                    by_year(zip(state["year"], state["value"], strict=True)),
-                    lambda value: f"{number(value, SHOWN_DECIMALS)} Md€",
-                    subject="État",
+                table=table,
+                system=WORLD,
+                sources=(INSEE,),
+                readings=(
+                    (balance_reading if indicator == "net_lending" else reading)(
+                        by_year(zip(state["year"], state["value"], strict=True)),
+                        lambda value: f"{number(value, SHOWN_DECIMALS)} Md€",
+                        subject="État",
+                    ),
                 ),
-            ),
-            file=FILE,
-        )
-    central = series(rows, "net_lending", "S1311", "eur").set_index("year")["value"].to_dict()
-    return (
-        state_odac_note(frames["net_lending"], central),
-        charts["net_lending"],
-        *(
-            note
-            for note in (
-                credit_lyonnais_note(frames["gross_debt"]["odac"], frames["net_lending"]["odac"]),
+                file=FILE,
             )
-            if note is not None
+        )
+    balance, debt = drawn
+    return balance, debt
+
+
+def provisional_year(rows: pd.DataFrame) -> Paragraph:
+    """Say that the last measured year is provisional, and what an earlier publication gave."""
+    earlier = series(rows, "net_lending", GENERAL, "eur").set_index("year")["value"]
+    against = (
+        f", contre {number(-earlier[PROVISIONAL_YEAR], 1)} ici"
+        if PROVISIONAL_YEAR in earlier.index
+        else ""
+    )
+    return Paragraph(
+        "Non. Selon l’Insee, au 28 août 2026, ",
+        Link(
+            f"les chiffres de {PROVISIONAL_YEAR} sont provisoires et ceux de "
+            f"{PROVISIONAL_YEAR - 1} semi-définitifs",
+            INSEE_PROVISIONAL_URL,
         ),
-        charts["gross_debt"],
+        " : un chiffre publié plus tôt peut différer, par exemple ",
+        Link("152,5 milliards d’euros", INSEE_MAY_URL),
+        f" pour le déficit de {PROVISIONAL_YEAR} en mai 2026{against}.",
     )
 
 
-def state_odac_note(frames: dict[str, pd.DataFrame], central: dict[Any, Any]) -> Paragraph:
+def forecast_caveat(debt: pd.DataFrame, deficit: pd.DataFrame) -> Paragraph:
+    """Say that a forecast year is not a result, and how each chart draws it."""
+    return Paragraph(
+        f"Non. {period(forecast_year_list(debt, deficit))}, les chiffres sont des prévisions de la "
+        "Commission européenne : la dette les trace en tirets et le solde en contour, et ce ne "
+        "sont pas des constats."
+    )
+
+
+def caveats(rows: pd.DataFrame, debt: pd.DataFrame, deficit: pd.DataFrame) -> BeforeComparing:
+    """Return the block « Avant de comparer »: the budget, the last year, the forecasts."""
+    asked = [
+        Caveat("Ces chiffres sont-ils ceux du budget de l’État ?", NOT_THE_BUDGET),
+        Caveat("Le dernier chiffre mesuré est-il définitif ?", (provisional_year(rows),)),
+    ]
+    if forecast_year_list(debt, deficit):
+        asked.append(
+            Caveat("Une prévision est-elle un résultat ?", (forecast_caveat(debt, deficit),))
+        )
+    return BeforeComparing(tuple(asked))
+
+
+def sources_fold(rows: pd.DataFrame) -> Fold:
+    """Return the fold on who publishes each series, and where the source changes."""
+    return Fold(
+        "D’où viennent les séries, et où la source change pour les prévisions.",
+        (
+            Paragraph(
+                "Les chiffres viennent de l’Insee, sauf le solde de l’ensemble des "
+                "administrations publiques et les années de prévision, qui viennent de la "
+                "Commission européenne (",
+                Link("AMECO", AMECO_URL),
+                "). Pour le solde, la série est celle de la Commission européenne (",
+                Code("ameco-net-lending"),
+                ") : l’Insee publie aussi le solde des années constatées, et la page garde celui "
+                "d’AMECO pour que la série n’ait qu’un producteur.",
+            ),
+            Paragraph(
+                "Pour la dette, chaque année que l’Insee donne vient de sa série (",
+                Code("insee-debt-sector"),
+                ") ; pour les années suivantes, c’est celle de la Commission européenne (",
+                Code("ameco-gross-debt"),
+                "). De 1978 à 1994, AMECO donne d’autres montants en euros que l’Insee. La dette "
+                "nette, que le tableau donne en milliards d’euros depuis 1995, est la dette "
+                "brute ",
+                Link(
+                    "moins les dépôts, les crédits et les titres de créance négociables que les "
+                    "administrations publiques détiennent sur les autres secteurs",
+                    INSEE_DEFINITIONS_URL,
+                ),
+                " (",
+                Code("insee-net-debt"),
+                ").",
+            ),
+            Paragraph(
+                "Les années avant 2019 sont calculées par l’Insee en base 2020 par rétropolation, "
+                "une méthode qui prolonge vers le passé les séries de la nouvelle base (",
+                Link("fiche méthodologique n° 17", BACK_CAST_URL),
+                "). Les séries commencent en 1978 : de 1959 à 1977, dans le fichier de l’Insee sur "
+                "le déficit, l’État et les organismes divers d’administration centrale (ODAC), "
+                "additionnés, ne donnent pas le total des administrations centrales.",
+            ),
+        ),
+    )
+
+
+def sub_sector_fold(table: Table) -> Fold:
+    """Return the fold with the table of the three sub-sectors and the sum of its columns."""
+    return Fold(
+        "Le tableau des trois sous-secteurs, avec le total de l’ensemble des administrations "
+        "publiques.",
+        (
+            Paragraph(
+                "Les administrations centrales (l’État et les organismes divers d’administration "
+                "centrale), les administrations locales et les administrations de sécurité "
+                "sociale s’additionnent pour donner l’ensemble des administrations publiques, à "
+                "l’arrondi près, et la première colonne du tableau donne cet ensemble. Sources : "
+                "l’Insee (",
+                Code("insee-deficit-sector"),
+                ") pour les trois sous-secteurs et la Commission européenne (",
+                Code("ameco-net-lending"),
+                ") pour l’ensemble.",
+            ),
+            table,
+        ),
+    )
+
+
+def state_odac_fold(rows: pd.DataFrame) -> Fold:
     """Explain the State and the ODAC, with the year of the largest surplus of the ODAC."""
-    state = frames["state"].set_index("year")["value"].to_dict()
-    odac = frames["odac"].set_index("year")["value"].to_dict()
-    example: tuple[str, ...] = ()
+    balance = {
+        sector: series(rows, "net_lending", sector, "eur").set_index("year")["value"].to_dict()
+        for sector in ("state", "odac", "S1311")
+    }
+    odac = balance["odac"]
     year = max(odac, key=lambda each: odac[each], default=None)
-    if year is not None and shown(odac[year]) > 0 and year in central:
+    example: tuple[str, ...] = ()
+    if year is not None and shown(odac[year]) > 0 and year in balance["S1311"]:
         example = (
             f" Le déficit de l’État peut être plus grand que celui des administrations centrales, "
             f"parce que les ODAC peuvent être en excédent : en {year}, l’État est à "
-            f"{signed(state[year])}, les administrations centrales à {signed(central[year])} et "
-            f"les ODAC à {signed(odac[year])} milliards d’euros.",
+            f"{signed(balance['state'][year])}, les administrations centrales à "
+            f"{signed(balance['S1311'][year])} et les ODAC à {signed(odac[year])} milliards "
+            "d’euros.",
         )
-    return Paragraph(
-        Strong("Comptabilité nationale."),
-        " Les administrations centrales se partagent entre l’État et les ",
-        Link(
-            "organismes divers d’administration centrale (ODAC) : des organismes à compétence "
-            "spécialisée au niveau national, contrôlés et financés majoritairement par l’État",
-            INSEE_DEFINITIONS_URL,
+    return Fold(
+        "Ce que sont les ODAC, et pourquoi le déficit de l’État peut dépasser celui des "
+        "administrations centrales.",
+        (
+            Paragraph(
+                "Les administrations centrales se partagent entre l’État et les ",
+                Link(
+                    "organismes divers d’administration centrale (ODAC) : des organismes à "
+                    "compétence spécialisée au niveau national, contrôlés et financés "
+                    "majoritairement par l’État",
+                    INSEE_DEFINITIONS_URL,
+                ),
+                f".{''.join(example)} Source : l’Insee (",
+                Code("insee-deficit-sector"),
+                " et ",
+                Code("insee-debt-sector"),
+                ").",
+            ),
         ),
-        ". Ces chiffres sont ceux de l’État en comptabilité nationale : son solde n’est pas le "
-        "solde budgétaire, et sa dette n’est pas la dette négociable.",
-        *example,
-        " Source : l’Insee (",
-        Code("insee-deficit-sector"),
-        " et ",
-        Code("insee-debt-sector"),
-        ").",
     )
 
 
-def last_outturn(frame: pd.DataFrame) -> pd.Series:
-    return frame[~frame["forecast"]].iloc[-1]
-
-
-def key_figures(deficit: pd.DataFrame, debt: pd.DataFrame) -> tuple[KeyFigure, ...]:
-    outturn_deficit, outturn_debt = last_outturn(deficit), last_outturn(debt)
-    figures = [
-        KeyFigure(
-            outturn_debt["value"],
-            1,
-            "% du PIB",
+def credit_lyonnais_fold(rows: pd.DataFrame) -> Fold | None:
+    """Return the fold on the 1995 rescue, or nothing when the mart lacks the year."""
+    debt = series(rows, "gross_debt", "odac", "eur").set_index("year")["value"]
+    balance = series(rows, "net_lending", "odac", "eur").set_index("year")["value"]
+    year = CREDIT_LYONNAIS.year
+    if year - 1 not in debt.index or year not in debt.index or year not in balance.index:
+        return None
+    before, after, result = debt[year - 1], debt[year], balance[year]
+    kind = "un déficit" if shown(result) < 0 else "un excédent"
+    epfr = EPFR_DEBT_FRANCS / FRANCS_PER_EURO
+    return Fold(
+        f"Le sauvetage du Crédit lyonnais en {year}, qui marque les deux graphiques de dette.",
+        (
             Paragraph(
-                "La dette publique (ensemble des administrations publiques) atteint ce niveau "
-                f"en {int(outturn_debt['year'])}."
-            ),
-        )
-    ]
-    if shown(outturn_deficit["value"]) < 0:
-        figures.insert(
-            0,
-            KeyFigure(
-                -outturn_deficit["value"],
-                1,
-                "% du PIB",
-                Paragraph(
-                    "Le déficit public (solde public de l’ensemble des administrations "
-                    f"publiques) atteint ce niveau en {int(outturn_deficit['year'])}."
+                f"En {year}, la dette des ODAC passe de {number(before, 1)} à {number(after, 1)} "
+                f"milliards d’euros, soit {number(after - before, 1)} de plus, pour "
+                f"{kind} des ODAC de {number(abs(result), 1)} milliards d’euros cette année-là. "
+                "La ",
+                Link("loi n° 95-1251 du 28 novembre 1995", LAW_URL),
+                " a créé l’Établissement public de financement et de restructuration (EPFR) pour "
+                "le sauvetage du Crédit lyonnais, et l’Insee ",
+                Link("classe l’EPFR parmi les ODAC", EPFR_ODAC_URL),
+                ". L’Insee donne par ailleurs la dette de l’EPFR et du Consortium de réalisation "
+                "(CDR), les deux structures de défaisance du Crédit lyonnais (elles reprennent "
+                "des actifs douteux) : ",
+                Link(
+                    f"{number(EPFR_DEBT_FRANCS, 0)} milliards de francs fin {year}, soit "
+                    f"{number(epfr, 1)} milliards d’euros",
+                    EPFR_DEBT_URL,
                 ),
+                f" (Économie et Statistique n° 321-322, 1999 ; {number(FRANCS_PER_EURO, 5)} "
+                "francs pour un euro). L’Insee ajoute cette dette à la dette publique dès 1995. "
+                "Les deux montants ne s’additionnent pas et ne se soustraient pas : l’un est la "
+                "hausse de la dette des ODAC dans la base 2020 de ce graphique, l’autre la dette "
+                "de ces deux structures dans les comptes de la base 1995.",
             ),
-        )
-    return tuple(figures)
-
-
-def key_points(
-    deficit: pd.DataFrame, debt: pd.DataFrame, deficit_drawn: Chart, debt_drawn: Chart
-) -> tuple[KeyPoint, ...]:
-    outturn = deficit[~deficit["forecast"]]
-    over = int((shown(outturn["value"]) < -MAASTRICHT_DEFICIT).sum())
-    closed = debt[~debt["forecast"]].reset_index(drop=True)
-    ranked = closed.sort_values("value", ignore_index=True)
-    lowest, highest, last = ranked.iloc[0], ranked.iloc[-1], closed.iloc[-1]
-
-    def level(row: pd.Series) -> str:
-        return f"{number(row['value'], 1)} % du PIB en {int(row['year'])}"
-
-    if int(highest["year"]) == int(last["year"]):
-        debt_text = (
-            f"La dette publique est la plus basse à {level(lowest)} et la plus haute à "
-            f"{number(highest['value'], 1)} % du PIB en {int(highest['year'])}, dernière année "
-            "constatée : "
-        )
-    else:
-        debt_text = (
-            f"La dette publique est la plus basse à {level(lowest)}, la plus haute à "
-            f"{level(highest)} et, pour la dernière année constatée, à {level(last)} : "
-        )
-    return (
-        KeyPoint(
-            f"Le solde public est plus bas que {MINUS_SIGN}3 points de PIB dans {over} des "
-            f"{len(outturn)} années constatées de {int(outturn['year'].iloc[0])} à "
-            f"{int(outturn['year'].iloc[-1])} : ",
-            Cite(deficit_drawn),
-            ".",
         ),
-        KeyPoint(
-            debt_text,
-            Cite(debt_drawn),
-            ".",
+    )
+
+
+def summary(deficit: pd.DataFrame, debt: pd.DataFrame, drawn: Chart) -> Summary | None:
+    """Return the answer of the page and its drawing: the last measured balance and debt."""
+    known_deficit, known_debt = deficit[~deficit["forecast"]], debt[~debt["forecast"]]
+    if known_deficit.empty or known_debt.empty:
+        return None
+    balance, level = known_deficit.iloc[-1], known_debt.iloc[-1]
+    balance_year, debt_year = int(balance["year"]), int(level["year"])
+    value = float(balance["value"])
+    name = by_sign("le déficit public", "l’excédent public", "le solde public")(shown(value))
+    amount = "nul" if shown(value) == 0 else f"de {number(abs(value), 1)} % du PIB"
+    share = f"{number(level['value'], 1)} % du PIB"
+    debt_text = (
+        f" et la dette publique de {share}"
+        if balance_year == debt_year
+        else f" ; en {debt_year}, la dette publique est de {share}"
+    )
+    provisional = (
+        ", chiffres provisoires" if max(balance_year, debt_year) == PROVISIONAL_YEAR else ""
+    )
+    return Summary(
+        f"En {balance_year}, {name} (ensemble des administrations publiques) est {amount}"
+        f"{debt_text}{provisional}. Ces chiffres viennent de la comptabilité nationale : ils ne "
+        "s’ajoutent pas à ceux du budget de l’État.",
+        (
+            small_lines(
+                Series(drawn_values(debt), "debt", forecast=drawn_values(debt, forecast=True)),
+                "Dette publique",
+                unit="% du PIB",
+                system=WORLD,
+                last=f"{share} en {debt_year}",
+            ),
         ),
+        exhibits=(drawn,),
     )
 
 
 def page_content(mart: Mart) -> Content:
     rows = mart.rows
-    deficit_drawn, deficit_blocks, deficit = deficit_chart(rows)
-    debt_drawn, debt_blocks, debt = debt_chart(rows)
-    facts = [
-        Fact("Première année", str(int(deficit["year"].min()))),
-        Fact("Dernière année constatée", str(int(last_outturn(deficit)["year"]))),
-    ]
-    if deficit["forecast"].any():
-        forecasts = deficit[deficit["forecast"]]["year"]
-        facts.append(Fact("Années de prévision", f"{forecasts.min()} à {forecasts.max()}"))
+    debt_drawn, debt = debt_chart(rows)
+    deficit_drawn, deficit = deficit_chart(rows)
+    sub_sectors, sub_sector_table = sub_sector_charts(rows)
+    state_balance, state_debt = state_odac_charts(rows)
+    lyonnais = credit_lyonnais_fold(rows)
     return Content(
-        key_figures=key_figures(deficit, debt),
-        key_points=key_points(deficit, debt, deficit_drawn, debt_drawn),
-        facts=tuple(facts),
-        blocks=(INTRO, limits(rows)),
         sections=(
-            Section("Le solde public", deficit_blocks),
-            Section("La dette publique", debt_blocks),
-            Section("Les trois sous-secteurs", sub_sector_chart(rows)),
+            Section("La dette publique", (debt_drawn,)),
+            Section("Le solde public", (deficit_drawn,)),
+            Section(
+                "Les trois sous-secteurs",
+                (*sub_sectors, sub_sector_fold(sub_sector_table)),
+            ),
             Section(
                 "L’État et les organismes divers d’administration centrale",
-                state_odac_charts(rows),
+                (
+                    state_balance,
+                    state_debt,
+                    state_odac_fold(rows),
+                    *((lyonnais,) if lyonnais is not None else ()),
+                ),
             ),
         ),
+        closing=(caveats(rows, debt, deficit), sources_fold(rows)),
         downloads=(
             Download(
                 FILE,
@@ -629,6 +634,7 @@ def page_content(mart: Mart) -> Content:
                 (MART,),
             ),
         ),
+        summary=summary(deficit, debt, debt_drawn),
     )
 
 
