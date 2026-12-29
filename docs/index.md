@@ -46,6 +46,7 @@ Where to start:
 - To understand project 2, public finance: the page [Public finance](public_finance.md) gives its
   question, its three tests, its pages on the site and its tables.
 - To reproduce the data: [Getting started](getting_started.md).
+- To understand why the pipeline is built as it is: [Pipeline design](pipeline_design.md).
 - To contribute: the
   [contributing guide](https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md). To
   add the values of a document that exist only in its text, such as a PDF file or a law:
@@ -97,6 +98,7 @@ test_3_execution
 highlights_rules
 wording_rules
 import_boundary
+pipeline_design
 ```
 
 ```{toctree}
