@@ -200,7 +200,8 @@ Not built yet:
 The [data dictionary](https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html)
 gives the columns of each table and their units, and the
 [State budget model](https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html)
-defines the stages and the title groups of `state_budget_lines`. Three examples:
+defines the stages and the title groups of `state_budget_lines`. Four examples, the first three
+with tables of the dataset `core` and the last one with a table of the dataset `finance`:
 
 - How do the credits that Parliament voted for a programme compare with what the State spent?
   In `state_budget_lines`, take the rows of one `programme_code` and one `credit_type` (`AE`,
@@ -228,6 +229,18 @@ defines the stages and the title groups of `state_budget_lines`. Three examples:
   [Revenue sources](https://public-money-fr.readthedocs.io/en/latest/revenue_sources.html) says
   why the other years have no `collected` stage, and why the voted tax revenue of 2024 is above
   the finance law.
+- How far was the public deficit of a year from what the State had planned? In
+  `commitment_deviations`, take the rows of the `indicator` `net_lending` (the balance of general
+  government in per cent of GDP, below zero for a deficit) and of `test` 3: for each `target_year`
+  from 2002 to 2025, `planned_value` is the plan, `compared_value` is the outturn, and `deviation` is
+  the outturn minus the plan, in points of GDP. `document` and `document_date` identify the plan; a
+  plan read from the database of the European Commission has the name of the database in
+  `document`, and `document_date` tells the programme. The plan uses the definitions of its time and
+  the outturn those of today, so a deviation also holds the changes of the national accounts since
+  the plan. `test` 2 compares the same plan with the balance that the finance law voted, from 2014.
+  When a row has no `deviation`, `no_deviation_reason` says why. The page
+  [Test 3: the execution](https://public-money-fr.readthedocs.io/en/latest/test_3_execution.html)
+  gives the rule that chooses the plan of each year.
 
 This command reads `state_budget_lines` from the dataset and prints, for each year, the payment
 credits of the general budget that the finance law voted and that the State spent, in euros. It
