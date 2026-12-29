@@ -232,11 +232,11 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
 
     layers = (
         series("assets", {}, {})
-        + series("liabilities", look("debt"), label("debt"))
+        + series("liabilities", look("debt"), label())
         + series(
             "net_position",
             look("balance"),
-            {**label("balance"), "baseline": "top", "dy": 8},
+            {**label(), "baseline": "top", "dy": 8},
         )
         + zero_line()
     ).properties(height=380)

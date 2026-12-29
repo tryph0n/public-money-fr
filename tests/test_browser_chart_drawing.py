@@ -188,7 +188,7 @@ def test_the_last_theme_and_the_last_choice_before_the_first_drawing_win(
     """The font gets no answer until the reader has changed the theme and the year."""
     held: list[Route] = []
     with browsing(browser, drawing_site) as seen:
-        seen.context.route("**/pmf-sans*", held.append)
+        seen.context.route("**/rethink-sans*", held.append)
         page = seen.context.new_page()
         page.goto(BASE_URL + "pair.html", wait_until="domcontentloaded")
         for theme in ("Sombre", "Clair", "Sombre"):

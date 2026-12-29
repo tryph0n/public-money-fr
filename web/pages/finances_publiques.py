@@ -183,10 +183,9 @@ def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
             own.mark_point(shape=SHAPES[name], size=60, **marks[name]).transform_filter(shown)
         )
         first = alt.Chart(firsts[firsts["series"] == name]).encode(x=x, y=y, text="name:N")
-        tone = label("revenue") if name == HAD else {}
         layers.append(
             first.mark_text(
-                align="left", baseline="middle", dx=-5, dy=LABEL_SHIFT[name], **tone
+                align="left", baseline="middle", dx=-5, dy=LABEL_SHIFT[name], **label()
             ).transform_filter(shown)
         )
     if rows["marked"].any():

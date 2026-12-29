@@ -394,9 +394,9 @@ give the licence `etalab-2.0`, the Licence Ouverte 2.0 (`core/publish/card.py`).
 catalogue gives the licence of each source. Some inputs are under CC BY 4.0 or the Eurostat reuse
 licence; the card of each dataset gives their credit and disclaimer.
 
-The font files of `web/static/fonts/` are not under Apache-2.0: they are renamed subsets of Source
-Serif 4 and Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The licence text of each
-one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links to both.
+The font files of `web/static/fonts/` are not under Apache-2.0: they are Latin subsets of Young
+Serif and Rethink Sans (Google Fonts), under the SIL Open Font License 1.1. The licence text of each
+one sits next to it (`OFL-young-serif.txt`, `OFL-rethink-sans.txt`) and the site links to both.
 
 The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
 releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,

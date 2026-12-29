@@ -508,7 +508,7 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
         layers: list[alt.Chart] = [
             alt.Chart(state[["year", "value"]]).mark_line(**mark(look(concept))).encode(x=x, y=y),
             alt.Chart(odac[["year", "value"]]).mark_line().encode(x=x, y=y),
-            end_label(state, "État", x, y, label(concept)),
+            end_label(state, "État", x, y, label()),
             end_label(odac, "ODAC", x, y, below=indicator == "net_lending"),
         ]
         if indicator == "net_lending":

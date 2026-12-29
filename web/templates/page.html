@@ -11,8 +11,8 @@
 <title>{{ page.title }}{% if page.path != site.home.path %} – {{ site_name }}{% endif %}</title>
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("{{ theme_key|e }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="preload" href="fonts/pmf-serif-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/pmf-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/young-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rethink-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" data-key="{{ theme_key|e }}" defer></script>
@@ -145,7 +145,7 @@
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>
-<p class="credit">Polices PMF Serif et PMF Sans, dérivées de Source Serif 4 et de Source Sans 3 d’Adobe, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-pmf-serif.txt">licence de PMF Serif</a>, <a href="fonts/OFL-pmf-sans.txt">licence de PMF Sans</a>).</p>
+<p class="credit">Polices Young Serif et Rethink Sans, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-young-serif.txt">licence de Young Serif</a>, <a href="fonts/OFL-rethink-sans.txt">licence de Rethink Sans</a>).</p>
 {% if charts %}
 <p class="credit">Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
 {% endif %}

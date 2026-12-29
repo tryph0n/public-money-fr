@@ -866,7 +866,11 @@ reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
 
 The colours and the font stacks of the site live in `web/theme.py`, and nowhere else. The build
 writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only through `var(--...)`. A
-change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
+change of colour is one edit in `web/theme.py` and the tables of `docs/site_design.md`.
+`web/theme.py` holds the colours of the interface (`COLOURS`), the colour of each data concept
+(`TONES`, with `FILLS` for the inside of a revenue bar) and the colour of each folder (`FOLDERS`),
+which the pages and the charts both read; `tokens.css` writes them as `--spending`,
+`--revenue-fill`, `--folder-overview` and so on. The spacing steps, the type sizes and the widths of
 the layout are custom properties at the top of `web/static/style.css`.
 
 `web/static/theme.js` is the one owner of the theme in force: the choice that the reader stored with
@@ -887,34 +891,40 @@ Put the space that joins it to the next text inside the part, and read the parag
 that names a control or a file. A sentence that is true in both states goes in its list
 `TRUE_WITHOUT_SCRIPT`, with the reason.
 
-The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
-Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
-`web/static/fonts/`: two `.woff2` files and, byte for byte as Adobe publishes them, the two
-licences (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`). They are committed, because the Pages build
-installs the runtime dependencies only, and fontTools is a dev dependency. To rebuild them, run:
+The site serves two fonts, `Young Serif` (one weight, for the name of the site and the titles) and
+`Rethink Sans` (weights 400 to 800, for the rest, charts included): Latin subsets under the SIL Open
+Font License 1.1. The files are in `web/static/fonts/`: two `.woff2` files and, byte for byte as
+Google Fonts publishes them, the two licences (`OFL-young-serif.txt`, `OFL-rethink-sans.txt`). They
+are committed, because the Pages build installs the runtime dependencies only, and fontTools is a
+dev dependency. To rebuild them, run:
 
 ```bash
 uv run python scripts/build_fonts.py
 ```
 
-The script downloads the four inputs from the tagged Adobe releases, checks the SHA-256 of each
-one (it stops with an error that names the file, before it writes anything), subsets, pins the
-optical size of the serif, renames and widens the narrow no-break space of the sans, and writes
-the four files, after it has checked each built font against the rules below. A second run writes
-the same bytes. To use another release, change the URLs and hashes in the script, rebuild and
-review the diff.
+The script downloads the four inputs from fixed commits of `google/fonts` (the fonts have no
+release), checks the SHA-256 of each one (it stops with an error that names the file, before it
+writes anything), subsets them, adds the narrow no-break space, and writes the four files, after it
+has checked each built font. A second run writes the same bytes. To use another version, change the
+URLs and hashes in the script, rebuild and review the diff.
+
+Neither source holds the narrow no-break space (U+202F), which the site sets before `? ! ;` and
+between a figure and its unit: without a glyph the browser takes the space from another font. The
+script adds an empty glyph of a fixed advance (167 units for Young Serif, 177 for Rethink Sans, of
+1,000) and drops the `HVAR` table of Rethink Sans, because a browser reads the advances there first
+and a new glyph with no entry would take the variation of another glyph. The script checks the
+advance at 400, 600 and 700, the weights that `web/static/charts.js` waits for.
 
 `web/static/style.css` declares both fonts (`@font-face`, with the `unicode-range` of the script)
 and `web/templates/page.html` preloads them; `tests/test_fonts.py` fails when they differ from
-the script.
+the script. The licences do not declare a Reserved Font Name, so the fonts keep their names;
+`.gitattributes` marks the folder `-text` so that no line-ending conversion changes a licence file.
+`tests/test_fonts.py` checks the name, the narrow space, the total size (below the 80.6 kB of the
+fonts before them) and the hash of each licence file on the committed files.
 
-The licence reserves the name "Source", so the name records of a font (except the copyright,
-the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
-`-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks
-these rules, the size limit of 60 KB and the hash of each licence file on the committed files.
-
-Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
-lining, so PMF Sans needs none.
+Rethink Sans has no `tnum` or `lnum` feature: its figures are already tabular and lining. Its
+digits are 0.60 em wide at weight 400, so a table of four years and the names of the narrow flow
+chart (`NARROW` in `web/flow_chart.py`) are sized for that width.
 
 ## Chart scripts
 
@@ -988,17 +998,20 @@ chart(
   (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
   `7 janv. 2024`.
 - A page names a concept and a stage, never a colour, a font, a text size, a line width or a dash.
-  Four functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or
-  a rule, `look("announced", "announced", rank=1)` for the line of a law, `fill("spending", "voted")`
-  for a bar, an area or another filled mark (full for `outturn`, an outline for the other stages),
-  `label("debt")` for the text at the end of a line, `threshold()` for a limit. A mark with none of
-  them is in ink, and a colour read from a field is a grey.
+  Functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or a
+  rule, `fill("spending", "voted")` for a bar, an area or another filled mark (full for `outturn`,
+  an outline for the other stages), `label()` for the text at the end of a line, `label("value")`
+  for the figure of a bar (weight 700), `threshold()` for a limit, and `trunk()` with
+  `label("on-trunk")` for the trunk of the flow chart and its text. The concepts are `debt`,
+  `balance`, `spending`, `revenue` and `comparison`. Text is never in a data colour. A mark with
+  none of them is in ink, a colour read from a field is a grey, and a text reads none.
 - A look that the page writes itself stops the build, on a mark, an axis, a legend, a title or a
   channel, and so do a wrong name, a function that does not fit the mark, a page `config` and a
   tooltip. The message says what to write. `look_problems` in `web/chart_look.py` gives the exact
   rule. That module makes the two looks (light and dark) from `web/theme.py`, and the build writes
-  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py`, with its
-  contrast.
+  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py` (and `FILLS`
+  for the inside of a bar that is not its tone), with its contrast: `tests/test_theme.py` computes
+  it in both themes.
 - A chart has no tooltip: its table gives the values. A page gives no option of
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.

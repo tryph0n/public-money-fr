@@ -25,19 +25,23 @@ It returns data: `web.writer` writes the HTML and `web/static/charts.js` draws t
 The look of a chart
 -------------------
 A page writes no colour, no font, no text size, no line width and no dash. It names a concept
-(`debt`, `balance`, `spending`, `revenue`, `announced`) and a stage of the budget (`outturn`,
-`voted`, `announced`, `forecast`), with the function that fits the mark:
+(`debt`, `balance`, `spending`, `revenue`, `comparison`) and a stage of the budget (`outturn`,
+`voted`, `forecast`), with the function that fits the mark:
 
 - `mark_line(**look("debt", "forecast"))`, for a line or a rule;
 - `mark_bar(**fill("spending", "voted"))`, for a bar, an area, a point or another filled mark;
-- `mark_text(**label("debt"))`, for the text at a line end; `spending` and the oldest law take none;
+- `mark_text(**label())`, for the text at a line end, and `label("value")` for the figure of a bar:
+  text is never in a data colour, so a text mark takes no concept;
+- `mark_rect(**trunk())` and `mark_text(**label("on-trunk"))` for the trunk of the flow chart and
+  its text, in the colour of the sheet;
 - `mark_rule(**threshold())`, for a limit.
 
-A mark that names no look is in ink, and a colour read from a field is a grey. `chart` stops the
-build on a look that a page writes itself, because it would be the same in both themes, and on a
-style that does not exist or does not fit its mark, because Vega-Lite says nothing: it draws the
-first in ink, and a bar with the style of a line loses its stage. `web/chart_look.py` holds the
-looks and the exact rule of the check (`look_problems`), and `web/theme.py` the colours.
+A mark that names no look is in ink, a colour read from a field is a grey, and a text reads none.
+`chart` stops the build on a look that a page writes itself, because it would be the same in both
+themes, and on a style that does not exist or does not fit its mark, because Vega-Lite says
+nothing: it draws the first in ink, and a bar with the style of a line loses its stage.
+`web/chart_look.py` holds the looks and the exact rule of the check (`look_problems`), and
+`web/theme.py` the colours.
 
 There is no hover tooltip, because it covered part of the chart and could not be dismissed (WCAG
 2.2, success criterion 1.4.13), and Vega draws a `title` attribute for a mark with a tooltip even
@@ -46,12 +50,9 @@ when vega-embed has no handler for it: the end labels and the table give the val
 Rules for the charts of the page tickets, each with its reason:
 
 - Each series is named at its line end, or at its first year when the line ends are too close to
-  each other or to a rule. On a plot under 420 px wide, the first and the last law of a family of
-  laws keep their label, and a subtitle sentence says what the other lines are, because six grey
-  lines with no name cannot be told apart.
-- A threshold rule (`threshold()`) is dashed or in ink, with its label at its left end, and the
-  label of the outturn sits away from the latest law, because a 1 px grey threshold looked like
-  the zero line and its label sat on a law.
+  each other or to a rule.
+- A threshold rule (`threshold()`) is dashed or in ink, with its label at its left end, because a
+  1 px grey threshold looked like the zero line.
 - Event labels shorten to their year under 420 px, because two event labels overlapped at 320 px.
 - Small multiples have y labels on the first column only and shorter panels on phones, because
   eleven panels with repeated axes made 1,390 px of panels on a phone.
@@ -82,7 +83,7 @@ import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
-from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold
+from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold, trunk
 from web.model import Chart, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
@@ -97,6 +98,7 @@ __all__ = [
     "label",
     "look",
     "threshold",
+    "trunk",
 ]
 
 NUMBER_LOCALE = {

@@ -18,47 +18,73 @@ class Pair:
     dark: str
 
 
-INK = Pair("#1e2430", "#e8e9ec")
-SURFACE = Pair("#ffffff", "#17191d")
+INK = Pair("#1b2030", "#eceef3")
+SURFACE = Pair("#ffffff", "#1d212b")
 
 COLOURS: dict[str, Pair] = {
+    "desk": Pair("#f1f2f4", "#13161d"),
     "surface": SURFACE,
     "ink": INK,
-    "ink-2": Pair("#5b6270", "#a3a8b2"),
-    "line-strong": Pair("#878d97", "#6c727c"),
-    "rule": Pair("#e4e6ea", "#2e3238"),
+    "ink-2": Pair("#474d5c", "#b3b9c7"),
+    "line-strong": Pair("#7c8290", "#80899b"),
+    "rule": Pair("#d5d8de", "#3a4150"),
     "link": INK,
     "focus": INK,
+    "trunk": Pair("#1b2030", "#b3b9c7"),
+    "on-folder": Pair("#1b2030", "#f4f5f8"),
 }
-"""Roles of the interface. Links and the focus ring are in ink, so a colour on a page keeps one
-meaning for data. `rule` draws decoration only; `line-strong` draws the lines that must stay
-visible."""
+"""Roles of the interface. `desk` is the page background and `surface` the sheet that holds each
+chart and table. Links and the focus ring are in ink, so a colour on a page keeps one meaning for
+data. `rule` draws decoration only; `line-strong` draws the border of a control and the lines that
+must stay visible. `trunk` is the trunk of the flow chart, and `on-folder` the text on a folder
+colour (`FOLDERS`)."""
 
 TONES: dict[str, Pair] = {
-    "debt": Pair("#2d5fb4", "#6f9ae8"),
-    "balance": Pair("#913e4b", "#cf6b78"),
-    "spending": Pair("#2da68e", "#32b699"),
-    "revenue": Pair("#865602", "#b97c17"),
-    "announced-0": Pair("#8c919a", "#6d727b"),
-    "announced-1": Pair("#6b717b", "#8f949d"),
-    "announced-2": Pair("#4b515c", "#b6bac2"),
+    "debt": Pair("#4656d3", "#8993e4"),
+    "balance": Pair("#a10967", "#c2417f"),
+    "spending": Pair("#009088", "#22b2a6"),
+    "revenue": Pair("#a17606", "#c4923a"),
+    "comparison": Pair("#7c8290", "#8b93a5"),
 }
 """Tones of the charts: one pair for each concept, the same on every page, so a reader learns that
-one colour means one concept. The three `announced` tones are the laws, oldest to latest: the older
-the law, the fainter the grey. Each tone is at least 3:1 on the surface in both themes (WCAG 2.2,
-success criterion 1.4.11); `LINE_ONLY_TONES` are the ones under 4.5:1 in a theme, which colour no
-text (1.4.3)."""
+one colour means one concept. `comparison` is for other years and other series. A tone draws a
+line, an outline or a shape, never text (`docs/site_design.md`): each one is at least 3:1 on the
+surface in both themes (WCAG 2.2, success criterion 1.4.11)."""
 
-LINE_ONLY_TONES = frozenset({"spending", "announced-0"})
-"""The tones that draw lines and areas, never text: `spending` is 3.02:1 on the light surface and
-the faintest law 3.17:1."""
+FILLS: dict[str, Pair] = {"revenue": Pair("#f0be3c", "#c4923a")}
+"""The inside of a filled mark where it is not the tone. The yellow of the revenue is 1.73:1 on the
+light surface, so a revenue bar always has its outline of 1 px in the tone."""
+
+FOLDERS: dict[str, Pair] = {
+    "overview": Pair("#a3dcf7", "#14547a"),
+    "revenue": Pair("#ffd657", "#73490b"),
+    "spending": Pair("#86dacb", "#0b4f4c"),
+    "debt": Pair("#afc0ff", "#303c8c"),
+    "public": Pair("#cdd7ff", "#283163"),
+    "vote": Pair("#c6ccd5", "#414857"),
+    "execution": Pair("#d9dde4", "#353b48"),
+    "gaps": Pair("#ffffff", "#1d212b"),
+}
+"""The colour of each folder (page of a project), by the key that the page names. A folder colour
+names a page and never a figure; only `ink` and `on-folder` are text on it."""
+
+
+def tokens() -> dict[str, Pair]:
+    """Return each colour that `tokens.css` writes, by the name of its custom property."""
+    return {
+        **COLOURS,
+        **TONES,
+        **{f"{tone}-fill": pair for tone, pair in FILLS.items()},
+        **{f"folder-{key}": pair for key, pair in FOLDERS.items()},
+    }
+
 
 THEME_KEY = "public-money-fr.theme"
 """Key of `localStorage` that holds the chosen theme. The project sites of one GitHub account share
 an origin, so a short key such as `theme` would collide with another site."""
 
-FONT_TEXT = '"PMF Serif", ui-serif, Georgia, Cambria, "Times New Roman", serif'
-FONT_UI = '"PMF Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
+FONT_TEXT = '"Young Serif", ui-serif, Georgia, Cambria, "Times New Roman", serif'
+FONT_UI = '"Rethink Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
 FONT_CODE = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
 
 FONTS: dict[str, str] = {"font-text": FONT_TEXT, "font-ui": FONT_UI, "font-code": FONT_CODE}
@@ -70,7 +96,7 @@ def _block(selector: str, lines: list[str], indent: str = "") -> str:
 
 
 def _values(mode: str) -> list[str]:
-    return [f"--{name}: {getattr(pair, mode)};" for name, pair in COLOURS.items()]
+    return [f"--{name}: {getattr(pair, mode)};" for name, pair in tokens().items()]
 
 
 def tokens_css() -> str:
@@ -83,7 +109,7 @@ def tokens_css() -> str:
     A printed page is light in each theme, because browsers leave the backgrounds out by default,
     and light ink does not read on white.
     """
-    pairs = [f"--{name}: light-dark({p.light}, {p.dark});" for name, p in COLOURS.items()]
+    pairs = [f"--{name}: light-dark({p.light}, {p.dark});" for name, p in tokens().items()]
     fonts = [f"--{name}: {stack};" for name, stack in FONTS.items()]
     fallback = "\n".join(
         [

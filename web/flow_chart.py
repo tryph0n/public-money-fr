@@ -17,7 +17,7 @@ from web.flow_layout import LINE_HEIGHT, Flow, Form, Layout, layout, lines_of
 from web.model import Select
 from web.typography import french
 
-NARROW = Form("narrow", left=0, trunk=112, inflow_letters=20, outflow_letters=20)
+NARROW = Form("narrow", left=0, trunk=112, inflow_letters=18, outflow_letters=18)
 WIDE = Form("wide", left=200, trunk=215, inflow_letters=26, outflow_letters=40)
 WIDE_FROM = 710
 """The width of the drawing, in px, from which the names of the inflows fit on the left."""

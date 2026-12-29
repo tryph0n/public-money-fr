@@ -1,7 +1,7 @@
 """The look of a chart: the styles that a mark names, the two chart themes, the check of a spec.
 
-A page does not import this module: `web.charts` gives it `look`, `fill`, `label`, `threshold` and
-the type `Concept`, and puts each spec through `look_problems`.
+A page does not import this module: `web.charts` gives it `look`, `fill`, `label`, `threshold`,
+`trunk` and the type `Concept`, and puts each spec through `look_problems`.
 
 The values of the look sit only in the two chart themes, one Vega-Lite config for the light theme
 and one for the dark, made from `web/theme.py` and written once for the site (`chart-themes.js`),
@@ -12,12 +12,13 @@ because a style gives the colour, the width and the dash together.
 
 One concept has one tone on every page. One table gives the line of each stage (`STAGE_LINES`), so
 that the stage reads without colour (WCAG 2.2, success criterion 1.4.1). On a line: `outturn` thick
-and solid, `voted` thin and solid, `announced` thin in the grey of its law, `forecast` dashed. On a
-bar or an area: `outturn` is filled with the tone, and the other stages are an outline in the tone,
-with the width and the dash of the line of that stage. A tone that colours text is at least 4.5:1
-on the surface (1.4.3): `label` refuses the tones that are only for lines, and the text of a chart
-is in ink or grey by default. A mark that names no look is in ink, and a colour read from a field is
-a grey, because a tone means one concept.
+and solid, `voted` thin and solid, `forecast` dashed. On a bar or an area: `outturn` is filled with
+the tone (the revenue has its own inside and a 1 px outline in its tone, because the inside alone
+is 1.73:1 on the light sheet), and the other stages are an outline in the tone, with the width and
+the dash of the line of that stage. No text has a tone: a name or a value is in the text colour
+(`label`), and on the trunk of the flow chart in the colour of the sheet. A mark that names no look
+is in ink, and a colour read from a field is a grey (the third one is, in the light theme, also the
+grey of the comparison), and a text reads none, because a tone means one concept.
 
 The themes set the sans stack of `web/theme.py` and text of 14 px at least ("The minimum font size
 for chart text elements is 14 pixels (px) for legibility.", ONS Service Manual, Typography, "Default
@@ -34,12 +35,14 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Literal, get_args
 
-from web.theme import COLOURS, FONT_UI, LINE_ONLY_TONES, TONES
+from web.theme import COLOURS, FILLS, FONT_UI, TONES
 from web.typography import NO_BREAK_SPACE
 
-Concept = Literal["debt", "balance", "spending", "revenue", "announced"]
+Concept = Literal["debt", "balance", "spending", "revenue", "comparison"]
 CONCEPTS = get_args(Concept)
-Stage = Literal["outturn", "voted", "announced", "forecast"]
+Stage = Literal["outturn", "voted", "forecast"]
+LabelRole = Literal["name", "value", "on-trunk"]
+LABEL_ROLES = get_args(LabelRole)
 
 
 @dataclass(frozen=True)
@@ -56,12 +59,15 @@ MIN_WIDTH = 1.5
 STAGE_LINES: dict[str, Line] = {
     "outturn": Line(2.5),
     "voted": Line(MIN_WIDTH),
-    "announced": Line(MIN_WIDTH),
     "forecast": Line(2, (5, 4)),
 }
 """One line per stage of the budget, read by every chart, for its lines and its filled marks."""
 
 THRESHOLD = Line(MIN_WIDTH, (2, 3))
+VALUE_WEIGHT = 700
+"""The weight of the figure of a bar."""
+OUTLINE_WIDTH = 1
+"""The width in px of the outline of a filled bar whose inside is not its tone."""
 MIN_FONT_SIZE = 14
 """The smallest text of a chart, in px (ONS Service Manual, Typography)."""
 
@@ -82,57 +88,31 @@ PM`) with any locale. A date with a time unit outside an axis, or on a discrete 
 neither: give it a format."""
 
 
-def _goes_with(concept: str, stage: str) -> bool:
-    """Whether a concept has figures at a stage: the laws are announced figures or forecasts."""
-    return stage == "forecast" or (concept == "announced") == (stage == "announced")
-
-
-def _tone(concept: str, rank: int | None) -> str:
-    """Return the name of the tone of a concept in `web.theme.TONES`, or raise `ValueError`."""
-    if concept == "announced":
-        if rank not in (0, 1, 2):
-            raise ValueError(f"the laws have a rank from 0 (oldest) to 2 (latest), not {rank!r}")
-        return f"announced-{rank}"
+def _staged(kind: str, concept: str, stage: str) -> dict[str, Any]:
+    """Return the style of a kind (`line` or `fill`) for a concept at a stage."""
     if concept not in CONCEPTS:
         raise ValueError(f"no concept {concept!r}: use one of {', '.join(CONCEPTS)}")
-    if rank is not None:
-        raise ValueError(f"only the laws of the concept announced have a rank, not {concept}")
-    return concept
-
-
-def _staged(kind: str, concept: str, stage: str, rank: int | None) -> dict[str, Any]:
-    """Return the style of a kind (`line` or `fill`) for a concept at a stage."""
-    tone = _tone(concept, rank)
     if stage not in STAGE_LINES:
         raise ValueError(f"no stage {stage!r}: use one of {', '.join(STAGE_LINES)}")
-    if not _goes_with(concept, stage):
-        raise ValueError(
-            f"the stage {stage} does not go with the concept {concept}: the stage announced is for "
-            "the concept announced, and the concept announced has no other stage than forecast"
-        )
-    return {"style": f"{kind}.{tone}.{stage}"}
+    return {"style": f"{kind}.{concept}.{stage}"}
 
 
-def look(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, Any]:
+def look(concept: Concept, stage: Stage = "outturn") -> dict[str, Any]:
     """Return the properties of a line or a rule for a concept at a stage of the budget.
 
-    Use it as `alt.Chart(rows).mark_line(**look("debt", "voted"))`. The concept `announced` is the
-    figures of the laws, in the greys of `web.theme.TONES`: it takes the stage `announced` or
-    `forecast` and the `rank` of the law, from 0 (the oldest, the faintest) to 2 (the latest). The
-    stage `announced` takes the concept `announced` only.
+    Use it as `alt.Chart(rows).mark_line(**look("debt", "voted"))`.
 
     Args:
         concept: What the line is about.
         stage: The stage of the figures. A forecast is dashed at any concept.
-        rank: The rank of a law, for the concept `announced` only.
 
     Raises:
-        ValueError: If a name does not exist, or the concept and the stage do not go together.
+        ValueError: If a name does not exist.
     """
-    return _staged("line", concept, stage, rank)
+    return _staged("line", concept, stage)
 
 
-def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None) -> dict[str, Any]:
+def fill(concept: Concept, stage: Stage = "outturn") -> dict[str, Any]:
     """Return the properties of a bar, an area or another filled mark, as `look` for a line.
 
     Use it as `alt.Chart(rows).mark_bar(**fill("spending", "voted"))`. The stage `outturn` is filled
@@ -141,23 +121,27 @@ def fill(concept: Concept, stage: Stage = "outturn", *, rank: int | None = None)
     Raises:
         ValueError: As `look`.
     """
-    return _staged("fill", concept, stage, rank)
+    return _staged("fill", concept, stage)
 
 
-def label(concept: Concept, *, rank: int | None = None) -> dict[str, Any]:
-    """Return the properties of a text mark in the tone of a concept, for a label at a line end.
+def label(role: LabelRole = "name") -> dict[str, Any]:
+    """Return the properties of a text mark: always the text colour, never a tone.
+
+    Args:
+        role: `name` for a series at a line end, `value` for the figure of a bar (weight 700),
+            `on-trunk` for the text on the trunk of the flow chart (the colour of the sheet).
 
     Raises:
-        ValueError: If a name does not exist, or the tone is only for lines: `spending` and the
-            oldest law are under 4.5:1 on a surface, so their label is in ink (name no style).
+        ValueError: If the role does not exist.
     """
-    tone = _tone(concept, rank)
-    if tone in LINE_ONLY_TONES:
-        raise ValueError(
-            f"the tone {tone} is under 4.5:1: it draws lines, not text. Write the mark without "
-            "`label()`: its text is then in ink"
-        )
-    return {"style": f"label.{tone}"}
+    if role not in LABEL_ROLES:
+        raise ValueError(f"no label role {role!r}: use one of {', '.join(LABEL_ROLES)}")
+    return {"style": f"label.{role}"}
+
+
+def trunk() -> dict[str, Any]:
+    """Return the properties of the mark that draws the trunk of the flow chart."""
+    return {"style": "fill.trunk"}
 
 
 def threshold() -> dict[str, Any]:
@@ -172,19 +156,30 @@ def _styles(mode: str) -> dict[str, dict[str, Any]]:
         dash = {"strokeDash": list(line.dash)} if line.dash else {}
         return {"color": colour, "strokeWidth": line.width, **dash}
 
-    styles = {"line.threshold": drawn(THRESHOLD, getattr(COLOURS["ink"], mode))}
+    ink, sheet, trunk_colour = (
+        getattr(COLOURS[name], mode) for name in ("ink", "surface", "trunk")
+    )
+    styles = {
+        "line.threshold": drawn(THRESHOLD, ink),
+        "fill.trunk": {"color": trunk_colour, "filled": True},
+        "label.name": {"color": ink},
+        "label.value": {"color": ink, "fontWeight": VALUE_WEIGHT},
+        "label.on-trunk": {"color": sheet},
+    }
     for tone, pair in TONES.items():
         colour = getattr(pair, mode)
+        inside = getattr(FILLS[tone], mode) if tone in FILLS else colour
         for stage, line in STAGE_LINES.items():
-            if _goes_with(tone.split("-")[0], stage):
-                styles[f"line.{tone}.{stage}"] = drawn(line, colour)
-                styles[f"fill.{tone}.{stage}"] = (
-                    {"color": colour, "filled": True}
-                    if stage == "outturn"
-                    else {**drawn(line, colour), "filled": False}
-                )
-        if tone not in LINE_ONLY_TONES:
-            styles[f"label.{tone}"] = {"color": colour}
+            styles[f"line.{tone}.{stage}"] = drawn(line, colour)
+            styles[f"fill.{tone}.{stage}"] = (
+                {
+                    "color": inside,
+                    "filled": True,
+                    **({"stroke": colour, "strokeWidth": OUTLINE_WIDTH} if tone in FILLS else {}),
+                }
+                if stage == "outturn"
+                else {**drawn(line, colour), "filled": False}
+            )
     return styles
 
 
@@ -296,6 +291,8 @@ LOOK_CHANNELS = {"color", "fill", "stroke", "strokeWidth", "strokeDash"}
 SIZE_IS_LOOK = {"line", "rule", "text", "trail", ""}
 """The marks whose `size` is the width of a line or the size of a text; on a bar or a point it is
 the size of the mark. The empty name is a channel shared by layers of several marks."""
+TEXT_REFUSED = {"color", "fill", "stroke", "opacity"}
+"""The channels that a text refuses: each one could draw it in a data colour or too pale."""
 NOT_READ = {"data", "datasets", "resolve"}
 """What the check does not read: the rows, whose fields may have any name, and `resolve`, which only
 says which scales the parts of a chart share."""
@@ -312,9 +309,10 @@ def look_problems(node: Any, name: str = "", mark: str = "") -> Iterator[str]:
     it does not exist or does not fit its mark. A tooltip is refused, and a config beyond the size
     of the view.
 
-    Nothing else is refused, for example the opacity, the size of a bar or a point, round corners,
-    the domain of a scale, a hidden axis or legend, and the place, the angle and the length limit
-    (`labelLimit`) of a text.
+    A colour or an opacity channel on a text, or on a layer that holds one, is refused too.
+    Nothing else is refused, for example the opacity of a mark, the size of a bar or a point, round
+    corners, the domain of a scale, a hidden axis or legend, and the place, the angle and the
+    length limit (`labelLimit`) of a text.
 
     Args:
         node: The part of the spec.
@@ -330,6 +328,8 @@ def look_problems(node: Any, name: str = "", mark: str = "") -> Iterator[str]:
         mark = node["mark"].get("type", "") if isinstance(node["mark"], dict) else node["mark"]
     holder = node.get("type", name) if name == "mark" else name
     for key, part in node.items():
+        if key == "encoding" and _holds_text(node):
+            yield from _text_problems(part)
         if key == "tooltip" and part not in (None, False):
             yield "no hover tooltip: remove it, the table and the end labels give the values"
         elif key == "config":
@@ -350,6 +350,23 @@ def look_problems(node: Any, name: str = "", mark: str = "") -> Iterator[str]:
             )
         elif key not in NOT_READ:
             yield from look_problems(part, key, mark)
+
+
+def _holds_text(node: dict[str, Any]) -> bool:
+    """Tell whether a view is a text, or a layer that holds one: its encoding reaches the text."""
+    mark = node.get("mark", "")
+    if (mark.get("type", "") if isinstance(mark, dict) else mark) == "text":
+        return True
+    return any(isinstance(part, dict) and _holds_text(part) for part in node.get("layer", []))
+
+
+def _text_problems(encoding: dict[str, Any]) -> Iterator[str]:
+    """Yield each channel of a colour or an opacity on a text, which has a role and no tone."""
+    for key in TEXT_REFUSED & set(encoding):
+        yield (
+            f"`{key}` on a text: remove it, a text is in the text colour; name its role with "
+            "`label()`"
+        )
 
 
 def _config_problems(config: dict[str, Any]) -> Iterator[str]:

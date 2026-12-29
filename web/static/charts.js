@@ -98,13 +98,13 @@
     });
   }
 
-  /* Wait for the text font of the charts, in the two weights that they use (one file holds both). A
+  /* Wait for the text font of the charts, in the three weights that they use (one file holds all three). A
      font that does not load leaves the fallback font, which Vega then measures: draw all the same.
      So does a font with no answer after 3 s, the time that CSS Fonts 4 (section 4.9, `block`)
      recommends for a text that waits for its font: without a limit, the chart would never draw. */
   async function fontsLoaded() {
     const { font } = window.chartThemes[window.themeInForce()];
-    const loads = ["400", "600"].map((weight) => document.fonts.load(`${weight} 14px ${font}`));
+    const loads = ["400", "600", "700"].map((weight) => document.fonts.load(`${weight} 14px ${font}`));
     const limit = new Promise((resolve) => setTimeout(resolve, 3000));
     await Promise.race([Promise.all(loads), limit]).catch((error) => console.warn(error));
   }

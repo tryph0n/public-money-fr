@@ -1,0 +1,211 @@
+# Site design
+
+This page gives the design rules of the site, with the reason of each, so that a new page or a new
+project follows them without asking again. The site is in French; this page quotes its texts.
+
+A project is a row of numbered tabs, always visible. A page is a paper folder: it
+has the colour of its tab, its title is a question, its charts and tables lie on white sheets, and
+its end opens the next folder.
+
+## Names, order and folder colours
+
+The project « Finances publiques » has eight pages, in this order. The first page has a name other
+than the project, because one name for both hides the other pages. Each tab and each folder label
+has its number, and no text says « le dossier bleu », because some folder colours are close (4 and
+5, 6 and 7). The title (`h1`) of a page is its question.
+
+| | File | Name | Question | Light | Dark |
+|---|---|---|---|---|---|
+| 1 | `finances-publiques.html` | Vue d’ensemble | Que dépense l’État, et avec quel argent ? | `#a3dcf7` | `#14547a` |
+| 2 | `recettes-et-solde.html` | Recettes et solde budgétaire | Combien l’État encaisse-t-il, et que manque-t-il à la fin de l’année ? | `#ffd657` | `#73490b` |
+| 3 | `depenses.html` | Dépenses | L’État dépense-t-il ce que le Parlement a voté ? | `#86dacb` | `#0b4f4c` |
+| 4 | `ce-que-l-etat-possede-et-doit.html` | Patrimoine et dettes de l’État | Que possède l’État, et combien doit-il ? | `#afc0ff` | `#303c8c` |
+| 5 | `administrations-publiques.html` | Toutes les administrations publiques | Et avec les collectivités locales et la Sécurité sociale ? | `#cdd7ff` | `#283163` |
+| 6 | `budget-vote.html` | Cohérence du budget voté | Le budget voté est-il cohérent avec les finances publiques ? | `#c6ccd5` | `#414857` |
+| 7 | `budget-execute.html` | Cohérence de l’exécution | L’exécution est-elle cohérente avec les finances publiques ? | `#d9dde4` | `#353b48` |
+| 8 | `ecarts-marquants.html` | Écarts marquants | Où le budget s’est-il éloigné de ce qui était voté ou prévu ? | `#ffffff` | `#1d212b` |
+
+- No address of a page changes, because other sites link them. The `id` of a section keeps its
+  value too, for the same reason.
+- A second project chooses its folder colours with its first page, because its pages are not known.
+- Sécurité, Élection 2027 and « À propos des données » are not in a project: a plain sheet with the
+  outline of a folder, no tabs, no folder colour and no next folder.
+
+## Colours of the data and of the page
+
+| Role | Light | Dark |
+|---|---|---|
+| Spending | `#009088` | `#22b2a6` |
+| Revenue: line and outline / inside of a bar | `#a17606` / `#f0be3c` | `#c4923a` / `#c4923a` |
+| Balance | `#a10967` | `#c2417f` |
+| Debt | `#4656d3` | `#8993e4` |
+| Comparison (other years, other series) | `#7c8290` | `#8b93a5` |
+| Desk (page background) / sheet | `#f1f2f4` / `#ffffff` | `#13161d` / `#1d212b` |
+| Text / second text | `#1b2030` / `#474d5c` | `#eceef3` / `#b3b9c7` |
+| Thin line / border of a control | `#d5d8de` / `#7c8290` | `#3a4150` / `#80899b` |
+| Trunk of the flow chart / text on a folder | `#1b2030` / `#1b2030` | `#b3b9c7` / `#f4f5f8` |
+
+- **A colour is a meaning, not a decoration.** No text, link, button or decoration has a data
+  colour. Links and the focus ring have the text colour.
+- **Filled means done, an outline means voted, dashes mean a forecast.** A gap is always filled. On
+  the pages of national accounts an outline means a forecast, not a vote, and the key says so.
+- **Data colours, controls and second text are never on a coloured folder**, because their contrast
+  there can fall under WCAG 2.2.
+- **A revenue bar always has its 1 px outline**, because its inside alone has a contrast of 1.73 on
+  the light sheet. The comparison grey beside spending needs a second sign (a thinner line, a name
+  at the end), because some colour-blind readers cannot tell them apart.
+- **A gap has the colour of what it measures.** The gap of « Dépenses » and the staff have the
+  spending colour, because they are spending and the jobs that it pays. The gaps of pages 6 and 7 have the balance colour, and so does the debt gap of
+  page 7, because it stands beside the gap of the balance, against the plan and on the same scale;
+  its title says « dette ». Growth is apart.
+- **The amounts passed on to local authorities and the European Union have the revenue colour**,
+  because the State collects this money and does not spend it itself.
+- **No green and red, no arrow, no word that judges a gap.** A gap is a measure: the site does not
+  say that it is good or bad (see the [wording rules](wording_rules.md)). No rank either.
+- **The accounting system is named** in the title or the caption of each chart (« comptabilité
+  budgétaire de l’État », « comptabilité générale de l’État » or « comptabilité nationale », or the name of the series, for the two series in no system), and
+  one chart never holds two systems ([accounting worlds](tests_common_rules.md#accounting-worlds)).
+  A chart says « solde budgétaire de l’État » or « solde public », not « solde » alone, at first
+  use.
+
+## Text and spaces
+
+- **Fonts.** Young Serif (one weight) for the name of the site and the titles; Rethink Sans (weights
+  400 to 800) for the rest, charts included. Both are under the SIL Open Font License 1.1, they have
+  no Reserved Font Name, so they keep their names, and the footer of each page names them and links
+  their licence files. Neither source holds the narrow no-break space (U+202F), which the site sets
+  before `? ! ;` and between a figure and its unit; the build script of the fonts adds it, and a
+  test checks that each character of each page is in the font of its text (see
+  [Fonts](develop.md#site-colours-and-fonts)). The digits of Rethink Sans are 0.60 em wide at weight 400,
+  so a table of four years and the names of the narrow flow chart are sized for that width.
+- **Sizes**, in px at the default browser font: `h1` 31 to 56, `h2` 26 to 34, `h3` 22, figure of a
+  chart 24, first sentence 19, text 17, controls and table heads 16, notes, captions and tabs 15.
+  Nothing on a page is smaller; the text of a chart is 14.5, and grows with the browser font up to
+  22 px. A chart whose labels touch at the larger size keeps 14.5 px (the zoom of the browser still
+  enlarges it).
+- **Spaces**: 4, 8, 12, 16, 24, 32 and 48 px. Page margin 48, 28, 20 or 16 px. Widest content 1,344
+  px. A line of text stops at 68 characters, because a longer line is harder to follow.
+- **Corners**: 12 px on top of a tab, 6 px on a control, none on a sheet. No shadow, no gradient.
+- **Units**: sizes are in `rem` and breakpoints in `em`, so a larger browser font gets the narrower
+  layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719 and 559 px.
+- **French text**: the typographic apostrophe `’` (U+2019); a narrow no-break space (U+202F) before
+  `; ? ! %`, before a unit and between thousands; a no-break space (U+00A0) before `:` and `»` and
+  after `«`. The functions of the site set these spaces, also in text that a script writes.
+
+## Navigation
+
+- **Header**: the name of the site, then « Finances publiques », « Sécurité », « Élection 2027 » and
+  « À propos des données » as plain links.
+- **Tabs**: an ordered list of links in a `nav`, always visible, also without JavaScript, one row
+  from 940 px, two rows of four below, four rows of two on a phone. The current one has
+  `aria-current="page"`, a heavier weight and a bar in the text colour, so colour is not the only
+  sign. Never `role="tablist"`: these are links. At 760 px and less, tabs keep square bottom corners,
+  so that they still look like folders. A name is never cut, also with a browser font at 200 %.
+- **One list is the project**: its name and its pages, each with the key of its folder colour. The
+  tabs, the numbers, the next folder, the home page and the browser title come from it, so a page
+  added to the project cannot be forgotten.
+- **Browser title**: « Vue d’ensemble – Finances publiques – Argent public », and
+  « Sécurité – Argent public » for a page outside a project.
+- **Next folder**: each page of the project ends with the summary of the next one, and the last page
+  with the first, because no page is a dead end.
+- **Footer**: the choice of the theme, the statement « Site indépendant et non officiel », the
+  fonts and their licences, and the licence line of Vega on a page with charts.
+
+## Order of a page
+
+Question, contents, first chart, search or other charts, « Avant de comparer », folds, sources, next
+folder. The first chart must show in the first screen, so there is no block of key figures and no
+block of key points before it: each figure goes beside its chart, and each key point in « Avant de
+comparer » or in a fold.
+
+- **« Avant de comparer »** holds one to three questions, each a caveat that changes how the chart
+  above reads. It is absent from a page with no chart. Other caveats, long tables and definitions go
+  in folds.
+- **At 559 px and less** the contents become one closed fold, « Sur cette page », because its links
+  push the first chart down.
+- **Figures, years, counts, extremes and sign words** (« déficit » or « excédent », « de plus » or
+  « de moins ») are computed at the build, because the data change each month. Exception: a figure
+  of one dated document, with its link. The browser computes no gap, sum or name, because a
+  subtraction in the browser gives a false gap to missions that the site calls « non calculable ».
+- **A missing value** is « pas de valeur » (no amount in the source) or « non calculable » (a gap
+  that cannot be computed), with the reason, never 0 or a blank. In a chart: « n. c. ».
+
+## Charts
+
+The charts are Vega-Lite. A chart reads alone: its title; the last figure with its unit and its
+year; a key when there are two stages; the drawing; one visible sentence from the data (first, last
+and highest values with their years, and the lowest for a balance or a gap; a chart of one year
+gives its highest value with its name); the source line, with
+the number of the chart; the links « Voir le tableau » and « Télécharger (CSV) ». Each chart has its
+table and its file, and a chart has no tooltip and no second axis.
+
+| Data | Form |
+|---|---|
+| One amount by year, up to 25 years | Bars at 66 % of the step. A value on the first and last bars, on all when they fit |
+| Several amounts to compare | One chart each, side by side, same scale |
+| Voted and done | Two bars side by side: outline, then filled |
+| A level over more than 25 years, or by month | A 3 px line, no area. A dot and a value at the last measured point, and the first value |
+| A forecast | The same line in dashes `6 5`, with the word « prévision » above it and its last value in normal weight. As a bar: an outline of 1.5 px with no fill |
+| A gap | Filled bars from zero, the sign on the value. Over 25 years: at least 3 px wide, values only on the lowest, highest and last bars |
+| Two series in one chart | Only with the same unit and accounting system. The first 3 px, the second 1.8 px, each named at the end of its line |
+
+- Bars start at zero. The same kind of data is drawn in the same way on every page, by one shared
+  function for each form.
+- **Break of 2023** in the net amounts of the budget: a line in dashes `5 5` between 2022 and 2023,
+  labelled « Rupture de 2023 », on each chart that has it. The table repeats it as a line across. The sentence of such a series starts in 2023, because the amounts
+  before do not compare directly. National accounts have no such break.
+- **Reference lines** (3 %, 60 %, a year): dotted, 1.4 px, second text colour, named at the left end above the line.
+- **A missing year** shows « n. c. » on the zero line when the year has at least 24 px; else an
+  empty place, and the years are named under the chart. A gap of zero has no bar, and the text says so.
+- **Year labels** are under their bar with a 4 px tick: the first and last years, and between them
+  only years of one regular step (10 over 25 years, else a step that fits) that leave 12 px between
+  two labels. In a narrow chart: 2013, 2019, 2025.
+- No label covers another label, a bar or an axis label, at any width of the page.
+- **The flow chart** has the inflows on the left, a dark trunk with the total, and the outflows on the
+  right. The height of a band is its amount, on the same scale and in the same order each year. A band
+  has 40 % opacity and ends in a bar of the full colour, with its name and amount. An end bar is at
+  least 3 px high, so that a small amount shows, and the text says so. Under 720 px the chart is two
+  lists of bars with the same data. With a larger browser font it takes this narrow form instead of a
+  larger text, because its names are placed at the build. No name is cut.
+- **What not to draw**: an area under a line, a second axis, a tooltip, a rank.
+
+## Tables, folds and focus
+
+- A long table shows its first 10 rows (6 for the staff table), then a button « Afficher les n
+  autres lignes ». Without JavaScript, no row is behind a button. Each table has a caption with its unit and its
+  years.
+- On a phone, a table of up to five columns puts the name on its own line; a wider one scrolls in
+  its box, with the first column fixed, and the box keeps its name and its keyboard stop. A table of
+  four years shows its last column with no scroll at 390 px.
+- A fold can hold any block. A link to an element in a closed fold opens the fold. On paper, the
+  folds are open and the rows behind a button print; a row that a filter leaves out does not.
+- After a button or a choice, the focus goes to a visible element of the result, and a hidden status
+  text gives the choice and the number of rows.
+
+## Widths and accessibility
+
+- No page scrolls sideways at 320, 390, 760, 960 and 1440 px, also with the browser font at 200 %
+  at 390, 760 and 1440 px, and no text covers or leaves its box. With the text spacing of WCAG 2.2,
+  1.4.12, no content is lost.
+- Text has a contrast of 4.5:1 on each of its backgrounds in both themes; a data line, an outline
+  and the border of a control have 3:1 on the sheet. The light and the dark theme both follow these
+  values, and a reader who chose a theme keeps it.
+- Each target is at least 24 px in both directions, and the focus ring is 3 px and never hidden
+  (WCAG 2.2, 2.5.8 and 2.4.7).
+- Colour is never the only sign: a weight, an outline, a name or a dash comes with it.
+- No two links or buttons of a page have the same accessible name with different targets: the name
+  starts with the visible words, then hidden words name the chart, the entry or the file.
+- With forced colours, tabs, folders and sheets keep an edge, and the current tab and the checked
+  option differ from the others.
+- The page works without JavaScript: texts, tables, folds and contents. A sentence shown without
+  JavaScript names no control and no file that is not there.
+
+## What not to do
+
+- Green and red, or arrows, that judge a gap; a rank of missions or years.
+- Cards with shadows, gradients, glass effects, decorative shapes.
+- Icons, emoji, a flag or the Marianne: the site is independent and not official.
+- A data colour on a text, a link or a decoration.
+- A chart text below 14.5 px, or any other text below 15 px.
+- A second chart engine, because it needs its own themes, tests and print rules: Vega-Lite draws all
+  charts, and only the small drawings of the folders are SVG made at the build.

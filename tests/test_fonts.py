@@ -8,6 +8,7 @@ import urllib.error
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 from fontTools.ttLib import TTFont
@@ -38,17 +39,26 @@ def load(name: str) -> tuple[TTFont, int]:
     return TTFont(path), path.stat().st_size
 
 
-@pytest.mark.parametrize("name", ["PMF Serif", "PMF Sans"])
-def test_committed_font_keeps_the_rules_of_the_licence(name: str) -> None:
-    font, size = load(name)
-    assert script.font_problems(font, size, FAMILIES[name]) == []
+NAMES = ["Young Serif", "Rethink Sans"]
 
 
-@pytest.mark.parametrize("name", ["PMF Serif", "PMF Sans"])
+@pytest.mark.parametrize("name", NAMES)
+def test_committed_font_keeps_its_name_and_a_narrow_space_that_does_not_move_with_the_weight(
+    name: str,
+) -> None:
+    font, _ = load(name)
+    assert script.font_problems(font, FAMILIES[name]) == []
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_committed_licence_file_is_the_pinned_one(name: str) -> None:
     family = FAMILIES[name]
     data = (FONTS_DIR / family.licence_file).read_bytes()
     script.check_sha256(family.licence_file, data, family.licence_sha256)
+
+
+def test_the_two_committed_fonts_weigh_less_than_the_two_of_the_site_before_them() -> None:
+    assert sum(load(name)[1] for name in NAMES) < 80_624
 
 
 def set_advance(advance: int) -> Callable[[TTFont], None]:
@@ -59,46 +69,35 @@ def set_advance(advance: int) -> Callable[[TTFont], None]:
     return damage
 
 
-def set_name(name_id: int, value: str, platform: int) -> Callable[[TTFont], None]:
-    encoding, language = (1, 0x409) if platform == 3 else (0, 0)
-    return lambda font: font["name"].setName(value, name_id, platform, encoding, language)
+def forget_the_narrow_space(font: TTFont) -> None:
+    for table in font["cmap"].tables:
+        table.cmap.pop(0x202F, None)
 
 
-def remove_record(name_id: int) -> Callable[[TTFont], None]:
-    return lambda font: font["name"].removeNames(nameID=name_id)
+def rename(font: TTFont) -> None:
+    font["name"].setName("Rethink Sans Bold", 1, 3, 1, 0x409)
+    font["name"].setName("Rethink Sans Bold", 1, 1, 0, 0)
 
 
 def out_of_range(advance: int) -> list[str]:
-    return [f"U+202F advance {advance} out of range at weight {w}" for w in (400, 600)]
+    return [f"U+202F advance {advance} out of range at weight {w}" for w in (400, 600, 700)]
 
 
 @pytest.mark.parametrize(
     ("name", "damage", "problems"),
     [
-        ("PMF Sans", set_name(1, "PMF Sans Bold", 3), ["name ID 1 is not PMF Sans"]),
-        ("PMF Sans", set_name(1, "PMF Sans ExtraLight", 1), ["name ID 1 is not PMF Sans"]),
-        ("PMF Sans", set_name(4, "PMF Sans ExtraLight", 3), ["name ID 4 is not PMF Sans"]),
-        (
-            "PMF Sans",
-            set_name(6, "SourceSans3VF-Bold", 3),
-            ["a record other than 0 and 7 holds Source"],
-        ),
-        ("PMF Sans", remove_record(13), ["record 13 is missing"]),
-        ("PMF Sans", remove_record(14), ["record 14 is missing"]),
-        ("PMF Sans", set_advance(159), out_of_range(159)),
-        ("PMF Sans", set_advance(181), out_of_range(181)),
-        ("PMF Serif", set_advance(119), out_of_range(119)),
-        ("PMF Sans", set_advance(160), []),
-        ("PMF Sans", set_advance(180), []),
-        ("PMF Serif", set_advance(120), []),
+        ("Rethink Sans", rename, ["name ID 1 is not Rethink Sans"]),
+        ("Rethink Sans", forget_the_narrow_space, ["U+202F has no glyph"]),
+        ("Rethink Sans", set_advance(159), out_of_range(159)),
+        ("Rethink Sans", set_advance(196), out_of_range(196)),
+        ("Young Serif", set_advance(149), out_of_range(149)),
+        ("Rethink Sans", set_advance(160), []),
+        ("Rethink Sans", set_advance(195), []),
+        ("Young Serif", set_advance(150), []),
     ],
     ids=[
-        "wrong-name-id-1",
-        "wrong-mac-name-id-1",
-        "wrong-name-id-4",
-        "source-in-a-record",
-        "no-licence-text",
-        "no-licence-url",
+        "name-changed",
+        "no-glyph-for-the-narrow-space",
         "sans-advance-just-too-narrow",
         "sans-advance-just-too-wide",
         "serif-advance-just-too-narrow",
@@ -110,15 +109,9 @@ def out_of_range(advance: int) -> list[str]:
 def test_font_check_reports_each_broken_rule_and_accepts_the_limits(
     name: str, damage: Callable[[TTFont], None], problems: list[str]
 ) -> None:
-    font, size = load(name)
+    font, _ = load(name)
     damage(font)
-    assert script.font_problems(font, size, FAMILIES[name]) == problems
-
-
-def test_font_check_fails_on_a_file_above_60_kb() -> None:
-    font, _ = load("PMF Sans")
-    problems = script.font_problems(font, 60 * 1024 + 1, FAMILIES["PMF Sans"])
-    assert problems == ["file above 60 KB"]
+    assert script.font_problems(font, FAMILIES[name]) == problems
 
 
 def test_build_stops_on_a_wrong_hash_of_the_last_input_before_it_builds_or_writes(
@@ -140,7 +133,7 @@ def test_build_stops_on_a_wrong_hash_of_the_last_input_before_it_builds_or_write
         sans.licence_url: b"licence",
     }
     out = tmp_path / "fonts"
-    with pytest.raises(ValueError, match="source-sans/3.052R/LICENSE.md"):
+    with pytest.raises(ValueError, match="rethinksans/OFL.txt"):
         script.build(out, fetch=bodies.__getitem__, families=(serif, sans))
     assert not out.exists()
 
@@ -181,7 +174,7 @@ def test_coverage_check_names_a_character_that_a_font_lacks(tmp_path: Path) -> N
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_page_preloads_both_fonts_and_its_footer_links_to_both_licences(
+def test_page_preloads_both_fonts_and_its_footer_names_them_and_links_both_licences(
     site: Path, path: str
 ) -> None:
     page = read(site, path)
@@ -195,9 +188,20 @@ def test_page_preloads_both_fonts_and_its_footer_links_to_both_licences(
     )
     links = {attrs.get("href") for attrs in page.attrs_of("a")}
     assert {f"fonts/{family.licence_file}" for family in script.FAMILIES} <= links
+    shown = "".join(page.text)
+    assert all(family.name in shown for family in script.FAMILIES)
 
 
-def test_style_sheet_declares_each_font_with_swap_the_weight_axis_and_the_subset_range(
+def weights_of(family: Any) -> str:
+    """Return the `font-weight` that a face of the committed font declares: its axis, or 400."""
+    font, _ = load(family.name)
+    if "fvar" not in font:
+        return "400"
+    axis = next(a for a in font["fvar"].axes if a.axisTag == "wght")
+    return f"{axis.minValue:.0f} {axis.maxValue:.0f}"
+
+
+def test_style_sheet_declares_each_font_with_swap_and_the_subset_range(
     site: Path,
 ) -> None:
     css = (site / "style.css").read_text(encoding="utf-8")
@@ -206,8 +210,8 @@ def test_style_sheet_declares_each_font_with_swap_the_weight_axis_and_the_subset
     for family, face in zip(script.FAMILIES, faces, strict=True):
         assert f'font-family: "{family.name}";' in face
         assert f'url("fonts/{family.font_file}")' in face
-        assert "font-weight: 200 900;" in face
         assert "font-display: swap;" in face
+        assert f"font-weight: {weights_of(family)};" in face
         assert f"unicode-range: {script.UNICODES};" in face
 
 
