@@ -3,7 +3,6 @@ import json
 import re
 import runpy
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import altair as alt
@@ -22,7 +21,7 @@ from web.catalog import SITE
 from web.charts import chart, chosen
 from web.model import Chart, Content, Option, Page, Paragraph, Project, Section, Select, Site
 from web.page_weight import PageFileError, page_files
-from web.pages.home import PROJECTS
+from web.pages import election_2027, securite
 from web.theme import THEME_KEY
 from web.typography import (
     MINUS_SIGN,
@@ -252,25 +251,31 @@ def test_the_apostrophe_check_names_each_text_and_leaves_out_code_and_other_mark
     ]
 
 
-def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
-    home = read(site, "index.html")
-    assert home.headings == ["Finances publiques", "Sécurité", "Élection 2027"]
-    text = " ".join(home.text)
-    assert "minute" not in text
-    assert "veille" not in text
-
-
-@pytest.mark.parametrize(
-    ("name", "module"),
-    list(zip(["Finances publiques", "Sécurité", "Élection 2027"], PROJECTS, strict=True)),
-    ids=["finances-publiques", "securite", "election-2027"],
-)
-def test_home_says_that_a_project_is_in_construction_until_its_page_reads_a_mart(
-    site: Path, name: str, module: ModuleType
+def test_home_shows_each_page_of_the_project_then_the_rest_and_loads_no_chart_library(
+    site: Path,
 ) -> None:
-    text = " ".join("".join(read(site, "index.html").text).split())
-    [sentence] = [part for part in text.split(". ") if f"« {name} »" in part]
-    assert ("en construction" in sentence) == (not module.PAGE.marts)
+    html = (site / "index.html").read_text(encoding="utf-8")
+
+    folders = re.findall(
+        r'<p class="folder-tab [^"]*">(.*?)</p>.*?<h3><a href="([^"]*)">', html, re.DOTALL
+    )
+    assert [(href, name) for name, href in folders] == TABS
+    rest = html.split("<h2>Le reste du site</h2>")[1].split("</section>")[0]
+    assert re.findall(r'<p><a href="([^"]*)">', rest) == [
+        path for path, _ in HEADER_LINKS if path != "finances-publiques.html"
+    ]
+    assert '<a href="a-propos-des-donnees.html#les-donnees-brutes">' in rest
+    scripts = [attrs.get("src") for attrs in read(site, "index.html").attrs_of("script")]
+    assert scripts == [None, "theme.js"]
+
+
+@pytest.mark.parametrize("page", [securite.PAGE, election_2027.PAGE], ids=lambda page: page.path)
+def test_home_says_that_a_page_is_in_construction_until_it_reads_a_mart(
+    site: Path, page: Page
+) -> None:
+    html = (site / "index.html").read_text(encoding="utf-8")
+    (said,) = re.findall(rf'<p><a href="{page.path}">[^<]*</a>(.*?)</p>', html)
+    assert ("En construction" in said) == (not page.marts)
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:
@@ -582,9 +587,6 @@ def test_each_label_of_the_menu_has_a_key_that_vega_embed_reads(chart_site: Path
     assert [key for key in labels if f"{key}:" not in script] == []
 
 
-PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]
-
-
 @pytest.mark.parametrize("path", ["securite.html", "election-2027.html"])
 def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
     site: Path, path: str
@@ -608,34 +610,19 @@ def test_a_page_of_the_menu_says_that_it_is_in_construction_until_it_reads_a_mar
     assert said == without_mart - {"index.html", "a-propos-des-donnees.html"}
 
 
-def test_home_links_each_project_heading_to_its_page_with_its_question(site: Path) -> None:
-    html = (site / "index.html").read_text(encoding="utf-8")
-    sections = re.findall(
-        r'<h2><a href="([^"]*)">(.*?)</a></h2>\n<p class="question">(.*?)</p>', html
-    )
-    assert [(href, heading) for href, heading, _ in sections] == [
-        ("finances-publiques.html", "Finances publiques"),
-        ("securite.html", "Sécurité"),
-        ("election-2027.html", "Élection 2027"),
-    ]
-    for (_, _, home_question), path in zip(sections, PROJECT_PATHS, strict=True):
-        shown = (
-            f"<h1>{home_question}</h1>"
-            if path == "finances-publiques.html"
-            else (f'<p class="question">{home_question}</p>')
-        )
-        assert shown in (site / path).read_text("utf-8")
-
-
 def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
     """Counts the string constants equal to each question, so a copy typed as one literal or split
     by implicit concatenation fails. A copy joined with `+` or built with an f-string escapes it.
     """
-    texts = [module.QUESTION.text for module in PROJECTS]
+    texts = [
+        *(page.heading or "" for project in SITE.projects for page in project.pages),
+        securite.QUESTION.text,
+        election_2027.QUESTION.text,
+    ]
     typed = [
         node.value
         for path in PAGE_MODULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     ]
-    assert [typed.count(text) for text in texts] == [1, 1, 1]
+    assert [text for text in texts if typed.count(text) != 1] == []

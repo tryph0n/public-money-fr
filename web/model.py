@@ -681,12 +681,10 @@ class Section:
     Attributes:
         heading: Text of the second-level heading.
         blocks: The content of the section.
-        path: File name of the page that the heading links to, when it has one.
     """
 
     heading: str
     blocks: tuple[Block, ...]
-    path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -758,8 +756,7 @@ class Content:
 
     Attributes:
         question: The question that the page answers, set directly under the heading, before the
-            key points. Give it here, not in `blocks`; only a section holds one as a block (the
-            home page lists the question of each project).
+            key points. Give it here: no block of the page holds one.
         blocks: The content before the first section.
         sections: The sections, each with its heading.
         closing: The content after the last section.
@@ -786,10 +783,9 @@ class Content:
     summary: Summary | None = None
 
     def __post_init__(self) -> None:
-        if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):
-            raise ValueError(
-                "give the question in `Content.question`, not in `blocks` or `closing`"
-            )
+        held = (block for section in self.sections for block in section.blocks)
+        if any(isinstance(block, Question) for block in (*self.blocks, *held, *self.closing)):
+            raise ValueError("give the question in `Content.question`, not in a block of the page")
 
 
 @dataclass(frozen=True)
@@ -892,8 +888,8 @@ class Project:
     """A project of the site: its name and its pages, in the order of its tabs.
 
     This list is the one place that says which pages the project has and in which order: the tabs
-    and their numbers, the browser title and the header link all read it, so a page added here
-    shows everywhere with no other change.
+    and their numbers, the browser title, the header link, the home page and the folder of the next
+    page all read it, so a page added here shows everywhere with no other change.
 
     Attributes:
         name: The name of the project, in the header and after the name of a page in the browser
@@ -901,6 +897,7 @@ class Project:
         pages: The pages, in order. Each has its question in `Page.heading` and names its folder
             colour in `Page.folder`, a key of `web.theme.FOLDERS` that no other page of the
             project has.
+        about: What the project is about, one sentence under its name on the home page.
 
     Raises:
         ValueError: If the project has no page, or a page has no heading (its question), no folder
@@ -910,6 +907,7 @@ class Project:
 
     name: str
     pages: tuple[Page, ...]
+    about: str = ""
 
     def __post_init__(self) -> None:
         if not self.pages:

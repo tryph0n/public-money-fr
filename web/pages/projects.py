@@ -1,8 +1,7 @@
 """The projects of the site: each one's name and its pages, in the order of its tabs.
 
-`web.catalog` puts these projects in the header, and the home page reads the name of the project,
-so a page added to a project shows in its tabs, its numbers and its browser title with no other
-change.
+`web.catalog` puts these projects in the header, and `web.model.Project` says what else reads this
+list, so a page added to a project shows there with no other change.
 """
 
 from web.model import Project
@@ -19,6 +18,9 @@ from web.pages import (
 
 FINANCES_PUBLIQUES = Project(
     name="Finances publiques",
+    about=(
+        "Ce que le Parlement vote, ce que l’État encaisse et dépense, ce qu’il possède et doit."
+    ),
     pages=(
         finances_publiques.PAGE,
         recettes_et_solde.PAGE,

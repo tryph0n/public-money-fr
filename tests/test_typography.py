@@ -108,7 +108,6 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
 
 def test_built_home_page_shows_the_rules() -> None:
     html = render_page(SITE, SITE.home, SITE.home.content({}))
-    assert f"{NBSP}:" in html
     assert f"{NNBSP}?" in html
     assert "l\u2019" in html
     assert " :" not in html

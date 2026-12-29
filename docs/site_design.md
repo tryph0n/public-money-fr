@@ -114,6 +114,10 @@ has its number, and no text says « le dossier bleu », because some folder colo
   axis and no value on a bar, and a note gives the unit, the years and the accounting system.
   They are hidden from screen readers, because the answer beside them gives the result. A page whose
   data are not published shows its question alone.
+- **Home page**: its title, then the project with the folders of its pages one under the other, never
+  a grid of cards: the order of the questions is an order of reading. Each tab stands further right
+  than the one above. The first folder has the three amounts of « Vue d’ensemble », with the link to
+  their table. Then « Le reste du site » names the three other pages. The page loads no chart script.
 - **Footer**: the choice of the theme, the statement « Site indépendant et non officiel », the
   fonts and their licences, and the licence line of Vega on a page with charts.
 

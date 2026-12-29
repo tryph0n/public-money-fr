@@ -26,7 +26,7 @@ from core.publish.hub import dataset_url, repo_id
 from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
-from web.folders import next_folder
+from web.folders import folders_of, next_folder
 from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
     LONG_TABLE,
@@ -262,8 +262,9 @@ def render_page(
             it.
         file_sources: The credit of each file of the page, by the name of its download: the
             sources of its marts.
-        contents: The content of each page of the site, by its path, for the summaries of the other
-            pages; without it, their folders show their question alone.
+        contents: The content of each page of the site, by its path, for the summaries that the
+            home page and the folder of the next page show; without it, a folder shows its
+            question alone.
     """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
@@ -274,6 +275,7 @@ def render_page(
         else None
     )
     project = site.project_of(page)
+    shown = site.projects if page == site.home and project is None else ()
     return ENVIRONMENT.get_template("page.html").render(
         site_name=model.SITE_NAME,
         site=site,
@@ -290,6 +292,7 @@ def render_page(
             has_sources=sources is not None,
         ),
         sources_heading=SOURCES_HEADING,
+        projects=[(each, folders_of(each, contents or {})) for each in shown],
         next_folder=next_folder(project, page, contents or {}) if project else None,
         first_readers=first_readers(charts),
         sources=sources,

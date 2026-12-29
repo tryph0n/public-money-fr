@@ -726,17 +726,80 @@ main > div > section ~ p {
   font-size: var(--size-lead);
 }
 
-section > .question {
-  margin-top: var(--space-2);
-}
-
-h2 a {
-  color: inherit;
-  text-decoration-color: var(--line-strong);
-}
-
 strong {
   font-weight: 650;
+}
+
+/* The home page: its title on the desk, the name of each project and its folders one under the other,
+   then the rest of the site in columns with no frame. */
+.home {
+  padding: var(--space-6) var(--edge);
+}
+
+.home > h1 {
+  max-width: 18em;
+  margin: 0;
+}
+
+.project-name {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  align-items: baseline;
+  padding: 0 var(--edge) var(--space-5);
+}
+
+.project-name > * {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.folder-stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home ~ .parts > section {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+
+.home ~ .parts > section > * {
+  margin: 0;
+}
+
+.home ~ .parts > section > h2 {
+  grid-column: 1 / -1;
+}
+
+.home ~ .parts p > a:first-child {
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-1);
+  font-family: var(--font-text);
+  font-size: var(--size-h3);
+}
+
+@media (max-width: 73.75em) {
+  .project-name {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home ~ .parts > section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 34.9375em) {
+  .home {
+    padding-block: var(--space-5);
+  }
+
+  .home ~ .parts > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The folder of a page, on the home page and at the end of the page before it (`folders.html`): its
@@ -758,6 +821,42 @@ strong {
   font-size: var(--size-control);
   font-weight: 700;
   line-height: 1.2;
+}
+
+/* In a stack each tab stands further right than the one above, as in a drawer of folders; the ninth
+   starts again at the left. */
+@media (min-width: 35em) {
+  .folder-stack .folder-tab {
+    margin-left: calc(var(--place, 0) * 7%);
+  }
+
+  .folder-stack > :nth-child(8n + 2) {
+    --place: 1;
+  }
+
+  .folder-stack > :nth-child(8n + 3) {
+    --place: 2;
+  }
+
+  .folder-stack > :nth-child(8n + 4) {
+    --place: 3;
+  }
+
+  .folder-stack > :nth-child(8n + 5) {
+    --place: 4;
+  }
+
+  .folder-stack > :nth-child(8n + 6) {
+    --place: 5;
+  }
+
+  .folder-stack > :nth-child(8n + 7) {
+    --place: 6;
+  }
+
+  .folder-stack > :nth-child(8n + 8) {
+    --place: 7;
+  }
 }
 
 .folder-body {

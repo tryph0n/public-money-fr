@@ -55,8 +55,9 @@
 {% endif %}
 <main id="contenu">
 {# The top of a page of a project is a folder in the colour of its tab: the question, the contents and
-   the first sheet. What follows lies on the desk. Any other page is one plain sheet. #}
-<div class="{% if project %}folder folder-{{ page.folder|e }}{% else %}plain{% endif %}">
+   the first sheet. What follows lies on the desk. The home page has its title on the desk, then the
+   folders of each project. Any other page is one plain sheet. #}
+<div class="{% if project %}folder folder-{{ page.folder|e }}{% elif projects %}home{% else %}plain{% endif %}">
 <h1>{{ (page.heading or page.title)|question_title }}</h1>
 {% if content.question %}
 {{ blocks.block(content.question) }}
@@ -116,8 +117,21 @@
 {% endif %}
 </div>
 {% endif %}
-{% if project %}
+{% if project or projects %}
 </div>
+{% for each, items in projects %}
+<div class="project-name">
+<h2>{{ each.name }}</h2>
+{% if each.about %}
+<p>{{ each.about }}</p>
+{% endif %}
+</div>
+<ol class="folder-stack">
+{% for item in items %}
+<li>{{ folders.folder(item, "h3") }}</li>
+{% endfor %}
+</ol>
+{% endfor %}
 <div class="parts">
 {% endif %}
 {% for block in content.blocks %}
@@ -125,7 +139,7 @@
 {% endfor %}
 {% for section in content.sections %}
 <section id="{{ section_ids[loop.index0]|e }}">
-<h2>{% if section.path %}<a href="{{ section.path|e }}">{{ section.heading }}</a>{% else %}{{ section.heading }}{% endif %}</h2>
+<h2>{{ section.heading }}</h2>
 {% for block in section.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}

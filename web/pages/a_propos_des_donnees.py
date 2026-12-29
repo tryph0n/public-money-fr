@@ -22,6 +22,7 @@ from web.pages.data_limits import PROJECT_LIMITS, SOURCE_LIMITS, docs, limit_fol
 
 DATASETS = (repo_id("core"), repo_id("finance"))
 METHOD_HEADING = "Comment le travail est fait"
+RAW_DATA_HEADING = "Les données brutes"
 COVERAGE_PAGE = docs("couverture des données", "_generated/coverage.html")
 IN_ENGLISH = "Les pages de documentation liées dans cette partie sont en anglais."
 
@@ -150,7 +151,7 @@ def _names(datasets: tuple[str, ...]) -> list[str | Code]:
 def content(marts: Marts) -> Content:
     manifest = load_manifest()
     raw_data = Section(
-        "Les données brutes",
+        RAW_DATA_HEADING,
         (
             Paragraph(
                 "Le ",
@@ -176,7 +177,7 @@ def content(marts: Marts) -> Content:
                 "Ces limites viennent des règles du projet. Chacun peut les discuter sur le ",
                 Link("dépôt public", REPOSITORY_URL),
                 ". Les limites qui viennent des fichiers sont dans la partie « ",
-                SectionLink("Les données brutes", raw_data),
+                SectionLink(RAW_DATA_HEADING, raw_data),
                 f" ». {IN_ENGLISH}",
             ),
             *(limit_fold(limit, manifest) for limit in PROJECT_LIMITS),

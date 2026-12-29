@@ -623,10 +623,13 @@ calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes
 of the flows, then the words that it uses), their control and their downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses ».
 
-The home page (`web/pages/home.py`), `README.md` (section Status) and `docs/index.md` say which
-projects show data and which do not yet. Change the three texts in the pull request that gives a
-project its first data: a test of `tests/test_site.py` fails when the sentence of the home page is
-false, and no test checks this sentence in the two other files.
+The home page shows the folder of each page of each project, one under the other, from the list of the
+project and from the summary of each page ([The summary of a page](#the-summary-of-a-page)). Its own
+module, `web/pages/home.py`, holds only its title and « Le reste du site ». It says that a page is
+in construction until the page names a mart.
+
+`README.md` (section Status) and `docs/index.md` say which projects show data and which do not yet.
+Change the two texts in the pull request that gives a project its first data: no test checks them.
 
 The pages « Cohérence du budget voté » and « Cohérence de l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
@@ -646,12 +649,13 @@ current or not, so the row has the same height on each page and the title does n
 
 ### The frame of a page
 
-`page.html` gives a page one of two frames, from its place in the catalogue:
+`page.html` gives a page one of three frames, from its place in the catalogue:
 
 - A page of a project: `.folder`, a band in the colour of its tab as wide as the window, with the
   question, the contents and the first sheet (the opening), then `.parts`, the rest of the page on
   the desk.
-- Any other page, the home page too: `.plain`, one sheet with the outline of a folder.
+- The home page: `.home`, its title on the desk, then the folders of the project, then `.parts`.
+- Any other page: `.plain`, one sheet with the outline of a folder.
 
 A chart, a table and a list of entries each lie on a `.sheet`, which `blocks.html` writes. Put no
 control, no data colour and no second text straight on `.folder`: `tests/test_browser_frame.py`
@@ -672,9 +676,9 @@ name at the top of the page and the footer read it there.
 ### The summary of a page
 
 Each page of a project ends with the folder of the next one, and the last page with the first
-(`web/folders.py`). The folder shows the question of its page, then its `Content.summary`: the
-answer, the small drawings or the counts, and a link to the table that has the values. A page writes
-its summary in its own `content`, and no shared file changes:
+(`web/folders.py`). The home page shows all of them. A folder shows the question of its page, then
+its `Content.summary`: the answer, the small drawings or the counts, and a link to the table that
+has the values. A page writes its summary in its own `content`, and no shared file changes:
 
 ```python
 paid = [(year, billions(amount)) for year, amount in executed]
@@ -1369,8 +1373,7 @@ Content(
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
 - The question is a field too (`Content.question`): it comes directly under the heading, above the
   opening, so a reader sees what the page answers before the answers. `Content` refuses a
-  `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
-  question of each project).
+  `Question` in a block of the page.
 - The place: the contents come right after the question, on the folder, then the opening, on the
   first sheet, before the other blocks, so before any chart. The order of the HTML is contents, key
   figures, key points, facts, which is also the order of a single column (WCAG 2.2, 1.3.2). The

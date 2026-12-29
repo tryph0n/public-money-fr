@@ -125,8 +125,12 @@ def test_a_key_figure_that_is_not_a_number_with_a_unit_is_refused(
 
 @pytest.mark.parametrize(
     "make",
-    [lambda q: Content(blocks=(q,)), lambda q: Content(closing=(q,))],
-    ids=["blocks", "closing"],
+    [
+        lambda q: Content(blocks=(q,)),
+        lambda q: Content(sections=(Section("Partie", (q,)),)),
+        lambda q: Content(closing=(q,)),
+    ],
+    ids=["blocks", "section", "closing"],
 )
 def test_a_question_given_as_a_block_of_the_content_is_refused(
     make: Callable[[Question], Content],

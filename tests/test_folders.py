@@ -80,7 +80,13 @@ def next_folder(folder: Path, path: str) -> str:
     return str(found)
 
 
-def test_each_page_ends_with_the_folder_of_the_next_one_and_the_last_with_the_first(
+def folders_in(html: str) -> list[tuple[str, ...]]:
+    """Return the colour key, the number, the page and the question of each folder."""
+    pattern = r'"folder-tab folder-(\w+)">(\d) \w+</p>.*?<a href="(\w+).html">Question (\w+)'
+    return re.findall(pattern, html, re.DOTALL)
+
+
+def test_nine_pages_have_nine_folders_on_the_home_page_and_each_ends_with_the_next_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setitem(FOLDERS, "ninth", FOLDERS["gaps"])
@@ -90,19 +96,11 @@ def test_each_page_ends_with_the_folder_of_the_next_one_and_the_last_with_the_fi
         site_of(*pages), {"index.html": Content()} | {p.path: Content() for p in pages}, tmp_path
     )
 
-    shown = [
-        re.findall(
-            r'"folder-tab folder-(\w+)">(\d) \w+</p>.*?<a href="(\w+).html">Question (\w+)',
-            next_folder(tmp_path, each.path),
-            re.DOTALL,
-        )
-        for each in pages
-    ]
-    names = [*FOLDERS]
-    assert len(names) == 9
-    assert shown == [
-        [(name, str(names.index(name) + 1), name, name)] for name in (*names[1:], names[0])
-    ]
+    shown = [folders_in(next_folder(tmp_path, each.path)) for each in pages]
+    folders = [(key, str(number), key, key) for number, key in enumerate(FOLDERS, start=1)]
+    assert len(folders) == 9
+    assert shown == [[folder] for folder in (*folders[1:], folders[0])]
+    assert folders_in((tmp_path / "index.html").read_text(encoding="utf-8")) == folders
 
 
 def test_a_folder_shows_its_answer_its_drawing_and_a_link_to_the_table_of_its_page(
@@ -112,7 +110,9 @@ def test_a_folder_shows_its_answer_its_drawing_and_a_link_to_the_table_of_its_pa
 
     html = write_two_pages(tmp_path, content)
 
-    assert f"<p>{french(SUMMARY.answer)}</p>" in html
+    home = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert all(f"<p>{french(SUMMARY.answer)}</p>" in text for text in (html, home))
+    assert "<svg" in home and "vendor/" not in home
     assert "de 2022 à 2023. Comptabilité budgétaire de l’État. Trait vertical" in html
     ((path, box, text),) = re.findall(r'<a href="([^"#]+)#([^"]+)">(.*?)</a>', html)
     assert (path, text) == ("revenue.html", "Voir le tableau de 2022 à 2023")

@@ -41,8 +41,8 @@ makes between a mart that is not published yet and an error.
   `web.typography` (a number, a list or a span of years in a sentence), `web.readings` (the figure
   and the sentence of a chart), `web.source_names` (the French names of the producers and of their
   files), `web.state_budget` (the words and the table that the pages on the budget accounting of the
-  State share), another page module (the home page reads the question of each project from its page
-  module, so each question is typed once), Altair, and what it needs of `core` except the loader. It
+  State share), another page module (the home page reads the name of the other pages from their
+  modules, so each name is typed once), Altair, and what it needs of `core` except the loader. It
   names the marts that it reads, and the build gives it their rows; it takes the type of a mart from
   `core.publish.mart` (`Mart`) for its annotations.
 
