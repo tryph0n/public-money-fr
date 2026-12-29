@@ -18,8 +18,10 @@ import pandas as pd
 
 from core.publish.card import DOCS_URL
 from core.publish.mart import Mart
+from web.chart_forms import Reference, Series, YearMark, gap_bars, year_lines
 from web.chart_look import Concept
-from web.charts import chart, five_years, label, look, threshold
+from web.chart_plot import few_years
+from web.charts import chart, forecasts, zero_line
 from web.marts import NOT_PUBLISHED, none_if_missing
 from web.model import (
     Block,
@@ -44,7 +46,7 @@ from web.model import (
     Strong,
     Table,
 )
-from web.pages.rules.wording import COMMISSION, INSEE, points
+from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, points
 from web.readings import balance_reading, by_year, reading
 from web.typography import MINUS_SIGN, number, signed
 
@@ -66,8 +68,6 @@ FILE = "administrations-publiques"
 WORLDS_URL = f"{DOCS_URL}tests_common_rules.html#accounting-worlds"
 MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
-CREDIT_LYONNAIS_YEAR = 1995
-CREDIT_LYONNAIS_LABEL = f"{CREDIT_LYONNAIS_YEAR} :\nCrédit lyonnais"
 PUBLISHED_YEAR = 2025
 EPFR_DEBT_FRANCS = 186.0
 FRANCS_PER_EURO = 6.55957
@@ -157,101 +157,6 @@ def shown(values: Any) -> Any:
     )
 
 
-def mark(properties: dict[str, str]) -> dict[str, Any]:
-    """Return the look of a mark as keyword arguments that Altair's stubs accept."""
-    return dict(properties)
-
-
-def encodings(frame: pd.DataFrame, title: str, floor: float | None = None) -> tuple[alt.X, alt.Y]:
-    """Return the axes of a line chart: five years that hold both ends, and a value axis.
-
-    With `floor`, no tick is under it; the padding of 28 px stays below.
-    """
-    years = five_years(int(frame["year"].min()), int(frame["year"].max()))
-    return (
-        alt.X(
-            "year:Q",
-            title="Année",
-            axis=alt.Axis(format="d", labelAngle=0, values=years),
-            scale=alt.Scale(zero=False),
-        ),
-        alt.Y(
-            "value:Q",
-            title=title,
-            axis=alt.Axis(format=",.0f"),
-            scale=alt.Scale(padding=28, domainMin=floor)
-            if floor is not None
-            else alt.Scale(padding=28),
-        ),
-    )
-
-
-def line_layers(frame: pd.DataFrame, concept: Concept, x: alt.X, y: alt.Y) -> list[alt.Chart]:
-    """Draw the outturn years in a solid line and the forecast years apart, in a dashed line.
-
-    The dashed line starts at the last outturn year, so that it joins the solid one.
-    """
-    outturn = frame[~frame["forecast"]]
-    layers = [
-        alt.Chart(outturn[["year", "value"]]).mark_line(**mark(look(concept))).encode(x=x, y=y)
-    ]
-    forecast = frame[frame["forecast"]]
-    if not forecast.empty:
-        joined = pd.concat([outturn.tail(1), forecast])[["year", "value"]]
-        layers.append(
-            alt.Chart(joined).mark_line(**mark(look(concept, "forecast"))).encode(x=x, y=y)
-        )
-    return layers
-
-
-def threshold_layers(level: float, text: str, first: int, x: alt.X, y: alt.Y) -> list[alt.Chart]:
-    """Draw a threshold as a rule, named under it at its left end."""
-    rows = pd.DataFrame({"year": [first], "value": [level], "text": [text]})
-    return [
-        alt.Chart(rows).mark_rule(**mark(threshold())).encode(y=y),
-        alt.Chart(rows)
-        .mark_text(align="left", baseline="top", dy=12)
-        .encode(x=x, y=y, text="text:N"),
-    ]
-
-
-def zero_rule(y: alt.Y) -> alt.Chart:
-    """Draw the zero line in ink at 50 %, which a line in full ink or the grid is not."""
-    zero: alt.Chart = alt.Chart(pd.DataFrame({"value": [0]})).mark_rule(opacity=0.5).encode(y=y)
-    return zero
-
-
-def year_marker(year: int, text: str, x: alt.X) -> list[alt.Chart]:
-    """Mark a year of the chart with a rule in ink and its text at the top, to the right."""
-    rows = pd.DataFrame({"year": [year], "text": [text]})
-    return [
-        alt.Chart(rows).mark_rule().encode(x=x),
-        alt.Chart(rows)
-        .mark_text(align="left", baseline="top", dx=4, lineBreak="\n")
-        .encode(x=x, y=alt.value(0), text="text:N"),
-    ]
-
-
-def end_label(
-    frame: pd.DataFrame,
-    text: str,
-    x: alt.X,
-    y: alt.Y,
-    style: dict[str, str] | None = None,
-    below: bool = False,
-) -> alt.Chart:
-    """Name a line at its last year, above the line or, with `below`, under it."""
-    last = frame.tail(1).assign(text=text)[["year", "value", "text"]]
-    text_chart = alt.Chart(last).mark_text(
-        align="right",
-        baseline="top" if below else "bottom",
-        dy=8 if below else -8,
-        **mark(style or {}),
-    )
-    labelled: alt.Chart = text_chart.encode(x=x, y=y, text="text:N")
-    return labelled
-
-
 def cell(value: object) -> float | None:
     missing = none_if_missing(value)
     return None if missing is None else float(missing)
@@ -278,14 +183,20 @@ def wide_rows(columns: dict[str, pd.DataFrame], with_nature: bool) -> tuple[Row,
     )
 
 
-def forecast_sentence(frame: pd.DataFrame) -> str:
-    """Say which years are forecasts, when the series has any."""
+def drawn_values(frame: pd.DataFrame, *, forecast: bool = False) -> list[tuple[int, float]]:
+    """Return the measured years of a series and their values, or its forecast ones."""
+    kept = frame[frame["forecast"] == forecast]
+    return list(zip(kept["year"], kept["value"], strict=True))
+
+
+def forecast_sentence(frame: pd.DataFrame, look: str) -> str:
+    """Say which years are forecasts and how the chart draws them, when the series has any."""
     years = frame[frame["forecast"]]["year"]
     if years.empty:
         return ""
     return (
         f" Les années {years.min()} à {years.max()} sont des prévisions de la Commission "
-        "européenne, tracées en tirets : ce ne sont pas des constats."
+        f"européenne, tracées en {look} : ce ne sont pas des constats."
     )
 
 
@@ -311,12 +222,7 @@ def measured(
 def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFrame]:
     pct = series(rows, "net_lending", GENERAL, "pct_gdp")
     eur = series(rows, "net_lending", GENERAL, "eur")
-    x, y = encodings(pct, "Solde, en points de PIB")
-    layers = [
-        *line_layers(pct, "balance", x, y),
-        *threshold_layers(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3", pct["year"].min(), x, y),
-        zero_rule(y),
-    ]
+    later = drawn_values(pct, forecast=True)
     table = Table(
         "Année",
         (Column("Solde (points de PIB)", 1), Column("Solde (Md€)", 1), Column("Nature")),
@@ -325,18 +231,26 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.Data
     drawn = chart(
         "solde-public",
         "Solde public de chaque année, négatif pour un déficit",
-        alt.layer(*layers).properties(width="container", height=HEIGHT),
+        gap_bars(
+            drawn_values(pct),
+            "balance",
+            unit="Points de PIB",
+            forecast=later,
+            references=(Reference(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3"),),
+        ),
         table=table,
         system=WORLD,
         sources=(COMMISSION,),
         readings=(measured(pct, balance_reading),),
+        key=forecasts("balance") if later else (),
         file=FILE,
     )
     note = Paragraph(
         Strong("Comptabilité nationale."),
         " Le solde public est négatif quand l’ensemble des administrations publiques dépense "
         "plus qu’il ne reçoit : c’est un déficit. La ligne pointillée est le seuil du traité de "
-        f"Maastricht ({MINUS_SIGN}3 points de PIB), le trait plein le zéro.{forecast_sentence(pct)}"
+        f"Maastricht ({MINUS_SIGN}3 points de PIB), le trait plein le zéro."
+        f"{forecast_sentence(pct, 'contour')}"
         " La série est celle de la Commission européenne (",
         Code("ameco-net-lending"),
         "), qui donne aussi les années de prévision ; l’Insee publie aussi le solde "
@@ -350,14 +264,6 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
     pct = series(rows, "gross_debt", GENERAL, "pct_gdp")
     eur = series(rows, "gross_debt", GENERAL, "eur")
     net = series(rows, "net_debt", GENERAL, "eur")
-    first, last = int(pct["year"].min()), int(pct["year"].max())
-    x, y = encodings(pct, "Dette, en points de PIB", floor=0)
-    layers = [
-        *line_layers(pct, "debt", x, y),
-        *threshold_layers(MAASTRICHT_DEBT, "Seuil : 60", first, x, y),
-    ]
-    if first <= CREDIT_LYONNAIS_YEAR <= last:
-        layers.extend(year_marker(CREDIT_LYONNAIS_YEAR, CREDIT_LYONNAIS_LABEL, x))
     table = Table(
         "Année",
         (
@@ -371,7 +277,12 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
     drawn = chart(
         "dette-publique",
         "Dette publique au sens de Maastricht",
-        alt.layer(*layers).properties(width="container", height=HEIGHT),
+        year_lines(
+            Series(drawn_values(pct), "debt", forecast=drawn_values(pct, forecast=True)),
+            unit="Points de PIB",
+            references=(Reference(MAASTRICHT_DEBT, "Seuil : 60"),),
+            marks=(CREDIT_LYONNAIS,),
+        ),
         table=table,
         system=WORLD,
         sources=(INSEE, COMMISSION),
@@ -382,7 +293,8 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, tuple[Block, ...], pd.DataFra
         Strong("Comptabilité nationale."),
         " La dette publique est la dette de l’ensemble des administrations publiques au "
         "31 décembre, au sens du traité de Maastricht, dont le seuil est la ligne pointillée "
-        f"(60 points de PIB).{forecast_sentence(pct)} Le trait vertical de {CREDIT_LYONNAIS_YEAR} "
+        f"(60 points de PIB).{forecast_sentence(pct, 'tirets')} "
+        f"Le trait vertical de {CREDIT_LYONNAIS.year} "
         "marque le sauvetage du Crédit lyonnais, expliqué plus bas avec la dette des ODAC. Pour "
         "chaque année que l’Insee donne, la série est la sienne (",
         Code("insee-debt-sector"),
@@ -416,7 +328,7 @@ def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
     x = alt.X(
         "year:O",
         title="Année",
-        axis=alt.Axis(format="d", labelAngle=0, values=five_years(first, last)),
+        axis=alt.Axis(format="d", labelAngle=0, values=few_years(first, last)),
     )
     y = alt.Y(
         "value:Q",
@@ -449,7 +361,7 @@ def sub_sector_chart(rows: pd.DataFrame) -> tuple[Block, ...]:
     drawn = chart(
         "solde-par-sous-secteur",
         "Solde public des trois sous-secteurs",
-        alt.layer(bars, zero_rule(y)).properties(width="container", height=HEIGHT),
+        alt.layer(bars, zero_line()).properties(width="container", height=HEIGHT),
         table=table,
         system=WORLD,
         sources=(INSEE, COMMISSION),
@@ -481,7 +393,7 @@ def credit_lyonnais_note(odac_debt: pd.DataFrame, odac_balance: pd.DataFrame) ->
     """Give the two amounts of 1995 side by side, or nothing when the mart lacks that year."""
     debt = odac_debt.set_index("year")["value"]
     balance = odac_balance.set_index("year")["value"]
-    year = CREDIT_LYONNAIS_YEAR
+    year = CREDIT_LYONNAIS.year
     if year - 1 not in debt.index or year not in debt.index or year not in balance.index:
         return None
     before, after, result = debt[year - 1], debt[year], balance[year]
@@ -518,37 +430,26 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
     """
     charts: dict[str, Chart] = {}
     frames: dict[str, dict[str, pd.DataFrame]] = {}
-    specs: list[tuple[str, Concept, str, str, str]] = [
+    specs: list[tuple[str, Concept, str, str, tuple[YearMark, ...]]] = [
         (
             "net_lending",
             "balance",
             "etat-et-odac-solde",
             "Solde de l’État et des ODAC",
-            "Solde, en milliards d’euros",
+            (),
         ),
         (
             "gross_debt",
             "debt",
             "etat-et-odac-dette",
             "Dette de l’État et des ODAC au sens de Maastricht",
-            "Dette, en milliards d’euros",
+            (CREDIT_LYONNAIS,),
         ),
     ]
-    for indicator, concept, name, title, y_title in specs:
+    for indicator, concept, name, title, marks in specs:
         state = series(rows, indicator, "state", "eur")
         odac = series(rows, indicator, "odac", "eur")
         frames[indicator] = {"state": state, "odac": odac}
-        x, y = encodings(state, y_title, floor=0 if indicator == "gross_debt" else None)
-        layers: list[alt.Chart] = [
-            alt.Chart(state[["year", "value"]]).mark_line(**mark(look(concept))).encode(x=x, y=y),
-            alt.Chart(odac[["year", "value"]]).mark_line().encode(x=x, y=y),
-            end_label(state, "État", x, y, label()),
-            end_label(odac, "ODAC", x, y, below=indicator == "net_lending"),
-        ]
-        if indicator == "net_lending":
-            layers.append(zero_rule(y))
-        elif int(state["year"].min()) <= CREDIT_LYONNAIS_YEAR <= int(state["year"].max()):
-            layers.extend(year_marker(CREDIT_LYONNAIS_YEAR, CREDIT_LYONNAIS_LABEL, x))
         table = Table(
             "Année",
             (Column("État (Md€)", 1), Column("ODAC (Md€)", 1)),
@@ -557,7 +458,14 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
         charts[indicator] = chart(
             name,
             title,
-            alt.layer(*layers).properties(width="container", height=HEIGHT),
+            year_lines(
+                (
+                    Series(drawn_values(state), concept, "État"),
+                    Series(drawn_values(odac), "comparison", "ODAC"),
+                ),
+                unit="Milliards d’euros",
+                marks=marks,
+            ),
             table=table,
             system=WORLD,
             sources=(INSEE,),
@@ -569,7 +477,6 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Block, ...]:
                 ),
             ),
             file=FILE,
-            fixed_text=indicator == "gross_debt",
         )
     central = series(rows, "net_lending", "S1311", "eur").set_index("year")["value"].to_dict()
     return (

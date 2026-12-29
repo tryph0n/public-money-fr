@@ -22,6 +22,12 @@ settings of the whole page in vega-embed, so two charts could not differ there a
 
 It returns data: `web.writer` writes the HTML and `web/static/charts.js` draws the chart.
 
+The forms
+---------
+A function of `web/chart_forms.py` draws each kind of data by year or by month: a page gives its
+values and what they are about, and the form sets the marks, the axes, the labels and their places.
+A page draws its own marks only for a drawing that no form covers.
+
 The look of a chart
 -------------------
 A page writes no colour, no font, no text size, no line width and no dash. It names a concept
@@ -47,22 +53,21 @@ There is no hover tooltip, because it covered part of the chart and could not be
 2.2, success criterion 1.4.13), and Vega draws a `title` attribute for a mark with a tooltip even
 when vega-embed has no handler for it: the end labels and the table give the values.
 
-Rules for the charts of the page tickets, each with its reason:
+Rules for a drawing that no form covers, each with its reason:
 
 - Each series is named at its line end, or at its first year when the line ends are too close to
   each other or to a rule.
-- A threshold rule (`threshold()`) is dashed or in ink, with its label at its left end, because a
-  1 px grey threshold looked like the zero line.
-- Event labels shorten to their year under 420 px, because two event labels overlapped at 320 px.
 - Small multiples have y labels on the first column only and shorter panels on phones, because
   eleven panels with repeated axes made 1,390 px of panels on a phone.
 - The year axis labels the first and the last drawn year, forecast years included, because the
   forecast years after the last outturn year were left unlabelled. On an axis of numbers (`:Q`),
-  give five years that hold both ends, `alt.Axis(format="d", values=[1978, 1990, 2005, 2020,
-  2031])`: when two labels touch on a phone, Vega drops every other one, so the first and the last
-  of five stay, and the last of six can go.
+  give the years of `web.chart_plot.few_years`, five at most: when two labels touch on a phone, Vega
+  drops every other one, so the first and the last of five stay, and the last of six can go.
 - A long name keeps its end with `labelLimit` (in px) of its axis or its legend, because Vega cuts
   a label at 180 px on an axis and at 160 px in a legend, with an ellipsis.
+
+Rules for every chart:
+
 - Each claim of a chart title, a key point or a text alternative is checked against the years that
   the chart draws, because a prototype title said the deficit went under 3 % only in 2018 and 2019
   while its chart drew 2006 and 2007 under 3 % too.
@@ -97,6 +102,7 @@ __all__ = [
     "chosen",
     "fill",
     "five_years",
+    "forecasts",
     "label",
     "look",
     "stages",
@@ -144,7 +150,8 @@ ROW_KEYS = ("data", "datasets")
 class Drawing:
     """A spec with what its page would else have to say again: its parameters, its break, its notes.
 
-    `web.chart_plot.Plot` makes one. A page that has no `Plot` makes one to declare a break.
+    `web.chart_forms` makes one for each form. A page that draws a form of its own makes one to
+    declare a break.
 
     Attributes:
         spec: The chart, written with Altair.
@@ -194,9 +201,9 @@ def chart(
         name: Short name in ASCII, for the image that a reader saves (`solde-public`).
         title: The heading of the chart, which says what it draws. The number, the accounting
             system and the source are not in it: they are on the line under the drawing.
-        spec: The chart, written with Altair. A Vega spec written by hand (step 2 of the rule)
-            also enters here, when a page first needs one; its controls are then `signals`, and its
-            `data` a list, which `data_urls` must then read.
+        spec: The chart: a form of `web.chart_forms`, or a spec written with Altair. A Vega spec
+            written by hand (step 2 of the rule) also enters here, when a page first needs one; its
+            controls are then `signals`, and its `data` a list, which `data_urls` must then read.
         controls: The controls that the chart reads.
         table: The values of the chart, as a table with no caption: the title is its caption.
         system: The accounting system of the amounts, or the name of the series.
@@ -252,6 +259,11 @@ def stages(concept: Concept, voted: str, outturn: str) -> tuple[KeyItem, KeyItem
     return KeyItem(voted, concept, "voted"), KeyItem(outturn, concept, "outturn")
 
 
+def forecasts(concept: Concept) -> tuple[KeyItem, KeyItem]:
+    """Return the key of a chart of bars with forecasts, whose outline is not a vote."""
+    return KeyItem("Constaté", concept, "outturn"), KeyItem("Prévision", concept, "forecast")
+
+
 def five_years(first: int, last: int) -> list[int]:
     """Return up to five years from `first` to `last`, with both ends, to fit 390 px."""
     years = list(range(first, last + 1))
@@ -277,7 +289,7 @@ def break_rule(year: int) -> ChartType:
 def zero_line() -> ChartType:
     """Return the line at zero, in ink so that it differs from the grid.
 
-    It joins a chart whose y axis is a quantitative field.
+    It joins a chart whose y axis is a quantitative field. A form of `web.chart_forms` has its own.
     """
     line: ChartType = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(y=alt.Y("zero:Q"))
     return line

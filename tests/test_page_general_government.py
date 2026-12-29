@@ -1,16 +1,17 @@
 """Tests of the page of general government: what its charts and texts hold and how it builds."""
 
-from typing import Any
-
 import pandas as pd
 import pytest
 
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
+from tests.form_support import drawn_levels, units
 from tests.general_government_support import line, mart_rows
 from web.marts import NOT_PUBLISHED
 from web.model import Block, Chart, Link, Paragraph, Strong
 from web.pages.administrations_publiques import MART, content
+
+STAGES = ("outturn", "forecast")
 
 
 def make_mart(rows: pd.DataFrame) -> Mart:
@@ -44,49 +45,28 @@ def text_of(paragraph: Paragraph) -> str:
     )
 
 
-def mark_type(layer: dict[str, Any]) -> str:
-    mark = layer["mark"]
-    return mark if isinstance(mark, str) else str(mark["type"])
-
-
-def layer_values(chart: Chart, kind: str) -> list[list[float]]:
-    """Return, for each layer of a mark type, the values of its data in the order of the layers."""
-    return [
-        [row["value"] for row in chart.spec["datasets"][layer["data"]["name"]]]
-        for layer in chart.spec["layer"]
-        if mark_type(layer) == kind
-    ]
-
-
-def test_each_table_opens_on_the_newest_year_while_the_chart_keeps_its_order(mart: Mart) -> None:
+def test_each_table_opens_on_the_newest_year(mart: Mart) -> None:
     for chart in charts(mart).values():
         years = [row.name for row in chart.table.rows]
         assert years == sorted(years, reverse=True)
-        for layer in chart.spec["layer"]:
-            if mark_type(layer) == "line":
-                drawn = [row["year"] for row in chart.spec["datasets"][layer["data"]["name"]]]
-                assert drawn == sorted(drawn), "the chart is not reversed"
 
 
-def test_the_forecast_years_are_a_layer_of_their_own_that_joins_the_last_outturn(
-    mart: Mart,
+@pytest.mark.parametrize(
+    ("title", "look", "forecast"),
+    [
+        ("Solde public de chaque année, négatif pour un déficit", "fill.balance", [1998]),
+        ("Dette publique au sens de Maastricht", "line.debt", [1997, 1998]),
+    ],
+    ids=["a-bar-in-outline", "a-line-in-dashes-from-the-last-measured-year"],
+)
+def test_a_forecast_year_is_drawn_apart_from_the_measured_ones(
+    mart: Mart, title: str, look: str, forecast: list[int]
 ) -> None:
-    deficit = charts(mart)["Solde public de chaque année, négatif pour un déficit"]
+    chart = charts(mart)[title]
 
-    layers = {
-        style: [layer for layer in deficit.spec["layer"] if layer["mark"].get("style") == style]
-        for style in ("line.balance.outturn", "line.balance.forecast")
-    }
+    drawn = {stage: list(drawn_levels(chart.spec, f"{look}.{stage}")) for stage in STAGES}
 
-    data = deficit.spec["datasets"]
-    years = {
-        style: [row["year"] for row in data[layer[0]["data"]["name"]]]
-        for style, layer in layers.items()
-    }
-    assert years == {
-        "line.balance.outturn": [1993, 1994, 1995, 1996, 1997],
-        "line.balance.forecast": [1997, 1998],
-    }
+    assert drawn == {"outturn": [1993, 1994, 1995, 1996, 1997], "forecast": forecast}
 
 
 def test_the_stack_has_the_three_sub_sectors_and_the_table_leads_with_the_total(
@@ -94,7 +74,7 @@ def test_the_stack_has_the_three_sub_sectors_and_the_table_leads_with_the_total(
 ) -> None:
     stack = charts(mart)["Solde public des trois sous-secteurs"]
 
-    bars = next(layer for layer in stack.spec["layer"] if mark_type(layer) == "bar")
+    bars = next(unit for unit in units(stack.spec) if unit["mark"]["type"] == "bar")
 
     rows = stack.spec["datasets"][bars["data"]["name"]]
     assert {(row["sector"], row["value"]) for row in rows} == {
@@ -122,27 +102,17 @@ def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_govern
 
     # The State is the first line and the ODAC the second; central government (-2.0 and 30.0)
     # is no line.
-    assert layer_values(balance, "line") == [
-        [-3.0] * 5,
-        pytest.approx([1.0, 1.1, -2.0, 1.2, 1.4]),
-    ]
-    assert layer_values(debt, "line") == [
-        pytest.approx([20.0] * 5),
-        pytest.approx([4.0, 5.0, 9.0, 9.5, 9.8]),
-    ]
-    for chart, at_the_end, first_row in (
-        (balance, {"État": -3.0, "ODAC": 1.4}, (-3.0, 1.0)),
-        (debt, {"État": 20.0, "ODAC": 9.8}, (20.0, 4.0)),
+    for chart, concept, state, odac in (
+        (balance, "balance", [-3.0] * 5, [1.0, 1.1, -2.0, 1.2, 1.4]),
+        (debt, "debt", [20.0] * 5, [4.0, 5.0, 9.0, 9.5, 9.8]),
     ):
-        labels = {
-            row["text"]: row["value"]
-            for layer in chart.spec["layer"]
-            if mark_type(layer) == "text"
-            for row in chart.spec["datasets"][layer["data"]["name"]]
-            if "value" in row
-        }
-        assert labels == pytest.approx(at_the_end)
-        assert row_of(chart, 1993) == pytest.approx(first_row)
+        marks = [unit["mark"] for unit in units(chart.spec)]
+        lines = [mark["style"] for mark in marks if mark["type"] == "line"]
+        first, second = f"line.{concept}.outturn", "line.comparison.second"
+        assert lines == [first, second]
+        assert list(drawn_levels(chart.spec, first).values()) == pytest.approx(state)
+        assert list(drawn_levels(chart.spec, second).values()) == pytest.approx(odac)
+        assert row_of(chart, 1993) == pytest.approx((state[0], odac[0]))
 
 
 def test_the_two_amounts_of_1995_come_from_the_mart_and_from_the_cited_source(

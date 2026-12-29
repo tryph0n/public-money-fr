@@ -10,14 +10,13 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.amounts import by_sign
+from web.chart_forms import gap_bars
 from web.chart_look import Concept
-from web.charts import chart
+from web.charts import Drawing, chart
 from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
@@ -36,10 +35,9 @@ from web.model import (
     Table,
 )
 from web.pages.rules import BudgetTest
-from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
 from web.pages.rules.wording import AMECO, WORLD, gap_reading, points
 from web.readings import Meaning
-from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number
+from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number, year_list
 
 HEADING = "Règle A : les engagements"
 DEVIATIONS = MartRef(
@@ -201,25 +199,14 @@ def years_without(records: Records, reason: str) -> list[int]:
     return sorted({row["target_year"] for row in records if row["no_deviation_reason"] == reason})
 
 
-def gap_chart(records: Records, concept: Concept, year_title: str) -> ChartType:
-    """Return the bars of the deviation of each target year, with the zero line."""
-    drawn = pd.DataFrame(
-        {
-            "year": [int(row["target_year"]) for row in records],
-            "deviation": [row["deviation"] for row in records],
-        }
+def gap_chart(records: Records, concept: Concept, decimals: int) -> Drawing:
+    """Return the bars of the deviation of each target year."""
+    return gap_bars(
+        [(row["target_year"], row["deviation"]) for row in records],
+        concept,
+        unit="Points de PIB",
+        decimals=decimals,
     )
-    first, last = min(drawn["year"]), max(drawn["year"])
-    # The names of two years closer than four years touch on a narrow phone.
-    middle = (year for year in range(first + 4, last - 3) if year % 5 == 0)
-    years = alt.X(
-        "year:O",
-        title=year_title,
-        scale=alt.Scale(domain=list(range(first, last + 1))),
-        axis=alt.Axis(labelAngle=0, values=[first, *middle, last]),
-    )
-    layers = gap_layers(drawn, "deviation", concept, years, "Écart (points de PIB)")
-    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
 
 
 def table_of(records: Records, year_title: str, compared: Column, planned: str) -> Table:
@@ -284,18 +271,6 @@ def plan_paragraph(records: Records) -> Paragraph:
         "budget serait alors comparé à lui-même. Les tests 2 et 3 prennent le même plan. Un plan "
         f"peut être ancien (pour {oldest['target_year']}, {short_name(oldest)})."
     )
-
-
-def year_list(years: list[int]) -> str:
-    """Return sorted years as « 2002 à 2005, 2007 et 2011 à 2015 »: three in a row make a range."""
-    parts: list[str] = []
-    start = 0
-    for end in range(1, len(years) + 1):
-        if end == len(years) or years[end] != years[end - 1] + 1:
-            run = years[start:end]
-            parts.extend([f"{run[0]} à {run[-1]}"] if len(run) > 2 else map(str, run))
-            start = end
-    return f"{', '.join(parts[:-1])} et {parts[-1]}" if len(parts) > 1 else parts[0]
 
 
 def mixed_years(records: Records) -> list[tuple[int, Records]]:
@@ -396,11 +371,10 @@ def voted_part(records: Records) -> tuple[Block, ...]:
     voted = computed(balance)
     last = voted[-1]
     signs = [round(row["deviation"], 1) for row in voted]
-    level = [str(row["target_year"]) for row, sign in zip(voted, signs, strict=True) if sign == 0]
     drawing = chart(
         "regle-a-solde",
         "Écart entre le solde public voté et le solde prévu par le plan",
-        gap_chart(voted, "balance", "Année du budget"),
+        gap_chart(voted, "balance", 1),
         system=WORLD,
         sources=VOTED_SOURCES,
         readings=(deviations_reading(voted, 1, VOTED_MEANING),),
@@ -429,7 +403,6 @@ def voted_part(records: Records) -> tuple[Block, ...]:
             f"{points(last['planned_value'])} : l’écart est de {points(last['deviation'])}. "
             f"L’écart est sous zéro pour {sum(sign < 0 for sign in signs)} des {len(voted)} "
             f"budgets de {voted[0]['target_year']} à {last['target_year']}. {extremes(voted, 1)}"
-            + (f" Une année sans barre a un écart de zéro : {', '.join(level)}." if level else "")
         ),
         drawing,
         plan_paragraph(voted),
@@ -463,7 +436,7 @@ def outturn_chart(rows: Records, measure: Measure) -> Chart:
     return chart(
         measure.exhibit,
         measure.caption,
-        gap_chart(closed, measure.concept, "Année"),
+        gap_chart(closed, measure.concept, 2),
         system=WORLD,
         sources=OUTTURN_SOURCES,
         readings=(deviations_reading(closed, 2, measure.meaning),),

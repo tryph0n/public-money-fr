@@ -1,8 +1,9 @@
-"""The words that the sections of the rules share."""
+"""The words and the marks that the rules share, some also with the page on all administrations."""
 
 from collections.abc import Iterable
 from typing import Any
 
+from web.chart_forms import YearMark
 from web.model import Link, Reading
 from web.readings import BOTH, Amount, Meaning, by_year, reading
 from web.typography import number
@@ -13,6 +14,9 @@ COMMISSION = "Commission européenne (AMECO)"
 """Who publishes the outturn that a rule compares, as the source line of a chart names it."""
 INSEE = "Insee"
 """Who publishes the national accounts of France, as the source line of a chart names it."""
+
+CREDIT_LYONNAIS = YearMark(1995, "1995 : Crédit lyonnais")
+"""The year of the defeasance of the Crédit lyonnais (EPFR and CDR), as the charts mark it."""
 
 #: Below this absolute value, French writes « point » in the singular.
 PLURAL_FROM = 2

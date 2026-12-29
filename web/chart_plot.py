@@ -1,6 +1,6 @@
 """The frame of a chart form: its axes, its rows of text, its labels and their places.
 
-A page draws its marks in a `Plot`. A drawing has the width of its place,
+`web.chart_forms` draws the marks of each form in a `Plot`. A drawing has the width of its place,
 from 240 px, and a text that grows with the font of the browser, so the browser computes each place
 that depends on the two. It reads the parameters of `Plot.drawing`, and `text_growth`. The height of
 a drawing grows with its text, so a distance in height is always the same part of the axis: the
@@ -105,6 +105,11 @@ def labelled_years(first: int, last: int, least: int) -> list[int]:
         between = range(first + step, last, step)
     inner = [year for year in between if year - first >= least and last - year >= least]
     return [first, *inner, last] if last > first else [first]
+
+
+def few_years(first: int, last: int) -> list[int]:
+    """Return up to five years with a regular step, for a drawing of a page that is no `Plot`."""
+    return labelled_years(first, last, -(-(last - first + 1) // 5))
 
 
 def expr(expression: str) -> dict[str, str]:

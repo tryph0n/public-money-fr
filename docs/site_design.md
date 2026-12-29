@@ -149,14 +149,13 @@ its sentence, and names it.
 - **The number is in the source line**, not in the title: the texts cite it, also on paper, and a
   title that is a question reads better without it.
 - **A larger browser font** gives a larger text and a higher drawing, from 14.5 to 22 px. The page
-  reads the font when it opens, so a reader who changes it opens the page again. Three charts keep
+  reads the font when it opens, so a reader who changes it opens the page again. Two charts keep
   14.5 px, because at 22 px on a phone their names would be cut or cover each other; the zoom of the
   browser still enlarges them:
 
   | Chart | What touches |
   |---|---|
   | « Solde public des trois sous-secteurs » | The names of three lines that end close to each other |
-  | « Dette de l’État et des ODAC au sens de Maastricht » | The names at the end of the lines and the label of 1995 |
   | « Écart des ETPT exécutés aux emplois votés, par mission » | The names of the missions, which would take the place of the bars |
 
   The flow chart keeps its text too, in its narrow form (see below).
@@ -172,14 +171,23 @@ its sentence, and names it.
 | Two series in one chart | Only with the same unit and accounting system. The first 3 px, the second 1.8 px, each named at the end of its line |
 
 - Bars start at zero. The same kind of data is drawn in the same way on every page, by one shared
-  function for each form.
+  function for each form (`web/chart_forms.py`, see [Chart scripts](develop.md#chart-scripts)).
+- **The unit** stands over the drawing, on the left, and no axis has a title: the years need none, and
+  a title along the axis of the values takes the width that a phone lacks.
+- **The bars of two stages have no value**: two values do not fit over one year, and the table gives
+  them.
+- **The chosen year among others** is a 3 px line in front of the other years, which are in 1.2 px grey
+  lines. Its year and its last value are at its end.
 - **Break of 2023** in the net amounts of the budget: a line in dashes `5 5` between 2022 and 2023,
   labelled « Rupture de 2023 », on each chart that has it. The table repeats it as a line across.
   The sentence of such a series starts in 2023, because the amounts before do not compare directly.
   National accounts have no such break.
-- **Reference lines** (3 %, 60 %, a year): dotted, 1.4 px, second text colour, named at the left end above the line.
+- **Reference lines** (3 %, 60 %, a year): dotted, 1.4 px, second text colour, named at the left end
+  above the line. When a bar or a value is there, the name stands over the drawing beside a piece of
+  the line. The name of a year with no room on either side becomes the year alone.
 - **A missing year** shows « n. c. » on the zero line when the year has at least 24 px; else an
-  empty place, and the years are named under the chart. A gap of zero has no bar, and the text says so.
+  empty place. The years are named under the chart at any width, or in the sentence of the chart when
+  the reader chooses what it draws. A gap of zero has no bar, and the text says so.
 - **Year labels** are under their bar with a 4 px tick: the first and last years, and between them
   only years of one regular step (10 over 25 years, else a step that fits) that leave 12 px between
   two labels. In a narrow chart: 2013, 2019, 2025.

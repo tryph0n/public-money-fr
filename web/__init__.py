@@ -10,10 +10,10 @@ loader `core.publish.reader`, and it gives them to the function of the page. One
   (`socket`, `http.client`, `urllib.request`, `requests`, `httpx`), or calls `read_parquet`.
 - No page module imports the loader, the writer or the template engine, itself or through a module
   of this package such as `web.build`.
-- A page may import `web.model` (blocks, tables and citations), `web.marts`, `web.charts` (the
-  layout of a chart), `web.typography.number` (a number inside a sentence), Altair, and what it
-  needs of `core` except the loader: `core.publish.mart` for the type `Mart` of its rows,
-  `core.publish.hub`, `core.publish.card`.
+- A page may import `web.model` (blocks, tables and citations), `web.marts`, `web.chart_forms` (the
+  drawing of a chart), `web.charts` (its layout), `web.typography.number` (a number inside a
+  sentence), Altair, and what it needs of `core` except the loader: `core.publish.mart` for the type
+  `Mart` of its rows, `core.publish.hub`, `core.publish.card`.
 
 `tests/test_site_seam.py` reads these imports by name, and the tests build the site with the
 network blocked, so a page that opens a connection through `core` or a library fails too.

@@ -76,7 +76,7 @@ def test_test_2_shows_the_gap_the_vote_the_plan_and_the_document_of_each_voted_b
     assert drawing.readings[0].beside == "en 2023, un solde voté égal au solde prévu"
 
 
-def test_test_2_says_the_last_vote_the_signs_and_the_years_with_no_bar() -> None:
+def test_test_2_says_the_last_vote_and_the_signs() -> None:
     text = texts(section(BudgetTest.VOTED_BUDGET))
 
     assert "Depuis celle de 2014, chaque loi de finances initiale donne" in text
@@ -85,7 +85,6 @@ def test_test_2_says_the_last_vote_the_signs_and_the_years_with_no_bar() -> None
     assert "l’écart est de 0,0 point de PIB" in text
     assert "sous zéro pour 1 des 3 budgets de 2021 à 2023" in text
     assert "de −5,5 points de PIB en 2021, le plus haut de 0,2 point de PIB en 2022" in text
-    assert "Une année sans barre a un écart de zéro : 2023." in text
 
 
 def test_test_3_shows_the_balance_and_the_debt_each_with_its_own_values() -> None:

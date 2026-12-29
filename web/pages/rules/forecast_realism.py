@@ -11,13 +11,12 @@ import datetime
 from collections.abc import Hashable, Iterable
 from typing import Any
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.amounts import by_sign
-from web.charts import chart
+from web.chart_forms import gap_bars
+from web.charts import Drawing, chart
 from web.marts import mart_blocks
 from web.model import (
     NOT_COMPUTABLE,
@@ -37,7 +36,6 @@ from web.model import (
 )
 from web.pages import recettes_et_solde
 from web.pages.rules import BudgetTest
-from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
 from web.pages.rules.wording import AMECO, COMMISSION, gap_reading, points
 from web.typography import long_date, number
 
@@ -97,22 +95,15 @@ def last_year(years: Iterable[int]) -> int:
     return max(LAST_YEAR, *years)
 
 
-def gap_chart(rows: pd.DataFrame) -> ChartType:
-    """Return the bars of the error of each budget year, with the zero line.
-
-    A budget year with no row has a place on the axis and no bar.
-    """
-    drawn = rows[["year", "growth_error"]].astype({"year": int})
-    last = last_year(drawn["year"])
-    labelled = sorted({FIRST_YEAR, *range(2005, last + 1, 5), last})
-    years = alt.X(
-        "year:O",
-        title="Année du budget",
-        scale=alt.Scale(domain=list(range(FIRST_YEAR, last + 1))),
-        axis=alt.Axis(labelAngle=0, values=labelled),
+def gap_chart(rows: pd.DataFrame) -> Drawing:
+    """Return the bars of the error of each budget year; a year with no row is a missing one."""
+    found = dict(zip(rows["year"].astype(int), rows["growth_error"], strict=True))
+    return gap_bars(
+        [(year, found.get(year)) for year in range(FIRST_YEAR, last_year(found) + 1)],
+        "growth",
+        unit="Points de croissance",
+        decimals=2,
     )
-    layers = gap_layers(drawn, "growth_error", "balance", years, "Écart (points de croissance)")
-    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
 
 
 def missing_years(records: list[dict[Hashable, Any]]) -> list[int]:

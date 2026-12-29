@@ -4,7 +4,7 @@ No HTML, no file, no network.
 """
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from enum import Enum
@@ -304,6 +304,10 @@ class Break:
     def label(self) -> str:
         """The words that mark the break on a drawing and in a table."""
         return f"Rupture de {self.year}"
+
+    def within(self, years: Iterable[int]) -> bool:
+        """Tell whether the years go over the break: a series on one side of it has none to show."""
+        return len({year < self.year for year in years}) > 1
 
 
 @dataclass(frozen=True)

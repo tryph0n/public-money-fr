@@ -12,7 +12,10 @@ import altair as alt
 import pandas as pd
 
 from web.amounts import billions, by_sign, in_md, md
-from web.charts import chart, fill, five_years, label, look, zero_line
+from web.chart_forms import month_line, year_bars
+from web.chart_look import Concept
+from web.chart_plot import few_years
+from web.charts import chart, label, look, zero_line
 from web.marts import NOT_PUBLISHED
 from web.model import (
     Block,
@@ -50,7 +53,6 @@ INTEREST = MartRef("finance", "state_debt_interest", ("year", "amount_eur"))
 RATE = MartRef("finance", "long_term_rate_monthly", ("year", "month", "rate_pct"))
 
 BILLION = 1e9
-BAR: dict[str, Any] = fill("spending")
 
 SENATE_REPORT = Link(
     "commission des finances du Sénat",
@@ -211,7 +213,7 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
         x=alt.X(
             "year:Q",
             title="Fin de l’année",
-            axis=alt.Axis(format="d", values=five_years(first, last)),
+            axis=alt.Axis(format="d", values=few_years(first, last)),
             scale=alt.Scale(domain=[first, last]),
         ),
         y=alt.Y(
@@ -278,37 +280,21 @@ def monthly_chart(
     *,
     name: str,
     title: str,
-    axis_title: str,
-    axis_format: str,
-    style: dict[str, Any],
+    unit: str,
+    concept: Concept,
     column: Column,
     scale: float,
     system: str,
     source: str,
     date: str,
     amount: Amount,
-    zero: bool = False,
 ) -> Chart:
-    drawn = pd.DataFrame(
-        [
-            {
-                "date": pd.Timestamp(year=item.year, month=item.month, day=1),
-                "amount": item.value / scale,
-            }
-            for item in months
-        ]
+    drawn = month_line(
+        [(item.year, item.month, item.value / scale) for item in months],
+        concept,
+        unit=unit,
+        decimals=column.decimals or 0,
     )
-    line = (
-        alt.Chart(drawn, width="container")
-        .mark_line(**style)
-        .encode(
-            x=alt.X("date:T", title="Mois", axis=alt.Axis(format="%Y")),
-            y=alt.Y("amount:Q", title=axis_title, axis=alt.Axis(format=axis_format)),
-        )
-        .properties(height=340)
-    )
-    if zero:
-        line = line + zero_line()
     table = Table(
         "Dernier mois de l’année",
         (column,),
@@ -317,7 +303,7 @@ def monthly_chart(
     return chart(
         name,
         title,
-        line,
+        drawn,
         table=table,
         system=system,
         sources=(source,),
@@ -331,9 +317,8 @@ def debt_chart(months: list[MonthValue]) -> Chart:
         months,
         name="dette-negociable",
         title="Dette négociable de l’État à la fin de chaque mois",
-        axis_title="Milliards d’euros",
-        axis_format=",.0f",
-        style={},
+        unit="Milliards d’euros",
+        concept="debt",
         column=Column("Dette négociable (Md€)", 1),
         scale=BILLION,
         system="série de l’Agence France Trésor",
@@ -348,34 +333,18 @@ def rate_chart(months: list[MonthValue]) -> Chart:
         months,
         name="taux-long-terme",
         title="Taux de marché à long terme de la France, chaque mois",
-        axis_title="Pour cent par an",
-        axis_format=",.1f",
-        style={},
+        unit="Pour cent par an",
+        concept="rate",
         column=Column("Taux de marché à long terme (%)", 2),
         scale=1.0,
         system="série d’Eurostat",
         source="Eurostat",
         date="en",
         amount=lambda rate: f"{number(rate, 2)} %",
-        zero=True,
     )
 
 
 def interest_chart(years: list[YearValue]) -> Chart:
-    drawn = pd.DataFrame([{"year": item.year, "amount": billions(item.value)} for item in years])
-    bars = (
-        alt.Chart(drawn, width="container")
-        .mark_bar(**BAR)
-        .encode(
-            x=alt.X(
-                "year:O",
-                title="Année",
-                axis=alt.Axis(labelAngle=0, values=five_years(years[0].year, years[-1].year)),
-            ),
-            y=alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .properties(height=320)
-    )
     table = Table(
         "Année",
         (Column("Charge de la dette (Md€)", 1),),
@@ -385,7 +354,11 @@ def interest_chart(years: list[YearValue]) -> Chart:
         "charge-de-la-dette",
         "Charge de la dette de l’État dans le budget exécuté : crédits de paiement du programme "
         "117",
-        bars,
+        year_bars(
+            [(item.year, billions(item.value)) for item in years],
+            "spending",
+            unit="Milliards d’euros",
+        ),
         table=table,
         system=WORLD,
         sources=CREDITS_SOURCES,

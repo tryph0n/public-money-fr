@@ -9,13 +9,12 @@ from collections.abc import Hashable
 from statistics import mean
 from typing import Any
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.amounts import balance_word, by_sign
-from web.charts import chart
+from web.chart_forms import gap_bars
+from web.charts import Drawing, chart
 from web.marts import mart_blocks
 from web.model import (
     LONG_TABLE,
@@ -33,8 +32,15 @@ from web.model import (
     Table,
 )
 from web.pages.rules import BudgetTest
-from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, COMMISSION, INSEE, WORLD, gap_reading, points
+from web.pages.rules.wording import (
+    AMECO,
+    COMMISSION,
+    CREDIT_LYONNAIS,
+    INSEE,
+    WORLD,
+    gap_reading,
+    points,
+)
 from web.typography import number
 
 HEADING = "Règle B : l’arithmétique de la dette"
@@ -60,8 +66,6 @@ def marts(test: BudgetTest) -> tuple[MartRef, ...]:
     return () if test is BudgetTest.VOTED_BUDGET else (DEBT,)
 
 
-LYONNAIS_YEAR = 1995
-"""The year of the defeasance of the Crédit lyonnais (EPFR and CDR), marked on the chart."""
 ADJUSTMENT_BREAK = 1996
 """The first year of the second period of the stock-flow adjustments, as in the method page."""
 INSEE_ES_321 = Link(
@@ -82,25 +86,15 @@ CAPTION = "Écart entre le solde primaire et celui qui stabiliserait la dette"
 FILE = "regle-b-dette"
 
 
-def gap_chart(rows: pd.DataFrame) -> ChartType:
-    """Return the bars of the gap of each year, with the zero line and the mark of 1995."""
-    drawn = rows[["year", "gap"]].astype({"year": int})
-    years = alt.X(
-        "year:O",
-        title="Année",
-        axis=alt.Axis(labelAngle=0, values=[1980, 1990, 2000, 2010, 2020]),
+def gap_chart(rows: pd.DataFrame) -> Drawing:
+    """Return the bars of the gap of each year, with the mark of 1995."""
+    return gap_bars(
+        zip(rows["year"], rows["gap"], strict=True),
+        "balance",
+        unit="Points de PIB",
+        decimals=2,
+        marks=(CREDIT_LYONNAIS,),
     )
-    layers = gap_layers(drawn, "gap", "balance", years, "Écart (points de PIB)")
-    lyonnais = pd.DataFrame(
-        {"year": [LYONNAIS_YEAR], "text": [f"{LYONNAIS_YEAR} :\nCrédit lyonnais"]}
-    )
-    event = alt.Chart(lyonnais).mark_rule().encode(x="year:O")
-    name = (
-        alt.Chart(lyonnais)
-        .mark_text(align="left", dx=4, dy=-4, baseline="top", lineBreak="\n")
-        .encode(x="year:O", y=alt.value(0), text="text:N")
-    )
-    return alt.layer(*layers, event, name).properties(width="container", height=CHART_HEIGHT)
 
 
 def table_of(records: list[dict[Hashable, Any]]) -> Table:
@@ -192,8 +186,9 @@ def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
 
 def lyonnais_paragraph(adjustment: float) -> Paragraph:
     """Say why the debt of 1995 stands out, with the figures of the Insee box and no share of it."""
+    year = CREDIT_LYONNAIS.year
     return Paragraph(
-        f"En {LYONNAIS_YEAR}, la dette a augmenté d’environ {points(adjustment)} de plus que ne "
+        f"En {year}, la dette a augmenté d’environ {points(adjustment)} de plus que ne "
         "l’explique l’écart. Cette année-là, la dette des structures qui ont repris les actifs "
         "compromis du Crédit lyonnais s’ajoute à la dette publique : l’Établissement public de "
         "financement et de restructuration (EPFR), créé par la loi du 28 novembre 1995, et le "
@@ -272,7 +267,7 @@ def part(mart: Mart) -> tuple[Block, ...]:
         ),
         interest_paragraph(),
         adjustments_paragraph(adjustments),
-        lyonnais_paragraph(adjustments[LYONNAIS_YEAR]),
+        lyonnais_paragraph(adjustments[CREDIT_LYONNAIS.year]),
     )
 
 

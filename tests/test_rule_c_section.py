@@ -9,6 +9,7 @@ import pytest
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
 from core.tables.writer import TableMetadata
+from tests.form_support import drawn_levels
 from tests.growth_forecasts_marts_support import YEARS, frame, publish
 from web.build import build_site
 from web.catalog import SITE
@@ -70,13 +71,12 @@ def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
 
     drawing = next(block for block in shown if isinstance(block, Chart))
     assert drawing.readings[0].beside == "en 2025, une croissance plus faible que prévu"
-    assert drawing.spec["layer"][0]["encoding"]["y"]["field"] == "growth_error"
-    drawn = next(iter(drawing.spec["datasets"].values()))
-    assert [(row["year"], row["growth_error"]) for row in drawn[:3]] == [
-        (1999, -1.3),
-        (2000, -1.2),
-        (2001, -1.1),
-    ]
+    drawn = drawn_levels(drawing.spec, "fill.growth.outturn")
+    assert {year: drawn[year] for year in (1999, 2000, 2001)} == {
+        1999: -1.3,
+        2000: -1.2,
+        2001: -1.1,
+    }
 
 
 def test_a_year_after_2025_in_the_mart_extends_the_chart_and_the_tables() -> None:

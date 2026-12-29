@@ -83,20 +83,11 @@ whose drawing it saves, or itself."""
 
 KEEP_THEIR_TEXT = {
     "D’où vient l’argent du budget général de l’État et où il va, en une année",
-    "Dette de l’État et des ODAC au sens de Maastricht",
     "Solde public des trois sous-secteurs",
     "Écart des ETPT exécutés aux emplois votés, par mission",
 }
 """The charts of the limit, with the reason of each in `docs/site_design.md`: a larger text would
 cut or cover their names."""
-
-ON_THEIR_MARKS = {
-    "Dette publique au sens de Maastricht",
-    "Écart entre le solde primaire et celui qui stabiliserait la dette",
-    "Solde de l’État et des ODAC",
-    "Solde public de chaque année, négatif pour un déficit",
-}
-"""The charts whose page still places a name on its marks."""
 
 
 def chart_pages(site: Path) -> list[str]:
@@ -116,8 +107,7 @@ def test_a_larger_browser_font_gives_a_larger_text_in_the_charts_and_no_label_cu
             wait_for_charts(page)
             drawn += page.evaluate(DRAWN_TEXTS)
 
-    faults = {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]}
-    assert {title: found for title, found in faults.items() if title not in ON_THEIR_MARKS} == {}
+    assert {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]} == {}
     assert {chart["title"] for chart in drawn if chart["smallest"] < 21.9} == KEEP_THEIR_TEXT
 
 

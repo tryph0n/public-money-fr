@@ -1000,36 +1000,59 @@ the scripts. The README of that folder gives the steps. The colour scan of
 ### Add a chart to a page
 
 The docstring of `web/charts.py` holds the rule on charts: which tool draws a chart, and when another
-one may come. A page puts the block that `chart` returns among its blocks:
+one may come. A page gives its values to a form, and puts the block that `chart` returns among its
+blocks:
 
 ```python
-YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
-
-bars = (
-    alt.Chart(mart.rows, width="container")
-    .mark_bar(**fill("spending"))
-    .encode(
-        x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
-        y=alt.Y("mission:N", title="Mission de l’État"),
-    )
-    .transform_filter(alt.datum.exercice == chosen(YEAR))
-)
+spent = [(2022, 446.2), (2023, 455.7), (2024, 443.3), (2025, 449.1)]
 chart(
-    "depenses-par-mission",
-    "Dépenses de l’État par mission",
-    bars,
-    (YEAR,),
+    "depenses-nettes",
+    "Dépenses nettes de l’État",
+    year_bars(spent, "spending", unit="Md€", broken=BREAK),
     table=Table(
-        "Mission",
-        (Column("2024 (M€)", 1), Column("2025 (M€)", 1)),
-        (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
+        "Année",
+        (Column("Dépenses nettes (Md€)", 1),),
+        tuple(Row(str(year), (value,)) for year, value in reversed(spent)),
     ),
     system=GENERAL_BUDGET,
-    sources=CREDITS_SOURCES,
-    readings=(ranking("en 2025", ("toutes les missions", total), {HIGHEST: missions}, in_md),),
+    sources=SITUATION_SOURCES,
+    readings=(since_break(spent, in_md, BREAK),),
     file="depenses",
 )
 ```
+
+`web/chart_forms.py` has one function for each form of the table of
+[site design](site_design.md#charts):
+
+| Data | Function |
+|---|---|
+| One amount by year | `year_bars`, with `stage="voted"` for outlines, `sums` for a second amount of some years |
+| Voted and done | `stage_bars`, with `picked` for a year that the reader chooses beside the chart |
+| A gap or a balance by year | `gap_bars`, with `forecast` |
+| The same by month of one year | `month_bars` |
+| A level over more than 25 years, or two | `year_lines`, with one `Series` or two |
+| A level by month over several years | `month_line` |
+| The months of the chosen year before those of the others | `year_months` |
+
+- A form takes pairs of a year and a value, in the unit of the chart, with `None` where the source has
+  no value. It sets the axes, the labels and their places for each width and each size of the text.
+- When the reader chooses what the chart draws, give one `Choice` for each choice, with its keys as
+  for a reading, and the `controls`. The browser keeps the rows of the choice and computes no value.
+- A `Reference` is a level to compare with and a `YearMark` is a year that the text explains. Give
+  them to a form of gaps or lines.
+- `top` or `ends` gives one scale to charts side by side: the highest value of them all, or the lowest
+  and the highest.
+- A break of the series is one `Break` (`BREAK` in `web/state_budget.py`). Give it to the form, and to
+  `since_break` for the sentence. The table under the chart takes it from the drawing, and the build
+  stops when the three differ. The line shows only when the years go over the break.
+- The years with no value, and those at zero in a chart of one amount, are named under the drawing. In
+  a chart with controls, put the sentences of `absent_years` or `absent_stages` in the reading of each
+  choice.
+- `key=forecasts("balance")` says that an outline is a forecast, on a chart of bars that has some.
+
+`tests/form_support.py` has a chart of each form, with the series that are hard to draw. After a change
+of a form, `tests/test_browser_chart_forms.py` checks that no text is cut or lies on a text, a bar or a
+line, from 240 to 1,200 px and with a font of 200 %.
 
 - A chart reads alone, so it carries more than its drawing, and the build refuses a chart that lacks
   one of these parts, with the title of the chart in the message (`CHART_PARTS` in

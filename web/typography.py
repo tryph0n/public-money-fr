@@ -3,6 +3,7 @@
 import datetime
 import re
 import unicodedata
+from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from typing import SupportsFloat
 
@@ -127,6 +128,18 @@ def capital(text: str) -> str:
 def list_of(items: list[str]) -> str:
     """Return the items as « a », « a et b » or « a, b et c »."""
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} et {items[-1]}"
+
+
+def year_list(years: Sequence[int]) -> str:
+    """Return sorted years as « 2002 à 2005, 2007 et 2011 à 2015 »: three in a row make a range."""
+    parts: list[str] = []
+    start = 0
+    for end in range(1, len(years) + 1):
+        if end == len(years) or years[end] != years[end - 1] + 1:
+            run = years[start:end]
+            parts.extend([f"{run[0]} à {run[-1]}"] if len(run) > 2 else map(str, run))
+            start = end
+    return list_of(parts)
 
 
 def alphabetical(text: str) -> str:
