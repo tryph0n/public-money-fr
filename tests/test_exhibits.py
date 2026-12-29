@@ -18,6 +18,7 @@ from web.exhibits import exhibits_of
 from web.marts import none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
+    Break,
     Chart,
     Cite,
     Column,
@@ -282,6 +283,28 @@ def test_numbers_have_the_form_of_the_charts_and_a_total_is_marked(tmp_path: Pat
     assert f'<td class="number">{MINUS_SIGN}3</td>' in html
     assert re.findall(r'<tr class="total">\s*<th scope="row">Total', html)
     assert html.count('class="total"') == 1
+
+
+@pytest.mark.parametrize(
+    ("years", "names"),
+    [
+        ((2024, 2023, 2022), ["2024", "2023", "Rupture de 2023", "2022"]),
+        ((2021, 2022, 2023), ["2021", "2022", "Rupture de 2023", "2023"]),
+        ((2024, 2023), ["2024", "2023"]),
+    ],
+    ids=["newest-first", "oldest-first", "all-on-one-side"],
+)
+def test_a_break_goes_across_the_table_between_its_year_and_the_one_before(
+    years: tuple[int, ...], names: list[str]
+) -> None:
+    rows = tuple(Row(str(year), (1.0,)) for year in years)
+    table = Table("Année", (Column("Montant", 1),), rows, "Crédits", Break(2023))
+
+    html = html_of(Content(blocks=(table,)))
+
+    assert re.findall(r'<th scope="row">(.+?)<|<td colspan="2">(.+?)<', html) == [
+        ("", name) if "Rupture" in name else (name, "") for name in names
+    ]
 
 
 def test_headers_are_real_headers_with_a_scope_and_the_caption_is_a_caption() -> None:

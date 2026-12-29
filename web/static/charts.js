@@ -98,15 +98,17 @@
      has a larger font, so the flow chart takes its narrow form. */
   const keepsItsText = (spec) => Boolean(spec.params?.some(({ name }) => name === "enlarged"));
 
-  /* Return a chart in its theme, for the font of the browser. */
+  /* Return a chart in its theme, for the font of the browser. A chart whose text grows learns by how
+     much from the parameter `text_growth` (`TEXT_GROWTH` of `web/charts.py`). */
   function sized(spec, colours) {
     /* The config goes in the spec, not in the options, so the code that the menu shows draws the
        same chart. The spec has a config of its own for the size of its view. */
     const whole = { ...spec, config: { ...colours, view: { ...colours.view, ...spec.config?.view } } };
     if (growth === 1) return whole;
-    if (!keepsItsText(spec)) return larger(whole);
-    const params = spec.params.map((param) => (param.name === "enlarged" ? { ...param, value: true } : param));
-    return { ...whole, params };
+    const told = { enlarged: true, text_growth: growth };
+    const params = spec.params.map((param) => (param.name in told ? { ...param, value: told[param.name] } : param));
+    const all = { ...whole, params };
+    return keepsItsText(spec) ? all : larger(all);
   }
 
   /* The state of each chart: `place` is the box of its drawing, `theme` the theme of its drawing,

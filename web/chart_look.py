@@ -14,11 +14,13 @@ One concept has one tone on every page. One table gives the line of each stage (
 that the stage reads without colour (WCAG 2.2, success criterion 1.4.1). On a line: `outturn` thick
 and solid, `voted` thin and solid, `forecast` dashed. On a bar or an area: `outturn` is filled with
 the tone (the revenue has its own inside and a 1 px outline in its tone, because the inside alone
-is 1.73:1 on the light sheet), and the other stages are an outline in the tone, with the width and
-the dash of the line of that stage. No text has a tone: a name or a value is in the text colour
-(`label`), and on the trunk of the flow chart in the colour of the sheet. A mark that names no look
-is in ink, and a colour read from a field is a grey (the third one is, in the light theme, also the
-grey of the comparison), and a text reads none, because a tone means one concept.
+is 1.73:1 on the light sheet), and the other stages are an outline in the tone, with no dash: a
+dash on the short side of a thin bar draws two marks and no outline. A voted bar and a forecast
+one have one form, and never stand in one chart: the key of the chart says which it is. No text has
+a tone: a name or a value is in the text colour (`label`), and on the trunk of the flow chart in the
+colour of the sheet. A mark that names no look is in ink, and a colour read from a field is a grey
+(the third one is, in the light theme, also the grey of the comparison), and a text reads none,
+because a tone means one concept.
 
 The themes set the sans stack of `web/theme.py` and text of 14.5 px, over the least size ("The
 minimum font size for chart text elements is 14 pixels (px) for legibility.", ONS Service Manual,
@@ -41,10 +43,11 @@ from typing import Any, Literal, get_args
 from web.theme import COLOURS, FILLS, FONT_UI, TONES
 from web.typography import NO_BREAK_SPACE
 
-Concept = Literal["debt", "balance", "spending", "revenue", "comparison"]
+Concept = Literal["debt", "balance", "spending", "revenue", "comparison", "rate", "growth"]
 CONCEPTS = get_args(Concept)
 Stage = Literal["outturn", "voted", "forecast"]
-LabelRole = Literal["name", "value", "on-trunk"]
+Rank = Literal["first", "second", "others"]
+LabelRole = Literal["name", "value", "note", "halo", "on-trunk"]
 LABEL_ROLES = get_args(LabelRole)
 
 
@@ -57,18 +60,30 @@ class Line:
 
 
 MIN_WIDTH = 1.5
-"""The least width in px of the line of a mark: a thinner one is hard to see."""
+"""The least width in px of a line that carries the values of a chart: a thinner one is hard to see.
+A reference and the lines of the other years are thinner, because they stand behind the values."""
 
 STAGE_LINES: dict[str, Line] = {
-    "outturn": Line(2.5),
+    "outturn": Line(3),
     "voted": Line(MIN_WIDTH),
-    "forecast": Line(2, (5, 4)),
+    "forecast": Line(3, (6, 5)),
 }
-"""One line per stage of the budget, read by every chart, for its lines and its filled marks."""
+"""One line per stage of the budget, for each chart. A forecast has the width of what it goes on
+from, so that only the dash tells them apart."""
+RANK_WIDTHS = {"second": 1.8, "others": 1.2}
+"""The width of the line that is not the subject of its chart: the second of two series, and the
+lines of the other years behind the chosen one."""
 
-THRESHOLD = Line(MIN_WIDTH, (2, 3))
+BAR_OUTLINE = Line(MIN_WIDTH)
+"""The outline of a bar that is not done yet: voted, or forecast."""
+THRESHOLD = Line(1.4, (2, 3))
+BREAK = Line(1.4, (5, 5))
+TICK_THICKNESS = 3.4
+"""The short line over a bar that marks a second amount of the same year."""
 VALUE_WEIGHT = 700
 """The weight of the figure of a bar."""
+HALO_WIDTH = 6
+"""The width in px of the stroke of a halo, half of it outside the letters."""
 OUTLINE_WIDTH = 1
 """The width in px of the outline of a filled bar whose inside is not its tone."""
 FONT_SIZE = 14.5
@@ -83,6 +98,9 @@ years stay apart on a small screen with a larger text."""
 YEAR_PADDING = 4
 """Between a tick of the horizontal axis and its label, in px. The 2 px of Vega let the first year
 touch the lowest number of the vertical axis when `charts.js` makes the text larger."""
+
+TEXT_TONES = {"rate": COLOURS["ink"], "growth": COLOURS["ink-2"]}
+"""The concepts that are none of the four kinds of amount: they take a colour of the text."""
 
 FORMATS: dict[str, Any] = {
     "timeFormat": "%-d %B %Y",
@@ -110,7 +128,7 @@ def _staged(kind: str, concept: str, stage: str) -> dict[str, Any]:
     return {"style": f"{kind}.{concept}.{stage}"}
 
 
-def look(concept: Concept, stage: Stage = "outturn") -> dict[str, Any]:
+def look(concept: Concept, stage: Stage = "outturn", rank: Rank = "first") -> dict[str, Any]:
     """Return the properties of a line or a rule for a concept at a stage of the budget.
 
     Use it as `alt.Chart(rows).mark_line(**look("debt", "voted"))`.
@@ -118,18 +136,25 @@ def look(concept: Concept, stage: Stage = "outturn") -> dict[str, Any]:
     Args:
         concept: What the line is about.
         stage: The stage of the figures. A forecast is dashed at any concept.
+        rank: `second` for the second series of a chart and `others` for the lines behind the
+            chosen one: thinner lines, of what was done only.
 
     Raises:
-        ValueError: If a name does not exist.
+        ValueError: If a name does not exist, or if a line that is not the first has a stage.
     """
-    return _staged("line", concept, stage)
+    styles = _staged("line", concept, stage)
+    if rank == "first":
+        return styles
+    if rank not in RANK_WIDTHS or stage != "outturn":
+        raise ValueError(f"no line {rank!r} at the stage {stage!r}")
+    return {"style": f"line.{concept}.{rank}"}
 
 
 def fill(concept: Concept, stage: Stage = "outturn") -> dict[str, Any]:
     """Return the properties of a bar, an area or another filled mark, as `look` for a line.
 
     Use it as `alt.Chart(rows).mark_bar(**fill("spending", "voted"))`. The stage `outturn` is filled
-    with the tone; another stage is an outline in the tone, dashed for a forecast.
+    with the tone; another stage is an outline in the tone.
 
     Raises:
         ValueError: As `look`.
@@ -142,6 +167,9 @@ def label(role: LabelRole = "name") -> dict[str, Any]:
 
     Args:
         role: `name` for a series at a line end, `value` for the figure of a bar (weight 700),
+            `note` for what helps to read the drawing, such as the name of a reference (the second
+            text colour), `halo` for the same text drawn first in the colour of the sheet, so that
+            no line behind it crosses its letters (one of `others`, that of a year or of a break),
             `on-trunk` for the text on the trunk of the flow chart (the colour of the sheet).
 
     Raises:
@@ -158,8 +186,13 @@ def trunk() -> dict[str, Any]:
 
 
 def threshold() -> dict[str, Any]:
-    """Return the properties of a rule mark that draws a threshold: ink, dashed."""
+    """Return the properties of a rule mark that draws a reference: dotted, second text colour."""
     return {"style": "line.threshold"}
+
+
+def break_line() -> dict[str, Any]:
+    """Return the properties of the rule mark of a break in a series: ink, in dashes."""
+    return {"style": "line.break"}
 
 
 def _styles(mode: str) -> dict[str, dict[str, Any]]:
@@ -169,17 +202,26 @@ def _styles(mode: str) -> dict[str, dict[str, Any]]:
         dash = {"strokeDash": list(line.dash)} if line.dash else {}
         return {"color": colour, "strokeWidth": line.width, **dash}
 
-    ink, sheet, trunk_colour = (
-        getattr(COLOURS[name], mode) for name in ("ink", "surface", "trunk")
+    ink, ink_2, sheet, trunk_colour = (
+        getattr(COLOURS[name], mode) for name in ("ink", "ink-2", "surface", "trunk")
     )
     styles = {
-        "line.threshold": drawn(THRESHOLD, ink),
+        "line.threshold": drawn(THRESHOLD, ink_2),
+        "line.break": drawn(BREAK, ink),
         "fill.trunk": {"color": trunk_colour, "filled": True},
         "label.name": {"color": ink},
         "label.value": {"color": ink, "fontWeight": VALUE_WEIGHT},
+        "label.note": {"color": ink_2},
+        "label.halo": {
+            "color": sheet,
+            "stroke": sheet,
+            "strokeWidth": HALO_WIDTH,
+            "strokeJoin": "round",
+            "fontWeight": VALUE_WEIGHT,
+        },
         "label.on-trunk": {"color": sheet},
     }
-    for tone, pair in TONES.items():
+    for tone, pair in {**TONES, **TEXT_TONES}.items():
         colour = getattr(pair, mode)
         inside = getattr(FILLS[tone], mode) if tone in FILLS else colour
         for stage, line in STAGE_LINES.items():
@@ -191,8 +233,10 @@ def _styles(mode: str) -> dict[str, dict[str, Any]]:
                     **({"stroke": colour, "strokeWidth": OUTLINE_WIDTH} if tone in FILLS else {}),
                 }
                 if stage == "outturn"
-                else {**drawn(line, colour), "filled": False}
+                else {**drawn(BAR_OUTLINE, colour), "filled": False}
             )
+        for rank, width in RANK_WIDTHS.items():
+            styles[f"line.{tone}.{rank}"] = drawn(Line(width), colour)
     return styles
 
 
@@ -263,7 +307,7 @@ def chart_config(mode: str) -> dict[str, Any]:
         "scale": {"minStrokeWidth": MIN_WIDTH, "minFontSize": FONT_SIZE},
         "style": {
             "rule": {"color": ink, "strokeWidth": MIN_WIDTH},
-            "tick": {"thickness": MIN_WIDTH},
+            "tick": {"thickness": TICK_THICKNESS},
             **_styles(mode),
         },
     }
@@ -295,8 +339,8 @@ the width and the dash of a line do not show on it. A mark made of several marks
 `errorbar`, `errorband`) takes no style in the schema of Vega-Lite."""
 
 WHICH = (
-    "`look()` or `threshold()` on a line or a rule, `fill()` on a bar, an area, a point or another "
-    "filled mark, `label()` on a text"
+    "`look()`, `threshold()` or `break_line()` on a line or a rule, `fill()` on a bar, an area, a "
+    "point or another filled mark, `label()` on a text"
 )
 LOOK_PROPERTY = re.compile(
     "font|dash$|(color|fill|stroke|strokewidth|background|filled|(domain|grid|tick)width)$"

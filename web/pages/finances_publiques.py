@@ -11,12 +11,12 @@ page standing.
 from dataclasses import replace
 from typing import Any
 
-import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
-from web.charts import break_rule, chart, chosen, fill, five_years, label, look
+from web.chart_plot import Plot, Rows, text_width
+from web.charts import chart, fill, look
 from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
@@ -55,8 +55,7 @@ from web.pages import (
 )
 from web.readings import since_break
 from web.state_budget import (
-    BREAK_NOTE,
-    BREAK_YEAR,
+    BREAK,
     FONDS,
     FONDS_EXPLAINED,
     GENERAL_BUDGET,
@@ -106,7 +105,6 @@ TOTAL_WORDS = {
     DECIDED: ("voté", "votés"),
     DONE: ("dépensé", "dépensés"),
 }
-LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
 QUESTION = Question("Que dépense l’État, et avec quel argent ?")
 
 
@@ -154,65 +152,67 @@ def view_reading(frame: pd.DataFrame, view: str) -> Reading:
     """Return the reading of a view: the spending, or the vote when the view has no spending."""
     series = DONE if DONE in SERIES_OF_VIEW[view] else DECIDED
     values = zip(frame["year"], frame[series], strict=True)
-    found = since_break(values, in_md, BREAK_YEAR, NAMES[series].lower())
+    found = since_break(values, in_md, BREAK, NAMES[series].lower())
     return replace(found, keys={VIEW.name: view})
+
+
+def records(rows: pd.DataFrame) -> Rows:
+    """Return the rows of a mark: the ring draws the column `marked`."""
+    kept = rows.drop(columns="marked").to_dict("records")
+    return [{str(name): value for name, value in row.items()} for row in kept]
 
 
 def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
     """Return the chart of the series of the chosen view, with their names and the break.
 
     The three series differ by their shape, their line and their name, so a reader who sees no
-    colour tells them apart. The names are at the first year, as `web.charts` allows, because on a
-    phone the last points are close to the break rule and to each other. The name of the executed
-    spending is above its line, the two others are under theirs. A ring in ink surrounds each total
-    that differs from the sum of its lines.
+    colour tells them apart. The names start at the first year: the one of the executed spending
+    is over its line and the one of the vote, the two others are under theirs. A ring in ink
+    surrounds each total that differs from the sum of its lines.
     """
-    rows = chart_rows(frame)
-    firsts = rows.loc[rows.groupby(["view", "series"])["year"].idxmin()]
-    top = float(rows["amount"].max())
-    x = alt.X(
-        "year:O",
-        title="Année",
-        axis=alt.Axis(
-            labelAngle=0, values=five_years(int(rows["year"].min()), int(rows["year"].max()))
-        ),
+    every = chart_rows(frame).rename(columns={"year": "x", "amount": "v"})
+    years = range(int(every["x"].min()), int(every["x"].max()) + 1)
+    plot = Plot(
+        years,
+        0,
+        float(every["v"].max()),
+        "Milliards d’euros",
+        controls=(VIEW,),
+        head=(BREAK,),
+        broken=BREAK,
     )
-    y = alt.Y(
-        "amount:Q",
-        title="Milliards d’euros",
-        axis=alt.Axis(format=",.0f"),
-        scale=alt.Scale(domain=[0, 100 * (int(top // 100) + 1)]),
-    )
-    shown = alt.datum.view == chosen(VIEW)
     lines = {HAD: look("revenue"), DECIDED: look("spending", "voted"), DONE: look("spending")}
     marks = {HAD: fill("revenue"), DECIDED: fill("spending", "voted"), DONE: fill("spending")}
     layers: list[Any] = []
-    for name in (HAD, DECIDED, DONE):
-        own = alt.Chart(rows[rows["series"] == name]).encode(x=x, y=y)
-        layers.append(own.mark_line(**lines[name]).transform_filter(shown))
+    names: list[dict[str, Any]] = []
+    for name in SERIES_NAMES:
+        rows = records(every[every["series"] == name])
+        own = plot.rows(rows)
+        layers.append(own.mark_line(**lines[name]).encode(x=plot.x, y=plot.y()))
         layers.append(
-            own.mark_point(shape=SHAPES[name], size=60, **marks[name]).transform_filter(shown)
+            own.mark_point(shape=SHAPES[name], size=60, **marks[name]).encode(x=plot.x, y=plot.y())
         )
-        first = alt.Chart(firsts[firsts["series"] == name]).encode(x=x, y=y, text="name:N")
-        layers.append(
-            first.mark_text(
-                align="left", baseline="middle", dx=-5, dy=LABEL_SHIFT[name], **label()
-            ).transform_filter(shown)
-        )
-    if rows["marked"].any():
-        ringed = alt.Chart(rows[rows["marked"]]).encode(x=x, y=y)
-        layers.append(ringed.mark_point(shape="circle", size=260).transform_filter(shown))
+        beside = every[every["series"].isin([HAD] if name == HAD else [DECIDED, DONE])]
+        levels = [beside.loc[beside["x"] == year, "v"].tolist() for year in years]
+        width = text_width(NAMES[name])
+        up = name == DONE
+        text = {"t": NAMES[name], "w": width, "up": up, "c": plot.over(levels, 0, width, up=up)}
+        views = [view for view, shown in SERIES_OF_VIEW.items() if rows and name in shown]
+        names += [{VIEW.name: view, "x": years[0], **text} for view in views]
+    layers.append(plot.values(names, "name"))
+    if every["marked"].any():
+        ringed = plot.rows(records(every[every["marked"]]))
+        layers.append(ringed.mark_point(shape="circle", size=260).encode(x=plot.x, y=plot.y()))
     return chart(
         "trois-montants",
         "Ce que l’État avait, le budget voté et ce que l’État a dépensé, par année",
-        alt.layer(*layers, break_rule(BREAK_YEAR), width="container"),
+        plot.drawing(layers),
         (VIEW,),
         table,
         system=GENERAL_BUDGET,
         sources=SITUATION_SOURCES,
         readings=tuple(view_reading(frame, view) for view in SERIES_OF_VIEW),
         file="trois-montants-vue",
-        note=BREAK_NOTE,
     )
 
 
@@ -356,9 +356,9 @@ def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, .
         Paragraph(
             "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "
             "l’État (l’argent rendu aux contribuables et les impôts annulés). "
-            f"Jusqu’en {BREAK_YEAR - 1}, ils l’étaient aussi de ceux des impôts locaux ; depuis "
-            f"{BREAK_YEAR}, ils ne le sont plus, selon la source. Le trait vertical marque cette "
-            f"rupture : comparer {BREAK_YEAR - 1} et {BREAK_YEAR} traverse un changement de "
+            f"Jusqu’en {BREAK.year - 1}, ils l’étaient aussi de ceux des impôts locaux ; depuis "
+            f"{BREAK.year}, ils ne le sont plus, selon la source. Le trait vertical marque cette "
+            f"rupture : comparer {BREAK.year - 1} et {BREAK.year} traverse un changement de "
             "mesure."
         ),
         *ring_sentence(mart, table),
@@ -489,7 +489,7 @@ def key_texts(
             f"ne le contient pas.{in_fonds}",
         ),
         KeyPoint(
-            f"Les montants d’avant {BREAK_YEAR} et ceux à partir de {BREAK_YEAR} ne se comparent "
+            f"Les montants d’avant {BREAK.year} et ceux à partir de {BREAK.year} ne se comparent "
             "pas directement : la source change ce qu’elle retranche, les remboursements d’impôts "
             "locaux (",
             Cite(drawn),

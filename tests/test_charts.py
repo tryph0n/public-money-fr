@@ -2,8 +2,8 @@ import altair as alt
 import pytest
 from altair.typing import ChartType
 
-from web.charts import chart, chosen, five_years
-from web.model import Option, Select
+from web.charts import Drawing, chart, chosen, five_years
+from web.model import Break, Column, Option, Reading, Row, Select, Table
 
 YEAR = Select("annee", "Année", (Option(2023, "2023"), Option(2024, "2024")), chosen=2024)
 TAX = Select("impot", "Impôt", (Option("tva", "TVA"), Option("ir", "Revenu")), chosen="tva")
@@ -51,13 +51,16 @@ def test_a_filter_compares_the_value_of_a_control_in_the_type_of_its_options(
     assert str(alt.datum.valeur == chosen(control)) == expected
 
 
-def test_the_parameter_of_a_control_comes_with_those_that_the_chart_already_has() -> None:
+def test_the_parameters_of_the_controls_come_before_those_that_read_them() -> None:
     bars = alt.Chart(alt.Data(values=[])).mark_bar().add_params(alt.param(name="seuil", value=3))
 
-    params = chart("impots", "Impôts", bars, (YEAR,)).spec["params"]
+    drawing = Drawing(bars, params={"moitie": "width / 2"})
+    params = chart("impots", "Impôts", drawing, (YEAR,)).spec["params"]
 
     assert params == [
         {"name": "annee", "value": "2024", "bind": {"element": "#filtre-annee"}},
+        {"name": "text_growth", "value": 1},
+        {"name": "moitie", "expr": "width / 2"},
         {"name": "seuil", "value": 3},
     ]
 
@@ -109,6 +112,27 @@ def test_a_control_that_a_chart_could_not_read_is_refused(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         Select(name, "Libellé", options, chosen=1)
+
+
+@pytest.mark.parametrize(
+    ("drawn", "read", "table"),
+    [
+        (None, Break(2023), None),
+        (Break(2023), None, None),
+        (Break(2023), Break(2023), Break(2022)),
+    ],
+    ids=["only-in-the-sentence", "only-in-the-drawing", "another-year-in-a-table-of-its-own"],
+)
+def test_a_break_that_the_drawing_the_sentence_and_the_table_do_not_share_is_refused(
+    drawn: Break | None, read: Break | None, table: Break | None
+) -> None:
+    drawing = Drawing(alt.Chart(alt.Data(values=[])).mark_bar(), broken=drawn)
+    reading = Reading("Le montant a augmenté.", broken=read)
+    rows = Table("Année", (Column("Montant", 1),), (Row("2023", (2.0,)),), "T", table)
+    own = rows if table else None
+
+    with pytest.raises(ValueError, match="have one break"):
+        chart("montants", "Montants", drawing, readings=(reading,), table=own)
 
 
 def test_five_years_hold_both_ends_and_are_distinct() -> None:

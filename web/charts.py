@@ -25,8 +25,8 @@ It returns data: `web.writer` writes the HTML and `web/static/charts.js` draws t
 The look of a chart
 -------------------
 A page writes no colour, no font, no text size, no line width and no dash. It names a concept
-(`debt`, `balance`, `spending`, `revenue`, `comparison`) and a stage of the budget (`outturn`,
-`voted`, `forecast`), with the function that fits the mark:
+(`debt`, `balance`, `spending`, `revenue`, `comparison`, `rate`, `growth`) and a stage of the budget
+(`outturn`, `voted`, `forecast`), with the function that fits the mark:
 
 - `mark_line(**look("debt", "forecast"))`, for a line or a rule;
 - `mark_bar(**fill("spending", "voted"))`, for a bar, an area, a point or another filled mark;
@@ -34,7 +34,7 @@ A page writes no colour, no font, no text size, no line width and no dash. It na
   text is never in a data colour, so a text mark takes no concept;
 - `mark_rect(**trunk())` and `mark_text(**label("on-trunk"))` for the trunk of the flow chart and
   its text, in the colour of the sheet;
-- `mark_rule(**threshold())`, for a limit.
+- `mark_rule(**threshold())`, for a level or a year to compare with.
 
 A mark that names no look is in ink, a colour read from a field is a grey, and a text reads none.
 `chart` stops the build on a look that a page writes itself, because it would be the same in both
@@ -74,7 +74,8 @@ Rules for the charts of the page tickets, each with its reason:
 """
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -84,11 +85,12 @@ from altair.expr.core import Expression
 from altair.typing import ChartType
 
 from web.chart_look import Concept, Stage, fill, label, look, look_problems, threshold, trunk
-from web.model import Chart, KeyItem, Reading, Select, Table
+from web.model import Break, Chart, KeyItem, Reading, Select, Table
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, french
 
 __all__ = [
     "Concept",
+    "Drawing",
     "Stage",
     "break_rule",
     "chart",
@@ -130,14 +132,37 @@ ENLARGED = "enlarged"
 """The parameter of a chart that keeps its text size with a larger browser font. `charts.js` sets it
 to true then, so a spec can read it and take another form."""
 
+TEXT_GROWTH = "text_growth"
+"""The parameter of each other chart: how much larger its text is, from 1. `charts.js` sets it for
+the font of the browser, so that a distance that a spec gives in px can grow with the text."""
+
 TEXT_KEYS = ("title", "text", "subtitle")
 ROW_KEYS = ("data", "datasets")
+
+
+@dataclass(frozen=True)
+class Drawing:
+    """A spec with what its page would else have to say again: its parameters, its break, its notes.
+
+    `web.chart_plot.Plot` makes one. A page that has no `Plot` makes one to declare a break.
+
+    Attributes:
+        spec: The chart, written with Altair.
+        params: The parameters that the marks read, each one with its expression.
+        broken: The break of the series.
+        notes: What the text under the drawing says of it, such as the years with no value.
+    """
+
+    spec: ChartType
+    params: Mapping[str, str] = field(default_factory=dict)
+    broken: Break | None = None
+    notes: tuple[str, ...] = ()
 
 
 def chart(
     name: str,
     title: str,
-    spec: ChartType,
+    spec: ChartType | Drawing,
     controls: tuple[Select, ...] = (),
     table: Table | None = None,
     *,
@@ -187,17 +212,25 @@ def chart(
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
             of the reader would then ask another host for it. Also if it holds a tooltip, or
-            its own look (`web.chart_look.look_problems` gives the rule).
+            its own look (`web.chart_look.look_problems` gives the rule), or if the drawing, a
+            reading and the table do not have the same break.
     """
-    parts = _with_french_titles(spec.to_dict())
+    drawing = spec if isinstance(spec, Drawing) else Drawing(spec)
+    if table and table.caption is None:
+        table = replace(table, broken=drawing.broken)
+    parts = _with_french_titles(drawing.spec.to_dict())
     if "embedOptions" in parts.get("usermeta", {}):
         raise ValueError(f"chart {name}: a page gives no embed option (`usermeta.embedOptions`)")
     if urls := list(data_urls(parts)):
         raise ValueError(f"chart {name}: a page takes no data from a URL ({', '.join(urls)})")
     if problems := list(look_problems(parts)):
         raise ValueError(f"chart {name}: {'; '.join(problems)}")
-    fixed = [{"name": ENLARGED, "value": False}] if fixed_text else []
-    parts["params"] = [*map(_parameter, controls), *fixed, *parts.get("params", [])]
+    breaks = {part.broken for part in readings} | ({table.broken} if table else set())
+    if breaks - {drawing.broken}:
+        raise ValueError(f"chart {name}: its drawing, its readings and its table have one break")
+    own = {"name": ENLARGED, "value": False} if fixed_text else {"name": TEXT_GROWTH, "value": 1}
+    computed = [{"name": key, "expr": text} for key, text in drawing.params.items()]
+    parts["params"] = [*map(_parameter, controls), own, *computed, *parts.get("params", [])]
     return Chart(
         title=title,
         spec=parts,
@@ -210,7 +243,7 @@ def chart(
         key=key,
         table=table,
         file=file,
-        note=note,
+        note=" ".join([*([note] if note else []), *drawing.notes]) or None,
     )
 
 
@@ -242,13 +275,11 @@ def break_rule(year: int) -> ChartType:
 
 
 def zero_line() -> ChartType:
-    """Return the line at zero, drawn as a threshold so that it differs from the grid.
+    """Return the line at zero, in ink so that it differs from the grid.
 
     It joins a chart whose y axis is a quantitative field.
     """
-    line: ChartType = (
-        alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule(**threshold()).encode(y=alt.Y("zero:Q"))
-    )
+    line: ChartType = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(y=alt.Y("zero:Q"))
     return line
 
 

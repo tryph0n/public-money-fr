@@ -23,6 +23,7 @@
 {%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
 {%- set rows = table_rows(item, opening_choices) -%}
 {%- set shown = rows|rejectattr(2)|list|length -%}
+{%- set broken_at = break_place(item) -%}
 {# The sign of a table that scrolls, in words: the box shows only its first rows, and the height of a
    row changes with the zoom and the font. `download.js` keeps it true after each choice. #}
 {% if shown > long_table or item.rows[0].keys %}
@@ -41,6 +42,9 @@
 </thead>
 <tbody>
 {% for row, cells, off in rows %}
+{% if loop.index0 == broken_at %}
+<tr class="break"><td colspan="{{ (item.columns|length + 1)|e }}">{{ item.broken.label }}</td></tr>
+{% endif %}
 <tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}

@@ -56,7 +56,7 @@ def test_look_refuses_a_name_that_does_not_exist(concept: str, stage: str, messa
 def test_a_label_takes_a_role_and_no_concept_so_text_has_no_data_colour() -> None:
     with pytest.raises(ValueError, match="no label role 'debt'"):
         label("debt")  # type: ignore[arg-type]
-    for role in ("name", "value", "on-trunk"):
+    for role in ("name", "value", "note", "halo", "on-trunk"):
         assert label(role)["style"] in CHART_THEMES["light"]["style"]  # type: ignore[arg-type]
 
 
@@ -68,7 +68,7 @@ def test_each_concept_has_a_line_and_a_filled_style_at_each_stage(
     expected = {
         f"{kind}.{concept}.{stage}"
         for kind in ("line", "fill")
-        for concept in ("debt", "balance", "spending", "revenue", "comparison")
+        for concept in ("debt", "balance", "spending", "revenue", "comparison", "rate", "growth")
         for stage in ("outturn", "voted", "forecast")
     }
     assert expected <= styles

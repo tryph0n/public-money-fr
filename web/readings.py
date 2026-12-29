@@ -12,12 +12,12 @@ are, because the reader sees the texts.
 """
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from web.amounts import balance_word
 from web.marts import none_if_missing
-from web.model import Reading
+from web.model import Break, Reading
 from web.typography import capital, list_of
 
 type Amount = Callable[[float], str]
@@ -196,19 +196,21 @@ def by_year(values: Iterable[tuple[int, Any]]) -> list[Dated]:
 
 
 def since_break(
-    values: Iterable[tuple[int, Any]], amount: Amount, break_year: int, subject: str = ""
+    values: Iterable[tuple[int, Any]], amount: Amount, broken: Break, subject: str = ""
 ) -> Reading:
-    """Return the reading of a series of years whose measure changes in `break_year`.
+    """Return the reading of a series of years whose measure changes at a break.
 
     The amounts before that year do not compare directly with the later ones, so the sentence
     starts there and says so. A series that ends before it is read as any other.
     """
     every = [(int(year), none_if_missing(value)) for year, value in values]
-    since = [(year, value) for year, value in every if year >= break_year]
+    since = [(year, value) for year, value in every if year >= broken.year]
     if all(value is None for _, value in since) or len(since) == len(every):
-        return reading(by_year(every), amount, subject=subject)
-    warning = f"Les montants d’avant {break_year} ne se comparent pas directement."
-    return reading(by_year(since), amount, subject=subject, after=warning)
+        found = reading(by_year(every), amount, subject=subject)
+    else:
+        warning = f"Les montants d’avant {broken.year} ne se comparent pas directement."
+        found = reading(by_year(since), amount, subject=subject, after=warning)
+    return replace(found, broken=broken)
 
 
 def _named(items: Iterable[tuple[str, Any]], amount: Amount, pick: Callable[..., float]) -> str:

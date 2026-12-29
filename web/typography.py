@@ -40,6 +40,21 @@ MONTHS = (
     "décembre",
 )
 
+SHORT_MONTHS = (
+    "janv.",
+    "févr.",
+    "mars",
+    "avr.",
+    "mai",
+    "juin",
+    "juil.",
+    "août",
+    "sept.",
+    "oct.",
+    "nov.",
+    "déc.",
+)
+
 _RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (STRAIGHT_APOSTROPHE, "\u2019"),
     (SINGLE_QUOTED, "\u00ab \\1 \u00bb"),

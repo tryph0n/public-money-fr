@@ -289,6 +289,24 @@ def _plain_keys(keys: Mapping[str, Any]) -> dict[str, str | float]:
 
 
 @dataclass(frozen=True)
+class Break:
+    """A year from which a series counts another thing, so its amounts do not compare across it.
+
+    A page declares its break once, and its drawing, its sentence and its table read this one value.
+
+    Attributes:
+        year: The first year of the new measure.
+    """
+
+    year: int
+
+    @property
+    def label(self) -> str:
+        """The words that mark the break on a drawing and in a table."""
+        return f"Rupture de {self.year}"
+
+
+@dataclass(frozen=True)
 class Reading:
     """What a chart says in words: its last figure, and one sentence that reads its values.
 
@@ -304,12 +322,14 @@ class Reading:
             reading says is left out. The page shows the reading when each value is the one chosen,
             and not also when the choice keeps every row, as for a row of a table (`Row.keys`): the
             total of all the missions has a reading of its own.
+        broken: The break of the series, which the sentence does not compare across.
     """
 
     sentence: str
     figure: str = ""
     beside: str = ""
     keys: Mapping[str, str | float] = field(default_factory=dict)
+    broken: Break | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "keys", _plain_keys(self.keys))
@@ -454,6 +474,9 @@ class Table:
         columns: The other columns.
         rows: The rows.
         caption: Text of the caption, without the number; None for a table under its chart.
+        broken: The break of the series: a line goes across the table between the row of the year
+            before it and the row of its year, both named by their year. The table of a chart, with
+            no caption, takes the one of its drawing.
 
     Raises:
         ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
@@ -466,6 +489,7 @@ class Table:
     columns: tuple[Column, ...]
     rows: tuple[Row, ...]
     caption: str | None = None
+    broken: Break | None = None
 
     def __post_init__(self) -> None:
         if not (self.columns and self.rows):

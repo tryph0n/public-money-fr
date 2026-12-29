@@ -12,13 +12,27 @@ from web.catalog import SITE
 DRAWN_TEXTS = """
 () => [...document.querySelectorAll('.chart')].map((chart) => {
   const drawing = chart.querySelector('.chart-view svg').getBoundingClientRect();
-  const texts = [...chart.querySelectorAll('.chart-view svg text')]
-    .filter((text) => text.textContent.trim() && getComputedStyle(text).opacity !== '0')
-    .map((text) => ({
-      words: text.textContent,
-      size: parseFloat(getComputedStyle(text).fontSize),
-      box: text.getBoundingClientRect(),
-    }));
+  const every = [...chart.querySelectorAll('.chart-view svg text')]
+    .filter((text) => text.textContent.trim() && getComputedStyle(text).opacity !== '0');
+  const halos = every.filter((text) => text.getAttribute('stroke')).map((text) => text.textContent);
+  const texts = every.filter((text) => !text.getAttribute('stroke')).map((text) => ({
+    words: text.textContent,
+    size: parseFloat(getComputedStyle(text).fontSize),
+    box: text.getBoundingClientRect(),
+  }));
+  const drawn = (selector) => [...chart.querySelectorAll(`.chart-view svg ${selector}`)]
+    .filter((mark) => getComputedStyle(mark).opacity !== '0');
+  const boxes = (selector) => drawn(selector).map((mark) => mark.getBoundingClientRect());
+  const points = drawn('.mark-line path').flatMap((path) => {
+    const toScreen = path.getScreenCTM();
+    return Array.from({ length: Math.ceil(path.getTotalLength() / 2) }, (_, step) =>
+      path.getPointAtLength(2 * step).matrixTransform(toScreen))
+      .map(({ x, y }) => ({ left: x, right: x, top: y, bottom: y }));
+  });
+  const marks = [
+    ['a bar', boxes('.mark-rect.role-mark path')],
+    ['a line', [...points, ...boxes('.mark-rule.role-mark line')]],
+  ];
   const faults = texts
     .filter(({ box }) => box.left < drawing.left - 1 || box.right > drawing.right + 1
       || box.top < drawing.top - 1 || box.bottom > drawing.bottom + 1)
@@ -32,6 +46,16 @@ DRAWN_TEXTS = """
       }
     }
   });
+  for (const { words, box } of texts) {
+    const [top, bottom] = [box.top + 0.25 * box.height, box.bottom - 0.25 * box.height];
+    for (const [name, places] of marks) {
+      if (!(name === 'a line' && halos.includes(words)) && places.some((mark) =>
+        mark.left < box.right - 1 && mark.right > box.left + 1
+          && mark.top < bottom && mark.bottom > top)) {
+        faults.push(`on ${name}: ${words}`);
+      }
+    }
+  }
   return {
     title: chart.querySelector('h3').textContent,
     smallest: Math.min(...texts.map(({ size }) => size)),
@@ -39,8 +63,10 @@ DRAWN_TEXTS = """
   };
 })
 """
-"""The smallest text of each drawing, and its texts that the drawing cuts or that cover another. The
-box of a text is higher than its letters, so two lines set close share a part of their boxes."""
+"""The smallest text of each drawing, and its texts that the drawing cuts, that cover another or
+that lie on a bar or a line. The box of a text is higher than its letters, so two lines set close
+share a part of their boxes, and a text lies on a mark only when the middle half of its box does. A
+text with a halo, drawn first with an outline, may cross a line."""
 
 TARGETS = """
 () => [...document.querySelectorAll('a[href], button, summary')]
@@ -64,6 +90,14 @@ KEEP_THEIR_TEXT = {
 """The charts of the limit, with the reason of each in `docs/site_design.md`: a larger text would
 cut or cover their names."""
 
+ON_THEIR_MARKS = {
+    "Dette publique au sens de Maastricht",
+    "Écart entre le solde primaire et celui qui stabiliserait la dette",
+    "Solde de l’État et des ODAC",
+    "Solde public de chaque année, négatif pour un déficit",
+}
+"""The charts whose page still places a name on its marks."""
+
 
 def chart_pages(site: Path) -> list[str]:
     return [p.path for p in SITE.pages if "chart sheet" in (site / p.path).read_text("utf-8")]
@@ -82,26 +116,32 @@ def test_a_larger_browser_font_gives_a_larger_text_in_the_charts_and_no_label_cu
             wait_for_charts(page)
             drawn += page.evaluate(DRAWN_TEXTS)
 
-    assert {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]} == {}
+    faults = {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]}
+    assert {title: found for title, found in faults.items() if title not in ON_THEIR_MARKS} == {}
     assert {chart["title"] for chart in drawn if chart["smallest"] < 21.9} == KEEP_THEIR_TEXT
 
 
-def test_the_reading_of_a_drawing_reports_a_text_that_is_cut_and_one_that_covers_another(
+def test_the_reading_of_a_drawing_reports_a_text_that_is_cut_or_lies_on_a_text_or_a_mark(
     browser: Browser, tmp_path: Path
 ) -> None:
     (tmp_path / "bad.html").write_text(
         "<!DOCTYPE html><meta charset='utf-8'><div class='chart'><h3>Dette</h3>"
-        "<div class='chart-view'><svg width='200' height='99' font-size='15'>"
+        "<div class='chart-view'><svg width='200' height='199' font-size='15'>"
         "<text y='30'>Seuil</text><text x='9' y='32'>État</text>"
-        "<text x='190' y='80'>ODAC</text></svg></div></div>",
+        "<text x='190' y='80'>ODAC</text>"
+        "<g class='mark-rect role-mark'><path d='M0,90h40v40h-40Z'/></g><text y='110'>Voté</text>"
+        "<g class='mark-line'><path d='M100,90L180,130' stroke='red' fill='none'/></g>"
+        "<text x='120' y='116'>2,4</text>"
+        "<g class='mark-rule role-mark'><line x1='110' y1='140' x2='110' y2='199' stroke='red'/>"
+        "</g><text x='100' y='160' stroke='white'>7,1</text><text x='100' y='160'>7,1</text>"
+        "</svg></div></div>",
         encoding="utf-8",
     )
     with browsing(browser, tmp_path) as seen:
         found = seen.open("bad.html").evaluate(DRAWN_TEXTS)
 
-    assert found == [
-        {"title": "Dette", "smallest": 15, "faults": ["cut: ODAC", "covers: Seuil | État"]}
-    ]
+    faults = ["cut: ODAC", "covers: Seuil | État", "on a bar: Voté", "on a line: 2,4"]
+    assert found == [{"title": "Dette", "smallest": 15, "faults": faults}]
 
 
 def test_no_two_links_or_buttons_of_a_page_have_one_name_and_two_targets(

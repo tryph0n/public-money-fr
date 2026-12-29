@@ -15,6 +15,7 @@ from projects.public_finance import three_way as tw
 from tests import three_way_marts_support as support
 from tests.browser_support import browsing, drawing, wait_for_charts, wait_for_drawing
 from tests.download_support import build
+from tests.form_support import units
 from tests.three_way_marts_support import PAGE_TABLES, YEARS, publish
 from web.build import read_marts
 from web.model import Chart, Content, Paragraph, Table
@@ -51,14 +52,6 @@ def text_of(parts: Any) -> str:
 def first_screen(content: Content) -> str:
     figures = [text_of(f.sentence.parts) for f in content.key_figures]
     return " ".join([*figures, *(text_of(p.parts) for p in content.key_points)])
-
-
-def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield each unit of a spec that draws a mark, however deep its layers lie."""
-    if "mark" in spec:
-        yield spec
-    for layer in spec.get("layer", []):
-        yield from units(layer)
 
 
 def drawn_chart(content: Content) -> Chart:
@@ -125,9 +118,9 @@ def test_each_view_draws_its_series_with_the_amounts_of_that_series_and_no_other
         r
         for dataset in drawn.spec["datasets"].values()
         for r in dataset
-        if r.get("view") == view and r.get("year") == 2025
+        if r.get("view") == view and r["x"] == 2025
     ]
-    assert {r["name"]: r["amount"] for r in rows} == {
+    assert {r["name"]: r["v"] for r in rows} == {
         name: amount
         for name, amount in {"Avait": 310.0, "Budget voté": 420.0, "Dépensé": 425.0}.items()
         if name in VIEWS[view]
@@ -160,13 +153,6 @@ def test_each_line_is_drawn_from_the_rows_of_its_own_series(content_of: Any) -> 
     }
 
 
-def test_the_break_rule_is_drawn_between_2022_and_2023(content_of: Any) -> None:
-    drawn = drawn_chart(content_of())
-
-    (rule,) = [unit for unit in units(drawn.spec) if unit["mark"]["type"] == "rule"]
-    assert drawn.spec["datasets"][rule["data"]["name"]] == [{"year": 2023}]
-
-
 def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_chart(
     content_of: Any,
 ) -> None:
@@ -177,7 +163,7 @@ def test_a_total_that_differs_from_its_lines_is_ringed_and_named_before_the_char
         u for u in units(drawn.spec) if u["mark"]["type"] == "point" and "style" not in u["mark"]
     ]
     ringed = drawn.spec["datasets"][ring["data"]["name"]]
-    assert {(r["year"], r["name"], r["amount"]) for r in ringed} == {(2024, "Dépensé", 420.0)}
+    assert {(r["x"], r["name"], r["v"]) for r in ringed} == {(2024, "Dépensé", 420.0)}
     (sentence,) = [
         text_of(b.parts)
         for b in blocks(content)

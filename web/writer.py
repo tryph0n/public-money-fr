@@ -164,7 +164,19 @@ def table_rows(
     ]
 
 
+def break_place(table: Table) -> int | None:
+    """Return the place of the row before which the line of the break of a table goes.
+
+    The name of each row is its year, from the first to the last or the other way.
+    """
+    if table.broken is None:
+        return None
+    before = [int(row.name) < table.broken.year for row in table.rows]
+    return next((at for at in range(1, len(before)) if before[at] != before[at - 1]), None)
+
+
 ENVIRONMENT.globals["table_rows"] = table_rows
+ENVIRONMENT.globals["break_place"] = break_place
 ENVIRONMENT.globals["long_table"] = LONG_TABLE
 
 

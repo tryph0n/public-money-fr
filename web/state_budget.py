@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from web.amounts import billions
-from web.model import Column, Row, Table
+from web.model import Break, Column, Row, Table
 
 WORLD = "comptabilité budgétaire de l’État"
 FONDS = "Fonds de concours et attribution de produits"
@@ -23,8 +23,9 @@ CREDITS_SOURCES = ("Direction du budget", "DGFiP", "Assemblée nationale")
 """Who publishes the credits and the staff ceilings, voted and executed, by programme."""
 SITUATION_SOURCES = ("DGFiP (situations mensuelles budgétaires de l’État)",)
 """Who publishes the revenue, the spending and the balance of the State, by year and by month."""
-BREAK_YEAR = 2023
-BREAK_NOTE = f"Le trait vertical marque la rupture de {BREAK_YEAR}."
+BREAK = Break(2023)
+"""The break of the net amounts: the source then stops taking off the refunds of local taxes."""
+BREAK_NOTE = f"Le trait vertical marque la rupture de {BREAK.year}."
 """How to read the rule of a chart that crosses the break; the text of its page explains it."""
 TEXT_NAMES = {
     "LFI": "budget voté",

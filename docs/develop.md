@@ -1053,6 +1053,8 @@ chart(
 - `charts.js` makes the text and the height of a chart larger with the font of the browser.
   `fixed_text=True` keeps the size of a chart whose names have no place for a larger text on a phone;
   `docs/site_design.md` lists these charts, and `tests/test_browser_chart_text.py` fails on another.
+  A spec of the page that places a mark in px next to a text reads the growth of the text in the
+  parameter `text_growth`.
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
   one sentence under the drawing, above its sentence. It is hidden with the drawing when no script
   runs, and when the drawing fails.
@@ -1067,7 +1069,7 @@ chart(
   the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
   legend, label), so the rows and the field names keep their characters. A text typed inside an
   expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
-- Give each field a title. Without one, the chart shows the field name, and a field name with an
+- Give each field of a spec of the page a title. Without one, the chart shows the field name, and a field name with an
   apostrophe shows the backslash that Vega-Lite needs to read it.
 - The numbers and the dates of a time axis are French: use the formats of d3 (`$,.0f` gives an amount
   in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
@@ -1077,9 +1079,10 @@ chart(
   Functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or a
   rule, `fill("spending", "voted")` for a bar, an area or another filled mark (full for `outturn`,
   an outline for the other stages), `label()` for the text at the end of a line, `label("value")`
-  for the figure of a bar (weight 700), `threshold()` for a limit, and `trunk()` with
+  for the figure of a bar (weight 700), `threshold()` for a level to compare with, and `trunk()` with
   `label("on-trunk")` for the trunk of the flow chart and its text. The concepts are `debt`,
-  `balance`, `spending`, `revenue` and `comparison`. Text is never in a data colour. A mark with
+  `balance`, `spending`, `revenue` and `comparison`, and in the colours of the text `rate` (an
+  interest rate) and `growth`. Text is never in a data colour. A mark with
   none of them is in ink, a colour read from a field is a grey, and a text reads none.
 - A look that the page writes itself stops the build, on a mark, an axis, a legend, a title or a
   channel, and so do a wrong name, a function that does not fit the mark, a page `config` and a
@@ -1092,7 +1095,7 @@ chart(
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
-- Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
+- Give a spec of the page its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
 - A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
@@ -1116,8 +1119,8 @@ refresh of the data changes them and a page types no year and no value. A functi
 - `balance_reading(points, amount, subject=…, after=…)` reads a balance: the figure has « un
   déficit » or « un excédent » beside it. When no value is above zero, the sentence names the
   smallest and the largest deficit, because « valeur la plus haute » is then the smallest one.
-- `since_break(values, amount, break_year, subject)` reads a series whose measure changes in one
-  year (`BREAK_YEAR` in `web/state_budget.py`): the sentence starts there and says why.
+- `since_break(values, amount, broken, subject)` reads a series whose measure changes in one year (a
+  `Break`, such as `BREAK` of `web/state_budget.py`): the sentence starts there and says why.
 - `ranking(when, total, highest, amount, lowest=…, meaning=…)` reads a chart of one date: its total,
   and its highest value with its name.
 

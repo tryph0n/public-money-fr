@@ -6,7 +6,7 @@ reader sees is what the tests read.
 
 import altair as alt
 
-from web.chart_look import Concept, Stage
+from web.chart_look import Concept, Rank, Stage, break_line
 from web.charts import chart, fill, label, look, threshold, trunk
 from web.model import Chart
 
@@ -28,6 +28,8 @@ LOOKS: list[tuple[str, Concept, Stage]] = [
     ("Comparaison, prévu", "comparison", "forecast"),
 ]
 """Name of a series, its concept and its stage: every look that exists."""
+RANKS: tuple[Rank, ...] = ("second", "others")
+"""The lines that are not the subject of their chart."""
 LINES_CAPTION = "Chaque concept à chaque étape du budget, en lignes"
 FILLS_CAPTION = "Chaque concept à chaque étape du budget, en barres"
 PANELS_CAPTION = "Des petits multiples plus larges qu’un téléphone"
@@ -35,7 +37,9 @@ TRUNK_CAPTION = "Un tronc, son texte et la valeur d’une barre"
 
 
 def lines_chart() -> Chart:
-    """Return a line and its end label for each look, then a threshold and a rule with no look.
+    """Return a line and its end label for each look, the thinner lines, then the rules.
+
+    The rules are a threshold, a break and one with no look.
 
     Each end label is in the text colour: a tone is never the colour of a text.
     """
@@ -51,6 +55,12 @@ def lines_chart() -> Chart:
         base.mark_line(**look(concept, stage)).transform_filter(alt.datum.serie == name)
         for name, concept, stage in LOOKS
     ]
+    lines += [
+        base.mark_line(**look("comparison", rank=rank)).transform_filter(
+            alt.datum.serie == "Comparaison, exécuté"
+        )
+        for rank in RANKS
+    ]
     ends = [
         base.mark_text(align="left", dx=6, **label())
         .encode(text="serie:N")
@@ -58,8 +68,10 @@ def lines_chart() -> Chart:
         for name, *_ in LOOKS
     ]
     limit = alt.Chart(alt.Data(values=[{"seuil": 0.5}])).mark_rule(**threshold())
-    change = alt.Chart(alt.Data(values=[{"rupture": 2020}])).mark_rule()
-    drawn = alt.layer(*lines, *ends, limit.encode(y="seuil:Q"), change.encode(x="rupture:Q"))
+    change = alt.Chart(alt.Data(values=[{"rupture": 2020}]))
+    years = [change.mark_rule(**break_line()), change.mark_rule()]
+    rules = [limit.encode(y="seuil:Q"), *(rule.encode(x="rupture:Q") for rule in years)]
+    drawn = alt.layer(*lines, *ends, *rules)
     return chart("lignes", LINES_CAPTION, drawn.properties(width="container", height=480))
 
 

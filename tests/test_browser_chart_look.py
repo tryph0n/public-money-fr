@@ -38,11 +38,11 @@ PHONE: ViewportSize = {"width": 390, "height": 800}
 WIDE: ViewportSize = {"width": 1280, "height": 900}
 CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION, TRUNK_CAPTION]
 STAGES = {
-    "outturn": ("2.5", None),
+    "outturn": ("3", None),
     "voted": ("1.5", None),
-    "forecast": ("2", "5,4"),
+    "forecast": ("3", "6,5"),
 }
-"""The width and the dash of each stage, as the drawing writes them."""
+"""The width and the dash of the line of each stage, as the drawing writes them."""
 TEXTS = """
 () => [...document.querySelectorAll('.chart svg text')].map((text) => ({
   role: text.closest('[class*="role-"]').getAttribute('class').match(/role-([a-z-]+)/)[1],
@@ -139,26 +139,25 @@ def filled(theme: str, concept: str) -> tuple[str | None, ...]:
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_each_mark_is_drawn_in_the_tone_of_its_concept_with_the_line_of_its_stage(
+def test_each_mark_is_drawn_in_the_tone_of_its_concept_with_the_form_of_its_stage(
     browser: Browser, look_site: Path, theme: str
 ) -> None:
-    ink = getattr(COLOURS["ink"], theme)
+    ink, ink_2 = getattr(COLOURS["ink"], theme), getattr(COLOURS["ink-2"], theme)
     with browsing(browser, look_site, color_scheme=theme) as seen:
         page = open_look(seen)
-        lines = drawn(page, LINES_CAPTION, "line")
+        *lines, second, others = drawn(page, LINES_CAPTION, "line")
         labels = drawn(page, LINES_CAPTION, "text")
         rules = drawn(page, LINES_CAPTION, "rule")
         fills = drawn(page, FILLS_CAPTION, "rect")
     assert lines == [(None, tone(theme, concept), *STAGES[stage]) for _, concept, stage in LOOKS]
     assert fills == [
-        filled(theme, concept)
-        if stage == "outturn"
-        else (None, tone(theme, concept), *STAGES[stage])
+        filled(theme, concept) if stage == "outturn" else (None, tone(theme, concept), "1.5", None)
         for _, concept, stage in LOOKS
     ]
+    assert [second[2:], others[2:]] == [("1.8", None), ("1.2", None)]
     assert [fill for fill, *_ in labels] == [ink] * len(LOOKS)
-    threshold, plain = (None, ink, "1.5", "2,3"), (None, ink, "1.5", None)
-    assert rules == [threshold, plain]
+    threshold, broken = (None, ink_2, "1.4", "2,3"), (None, ink, "1.4", "5,5")
+    assert rules == [threshold, broken, (None, ink, "1.5", None)]
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

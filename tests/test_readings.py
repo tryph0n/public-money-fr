@@ -3,7 +3,7 @@
 import pytest
 
 from web.amounts import balance_word
-from web.model import Reading
+from web.model import Break, Reading
 from web.readings import (
     BOTH,
     BOTTOM,
@@ -200,7 +200,7 @@ def test_the_subject_and_the_meaning_of_the_last_value_stand_beside_the_figure()
 def test_the_sentence_never_compares_a_year_before_the_break_with_a_later_one(
     values: list[tuple[int, float | None]], sentence: str
 ) -> None:
-    assert since_break(values, md, 2023).sentence == sentence
+    assert since_break(values, md, Break(2023)).sentence == sentence
 
 
 ENTRIES = [("Impôts", 5.0), ("Cotisations", 5.0), ("Dons", None), ("Taxes", 1.0)]

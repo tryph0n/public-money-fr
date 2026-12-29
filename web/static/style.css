@@ -803,7 +803,7 @@ main .sheet {
   stroke-width: 1.5px;
 }
 
-.chart-key .voted {
+.chart-key :is(.voted, .forecast) {
   fill: none;
 }
 
@@ -813,6 +813,22 @@ main .sheet {
 
 .chart-key .balance {
   --tone: var(--balance);
+}
+
+.chart-key .debt {
+  --tone: var(--debt);
+}
+
+.chart-key .comparison {
+  --tone: var(--comparison);
+}
+
+.chart-key .rate {
+  --tone: var(--ink);
+}
+
+.chart-key .growth {
+  --tone: var(--ink-2);
 }
 
 .chart-key .revenue {
@@ -1127,6 +1143,13 @@ thead th:first-child {
 .total > * {
   border-top: 3px double var(--ink);
   font-weight: 600;
+}
+
+/* A break of the series goes across the table in the dashes that it has in the drawing. */
+.break td {
+  padding-block: var(--space-1);
+  border-top: 1px dashed var(--ink);
+  color: var(--ink-2);
 }
 
 /* Under 30rem the row names take 4.5rem at most and the figures take a little less room, so that a

@@ -23,7 +23,7 @@ from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
-from web.charts import break_rule, chart, chosen, fill, five_years, look, stages
+from web.charts import Drawing, break_rule, chart, chosen, fill, five_years, look, stages
 from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
@@ -53,8 +53,8 @@ from web.model import (
 from web.pages import budget_flows
 from web.readings import Dated, balance_reading, by_year, since_break
 from web.state_budget import (
+    BREAK,
     BREAK_NOTE,
-    BREAK_YEAR,
     FONDS,
     FONDS_EXPLAINED,
     SITUATION_SOURCES,
@@ -246,7 +246,7 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
                     billions(r["executed_eur"]),
                     billions(r["voted_eur"]),
                     billions(r["gap_eur"]),
-                    "oui" if r["year"] < BREAK_YEAR else "non",
+                    "oui" if r["year"] < BREAK.year else "non",
                 ),
             )
             for r in net
@@ -256,11 +256,11 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     drawn = chart(
         "recettes",
         "Recettes nettes de l’État par année",
-        alt.layer(bars, break_rule(BREAK_YEAR), width="container"),
+        Drawing(alt.layer(bars, break_rule(BREAK.year), width="container"), broken=BREAK),
         table=table,
         system=WORLD,
         sources=SITUATION_SOURCES,
-        readings=(since_break(collected, in_md, BREAK_YEAR, EXECUTED_NAME.lower()),),
+        readings=(since_break(collected, in_md, BREAK, EXECUTED_NAME.lower()),),
         key=stages("revenue", VOTED_NAME, EXECUTED_NAME),
         file="recettes",
         note=BREAK_NOTE,
@@ -775,7 +775,7 @@ def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tu
 
 def revenue_range(rows: pd.DataFrame) -> str:
     """Return the lowest and highest net revenue since the break, or "" for fewer than 2 years."""
-    since = rows[rows["year"] >= BREAK_YEAR].dropna(subset=["executed_eur"])
+    since = rows[rows["year"] >= BREAK.year].dropna(subset=["executed_eur"])
     if len(since) < 2:
         return ""
     low, high = low_and_high(since, "executed_eur")
@@ -857,7 +857,7 @@ def key_texts(
             )
         points.append(
             KeyPoint(
-                f"Les recettes d’avant {BREAK_YEAR} et celles d’après ne se comparent pas "
+                f"Les recettes d’avant {BREAK.year} et celles d’après ne se comparent pas "
                 "directement : la source change ce qu’elle retranche, les remboursements d’impôts "
                 "locaux (",
                 Cite(revenue),

@@ -534,7 +534,7 @@ def test_a_control_of_two_charts_is_in_the_page_once_and_both_charts_read_its_el
         ("2024", True),
     ]
     parameter = {"name": "annee", "value": "2024", "bind": {"element": f"#{select['id']}"}}
-    assert [block["spec"]["params"] for block in data_blocks(page)] == [[parameter]] * 2
+    assert [block["spec"]["params"][0] for block in data_blocks(page)] == [parameter] * 2
 
 
 def test_two_controls_with_one_name_stop_the_build(tmp_path: Path) -> None:
