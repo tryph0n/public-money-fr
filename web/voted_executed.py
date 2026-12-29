@@ -81,6 +81,12 @@ NO_VALUE_REASONS = {
 }
 """One sentence for each `no_gap_reason` of the programme mart, the only place that words them."""
 
+TOTAL_WITHOUT = {
+    "voted": "Pas de budget voté pour cette ligne cette année" + NOT_COMPUTABLE_END,
+    "executed": "Pas de budget dépensé pour cette ligne cette année" + NOT_COMPUTABLE_END,
+}
+"""The reason of a total that lacks a stage because none of its programmes has it, by the stage."""
+
 VOTED_2010_TOTALS = {
     "general": (
         VOTED_2010_FILE + f" et ne contient pas la mission « {RECOVERY_MISSION} » "
@@ -269,6 +275,15 @@ def part_notes(total: Total) -> list[str]:
     if "no_executed_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_executed_part"])
     return notes
+
+
+def gap_reasons(total: Total) -> list[str]:
+    """Return why the gap of a total is not computed, in sentences; none when it has a gap."""
+    if total.gap is not None:
+        return []
+    return part_notes(total) or [
+        reason for stage, reason in TOTAL_WITHOUT.items() if getattr(total, stage) is None
+    ]
 
 
 def programmes(rows: pd.DataFrame) -> pd.DataFrame:

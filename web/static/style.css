@@ -760,6 +760,10 @@ main > div > section ~ p {
   margin: 0;
 }
 
+.before-comparing p + p {
+  margin-top: var(--space-2);
+}
+
 /* The question of a project: the first sentence of its page, larger than the text. */
 .question {
   font-size: var(--size-lead);

@@ -103,6 +103,7 @@ def test_a_larger_browser_font_gives_a_larger_text_in_the_charts_and_no_label_cu
         set_browser_font(page, 32)
         for path in chart_pages(site):
             page.goto(BASE_URL + path)
+            open_folds(page)
             wait_for_charts(page)
             drawn += page.evaluate(DRAWN_TEXTS)
 
@@ -140,8 +141,8 @@ def test_no_two_links_or_buttons_of_a_page_have_one_name_and_two_targets(
     with browsing(browser, site) as seen:
         for path in (page.path for page in SITE.pages):
             page = seen.open(path)
-            wait_for_charts(page)
             open_folds(page)
+            wait_for_charts(page)
             targets: dict[str, set[str]] = {}
             for name, target in page.evaluate(TARGETS):
                 targets.setdefault(name, set()).add(target)

@@ -66,7 +66,7 @@ they come from the documents of each budget, with no shared table between.
 | Page | Tables of `finance` | Shared tables behind them |
 | --- | --- | --- |
 | « Vue d’ensemble » | `state_budget_three_way`, `budget_balance_years`, `revenue_vote_execution`, `spending_voted_executed_programme` | `legislative_texts`, `state_budget_lines`, `nomenclature` |
-| « Dépenses » | `spending_voted_executed`, `spending_voted_executed_programme`, `staff_voted_executed` | `state_budget_lines`, `state_employment`, `nomenclature` |
+| « Dépenses » | `spending_voted_executed`, `spending_voted_executed_programme`, `state_budget_three_way`, `staff_voted_executed` | `state_budget_lines`, `legislative_texts`, `state_employment`, `nomenclature` |
 | « Recettes et solde budgétaire » | `revenue_vote_execution`, `revenue_sections_vote_execution`, `budget_balance_years`, `budget_balance_months`, `legislative_totals_check`, `budget_flows` | `legislative_texts`, `state_revenue_lines`, `state_monthly`, `state_budget_lines`, `nomenclature` |
 | « Cohérence du budget voté » | `commitment_deviations`, `budget_growth_forecasts` | `fiscal_commitments`, `macro_fr` |
 | « Cohérence de l’exécution » | `commitment_deviations`, `debt_arithmetic`, `budget_growth_forecasts` | `fiscal_commitments`, `macro_fr` |

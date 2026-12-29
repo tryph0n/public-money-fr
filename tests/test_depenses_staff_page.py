@@ -116,7 +116,7 @@ def test_the_section_says_each_figure_and_limit(page_site: Path, sentence: str) 
 
 def test_the_section_follows_the_sections_of_the_page(page_site: Path) -> None:
     text = prose_of(page_site)
-    assert text.index("Du budget voté aux crédits ouverts") < text.index(SECTION)
+    assert text.rindex("Avant de comparer") < text.rindex(SECTION)
 
 
 def test_the_chart_of_the_years_draws_voted_and_executed_staff_in_their_own_layers(

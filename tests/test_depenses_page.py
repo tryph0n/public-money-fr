@@ -1,6 +1,5 @@
 """The page « Dépenses », built from the small marts of the support module."""
 
-import dataclasses
 import re
 from collections.abc import Iterator
 from decimal import Decimal
@@ -14,14 +13,17 @@ from tests.form_support import drawn_levels
 from tests.site_support import read
 from tests.voted_executed_support import chart_spec, depenses_site, frames
 from web import voted_executed as ve
-from web.model import NOT_COMPUTABLE
+from web.model import NOT_COMPUTABLE, PageLink
 from web.pages.depenses import (
     choice_readings,
+    choices,
+    download_frame,
     gap_blocks,
+    gap_readings,
     general_totals,
-    key_figures,
     notes_rows,
-    path_blocks,
+    overview_caveat,
+    path_fold,
     path_frame,
     table_rows,
     total_note,
@@ -43,8 +45,9 @@ def prose_of(site: Path) -> str:
     "sentence",
     [
         pytest.param(
-            "En 2025, au budget général, l’État a dépensé 168,0 M€ pour un budget voté de "
-            "170,0 M€ : 2,0 M€ de moins que le vote, soit 1,2 %.",
+            "En 2025, au budget général, l’État a dépensé 168,0 M€, net des rétablissements de "
+            "crédits (par exemple une somme payée à tort et rendue à l’État), pour un budget voté "
+            "de 170,0 M€ : 2,0 M€ de moins que le vote, soit 1,2 %.",
             id="answer-for-the-last-complete-year",
         ),
         pytest.param(
@@ -123,9 +126,8 @@ def prose_of(site: Path) -> str:
             id="amount-from-a-pdf-says-so",
         ),
         pytest.param(
-            "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
-            "somme payée à tort et rendue à l’État).",
-            id="net-of-restored-credits-explained",
+            "Les fichiers donnent ces étapes et les crédits ouverts en 2023 seulement.",
+            id="years-of-the-path-come-from-the-data",
         ),
     ],
 )
@@ -144,28 +146,13 @@ def test_the_chart_draws_the_voted_amount_in_the_voted_layer_and_the_executed_on
         for stage in ("voted", "outturn")
     )
 
-    assert (voted[2024], executed[2024]) == (0.1, 0.11)
-
-
-def test_the_key_figures_are_the_voted_amount_the_executed_amount_and_the_percent_of_the_gap() -> (
-    None
-):
-    rows = ve.prepare(frames()[0])
-    last = next(t for t in ve.totals(rows) if (t.year, t.part) == (2025, "BG"))
-
-    voted, executed, percent = key_figures(last)
-
-    assert (float(voted.value), float(executed.value)) == (
-        pytest.approx(0.17),
-        pytest.approx(0.168),
-    )
-    assert percent.value == pytest.approx(-1.1765, abs=1e-4)
+    assert (voted[2024], executed[2024]) == (100.0, 110.0)
 
 
 def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_each_step() -> None:
     opened = ve.path_rows(ve.prepare(frames()[0]))
 
-    table = next(b for b in path_blocks(opened) if hasattr(b, "rows"))
+    table = next(b for b in path_fold(opened).blocks if hasattr(b, "rows"))
     annex = next(r for r in table.rows if r.name == "Total des budgets annexes (2023)")
     file = path_frame(opened)
     programme_200 = file[(file["annee"] == 2023) & (file["programme"] == "200")].iloc[0]
@@ -182,7 +169,7 @@ def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one
         "Defence"
     )
 
-    readings = choice_readings(rows, general_totals(ve.totals(rows)))
+    readings = choice_readings(choices(rows, general_totals(ve.totals(rows))))
 
     found = {(r.keys.get("mission"), r.keys["programme"]): r.sentence for r in readings}
     said = "Programme 150 « Soutien de l'enseignement »"
@@ -204,7 +191,7 @@ def test_the_figure_of_a_negative_spending_says_that_the_source_gives_it() -> No
     rows = ve.prepare(frames()[0])
     rows.loc[(rows["programme_code"] == "151") & (rows["year"] == 2025), "executed"] = Decimal(-5e6)
 
-    readings = choice_readings(rows, general_totals(ve.totals(rows)))
+    readings = choice_readings(choices(rows, general_totals(ve.totals(rows))))
 
     (said,) = [r for r in readings if r.keys["programme"] == "151"]
     assert (said.figure, said.beside) == (
@@ -214,20 +201,20 @@ def test_the_figure_of_a_negative_spending_says_that_the_source_gives_it() -> No
     )
 
 
-def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_the_totals() -> None:
-    totals = ve.totals(ve.prepare(frames()[0]))
+def test_the_first_chart_and_its_table_give_the_gap_of_each_year_and_the_reason_of_2010() -> None:
+    general = general_totals(ve.totals(ve.prepare(frames()[0])))
 
-    sentence, figure = gap_blocks(general_totals(totals))
+    figure, fold = gap_blocks(general, general[-1])
 
     assert drawn_levels(figure.spec, "fill.spending.outturn") == {
         2023: 0.0,
         2024: pytest.approx(0.018),
         2025: pytest.approx(-0.002),
     }
+    assert figure.table is fold.blocks[0]
     assert figure.table is not None
     assert [(row.name, row.values) for row in figure.table.rows] == [
-        ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
-        ("2023", (0.24, 0.24, 0.0, 0.0)),
+        ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
         (
             "2024",
             (
@@ -237,18 +224,115 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
                 pytest.approx(8.6538, abs=1e-4),
             ),
         ),
-        ("2025", (0.17, 0.168, pytest.approx(-0.002), pytest.approx(-1.1765, abs=1e-4))),
+        ("2023", (0.24, 0.24, 0.0, 0.0)),
+        ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
     ]
-    assert ve.VOTED_2010_TOTALS["general"] in "".join(sentence.parts)
+    assert ve.VOTED_2010_TOTALS["general"] in figure.readings[0].sentence
 
 
-def test_the_figure_of_the_gap_says_that_a_negative_gap_is_a_smaller_spent_amount() -> None:
-    general = general_totals(ve.totals(ve.prepare(frames()[0])))
-    last = dataclasses.replace(general[-1], gap=Decimal(-2_000_000_000))
+@pytest.mark.parametrize(
+    ("keys", "gaps", "reason"),
+    [
+        pytest.param(
+            {"mission": "tous", "programme": "tous"},
+            {2010: None, 2023: 0.0, 2024: 18.0, 2025: -2.0},
+            ve.VOTED_2010_TOTALS["general"],
+            id="general-budget",
+        ),
+        pytest.param(
+            {"mission": "Enseignement scolaire", "programme": "tous"},
+            {2010: None, 2023: None, 2024: 10.0, 2025: -2.0},
+            ve.NO_VALUE_REASONS["voted_2010"],
+            id="mission",
+        ),
+        pytest.param(
+            {"programme": "150"},
+            {2010: None, 2023: None, 2024: 10.0, 2025: -2.0},
+            ve.NO_VALUE_REASONS["voted_2010"],
+            id="programme",
+        ),
+    ],
+)
+def test_each_choice_draws_its_gaps_and_says_why_2010_has_none(
+    page_site: Path, keys: dict[str, str], gaps: dict[int, float | None], reason: str
+) -> None:
+    rows = ve.prepare(frames()[0])
+    readings = gap_readings(choices(rows, general_totals(ve.totals(rows))))
+    (said,) = [r.sentence for r in readings if r.keys == keys]
 
-    _, figure = gap_blocks([*general[:-1], last])
+    drawn = drawn_levels(chart_spec(page_site, "ecart-par-choix"), "fill.spending.outturn", **keys)
 
-    assert figure.readings[0].beside == "en 2025, un budget dépensé plus petit que le budget voté"
+    assert {year: drawn.get(year) for year in gaps} == gaps
+    assert f"Écart non calculable (n. c.) : 2010. {reason}" in said
+
+
+@pytest.mark.parametrize(
+    ("budget", "reason"),
+    [
+        pytest.param({"voted": Decimal(1)}, ve.TOTAL_WITHOUT["executed"], id="no-spending"),
+        pytest.param({"executed": Decimal(1)}, ve.TOTAL_WITHOUT["voted"], id="no-vote"),
+    ],
+)
+def test_a_mission_total_with_one_budget_says_which_one_is_missing(
+    budget: dict[str, Decimal], reason: str
+) -> None:
+    rows = lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "152", **budget}])
+
+    assert reason in total_note(ve.summarise(rows, 2024, "Defence"))
+
+
+def net_totals(voted: int, executed: int) -> pd.DataFrame:
+    """Return the net totals of 2024, in millions of euros, as `state_budget_three_way` has them."""
+    return pd.DataFrame(
+        {
+            "year": [2024, 2024],
+            "series": ["decided", "done"],
+            "amount_eur": [Decimal(voted) * 10**6, Decimal(executed) * 10**6],
+        }
+    )
+
+
+def test_the_page_explains_the_two_totals_and_the_two_gaps_of_a_year_that_reconciles() -> None:
+    rows = ve.prepare(frames()[0])
+    of_2024 = next(t for t in ve.totals(rows) if (t.year, t.part) == (2024, "BG"))
+
+    said = overview_caveat(of_2024, rows, net_totals(168, 181))
+
+    assert said is not None
+    parts = [part for paragraph in said.answer for part in paragraph.parts]
+    text = SPACES.sub(" ", " ".join(p for p in parts if isinstance(p, str)))
+    assert PageLink("Vue d’ensemble", "finances-publiques.html") in parts
+    assert "13,0 M€ de plus que le vote" in text
+    assert "ont coûté 45,0 M€ pour 40,0 M€ votés, soit 5,0 M€ de plus" in text
+
+
+@pytest.mark.parametrize(
+    "net",
+    [
+        pytest.param(None, id="table-not-published"),
+        pytest.param(net_totals(168, 181).query("year == 2023"), id="year-not-in-the-table"),
+        pytest.param(net_totals(160, 181), id="voted-amounts-do-not-reconcile"),
+        pytest.param(net_totals(168, 180), id="spent-amounts-do-not-reconcile"),
+    ],
+)
+def test_the_page_explains_no_other_total_when_the_two_pages_do_not_reconcile(
+    net: pd.DataFrame | None,
+) -> None:
+    rows = ve.prepare(frames()[0])
+    of_2024 = next(t for t in ve.totals(rows) if (t.year, t.part) == (2024, "BG"))
+
+    assert overview_caveat(of_2024, rows, net) is None
+
+
+def test_the_table_and_the_file_give_the_full_name_that_the_list_of_choices_shortens() -> None:
+    rows = lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "149", "voted": 1}])
+    name = "Compétitivité et durabilité de l’agriculture, de l’agroalimentaire et de la forêt"
+    rows["programme_label"] = name
+
+    (row,) = [r for r in table_rows(rows) if r.keys["programme"] == "149"]
+
+    assert row.name.startswith(name)
+    assert download_frame(rows)["libelle_programme"].tolist() == [name]
 
 
 def test_the_long_tables_start_with_the_newest_year_and_keep_the_order_inside_a_year() -> None:
@@ -336,4 +420,4 @@ def test_the_refunds_note_is_under_the_total_of_a_part_and_not_under_their_own_m
     )
 
     assert "remboursements et dégrèvements" in total_note(general)
-    assert total_note(mission) == ""
+    assert "remboursements et dégrèvements" not in total_note(mission)

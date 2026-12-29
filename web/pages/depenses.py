@@ -2,14 +2,15 @@
 
 Design references, taken from the sources of the page and not from a template:
 
+- The first chart is the gap itself, a bar above or below zero for each year, because the question
+  of the page is whether the State spends what was voted. The answer in figures is under it, as in
+  the notes of the Cour des comptes on the budget outturn, with what the figures leave out.
 - The table follows the annexes of the law of settlement (loi relative aux résultats de la
   gestion et portant approbation des comptes): one line for each programme with the voted amount,
   the executed amount and the gap, a total for each mission and one for each part of the budget.
-- The chart pairs two bars for each year, the voted one drawn as an outline and the executed one
-  filled, as the site draws every voted amount (`web.chart_look`), so that the eye compares two
-  bars on one scale.
-- The first screen answers the question in one sentence with its figures and then says what they
-  leave out, as the notes of the Cour des comptes on the budget outturn do.
+- The chart of the search pairs two bars for each year, the voted one drawn as an outline and the
+  executed one filled, as the site draws every voted amount (`web.chart_look`), so that the eye
+  compares two bars on one scale.
 """
 
 from collections.abc import Iterable, Iterator
@@ -22,37 +23,41 @@ import pandas as pd
 from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.amounts import amount_text, billions, by_sign, in_md, more_or_less
-from web.chart_forms import Choice, absent_stages, gap_bars, stage_bars
+from web.chart_forms import Choice, absent_stages, absent_years, gap_bars, stage_bars
+from web.chart_plot import MISSING
 from web.charts import Drawing, chart, stages
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
+    BeforeComparing,
     Block,
+    Caveat,
     Chart,
     Cite,
     Column,
     Content,
     Download,
-    Fact,
     Filter,
+    Fold,
     JsOnly,
-    KeyFigure,
-    KeyPoint,
     Link,
     MartRef,
     Marts,
     MethodPage,
     Option,
     Page,
+    PageLink,
     Paragraph,
     Reading,
     Row,
     Section,
     Select,
+    Summary,
     Table,
 )
 from web.pages import depenses_effectifs
 from web.readings import BOTH, by_year, reading
+from web.small_chart import small_bars
 from web.state_budget import (
     CREDITS_SOURCES,
     FONDS_EXPLAINED,
@@ -60,7 +65,7 @@ from web.state_budget import (
     MISSION_NAMES,
     WORLD,
 )
-from web.typography import alphabetical, number, signed
+from web.typography import alphabetical, number, period, signed, year_list
 
 PROGRAMMES = MartRef(
     "finance",
@@ -92,8 +97,13 @@ TITLE_GROUPS = MartRef(
     ("year", "budget_part", "programme_code", "title_group", "voted", "executed"),
 )
 
+NET_TOTALS = MartRef("finance", "state_budget_three_way", ("year", "series", "amount_eur"))
+"""The net amounts of the page « Vue d’ensemble », that this page compares its own with."""
+NET_SERIES = {"voted": "decided", "executed": "done"}
+"""The name of each stage in `NET_TOTALS`."""
+
 PROGRAMMES_FILE = "programmes"
-"""The name of the file of the two charts, one row for each programme and year."""
+"""The name of the file of the three charts, one row for each programme and year."""
 ALL = "tous"
 ALL_YEARS = 0
 
@@ -108,7 +118,14 @@ LABEL_LIMIT = 60
 """The length at which a programme label is cut in the list, so that a phone shows the list."""
 CHART_STAGES = ("Budget voté", "Budget dépensé")
 """The names of the two bars of a year, in the key of the chart and in its sentences."""
-UNIT = "Milliards d’euros"
+TOTALS_UNIT = "Milliards d’euros"
+"""The unit of the budget général, whose amounts are of hundreds of billions."""
+UNIT = "Millions d’euros"
+"""The unit of the charts of the search: the smallest programmes spend a few thousand euros, which
+billions round to zero."""
+GAP_HEADING = "L’écart par année"
+SEARCH_HEADING = "Chercher une mission"
+OVERVIEW = PageLink("Vue d’ensemble", "finances-publiques.html")
 
 FUNDS_PAID = Decimal("8309192572.61")
 FUNDS_YEAR = 2024
@@ -375,7 +392,7 @@ def total_note(total: ve.Total) -> str:
         notes.append(
             "Ce total contient les remboursements et dégrèvements d’impôts (programmes 200 et 201)."
         )
-    return " ".join(notes)
+    return " ".join(notes or ve.gap_reasons(total))
 
 
 def anomaly_note(groups: list[tuple[str, str, Decimal]]) -> str:
@@ -446,64 +463,108 @@ def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     return frame.astype(object).where(frame.notna(), None)
 
 
+class ChosenYear(NamedTuple):
+    """One year of a choice: what `Chosen.years` holds.
+
+    Attributes:
+        year: The year.
+        voted: The voted amount in euros, or None where the files give none.
+        spent: The executed amount in euros, or None where the files give none.
+        gap: The gap that the table of the page gives, or None where it says « non calculable » or
+            where the choice has no row.
+        reason: Why the gap of a row is not computed, or "".
+    """
+
+    year: int
+    voted: Decimal | None
+    spent: Decimal | None
+    gap: Decimal | None
+    reason: str = ""
+
+
 class Chosen(NamedTuple):
-    """What the chart draws and reads for one choice of a mission and a programme.
+    """What the charts draw and read for one choice of a mission and a programme.
 
     Attributes:
         keys: The choice of the two controls, as `web.model.Reading.keys` takes it.
         subject: What the sentences call the choice.
-        years: Every year of the files, with the voted and executed amounts in euros. A year in
-            which the choice has no row has none: the chart shows it as missing, not as zero.
+        years: Every year of the files. A year in which the choice has no row has no amount: the
+            charts show it as missing, not as zero.
     """
 
     keys: dict[str, str]
     subject: str
-    years: list[tuple[int, Decimal | None, Decimal | None]]
+    years: list[ChosenYear]
+
+
+def _of_total(total: ve.Total) -> ChosenYear:
+    """Return the year of a total, with the gap and the reason that its row of the table has."""
+    reason = "" if total.gap is not None else " ".join(ve.gap_reasons(total))
+    return ChosenYear(total.year, total.voted, total.executed, total.gap, reason)
 
 
 def choices(rows: pd.DataFrame, general: list[ve.Total]) -> Iterator[Chosen]:
     """Yield the general budget, then each mission, each programme and each of their pairs.
 
-    With no mission and no programme chosen, the chart draws the general budget only, the part that
-    the key figures give; a choice adds its rows, whatever their part. A programme that was in one
+    With no mission and no programme chosen, the charts draw the general budget only, the part that
+    the first chart gives; a choice adds its rows, whatever their part. A programme that was in one
     mission only is the same whether its mission is chosen or not, so one choice serves the two: the
     page would hold twice as many of them.
     """
     every = sorted(rows["year"].unique())
 
-    def years(kept: pd.DataFrame) -> list[tuple[int, Decimal | None, Decimal | None]]:
-        of_year = {year: kept[kept["year"] == year] for year in every}
+    def of_mission(kept: pd.DataFrame, family: str) -> list[ChosenYear]:
+        found = {int(cast(int, year)): group for year, group in kept.groupby("year")}
         return [
-            (int(year), ve.sum_of(found["voted"]), ve.sum_of(found["executed"]))
-            for year, found in of_year.items()
+            _of_total(ve.summarise(found[year], year, family))
+            if year in found
+            else ChosenYear(int(year), None, None, None)
+            for year in every
+        ]
+
+    def of_programme(kept: pd.DataFrame) -> list[ChosenYear]:
+        found = {r.year: r for r in ve.each(kept)}
+        return [
+            ChosenYear(
+                int(year),
+                r.voted,
+                r.executed,
+                r.gap_eur,
+                "" if r.gap_eur is not None else ve.NO_VALUE_REASONS.get(r.no_gap_reason, ""),
+            )
+            if (r := found.get(year)) is not None
+            else ChosenYear(int(year), None, None, None)
+            for year in every
         ]
 
     yield Chosen(
-        {"mission": ALL, "programme": ALL},
-        "budget général",
-        [(t.year, t.voted, t.executed) for t in general],
+        {"mission": ALL, "programme": ALL}, "budget général", [_of_total(t) for t in general]
     )
     for family, of_family in rows.groupby("mission_family"):
         name = MISSION_NAMES[cast(str, family)]
-        yield Chosen({"mission": name, "programme": ALL}, f"mission « {name} »", years(of_family))
+        yield Chosen(
+            {"mission": name, "programme": ALL},
+            f"mission « {name} »",
+            of_mission(of_family, cast(str, family)),
+        )
     of_code = dict(iter(rows.groupby("programme_code")))
     for p in ve.each(ve.programmes(rows)):
         kept = of_code[p.programme_code]
-        subject = f"programme {p.programme_code} « {short(p.programme_label)} »"
+        subject = f"programme {p.programme_code} « {p.programme_label} »"
         own = {"programme": p.programme_code}
         if len(p.families) == 1:
-            yield Chosen(own, subject, years(kept))
+            yield Chosen(own, subject, of_programme(kept))
             continue
-        yield Chosen({"mission": ALL, **own}, subject, years(kept))
+        yield Chosen({"mission": ALL, **own}, subject, of_programme(kept))
         for key in p.families:
             name = MISSION_NAMES[key]
             within = kept[kept["mission_family"] == key]
-            yield Chosen({"mission": name, **own}, f"{subject}, mission « {name} »", years(within))
+            yield Chosen(
+                {"mission": name, **own}, f"{subject}, mission « {name} »", of_programme(within)
+            )
 
 
-def drawing(
-    rows: pd.DataFrame, general: list[ve.Total], picked: tuple[Select, Select, Select]
-) -> Drawing:
+def drawing(every: Iterable[Chosen], picked: tuple[Select, Select, Select]) -> Drawing:
     """Return the chart: for each year, the voted and the executed amount of the choice.
 
     A triangle marks the chosen year over its bars (none for « toutes les années »).
@@ -511,16 +572,24 @@ def drawing(
     year, *others = picked
     return stage_bars(
         [
-            Choice(
-                one.keys, [(y, billions(voted), billions(spent)) for y, voted, spent in one.years]
-            )
-            for one in choices(rows, general)
+            Choice(one.keys, [(y.year, _million(y.voted), _million(y.spent)) for y in one.years])
+            for one in every
         ],
         "spending",
         CHART_STAGES,
         unit=UNIT,
         controls=tuple(others),
         picked=year,
+    )
+
+
+def gap_drawing(every: Iterable[Chosen], picked: tuple[Select, Select]) -> Drawing:
+    """Return the chart of the gap of each year of the choice."""
+    return gap_bars(
+        [Choice(one.keys, [(y.year, _million(y.gap)) for y in one.years]) for one in every],
+        "spending",
+        unit=UNIT,
+        controls=picked,
     )
 
 
@@ -531,33 +600,101 @@ def general_totals(totals: list[ve.Total]) -> list[ve.Total]:
 
 NEGATIVE_SPENDING = by_sign("un montant négatif dans la source officielle", "", "")
 """Says beside a figure that its minus sign is no error of the page; `notes_rows` names the rows."""
+GAP_WORDS = by_sign(
+    "un budget dépensé plus petit que le budget voté",
+    "un budget dépensé plus grand que le budget voté",
+    "un budget dépensé égal au budget voté",
+)
+"""Says beside the figure of a gap what its sign means."""
 
 
-def choice_readings(rows: pd.DataFrame, general: list[ve.Total]) -> tuple[Reading, ...]:
+def _choice_reading(
+    one: Chosen, values: list[tuple[int, Decimal | None]], what: str, **words: Any
+) -> Reading:
+    """Return the reading of one series of a choice, up to its last value.
+
+    Args:
+        one: The choice.
+        values: The years and their amounts in euros.
+        what: What the amounts are, after the name of the choice.
+        words: The other arguments of `web.readings.reading`.
+    """
+    whole = one.keys == {"mission": ALL, "programme": ALL}
+    last = max((year for year, value in values if value is not None), default=0)
+    found = reading(
+        by_year((year, value) for year, value in values if year <= last),
+        in_md if whole else lambda value: amount_text(Decimal(value)),
+        subject=f"{one.subject}, {what}",
+        **words,
+    )
+    return replace(found, keys=one.keys)
+
+
+def choice_readings(every: Iterable[Chosen]) -> tuple[Reading, ...]:
     """Return the figure and the sentence of the budget spent, for each choice of `drawing`.
 
     The year has no reading of its own, because it only marks a place on the drawing.
     """
-    out = []
-    for one in choices(rows, general):
-        whole = one.keys == {"mission": ALL, "programme": ALL}
-        last = max((year for year, _, spent in one.years if spent is not None), default=0)
-        found = reading(
-            by_year((year, spent) for year, _, spent in one.years if year <= last),
-            in_md if whole else lambda value: amount_text(Decimal(value)),
-            subject=f"{one.subject}, budget dépensé",
-            meaning=None if whole else NEGATIVE_SPENDING,
-            after=" ".join(absent_stages(one.years, CHART_STAGES)),
+    return tuple(
+        _choice_reading(
+            one,
+            [(y.year, y.spent) for y in one.years],
+            "budget dépensé",
+            meaning=NEGATIVE_SPENDING,
+            after=" ".join(
+                absent_stages([(y.year, y.voted, y.spent) for y in one.years], CHART_STAGES)
+            ),
         )
-        out.append(replace(found, keys=one.keys))
-    return tuple(out)
+        for one in every
+    )
+
+
+def absent_gaps(years: list[ChosenYear]) -> str:
+    """Return the sentences on the years with no bar in the chart of the gaps of a choice.
+
+    A year where the files have a row and no gap can be computed has its reason, as in the table. A
+    year with no row, or with a gap of zero, is named as in any other chart.
+    """
+    without: dict[str, list[int]] = {}
+    for y in years:
+        if y.reason:
+            without.setdefault(y.reason, []).append(y.year)
+    sentences = [
+        f"Écart non calculable ({MISSING}) : {year_list(of_reason)}. "
+        # A reason of the table speaks of its year; here it can stand for several.
+        + (reason if len(of_reason) == 1 else reason.replace("cette année", "ces années"))
+        for reason, of_reason in without.items()
+    ]
+    others = absent_years([(y.year, _million(y.gap)) for y in years if not y.reason])
+    return " ".join(filter(None, (*sentences, others)))
+
+
+def gap_readings(every: Iterable[Chosen]) -> tuple[Reading, ...]:
+    """Return the figure and the sentence of the gap, for each choice of `gap_drawing`."""
+    return tuple(
+        _choice_reading(
+            one,
+            [(y.year, y.gap) for y in one.years],
+            "écart",
+            extremes=BOTH,
+            meaning=GAP_WORDS,
+            after=absent_gaps(one.years),
+        )
+        for one in every
+    )
 
 
 def gap_table(general: list[ve.Total]) -> Table:
-    """Return the table of the gap chart: the totals of each year side by side."""
-    rows = []
-    for t in general:
-        rows.append(
+    """Return the table of the gap chart: the totals of each year side by side, newest first."""
+    return Table(
+        "Année",
+        (
+            Column("Budget voté (Md€)", 1),
+            Column("Budget dépensé (Md€)", 1),
+            Column("Écart (Md€)", 1),
+            Column("Écart (%)", 1),
+        ),
+        tuple(
             Row(
                 str(t.year),
                 (
@@ -567,170 +704,244 @@ def gap_table(general: list[ve.Total]) -> Table:
                     NOT_COMPUTABLE if (p := _percent(t.gap, t.voted)) is None else p,
                 ),
             )
-        )
-    return Table(
-        "Année",
-        (
-            Column("Budget voté (Md€)", 1),
-            Column("Budget dépensé (Md€)", 1),
-            Column("Écart (Md€)", 1),
-            Column("Écart (%)", 1),
+            for t in reversed(general)
         ),
-        tuple(rows),
+        caption="Budget voté, budget dépensé et écart du budget général, par année",
     )
 
 
-def gap_blocks(general: list[ve.Total]) -> tuple[Paragraph, Chart]:
-    """Return the sentence that reads the gap chart, with the reason of a missing bar, and it."""
+def answer(total: ve.Total, *, system: str = "", aside: str = "") -> str:
+    """Return the answer to the question of the page: spent, voted and the gap of one year.
+
+    Args:
+        total: The total of the general budget of the year.
+        system: The accounting system, after « au budget général », where nothing else names it.
+        aside: What the reader must know of the spent amount, after it.
+    """
+    assert total.voted is not None and total.executed is not None and total.gap is not None
+    percent = abs(_percent(total.gap, total.voted) or 0.0)
+    return (
+        f"En {total.year}, au budget général{system}, l’État a dépensé "
+        f"{amount_text(total.executed)}{aside} pour un budget voté de {amount_text(total.voted)} : "
+        f"{amount_text(abs(total.gap))} {more_or_less(total.gap)} que le vote, soit "
+        f"{number(percent, 1)} %."
+    )
+
+
+def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
+    """Return the first chart of the page, the gap of the general budget by year, and its table.
+
+    Its figures are in the sentence under it, because above it they push the drawing out of the
+    first screen.
+
+    Args:
+        general: The totals of the general budget, from the first year to the last.
+        latest: The total of the last complete year.
+    """
     reasons = dict.fromkeys(note for t in general if t.gap is None for note in ve.part_notes(t))
-    missing = [t.year for t in general if t.gap is None]
-    absent = (
-        f"Pas de barre pour {', '.join(str(y) for y in missing)}. {' '.join(reasons)} "
-        if missing and reasons
-        else ""
+    net = (
+        ", net des rétablissements de crédits (par exemple une somme payée à tort et rendue à "
+        "l’État),"
     )
-    figure = chart(
+    known = [t for t in general if t.gap is not None]
+    low, high = (pick(known, key=lambda t: t.gap or Decimal(0)) for pick in (min, max))
+    assert low.gap is not None and high.gap is not None
+    sentence = " ".join(
+        (
+            answer(latest, aside=net),
+            f"L’écart va de {amount_text(abs(low.gap))} {more_or_less(low.gap)} que le vote en "
+            f"{low.year} à {amount_text(abs(high.gap))} {more_or_less(high.gap)} en {high.year}.",
+            "Au-dessus de zéro, le budget dépensé est plus grand que le budget voté.",
+            *reasons,
+        )
+    )
+    years = f"de {general[0].year} à {general[-1].year}"
+    table = gap_table(general)
+    drawn = chart(
         "ecart",
-        "Écart du budget dépensé au budget voté, au budget général, par année",
-        gap_bars([(t.year, billions(t.gap)) for t in general], "spending", unit=UNIT),
-        table=gap_table(general),
+        f"Dépensé moins voté, {years}",
+        gap_bars([(t.year, billions(t.gap)) for t in general], "spending", unit=TOTALS_UNIT),
+        table=table,
         system=GENERAL_BUDGET,
         sources=CREDITS_SOURCES,
-        readings=(
-            reading(
-                by_year((t.year, t.gap) for t in general),
-                in_md,
-                extremes=BOTH,
-                meaning=by_sign(
-                    "un budget dépensé plus petit que le budget voté",
-                    "un budget dépensé plus grand que le budget voté",
-                    "un budget dépensé égal au budget voté",
-                ),
-            ),
-        ),
+        readings=(Reading(sentence),),
         file=PROGRAMMES_FILE,
     )
-    return (
-        Paragraph(
-            "Le graphique suivant donne l’écart au budget général, en milliards d’euros : une "
-            "barre au-dessus de la ligne de zéro est un budget dépensé plus grand que le budget "
-            "voté, une barre en dessous est un budget dépensé plus petit. " + absent
-        ),
-        figure,
+    return drawn, Fold(
+        f"Le budget voté, le budget dépensé et l’écart de chaque année, {years}", (table,)
     )
 
 
-def key_figures(total: ve.Total) -> tuple[KeyFigure, ...]:
-    """Return the figures of the first screen: voted, executed and the gap of the last full year."""
-    assert total.voted is not None and total.executed is not None
-    year = total.year
-    return (
-        KeyFigure(
-            total.voted / 10**9,
-            1,
-            "Md€",
-            Paragraph(f"Le budget général de {year} : budget voté, en crédits de paiement."),
-        ),
-        KeyFigure(
-            total.executed / 10**9,
-            1,
-            "Md€",
+def _refunded(rows: pd.DataFrame, year: int, stage: str, codes: Iterable[str]) -> Decimal:
+    """Return the voted or the executed amount of some programmes of the refunds of taxes."""
+    kept = rows[
+        (rows["year"] == year)
+        & (rows["budget_part"] == "BG")
+        & rows["programme_code"].isin(list(codes))
+    ]
+    return ve.sum_of(kept[stage]) or Decimal(0)
+
+
+def overview_caveat(
+    total: ve.Total, rows: pd.DataFrame, net_totals: pd.DataFrame | None
+) -> Caveat | None:
+    """Return why the page « Vue d’ensemble » gives another spending and another gap for a year.
+
+    The net amounts of that page leave out the refunds of State taxes. The answer is true only
+    when this difference explains both amounts, so it is given only then: until 2022, the net
+    amounts leave out the refunds of local taxes too.
+
+    Args:
+        total: The total of the general budget of the year.
+        rows: The rows of the programmes.
+        net_totals: The rows of `NET_TOTALS`, or None when that table is not published.
+
+    Returns:
+        The question and its answer, or None when the amounts of the two pages do not reconcile to
+        one euro.
+    """
+    if net_totals is None:
+        return None
+    state, local = ve.REFUND_PROGRAMMES
+    of_year = net_totals[net_totals["year"] == total.year].set_index("series")["amount_eur"]
+    net_voted, net_spent = (of_year.get(NET_SERIES[stage]) for stage in ("voted", "executed"))
+    if net_voted is None or net_spent is None or pd.isna(net_voted) or pd.isna(net_spent):
+        return None
+    if total.voted is None or total.executed is None:
+        return None
+    voted, spent = (_refunded(rows, total.year, stage, (state,)) for stage in NET_SERIES)
+    explained = (
+        abs(total.voted - voted - net_voted) <= 1 and abs(total.executed - spent - net_spent) <= 1
+    )
+    if not spent or not explained:
+        return None
+    gap, net_gap = total.executed - total.voted, net_spent - net_voted
+    here, there = (number(amount / 10**9, 1) for amount in (total.executed, net_spent))
+    return Caveat(
+        f"Pourquoi {here} ici et {there} dans la vue d’ensemble ?",
+        (
             Paragraph(
-                f"Le budget général de {year} : budget dépensé, net des rétablissements de crédits "
-                "(par exemple une somme payée à tort et rendue à l’État)."
+                f"Ce sont deux mesures des dépenses du budget général en {total.year}, en "
+                "milliards d’euros. Cette page compte les remboursements et dégrèvements d’impôts "
+                f"de l’État (programme {state}), que le Parlement vote aussi. La page ",
+                OVERVIEW,
+                f" les retire ; elle garde ceux d’impôts locaux (programme {local}).",
+            ),
+            Paragraph(
+                f"L’écart change donc aussi. La vue d’ensemble donne, pour {total.year}, "
+                f"{amount_text(abs(net_gap))} {more_or_less(net_gap)} que le vote. Les "
+                f"remboursements et dégrèvements d’impôts de l’État (programme {state}) ont coûté "
+                f"{amount_text(spent)} pour {amount_text(voted)} votés, soit "
+                f"{amount_text(abs(spent - voted))} {more_or_less(spent - voted)} : sans eux, "
+                f"l’écart de {signed(gap / 10**9)} Md€ devient {signed(net_gap / 10**9)} Md€ "
+                "(montants arrondis)."
             ),
         ),
-        KeyFigure(
-            _percent(total.gap, total.voted) or 0.0,
-            1,
-            "%",
-            Paragraph(f"L’écart du budget dépensé au budget voté en {year}, au budget général."),
-        ),
     )
 
 
-def key_points(totals: list[ve.Total], figure: Chart, notes: Table | None) -> tuple[KeyPoint, ...]:
-    """Return the key points: the range of the gap, then the year with the largest gap."""
-    general = [t for t in totals if t.part == "BG" and t.gap is not None and t.voted]
-    percents = {t.year: _percent(t.gap, t.voted) or 0.0 for t in general}
-    low = min(percents, key=lambda y: percents[y])
-    high = max(percents, key=lambda y: percents[y])
+def before_comparing(
+    total: ve.Total, rows: pd.DataFrame, net_totals: pd.DataFrame | None
+) -> BeforeComparing:
+    """Return the questions that change how the gap reads, for the last complete year."""
+    overview = overview_caveat(total, rows, net_totals)
+    return BeforeComparing(
+        (
+            *(() if overview is None else (overview,)),
+            Caveat(
+                "Un écart est-il une faute ?",
+                (
+                    Paragraph(
+                        "Non. Un écart n’est ni une faute ni une prévision : c’est la différence "
+                        "entre deux chiffres, que cette page montre sans l’expliquer. Entre le "
+                        "vote et la dépense, le budget est modifié : par une autre loi de "
+                        "finances, par un décret qui annule des crédits, par des reports, par des "
+                        "mouvements entre programmes."
+                    ),
+                ),
+            ),
+            Caveat(
+                "Que contient le dépensé, et pas le voté ?",
+                (
+                    Paragraph(
+                        "Au budget général, il contient aussi ce que paient les "
+                        f"{FONDS_EXPLAINED}. Le budget voté de cette page ne les contient pas, "
+                        "car les crédits qu’ils ouvrent s’ajoutent au vote. "
+                        f"En {FUNDS_YEAR}, ils ont payé {amount_text(FUNDS_PAID)} : sans eux, le "
+                        "budget dépensé serait inférieur "
+                        f"au budget voté. Source du chiffre de {FUNDS_YEAR} : le ",
+                        FUNDS_BILL,
+                        ", article 1er.",
+                    ),
+                ),
+            ),
+        )
+    )
+
+
+def largest_gap(general: list[ve.Total], notes: Table | None) -> Fold:
+    """Return the fold on the year with the largest gap in euros, and on the range of the gap."""
+    known = [t for t in general if t.gap is not None and t.voted]
+    percents = {t.year: _percent(t.gap, t.voted) or 0.0 for t in known}
+    low, high = min(percents, key=percents.__getitem__), max(percents, key=percents.__getitem__)
     last = max(percents)
-    points = [
-        KeyPoint(
+    biggest = max(known, key=lambda t: abs(t.gap or Decimal(0)))
+    assert biggest.gap is not None
+    size = f"{amount_text(abs(biggest.gap))} {more_or_less(biggest.gap)} que le vote"
+    blocks = [
+        Paragraph(
             "Au budget général, l’écart du budget dépensé au budget voté va de "
             f"{signed(percents[low])} % en {low} (le plus bas) à {signed(percents[high])} % en "
-            f"{high} (le plus haut) ; il est de {signed(percents[last])} % en {last}. ",
-            Cite(figure),
+            f"{high} (le plus haut) ; il est de {signed(percents[last])} % en {last}."
         )
     ]
-    sizes = {t.year: abs(t.gap) for t in general if t.gap is not None}
-    biggest = next(t for t in general if t.year == max(sizes, key=sizes.__getitem__))
-    assert biggest.gap is not None
     if biggest.executed_only and notes is not None:
         extra = sum((i.executed or Decimal(0) for i in biggest.executed_only), Decimal(0))
-        points.append(
-            KeyPoint(
-                f"En euros, l’écart le plus grand est celui de {biggest.year} : "
-                f"{amount_text(abs(biggest.gap))} {more_or_less(biggest.gap)} "
-                f"que le vote. {amount_text(extra)} viennent de "
+        blocks.insert(
+            0,
+            Paragraph(
+                f"En euros, l’écart le plus grand est celui de {biggest.year} : {size}. "
+                f"{amount_text(extra)} viennent de "
                 f"{_programmes(len(biggest.executed_only), 'qui n’a', 'qui n’ont')} "
                 "aucune ligne de budget voté cette année-là. ",
                 Cite(notes),
-            )
+                " : le total de cette année les nomme.",
+            ),
         )
-    return tuple(points)
+    return Fold(f"{biggest.year} : l’écart le plus grand, {size}", tuple(blocks))
 
 
-def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]:
-    """Return the answer, its limits and the words of the page, for the last full year."""
-    assert total.voted is not None and total.executed is not None and total.gap is not None
-    year = total.year
-    refunds = rows[
-        (rows["year"] == year)
-        & (rows["budget_part"] == "BG")
-        & rows["programme_code"].isin(ve.REFUND_PROGRAMMES)
-    ]
-    refunded = sum((e for e in refunds["executed"] if e is not None), Decimal(0))
-    percent = abs(_percent(total.gap, total.voted) or 0.0)
+def definitions(total: ve.Total, rows: pd.DataFrame) -> Fold:
+    """Return the fold with the words of the page and the limits of its figures."""
+    refunded = _refunded(rows, total.year, "executed", ve.REFUND_PROGRAMMES)
     held = (
-        f"Le total de {year} du budget général contient les remboursements et dégrèvements "
+        f"Le total de {total.year} du budget général contient les remboursements et dégrèvements "
         f"d’impôts (programmes 200 et 201), pour {amount_text(refunded)} dépensés. "
         if refunded
         else ""
     )
-    return (
-        Paragraph(
-            f"En {year}, au budget général, l’État a dépensé {amount_text(total.executed)} pour un "
-            f"budget voté de {amount_text(total.voted)} : {amount_text(abs(total.gap))} "
-            f"{more_or_less(total.gap)} que le vote, soit {number(percent, 1)} %. Un écart n’est "
-            "ni une faute ni une prévision : c’est la différence entre deux chiffres, que cette "
-            "page montre sans l’expliquer."
-        ),
-        Paragraph(
-            "Ces chiffres ont des limites. Le budget voté est celui que le Parlement a voté pour "
-            "l’année, avant les rectifications en cours d’année ; le budget dépensé (l’exécution) "
-            "est celui des comptes de l’État, net des rétablissements de crédits (par exemple une "
-            "somme payée à tort et rendue à l’État). Les deux sont comptés en crédits de paiement "
-            "(ce que l’État peut payer, ou a payé, dans l’année). Entre le vote et la dépense, le "
-            "budget peut être modifié, et l’écart mêle ces décisions. Un programme regroupe les "
-            "crédits d’un ministère pour un ensemble cohérent d’actions ; une mission regroupe "
-            "plusieurs programmes, et le Parlement vote les crédits du budget général par "
-            "mission. Dans les tableaux, un programme est rangé sous le nom le plus récent de sa "
-            "mission, y compris pour les années passées."
-        ),
-        Paragraph(
-            held + "Chaque total additionne toutes ses lignes : un programme qui n’a qu’un des "
-            "deux budgets compte dans un total seulement, et le tableau des lignes à lire avec "
-            "précaution le nomme avec son montant. Au budget général, le budget dépensé contient "
-            f"aussi ce que paient les {FONDS_EXPLAINED}. "
-            "Le budget voté de cette page ne les contient pas, car les crédits qu’ils "
-            "ouvrent s’ajoutent au vote. Sans eux, l’écart serait plus bas : en "
-            f"{FUNDS_YEAR}, ils ont payé {amount_text(FUNDS_PAID)}, et le budget dépensé serait "
-            "inférieur au budget voté. Source du chiffre de "
-            f"{FUNDS_YEAR} : le ",
-            FUNDS_BILL,
-            ", article 1er.",
+    return Fold(
+        "Le voté et le dépensé sont comptés en crédits de paiement : ce que l’État peut payer, ou "
+        "a payé, dans l’année",
+        (
+            Paragraph(
+                "Le budget voté est celui que le Parlement a voté pour l’année, avant les "
+                "rectifications en cours d’année ; le budget dépensé (l’exécution) est celui des "
+                "comptes de l’État, net des rétablissements de crédits. L’écart mêle toutes les "
+                "décisions qui modifient le budget entre les deux."
+            ),
+            Paragraph(
+                "Un programme regroupe les crédits d’un ministère pour un ensemble cohérent "
+                "d’actions ; une mission regroupe plusieurs programmes, et le Parlement vote les "
+                "crédits du budget général par mission. Un programme garde ici le nom qu’il avait "
+                "chaque année ; il est rangé sous le nom le plus récent de sa mission, y compris "
+                "pour les années passées."
+            ),
+            Paragraph(
+                held + "Chaque total additionne toutes ses lignes : un programme qui n’a qu’un des "
+                "deux budgets compte dans un total seulement, et le tableau des lignes à lire avec "
+                "précaution le nomme avec son montant."
+            ),
         ),
     )
 
@@ -741,6 +952,7 @@ zero for every programme of the files, but for 0.03 euro of programme 140 in 202
 leaves them out."""
 
 PATH_FILE = "Du budget voté aux crédits ouverts, par programme"
+PATH_TITLE = "Du budget voté aux crédits ouverts, étape par étape"
 
 
 def path_frame(opened: pd.DataFrame) -> pd.DataFrame:
@@ -763,15 +975,16 @@ def path_frame(opened: pd.DataFrame) -> pd.DataFrame:
     return frame.astype(object).where(frame.notna(), None)
 
 
-def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
-    """Return the section from the vote to the opened credits, for the years that publish them.
+def path_fold(opened: pd.DataFrame) -> Fold:
+    """Return the fold from the vote to the opened credits, for the years that publish them.
 
     Args:
         opened: The rows with opened credits, from `ve.path_rows`.
     """
     lines_of_path = []
     for (year, part), group in sorted(
-        opened.groupby(["year", "budget_part"]), key=lambda kv: (kv[0][0], ve.PARTS.index(kv[0][1]))
+        opened.groupby(["year", "budget_part"]),
+        key=lambda kv: (-cast(int, kv[0][0]), ve.PARTS.index(cast(str, kv[0][1]))),
     ):
         sums = [ve.sum_of(group[c]) for c in (*SHOWN_STEPS, "opened", "missing")]
         lines_of_path.append(
@@ -791,11 +1004,11 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
             Column("Manque (M€)", 1),
         ),
         tuple(lines_of_path),
-        caption="Du budget voté aux crédits ouverts, étape par étape",
+        caption=PATH_TITLE,
     )
     sentences = []
     for r in ve.each(ve.broken_paths(opened)):
-        label = f"le programme {r.programme_code} ({short(r.programme_label)}) en {r.year}"
+        label = f"le programme {r.programme_code} ({r.programme_label}) en {r.year}"
         if r.missing > 0:
             sentences.append(f"{label} : il manque {amount_text(r.missing)}")
         else:
@@ -807,109 +1020,170 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
         if sentences
         else "Le chemin boucle pour chaque programme. "
     )
-    return (
-        Paragraph(
-            "Entre le budget voté et le budget dépensé, le budget est modifié : rectifications en "
-            "cours d’année (par une autre loi de finances ou par un décret qui annule des "
-            "crédits), reports de l’année précédente, mouvements réglementaires (par exemple des "
-            f"virements et des transferts entre programmes), puis les {FONDS_EXPLAINED}, dans la "
-            "colonne « Fonds de concours ». Les fichiers donnent ces étapes et les crédits ouverts "
-            "de 2023 à 2025 seulement. La colonne « Manque » est la différence entre les crédits "
-            "ouverts et la somme des étapes ; un chemin n’est complet que lorsqu’elle est nulle "
-            "(à un euro près, car les montants sont arrondis)."
-        ),
-        table,
-        Paragraph(
-            text.rstrip(),
-            JsOnly(
-                f" Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
-                "télécharger dans le bloc « Sources et méthode »."
+    years = period(sorted({int(year) for year in opened["year"]}))
+    return Fold(
+        PATH_TITLE,
+        (
+            Paragraph(
+                "Entre le budget voté et le budget dépensé, le budget est modifié : rectifications "
+                "en cours d’année (par une autre loi de finances ou par un décret qui annule des "
+                "crédits), reports de l’année précédente, mouvements réglementaires (par exemple "
+                "des virements et des transferts entre programmes), puis les "
+                f"{FONDS_EXPLAINED}, dans la colonne « Fonds de concours ». Les fichiers donnent "
+                f"ces étapes et les crédits ouverts {years[0].lower()}{years[1:]} seulement. La "
+                "colonne « Manque » est la différence entre les crédits ouverts et la somme des "
+                "étapes ; un chemin n’est complet que lorsqu’elle est nulle (à un euro près, car "
+                "les montants sont arrondis)."
+            ),
+            table,
+            Paragraph(
+                text.rstrip(),
+                JsOnly(
+                    f" Le chemin de chaque programme est dans le fichier « {PATH_FILE} » (CSV), à "
+                    "télécharger dans le bloc « Sources et méthode »."
+                ),
             ),
         ),
+        id="du-budget-vote-aux-credits-ouverts",
     )
 
 
-def build(
-    programmes: Mart,
-    by_title: Mart,
-    staff_sections: tuple[Section, ...] = (),
-    staff_downloads: tuple[Download, ...] = (),
-) -> Content:
-    """Return the content of the page from its two marts."""
-    rows = ve.prepare(programmes.rows)
-    totals = ve.totals(rows)
-    last = ve.last_complete_year(rows)
-    latest = next(t for t in totals if t.year == last and t.part == "BG")
-    picked = controls(rows, last)
-    general = general_totals(totals)
-    figure = chart(
+def summary(general: list[ve.Total], latest: ve.Total, drawn: Chart) -> Summary:
+    """Return the answer of the page and the gap of each year, for its folder on other pages."""
+    assert latest.gap is not None
+    return Summary(
+        answer(latest, system=" (comptabilité budgétaire)"),
+        (
+            small_bars(
+                [(t.year, billions(t.gap)) for t in general],
+                "spending",
+                "Écart du budget dépensé au budget voté",
+                unit="Md€",
+                system=GENERAL_BUDGET,
+                last=f"{signed(latest.gap / 10**9)} Md€ en {latest.year}",
+            ),
+        ),
+        exhibits=(drawn,),
+    )
+
+
+def search_blocks(
+    rows: pd.DataFrame,
+    by_title: pd.DataFrame,
+    general: list[ve.Total],
+    picked: tuple[Select, Select, Select],
+) -> tuple[tuple[Block, ...], Table | None]:
+    """Return the blocks that follow the three choices, and the table of the notes among them."""
+    every = list(choices(rows, general))
+    table = Table(
+        "Programme",
+        (
+            Column("Budget voté (M€)", 1),
+            Column("Budget dépensé (M€)", 1),
+            Column("Écart (M€)", 1),
+            Column("Écart (%)", 1),
+        ),
+        tuple(table_rows(rows)),
+        caption="Budget voté, budget dépensé et écart, par mission et par programme",
+        row_name="programme",
+    )
+    stages_chart = chart(
         "depenses",
         "Budget voté et budget dépensé, par année",
-        drawing(rows, general, picked),
+        drawing(every, picked),
         picked,
-        Table(
-            "Programme",
-            (
-                Column("Budget voté (M€)", 1),
-                Column("Budget dépensé (M€)", 1),
-                Column("Écart (M€)", 1),
-                Column("Écart (%)", 1),
-            ),
-            tuple(table_rows(rows)),
-            row_name="programme",
-        ),
+        table,
         system=WORLD,
         sources=CREDITS_SOURCES,
-        readings=choice_readings(rows, general),
+        readings=choice_readings(every),
         key=stages("spending", *CHART_STAGES),
         file=PROGRAMMES_FILE,
     )
-    lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows))
+    gaps_chart = chart(
+        "ecart-par-choix",
+        "Écart du budget dépensé au budget voté, par année",
+        gap_drawing(every, picked[1:]),
+        picked[1:],
+        table,
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=gap_readings(every),
+        file=PROGRAMMES_FILE,
+    )
+    lines_of_notes = notes_rows(rows, by_title)
     notes = (
         Table(
             "Ligne",
             (Column("Budget voté (M€)", 1), Column("Budget dépensé (M€)", 1), Column("À savoir")),
             tuple(lines_of_notes),
-            caption="Lignes à lire avec précaution : ce qui compte dans un seul des deux totaux "
-            "et ce qui change l’écart",
+            caption="Lignes à lire avec précaution",
         )
         if lines_of_notes
         else None
     )
-    gap_figure = gap_blocks(general)
     blocks: list[Block] = [
-        *reading_blocks(latest, rows),
-        *gap_figure,
         Paragraph(
+            "Une mission est une grande politique, comme la défense ; un programme en est une "
+            "partie. Sans choix de mission ni de programme, les graphiques additionnent le budget "
+            "général seul.",
             JsOnly(
-                "Les trois choix ci-dessous changent le ",
-                Cite(figure),
-                ", son tableau"
-                + (" et le tableau des lignes à lire avec précaution" if notes is not None else "")
-                + ". ",
+                " Choisissez une mission dans la liste pour voir ses programmes. Un triangle "
+                "marque l’année choisie.",
             ),
-            "Sans choix de mission ni de programme, le graphique additionne le budget général "
-            "seul.",
-            JsOnly(" Un triangle marque l’année choisie."),
         ),
-        figure,
+        stages_chart,
+        table,
     ]
     if notes is not None:
-        blocks += [Paragraph("Les lignes à lire avec précaution : ", Cite(notes), "."), notes]
+        blocks.append(
+            Fold(
+                "Lignes à lire avec précaution : ce qui compte dans un seul des deux totaux et ce "
+                "qui change l’écart",
+                (notes,),
+            )
+        )
+    blocks.append(
+        Fold(
+            f"L’écart de chaque année, par mission ou par programme, de {general[0].year} "
+            f"à {general[-1].year}",
+            (gaps_chart,),
+        )
+    )
+    return tuple(blocks), notes
+
+
+def build(
+    programmes: Mart,
+    by_title: Mart,
+    net_totals: Mart | None = None,
+    staff_sections: tuple[Section, ...] = (),
+    staff_downloads: tuple[Download, ...] = (),
+) -> Content:
+    """Return the content of the page from its marts; the one of the net amounts can be missing."""
+    rows = ve.prepare(programmes.rows)
+    last = ve.last_complete_year(rows)
+    general = general_totals(ve.totals(rows))
+    latest = next(t for t in general if t.year == last)
+    picked = controls(rows, last)
+    first, its_table = gap_blocks(general, latest)
+    found, notes = search_blocks(rows, ve.prepare(by_title.rows), general, picked)
     opened = ve.path_rows(rows)
-    paths = path_blocks(opened) if not opened.empty else ()
     return Content(
-        blocks=tuple(blocks),
         sections=(
-            *((Section("Du budget voté aux crédits ouverts", paths),) if paths else ()),
+            Section(GAP_HEADING, (first, its_table)),
+            Section(
+                SEARCH_HEADING,
+                (
+                    *found,
+                    before_comparing(latest, rows, None if net_totals is None else net_totals.rows),
+                    largest_gap(general, notes),
+                    *(() if opened.empty else (path_fold(opened),)),
+                    definitions(latest, rows),
+                ),
+            ),
             *staff_sections,
         ),
-        key_figures=key_figures(latest),
-        key_points=key_points(totals, gap_figure[1], notes),
-        facts=(
-            Fact("Dernière année complète", str(last)),
-            Fact("Années couvertes", f"{rows['year'].min()} à {rows['year'].max()}"),
-        ),
+        summary=summary(general, latest, first),
         downloads=(
             Download(
                 PROGRAMMES_FILE,
@@ -940,6 +1214,7 @@ def content(marts: Marts) -> Content:
     return build(
         programmes,
         by_title,
+        marts[NET_TOTALS],
         depenses_effectifs.sections(marts),
         depenses_effectifs.downloads(marts),
     )
@@ -951,6 +1226,6 @@ PAGE = Page(
     heading="L’État dépense-t-il ce que le Parlement a voté ?",
     folder="spending",
     content=content,
-    marts=(PROGRAMMES, TITLE_GROUPS, depenses_effectifs.STAFF),
+    marts=(PROGRAMMES, TITLE_GROUPS, NET_TOTALS, depenses_effectifs.STAFF),
     method=MethodPage.VOTE_AND_EXECUTION,
 )

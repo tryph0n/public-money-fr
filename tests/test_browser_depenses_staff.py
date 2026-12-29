@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Browser, Page
 
-from tests.browser_support import browsing, drawing, said, wait_for_charts
+from tests.browser_support import browsing, drawing, open_folds, said, wait_for_charts
 from tests.test_browser_download import rows_of, taken
 from tests.voted_executed_support import depenses_site
 
@@ -28,7 +28,7 @@ def seen_missions(page: Page) -> list[str]:
 
 def bars(page: Page) -> list[list[str]]:
     """Return the bars of the chart of the missions: its marks, but the line of zero."""
-    return sorted(mark for mark in drawing(page)[3]["marks"] if mark[0] != "line")
+    return sorted(mark for mark in drawing(page)[4]["marks"] if mark[0] != "line")
 
 
 def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
@@ -36,9 +36,10 @@ def test_the_year_of_the_missions_drives_their_table_and_chart_and_undoes(
 ) -> None:
     with browsing(browser, built) as seen:
         page = seen.open("depenses.html")
+        open_folds(page)
         wait_for_charts(page)
         at_opening = (seen_missions(page), bars(page), said(page)[-2:])
-        drawn_names = drawing(page)[3]["texts"]
+        drawn_names = drawing(page)[4]["texts"]
         page.select_option("#filtre-annee_effectifs", "2022")
         in_2022 = (seen_missions(page), bars(page), said(page)[-2:])
         page.select_option("#filtre-annee_effectifs", "2023")
@@ -66,6 +67,7 @@ def test_the_file_of_the_staff_holds_the_year_of_the_missions_that_the_table_sho
 
     with browsing(browser, built) as seen:
         page = seen.open("depenses.html")
+        open_folds(page)
         wait_for_charts(page)
         at_opening = (file_of(page), seen_missions(page))
         page.select_option("#filtre-annee_effectifs", "2022")
@@ -81,7 +83,7 @@ def test_the_file_of_the_staff_holds_the_year_of_the_missions_that_the_table_sho
 
 
 GAP_LABELS = """() => {
-  const axis = [...document.querySelectorAll('.chart')[3].querySelectorAll('g.role-axis')]
+  const axis = [...document.querySelectorAll('.chart')[4].querySelectorAll('g.role-axis')]
     .find((a) => a.querySelector('g.role-axis-title text')?.textContent === 'Écart, en ETPT');
   return [...axis.querySelectorAll('g.role-axis-label text')]
     .filter((t) => getComputedStyle(t).opacity !== '0' && t.getBoundingClientRect().width > 0)
@@ -96,6 +98,7 @@ def test_the_axis_of_the_gap_shows_zero_and_does_not_overlap_its_labels_at_each_
 ) -> None:
     with browsing(browser, built, viewport={"width": width, "height": 900}) as seen:
         page = seen.open("depenses.html")
+        open_folds(page)
         wait_for_charts(page)
         years = page.eval_on_selector_all(
             "#filtre-annee_effectifs option", "o => o.map(x => x.value)"

@@ -12,6 +12,7 @@ from playwright.sync_api import Browser, Page
 from tests.browser_support import (
     browsing,
     drawing,
+    open_folds,
     undrawn_charts,
     wait_for_charts,
     wait_for_drawing,
@@ -260,13 +261,15 @@ def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_
 def test_each_chart_of_a_built_page_draws_a_mark_with_its_first_choices(
     browser: Browser, site: Path
 ) -> None:
-    """Open each built page that has a chart; a page without chart is not opened."""
+    """Open each built page that has a chart, and its folds: a closed fold draws no chart."""
     pages = [p.path for p in SITE.pages if 'class="chart ' in (site / p.path).read_text("utf-8")]
     assert pages
     undrawn = {}
     with browsing(browser, site) as seen:
         for path in pages:
-            if charts := undrawn_charts(seen.open(path)):
+            page = seen.open(path)
+            open_folds(page)
+            if charts := undrawn_charts(page):
                 undrawn[path] = charts
     assert undrawn == {}
     assert seen.foreign == []

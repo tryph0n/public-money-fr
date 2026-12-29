@@ -104,12 +104,12 @@ def one_line(text: str) -> str:
     [
         (
             "depenses.html",
-            "Sans choix de mission ni de programme, le graphique additionne",
-            "précaution. Sans choix de mission ni de programme",
+            "additionnent le budget général seul. Budget voté et budget dépensé, par année",
+            "additionnent le budget général seul. Choisissez une mission dans la liste",
         ),
         (
             "depenses.html",
-            "de 10,0 M€. Effectifs : voté et exécuté",
+            "de 10,0 M€. Le voté et le dépensé",
             "de 10,0 M€. Le chemin de chaque programme est dans le fichier « Du budget voté",
         ),
         (
