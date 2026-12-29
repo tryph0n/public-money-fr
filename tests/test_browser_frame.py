@@ -19,6 +19,7 @@ from tests.browser_support import (
 )
 from tests.site_support import EXPECTED_PATHS
 from web.catalog import SITE
+from web.pages.ecarts_marquants import PAGE as GAPS
 
 DATA_PAGES = [page.path for project in SITE.projects for page in project.pages]
 OTHER_PAGES = [path for path in EXPECTED_PATHS if path not in DATA_PAGES]
@@ -165,16 +166,18 @@ def measured(
     paths: list[str],
     read: Callable[[Page], Any],
     font: int = 16,
+    folds_open: bool = True,
     **options: Any,
 ) -> dict[str, Any]:
-    """Return what `read` finds on each page with its folds open, by the path of the page."""
+    """Return what `read` finds on each page, by the path of the page."""
     with browsing(browser, site, **options) as seen:
         page = seen.open(paths[0])
         set_browser_font(page, font)
         found = {}
         for path in paths:
             page.goto(BASE_URL + path)
-            open_folds(page)
+            if folds_open:
+                open_folds(page)
             found[path] = read(page)
         return found
 
@@ -210,6 +213,34 @@ def test_the_title_is_at_the_same_height_on_each_page_of_a_project(
     )
 
     assert max(found.values()) - min(found.values()) < 0.5, found
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "limit"),
+    [
+        pytest.param(390, 844, 800, id="phone"),
+        pytest.param(760, 900, 600, id="tabs-on-two-rows"),
+        pytest.param(960, 900, 600, id="tabs-on-one-row"),
+        pytest.param(1440, 900, 600, id="wide"),
+    ],
+)
+def test_the_first_drawing_starts_in_the_first_screen_on_the_home_page_and_each_page_of_charts(
+    browser: Browser, site: Path, width: int, height: int, limit: int
+) -> None:
+    def top_of_the_first_drawing(page: Page) -> float:
+        drawing = page.locator(".small-chart svg, .chart-view").first
+        return drawing.evaluate("(node) => node.getBoundingClientRect().top + scrollY")
+
+    found = measured(
+        browser,
+        site,
+        ["index.html", *(path for path in DATA_PAGES if path != GAPS.path)],
+        top_of_the_first_drawing,
+        folds_open=False,
+        viewport={"width": width, "height": height},
+    )
+
+    assert {path: top for path, top in found.items() if top > limit} == {}
 
 
 def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(

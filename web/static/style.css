@@ -38,7 +38,7 @@
   --size-figure: 1.5rem;
   --size-h3: 1.375rem;
   --size-h2: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
-  --size-h1: clamp(1.9375rem, 1.35rem + 2.5vw, 3.5rem);
+  --size-h1: clamp(1.9375rem, 1.45rem + 1.5vw, 3.5rem);
 
   /* Spacing scale, on a 4px base. */
   --space-1: 0.25rem;
@@ -186,6 +186,11 @@ html:not(.js) .js-only {
 }
 
 @media (max-width: 49.9375em) {
+  .site-header .bar {
+    column-gap: var(--space-5);
+    padding-block: var(--space-2);
+  }
+
   .brand {
     font-size: 1.5rem;
   }
@@ -213,6 +218,19 @@ html:not(.js) .js-only {
 
 .projects a:hover {
   text-decoration: underline 1px;
+}
+
+@media (max-width: 49.9375em) {
+  .projects ul {
+    column-gap: var(--space-4);
+  }
+}
+
+/* On a phone the links take two lines, which are closer to each other. */
+@media (max-width: 34.9375em) {
+  .projects a {
+    padding-block: var(--space-2);
+  }
 }
 
 .projects a[aria-current] {
@@ -339,7 +357,11 @@ html:not(.js) .js-only {
   }
 
   .tabs a {
-    padding-inline: var(--space-2);
+    padding: 0.5rem var(--space-2) 0.3rem;
+  }
+
+  .tabs a[aria-current] {
+    padding-top: 0.5rem;
   }
 }
 
@@ -420,20 +442,23 @@ html:not(.js) .js-only {
 
 /* Page body. The folder is a band of its colour as wide as the window; the parts of the page come
    after it, on the desk. A chart, a table or a list of figures lies on a sheet, square and with no
-   shadow. */
+   shadow.
+
+   The spaces over the first drawing are the small ones of the scale, because it starts in the first
+   screen on each page of a project (`docs/site_design.md`, « Order of a page »). */
 
 main {
   flex: 1;
 }
 
 .folder {
-  padding: var(--space-5) var(--edge) var(--space-7);
+  padding: var(--space-4) var(--edge);
   background: var(--folder);
   color: var(--on-folder);
 }
 
 .parts {
-  padding: var(--space-6) var(--edge) var(--space-7);
+  padding: var(--space-5) var(--edge) var(--space-7);
 }
 
 .sheet {
@@ -467,14 +492,28 @@ main {
   box-shadow: 0 3px 0 -2px var(--surface);
 }
 
+@media (max-width: 49.9375em) {
+  .folder {
+    padding-block: var(--space-3);
+  }
+
+  .parts {
+    padding-top: var(--space-4);
+  }
+}
+
 @media (max-width: 34.9375em) {
   .folder {
-    padding-block: var(--space-4) var(--space-6);
+    padding-block: var(--space-3) var(--space-2);
+  }
+
+  .parts {
+    padding-top: var(--space-3);
   }
 
   .sheet,
   .plain {
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-3);
   }
 
   /* On the desk of a phone, a sheet goes from one side of the screen to the other: its table or its
@@ -585,6 +624,10 @@ li {
 /* The contents of a page of a project, on its folder, under the question: a closed fold on a phone,
    where the links would push the first chart down, and a row of links on a wider screen. A browser
    that cannot show the content of a closed fold keeps the fold at each width. */
+.folder > .contents {
+  margin-top: var(--space-2);
+}
+
 .contents summary {
   min-height: var(--target);
   padding-block: var(--space-1);
@@ -777,7 +820,7 @@ strong {
 /* The home page: its title on the desk, the name of each project and its folders one under the other,
    then the rest of the site in columns with no frame. */
 .home {
-  padding: var(--space-6) var(--edge);
+  padding: var(--space-5) var(--edge);
 }
 
 .home > h1 {
@@ -790,7 +833,7 @@ strong {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-2) var(--space-5);
   align-items: baseline;
-  padding: 0 var(--edge) var(--space-5);
+  padding: 0 var(--edge) var(--space-4);
 }
 
 .project-name > * {
@@ -837,10 +880,6 @@ strong {
 }
 
 @media (max-width: 34.9375em) {
-  .home {
-    padding-block: var(--space-5);
-  }
-
   .home ~ .parts > section {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -909,7 +948,7 @@ strong {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5) var(--space-7);
   align-items: center;
-  padding: var(--space-5) var(--edge) var(--space-6);
+  padding: var(--space-4) var(--edge) var(--space-5);
   background: var(--folder);
   color: var(--on-folder);
 }
@@ -1131,11 +1170,24 @@ strong {
 }
 
 main .sheet {
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
 }
 
-.chart figcaption {
+@media (max-width: 34.9375em) {
+  main .sheet {
+    margin-top: var(--space-3);
+  }
+}
+
+/* A title and its figure use the width of the sheet before they take a second line. The title stops
+   at the length of a line of text in its own size; the line of the figure is longer than one of
+   text, because the figure in large type takes a part of it. */
+.chart h3 {
   max-width: var(--measure);
+}
+
+.chart-figure {
+  max-width: 44em;
 }
 
 /* Charts of one question on one sheet: one under the other on a phone, side by side from 47.5em,
@@ -1377,7 +1429,7 @@ main .sheet {
 }
 
 .chart-view {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
 }
 
 /* The place of a drawing until it is there: the plot, then its axis and the line of the actions. */

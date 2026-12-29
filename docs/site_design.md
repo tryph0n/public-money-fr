@@ -129,6 +129,13 @@ folder. The first chart must show in the first screen, so there is no block of k
 block of key points before it: each figure goes beside its chart, and each key point in « Avant de
 comparer » or in a fold.
 
+- **Limits of the head**: at the default font, the first drawing of the home page and of pages 1 to 7
+  starts at most 800 px from the top on a phone of 390 px, and 600 px at 760, 960 and 1440 px. The
+  spaces over it are the small ones of the scale, 8 to 16 px, so that a question of one more line
+  still holds; the tabs and the question are never cut for it.
+- **The chart comes first in its section**, then the paragraphs that explain it. The title of a chart
+  is its question alone, the line of the figure says what the last value means, and the first
+  paragraph under the chart defines the gap: a definition in the title gave it five lines on a phone.
 - **« Avant de comparer »** holds one to three questions, each a caveat that changes how the chart
   above reads. It is absent from a page with no chart. Other caveats, long tables and definitions go
   in folds.

@@ -41,7 +41,7 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
     assert drawing.table is not None
     assert [row.name for row in drawing.table.rows] == ["1994", "1995", "1996", "1997"]
     assert drawing.readings[0].beside == (
-        "en 1997, un solde primaire trop bas pour garder stable le ratio de la dette"
+        "en 1997, trop bas pour garder stable le ratio de la dette"
     )
     text = texts(shown)
     assert "La règle ignore les ajustements stock-flux" in text

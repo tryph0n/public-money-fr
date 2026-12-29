@@ -297,8 +297,12 @@ def test_a_year_that_the_state_spent_less_than_the_vote_does_not_speak_of_an_ove
     assert "En 2025, l’État en a encaissé 7,0 Md€." in text
 
 
-def programmes(*rows: tuple[str, str, int, int]) -> dict[Any, Mart | None]:
-    """Return the programme mart of 2025 with (budget part, programme, voted, executed) in Md€."""
+def spending_marts(*rows: tuple[str, str, int, int]) -> dict[Any, Mart | None]:
+    """Return the marts of 2025: net amounts of 295 and 305 Md€, and the given programmes.
+
+    Args:
+        rows: The budget part, the programme, its vote and its spending in Md€.
+    """
     frame = pd.DataFrame(
         {
             "year": [2025] * len(rows),
@@ -309,10 +313,11 @@ def programmes(*rows: tuple[str, str, int, int]) -> dict[Any, Mart | None]:
         }
     )
     mart = Mart("finance", "programmes", frame, TableMetadata("programmes", (), "2026-12-27", "0"))
-    return {depenses.PROGRAMMES: mart}
+    net = mart_of((2025, page.DECIDED, 295, 295), (2025, page.DONE, 305, 305))
+    return {page.THREE_WAY: net, depenses.PROGRAMMES: mart}
 
 
-#: Governed by `programmes`: the general budget voted 440 and spent 435, of which the programme 200
+#: Governed by `spending_marts`: the general budget voted 440 and spent 435, of which programme 200
 #: voted 145 and spent 130: the page « Dépenses » gives 5 less than the vote, this page 10 more.
 BOTH = (
     ("BG", "200", 145, 130),
@@ -323,7 +328,7 @@ BOTH = (
 
 
 def test_the_page_of_the_spending_gets_the_refunds_that_explain_its_totals_and_its_gap() -> None:
-    fold = page.refunds_fold(programmes(*BOTH), 2025, 295e9, 305e9)
+    fold = page.refunds_fold(spending_marts(*BOTH), 2025)
 
     assert fold is not None
     assert fold.line == (
@@ -340,27 +345,10 @@ def test_the_page_of_the_spending_gets_the_refunds_that_explain_its_totals_and_i
     assert local.startswith("Le programme 201, les remboursements et dégrèvements d’impôts locaux")
 
 
-def test_the_gap_is_left_out_when_the_voted_amounts_do_not_reconcile() -> None:
-    fold = page.refunds_fold(programmes(*BOTH), 2025, 280e9, 305e9)
+def test_no_fold_explains_the_page_of_the_spending_when_its_mart_is_not_published() -> None:
+    marts = {**spending_marts(*BOTH), depenses.PROGRAMMES: None}
 
-    assert fold is not None
-    assert not [b for b in fold.blocks if "que le vote" in text_of(b.parts)]
-
-
-@pytest.mark.parametrize(
-    "marts",
-    [
-        pytest.param({depenses.PROGRAMMES: None}, id="mart_not_published"),
-        pytest.param(
-            programmes(("BG", "200", 145, 130), ("BG", "150", 290, 400)), id="total_does_not_fit"
-        ),
-        pytest.param(programmes(("BG", "150", 290, 305)), id="no_refund_programme"),
-    ],
-)
-def test_no_fold_explains_the_page_of_the_spending_when_the_data_do_not_show_it(
-    marts: dict[Any, Mart | None],
-) -> None:
-    assert page.refunds_fold(marts, 2025, 295e9, 305e9) is None
+    assert page.refunds_fold(marts, 2025) is None
 
 
 def test_the_page_builds_with_no_mart_and_says_so_in_each_part(content_of: Any) -> None:

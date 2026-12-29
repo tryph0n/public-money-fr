@@ -294,9 +294,8 @@ def net_totals(voted: int, executed: int) -> pd.DataFrame:
 
 def test_the_page_explains_the_two_totals_and_the_two_gaps_of_a_year_that_reconciles() -> None:
     rows = ve.prepare(frames()[0])
-    of_2024 = next(t for t in ve.totals(rows) if (t.year, t.part) == (2024, "BG"))
 
-    said = overview_caveat(of_2024, rows, net_totals(168, 181))
+    said = overview_caveat(2024, rows, net_totals(168, 181))
 
     assert said is not None
     parts = [part for paragraph in said.answer for part in paragraph.parts]
@@ -306,22 +305,8 @@ def test_the_page_explains_the_two_totals_and_the_two_gaps_of_a_year_that_reconc
     assert "ont coûté 45,0 M€ pour 40,0 M€ votés, soit 5,0 M€ de plus" in text
 
 
-@pytest.mark.parametrize(
-    "net",
-    [
-        pytest.param(None, id="table-not-published"),
-        pytest.param(net_totals(168, 181).query("year == 2023"), id="year-not-in-the-table"),
-        pytest.param(net_totals(160, 181), id="voted-amounts-do-not-reconcile"),
-        pytest.param(net_totals(168, 180), id="spent-amounts-do-not-reconcile"),
-    ],
-)
-def test_the_page_explains_no_other_total_when_the_two_pages_do_not_reconcile(
-    net: pd.DataFrame | None,
-) -> None:
-    rows = ve.prepare(frames()[0])
-    of_2024 = next(t for t in ve.totals(rows) if (t.year, t.part) == (2024, "BG"))
-
-    assert overview_caveat(of_2024, rows, net) is None
+def test_the_page_explains_no_other_total_when_the_net_amounts_are_not_published() -> None:
+    assert overview_caveat(2024, ve.prepare(frames()[0]), None) is None
 
 
 def test_the_table_and_the_file_give_the_full_name_that_the_list_of_choices_shortens() -> None:

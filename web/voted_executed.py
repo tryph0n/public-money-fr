@@ -7,7 +7,7 @@ A total adds every row that a stage holds. A programme with one stage only there
 total and not in the other, which `Total` lists next to the figure.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, cast
@@ -30,7 +30,11 @@ PART_NAMES = {
 }
 """The part of the budget in a name of total."""
 
-REFUND_PROGRAMMES = ("200", "201")
+STATE_REFUNDS = "200"
+"""The programme of the refunds and rebates of State taxes."""
+LOCAL_REFUNDS = "201"
+"""The programme of the refunds and rebates of local taxes."""
+REFUND_PROGRAMMES = (STATE_REFUNDS, LOCAL_REFUNDS)
 """The programmes of the refunds and rebates of taxes, which the general budget holds."""
 
 PATH_STEPS = (
@@ -198,6 +202,18 @@ def _where(values: pd.Series, test: Callable[[Decimal], bool]) -> pd.Series:
 def sum_of(values: pd.Series) -> Decimal | None:
     kept = [value for value in values if value is not None]
     return sum(kept, Decimal(0)) if kept else None
+
+
+def refunded(
+    rows: pd.DataFrame, year: int, stage: str, codes: Iterable[str] = REFUND_PROGRAMMES
+) -> Decimal | None:
+    """Return the voted or the executed amount of the refunds of taxes in a year, if any."""
+    kept = rows[
+        (rows["year"] == year)
+        & (rows["budget_part"] == "BG")
+        & rows["programme_code"].isin(list(codes))
+    ]
+    return sum_of(kept[stage])
 
 
 def _listed(rows: pd.DataFrame, stage: str) -> tuple[Listed, ...]:

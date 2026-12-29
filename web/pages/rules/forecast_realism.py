@@ -43,7 +43,7 @@ FOLD_ID = "regle-c-le-realisme-des-previsions"
 """The id that the section of the rule had before: the fold of the rule takes it."""
 FOLD_LINE = "Règle C : d’où vient la prévision de chaque année"
 FOLD_LINE_EXECUTED = "Règle C : ce qu’elle compare"
-TITLE = "La croissance prévue se réalise-t-elle ? Observée moins prévue"
+TITLE = "La croissance prévue se réalise-t-elle ?"
 MEANING = by_sign(
     "une croissance plus faible que prévu",
     "une croissance plus forte que prévu",
@@ -244,6 +244,7 @@ def voted_part(mart: Mart) -> Part:
     return Part(
         HEADING,
         (
+            drawing,
             Paragraph(
                 "Le projet de budget prévoit une croissance du PIB en volume (la hausse de la "
                 "production, hors hausse des prix). Le site la compare à celle qui a eu lieu. "
@@ -257,7 +258,6 @@ def voted_part(mart: Mart) -> Part:
             ),
             years_sentence(records),
             *((missing_paragraph(absent),) if absent else ()),
-            drawing,
         ),
         (
             Fold(

@@ -26,6 +26,7 @@ from web.amounts import amount_text, billions, by_sign, in_md, more_or_less
 from web.chart_forms import Choice, absent_stages, absent_years, gap_bars, stage_bars
 from web.chart_plot import MISSING
 from web.charts import Drawing, chart, stages
+from web.gap_reconciliation import reconcile
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -99,8 +100,6 @@ TITLE_GROUPS = MartRef(
 
 NET_TOTALS = MartRef("finance", "state_budget_three_way", ("year", "series", "amount_eur"))
 """The net amounts of the page « Vue d’ensemble », that this page compares its own with."""
-NET_SERIES = {"voted": "decided", "executed": "done"}
-"""The name of each stage in `NET_TOTALS`."""
 
 PROGRAMMES_FILE = "programmes"
 """The name of the file of the three charts, one row for each programme and year."""
@@ -772,69 +771,45 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
     )
 
 
-def _refunded(rows: pd.DataFrame, year: int, stage: str, codes: Iterable[str]) -> Decimal:
-    """Return the voted or the executed amount of some programmes of the refunds of taxes."""
-    kept = rows[
-        (rows["year"] == year)
-        & (rows["budget_part"] == "BG")
-        & rows["programme_code"].isin(list(codes))
-    ]
-    return ve.sum_of(kept[stage]) or Decimal(0)
-
-
 def overview_caveat(
-    total: ve.Total, rows: pd.DataFrame, net_totals: pd.DataFrame | None
+    year: int, rows: pd.DataFrame, net_totals: pd.DataFrame | None
 ) -> Caveat | None:
     """Return why the page « Vue d’ensemble » gives another spending and another gap for a year.
 
-    The net amounts of that page leave out the refunds of State taxes. The answer is true only
-    when this difference explains both amounts, so it is given only then: until 2022, the net
-    amounts leave out the refunds of local taxes too.
-
     Args:
-        total: The total of the general budget of the year.
+        year: The year of the figures.
         rows: The rows of the programmes.
         net_totals: The rows of `NET_TOTALS`, or None when that table is not published.
 
     Returns:
-        The question and its answer, or None when the amounts of the two pages do not reconcile to
-        one euro.
+        The question and its answer, or None when the refunds of State taxes do not explain the
+        amounts of the two pages (`web.gap_reconciliation`).
     """
-    if net_totals is None:
+    found = None if net_totals is None else reconcile(year, net_totals, rows)
+    if found is None:
         return None
-    state, local = ve.REFUND_PROGRAMMES
-    of_year = net_totals[net_totals["year"] == total.year].set_index("series")["amount_eur"]
-    net_voted, net_spent = (of_year.get(NET_SERIES[stage]) for stage in ("voted", "executed"))
-    if net_voted is None or net_spent is None or pd.isna(net_voted) or pd.isna(net_spent):
-        return None
-    if total.voted is None or total.executed is None:
-        return None
-    voted, spent = (_refunded(rows, total.year, stage, (state,)) for stage in NET_SERIES)
-    explained = (
-        abs(total.voted - voted - net_voted) <= 1 and abs(total.executed - spent - net_spent) <= 1
+    here, there = (
+        number(amount / 10**9, 1) for amount in (found.gross_executed, found.net_executed)
     )
-    if not spent or not explained:
-        return None
-    gap, net_gap = total.executed - total.voted, net_spent - net_voted
-    here, there = (number(amount / 10**9, 1) for amount in (total.executed, net_spent))
     return Caveat(
         f"Pourquoi {here} ici et {there} dans la vue d’ensemble ?",
         (
             Paragraph(
-                f"Ce sont deux mesures des dépenses du budget général en {total.year}, en "
+                f"Ce sont deux mesures des dépenses du budget général en {year}, en "
                 "milliards d’euros. Cette page compte les remboursements et dégrèvements d’impôts "
-                f"de l’État (programme {state}), que le Parlement vote aussi. La page ",
+                f"de l’État (programme {ve.STATE_REFUNDS}), que le Parlement vote aussi. La page ",
                 OVERVIEW,
-                f" les retire ; elle garde ceux d’impôts locaux (programme {local}).",
+                f" les retire ; elle garde ceux d’impôts locaux (programme {ve.LOCAL_REFUNDS}).",
             ),
             Paragraph(
-                f"L’écart change donc aussi. La vue d’ensemble donne, pour {total.year}, "
-                f"{amount_text(abs(net_gap))} {more_or_less(net_gap)} que le vote. Les "
-                f"remboursements et dégrèvements d’impôts de l’État (programme {state}) ont coûté "
-                f"{amount_text(spent)} pour {amount_text(voted)} votés, soit "
-                f"{amount_text(abs(spent - voted))} {more_or_less(spent - voted)} : sans eux, "
-                f"l’écart de {signed(gap / 10**9)} Md€ devient {signed(net_gap / 10**9)} Md€ "
-                "(montants arrondis)."
+                f"L’écart change donc aussi. La vue d’ensemble donne, pour {year}, "
+                f"{amount_text(abs(found.net_gap))} {more_or_less(found.net_gap)} que le vote. Les "
+                f"remboursements et dégrèvements d’impôts de l’État (programme {ve.STATE_REFUNDS}) "
+                f"ont coûté {amount_text(found.refunds_executed)} pour "
+                f"{amount_text(found.refunds_voted)} votés, soit "
+                f"{amount_text(abs(found.refunds_gap))} {more_or_less(found.refunds_gap)} : sans "
+                f"eux, l’écart de {signed(found.gross_gap / 10**9)} Md€ devient "
+                f"{signed(found.net_gap / 10**9)} Md€ (montants arrondis)."
             ),
         ),
     )
@@ -844,7 +819,7 @@ def before_comparing(
     total: ve.Total, rows: pd.DataFrame, net_totals: pd.DataFrame | None
 ) -> BeforeComparing:
     """Return the questions that change how the gap reads, for the last complete year."""
-    overview = overview_caveat(total, rows, net_totals)
+    overview = overview_caveat(total.year, rows, net_totals)
     return BeforeComparing(
         (
             *(() if overview is None else (overview,)),
@@ -913,7 +888,7 @@ def largest_gap(general: list[ve.Total], notes: Table | None) -> Fold:
 
 def definitions(total: ve.Total, rows: pd.DataFrame) -> Fold:
     """Return the fold with the words of the page and the limits of its figures."""
-    refunded = _refunded(rows, total.year, "executed", ve.REFUND_PROGRAMMES)
+    refunded = ve.refunded(rows, total.year, "executed")
     held = (
         f"Le total de {total.year} du budget général contient les remboursements et dégrèvements "
         f"d’impôts (programmes 200 et 201), pour {amount_text(refunded)} dépensés. "

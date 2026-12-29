@@ -84,10 +84,7 @@ INSEE_BACK_CAST = Link(
     "https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf",
 )
 
-TITLE = (
-    "Le solde primaire de l’ensemble des administrations publiques suffit-il à stabiliser la "
-    "dette ? Solde primaire moins solde stabilisant"
-)
+TITLE = "Le solde primaire de l’ensemble des administrations publiques stabilise-t-il la dette ?"
 VOTED_HEADING = "La dette face au budget voté"
 EXECUTED_HEADING = "Le solde primaire face à la dette"
 FOLD_ID = "regle-b-l-arithmetique-de-la-dette"
@@ -287,10 +284,9 @@ def executed_part(mart: Mart) -> Part:
                 ((row["year"], row["gap"]) for row in records),
                 lambda v: points(v, 2),
                 by_sign(
-                    "un solde primaire trop bas pour garder stable le ratio de la dette",
-                    "un solde primaire plus élevé que nécessaire pour garder stable le ratio de "
-                    "la dette",
-                    "un solde primaire qui garde stable le ratio de la dette",
+                    "trop bas pour garder stable le ratio de la dette",
+                    "plus élevé que nécessaire pour garder stable le ratio de la dette",
+                    "au niveau qui garde stable le ratio de la dette",
                 ),
             ),
         ),
@@ -299,6 +295,7 @@ def executed_part(mart: Mart) -> Part:
     return Part(
         EXECUTED_HEADING,
         (
+            drawing,
             Paragraph(
                 "Le solde primaire est le solde hors intérêts. Le site le compare, chaque "
                 "année, à celui qui garderait stable le ratio de la dette (la dette publique "
@@ -310,7 +307,6 @@ def executed_part(mart: Mart) -> Part:
                 "comparaison, non un objectif que ce site fixe.",
             ),
             years_sentence(records),
-            drawing,
         ),
         (Fold(FOLD_LINE, (about_paragraph(), interest_paragraph()), id=FOLD_ID),),
         (

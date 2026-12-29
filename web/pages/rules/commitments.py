@@ -46,9 +46,7 @@ EXECUTED_HEADING = "Le solde et la dette face au plan"
 FOLD_ID = "regle-a-les-engagements"
 """The id that the section of the rule had before: the fold of the rule takes it."""
 FOLD_LINE = "Règle A : ce que le site compare, et d’où viennent les plans"
-VOTED_TITLE = (
-    "Le solde voté de l’ensemble des administrations publiques suit-il le plan ? Voté moins prévu"
-)
+VOTED_TITLE = "Le solde voté de l’ensemble des administrations publiques suit-il le plan ?"
 DEVIATIONS = MartRef(
     "finance",
     "commitment_deviations",
@@ -117,7 +115,7 @@ MEASURES = {
     BALANCE: Measure(
         "regle-a-solde",
         "le solde public (ensemble des administrations publiques)",
-        "Le solde public suit-il le plan ? Observé moins prévu",
+        "Le solde public suit-il le plan ?",
         "balance",
         "points de PIB",
         "Solde observé",
@@ -131,7 +129,7 @@ MEASURES = {
     DEBT: Measure(
         "regle-a-dette",
         "la dette publique (ensemble des administrations publiques)",
-        "La dette publique suit-elle le plan ? Observée moins prévue",
+        "La dette publique suit-elle le plan ?",
         "balance",
         "% du PIB",
         "Dette observée",
@@ -465,6 +463,7 @@ def voted_part(records: Records) -> Part:
     return Part(
         VOTED_HEADING,
         (
+            drawing,
             Paragraph(
                 "Depuis 2014, chaque loi de finances initiale donne, dans son article liminaire, "
                 "le solde public (ensemble des administrations publiques) qu’elle prévoit. Le "
@@ -482,7 +481,6 @@ def voted_part(records: Records) -> Part:
                 f"budgets de {voted[0]['target_year']} à {last['target_year']}. "
                 f"{extremes(voted, 1)}"
             ),
-            drawing,
         ),
         (
             Fold(
@@ -567,6 +565,7 @@ def executed_part(records: Records) -> Part:
     return Part(
         EXECUTED_HEADING,
         (
+            balance_chart,
             Paragraph(
                 "Le site compare le solde public et la dette publique (ensemble des "
                 "administrations publiques) à ce que le plan pris comme référence prévoyait. "
@@ -579,9 +578,8 @@ def executed_part(records: Records) -> Part:
                 ").",
             ),
             outturn_paragraph(balance, MEASURES[BALANCE]),
-            balance_chart,
-            outturn_paragraph(debt, MEASURES[DEBT]),
             debt_chart,
+            outturn_paragraph(debt, MEASURES[DEBT]),
             *(
                 (
                     Paragraph(

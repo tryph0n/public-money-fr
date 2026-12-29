@@ -11,7 +11,6 @@ the rest of the page standing.
 """
 
 from dataclasses import replace
-from decimal import Decimal
 from typing import Any
 
 import pandas as pd
@@ -22,6 +21,7 @@ from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
 from web.chart_forms import year_bars
 from web.chart_look import Concept, Stage
 from web.charts import chart
+from web.gap_reconciliation import reconcile
 from web.layout import section_id
 from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
@@ -108,8 +108,6 @@ NO_SUM = "pas vérifiable"
 NO_AMOUNT = "pas de montant"
 MARGIN = 1.0
 """The euros that a published total may differ from the sum of its lines or from another total."""
-REFUNDS_TOLERANCE = 1e6
-"""The euros that the total of « Dépenses » less its State refunds may miss this page by."""
 
 
 def wide(mart: Mart) -> pd.DataFrame:
@@ -430,55 +428,42 @@ def totals_caveat(mart: Mart, table: Table | None, frame: pd.DataFrame) -> tuple
     )
 
 
-def refunds_fold(marts: Marts, year: int, decided: float, done: float) -> Fold | None:
-    """Return why the page « Dépenses » gives other totals and a gap of the other sign, or `None`.
-
-    The spending of the general budget on that page less the programme 200 (the refunds and rebates
-    of State taxes) is this page's total: the fold exists only when it holds for the executed
-    amounts, and its paragraph on the gap only when it holds for the voted ones too (until 2022 the
-    net amounts also leave out the programme 201).
+def refunds_fold(marts: Marts, year: int) -> Fold | None:
+    """Return why the page « Dépenses » gives another total and another gap for a year.
 
     Args:
         marts: The marts of the page.
         year: The year of the figures.
-        decided: The budget voted of the year, in euros.
-        done: The spending of the year, in euros.
+
+    Returns:
+        The fold, or None when the refunds of State taxes do not explain the amounts of the two
+        pages (`web.gap_reconciliation`).
     """
-    if (programmes := marts[depenses.PROGRAMMES]) is None:
+    net, programmes = marts[THREE_WAY], marts[depenses.PROGRAMMES]
+    if net is None or programmes is None:
         return None
-    rows = ve.prepare(programmes.rows)
-    general = rows[(rows["year"] == year) & (rows["budget_part"] == "BG")]
-
-    def amount(stage: str, code: str | None = None) -> Decimal:
-        kept = general if code is None else general[general["programme_code"] == code]
-        return sum((v for v in kept[stage] if v is not None), Decimal(0))
-
-    whole, state, local = amount("executed"), amount("executed", "200"), amount("executed", "201")
-    if not state or abs(float(whole - state) - done) > REFUNDS_TOLERANCE:
+    if (found := reconcile(year, net.rows, programmes.rows)) is None:
         return None
+    whole, state, done = found.gross_executed, found.refunds_executed, found.net_executed
     blocks: list[Block] = [
         Paragraph(
             f"La page « {depenses.PAGE.title} » compte tous les programmes du budget général : "
             f"{md(whole)} Md€ en {year}. Cette page laisse de côté les remboursements et "
             f"dégrèvements d’impôts de l’État (programme 200), {md(state)} Md€ : "
             f"{md(whole)} − {md(state)} = {md(done)} Md€."
-        )
+        ),
+        Paragraph(
+            f"La page « {depenses.PAGE.title} » donne, pour {year}, {md(abs(found.gross_gap))} Md€ "
+            f"{more_or_less(found.gross_gap)} que le vote. Elle compte aussi les remboursements et "
+            f"dégrèvements d’impôts de l’État (programme 200) : {md(state)} Md€ dépensés pour "
+            f"{md(found.refunds_voted)} Md€ votés, soit {md(abs(found.refunds_gap))} Md€ "
+            f"{more_or_less(found.refunds_gap)}. Sans eux, l’écart devient "
+            f"{md(abs(found.net_gap))} Md€ {more_or_less(found.net_gap)} (",
+            PageLink(depenses.PAGE.title, depenses.PAGE.path),
+            ").",
+        ),
     ]
-    voted, state_voted = amount("voted"), amount("voted", "200")
-    if abs(float(voted - state_voted) - decided) <= REFUNDS_TOLERANCE:
-        gap, state_gap = whole - voted, state - state_voted
-        blocks.append(
-            Paragraph(
-                f"La page « {depenses.PAGE.title} » donne, pour {year}, {md(abs(gap))} Md€ "
-                f"{more_or_less(gap)} que le vote. Elle compte aussi les remboursements et "
-                f"dégrèvements d’impôts de l’État (programme 200) : {md(state)} Md€ dépensés pour "
-                f"{md(state_voted)} Md€ votés, soit {md(abs(state_gap))} Md€ "
-                f"{more_or_less(state_gap)}. Sans eux, l’écart devient "
-                f"{md(abs(done - decided))} Md€ {more_or_less(done - decided)} (",
-                PageLink(depenses.PAGE.title, depenses.PAGE.path),
-                ").",
-            )
-        )
+    local = ve.refunded(ve.prepare(programmes.rows), year, "executed", (ve.LOCAL_REFUNDS,))
     if local and year >= BREAK.year:
         blocks.append(
             Paragraph(
@@ -613,7 +598,7 @@ def blocks_of_page(marts: Marts, mart: Mart) -> tuple[tuple[Block, ...], Summary
         year, amounts = last
         caveats.insert(0, balance_caveat(marts, year, amounts[HAD], amounts[DONE]))
         folds += [
-            refunds_fold(marts, year, amounts[DECIDED], amounts[DONE]),
+            refunds_fold(marts, year),
             vote_fold(marts, year, amounts[DECIDED], amounts[DONE]),
             had_fold(year),
         ]
