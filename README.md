@@ -335,7 +335,9 @@ stops: [After a "Data refresh failed" issue](https://public-money-fr.readthedocs
 
 Prerequisites: git, [uv](https://docs.astral.sh/uv/) and Python 3.13 (`.python-version`, `requires-python`).
 
-On a clean clone, each command below exits 0. The last one makes no network call.
+On a clean clone, each command below exits 0, and `publish --dry-run` makes no network call. `fetch`
+reads public hosts: it exits 3 when one of them does not answer or limits the rate of requests, and a
+later run can pass; it exits 4 when one of them refuses the request.
 
 ```sh
 git clone https://github.com/tryph0n/public-money-fr.git
@@ -357,6 +359,10 @@ Build the static site: `uv run python -m web.build`, which writes the pages into
 `PUBLIC_MONEY_MARTS_DIR=data/build` to read the tables that `build` wrote instead. Preview it:
 `uv run python -m http.server -d data/site`, then open <http://localhost:8000>. The server does not
 exit: it serves the site until it is stopped.
+
+Build the documentation:
+`uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html`, the command
+of the CI, which writes the pages into `docs/_build/html/` (git-ignored) and fails on a warning.
 <!-- docs/getting_started.md includes up to here -->
 
 ## The three questions
