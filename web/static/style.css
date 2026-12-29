@@ -567,6 +567,29 @@ main {
   margin-top: var(--space-4);
 }
 
+/* On a wide screen the paragraphs of a section use both halves of the page: one beside the heading
+   that it explains, two beside each other under it. The rest takes the whole width. */
+@media (min-width: 73.75em) {
+  :where(.parts > section) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+
+  :where(.parts > section) > :where(:not(p)) {
+    grid-column: 1 / -1;
+  }
+
+  :where(.parts > section) > h2:has(+ p):not(:has(+ p + p)) {
+    grid-column: 1;
+  }
+
+  .parts > section > h2 + p:not(:has(+ p)) {
+    margin-top: var(--space-1);
+  }
+}
+
 /* The parts that take the whole width, each with a line length of its own for its texts. */
 main section,
 .contents,
@@ -575,7 +598,7 @@ main section,
 }
 
 .folder > h1 {
-  max-width: 22em;
+  max-width: none;
 }
 
 h1,
@@ -792,9 +815,22 @@ main > div > section ~ p {
   margin-top: var(--space-6);
 }
 
-/* « Avant de comparer »: the caveats under the first chart, each a question over its answer. */
+/* « Avant de comparer »: the caveats under the first chart, each a question over its answer. They
+   are independent, so they stand side by side where each keeps a line of about 45 characters. */
+.caveats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-5) var(--space-6);
+  max-width: none;
+  margin-top: var(--space-4);
+}
+
+.caveats > div {
+  max-width: var(--measure);
+}
+
 .before-comparing h3 {
-  margin: var(--space-5) 0 var(--space-1);
+  margin: 0 0 var(--space-1);
   font-family: var(--font-text);
   font-size: var(--size-text);
   font-weight: 600;
@@ -1051,7 +1087,7 @@ strong {
 }
 
 .small-chart-note {
-  max-width: var(--measure);
+  max-width: 44em;
   margin-top: var(--space-2);
   color: var(--ink-2);
 }
@@ -1208,6 +1244,34 @@ main .sheet {
   min-width: 0;
 }
 
+/* On a wide screen the words of a chart are in a column beside its drawing, as the notes in the
+   margin of a printed account: the drawing keeps the proportions that it has on a tablet, and the
+   sentence is read with the bars that it speaks of. The table under them takes the whole sheet. */
+@media (min-width: 73.75em) {
+  .chart.sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(22rem, 3fr);
+    column-gap: var(--space-6);
+  }
+
+  .chart.sheet > * {
+    grid-column: 1 / -1;
+  }
+
+  .chart.sheet > .chart-place {
+    grid-column: 1;
+  }
+
+  .chart.sheet > .chart-beside {
+    grid-column: 2;
+    padding-top: var(--space-2);
+  }
+
+  .chart.sheet .chart-reading:first-child {
+    margin-top: 0;
+  }
+}
+
 .chart h3 {
   margin: 0;
   font-size: var(--size-h3);
@@ -1351,7 +1415,7 @@ main .sheet {
   align-items: center;
   gap: 0 var(--space-2);
   /* Without a limit, a list as wide as its longest option takes a line of its own. */
-  max-width: min(100%, 50ch);
+  max-width: min(100%, 44ch);
 }
 
 .chart-filters label {
@@ -1362,7 +1426,7 @@ main .sheet {
 /* A choice in the page: ink on the surface over one rule, as a value written on a form. At 16px, a
    phone does not zoom the page when the control takes the focus. */
 .chart-filters select {
-  max-width: min(100%, 40ch);
+  max-width: min(100%, 34ch);
   text-overflow: ellipsis;
   min-height: var(--target);
   padding: 0 var(--space-1);
@@ -1753,6 +1817,17 @@ thead th:first-child {
   list-style: none;
 }
 
+/* On a wide screen: what the site is on the left, its licences on the right. */
+@media (min-width: 58.75em) {
+  .site-footer .bar {
+    grid-template-rows: repeat(4, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    column-gap: var(--space-5);
+    align-items: start;
+  }
+}
+
 .footer-links a {
   display: inline-block;
   padding-block: 0.125rem;
@@ -1901,7 +1976,7 @@ thead th:first-child {
    and no colour of alert, because an entry is a gap and not a fault. */
 .entries {
   max-width: none;
-  margin-bottom: 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -1922,12 +1997,13 @@ thead th:first-child {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: var(--space-2) var(--space-5);
+  align-items: start;
   margin-block: var(--space-1) var(--space-2);
   font-family: var(--font-ui);
 }
 
-/* The first entry stays near the line of the rule that opens above it, and the form near the
-   line above it: the first entry is to start within the first screen of a tablet. */
+/* The first entry stays near the line of the rule that opens above it, and the form near the line
+   above it, so that the first entry shows in the first screen of a tablet. */
 .fold + .sheet:has(> .entries),
 .fold + .entry-filter {
   margin-top: var(--space-2);
@@ -1938,7 +2014,7 @@ thead th:first-child {
 }
 
 .entry-filter + section {
-  margin-top: var(--space-3);
+  margin-top: var(--space-5);
 }
 
 .entry-filter label,
@@ -2016,7 +2092,13 @@ thead th:first-child {
   font-size: var(--size-note);
 }
 
+/* From 940px the lists are words under the search, and beside it when they hold in two lines. */
 @media (min-width: 58.75em) {
+  .entry-filter {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+
   .entry-filter .choice-select {
     display: none;
   }
@@ -2030,6 +2112,7 @@ thead th:first-child {
   .entry-filter .choices legend {
     float: left;
     width: 100%;
+    padding: 0;
   }
 }
 
@@ -2090,6 +2173,72 @@ thead th:first-child {
   font-size: var(--size-note);
 }
 
+/* On a wide screen an entry is a line of a register: its years and its name on the left, its
+   figures, its note and its files on the right. The figures of a list are then in the same columns
+   from one entry to the next, so the eye goes down them. */
+@media (min-width: 58.75em) {
+  .entries li:where(:not([hidden])) {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--space-5);
+    padding-block: var(--space-2);
+  }
+
+  .entries li > * {
+    grid-column: 2;
+  }
+
+  .entries li > h3 {
+    grid-row: 1 / -1;
+    grid-column: 1;
+  }
+
+  .entry-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0;
+  }
+
+  .entries .entry-note,
+  .entries .entry-links {
+    max-width: none;
+    margin-top: var(--space-2);
+  }
+
+  .sheet:has(> .entries) {
+    padding-bottom: var(--space-3);
+  }
+}
+
+/* On a wider one, a gap and its percentage hold on one line, and the rule of a list stands under its
+   heading, beside the sentence that says what the list holds. */
+@media (min-width: 73.75em) {
+  .entry-filter {
+    grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  }
+
+  .entries li {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  }
+
+  .entry-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, max-content);
+  }
+
+  .entries:has(.entry-figures > :nth-child(4)) .entry-figures {
+    grid-template-columns: repeat(2, minmax(0, 2fr)) repeat(2, minmax(0, 3fr));
+  }
+
+  section:has(> .sheet > .entries) > h2 + p {
+    grid-row: span 2;
+    grid-column: 2;
+  }
+
+  section:has(> .sheet > .entries) > h2 + p + .fold {
+    grid-column: 1;
+  }
+}
+
 @media print {
   .entries li {
     break-inside: avoid;
@@ -2100,6 +2249,7 @@ thead th:first-child {
    line wraps on a phone, so its height comes from its padding. */
 .fold {
   position: relative;
+  max-width: none;
   margin-block: 0;
   border-top: 1px solid var(--rule);
 }
@@ -2121,12 +2271,9 @@ thead th:first-child {
   text-decoration: underline 1px;
 }
 
-.fold:has(> .sheet, > .chart, > .table-exhibit) {
-  max-width: none;
-}
-
-/* A fold holds a sheet, a chart or a text: the sheet and the chart keep the width and the size that
-   they have outside a fold, and only its own sentences are set at the width of a line of text. */
+/* The line of a fold uses the width of the page. In the fold, a sheet and a chart keep the width and
+   the size that they have outside it, and only its own sentences are set at the width of a line of
+   text. */
 .fold > p {
   max-width: var(--measure);
   font-size: var(--size-note);
@@ -2182,12 +2329,21 @@ thead th:first-child {
   }
 }
 
-:is(.producers, .sources-list) a {
-  overflow-wrap: anywhere;
+/* On a wide screen a long register takes two columns, as the pages of an index do. */
+@media (min-width: 73.75em) {
+  .producers:has(> :nth-child(7)) {
+    columns: 2;
+    column-gap: var(--space-5);
+  }
+
+  .producers:has(> :nth-child(7)) li {
+    display: block;
+    break-inside: avoid;
+  }
 }
 
-#sources > .fold {
-  max-width: none;
+:is(.producers, .sources-list) a {
+  overflow-wrap: anywhere;
 }
 
 .sources-list {

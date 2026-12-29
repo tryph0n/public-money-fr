@@ -20,7 +20,7 @@ from typing import Any, cast
 
 import pandas as pd
 
-from core.publish.card import CATALOGUE_URL, DOCS_URL
+from core.publish.card import DOCS_URL
 from web.amounts import amount_text, more_or_less
 from web.marts import NOT_PUBLISHED
 from web.model import (
@@ -130,7 +130,6 @@ RULES_PAGE = Link(
 COVERAGE_PAGE = Link(
     "couverture et qualité de chaque source (en anglais)", f"{DOCS_URL}_generated/coverage.html"
 )
-CATALOGUE = Link("catalogue des données", CATALOGUE_URL)
 
 TRANSFER = {"337", "217"}
 """Two programmes that `docs/highlights_rules.md` names: the credits voted on one are spent on the
@@ -183,14 +182,12 @@ def detail_links(row: Any) -> tuple[Inline, ...]:
 
 
 def links(row: Any, source_ids: Iterable[str]) -> Paragraph:
-    """Return the line of links of an entry: the detail, the files and the catalogue."""
+    """Return the line of links of an entry: the detail and the files."""
     return Paragraph(
         "Détail : ",
         *detail_links(row),
         ". Sources : ",
         *joined(SourceLink(source_id) for source_id in source_ids),
-        ". Colonnes : ",
-        CATALOGUE,
         ".",
     )
 

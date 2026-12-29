@@ -19,6 +19,7 @@ from tests.browser_support import (
 )
 from tests.site_support import EXPECTED_PATHS
 from web.catalog import SITE
+from web.pages.depenses import PAGE as SPENDING
 from web.pages.ecarts_marquants import PAGE as GAPS
 
 DATA_PAGES = [page.path for project in SITE.projects for page in project.pages]
@@ -243,6 +244,23 @@ def test_the_first_drawing_starts_in_the_first_screen_on_the_home_page_and_each_
     assert {path: top for path, top in found.items() if top > limit} == {}
 
 
+def test_the_two_longest_pages_stay_within_their_height_on_a_wide_screen_with_folds_closed(
+    browser: Browser, site: Path
+) -> None:
+    limits = {SPENDING.path: 6000, GAPS.path: 6500}
+
+    found = measured(
+        browser,
+        site,
+        list(limits),
+        lambda page: page.evaluate("document.documentElement.scrollHeight"),
+        folds_open=False,
+        viewport={"width": 1440, "height": 900},
+    )
+
+    assert {path: height for path, height in found.items() if height > limits[path]} == {}
+
+
 def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(
     browser: Browser, site: Path
 ) -> None:
@@ -264,7 +282,7 @@ def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(
 @pytest.mark.parametrize(
     ("font", "css", "script", "widths"),
     [
-        pytest.param(16, None, True, [320, 390, 560, 760, 940, 960, 1440], id="as-sent"),
+        pytest.param(16, None, True, [320, 390, 560, 760, 940, 960, 1180, 1440], id="as-sent"),
         pytest.param(16, None, False, [390, 1440], id="no-script"),
         pytest.param(32, None, True, [390, 760, 1440], id="browser-font-at-200-percent"),
         pytest.param(16, SPACING, True, [320, 390, 560, 760, 960, 1440], id="text-spacing"),

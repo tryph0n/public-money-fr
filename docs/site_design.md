@@ -84,7 +84,9 @@ has its number, and no text says « le dossier bleu », because some folder colo
   Nothing on a page is smaller; the text of a chart is 14.5, and grows with the browser font up to
   22 px, except in the charts of the [limit](#charts).
 - **Spaces**: 4, 8, 12, 16, 24, 32 and 48 px. Page margin 48, 28, 20 or 16 px. Widest content 1,344
-  px. A line of text stops at 68 characters, because a longer line is harder to follow.
+  px. A line of text stops at 68 characters, because a longer line is harder to follow. The title of
+  a page and the one-line note of the small charts may be wider, because each is read at a glance and
+  its second line would push the first chart down.
 - **Corners**: 12 px on top of a tab, 6 px on a control, none on a sheet. No shadow, no gradient.
 - **Units**: sizes are in `rem` and breakpoints in `em`, so a larger browser font gets the narrower
   layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719, 559, 320 and 304
@@ -120,7 +122,8 @@ has its number, and no text says « le dossier bleu », because some folder colo
   than the one above. The first folder has the three amounts of « Vue d’ensemble », with the link to
   their table. Then « Le reste du site » names the three other pages. The page loads no chart script.
 - **Footer**: the choice of the theme, the statement « Site indépendant et non officiel », the
-  fonts and their licences, and the licence line of Vega on a page with charts.
+  fonts and their licences, and the licence line of Vega on a page with charts. It has two columns
+  from 940 px.
 
 ## Order of a page
 
@@ -136,12 +139,31 @@ comparer » or in a fold.
 - **The chart comes first in its section**, then the paragraphs that explain it. The title of a chart
   is its question alone, the line of the figure says what the last value means, and the first
   paragraph under the chart defines the gap: a definition in the title gave it five lines on a phone.
+- **A wide screen uses its width, not its height.** From 1180 px the words of a chart (its sentence,
+  its source and its links) stand in a column beside the drawing, as the notes in the margin of a
+  printed account: the sentence is read with the bars that it speaks of, and the drawing keeps the
+  proportions that it has on a tablet in place of a strip as wide as the sheet. The table under them
+  keeps the whole sheet. One paragraph stands beside the heading that it explains, and two stand
+  side by side. Below 1180 px all is one column, because the drawing would be narrower than the 620
+  px that the flow chart needs.
+- **Limit of the height**: at 1440 px, with the folds closed, « Dépenses » is at most 6,000 px high
+  and « Écarts marquants » 6,500 px. No content is removed for it.
+- **A list of findings is a register.** From 940 px an entry has its years and its name on the left,
+  its figures, its note and its files on the right, over one hairline, as a line of an account. The
+  figures of a list keep their columns, so the eye goes down them. What is the same for all entries
+  is said once: « Sources et méthode » links the catalogue that describes the columns. The note on
+  spending with no vote stays in each entry, because a reader can arrive on one entry by the search
+  ([rule 5](highlights_rules.md)).
+- **The search of the lists** is one field, never in a box of its own. The lists are words under it,
+  or beside it from 1180 px, and one `select` below 940 px.
 - **« Avant de comparer »** holds one to three questions, each a caveat that changes how the chart
-  above reads. It is absent from a page with no chart. Other caveats, long tables and definitions go
+  above reads. The caveats are independent, so they stand side by side where each keeps a line of 22
+  rem. It is absent from a page with no chart. Other caveats, long tables and definitions go
   in folds.
 - **« Sources et méthode »** keeps a short register open: the link to the method, then one line for
   each producer, with its sources, their links and their dates of update. A producer with more than
-  three sources has their number, which leads to the fold. The fold holds the licence, the credit, the
+  three sources has their number, which leads to the fold. On a wide screen a register of more than
+  six producers takes two columns, as an index does. The fold holds the licence, the credit, the
   notices, the changes and the ids of each source, because these texts serve a reuser and took a
   third to a half of a page. It is open on paper. The files to download are a list of lines, with
   what holds for all said once over them.

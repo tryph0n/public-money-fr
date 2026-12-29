@@ -36,6 +36,8 @@ from web.writer import write_site
 
 PHONE: ViewportSize = {"width": 390, "height": 800}
 WIDE: ViewportSize = {"width": 1280, "height": 900}
+WIDEST_DRAWING: ViewportSize = {"width": 1170, "height": 900}
+"""The page where a drawing is the widest: from 1180 px, the words of a chart stand beside it."""
 CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION, TRUNK_CAPTION]
 STAGES = {
     "outturn": ("3", None),
@@ -288,7 +290,7 @@ def test_a_drawing_is_a_stop_of_the_keyboard_with_its_name_only_while_it_scrolls
         groups = [n["name"] for n in accessible(page) if n["role"] == "group" and n["focusable"]]
         assert groups == [CAPTIONS[2]]
         assert axe_violations(page) == []
-        page.set_viewport_size(WIDE)
+        page.set_viewport_size(WIDEST_DRAWING)
         page.wait_for_selector(stops, state="detached")
 
 

@@ -133,6 +133,7 @@
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 </div>
+<div class="chart-beside">
 {% if item.note %}
 <p class="chart-note js-only">{{ item.note }}</p>
 {% endif %}
@@ -149,6 +150,7 @@
 {{ download_error() }}
 </div>
 {% endif %}
+</div>
 </div>
 </div>
 {% if not shared %}
@@ -217,12 +219,16 @@
 {%- elif k == "before_comparing" -%}
 <section class="before-comparing" aria-labelledby="avant-de-comparer">
 <h2 id="avant-de-comparer">Avant de comparer</h2>
+<div class="caveats">
 {% for caveat in item.caveats %}
+<div>
 <h3>{{ caveat.question }}</h3>
 {% for part in caveat.answer %}
 {{ block(part) }}
 {% endfor %}
+</div>
 {% endfor %}
+</div>
 </section>
 {%- elif k == "table" -%}
 <div class="table-exhibit sheet" id="{{ exhibits.anchor(item)|e }}">

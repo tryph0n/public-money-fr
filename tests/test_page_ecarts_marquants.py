@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from core.publish.card import CATALOGUE_URL, source_page
+from core.publish.card import source_page
 from projects.public_finance import highlights_rules as rules
 from projects.public_finance.judging_words import JUDGING_WORDS
 from tests.site_support import read
@@ -119,14 +119,11 @@ def words_of(content: Content, heading: str) -> str:
     )
 
 
-def test_an_entry_with_two_sources_links_its_detail_the_page_of_each_file_and_the_catalogue(
-    site: Path,
-) -> None:
+def test_an_entry_with_two_sources_links_its_detail_and_the_page_of_each_file(site: Path) -> None:
     assert built_links(site, "Programme 854") == [
         "depenses.html",
         source_page(REAL["execution-2010-ccf-cp"]),
         source_page(REAL["voted-2011-ccf"]),
-        CATALOGUE_URL,
     ]
 
 
