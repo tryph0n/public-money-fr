@@ -615,7 +615,8 @@ question, the `h1`. The browser title is the name of the page, then the name of 
 « Argent public ».
 
 The head of each page holds what a social network or a chat shows for a link of the page
-(`web/share.py`): the browser title, a description and [the image of the
+(`web/share.py`), in the tags of the [Open Graph protocol](https://ogp.me/): the type `website`, the
+address of the page, the browser title, a description and [the image of the
 site](#the-image-for-shared-links). The description is the question of the page. A page that has no
 question sets `Page.description`: one sentence that stays true when the data change, so with no
 figure.
