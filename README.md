@@ -22,6 +22,62 @@ columns and the site can change from one commit to the next. The data is not yet
 reuse in a publication.
 <!-- docs/index.md includes up to here -->
 
+## The three questions
+
+Three projects share one package, `core`. Each project answers one question.
+
+1. **Security** (Project 1, `projects/security_means`): How do the means that the State gives to
+   security compare with the commitments that it published? Which published data can show a
+   change in crime or in the feeling of insecurity, and what are their limits?
+2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
+   announce, what Parliament votes and what the State spends and collects compare? And how do
+   they compare with the State's finances at that time?
+3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
+   candidates put forward compare with the published accounts of France?
+
+## How it works
+
+```mermaid
+flowchart TB
+    manifest["Source manifest<br>core/sources/*.yaml"] --> fetch["fetch"]
+    fetch --> pins["Pin check<br>sources.lock.json"]
+    pins --> build["build"]
+    manual["Files downloaded<br>by hand<br>and typed values"] --> extract["extract"]
+    extract --> rows["Committed rows<br>core/sources/rows/"]
+    rows --> build
+    build --> validate["validate"]
+    validate --> publish["publish"]
+    publish --> hf["Hugging Face<br>datasets"]
+    hf --> site["Static site<br>GitHub Pages"]
+```
+
+1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
+   the date of last update of each source. The docs build makes the data catalogue from it.
+2. `fetch` downloads the sources into `data/raw/` and pins each file in `sources.lock.json`. In the
+   monthly refresh, the pin check (`core/fetch/pins.py`) compares these pins with the committed ones
+   before the build.
+3. `build` runs the table builders of the entry point group `public_money_fr.builders`
+   (`pyproject.toml`) and writes Parquet tables in `data/build/<dataset>/`. For a source
+   downloaded by hand, a builder reads the rows that `extract` writes, from the file or from values
+   that a person typed, and that are committed.
+4. `validate` checks the tables against their schemas, the builders and the manifest, and the
+   sources of the rows against the source ids of each file.
+5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
+6. `web.build` reads the published tables and writes the static site, which the workflow
+   `.github/workflows/pages.yml` puts on GitHub Pages.
+
+The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`, `validate`, `publish`
+and a coverage check on the first day of each month and by hand; it skips only the datasets that
+read a changed pin, a source whose host was unavailable, or a table of those. The section [Monthly
+refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs
+gives the edge cases. The page [Pipeline
+design](https://public-money-fr.readthedocs.io/en/latest/pipeline_design.html) says why the pipeline is
+built as it is, with a record for each main choice.
+
+Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
+huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
+the checks; Sphinx, MyST-Parser and Furo for the docs.
+
 ## Status
 
 At this commit, `uv run python -m core build` writes nine tables for the dataset
@@ -303,49 +359,6 @@ Each line names the file that does it and the docs page that gives its rules.
   counts contradict. Code: [`core/tables/coverage_page.py`](core/tables/coverage_page.py); rules:
   [Pipeline reference, Notes on the coverage page](https://public-money-fr.readthedocs.io/en/latest/develop.html#notes-on-the-coverage-page).
 
-## How it works
-
-```mermaid
-flowchart TB
-    manifest["Source manifest<br>core/sources/*.yaml"] --> fetch["fetch"]
-    fetch --> pins["Pin check<br>sources.lock.json"]
-    pins --> build["build"]
-    manual["Files downloaded<br>by hand<br>and typed values"] --> extract["extract"]
-    extract --> rows["Committed rows<br>core/sources/rows/"]
-    rows --> build
-    build --> validate["validate"]
-    validate --> publish["publish"]
-    publish --> hf["Hugging Face<br>datasets"]
-    hf --> site["Static site<br>GitHub Pages"]
-```
-
-1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
-   the date of last update of each source. The docs build makes the data catalogue from it.
-2. `fetch` downloads the sources into `data/raw/` and pins each file in `sources.lock.json`. In the
-   monthly refresh, the pin check (`core/fetch/pins.py`) compares these pins with the committed ones
-   before the build.
-3. `build` runs the table builders of the entry point group `public_money_fr.builders`
-   (`pyproject.toml`) and writes Parquet tables in `data/build/<dataset>/`. For a source
-   downloaded by hand, a builder reads the rows that `extract` writes, from the file or from values
-   that a person typed, and that are committed.
-4. `validate` checks the tables against their schemas, the builders and the manifest, and the
-   sources of the rows against the source ids of each file.
-5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
-6. `web.build` reads the published tables and writes the static site, which the workflow
-   `.github/workflows/pages.yml` puts on GitHub Pages.
-
-The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`, `validate`, `publish`
-and a coverage check on the first day of each month and by hand; it skips only the datasets that
-read a changed pin, a source whose host was unavailable, or a table of those. The section [Monthly
-refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs
-gives the edge cases. The page [Pipeline
-design](https://public-money-fr.readthedocs.io/en/latest/pipeline_design.html) says why the pipeline is
-built as it is, with a record for each main choice.
-
-Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
-huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
-the checks; Sphinx, MyST-Parser and Furo for the docs.
-
 ## Publishing
 
 `uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables of each named
@@ -387,19 +400,6 @@ Build the documentation:
 `uv run --locked --group docs sphinx-build -W --keep-going -b html docs docs/_build/html`, the command
 of the CI, which writes the pages into `docs/_build/html/` (git-ignored) and fails on a warning.
 <!-- docs/getting_started.md includes up to here -->
-
-## The three questions
-
-Three projects share one package, `core`. Each project answers one question.
-
-1. **Security** (Project 1, `projects/security_means`): How do the means that the State gives to
-   security compare with the commitments that it published? Which published data can show a
-   change in crime or in the feeling of insecurity, and what are their limits?
-2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
-   announce, what Parliament votes and what the State spends and collects compare? And how do
-   they compare with the State's finances at that time?
-3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
-   candidates put forward compare with the published accounts of France?
 
 ## How the project is developed
 
