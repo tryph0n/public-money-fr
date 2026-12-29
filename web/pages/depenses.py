@@ -854,6 +854,7 @@ def build(
                 Column("Écart (%)", 1),
             ),
             tuple(table_rows(rows)),
+            row_name="programme",
         ),
         system=WORLD,
         sources=CREDITS_SOURCES,

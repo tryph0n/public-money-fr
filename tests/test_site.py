@@ -266,7 +266,7 @@ def test_home_shows_each_page_of_the_project_then_the_rest_and_loads_no_chart_li
     ]
     assert '<a href="a-propos-des-donnees.html#les-donnees-brutes">' in rest
     scripts = [attrs.get("src") for attrs in read(site, "index.html").attrs_of("script")]
-    assert scripts == [None, "theme.js"]
+    assert scripts == [None, "theme.js", "page.js"]
 
 
 @pytest.mark.parametrize("page", [securite.PAGE, election_2027.PAGE], ids=lambda page: page.path)
@@ -301,7 +301,11 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
     html = render_page(Site(home=SITE.home, menu=(group,)), page, content)
     reader = PageReader()
     reader.feed(html)
-    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
+    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [
+        None,
+        "theme.js",
+        "page.js",
+    ]
     for label in ["group", "title", "question", "intro", "h", "alert(1)", "end"]:
         assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
         assert f"<script>{label}</script>" not in html
@@ -498,6 +502,7 @@ def test_a_page_with_a_chart_loads_its_scripts_from_the_site(chart_site: Path) -
     scripts = read(chart_site, "page.html").attrs_of("script")
     assert [attrs["src"] for attrs in scripts if "src" in attrs] == [
         "theme.js",
+        "page.js",
         "vendor/vega.min.js",
         "vendor/vega-lite.min.js",
         "vendor/vega-embed.min.js",

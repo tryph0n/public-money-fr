@@ -911,11 +911,15 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   With JavaScript off the HTML shows the rows of the choices at opening, and the block « Sources et
   méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
-  List the leader before the follower. A table of more than 40 rows (`LONG_TABLE`) scrolls in a box
-  with its header in view, and prints in full. The writer puts a line above the box that gives the
-  number of rows and says to scroll; `download.js` keeps it true after each choice, and it does not
-  print. A page writes no such line itself. The name of the row, or a column, also gives its
-  choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
+  List the leader before the follower. A table of more rows than `Table.first` (`FIRST_ROWS`, 10)
+  shows its first rows and a button « Afficher les n autres lignes », which `web/static/page.js`
+  makes; a page gives `first=6` to a table that is tall (the staff table). `download.js` hides the
+  rows that a choice drops (the attribute `hidden`) and sends `rows-set` to the box, and `page.js`
+  puts the rest behind the button with the class `behind`, which only the screen hides, so paper
+  prints those rows and not the ones that a choice dropped. `page.js` also writes the hidden status
+  text of the choice (`Agriculture, 2025 : 4 programmes`, from `Table.row_name`), once for each
+  choice. A page writes no button or status itself. The name of the row, or a column, also gives
+  its choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
   for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
@@ -1252,8 +1256,8 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
 - The order of the rows of a table of years: a short table starts with the oldest year, because the
-  chart above it reads from left to right and the table is its text form; a long table that scrolls
-  (more than `LONG_TABLE` rows) starts with the newest year, because the reader sees only its first
+  chart above it reads from left to right and the table is its text form; a long table with a button
+  (more than `FIRST_ROWS` rows) starts with the newest year, because the reader sees only its first
   rows and looks first for the latest data. A new page follows this rule.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
@@ -1276,9 +1280,11 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   rule. The borders are not collapsed, because the sticky names painted over the shared rules and
   some were lost. A rule at the right of the names and a rule at the right of the box, always shown
   on the screen, show where a figure is cut; on paper the sticky names and the rule are off.
-- Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
-  of four years can show its last column on a phone. The longest word of the row names, the words of
-  a cell with no value and the largest amount decide the width, so a page gives large amounts in Md€.
+- Under 30rem a table of up to four columns of figures (the class `stacked` on its box) puts the
+  name of the row on its own line over its figures, so that no word is cut and the last column
+  shows with no scroll; the header of the names has its line over the years. A wider table scrolls in
+  its box and its names take 8rem and break only between words. The words of a cell with no value
+  and the largest amount decide the width, so a page gives large amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 

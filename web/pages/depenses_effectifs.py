@@ -77,6 +77,8 @@ STAFF_FILE = "effectifs"
 """The name of the file of the two charts, one row for each programme and year."""
 YEARS_STAGES = ("Emplois votés", "ETPT exécutés")
 """The names of the two bars of a year."""
+STAFF_FIRST_ROWS = 6
+"""The missions that the staff table shows before its button, because its rows are tall."""
 LINE_HEIGHT = 15
 """The height of one line of a mission name in the chart of the missions, in pixels."""
 NAME_WIDTH = 28
@@ -571,6 +573,8 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
                 key=lambda row: (row[1]["year"], alphabetical(row[1]["name"])),
             )
         ),
+        first=STAFF_FIRST_ROWS,
+        row_name="mission",
     )
     missions_chart = chart(
         "effectifs-missions",

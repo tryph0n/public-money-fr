@@ -106,7 +106,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
         choose(page, "0", "tous")
         wait_for_rows(page, 4)
         undone = shown(page)
-        sentence_after = page.locator(".table-empty").inner_text()
+        status_after = page.locator(".table-status").inner_text()
         again_name, again = taken(page, SPENDING_BUTTON)
 
     assert (first_name, name, again_name) == (
@@ -121,7 +121,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert sentence_after == "4 lignes affichées."
+    assert status_after == "4 lignes"
     assert undone == everything
     assert again == first
 
@@ -272,14 +272,16 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         assert seen.problems == []
 
 
-def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
-    browser: Browser, tmp_path: Path
-) -> None:
-    keys = [{"annee": 2023 if n < 45 else 2024, "famille": "Défense"} for n in range(50)]
+def long_table_site(tmp_path: Path) -> Path:
+    """A page with a table of 60 rows: the family alternates in 2023 (45 rows), 2024 has 15."""
+    keys = [
+        {"annee": 2023, "famille": "Défense" if n % 2 else "Éducation, culture"} for n in range(45)
+    ] + [{"annee": 2024, "famille": "Défense"} for _ in range(15)]
     table = Table(
         "Ligne",
         (Column("Montant", 1),),
         tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
+        row_name="programme",
     )
     frame = (
         pd.DataFrame(keys).rename(columns={"famille": "mission"}).assign(programme="x", montant=1.0)
@@ -290,31 +292,83 @@ def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
         write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
-        site = build(tmp_path / "site", page_object)
+        return build(tmp_path / "site", page_object)
 
+
+def table_state(page: Page) -> tuple[list[str], str, str]:
+    """The names of the rows on the screen, the text of the button ('' when none), the status."""
+    names = page.locator("tbody tr:visible th").all_inner_texts()
+    more = page.locator(".table-more button > span:first-child")
+    button = more.inner_text() if more.count() and more.is_visible() else ""
+    status = page.locator(".table-status")
+    return names, button, status.inner_text() if status.count() else ""
+
+
+def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_and_their_undo(
+    browser: Browser, tmp_path: Path
+) -> None:
+    """Filter, button, other filter, undo, back: the rows are a function of the filters alone.
+
+    A row that a filter left out never comes back with the button.
+    """
+    site = long_table_site(tmp_path)
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
-        box = page.locator(".table-scroll")
-        sign = page.locator(".table-more")
-
-        def state() -> tuple[str | None, bool, str]:
-            return box.get_attribute("class"), sign.is_visible(), sign.inner_text()
-
-        at_opening = state()
+        opening = table_state(page)
+        page.select_option("#filtre-famille", "Défense")
+        defense = table_state(page)
+        page.get_by_role("button", name="Afficher les 27 autres lignes").click()
+        defense_all = table_state(page)
+        focused = page.evaluate("document.activeElement.querySelector('th')?.textContent")
         page.select_option("#filtre-annee", "2024")
-        small = state()
+        in_2024 = table_state(page)
         page.select_option("#filtre-annee", "0")
-        undone = state()
+        undone = table_state(page)
+        page.select_option("#filtre-famille", "tous")
+        back = table_state(page)
 
-    scrolls = "50 lignes : faites défiler le tableau pour voir la suite."
-    assert (at_opening, small, undone) == (
-        ("table-scroll long", True, scrolls),
-        ("table-scroll", False, "5 lignes : faites défiler le tableau pour voir la suite."),
-        ("table-scroll long", True, scrolls),
-    )
+    names = lambda n: [f"ligne {i}" for i in n]  # noqa: E731
+    even = [n for n in range(60) if n >= 45 or n % 2]
+    assert opening[:2] == (names(range(10)), "Afficher les 50 autres lignes")
+    assert defense[:2] == (names(even[:10]), "Afficher les 27 autres lignes")
+    assert defense_all[0] == names(even), "all the rows of the filter and none that it left out"
+    assert defense_all[1] == ""
+    assert focused == f"ligne {even[10]}", "the first row that the button showed"
+    assert in_2024[0] == names(range(45, 55)), "a new choice starts again on its first rows"
+    assert in_2024[1] == "Afficher les 5 autres lignes"
+    assert undone == defense, "the undo gives back the same rows, button and status"
+    assert back == (*opening[:2], "60 programmes"), "the status text speaks of the choice undone"
 
 
-def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
+def test_one_choice_writes_one_status_text_with_the_rows_that_it_keeps_and_none_is_said(
+    browser: Browser, tmp_path: Path
+) -> None:
+    site = long_table_site(tmp_path)
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        page.evaluate(
+            """() => {
+                window.written = [];
+                new MutationObserver(() => written.push(document.querySelector('.table-status')
+                    .textContent)).observe(document.querySelector('.table-status'),
+                    {childList: true, characterData: true, subtree: true});
+            }"""
+        )
+        at_opening = page.locator(".table-status").inner_text()
+        page.select_option("#filtre-annee", "2024")
+        page.select_option("#filtre-famille", "Éducation, culture")
+        written = page.evaluate("written")
+        message = page.locator(".table-empty")
+        visible = message.is_visible()
+        role = page.locator(".table-status").get_attribute("role")
+
+    assert at_opening == ""
+    assert written == ["2024 : 15 programmes", "2024, É : 0 programme"]
+    assert visible
+    assert role == "status"
+
+
+def test_a_table_with_no_choice_has_its_button_on_a_page_with_a_download(
     browser: Browser, tmp_path: Path
 ) -> None:
     static = Table(
@@ -333,6 +387,8 @@ def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
 
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
-        classes = page.locator(".table-scroll").first.get_attribute("class")
+        state = table_state(page)
 
-    assert classes == "table-scroll long"
+    first_rows = [f"ligne {n}" for n in range(10)]
+    assert state[0] == [*first_rows, "Défense"], "then the table of the chart"
+    assert state[1] == "Afficher les 40 autres lignes"

@@ -22,14 +22,11 @@
 {%- set box = "valeurs-" ~ anchor -%}
 {%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
 {%- set rows = table_rows(item, opening_choices) -%}
-{%- set shown = rows|rejectattr(2)|list|length -%}
 {%- set broken_at = break_place(item) -%}
-{# The sign of a table that scrolls, in words: the box shows only its first rows, and the height of a
-   row changes with the zoom and the font. `download.js` keeps it true after each choice. #}
-{% if shown > long_table or item.rows[0].keys %}
-<p class="table-more"{% if shown <= long_table %} hidden{% endif %}><span>{{ shown }}</span> lignes : faites défiler le tableau pour voir la suite.</p>
-{% endif %}
-<div id="{{ box|e }}" class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+{# The button that shows the rows after the first ones is made by `page.js`: without the script every
+   row shows. The box has no `data-first` when the table is short, and the status text after a
+   choice needs the name of a row. #}
+<div id="{{ box|e }}" class="table-scroll{% if item.columns|length < 5 %} stacked{% endif %}"{% if item.rows|length > item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.rows[0].keys %} data-row-name="{{ item.row_name|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
 <thead>
@@ -56,7 +53,8 @@
 </table>
 </div>
 {% if item.rows[0].keys %}
-<p class="table-empty" role="status"></p>
+<p class="table-status visually-hidden" role="status"></p>
+<p class="table-empty" hidden>Aucune ligne ne correspond à vos choix.</p>
 {% endif %}
 {%- endmacro %}
 {# The sentence of a file that did not load, beside each button that gives it. #}

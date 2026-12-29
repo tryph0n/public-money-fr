@@ -17,7 +17,7 @@ from web.chart_forms import gap_bars
 from web.charts import Drawing, chart
 from web.marts import mart_blocks
 from web.model import (
-    LONG_TABLE,
+    FIRST_ROWS,
     Block,
     Cite,
     Column,
@@ -100,10 +100,10 @@ def gap_chart(rows: pd.DataFrame) -> Drawing:
 def table_of(records: list[dict[Hashable, Any]]) -> Table:
     """Return the values of the chart and the inputs of the gap, one row per year.
 
-    Above `LONG_TABLE` rows the table scrolls in a box that opens on its first rows, which are then
+    Above `FIRST_ROWS` rows the table opens on its first rows, which are then
     the latest years: it starts with the newest year, as the other long tables.
     """
-    newest_first = len(records) > LONG_TABLE
+    newest_first = len(records) > FIRST_ROWS
     return Table(
         "Année",
         (

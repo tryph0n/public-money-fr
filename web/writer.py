@@ -29,7 +29,6 @@ from web.exhibits import exhibits_of
 from web.folders import folders_of, next_folder
 from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
-    LONG_TABLE,
     Block,
     Chart,
     Cite,
@@ -198,7 +197,6 @@ def break_place(table: Table) -> int | None:
 
 ENVIRONMENT.globals["table_rows"] = table_rows
 ENVIRONMENT.globals["break_place"] = break_place
-ENVIRONMENT.globals["long_table"] = LONG_TABLE
 
 
 def figure_text(figure: KeyFigure) -> str:

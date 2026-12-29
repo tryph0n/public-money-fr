@@ -451,17 +451,17 @@ def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
     assert [off for _, _, off in rows] == hidden
 
 
-@pytest.mark.parametrize(("count", "scrolls"), [(40, False), (41, True)], ids=["at-limit", "over"])
-def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
-    tmp_path: Path, count: int, scrolls: bool
+@pytest.mark.parametrize(("count", "folds"), [(10, False), (11, True)], ids=["at-limit", "over"])
+def test_a_table_of_more_rows_than_it_shows_first_says_so_in_its_box(
+    tmp_path: Path, count: int, folds: bool
 ) -> None:
     rows = tuple(Row(f"r{n}", (1.0,)) for n in range(count))
     table = Table("Ligne", (Column("Montant", 1),), rows, caption="Lignes")
 
     site = build(tmp_path / "site", page_with((table,), (), marts=()))
 
-    built = read(site, "depenses.html")
-    boxes = [a.get("class") for a in built.attrs_of("div")]
-    signs = [a for a in built.attrs_of("p") if a.get("class") == "table-more"]
-    assert ("table-scroll long" in boxes) is scrolls
-    assert len(signs) == scrolls
+    box = next(
+        a for a in read(site, "depenses.html").attrs_of("div") if "table-scroll" in a["class"]
+    )
+    assert box.get("data-first") == ("10" if folds else None)
+    assert all("hidden" not in tr for tr in read(site, "depenses.html").attrs_of("tr"))

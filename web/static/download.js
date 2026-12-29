@@ -6,9 +6,9 @@
  * that keeps every row), and for each file its data file, its filters and its credit lines.
  *
  * A row of a table that has `data-keys` (`{"annee": 2024}`) is hidden when a choice drops it, at
- * opening and at each `input`. A file keeps the rows that the same test keeps. Without JavaScript
- * the HTML already hides the rows that the choices at opening drop, no button shows, and a
- * link gives the data file.
+ * opening and at each `input`; `page.js` lays out the rows that remain (see there). A file keeps
+ * the rows that the same test keeps. Without JavaScript the HTML already hides the rows that the
+ * choices at opening drop, no button shows, and a link gives the data file.
  *
  * The figure and the sentence of a chart that have `data-choice` show when each of its values is the
  * one chosen, also for the value that keeps every row: « Toutes » has a sentence of its own. The
@@ -89,37 +89,27 @@
     return changed;
   }
 
+  /* The choices that a table follows, in words: « Agriculture, 2025 ». A choice that keeps every
+     row says nothing. */
+  function said(names, picked) {
+    return [...controls.values()]
+      .filter((control) => names.has(control.name) && !picked.get(control.name).all)
+      .map((control) => document.getElementById(control.element).selectedOptions[0].text)
+      .join(", ");
+  }
+
+  /* Hide the rows that the choices drop. `page.js` then lays out the rows that remain (the button,
+     the rules) and writes the status text, so the rows are decided in one place. */
   function showRows() {
     const picked = choices();
-    for (const body of document.querySelectorAll("tbody")) {
-      const rows = [...body.querySelectorAll(":scope > tr[data-keys]")];
-      for (const row of rows) {
+    for (const box of document.querySelectorAll(".table-scroll[data-row-name]")) {
+      const names = new Set();
+      for (const row of box.querySelectorAll(":scope > table > tbody > tr[data-keys]")) {
         const keys = JSON.parse(row.dataset.keys);
+        Object.keys(keys).forEach((name) => names.add(name));
         row.hidden = !Object.entries(keys).every(([name, key]) => keeps(picked.get(name), key));
-        row.classList.remove("last-shown", "before-total");
       }
-      const open = rows.filter((row) => !row.hidden);
-      open.at(-1)?.classList.add("last-shown");
-      /* The row above a shown total loses its rule also when hidden rows lie between them. */
-      open.forEach((row, place) => {
-        if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
-      });
-      const box = body.closest(".table-scroll");
-      if (box?.dataset.longTable) {
-        const long = open.length > Number(box.dataset.longTable);
-        box.classList.toggle("long", long);
-        const sign = box.previousElementSibling;
-        if (sign?.classList.contains("table-more")) {
-          sign.hidden = !long;
-          sign.querySelector("span").textContent = open.length.toLocaleString("fr-FR");
-        }
-      }
-      const empty = box?.nextElementSibling;
-      if (empty?.classList.contains("table-empty")) {
-        empty.textContent = open.length
-          ? `${open.length.toLocaleString("fr-FR")} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
-          : "Aucune ligne ne correspond à vos choix.";
-      }
+      box.dispatchEvent(new CustomEvent("rows-set", { detail: { label: said(names, picked) } }));
     }
   }
 

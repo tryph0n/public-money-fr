@@ -9,10 +9,21 @@ from playwright.sync_api import Browser
 from tests.browser_support import axe_violations, browsing
 from tests.site_support import completed, project_site
 from web.charts import NUMBER_LOCALE, chart
-from web.model import NOT_COMPUTABLE, Column, Content, Paragraph, Row, Section, Site, Table
+from web.model import (
+    FIRST_ROWS,
+    NOT_COMPUTABLE,
+    Break,
+    Column,
+    Content,
+    Paragraph,
+    Row,
+    Section,
+    Site,
+    Table,
+)
 from web.model import Page as SitePage
 from web.typography import number
-from web.writer import LONG_TABLE, write_site
+from web.writer import write_site
 
 PHONE = {"width": 390, "height": 800}
 YEARS = tuple(Column(str(year), 1) for year in range(2021, 2025))
@@ -40,16 +51,14 @@ WIDE = Table(
     ),
     LONG_CAPTION,
 )
-# The longest table that is not boxed (`LONG_TABLE`): the page stays tall, the chart above is far.
-TALL = Table(
-    "Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(LONG_TABLE))
-)
-BOXED = Table(
-    "Année",
-    (Column("Montant", 1),),
-    tuple(Row(str(i), (float(i),)) for i in range(LONG_TABLE + 10)),
-    "Un tableau long",
-)
+# A table of many rows: the page stays tall when the rows show, and the chart above is far.
+TALL = Table("Année", (Column("Montant", 1),), tuple(Row(str(i), (float(i),)) for i in range(100)))
+
+
+def long_table(break_year: int) -> Table:
+    """Return a table of the years from 2030 back to 2016, with a break of its series."""
+    rows = tuple(Row(str(2030 - i), (float(i),)) for i in range(FIRST_ROWS + 5))
+    return Table("Année", (Column("Montant", 1),), rows, "Un tableau long", Break(break_year))
 
 
 @pytest.fixture(scope="module")
@@ -77,7 +86,8 @@ def table_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             )
         ),
         "wide.html": Content(blocks=(WIDE,)),
-        "boxed.html": Content(blocks=(BOXED,)),
+        "break-shown.html": Content(blocks=(long_table(2025),)),
+        "break-behind.html": Content(blocks=(long_table(2018),)),
         "tall.html": Content(
             blocks=(
                 chart("haut", "Le graphique du haut", bars(TALL), table=TALL),
@@ -157,28 +167,59 @@ def test_a_wide_table_scrolls_in_its_box_and_not_in_the_page_and_keeps_its_capti
         )
 
 
-def test_under_30rem_the_row_header_is_at_most_about_8rem_so_the_numbers_keep_their_width(
-    browser: Browser, table_site: Path
+SPLIT_WORDS = """(selector) => [...document.querySelectorAll(selector)].flatMap((cell) => {
+    const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    const cut = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const match of node.textContent.matchAll(/[^\\s-]+/g)) {
+            const range = document.createRange();
+            range.setStart(node, match.index);
+            range.setEnd(node, match.index + match[0].length);
+            if (range.getClientRects().length > 1) cut.push(match[0]);
+        }
+    }
+    return cut;
+})"""
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_on_a_phone_no_word_of_a_name_or_a_header_is_cut_and_a_short_table_puts_the_name_on_a_line(
+    browser: Browser, tmp_path: Path, width: int
 ) -> None:
-    with browsing(browser, table_site, viewport=PHONE) as seen:
-        page = seen.open("long.html")
-        widths = (
-            page.locator("table")
-            .nth(1)
-            .locator("tbody th")
-            .evaluate("(th) => [th.getBoundingClientRect().width]")
+    names = ("Programme olympiques", "Dépenses exceptionnelles")
+    short = Table(
+        "Programme",
+        YEARS,
+        (
+            *(Row(name, (1234.5, 987.6, -45.2, 1000.0)) for name in names),
+            Row("Défense", (1.0, 2.0, None, NOT_COMPUTABLE)),
+        ),
+        "Quatre années",
+    )
+    wide = Table(
+        "Programme olympiques",
+        tuple(Column(str(year), 1) for year in range(2019, 2025)),
+        tuple(Row(name, (1234.5,) * 6) for name in names),
+        "Six années",
+    )
+    page = SitePage("index.html", title="Page", content=lambda _: Content())
+    write_site(project_site(page), {"index.html": Content(blocks=(short, wide))}, tmp_path)
+    with browsing(browser, tmp_path, viewport={"width": width, "height": 800}) as seen:
+        page_ = seen.open("index.html")
+        assert page_.evaluate(SPLIT_WORDS, "th, td") == []
+        first_box = page_.locator(".table-scroll").first
+        scroll_width, client_width = first_box.evaluate(
+            "(box) => [box.scrollWidth, box.clientWidth]"
         )
-        rem = page.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
-        assert widths[0] <= 8 * rem + 2 * 8
-    with browsing(browser, table_site, viewport={"width": 700, "height": 800}) as seen:
-        page = seen.open("long.html")
-        wide = (
-            page.locator("table")
-            .nth(1)
-            .locator("tbody th")
-            .evaluate("(th) => th.getBoundingClientRect().width")
-        )
-        assert wide > widths[0]
+        assert scroll_width <= client_width
+        name = page_.locator("tbody th").first.bounding_box()
+        figure = page_.locator("tbody td").first.bounding_box()
+        assert name is not None
+        assert figure is not None
+        assert name["y"] + name["height"] <= figure["y"] + 1
+        assert page_.locator("table").last.locator("tbody th").first.evaluate(
+            "(th) => th.getBoundingClientRect().width"
+        ) >= 8 * page_.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
 
 
 @pytest.mark.parametrize("path", ["index.html", "wide.html"])
@@ -254,46 +295,31 @@ def test_the_numbers_of_a_table_are_those_that_the_charts_write_with_their_local
     assert wrote == [number(value, decimals) for value, decimals in cases]
 
 
-@pytest.mark.parametrize("java_script", [True, False], ids=["script-on", "script-off"])
-@pytest.mark.parametrize("width", [390, 1280])
-def test_a_table_that_scrolls_says_so_above_its_box_and_a_table_that_does_not_says_nothing(
-    browser: Browser, table_site: Path, width: int, java_script: bool
+@pytest.mark.parametrize(
+    ("path", "java_script", "break_shows"),
+    [
+        ("break-shown.html", True, True),
+        ("break-behind.html", True, False),
+        ("break-behind.html", False, True),
+    ],
+    ids=["script-on", "script-on-break-behind", "script-off"],
+)
+def test_a_long_table_shows_its_first_rows_with_a_button_and_all_its_rows_without_script(
+    browser: Browser, table_site: Path, path: str, java_script: bool, break_shows: bool
 ) -> None:
-    sign = "50 lignes : faites défiler le tableau pour voir la suite."
-    with browsing(
-        browser,
-        table_site,
-        viewport={"width": width, "height": 800},
-        java_script_enabled=java_script,
-    ) as seen:
-        page = seen.open("boxed.html")
-        box = page.locator(".table-scroll").bounding_box()
-        line = page.locator(".table-more")
-        line_box = line.bounding_box()
-        assert line.inner_text() == sign
-        assert box and line_box
-        assert line_box["y"] + line_box["height"] <= box["y"]
-        assert line_box["y"] + line_box["height"] <= 800
-        page.emulate_media(media="print")
-        assert line.is_hidden()
+    """The line of a break is not a row: it counts for none, and shows with the row below it."""
+    with browsing(browser, table_site, java_script_enabled=java_script) as seen:
+        page = seen.open(path)
+        rows = page.locator("tbody tr:not(.break)")
+        assert page.locator("tr.break").is_visible() == break_shows
+        button = page.get_by_role("button", name="Afficher les 5 autres lignes")
+        if java_script:
+            assert rows.locator("visible=true").count() == FIRST_ROWS
+            button.click()
+        else:
+            assert button.count() == 0
+        assert rows.locator("visible=true").count() == FIRST_ROWS + 5
+        assert page.locator("tr.break").is_visible()
+        assert page.locator(".table-more").is_hidden()
 
         assert seen.open("index.html").locator(".table-more").count() == 0
-
-
-def test_a_table_over_the_limit_scrolls_in_a_box_on_the_screen_and_prints_in_full(
-    browser: Browser, table_site: Path
-) -> None:
-    with browsing(browser, table_site, viewport=PHONE) as seen:
-        page = seen.open("boxed.html")
-        box = page.locator(".table-scroll")
-        sizes = "(box) => [box.clientHeight, box.scrollHeight]"
-        client, scroll = box.evaluate(sizes)
-        assert client < scroll
-        assert client <= 0.75 * PHONE["height"]
-        header = "(th) => getComputedStyle(th).position"
-        assert page.locator("thead th").first.evaluate(header) == "sticky"
-        page.emulate_media(media="print")
-        client, scroll = box.evaluate(sizes)
-        assert client == scroll
-        assert page.locator("thead th").first.evaluate(header) == "static"
-        assert page.locator("tbody tr").last.is_visible()

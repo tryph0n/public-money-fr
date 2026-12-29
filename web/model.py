@@ -455,8 +455,8 @@ class Row:
         object.__setattr__(self, "keys", _plain_keys(self.keys))
 
 
-LONG_TABLE = 40
-"""The number of rows above which a table scrolls in a box of its own (`.table-scroll.long`).
+FIRST_ROWS = 10
+"""The number of rows that a table shows before its button « Afficher les n autres lignes ».
 
 A table of more rows opens on its first rows, so it starts with the newest year; a shorter table
 of years starts with the oldest, as its chart does.
@@ -481,12 +481,16 @@ class Table:
         broken: The break of the series: a line goes across the table between the row of the year
             before it and the row of its year, both named by their year. The table of a chart, with
             no caption, takes the one of its drawing.
+        first: The number of rows shown before the button that shows the others. With JavaScript
+            only: without it, every row shows.
+        row_name: What a row is, in the singular, for the status text after a choice (« Agriculture,
+            2025 : 4 programmes »).
 
     Raises:
-        ValueError: If a name, a header or a text is not a non-empty `str` (a `pandas.NA` stops the
-            build), a row has not one value for each column, a column of numbers holds a text or
-            the reverse, or a number is not finite (NaN and the infinities stop the build, and a
-            missing value is None), or only some rows have `keys`.
+        ValueError: If `first` is under 1, a name, a header or a text is not a non-empty `str` (a
+            `pandas.NA` stops the build), a row has not one value for each column, a column of
+            numbers holds a text or the reverse, or a number is not finite (NaN and the infinities
+            stop the build, and a missing value is None), or only some rows have `keys`.
     """
 
     header: str
@@ -494,10 +498,15 @@ class Table:
     rows: tuple[Row, ...]
     caption: str | None = None
     broken: Break | None = None
+    first: int = FIRST_ROWS
+    row_name: str = "ligne"
 
     def __post_init__(self) -> None:
         if not (self.columns and self.rows):
             raise ValueError("a table has at least one column and one row")
+        if self.first < 1:
+            raise ValueError(f"table {self.header!r}: it shows at least one row before its button")
+        _check_text("the name of a row", self.row_name)
         _check_text("the header of the row names", self.header)
         if len({bool(row.keys) for row in self.rows}) > 1:
             raise ValueError(

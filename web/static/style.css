@@ -1334,45 +1334,46 @@ main .sheet {
   border-inline-end: 1px solid var(--line-strong);
 }
 
-/* The sentence under a table whose choices keep no row; empty, it takes no room. */
+/* The sentence under a table whose choices keep no row. */
 .table-empty {
-  margin: 0;
-}
-
-.table-empty:not(:empty) {
-  margin-top: var(--space-3);
+  margin: var(--space-3) 0 0;
   color: var(--ink-2);
 }
 
-/* A table of many rows (`long`) scrolls in a box of its own with its header in view: on a phone, the
-   rows of one year would otherwise take many screens of the page, and the reader would scroll past
-   the sections after the table. The box takes the keys of the keyboard (`tabindex`). */
-.table-scroll.long {
-  max-height: min(32rem, 75svh);
-  overflow-y: auto;
-  border-block-end: 1px solid var(--line-strong);
+/* The rows after the first ones wait behind a button (`page.js`). Only the screen hides them: paper
+   prints them, and a row that a filter dropped has the attribute `hidden`, which paper keeps. */
+@media screen {
+  tr.behind {
+    display: none;
+  }
 }
 
-/* The line above a long table: it says in words that the box goes on, whatever the height of a row. */
+/* The button under a long table is a text button, as the downloads are. */
 .table-more {
-  margin: var(--space-4) 0 0;
-  color: var(--ink-2);
-  font-size: var(--size-note);
+  margin: var(--space-3) 0 0;
 }
 
-.table-more:not([hidden]) + .table-scroll {
-  margin-top: var(--space-2);
-}
-
-.table-scroll.long thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.table-more button {
+  min-height: var(--target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: 0.375rem;
   background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-control);
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.table-scroll.long thead th:first-child {
-  z-index: 2;
+.table-more button:hover {
+  border-color: var(--ink);
+}
+
+@media (forced-colors: active) {
+  .table-more button {
+    border-color: ButtonText;
+  }
 }
 
 .chart .table-scroll {
@@ -1444,6 +1445,13 @@ tbody tr.before-total > * {
   border-bottom: 0;
 }
 
+/* The last row on the screen, when the button keeps the following ones back. */
+@media screen {
+  tbody tr.last-on-screen > * {
+    border-bottom: 1px solid var(--ink);
+  }
+}
+
 .number {
   text-align: right;
 }
@@ -1477,8 +1485,11 @@ thead th:first-child {
   color: var(--ink-2);
 }
 
-/* Under 30rem the row names take 4.5rem at most and the figures take a little less room, so that a
-   table of four years can show its last column on a phone. A word longer than the column breaks. */
+/* On a phone a table of up to four figures a row (`stacked`) puts the name of the row on its own
+   line, over its figures, so that the name has the width of the screen and no word is cut; the
+   header of the names has its line too, over the years. A wider table scrolls in its box with its names
+   fixed on the left: they take 8rem and break only between words, so that « Programme » and
+   « olympiques » stay whole. */
 @media (max-width: 29.99rem) {
   th,
   td {
@@ -1487,8 +1498,41 @@ thead th:first-child {
 
   tbody th,
   thead th:first-child {
-    width: 4.5rem;
-    max-width: 4.5rem;
+    width: 8rem;
+    min-width: 8rem;
+    overflow-wrap: normal;
+  }
+
+  .stacked table,
+  .stacked thead,
+  .stacked tbody {
+    display: block;
+  }
+
+  .stacked caption {
+    display: block;
+  }
+
+  .stacked tr {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .stacked tbody th,
+  .stacked thead th:first-child {
+    flex: 0 0 100%;
+    width: auto;
+    min-width: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    border-inline-end: 0;
+    position: static;
+  }
+
+  .stacked td,
+  .stacked thead th:not(:first-child) {
+    flex: 1 1 0;
+    min-width: min-content;
   }
 }
 
@@ -1593,15 +1637,9 @@ thead th:first-child {
     display: none;
   }
 
-  .table-scroll,
-  .table-scroll.long {
-    max-height: none;
+  .table-scroll {
     overflow: visible;
     border: 0;
-  }
-
-  .table-scroll.long thead th {
-    position: static;
   }
 
   /* Paper is white and has no window: no desk, no folder colour, and no space at the sides. */

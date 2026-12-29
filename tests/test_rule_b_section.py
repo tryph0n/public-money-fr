@@ -6,7 +6,7 @@ from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
 from tests.debt_arithmetic_marts_support import YEARS, frame, frame_over
 from web.marts import NOT_PUBLISHED
-from web.model import LONG_TABLE, Chart, Download, Marts, PageLink, Paragraph, Strong
+from web.model import FIRST_ROWS, Chart, Download, Marts, PageLink, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
 from web.pages.rules.debt_arithmetic import DEBT, blocks, downloads
@@ -123,12 +123,12 @@ def test_the_page_of_test_2_names_no_mart_of_rule_b_and_so_credits_none_of_its_s
 
 
 @pytest.mark.parametrize(
-    ("rows", "first_year"),
-    [(LONG_TABLE, "1958"), (LONG_TABLE + 1, "1997")],
-    ids=["a table of 40 rows starts with the oldest year", "a longer one starts with the newest"],
+    ("rows", "first"),
+    [(FIRST_ROWS, "oldest"), (FIRST_ROWS + 1, "newest")],
+    ids=["a table of 10 rows starts with the oldest year", "a longer one starts with the newest"],
 )
-def test_the_table_of_more_than_40_rows_starts_with_the_newest_year(
-    rows: int, first_year: str
+def test_the_table_of_more_than_the_first_rows_starts_with_the_newest_year(
+    rows: int, first: str
 ) -> None:
     since = frame_over(YEARS[-1] + 1 - rows, YEARS[-1])
     mart = Mart("finance", "debt_arithmetic", since, debt_mart().metadata)
@@ -139,4 +139,6 @@ def test_the_table_of_more_than_40_rows_starts_with_the_newest_year(
 
     assert drawing.table is not None
     assert len(drawing.table.rows) == rows
-    assert drawing.table.rows[0].name == first_year
+    assert drawing.table.rows[0].name == str(
+        YEARS[-1] + 1 - rows if first == "oldest" else YEARS[-1]
+    )
