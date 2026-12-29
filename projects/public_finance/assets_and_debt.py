@@ -17,11 +17,13 @@ A month or a year that a series does not give has no row: a row with a gap would
 """
 
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
 import pandera.pandas as pa
 
+from core.parse.numbers import to_euros
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from core.tables.schemas import euros_amount, frame_check, text
@@ -99,11 +101,10 @@ NEGOTIABLE_DEBT_SCHEMA = pa.DataFrameSchema(
     {
         "year": _YEAR,
         "month": _MONTH,
-        "amount_eur": pa.Column(
-            "float64",
-            description="Negotiable debt of the State at the end of the month, in euros (not "
-            "millions); for the securities indexed to inflation, it includes the rise of the "
-            "capital accrued so far.",
+        "amount_eur": euros_amount(
+            "Negotiable debt of the State at the end of the month, in euros (not millions); for "
+            "the securities indexed to inflation, it includes the rise of the capital accrued so "
+            "far."
         ),
         "source_id": _SOURCE_ID,
     },
@@ -216,9 +217,22 @@ def monthly_series(macro: pd.DataFrame, indicator: str, *, state: bool) -> pd.Da
 
 
 def negotiable_debt(macro: pd.DataFrame) -> pd.DataFrame:
-    """Return the monthly negotiable debt of the State, from `macro_fr` (`state_debt`)."""
+    """Return the monthly negotiable debt of the State, from `macro_fr` (`state_debt`).
+
+    `macro_fr` holds the amount as a `float64`, the type of its `value` column that also holds
+    rates. The amount is read back as the exact decimal that the float writes (`repr`), and
+    refused when it is not a whole number of cents, so that no rounding is hidden.
+
+    Raises:
+        AmountError: If an amount has more than 2 decimals or more than 16 digits before the point.
+    """
     rows = monthly_series(macro, "state_debt", state=True)
-    return rows.rename(columns={"value": "amount_eur"})
+    exact = [
+        to_euros([Decimal(repr(float(value)))], source_id)[0]
+        for value, source_id in zip(rows["value"], rows["source_id"], strict=True)
+    ]
+    rows["amount_eur"] = pd.Series(exact, index=rows.index, dtype=object)
+    return rows.drop(columns="value")[["year", "month", "amount_eur", "source_id"]]
 
 
 def long_term_rate(macro: pd.DataFrame) -> pd.DataFrame:

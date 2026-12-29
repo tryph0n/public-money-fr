@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from core.parse.numbers import AmountError
 from core.tables.writer import TableError, write_table
 from projects.public_finance import assets_and_debt as marts
 
@@ -64,9 +65,16 @@ def test_the_debt_mart_selects_the_indicator_not_the_sector_and_unit() -> None:
     )
     rows = marts.negotiable_debt(frame)
     assert rows[["year", "month", "amount_eur"]].values.tolist() == [
-        [2024, 11, 2.6e12],
-        [2024, 12, 2.6016e12],
+        [2024, 11, Decimal("2600000000000.00")],
+        [2024, 12, Decimal("2601600000000.00")],
     ]
+
+
+@pytest.mark.parametrize("value", [2600000000000.004, 1e16], ids=["third decimal", "17 digits"])
+def test_a_debt_that_the_exact_type_cannot_hold_stops_the_mart(value: float) -> None:
+    frame = macro(("state_debt", 2024, 12, value, "state", "eur"))
+    with pytest.raises(AmountError, match="insee-state-debt"):
+        marts.negotiable_debt(frame)
 
 
 def test_a_month_given_twice_stops_the_debt_mart() -> None:
