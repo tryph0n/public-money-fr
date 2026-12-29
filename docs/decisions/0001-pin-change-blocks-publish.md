@@ -42,7 +42,8 @@ a blocked dataset by [issue 316](https://github.com/tryph0n/public-money-fr/issu
 ## Consequences
 
 - New data does not reach the users until a person has read the date. After a change, the blocked
-  datasets are not published until a pull request updates the manifest and the lockfile. Their last published version stays online.
+  datasets are not published until a pull request updates the manifest and the lockfile. Their last
+  published version stays online.
 - Each change of a pinned file costs the time of a person, also when the file is a correction that
   the project does not read, unless the check can tell that no read value changed.
 - A file that holds more than the project reads needs code that knows what the project reads (the

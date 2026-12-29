@@ -160,11 +160,11 @@ Built on `main`:
   report a data error); explanation pages (the methods of fetch, parse and check, the State budget
   model, the rules of the three tests of project 2, the thresholds of its highlights, the wording
   rules of the site, the import boundary, and the design of the pipeline with a record of each main
-  choice); an overview of project 2; and reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
-  of the tables with the traps of each source, the command help, the programme and mission changes
-  of the State budget, the pipeline reference, the revenue sources and the staff sources with the
-  years and stages of the revenue and staff tables and why the others are missing, and the API
-  reference of `core`).
+  choice); an overview of project 2; and reference pages (the data catalogue, the data dictionary
+  of the tables, the coverage and quality of the tables with the traps of each source, the command
+  help, the programme and mission changes of the State budget, the pipeline reference, the revenue
+  sources and the staff sources with the years and stages of the revenue and staff tables and why
+  the others are missing, and the API reference of `core`).
 
 Not built yet:
 
