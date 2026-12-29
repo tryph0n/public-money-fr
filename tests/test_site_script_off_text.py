@@ -113,12 +113,6 @@ def one_line(text: str) -> str:
             "de 10,0 M€. Le chemin de chaque programme est dans le fichier « Du budget voté",
         ),
         (
-            "finances-publiques.html",
-            "du budget général. Les montants nets",
-            "du budget général. Le choix « Voir » montre deux des trois montants, ou les trois. "
-            "Les montants nets",
-        ),
-        (
             "recettes-et-solde.html",
             "ne s’additionnent pas. Sous chaque graphique, le tableau donne le dernier mois "
             "publié de chaque année. Solde",

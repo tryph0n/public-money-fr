@@ -705,7 +705,7 @@ Content(
 ```
 
 - The answer repeats figures of the page, so take both from one computation: `last_amounts` in
-  `web/pages/finances_publiques.py` gives the key figures and the summary. It names the year and the
+  `web/pages/finances_publiques.py` gives the summary. It names the year and the
   accounting system, and gives each sign in words ([Wording rules](wording_rules.md)).
 - `small_bars` and `small_lines` (`web/small_chart.py`) draw an SVG at the build. They write the
   notes under the drawing from the values: the unit, the years, the accounting system, the break, a
