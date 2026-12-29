@@ -57,6 +57,7 @@ from web.model import (
     Table,
     Value,
 )
+from web.share import share_of
 from web.small_chart import HEIGHT, WIDTH
 from web.sources import SourcesNote
 
@@ -281,6 +282,7 @@ def render_page(
         site=site,
         page=page,
         content=content,
+        share=share_of(site, page, content),
         theme_key=theme.THEME_KEY,
         charts=charts,
         exhibits=exhibits,

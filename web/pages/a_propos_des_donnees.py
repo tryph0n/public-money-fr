@@ -213,4 +213,5 @@ PAGE = Page(
     path="a-propos-des-donnees.html",
     title="À propos des données",
     content=content,
+    description="Comment ce site est fait, d’où viennent ses données, et leurs limites.",
 )

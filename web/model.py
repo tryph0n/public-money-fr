@@ -946,6 +946,9 @@ class Page:
             that the page of a test cannot link the common rules by omission.
         folder: The key of the colour of the page as a folder, a key of `web.theme.FOLDERS`. A
             page of a project must have one (`Project`).
+        description: What another site shows under the title of a link of the page
+            (`web.share`): one sentence that stays true when the data change. Set it on a page
+            that has no question; without it, the question is the description.
     """
 
     path: str
@@ -955,6 +958,7 @@ class Page:
     heading: str | None = None
     method: MethodPage | None = None
     folder: str | None = None
+    description: str | None = None
 
 
 @dataclass(frozen=True)

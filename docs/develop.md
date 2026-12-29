@@ -614,6 +614,12 @@ the tabs and in the links of the other pages; its heading, for a page of a proje
 question, the `h1`. The browser title is the name of the page, then the name of the project, then
 « Argent public ».
 
+The head of each page holds what a social network or a chat shows for a link of the page
+(`web/share.py`): the browser title, a description and [the image of the
+site](#the-image-for-shared-links). The description is the question of the page. A page that has no
+question sets `Page.description`: one sentence that stays true when the data change, so with no
+figure.
+
 A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
@@ -1026,6 +1032,40 @@ fonts before them) and the hash of each licence file on the committed files.
 Rethink Sans has no `tnum` or `lnum` feature: its figures are already tabular and lining. Its
 digits are 0.60 em wide at weight 400, so a table of four years and the names of the narrow flow
 chart (`NARROW` in `web/flow_chart.py`) are sized for that width.
+
+## The image for shared links
+
+`web/static/preview.png` is the image that a social network or a chat shows for a link of the site.
+The build copies it to the root of the site, so its address is
+`https://tryph0n.github.io/public-money-fr/preview.png`, which the head of each page declares. Never
+change the name of the file: pages of other sites show the image by this address.
+
+To make it again, run:
+
+```bash
+uv run python scripts/build_preview.py
+```
+
+The script reads the table of the page « Vue d’ensemble » (`state_budget_three_way`) as the build of
+the site reads it, from Hugging Face or from the folder of `PUBLIC_MONEY_MARTS_DIR`, and draws each
+year that has a voted and a spent budget. For a total that differs from the sum of its lines, it
+draws that sum. Chromium draws it (`uv run
+playwright install --only-shell chromium` the first time) with `web/static/style.css` and the
+colours of `web/theme.py`. A second run on the
+same table, with the same Chromium, writes the same bytes. The script writes nothing when it cannot
+read the table or load the fonts.
+
+Run it, look at the image at 1,200 and at 400 px wide, and commit the file:
+
+- when the table gets the spent budget of a new year, or a published amount changes: neither the
+  monthly refresh nor a test makes the image again or says that it is old;
+- when the name of the site, a colour of the image, a font or the look of a folder changes.
+
+When the image shows another thing, change also the text that describes it to a reader who does not
+see it (`IMAGE_TEXT` in `web/share.py`).
+
+The image has no part of a source document, only a drawing of the project and the fonts of the
+site. Its rules are in [Site design](site_design.md#the-image-for-shared-links).
 
 ## Chart scripts
 

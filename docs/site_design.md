@@ -243,6 +243,25 @@ its sentence, and names it.
 - The page works without JavaScript: texts, tables, folds and contents. A sentence shown without
   JavaScript names no control and no file that is not there.
 
+## The image for shared links
+
+`preview.png` is what another site shows with a link of the site, often only 400 px wide, so it has
+one idea: the budget that was voted next to the budget that was spent, by year.
+
+- It looks like the page « Vue d’ensemble »: one folder with its tab, which holds the name of the
+  site, and one white sheet. A voted budget is an outline and a spent one a full bar, as on the
+  site, and the line of text is the key.
+- Its only words are the name, the line, and the first and last year. Each one is at least 42 px
+  high in the image of 1,200 px, so that it can be read at a third of that size, and stays 60 px
+  from the left and right sides, because some sites crop the image.
+- It gives no amount and no gap, because a figure goes false when the data change and nobody sees
+  it on another site. The bars start at zero.
+- A published total that differs from the sum of its lines is drawn as that sum, because the image
+  has no room for the mark and the note of the page. The source gives for the spending of 2019 to
+  2021 the total of the year before.
+- The dashed line is the break of 2023, as in the charts. It has no name in the image; the text
+  that describes the image and the pages explain it.
+
 ## What not to do
 
 - Green and red, or arrows, that judge a gap; a rank of missions or years.
@@ -251,4 +270,5 @@ its sentence, and names it.
 - A data colour on a text, a link or a decoration.
 - A chart text below 14.5 px, or any other text below 15 px.
 - A second chart engine, because it needs its own themes, tests and print rules: Vega-Lite draws all
-  charts, and only the small drawings of the folders are SVG made at the build.
+  charts, and only the small drawings of the folders are SVG made at the build. The image for shared
+  links is a file made before the build ([The image for shared links](#the-image-for-shared-links)).

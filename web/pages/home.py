@@ -47,4 +47,8 @@ PAGE = Page(
     title=SITE_NAME,
     heading="L’argent public de la France, question par question",
     content=content,
+    description=(
+        "Ce que le Parlement vote et ce que l’État dépense, encaisse et doit, année par année, "
+        "d’après les données publiées."
+    ),
 )

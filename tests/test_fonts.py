@@ -2,17 +2,16 @@
 
 import dataclasses
 import hashlib
-import importlib.util
 import re
 import urllib.error
 from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import pytest
 from fontTools.ttLib import TTFont
 
+from tests.scripts_support import load_script
 from tests.site_support import EXPECTED_PATHS, read
 from web.theme import FONT_TEXT, FONT_UI
 
@@ -20,17 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FONTS_DIR = ROOT / "web" / "static" / "fonts"
 
 
-def load_script() -> ModuleType:
-    spec = importlib.util.spec_from_file_location(
-        "build_fonts", ROOT / "scripts" / "build_fonts.py"
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-script = load_script()
+script = load_script("build_fonts")
 FAMILIES = {family.name: family for family in script.FAMILIES}
 
 
