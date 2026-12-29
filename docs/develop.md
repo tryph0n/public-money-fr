@@ -173,6 +173,27 @@ section from the dataset too (`coverage-table-<dataset>-<table>`,
 `coverage-source-<dataset>-<table>-<source id>`). A registered builder whose table has the name of a
 counted table of another dataset gets its own section, without the counts.
 
+## Notes on the licences page
+
+The docs build writes the page [Licences and attributions](_generated/licences.md)
+(`core/publish/licences_page.py`, called from `docs/conf.py`) from the source manifest, the records
+of duties (`DUTIES`) and the registered builders. It includes the section "Licence" of the README
+between the markers `docs/licences.md includes from here` and `... up to here`, so the licence of
+each part of the project is written once; a link of that part must be absolute, because the docs
+have no document `LICENSE`. Under each licence of the manifest it says what a person who takes an
+input does (`REUSER_ASKS` in `core/publish/licence_duties.py`, next to `DUTIES`, with the section of
+the licence text and its link; a licence name with no row stops the build), where the ready credit
+text is on the cards, and the sources, each with a link to its catalogue page; the sources with no
+declared licence come last. For an input whose licence asks for a change note it names each table
+that reads it (`table_sources`) and links the block of the source on the page "Coverage and
+quality" (`source_target`). The duties come from the functions of the dataset card (`duties_of`),
+and the page adds no rule: a change of what the card must show is made in `DUTIES`, and of what a
+reuser must do in `REUSER_ASKS`; change both when a licence changes. Licence names with the same
+duties and the same row of `REUSER_ASKS` share one section.
+A source that a builder reads under a licence with no record in `DUTIES` stops the build and names
+the licence; a source that no builder reads, such as `rbde-2015-check`, is listed with the
+statement that no table publishes it.
+
 ## Publishing
 
 - `uv run python -m core publish [DATASET ...] [--dry-run]` uploads the built tables of each

@@ -13,7 +13,8 @@ each input.
 Where to start:
 
 - To reuse the data: the [data catalogue](catalogue.md) gives the producer, licence and date of
-  last update of each source. The datasets, on Hugging Face in the `sam-bot` namespace, get at
+  last update of each source, and [Licences and attributions](_generated/licences.md) gives what
+  each licence asks of a reuser. The datasets, on Hugging Face in the `sam-bot` namespace, get at
   each publish the tables that `build` writes:
   [public-money-core](https://huggingface.co/datasets/sam-bot/public-money-core) the tables
   of the French State budget and accounts (the budget lines, the revenue lines, the staff of each
@@ -131,6 +132,6 @@ api/index
 
 Contributing guide <https://github.com/tryph0n/public-money-fr/blob/main/CONTRIBUTING.md>
 Security policy <https://github.com/tryph0n/public-money-fr/blob/main/SECURITY.md>
-Licence <https://github.com/tryph0n/public-money-fr/blob/main/LICENSE>
+_generated/licences
 Roadmap <https://github.com/tryph0n/public-money-fr/milestones>
 ```

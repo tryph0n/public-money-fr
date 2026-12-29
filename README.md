@@ -392,18 +392,37 @@ The [milestones](https://github.com/tryph0n/public-money-fr/milestones) give the
 
 ## Licence
 
-The code is under Apache-2.0: see [LICENSE](LICENSE). The dataset cards that `publish` writes
-give the licence `etalab-2.0`, the Licence Ouverte 2.0 (`core/publish/card.py`). The data
-catalogue gives the licence of each source. Some inputs are under CC BY 4.0 or the Eurostat reuse
-licence; the card of each dataset gives their credit and disclaimer.
+The page [Licences and attributions](https://public-money-fr.readthedocs.io/en/latest/_generated/licences.html)
+gives, for each input of the tables, what its licence asks of a reuser.
 
-The font files of `web/static/fonts/` are not under Apache-2.0: they are Latin subsets of Young
-Serif and Rethink Sans (Google Fonts), under the SIL Open Font License 1.1. The licence text of each
-one sits next to it (`OFL-young-serif.txt`, `OFL-rethink-sans.txt`) and the site links to both.
+<!-- docs/licences.md includes from here -->
+Each part of the project has its own licence:
 
-The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
-releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,
-BSD-3-Clause and Unlicense licences, and the ColorBrewer colour schemes under Apache-2.0. The text
-of each licence is in `LICENSES-<script>.txt` next to the script, and `README.md` of that folder
-gives the source and the SHA-256 of each file. The French date locale of the same folder comes from
-`d3-time-format`, one of these packages (ISC).
+- The tables of each dataset: the Licence Ouverte 2.0 (Etalab), `etalab-2.0` in the card of the
+  dataset. A reuser of a table names the dataset, with a link to its card, and the build date. The
+  card gives the producer, the licence and the date of the last update of each input, and the
+  changes that this project made, so the link can give the credit that the inputs ask: the Licence
+  Ouverte 2.0 accepts a link that makes the source clear, and CC BY 4.0 a link to a page that holds
+  the credit. A reuser who changes the data of a table also says so, as CC BY 4.0 and Eurostat ask,
+  and adds that Eurostat bears no responsibility for the change if the table reads its data.
+- The rows of data that the repository holds (`core/sources/rows/` and `core/sources/typed/`):
+  the Licence Ouverte 2.0. A reuser names the repository and, for each source of the rows, does
+  what its licence or its legal basis asks: the credit of CC BY 4.0 for `scp-database`, at least the
+  producer and the date of the last update for the others.
+- The code and the documentation: Apache-2.0, see
+  [LICENSE](https://github.com/tryph0n/public-money-fr/blob/main/LICENSE).
+- The font files of `web/static/fonts/`, Latin subsets of Young Serif and Rethink Sans (Google
+  Fonts): the SIL Open Font License 1.1, not Apache-2.0. The site links to the text of each licence:
+  [Young Serif](https://github.com/tryph0n/public-money-fr/blob/main/web/static/fonts/OFL-young-serif.txt)
+  and [Rethink Sans](https://github.com/tryph0n/public-money-fr/blob/main/web/static/fonts/OFL-rethink-sans.txt).
+- The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed): copies of npm
+  releases under the BSD-3-Clause licence. Their bundles hold packages under the ISC, MIT, 0BSD,
+  BSD-3-Clause and Unlicense licences, and the ColorBrewer colour schemes under Apache-2.0. The
+  texts of the licences are in one file for each script:
+  [Vega](https://github.com/tryph0n/public-money-fr/blob/main/web/static/vendor/LICENSES-vega.txt),
+  [Vega-Lite](https://github.com/tryph0n/public-money-fr/blob/main/web/static/vendor/LICENSES-vega-lite.txt)
+  and [vega-embed](https://github.com/tryph0n/public-money-fr/blob/main/web/static/vendor/LICENSES-vega-embed.txt).
+  The [README of the folder](https://github.com/tryph0n/public-money-fr/blob/main/web/static/vendor/README.md)
+  gives the source and the SHA-256 of each file. The French date locale of the same folder comes
+  from `d3-time-format`, one of these packages (ISC).
+<!-- docs/licences.md includes up to here -->

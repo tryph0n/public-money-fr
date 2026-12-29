@@ -10,7 +10,6 @@ import yaml
 from core.publish import publisher
 from core.publish.card import (
     CATALOGUE_URL,
-    CC_BY_4_URL,
     DATA_ERROR_URL,
     DOCS_URL,
     CardError,
@@ -26,6 +25,7 @@ from core.publish.dataset_text import (
     GlossaryEntry,
     Statement,
 )
+from core.publish.licence_duties import CC_BY_4_URL
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import load_builders
 from core.tables.writer import TableMetadata

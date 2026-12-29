@@ -4,8 +4,11 @@ from sphinx.application import Sphinx
 from sphinx.errors import ExtensionError
 
 from core.cli import commands_page
+from core.publish.card import CardError
 from core.publish.catalogue import TABLE_FILE, write_catalogue
-from core.sources.manifest import ManifestError
+from core.publish.licences_page import licences_page
+from core.sources.manifest import ManifestError, load_manifest
+from core.tables.build import BuildError, load_builders
 from core.tables.coverage import CoverageError
 from core.tables.coverage_page import coverage_page
 from core.tables.dictionary import dictionary_page
@@ -64,6 +67,7 @@ CATALOGUE_DIR = Path(__file__).parent / "_generated" / "catalogue"
 CLI_PAGE = Path(__file__).parent / "_generated" / "cli.md"
 COVERAGE_PAGE = Path(__file__).parent / "_generated" / "coverage.md"
 DICTIONARY_PAGE = Path(__file__).parent / "_generated" / "data_dictionary.md"
+LICENCES_PAGE = Path(__file__).parent / "_generated" / "licences.md"
 
 
 def write_catalogue_pages(app: Sphinx) -> None:
@@ -96,8 +100,19 @@ def write_coverage_page(app: Sphinx) -> None:
     COVERAGE_PAGE.write_text(text, encoding="utf-8")
 
 
+def write_licences_page(app: Sphinx) -> None:
+    """Write the page Licences and attributions from the manifest, the duties and the builders."""
+    try:
+        text = licences_page(load_builders(), load_manifest())
+    except (BuildError, CardError, ManifestError) as error:
+        raise ExtensionError(f"licences page: {error}") from error
+    LICENCES_PAGE.parent.mkdir(parents=True, exist_ok=True)
+    LICENCES_PAGE.write_text(text, encoding="utf-8")
+
+
 def setup(app: Sphinx) -> None:
     app.connect("builder-inited", write_catalogue_pages)
     app.connect("builder-inited", write_cli_page)
     app.connect("builder-inited", write_dictionary_page)
     app.connect("builder-inited", write_coverage_page)
+    app.connect("builder-inited", write_licences_page)

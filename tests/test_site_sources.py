@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from core.publish.card import CATALOGUE_URL, CC_BY_4_URL, DOCS_URL, LICENCE_URL, source_page
+from core.publish.card import CATALOGUE_URL, DOCS_URL, source_page
+from core.publish.licence_duties import CC_BY_4_URL, LICENCE_URL
 from core.publish.reader import MARTS_DIR_ENV
 from core.sources.manifest import Licence
 from core.tables.build import registered_builders, table_sources
