@@ -159,8 +159,8 @@ Built on `main`:
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
   report a data error); explanation pages (the methods of fetch, parse and check, the State budget
   model, the rules of the three tests of project 2, the thresholds of its highlights, the wording
-  rules of the site, the import boundary); an overview of project 2; and reference pages (the data
-  catalogue, the data dictionary of the tables, the coverage and quality
+  rules of the site, the import boundary, and the design of the pipeline with a record of each main
+  choice); an overview of project 2; and reference pages (the data catalogue, the data dictionary of the tables, the coverage and quality
   of the tables with the traps of each source, the command help, the programme and mission changes
   of the State budget, the pipeline reference, the revenue sources and the staff sources with the
   years and stages of the revenue and staff tables and why the others are missing, and the API
@@ -314,7 +314,9 @@ The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`
 and a coverage check on the first day of each month and by hand; it skips only the datasets that
 read a changed pin, a source whose host did not answer, or a table of those. The section [Monthly
 refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs
-gives the edge cases.
+gives the edge cases. The page [Pipeline
+design](https://public-money-fr.readthedocs.io/en/latest/pipeline_design.html) says why the pipeline is
+built as it is, with a record for each main choice.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
