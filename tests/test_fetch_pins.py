@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from core.fetch.fetcher import UnavailableSource, write_unavailable
+from core.fetch.host_limit import HostLimit
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import main, pin_findings
 from core.sources.manifest import MANIFEST_DIR, Source, load_manifest
@@ -162,7 +163,7 @@ def test_an_entry_lists_the_datasets_that_read_a_table_of_the_blocked_dataset_an
     ]
     if unavailable:
         listing = tmp_path / "unavailable.json"
-        write_unavailable(listing, [UnavailableSource("host", X, "https://host/x")])
+        write_unavailable(listing, [UnavailableSource("host", X, "https://host/x", None)])
         _, report = run_pins(tmp_path, LOCK, builders=builders, unavailable=listing)
     else:
         _, report = run_pins(tmp_path, changed_lock(X), builders=builders)
@@ -264,8 +265,8 @@ def test_a_committed_entry_with_no_series_checksum_compares_the_checksums_of_the
 
 
 DOWN = [
-    UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://www.data.gouv.fr/r/cp"),
-    UnavailableSource("ec.europa.eu", X, "https://ec.europa.eu/ameco.zip"),
+    UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://www.data.gouv.fr/r/cp", None),
+    UnavailableSource("ec.europa.eu", X, "https://ec.europa.eu/ameco.zip", HostLimit(429, "3600")),
 ]
 DOWN_ROWS = [
     {
@@ -273,12 +274,14 @@ DOWN_ROWS = [
         "host": "ec.europa.eu",
         "source": X,
         "url": "https://ec.europa.eu/ameco.zip",
+        "limit": {"status": 429, "retry_after": "3600"},
     },
     {
         "datasets": [],
         "host": "www.data.gouv.fr",
         "source": NO_BUILDER,
         "url": "https://www.data.gouv.fr/r/cp",
+        "limit": None,
     },
 ]
 
@@ -317,8 +320,9 @@ def test_unavailable_sources_block_the_datasets_that_read_them_with_those_of_the
         ("unavailable.json", "{not json"),
         ("unavailable.json", '{"unavailable": {"host": "h"}}'),
         ("unavailable.json", '{"unavailable": [{"host": "h"}]}'),
+        ("unavailable.json", '{"unavailable": [{"host": "h", "source": "s", "url": "u"}]}'),
     ],
-    ids=["missing", "not JSON", "not a list", "a row with no source"],
+    ids=["missing", "not JSON", "not a list", "a row with no source", "a row with no limit"],
 )
 def test_an_unusable_list_of_unavailable_sources_exits_2_names_it_and_leaves_no_old_report(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, name: str, content: str
