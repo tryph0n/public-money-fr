@@ -452,7 +452,8 @@ class Chosen(NamedTuple):
     Attributes:
         keys: The choice of the two controls, as `web.model.Reading.keys` takes it.
         subject: What the sentences call the choice.
-        years: The years that the files give, with their voted and executed amounts in euros.
+        years: Every year of the files, with the voted and executed amounts in euros. A year in
+            which the choice has no row has none: the chart shows it as missing, not as zero.
     """
 
     keys: dict[str, str]
@@ -468,11 +469,13 @@ def choices(rows: pd.DataFrame, general: list[ve.Total]) -> Iterator[Chosen]:
     mission only is the same whether its mission is chosen or not, so one choice serves the two: the
     page would hold twice as many of them.
     """
+    every = sorted(rows["year"].unique())
 
     def years(kept: pd.DataFrame) -> list[tuple[int, Decimal | None, Decimal | None]]:
+        of_year = {year: kept[kept["year"] == year] for year in every}
         return [
-            (cast(int, year), ve.sum_of(of_year["voted"]), ve.sum_of(of_year["executed"]))
-            for year, of_year in kept.groupby("year")
+            (int(year), ve.sum_of(found["voted"]), ve.sum_of(found["executed"]))
+            for year, found in of_year.items()
         ]
 
     yield Chosen(
@@ -535,13 +538,12 @@ def choice_readings(rows: pd.DataFrame, general: list[ve.Total]) -> tuple[Readin
 
     The year has no reading of its own, because it only marks a place on the drawing.
     """
-    every = sorted(rows["year"].unique())
     out = []
     for one in choices(rows, general):
         whole = one.keys == {"mission": ALL, "programme": ALL}
-        spent = {year: executed for year, _, executed in one.years}
+        last = max((year for year, _, spent in one.years if spent is not None), default=0)
         found = reading(
-            by_year((year, spent.get(year)) for year in every),
+            by_year((year, spent) for year, _, spent in one.years if year <= last),
             in_md if whole else lambda value: amount_text(Decimal(value)),
             subject=f"{one.subject}, budget dépensé",
             meaning=None if whole else NEGATIVE_SPENDING,

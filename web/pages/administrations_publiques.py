@@ -5,9 +5,6 @@ each value, from 1978. A chart holds one accounting world, here national account
 government, ESA 2010 (`docs/tests_common_rules.md`). The State and the ODAC are the two parts of
 central government (`S1311`), so their charts never hold `S1311`, and the stack of the sub-sectors
 holds `S1311`, `S1313` and `S1314` only.
-
-The helpers from `mark` to `end_label` name no page and no sector, so that they can move
-unchanged into `web/charts.py`.
 """
 
 from collections.abc import Callable

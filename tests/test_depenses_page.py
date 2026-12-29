@@ -190,9 +190,9 @@ def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one
         ("tous", "150"): f"{said}, budget dépensé : de 110,0 M€ en 2010 à 118,0 M€ en 2025 "
         "(valeur la plus haute). Pas de valeur (n. c.) : 2011 à 2023.",
         ("Défense", "150"): f"{said}, mission « Défense », budget dépensé : une seule valeur, "
-        "110,0 M€ en 2010. Pas de valeur ensuite.",
+        "110,0 M€ en 2010. Pas de valeur (n. c.) : 2011 à 2025.",
         ("Enseignement scolaire", "150"): f"{said}, mission « Enseignement scolaire », budget "
-        "dépensé : de 110,0 M€ en 2024 à 118,0 M€ en 2025.",
+        "dépensé : de 110,0 M€ en 2024 à 118,0 M€ en 2025. Pas de valeur (n. c.) : 2010 à 2023.",
     }
     assert found["Contrôle et exploitation aériens", "tous"] == (
         "Mission « Contrôle et exploitation aériens », budget dépensé : pas de valeur."

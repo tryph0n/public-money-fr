@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Browser, Page
 
 from tests.browser_support import axe_violations, browsing, drawing, said, wait_for_charts
+from tests.test_browser_chart_text import DRAWN_TEXTS
 from tests.test_browser_download import rows_of, taken
 from tests.voted_executed_support import depenses_site
 
@@ -103,13 +104,27 @@ def test_the_table_the_chart_and_the_file_follow_year_mission_and_programme_and_
     assert programme_said == [
         "7,0\u202fM€ en 2024, programme 154 «\u00a0Crédit sans vote\u00a0», budget dépensé",
         "Programme 154 «\u00a0Crédit sans vote\u00a0», budget dépensé\u00a0: une seule valeur, "
-        "7,0\u202fM€ en 2024. Pas de valeur ensuite.",
+        "7,0\u202fM€ en 2024. Pas de valeur (n. c.)\u00a0: 2010 à 2023 et 2025.",
     ]
     # A year with no row of the choice keeps its place on the axis, and a year with no gap keeps
     # its place in the gap chart: a bar is never drawn under another year.
     assert {"2010", "2025"} <= set(programme_texts)
     assert "2010" in gap_chart["texts"]
     assert any(mark[0] == "line" for mark in gap_chart["marks"])
+
+
+def test_the_chart_makes_room_for_the_wider_numbers_of_a_small_programme(
+    browser: Browser, depenses_built: Path
+) -> None:
+    with browsing(browser, depenses_built) as seen:
+        page = seen.open("depenses.html")
+        wait_for_charts(page)
+        page.select_option("#filtre-mission", "Défense")
+        page.select_option("#filtre-programme", "154")
+        wait_for_charts(page)
+        drawn = page.evaluate(DRAWN_TEXTS)
+
+    assert {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]} == {}
 
 
 def test_without_javascript_the_page_shows_the_default_choices_and_the_data_file_is_linked(

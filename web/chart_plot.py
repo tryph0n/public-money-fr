@@ -347,7 +347,13 @@ class Plot:
             *self._reference_layers(), *marks, zero, *self._head_layers(), *texts, *room
         )
         return Drawing(
-            spec.properties(width="container", height=HEIGHT),
+            # A choice of the reader can bring wider numbers on the axis: Vega then makes room for
+            # them only with `resize`, else the frame cuts them.
+            spec.properties(
+                width="container",
+                height=HEIGHT,
+                autosize=alt.AutoSizeParams(type="fit-x", contains="padding", resize=True),
+            ),
             params={
                 STEP: f"width / {len(self.places)}",
                 BAR: f"clamp({STEP} * {self.share}, {LEAST_BAR}, {WIDEST_BAR})",
