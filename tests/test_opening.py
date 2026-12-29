@@ -18,8 +18,11 @@ from tests.site_support import link_problems, project_site, read
 from web.layout import section_id
 from web.model import (
     NOT_COMPUTABLE,
+    BeforeComparing,
+    Caveat,
     Cite,
     Content,
+    Inline,
     KeyFigure,
     KeyPoint,
     MethodPage,
@@ -44,6 +47,17 @@ def html_of(content: Content) -> str:
     return render_page(Site(page, ()), page, content)
 
 
+def caveat(link: Inline) -> BeforeComparing:
+    """The block « Avant de comparer » with one question, whose answer holds `link`."""
+    return BeforeComparing((Caveat("Quels montants ?", (Paragraph("Voir ", link, "."),)),))
+
+
+def test_a_second_block_before_comparing_is_refused() -> None:
+    section = Section("Dette", (caveat(Cite(DEBT)),))
+    with pytest.raises(ValueError, match="has the block « Avant de comparer » twice"):
+        html_of(Content(blocks=(DEBT, caveat(Cite(DEBT))), sections=(section,)))
+
+
 def test_a_key_point_without_a_citation_is_refused() -> None:
     with pytest.raises(ValueError, match="cites an exhibit"):
         KeyPoint("La dette monte.")
@@ -61,8 +75,10 @@ def test_a_key_point_without_a_citation_is_refused() -> None:
             "blocks": (Paragraph(SectionLink("Les mots", Section("Dette", ()))),),
             "sections": (Section("Solde", ()),),
         },
+        {"blocks": (caveat(Cite(DEBT)),)},
+        {"blocks": (caveat(SectionLink("Les mots", Section("Dette", ()))),)},
     ],
-    ids=["key-point", "key-figure-sentence", "section-link"],
+    ids=["key-point", "key-figure-sentence", "section-link", "caveat-cite", "caveat-section-link"],
 )
 def test_the_build_stops_on_a_citation_or_a_section_link_whose_target_is_not_on_the_page(
     changes: dict[str, object],

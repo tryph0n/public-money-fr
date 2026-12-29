@@ -12,6 +12,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from web.model import (
+    BeforeComparing,
     Block,
     Chart,
     Cite,
@@ -41,7 +42,7 @@ CHART_PARTS = {
 def blocks_of(content: Content) -> list[Block]:
     """Return the blocks of a page in reading order: before the sections, in them, then after.
 
-    A fold comes before the blocks that it holds.
+    A fold and the block « Avant de comparer » come before the blocks that they hold.
     """
     in_sections = [block for section in content.sections for block in section.blocks]
     return list(_unfolded([*content.blocks, *in_sections, *content.closing]))
@@ -52,6 +53,9 @@ def _unfolded(blocks: Iterable[Block]) -> Iterator[Block]:
         yield block
         if isinstance(block, Fold):
             yield from _unfolded(block.blocks)
+        elif isinstance(block, BeforeComparing):
+            for caveat in block.caveats:
+                yield from _unfolded(caveat.answer)
 
 
 @dataclass(frozen=True)

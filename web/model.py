@@ -649,9 +649,11 @@ class Caveat:
 
 @dataclass(frozen=True)
 class BeforeComparing:
-    """The caveats that change how the chart above reads, set under it.
+    """The caveats that change how the chart above reads.
 
-    Other caveats, long tables and definitions go in a `Fold`. A page with no chart has none.
+    The block stands where the page puts it, and only once: before the first section, at the end of
+    a section or in `Content.closing`. Other caveats, long tables and definitions go in a `Fold`. A
+    page with no chart has none.
 
     Attributes:
         caveats: One to `BEFORE_COMPARING_MOST` questions.

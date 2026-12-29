@@ -10,14 +10,24 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from web.exhibits import Exhibits, sentences
-from web.model import Chart, Content, SectionLink, Table
+from web.exhibits import Exhibits, blocks_of, sentences
+from web.model import BeforeComparing, Chart, Content, SectionLink, Table
 
 SOURCES_ID = "sources"
 SOURCES_HEADING = "Sources et méthode"
 """The id and the heading of the block that the build adds at the end of a page with marts."""
 
-RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire", SOURCES_ID, "sources-titre"})
+RESERVED_IDS = frozenset(
+    {
+        "contenu",
+        "points",
+        "chiffres",
+        "sommaire",
+        "avant-de-comparer",
+        SOURCES_ID,
+        "sources-titre",
+    }
+)
 """The ids that the layout sets itself, which no section takes."""
 
 
@@ -56,9 +66,12 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
 
     Raises:
         ValueError: If two sections give one id, or an id is one that the page already has (the id
-            of an exhibit, of its caption, of a control of a chart or of a part of the layout), or
-            a `SectionLink` names a section that is not on the page.
+            of an exhibit, of its caption, of a control of a chart or of a part of the layout), the
+            page has the block « Avant de comparer » twice, or a `SectionLink` names a section that
+            is not on the page.
     """
+    if sum(isinstance(block, BeforeComparing) for block in blocks_of(content)) > 1:
+        raise ValueError("the page has the block « Avant de comparer » twice")
     taken = {*RESERVED_IDS}
     every: list[Chart | Table] = [*exhibits.charts, *exhibits.tables]
     for exhibit in every:

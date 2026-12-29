@@ -1339,11 +1339,13 @@ a change of the address and when the page opens at an address, for a browser tha
 
 ### The caveats before a comparison
 
-`BeforeComparing(caveats)` is the block « Avant de comparer », set under the first chart of a page
-that has one. Each `Caveat(question, answer)` is a question that the chart above makes a reader ask
-and the paragraphs that answer it. The build refuses a block with no question or with more than
-three (`BEFORE_COMPARING_MOST`). A caveat that does not change how the chart reads, a long table
-or a definition goes in a `Fold`.
+`BeforeComparing(caveats)` is the block « Avant de comparer », once on a page that has a chart. It
+stands where the page puts it: before the first section, at the end of a section or in
+`Content.closing`. Its id is `avant-de-comparer`, so no section takes this heading. Each
+`Caveat(question, answer)` is a question that the chart above makes a reader ask and the paragraphs
+that answer it. The build refuses a second block, and a block with no question or with more than
+three (`BEFORE_COMPARING_MOST`). A caveat that does not change how the chart reads, a long table or
+a definition goes in a `Fold`.
 
 ### Key points, key figures and facts
 
@@ -1383,12 +1385,12 @@ Content(
   style sheet shows the links with no fold (`::details-content`), so no script is needed; a browser
   that does not know this selector keeps the fold. Each section has an id made from its
   heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
-  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
-  already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
-  section that is not on the page stops the build. It links to a section of another page with the
-  heading of that section, `PageLink(text, path, heading)`: import the heading from the module of
-  that page, so that a new heading changes both. `tests/test_site.py` fails on a link to a section
-  that the other page does not have.
+  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`,
+  `avant-de-comparer`) already has, stop the build. A paragraph links to a section with
+  `SectionLink(text, section)`; a section that is not on the page stops the build. It links to a
+  section of another page with the heading of that section, `PageLink(text, path, heading)`: import
+  the heading from the module of that page, so that a new heading changes both. `tests/test_site.py`
+  fails on a link to a section that the other page does not have.
 - A key point or a key figure that reads a mart which is not published yet must be left out of the
   page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
   finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
