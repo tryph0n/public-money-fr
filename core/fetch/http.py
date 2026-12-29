@@ -4,9 +4,11 @@ A reset connection or a server error is retried with a growing delay. When every
 when the time budget of the tries runs out, the host is unavailable: the client raises
 `HostUnavailableError` and sends no other request to that host for the rest of its life (one
 command run), so a host that does not answer costs one series of tries, within a time budget
-that holds whatever the number of addresses of the host (see `HttpClient.get`). A refusal is
-never retried and never worked around: HTTP 401, 403 or 429, or a web page where a data file was
-asked for (a robot wall), stops the run with an error that names the host.
+that holds whatever the number of addresses of the host (see `HttpClient.get`). A host that limits
+the rate of requests (HTTP 429) or that asks to wait (HTTP 503 with `Retry-After`) gets another try
+after the time that it asks for, when that time is inside the budgets; else it is unavailable too.
+A refusal is never retried and never worked around: HTTP 401 or 403, or a web page where a data file
+was asked for (a robot wall), stops the run with an error that names the host.
 """
 
 import functools
@@ -18,10 +20,13 @@ import ssl
 import time
 import urllib.error
 import urllib.request
+from collections import defaultdict
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from core.fetch.host_limit import HostLimit, wait_seconds
 from core.parse.decoding import GZIP_MAGIC
 
 logger = logging.getLogger(__name__)
@@ -29,7 +34,10 @@ logger = logging.getLogger(__name__)
 USER_AGENT = "public-money-fr (+https://github.com/tryph0n/public-money-fr)"
 
 #: Status codes of a refusal. A retry cannot change the answer and could worsen it.
-REFUSAL_STATUSES = (401, 403, 429)
+REFUSAL_STATUSES = (401, 403)
+#: The answers whose `Retry-After` the client follows (RFC 6585, section 4; RFC 9110, section
+#: 15.6.4).
+WAIT_STATUSES = (http.HTTPStatus.TOO_MANY_REQUESTS, http.HTTPStatus.SERVICE_UNAVAILABLE)
 
 _HTML_STARTS = (b"<!doctype html", b"<html")
 
@@ -39,18 +47,23 @@ class FetchError(Exception):
 
 
 class HostUnavailableError(FetchError):
-    """A host did not answer: every try failed or their time budget ran out, or it gave up earlier.
+    """A host cannot serve in this run: it did not answer, or it limits the rate or asks to wait.
+
+    Every try failed or their time budget ran out, or the host was unavailable earlier.
 
     Attributes:
         host: The host name.
         url: The URL that failed, or that was not tried.
+        limit: The answer of a host that limits the rate of requests or asks to wait; None if it
+            did not answer.
     """
 
-    def __init__(self, message: str, host: str, url: str) -> None:
-        """Keep the host and the URL next to the message."""
+    def __init__(self, message: str, host: str, url: str, limit: HostLimit | None) -> None:
+        """Keep the host, the URL and the limit next to the message."""
         super().__init__(message)
         self.host = host
         self.url = url
+        self.limit = limit
 
 
 class RefusalError(FetchError):
@@ -213,6 +226,7 @@ class HttpClient:
         timeout: float = 60.0,
         sleep: Callable[[float], None] | None = None,
         clock: Callable[[], float] | None = None,
+        now: Callable[[], datetime] | None = None,
     ) -> None:
         """Set the retry policy.
 
@@ -224,6 +238,8 @@ class HttpClient:
             sleep: Function that waits; `time.sleep` if omitted. Tests replace it.
             clock: Function that gives the time in seconds, for the time budget;
                 `time.monotonic` if omitted. Tests replace it.
+            now: Function that gives the current date, for a `Retry-After` that is a date; the
+                time in UTC if omitted. Tests replace it.
         """
         self.max_attempts = max_attempts
         self.backoff = backoff
@@ -231,7 +247,11 @@ class HttpClient:
         self.timeout = timeout
         self._sleep = sleep if sleep is not None else time.sleep
         self._clock = clock if clock is not None else time.monotonic
-        self._unavailable_hosts: set[str] = set()
+        self._now = now if now is not None else lambda: datetime.now(UTC)
+        #: The seconds that the client waited because a host asked for it, for each host.
+        self._asked_waits: defaultdict[str, float] = defaultdict(float)
+        #: The hosts that get no other request, each with its limit if it gave one.
+        self._unavailable_hosts: dict[str, HostLimit | None] = {}
 
     def _delay(self, attempt: int) -> float:
         return min(self.backoff * 2.0 ** (attempt - 1), self.max_delay)
@@ -249,8 +269,16 @@ class HttpClient:
         gets the timeout or the time that was left when it connected; and no retry starts when
         its delay reaches the end of the budget. So a host that does not answer, or that
         accepts a connection and sends nothing, costs at most the budget plus the time of one
-        name lookup, whatever its number of addresses. A host with one address whose tries
-        each end within one timeout still gets all its tries.
+        name lookup, whatever its number of addresses. A host with one address that asked
+        for no wait, and whose tries each end within one timeout, gets all its tries.
+
+        A host that answers HTTP 429, or HTTP 503 with a readable `Retry-After`, gets its next try
+        after the time that it asks for, or after the delay above when that is longer: a host that
+        asks for 0 seconds is not asked again at once. These waits add up to at most the budget of
+        one URL in the run, and they shorten the budget of each later URL of the host, down to one
+        timeout, so a host that asks for waits and then stops answering costs at most one timeout
+        more than a host that never answers. There is no other try when a wait passes what is
+        left, or when HTTP 429 comes with no readable `Retry-After`.
 
         Args:
             url: The absolute URL.
@@ -261,13 +289,15 @@ class HttpClient:
             The bytes of the body. Never empty.
 
         Raises:
-            RefusalError: On HTTP 401, 403 or 429, or on a web page that was not allowed. It
+            RefusalError: On HTTP 401 or 403, or on a web page that was not allowed. It
                 is raised at the first try and names the host.
             EmptyBodyError: If the body has zero bytes.
             HostUnavailableError: When every try failed (timeout, connection error or HTTP
-                5xx) or the time budget ran out, or at once, with no request, when the host
-                gave up earlier. A redirect is followed by `urllib`: when a host that is up
-                redirects to a host that is down, the error names the first host.
+                5xx) or the time budget ran out, when a host that limits the rate of requests or
+                asks to wait gets no other try, or at once, with no request, when the host was
+                unavailable earlier. A redirect is followed by `urllib`: when a host that is up
+                redirects to a host that is down or that limits the rate of requests, the error
+                names the first host.
             FetchError: On any other HTTP error, on a URL that is not valid or not http(s),
                 or on a certificate that fails the check. None of these is retried, and none
                 makes the host unavailable.
@@ -276,14 +306,23 @@ class HttpClient:
         if urlsplit(url).scheme not in ("http", "https"):
             raise FetchError(f"{host}: not an http or https URL: {url}")
         if host in self._unavailable_hosts:
+            limit = self._unavailable_hosts[host]
+            cause = "" if limit is None else f" ({limit})"
             raise HostUnavailableError(
-                f"{host}: gave up earlier in this run, not tried again: {url}", host, url
+                f"{host}: gave up earlier in this run{cause}, not tried again: {url}",
+                host,
+                url,
+                limit,
             )
-        deadline = self._clock() + self._time_budget()
+        budget = self._time_budget()
+        deadline = self._clock() + max(self.timeout, budget - self._asked_waits[host])
         last_error = ""
         attempt = 0
-        budget_ran_out = False
+        reason = ""
+        limit = None
         for attempt in range(1, self.max_attempts + 1):
+            limit = None
+            asked = None
             try:
                 body, content_type = self._once(url, deadline)
             except urllib.error.HTTPError as error:
@@ -291,9 +330,17 @@ class HttpClient:
                     raise RefusalError(
                         f"{host} refused the request (HTTP {error.code}): {url}"
                     ) from error
-                if error.code < 500:
+                if error.code in WAIT_STATUSES:
+                    header = error.headers.get("Retry-After")
+                    asked = wait_seconds(header, self._now())
+                    answer = HostLimit.from_answer(error.code, header)
+                    last_error = answer.answer
+                    if error.code == http.HTTPStatus.TOO_MANY_REQUESTS or asked is not None:
+                        limit = answer
+                elif error.code < 500:
                     raise FetchError(f"{host}: HTTP {error.code} for {url}") from error
-                last_error = f"HTTP {error.code}"
+                else:
+                    last_error = f"HTTP {error.code}"
             except http.client.InvalidURL as error:
                 raise FetchError(f"{host}: not a valid URL: {url} ({error})") from error
             except urllib.error.URLError as error:
@@ -313,9 +360,19 @@ class HttpClient:
             if attempt == self.max_attempts:
                 break
             delay = self._delay(attempt)
-            if self._clock() + delay >= deadline:
-                budget_ran_out = True
+            if limit is not None:
+                if asked is None:
+                    break
+                delay = max(asked, delay)
+            asked_waits = self._asked_waits[host] + (0.0 if limit is None else delay)
+            if self._clock() + delay >= deadline or asked_waits > budget:
+                reason = (
+                    "; the time budget of the URL ran out"
+                    if limit is None
+                    else "; the wait passes the time left for this host"
+                )
                 break
+            self._asked_waits[host] = asked_waits
             logger.warning(
                 "%s: %s (try %d of %d), retrying in %.1f s",
                 host,
@@ -325,10 +382,11 @@ class HttpClient:
                 delay,
             )
             self._sleep(delay)
-        self._unavailable_hosts.add(host)
-        reason = "; the time budget of the URL ran out" if budget_ran_out else ""
+        self._unavailable_hosts[host] = limit
+        cause = last_error if limit is None else str(limit)
+        tries = "1 try" if attempt == 1 else f"{attempt} tries"
         raise HostUnavailableError(
-            f"{host}: gave up after {attempt} tries ({last_error}){reason}: {url}", host, url
+            f"{host}: gave up after {tries} ({cause}){reason}: {url}", host, url, limit
         )
 
     def _once(self, url: str, deadline: float) -> tuple[bytes, str]:

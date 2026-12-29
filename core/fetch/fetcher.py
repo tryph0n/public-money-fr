@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.fetch import adapters
+from core.fetch.host_limit import HostLimit
 from core.fetch.http import FetchError, HostUnavailableError, HttpClient, OfflineError
 from core.fetch.lockfile import LockedFile, Lockfile, sha256_of, today_iso
 from core.fetch.series import series_checksum
@@ -51,11 +52,16 @@ class FetchedFile:
 
 @dataclass(frozen=True)
 class UnavailableSource:
-    """A source that `fetch_all` could not download because a host did not answer."""
+    """A source that `fetch_all` could not download because its host was unavailable.
+
+    `limit` is the answer of a host that limits the rate of requests or asks to wait, and None for
+    a host that did not answer. A row of the list of unavailable sources holds these fields.
+    """
 
     host: str
     source: str
     url: str
+    limit: HostLimit | None
 
 
 def write_unavailable(path: Path, items: Iterable[UnavailableSource]) -> None:
@@ -65,16 +71,29 @@ def write_unavailable(path: Path, items: Iterable[UnavailableSource]) -> None:
         path: The file to write; its folder is created.
         items: The unavailable sources, possibly none.
     """
-    rows = [
-        {"host": item.host, "source": item.source, "url": item.url}
-        for item in sorted(items, key=lambda item: item.source)
-    ]
+    rows = [dataclasses.asdict(item) for item in sorted(items, key=lambda item: item.source)]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"unavailable": rows}, sort_keys=True, indent=2) + "\n")
 
 
 class UnavailableListError(ValueError):
     """A list of unavailable sources cannot be used; the message names the file."""
+
+
+def _limit_of(row: dict[str, object], path: Path) -> HostLimit | None:
+    """Return the `limit` of a row; a row without that key is refused.
+
+    Else a host that limits the rate of requests would pass for one that did not answer.
+    """
+    match row:
+        case {"limit": None}:
+            return None
+        case {"limit": {"status": int(status), "retry_after": str() | None as retry_after}}:
+            return HostLimit(status, retry_after)
+    raise UnavailableListError(
+        f"{path}: the 'limit' of a row of 'unavailable' is not null or an object with a number "
+        "'status' and a 'retry_after'"
+    )
 
 
 def unavailable_sources(rows: object, path: Path) -> list[UnavailableSource]:
@@ -92,7 +111,7 @@ def unavailable_sources(rows: object, path: Path) -> list[UnavailableSource]:
 
     Raises:
         UnavailableListError: If the value is not a list, or a row is not an object whose
-            `host`, `source` and `url` are texts.
+            `host`, `source` and `url` are texts and whose `limit` is null or a limit.
     """
     if not isinstance(rows, list):
         raise UnavailableListError(f"{path}: the value of 'unavailable' is not a list")
@@ -105,7 +124,9 @@ def unavailable_sources(rows: object, path: Path) -> list[UnavailableSource]:
                 f"{path}: a row of 'unavailable' is not an object with a text 'host', 'source' "
                 "and 'url'"
             )
-        items.append(UnavailableSource(row["host"], row["source"], row["url"]))
+        items.append(
+            UnavailableSource(row["host"], row["source"], row["url"], _limit_of(row, path))
+        )
     return items
 
 
@@ -169,15 +190,16 @@ class Fetcher:
         self._base_urls = base_urls if base_urls is not None else adapters.DEFAULT_BASE_URLS
         self._today = today if today is not None else today_iso
         self.lock = Lockfile.load(lock_path)
-        #: The sources that `fetch_all` skipped because a host did not answer.
+        #: The sources that `fetch_all` skipped because their host was unavailable.
         self.unavailable: list[UnavailableSource] = []
 
     def fetch_all(self, sources: Iterable[Source]) -> list[FetchedFile]:
         """Fetch several sources and save the lockfile after each one.
 
-        A source whose host did not answer (`HostUnavailableError`) is logged as an error,
-        added to `unavailable` and skipped: none of its files is stored and its lockfile
-        entries stay as they are. The fetch goes on with the other sources.
+        A source whose host did not answer or limits the rate of requests
+        (`HostUnavailableError`) is logged as an error, added to `unavailable` and skipped: none
+        of its files is stored and its lockfile entries stay as they are. The fetch goes on with
+        the other sources.
 
         Args:
             sources: The sources.
@@ -195,7 +217,9 @@ class Fetcher:
                 results.extend(self.fetch(source))
             except HostUnavailableError as error:
                 logger.error("%s (source %s is unavailable)", error, source.id)
-                self.unavailable.append(UnavailableSource(error.host, source.id, error.url))
+                self.unavailable.append(
+                    UnavailableSource(error.host, source.id, error.url, error.limit)
+                )
         return results
 
     def fetch(self, source: Source) -> list[FetchedFile]:
@@ -209,7 +233,8 @@ class Fetcher:
 
         Raises:
             OfflineError: In offline mode, if a file is not in the cache.
-            HostUnavailableError: If a host does not answer; nothing of the source is stored.
+            HostUnavailableError: If a host does not answer or limits the rate of requests;
+                nothing of the source is stored.
             RefusalError: If a host refuses; the message names the host.
             FetchError: On any other failure, or if a manual file does not match its checksum.
         """

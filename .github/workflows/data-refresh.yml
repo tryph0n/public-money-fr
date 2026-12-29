@@ -51,10 +51,11 @@ jobs:
         if: ${{ inputs.force_failure }}
         timeout-minutes: 1
         run: bash .github/scripts/run-logged.sh forced bash -c 'echo "ERROR forced failure on https://test.invalid"; exit 1'
-      # The fetch exits 3 when a host did not answer for some sources, which it lists in the file
-      # of `--unavailable` and does not store. allow-unavailable.sh makes the step pass on 3 as on
-      # 0, and fail on any other code. The limit holds the retries of two hosts that do not answer
-      # (docs/develop.md, section "Monthly refresh").
+      # The fetch exits 3 when the host of some sources did not answer or limits the rate of
+      # requests; it lists these sources in the file of `--unavailable` and does not store them.
+      # allow-unavailable.sh makes the step pass on 3 as on 0, and fail on any other code. The
+      # limit holds the retries of two hosts that do not answer (docs/develop.md, section "Monthly
+      # refresh").
       - id: fetch
         timeout-minutes: 25
         run: bash .github/scripts/run-logged.sh fetch bash .github/scripts/allow-unavailable.sh uv run --no-sync python -m core fetch --skip-manual --unavailable "$RUNNER_TEMP/unavailable.json"
@@ -161,7 +162,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       # Last of the steps that read the report, so that the datasets that no unavailable source
-      # blocks are published first. It logs each source of the report whose host did not answer
+      # blocks are published first. It logs each source of the report whose host was unavailable
       # during the fetch and fails when there is one, so that the run ends red. It runs with the
       # same condition as `upstream`: the report exists when `pins` passed.
       - id: unavailable

@@ -4,11 +4,13 @@ import ssl
 import subprocess
 import urllib.request
 from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from core.fetch.host_limit import HostLimit
 from core.fetch.http import (
     EmptyBodyError,
     FetchError,
@@ -18,7 +20,7 @@ from core.fetch.http import (
     _ConnectHandler,
     unpack,
 )
-from tests.fake_server import Behaviour, FakeServer, body, reset, running_server
+from tests.fake_server import Behaviour, FakeServer, body, limited, reset, running_server
 from tests.silent_host_support import FakeTime, silence_hosts
 
 
@@ -52,10 +54,14 @@ def test_reset_then_success(server: FakeServer) -> None:
     assert server.hits["/f.csv"] == 3
 
 
-def test_server_error_is_retried(server: FakeServer) -> None:
-    server.serve("/f.csv", [body(b"oops", "text/plain", 503), body(b"ok")])
-    assert client().get(server.url + "/f.csv") == b"ok"
-    assert server.hits["/f.csv"] == 2
+@pytest.mark.parametrize("retry_after", [None, "soon"], ids=["no header", "unreadable header"])
+def test_a_503_that_does_not_say_how_long_to_wait_is_retried_after_the_usual_delay(
+    server: FakeServer, retry_after: str | None
+) -> None:
+    delays: list[float] = []
+    server.serve("/f.csv", [limited(retry_after, 503), body(b"ok")])
+    assert HttpClient(sleep=delays.append).get(server.url + "/f.csv") == b"ok"
+    assert delays == [1.0]
 
 
 def test_backoff_doubles_and_is_capped(server: FakeServer) -> None:
@@ -104,13 +110,110 @@ def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresse
     assert str(error.value) == message
 
 
-@pytest.mark.parametrize("status", [403, 429])
-def test_refusal_is_not_retried_and_names_the_host(server: FakeServer, status: int) -> None:
-    server.serve("/f.csv", body(b"denied", "text/plain", status))
+def test_refusal_is_not_retried_and_names_the_host(server: FakeServer) -> None:
+    server.serve("/f.csv", body(b"denied", "text/plain", 403))
     with pytest.raises(RefusalError, match="127.0.0.1") as error:
         client().get(server.url + "/f.csv")
-    assert str(status) in str(error.value)
+    assert "403" in str(error.value)
     assert server.hits["/f.csv"] == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "header", "cause", "reason"),
+    [
+        pytest.param(
+            429,
+            "571",
+            "HTTP 429, Retry-After: 571; the host limits the rate of requests, so run again later",
+            "; the wait passes the time left for this host",
+            id="wait that reaches the budget",
+        ),
+        pytest.param(
+            429,
+            None,
+            "HTTP 429, no Retry-After header; the host limits the rate of requests, "
+            "so run again later",
+            "",
+            id="no header",
+        ),
+        pytest.param(
+            503,
+            "571",
+            "HTTP 503, Retry-After: 571; the host asks to wait, so run again later",
+            "; the wait passes the time left for this host",
+            id="503",
+        ),
+    ],
+)
+def test_a_host_whose_wait_is_too_long_or_unknown_gets_no_other_request_and_the_errors_say_why(
+    server: FakeServer, status: int, header: str | None, cause: str, reason: str
+) -> None:
+    server.serve("/a.csv", limited(header, status))
+    server.serve("/b.csv", body(b"b"))
+    clock = FakeTime()
+    http = HttpClient(sleep=clock.sleep, clock=clock.monotonic)
+    with pytest.raises(HostUnavailableError) as first:
+        http.get(server.url + "/a.csv")
+    with pytest.raises(HostUnavailableError) as second:
+        http.get(server.url + "/b.csv")
+    assert str(first.value) == (
+        f"127.0.0.1: gave up after 1 try ({cause}){reason}: {server.url}/a.csv"
+    )
+    assert str(second.value) == (
+        f"127.0.0.1: gave up earlier in this run ({cause}), not tried again: {server.url}/b.csv"
+    )
+    assert first.value.limit == second.value.limit == HostLimit(status, header)
+    assert (server.hits["/a.csv"], server.hits["/b.csv"]) == (1, 0)
+    assert clock.now == 0
+
+
+@pytest.mark.parametrize(
+    ("status", "retry_after", "wait"),
+    [
+        pytest.param(429, "570", 570.0, id="longest wait inside the budget"),
+        pytest.param(429, "Sun, 06 Nov 1994 08:51:07 GMT", 90.0, id="date"),
+        pytest.param(503, "120", 120.0, id="503"),
+    ],
+)
+def test_a_host_that_says_how_long_to_wait_is_asked_again_after_this_time(
+    server: FakeServer, status: int, retry_after: str, wait: float
+) -> None:
+    server.serve("/f.csv", [limited(retry_after, status), body(b"ok")])
+    clock = FakeTime()
+    http = HttpClient(
+        sleep=clock.sleep,
+        clock=clock.monotonic,
+        now=lambda: datetime(1994, 11, 6, 8, 49, 37, tzinfo=UTC),
+    )
+    assert http.get(server.url + "/f.csv") == b"ok"
+    assert clock.now == wait
+
+
+def test_a_host_that_asks_for_no_wait_gets_the_usual_tries_and_delays(server: FakeServer) -> None:
+    delays: list[float] = []
+    server.serve("/f.csv", limited("0"))
+    with pytest.raises(HostUnavailableError, match="gave up after 4 tries"):
+        HttpClient(max_attempts=4, sleep=delays.append).get(server.url + "/f.csv")
+    assert delays == [1.0, 2.0, 4.0]
+    assert server.hits["/f.csv"] == 4
+
+
+def test_the_waits_that_one_host_asks_for_on_several_files_add_up_to_one_time_budget_at_most(
+    server: FakeServer,
+) -> None:
+    server.serve("/a.csv", [limited("300"), body(b"a")])
+    server.serve("/b.csv", [limited("270"), body(b"b")])
+    server.serve("/c.csv", [limited("1"), body(b"c")])
+    server.serve("/d.csv", [limited("1"), body(b"d")])
+    clock = FakeTime()
+    http = HttpClient(sleep=clock.sleep, clock=clock.monotonic)
+    assert http.get(server.url + "/a.csv") == b"a"
+    assert http.get(server.url + "/b.csv") == b"b"
+    assert http.get(server.url + "/c.csv") == b"c"
+    with pytest.raises(HostUnavailableError, match="the wait passes the time left for this host"):
+        http.get(server.url + "/d.csv")
+    assert clock.now == 571.0
+    assert server.hits["/d.csv"] == 1
 
 
 def test_robot_page_is_a_refusal(server: FakeServer) -> None:

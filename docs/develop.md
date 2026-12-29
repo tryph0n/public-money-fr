@@ -38,14 +38,27 @@ builds from the old rows.
   ([Monthly refresh](#monthly-refresh)), is not asked again in that run: each source
   that needs a file of it is unavailable, the fetch goes on with the other sources and logs one
   error line for each, and `fetch` exits 3 (0 when every source was fetched, 4 on a refusal, 1 on any
-  other fetch error). `--unavailable PATH` writes `{"unavailable": [{"host", "source", "url"}]}`, sorted by
-  source, on exit 0 (empty list) and 3; the next run tries the host again. A refusal (HTTP 401, 403 or 429, or a
-  web page where data was asked for) stops the run with an error that names the host, with no
-  retry, and `fetch` exits 4 (after HTTP 401, 403 or a web page a new run gets the same refusal; after HTTP 429 a later run can pass, because the host limits the rate of requests). A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
-  `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
-  manifest) before it is copied, so a file that fails the check leaves no copy. A file of
-  `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/` that fails it;
-  a copy that passes is used with no search of `data/manual/`.
+  other fetch error). A host that answers HTTP 429 limits the rate of requests
+  ([RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)). When its header
+  `Retry-After` says how long to wait, in seconds or as a date ([RFC 9110, section
+  10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)), and that wait ends inside
+  the time left for the host (571 seconds, less the waits that it already asked for in the run), the
+  fetch waits and tries again, and this try counts as one of the 8. Else the host is unavailable
+  too: no wait and no other request. The same holds for HTTP 503 with a readable `Retry-After`; HTTP
+  503 with none, or with one that is not readable, is retried as any 5xx. The log gives the status
+  and the value of `Retry-After`, or says that there is none. `--unavailable PATH` writes
+  `{"unavailable": [{"host", "source", "url", "limit"}]}`, sorted by source, on exit 0 (empty list)
+  and 3; `limit` is null for a host that did not answer, and `{"status", "retry_after"}` for one
+  that limits the rate of requests or asks to wait (`retry_after` is null with no header). The next
+  run tries the host again. In the value of `Retry-After`, which comes from the host, each character
+  that is not a letter, a digit, a space or one of `,:.+-` shows as `?`, and a text over 80
+  characters is cut (`core/fetch/host_limit.py`). A refusal (HTTP 401 or 403, or a web page where
+  data was asked for) stops the run with an error that names the host, with no retry, and `fetch`
+  exits 4: a new run gets the same refusal. A source of kind `manual` is never downloaded: put the
+  file in `data/manual/` (or in `data/raw/<source id>/`). A file of `data/manual/` is checked (not
+  empty, SHA-256 of the manifest) before it is copied, so a file that fails the check leaves no
+  copy. A file of `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/`
+  that fails it; a copy that passes is used with no search of `data/manual/`.
 - `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
   manual sources" below.
 - `build [table or dataset ...]` runs the registered table builders on the raw cache and writes
@@ -86,7 +99,7 @@ builds from the old rows.
   The page [Coverage and quality](_generated/coverage.md) shows the two summaries, with the notes
   on their cells: see "Notes on the coverage page" below.
 
-A changed pin, or a source whose host did not answer, blocks only the datasets that read its source,
+A changed pin, or a source whose host was unavailable, blocks only the datasets that read its source,
 and the datasets that read a table of those (see below). `python -m core.fetch.pins COMMITTED
 CURRENT --report PATH` writes, each time it has read the manifest, both lockfiles, the builders and
 the list of `--unavailable` (also when it exits 1), a JSON file: `changed` lists each changed pin
@@ -95,7 +108,7 @@ the page of the date of last update and the `datasets` that the run does not pub
 those of the registered builders that read the source, and those that read a table of them (empty
 when none does). With `--unavailable LIST`, where LIST is the file of `fetch --unavailable`, the
 report also has the key `unavailable`: for each listed source, sorted by source, its `host`,
-`source`, `url` and `datasets`, found in the same way. `blocked` is the sorted union of the datasets
+`source`, `url` and `limit` as LIST gives them, and its `datasets`, found in the same way. `blocked` is the sorted union of the datasets
 of the builders that read those sources, without the datasets that only read a table of them: the
 commands find those themselves (below), so that the skip line names the table that blocks them. A
 source that no builder reads blocks nothing. Without the option, the report has no key
@@ -397,8 +410,8 @@ passes: it restores that cache, then runs `fetch` and the pin check again, runs 
 and `publish` for all four datasets, then the coverage check, with the runtime dependencies only.
 The pin check writes the report of the changed pins and of the unavailable sources (`--report
 "$RUNNER_TEMP/pins.json"`), and `build`, `validate`, `publish` and the coverage check read it with
-`--blocked`, so a changed pin or a host that did not answer blocks only the datasets that read its
-source, and the datasets that read a table of those (see the paragraph on a host that did not answer, below). Each source is downloaded once per
+`--blocked`, so a changed pin or an unavailable host blocks only the datasets that read its
+source, and the datasets that read a table of those (see the paragraph on an unavailable host, below). Each source is downloaded once per
 run attempt: `fetch` keeps a restored file whose bytes match the lockfile and downloads a file that
 is missing or differs, so a cache that is missing or not restored costs a download and never stops
 the run. A re-run of only the job `refresh` finds no cache for its new attempt, so it downloads the
@@ -469,28 +482,29 @@ new `series_sha256`, in one pull request with the lockfile, when the data are wo
 then the run publishes as before. A file of a source of kind `archive` whose series checksum did not
 change gives no line, because its builder reads all the lines that the checksum covers.
 
-A host that did not answer (see `fetch` above) does not stop the run, unless the step `fetch` passes
-its time limit (see below). Each fetch of the workflow writes its list with `--unavailable
-"$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh` makes the step `fetch` pass on exit 3
-as on 0, and fail on any other exit code. In the job `test`, a test of a file of an unavailable
-source skips, because the file is missing. In the job `refresh`, the pin check reads the list
-(`--unavailable`) and blocks the datasets that read a listed source, so `build`, `validate` and
-`publish` skip them and the datasets that read a table of them, and publish the others. A blocked
-dataset keeps its last published version, if any, and the fetch leaves the lockfile entries of an
-unavailable source as they are. The step `unavailable` (`python -m core.fetch.unavailable`) runs
-after `upstream`, with the same condition: it logs one `ERROR` line for each unavailable source of
-the report, with the host, the source and the blocked datasets ("none" when no registered builder
-reads the source), and fails when there is one, so that the run is red and opens or comments on
-"Data refresh failed", which names the host ([After a "Data refresh failed"
-issue](refresh_failed.md#step-unavailable)). A report that is missing or cannot be read fails the
-step too, because the step `pins` passed and wrote one. The workflow writes nothing to the
-repository, so the next run asks the host again and publishes the blocked datasets when the host
-answers and no pin changed. Each job fetches, so a host can answer in one job and not in the other.
-When it answers only in the job `refresh`, its datasets are published although the tests of its
-files skipped in the job `test`; the pin check of `refresh` checks their files as in any run. When
-it answers only in the job `test`, the job `refresh` keeps the file that `test` saved in the cache
-when its bytes match the lockfile, with no request; a file that differs is asked again, and its
-source is then unavailable.
+A host that did not answer or that limits the rate of requests (see `fetch` above) does not stop the
+run, unless the step `fetch` passes its time limit (see below). Each fetch of the workflow writes
+its list with `--unavailable "$RUNNER_TEMP/unavailable.json"`, and `allow-unavailable.sh` makes the
+step `fetch` pass on exit 3 as on 0, and fail on any other exit code. In the job `test`, a test of a
+file of an unavailable source skips, because the file is missing. In the job `refresh`, the pin
+check reads the list (`--unavailable`) and blocks the datasets that read a listed source, so
+`build`, `validate` and `publish` skip them and the datasets that read a table of them, and publish
+the others. A blocked dataset keeps its last published version, if any, and the fetch leaves the
+lockfile entries of an unavailable source as they are. The step `unavailable` (`python -m
+core.fetch.unavailable`) runs after `upstream`, with the same condition: it logs one `ERROR` line
+for each unavailable source of the report, with the host, the source, the blocked datasets ("none"
+when no registered builder reads the source) and the answer of a host that limits the rate of
+requests (these lines come first, because the issue shows the first line only), and fails when there
+is one, so that the run is red and opens or comments on "Data refresh failed", which names the host
+([After a "Data refresh failed" issue](refresh_failed.md#step-unavailable)). A report that is
+missing or cannot be read fails the step too, because the step `pins` passed and wrote one. The
+workflow writes nothing to the repository, so the next run asks the host again and publishes the
+blocked datasets when the host gives the files and no pin changed. Each job fetches, so a host can
+answer in one job and not in the other. When it answers only in the job `refresh`, its datasets are
+published although the tests of its files skipped in the job `test`; the pin check of `refresh`
+checks their files as in any run. When it answers only in the job `test`, the job `refresh` keeps
+the file that `test` saved in the cache when its bytes match the lockfile, with no request; a file
+that differs is asked again, and its source is then unavailable.
 
 The step `coverage` of `refresh` runs `python -m core coverage --check` on the tables that the run
 built, after `publish`: when a refresh changes a row count, the committed summaries of the [coverage
@@ -511,23 +525,29 @@ tries of one URL a time budget: the time of 8 tries that each end at one timeout
 left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds or the
 time that was left when it connected. So a host that does not answer, or that accepts a connection
 and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever its number
-of addresses. A host whose tries last longer than one timeout can get fewer than 8 tries: for
-example one with two addresses that do not answer before one that resets the connection, or a file
-whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources
-about 3 minutes, so about 22 minutes in all. A test runs `fetch` on two hosts with four addresses
-each that do not answer, and compares its time with the limit of the step in the workflow. The
-budget does not bound a host that sends its file slowly, because the timeout covers each wait, not
-the whole transfer; and three or more hosts may not answer: the step can then pass its limit, and
-the run publishes nothing. The issue of a step that passed its limit says so, and gives the last
-line of its log; if the command fails in the seconds after the limit, the issue gives its error line
-instead. While that issue is open, a later failure adds a comment to it. A manual run with the input
-`force_failure` forces a failure to test this. A manual run with the input `force_pin_change` sets
-the SHA-256 of the source `plrg-2024-execution` to a value that no file has in the copy of the
-committed lockfile, so that the run shows a changed pin (the dataset `core` is blocked) and opens or
-comments on "Pinned source changed upstream", whose body names the forced source and says that the
-issue does not show whether this source changed upstream (a run without the input shows it), while
-any other source in the list really changed. The workflow and `hf-publish-check.yml` share the
-concurrency group `hf-publish`, so two runs never write to the datasets together.
+of addresses. The waits that one host asks for with `Retry-After` add up to at most 571 seconds in
+one run, for all its files (`fetch` above), and they shorten the time budget of each later URL of
+the host, down to one timeout of 60 seconds. So a host that asks for waits and then gives its files
+costs at most 571 seconds of waits, and one that then stops answering costs at most 631 seconds in
+all. A host that already asked for waits, or whose tries last longer than one timeout, can get fewer
+than 8 tries: for example one with two addresses that do not answer before one that resets the
+connection, or a file whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources about 3 minutes, so about 22 minutes in
+all. A test runs `fetch` on two hosts with four addresses each that do not answer, and compares its
+time with the limit of the step in the workflow. Another does the same for a host that asks for 571
+seconds of waits and then stops answering, and a second one that does not answer: 1202 seconds, so
+about 23 minutes with the other sources. The budget does not bound a host that sends its file
+slowly, because the timeout covers each wait, not the whole transfer; and three or more hosts may
+not answer: the step can then pass its limit, and the run publishes nothing. The issue of a step
+that passed its limit says so, and gives the last line of its log; if the command fails in the
+seconds after the limit, the issue gives its error line instead. While that issue is open, a later
+failure adds a comment to it. A manual run with the input `force_failure` forces a failure to test
+this. A manual run with the input `force_pin_change` sets the SHA-256 of the source
+`plrg-2024-execution` to a value that no file has in the copy of the committed lockfile, so that the
+run shows a changed pin (the dataset `core` is blocked) and opens or comments on "Pinned source
+changed upstream", whose body names the forced source and says that the issue does not show whether
+this source changed upstream (a run without the input shows it), while any other source in the list
+really changed. The workflow and `hf-publish-check.yml` share the concurrency group `hf-publish`, so
+two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in
 the repository ([documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).
@@ -540,7 +560,7 @@ The workflow `.github/workflows/pages.yml` builds the static site (`python -m we
 deploys it on GitHub Pages, at <https://tryph0n.github.io/public-money-fr/>. It builds and deploys
 the site after a run of `CI` that was a push on `main`, passed, and ran on the last commit of
 `main`; after each run of `data-refresh` started by its schedule or by hand on `main`, whatever its
-conclusion, because a run fails after the publish when a host did not answer; and by hand on
+conclusion, because a run fails after the publish when a host was unavailable; and by hand on
 `main`. A run of `CI` or `data-refresh` on another branch than `main` starts no run of it
 (`branches: [main]`); after any other run on `main` (a failed `CI`, an older commit, a pull
 request from a fork branch named `main`) its jobs are skipped. Its jobs `build` and `deploy` have

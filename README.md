@@ -312,7 +312,7 @@ flowchart LR
 
 The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`, `validate`, `publish`
 and a coverage check on the first day of each month and by hand; it skips only the datasets that
-read a changed pin, a source whose host did not answer, or a table of those. The section [Monthly
+read a changed pin, a source whose host was unavailable, or a table of those. The section [Monthly
 refresh](https://public-money-fr.readthedocs.io/en/latest/develop.html#monthly-refresh) of the docs
 gives the edge cases.
 

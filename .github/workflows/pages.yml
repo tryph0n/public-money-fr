@@ -35,7 +35,7 @@ jobs:
     #   `github-pages` does not check the built commit; a re-run of an older run of `CI`
     #   deploys nothing either. If `main` moved, the run of `CI` on the newer commit deploys it.
     # - `data-refresh`: its schedule or a manual run on `main`, whatever its conclusion, because
-    #   a run fails after the publish when a host did not answer;
+    #   a run fails after the publish when a host was unavailable;
     # - a manual run of this workflow on `main`.
     if: &allowed-start >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')

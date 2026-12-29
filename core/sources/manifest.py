@@ -32,7 +32,7 @@ An `access` block has a `kind` and the keys of that kind (`ACCESS_KINDS`; a key 
   the name of a canonical form (`core.sources.canonical`), so that the stored file changes only when
   the data change. The only form is `insee_sdmx`: the SDMX-ML answer of Insee without the
   `message:ID` and `message:Prepared` elements of its header, which hold the time of the request.
-  A host that answers HTTP 401, 403 or 429 stops `fetch`; a source whose host refuses scripts is
+  A host that answers HTTP 401 or 403 stops `fetch`; a source whose host refuses scripts is
   `manual`. The optional `periods` is as for `attachments`.
 """
 

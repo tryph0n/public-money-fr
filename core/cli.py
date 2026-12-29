@@ -4,8 +4,8 @@ Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
-- 1: a source could not be fetched for another reason than a host that does not answer (see 3)
-  or a refusal (see 4), a builder failed, an extraction was refused (raw file missing or
+- 1: a source could not be fetched for another reason than an unavailable host (see 3) or a
+  refusal (see 4), a builder failed, an extraction was refused (raw file missing or
   changed, a typed file that records another SHA-256 or has a row with no page or article, rows
   that break the schema, a raw file whose layout the parser refuses), or `publish` needs
   `HF_TOKEN` and finds it unset (a real run only; the dry run needs no token), or
@@ -27,11 +27,13 @@ Exit codes:
   the file of `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is
   not a list of strings, or names an unknown dataset (the message names the file; nothing is
   built, checked or uploaded), and for `coverage --blocked` without `--check`.
-- 3: `fetch` only: every other source was fetched, but a host did not answer for at least one
-  source (listed in the file of `--unavailable`). Any other fetch error exits 1, except a refusal.
-- 4: `fetch` only: a host refused the request (HTTP 401, 403 or 429, or a web page where data was
-  asked for). The fetch stops there. After HTTP 401, 403 or a web page, a new run gets the same
-  refusal; after HTTP 429 (a rate limit), a later run can pass.
+- 3: `fetch` only: every other source was fetched, but the host of at least one source did not
+  answer, limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with `Retry-After`).
+  When the host says how long, the fetch first waits and tries again, up to 571 seconds of waits
+  for each host. The file of `--unavailable` lists these sources, and a later run can pass.
+  Any other fetch error exits 1, except a refusal.
+- 4: `fetch` only: a host refused the request (HTTP 401 or 403, or a web page where data was asked
+  for). The fetch stops there, and a new run gets the same refusal.
 """
 
 import argparse
@@ -171,7 +173,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--unavailable",
         type=Path,
         metavar="PATH",
-        help="write the sources whose host did not answer as JSON at PATH (exit 0 or 3)",
+        help="write the sources whose host did not answer or limits the rate of requests as JSON "
+        "at PATH (exit 0 or 3)",
     )
     _add_path_options(fetch, "--raw-dir", "--manual-dir", "--lock", "--manifest-dir")
     publish = commands.add_parser(
