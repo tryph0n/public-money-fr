@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 import pytest
-from playwright.sync_api import Browser
+from playwright.sync_api import Browser, expect
 
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import budget_flows as bf
@@ -535,44 +535,57 @@ def test_the_table_of_the_balance_by_year_gives_the_three_amounts_of_each_year(
     }
 
 
-def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_year_stops(
+def test_the_months_of_a_year_are_one_chart_of_the_total_or_of_each_month_alone(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    total = chart_of(content, "Solde budgétaire de l’État, total depuis le 1er janvier")
-    flow = chart_of(content, "Solde budgétaire de l’État de chaque mois pris seul")
-    for drawn, style, march, last, figures in (
-        (
-            total,
-            "line.balance.outturn",
-            -30.0,
-            {"décembre 2024": (-120.0,), "mars 2025": (-15.0,)},
-            {2024: "−120,0 Md€", 2025: "−15,0 Md€"},
-        ),
-        (
-            flow,
-            "fill.balance.outturn",
-            -10.0,
-            {"décembre 2024": (-10.0,), "mars 2025": (-5.0,)},
-            {2024: "−10,0 Md€", 2025: "−5,0 Md€"},
-        ),
-    ):
-        assert drawn_levels(drawn.spec, style, year=2024)[3] == march
-        assert drawn.table is not None
-        assert {r.name: r.values for r in drawn.table.rows} == last
-        assert {r.keys["year"]: r.figure for r in drawn.readings} == figures
-    text = words(content)
-    both = paragraph_with(content, "Le choix de l’année, au-dessus du ")
-    assert cited(both) == [total, flow]
-    assert total.controls == flow.controls
-    (control,) = total.controls
-    assert [o.value for o in control.options] == [2024, 2025] and control.chosen == 2025
-    assert "L’année 2025 n’est pas complète : le dernier mois publié est mars" in text
+    drawn = chart_of(content, "Solde budgétaire de l’État, mois par mois")
+    total = {"vue": page.FROM_JANUARY}
+    alone = {"vue": page.OF_MONTH}
+    levels = {
+        (year, name): drawn_levels(drawn.spec, style, year=year, **view)
+        for year in (2024, 2025)
+        for name, style, view in (
+            ("total", "line.balance.outturn", total),
+            ("alone", "fill.balance.outturn", alone),
+        )
+    }
+    assert levels[2024, "total"] == {month: -10.0 * month for month in range(1, 13)}
+    assert levels[2024, "alone"] == dict.fromkeys(range(1, 13), -10.0)
+    assert levels[2025, "total"] == {1: -5.0, 2: -10.0, 3: -15.0}
+    assert levels[2025, "alone"] == {1: -5.0, 2: -5.0, 3: -5.0}
+    assert {tuple(r.keys.values()): f"{r.figure} {r.beside}" for r in drawn.readings} == {
+        (2024, page.FROM_JANUARY): "−120,0 Md€ fin décembre 2024, total depuis le 1er janvier, "
+        "un déficit",
+        (2025, page.FROM_JANUARY): "−15,0 Md€ fin mars 2025, total depuis le 1er janvier, "
+        "un déficit",
+        (2024, page.OF_MONTH): "−10,0 Md€ en décembre 2024, solde du mois seul, un déficit",
+        (2025, page.OF_MONTH): "−5,0 Md€ en mars 2025, solde du mois seul, un déficit",
+    }
+    assert drawn.table is not None
+    assert [(r.name, r.values) for r in drawn.table.rows if r.keys == {"year": 2025}] == [
+        ("janvier 2025", (-5.0, -5.0)),
+        ("février 2025", (-10.0, -5.0)),
+        ("mars 2025", (-15.0, -5.0)),
+    ]
+    assert "le dernier mois publié est mars" in words(content)
 
-    done = frames(None)["budget_balance_months"].query("year == 2024")
-    complete = page.PAGE.content(marts_in(budget_balance_months=done))
-    assert "n’est pas complète" not in words(complete)
+
+def test_a_month_that_the_source_lacks_cuts_the_line_and_has_no_bar_and_no_row(
+    marts_in: Any,
+) -> None:
+    rows = frames(None)["budget_balance_months"].query("year != 2024 or month != 5")
+
+    content = page.PAGE.content(marts_in(budget_balance_months=rows))
+
+    drawn = chart_of(content, "Solde budgétaire de l’État, mois par mois")
+    line = drawn_levels(drawn.spec, "line.balance.outturn", year=2024, vue=page.FROM_JANUARY)
+    bars = drawn_levels(drawn.spec, "fill.balance.outturn", year=2024, vue=page.OF_MONTH)
+    assert (line[4], line[5], line[6]) == (-40.0, None, -60.0)
+    assert sorted(bars) == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]
+    assert drawn.table is not None
+    assert "mai 2024" not in [row.name for row in drawn.table.rows]
 
 
 def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_years_of_a_control(
@@ -592,7 +605,6 @@ def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_yea
     flows = by_name[ALL_YEARS_FILES[budget_flows.FLOWS]]
     assert set(flows.rows["year"]) == {2024, 2025, 2026}
     assert by_name["solde-mensuel"].title != every.title
-    assert f"le fichier CSV « {every.title} » les donne tous" in words(content)
     assert {name: d.marts for name, d in by_name.items() if name != "solde-mensuel"} == {
         name: (ref,) for ref, name in DOWNLOADS.items() if ref != page.BALANCE_MONTHS
     } | {name: (ref,) for ref, name in ALL_YEARS_FILES.items()}
@@ -620,15 +632,75 @@ def test_with_one_balance_mart_the_message_names_the_missing_part_and_not_the_wh
     assert not any("Les données de cette partie" in t for t in texts)
 
 
-def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and_undoes(
+MONTHS_CHART = "figure:has(h3:text-is('Solde budgétaire de l’État, mois par mois'))"
+
+
+def test_the_year_and_the_view_change_the_chart_its_figure_its_table_and_its_file_by_keyboard(
+    browser: Browser, tmp_path: Path, marts_in: Any
+) -> None:
+    marts_in()
+    site = build(tmp_path / "site", page.PAGE)
+
+    with browsing(browser, site) as seen:
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        chart = browsed.locator(MONTHS_CHART)
+        year = chart.get_by_label("Année")
+
+        def state(end_of_line: str, bars: int) -> dict[str, Any]:
+            """The full state of the part, once the drawing has the last value and the bars."""
+            drawing = chart.locator(".chart-view svg")
+            expect(drawing).to_contain_text(end_of_line)
+            expect(drawing.locator(".mark-rect.role-mark path")).to_have_count(bars)
+            name, text = taken(browsed, "Solde budgétaire de chaque mois, année choisie (CSV)")
+            return {
+                "figure": chart.locator(".chart-figure:visible").all_inner_texts(),
+                "sentence": chart.locator(".chart-reading:visible").all_inner_texts(),
+                "marks": [
+                    path.get_attribute("d")
+                    for path in drawing.locator(".role-mark path").element_handles()
+                ],
+                "texts": sorted(drawing.locator("text").all_text_contents()),
+                "table": browsed.locator(
+                    "table:has(th:text-is('Mois')) tbody tr:not([hidden])"
+                ).all_text_contents(),
+                "file": (name, text),
+            }
+
+        opening = state("−15,0", 0)
+        year.focus()
+        browsed.keyboard.press("ArrowUp")
+        of_2024 = state("−120,0", 0)
+        year.focus()
+        browsed.keyboard.press("Tab")
+        browsed.keyboard.press("ArrowRight")
+        alone = state("déc.", 12)
+        year.focus()
+        browsed.keyboard.press("Tab")
+        browsed.keyboard.press("ArrowLeft")
+        year.focus()
+        browsed.keyboard.press("ArrowDown")
+        undone = state("−15,0", 0)
+
+    assert [len(one["table"]) for one in (opening, of_2024, alone)] == [3, 12, 12]
+    assert [len(rows_of(one["file"][1])) - 1 for one in (opening, of_2024, alone)] == [3, 12, 12]
+    assert [one["figure"][0][:6] for one in (opening, of_2024, alone)] == [
+        "−15,0\u202f",
+        "−120,0",
+        "−10,0\u202f",
+    ]
+    assert alone["sentence"] != of_2024["sentence"]
+    assert (alone["table"], alone["file"]) == (of_2024["table"], of_2024["file"])
+    assert undone == opening
+
+
+def test_after_a_choice_the_file_of_the_flows_holds_the_rows_of_the_year_and_undoes(
     browser: Browser, tmp_path: Path, marts_in: Any
 ) -> None:
     marts = marts_in()
     site = build(tmp_path / "site", page.PAGE)
     flows = marts[budget_flows.FLOWS].rows
-    months = marts[page.BALANCE_MONTHS].rows
     flow_button = "Télécharger : Flux du budget général, année choisie (CSV)"
-    month_button = "Télécharger : Solde budgétaire de chaque mois, année choisie (CSV)"
 
     def shown(browsed: Any, button: str) -> tuple[Any, ...]:
         """The name, header and rows of the file, and the years that the flows table shows."""
@@ -643,15 +715,10 @@ def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and
         browsed = seen.open("recettes-et-solde.html")
         wait_for_charts(browsed)
         flow_opening = shown(browsed, flow_button)
-        month_opening = shown(browsed, month_button)
         browsed.select_option("#filtre-flow_year", "2024")
         flow_2024 = shown(browsed, flow_button)
-        browsed.select_option("#filtre-year", "2024")
-        month_2024 = shown(browsed, month_button)
         browsed.select_option("#filtre-flow_year", "2025")
-        browsed.select_option("#filtre-year", "2025")
         flow_undone = shown(browsed, flow_button)
-        month_undone = shown(browsed, month_button)
 
     for name, header, rows, table_years in (flow_opening, flow_2024):
         year = rows[0][header.index("year")]
@@ -661,9 +728,3 @@ def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and
         assert set(table_years) == {year}
     assert flow_2024 != flow_opening
     assert flow_undone == flow_opening
-    for _, header, rows, _ in (month_opening, month_2024):
-        year = rows[0][header.index("year")]
-        assert {row[header.index("year")] for row in rows} == {year}
-        assert len(rows) == (months["year"] == int(year)).sum()
-    assert (len(month_opening[2]), len(month_2024[2])) == (3, 12)
-    assert month_undone == month_opening

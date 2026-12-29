@@ -114,12 +114,10 @@ def one_line(text: str) -> str:
         ),
         (
             "recettes-et-solde.html",
-            "ne s’additionnent pas. Sous chaque graphique, le tableau donne le dernier mois "
-            "publié de chaque année. Solde",
-            "ne s’additionnent pas. Le choix de l’année, au-dessus du graphique N, vaut aussi "
-            "pour le graphique N. Sous chaque graphique, le tableau donne le dernier mois publié "
-            "de chaque année ; le fichier CSV « Solde budgétaire de chaque mois, toutes les "
-            "années » les donne tous. Solde",
+            "Sans JavaScript, ce tableau montre seulement les lignes de « Année : 2025 ». Toutes "
+            "les lignes sont dans Solde budgétaire de chaque mois, année choisie (fichier JSON). "
+            "Tableau",
+            "Le solde de chaque mois, en tableau Tableau",
         ),
         (
             "ce-que-l-etat-possede-et-doit.html",

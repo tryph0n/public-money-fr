@@ -1125,10 +1125,9 @@ chart(
 | One amount by year | `year_bars`, with `stage="voted"` for outlines, `sums` for a second amount of some years |
 | Voted and done | `stage_bars`, with `picked` for a year that the reader chooses beside the chart |
 | A gap or a balance by year | `gap_bars`, with `forecast` |
-| The same by month of one year | `month_bars` |
 | A level over more than 25 years, or two | `year_lines`, with one `Series` or two |
 | A level by month over several years | `month_line` |
-| The months of the chosen year before those of the others | `year_months` |
+| The months of a chosen year, as a total before those of the other years or each month alone | `year_months`, with the control of the year and that of the view |
 
 - A form takes pairs of a year and a value, in the unit of the chart, with `None` where the source has
   no value. It sets the axes, the labels and their places for each width and each size of the text.
@@ -1182,6 +1181,11 @@ line, from 240 to 1,200 px and with a font of 200 %.
   binds to that element. So a table or a download of the page reads the same control: by the id
   `Select.element_id`, on the event `input`. The value of an HTML element is a text: compare it with
   a number only after a conversion, as `chosen` does.
+- `Select(..., view=True)` is a choice of how one chart shows its values (« Depuis janvier » or
+  « Chaque mois seul »). The writer sets its options as words side by side, with a hidden field that
+  holds the value, so the chart and the shared scripts read it as they read a list. It chooses no
+  row: the table and the file give the values of each view, no `Filter` declares it, and a row whose
+  keys name it stops the build. The readings do name it, one for each view.
 - To make one control filter several charts, give the same `Select` to each `chart`. The page shows
   it once, with the first of them. Two different controls with one name stop the build.
 - Write the texts with plain spaces and the apostrophe ’, as in the rest of the page. `chart` sets

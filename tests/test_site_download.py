@@ -262,6 +262,11 @@ TEXT_YEAR = Select("annee", "Année", (Option("2024", "2024"),), "2024")
 BIG = pd.DataFrame({"annee": [2**53 + 1], "mission": ["Défense"]})
 
 
+VIEW = Select(
+    "vue", "Montrer", (Option("total", "Total"), Option("mois", "Mois")), "total", view=True
+)
+
+
 def one(name: str = "x", **fields: object) -> Download:
     return dataclasses.replace(Download(name, "Titre", SPENDING, (MART,), FILTERS), **fields)
 
@@ -387,14 +392,20 @@ def test_a_chart_that_names_a_file_that_the_page_lacks_stops_the_build(tmp_path:
         ({"mois": 1}, "key 'mois': no control of the page has this name"),
         ({"annee": "2024"}, "key 'annee': the options of the control are numbers, not '2024'"),
         ({"annee": 2030}, "key 'annee': 2030 is not one of the options of the control"),
+        ({"vue": "total"}, "key 'vue': no control of the page has this name"),
     ],
-    ids=["a control that the page lacks", "a key of another kind", "a value that is no option"],
+    ids=[
+        "a control that the page lacks",
+        "a key of another kind",
+        "a value that is no option",
+        "a view, which chooses no row",
+    ],
 )
 def test_a_key_of_a_row_that_no_control_can_choose_stops_the_build(
     tmp_path: Path, keys: dict[str, object], message: str
 ) -> None:
     table = Table("Programme", (Column("Montant (M€)", 2),), (Row("Défense", (1.0,), keys=keys),))
-    page = page_with((bars(table, YEAR, FAMILY),), (one(),))
+    page = page_with((bars(table, YEAR, FAMILY, VIEW),), (one(),))
 
     with pytest.raises(DownloadError, match=message):
         build(tmp_path / "site", page)

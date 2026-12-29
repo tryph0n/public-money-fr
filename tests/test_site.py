@@ -336,7 +336,9 @@ def test_page_shell_has_skip_link_wordmark_theme_switch_and_footer(site: Path, p
     assert brand == {"class": "brand", "href": "index.html"} | (
         {"aria-current": "page"} if home else {}
     )
-    radios = {a["value"]: "checked" in a for a in page.attrs_of("input") if a["type"] == "radio"}
+    radios = {
+        a["value"]: "checked" in a for a in page.attrs_of("input") if a.get("name") == "theme"
+    }
     assert radios == {"system": True, "light": False, "dark": False}
     assert any("hidden" in attrs for attrs in page.attrs_of("fieldset"))
     assert "Code source sur GitHub" in " ".join(page.text)

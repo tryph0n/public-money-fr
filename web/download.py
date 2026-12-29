@@ -208,6 +208,7 @@ def opening_choices(
         control.name: (control.chosen, unfiltered[control.name])
         for chart in exhibits_of(content).charts
         for control in chart.controls
+        if not control.view
     }
 
 
@@ -328,12 +329,12 @@ def data_tables(
             the page has no block « Sources et méthode » (`note` is None) or a file has none, a
             download names a mart that the page does not read, a filter names a column that the rows
             lack, holds values of another kind than its column, an `unfiltered` value is not an
-            option or differs between two downloads, a control that a chart shows is declared by no
-            download, a filter is shown by no chart, a key of a row names a control that the page
-            lacks, a chart names no file of the page or has not one reading for each choice, a value
-            is not exact in JSON, or the page shows a chart or a table, has a block of sources and
-            declares no download. The message names the page, and the download, the filter or the
-            chart.
+            option or differs between two downloads, a control that a chart shows is no view and is
+            declared by no download, a filter is shown by no chart, a key of a row names a view or a
+            control that the page lacks, a chart names no file of the page or has not one reading
+            for each choice, a value is not exact in JSON, or the page shows a chart or a table, has
+            a block of sources and declares no download. The message names the page, and the
+            download, the filter or the chart.
     """
     exhibits = exhibits_of(content)
     shown = bool(exhibits.charts or exhibits.tables)
@@ -366,17 +367,18 @@ def data_tables(
             )
     declared = _unfiltered(page, content.downloads)
     _check_follows(page, controls, declared)
-    for name in controls:
-        if name not in declared:
+    for name, control in controls.items():
+        if name not in declared and not control.view:
             raise DownloadError(
                 f"page {page.path!r}, filter {name!r}: a chart shows this control and no download "
                 "declares it, so a file would hold rows that the page does not show"
             )
     for chart in exhibits.charts:
         _check_readings(page, chart, declared)
+    of_rows = {name: control for name, control in controls.items() if not control.view}
     for table in [*exhibits.tables, *(c.table for c in exhibits.charts if c.table)]:
         for row in table.rows:
-            _check_keys(f"page {page.path!r}, row {row.name!r}", row.keys, controls)
+            _check_keys(f"page {page.path!r}, row {row.name!r}", row.keys, of_rows)
     return tables
 
 
@@ -447,7 +449,7 @@ def settings(page: Page, content: Content, file_notes: Mapping[str, SourcesNote]
                 "name": name,
                 "element": control.element_id,
                 "numeric": control.is_numeric,
-                "unfiltered": unfiltered[name],
+                "unfiltered": unfiltered.get(name),
                 "follows": control.follows.name if control.follows else None,
             }
             for name, control in controls.items()

@@ -5,9 +5,10 @@ A page gives its values and what they are about (`Concept`), and gets a `Drawing
 table that gives the form of each kind of data is in `docs/site_design.md`, section « Charts ».
 
 - `year_bars`: one amount by year, up to 25 years. `stage_bars`: what was voted and what was done.
-- `gap_bars`: a gap or a balance by year, from zero. `month_bars`: the same by month of one year.
+- `gap_bars`: a gap or a balance by year, from zero.
 - `year_lines`, `month_line`: a level over more than 25 years, or by month.
-- `year_months`: the months of the chosen year, in front of those of the other years.
+- `year_months`: the months of the chosen year, as a total since January in front of the other
+  years, or each month alone.
 
 The build refuses no number of years: a table that grows by a year must not stop the site.
 """
@@ -49,7 +50,6 @@ __all__ = [
     "absent_years",
     "gap_bars",
     "known_and_missing",
-    "month_bars",
     "month_line",
     "stage_bars",
     "year_bars",
@@ -63,6 +63,8 @@ source has none."""
 
 DOT: dict[str, Any] = {"shape": "circle", "size": 78}
 """The dot at the last measured value of a line, 10 px across."""
+SINGLE: dict[str, Any] = {"shape": "circle", "size": 24}
+"""The dot of a value with none before and none after it, which no line shows."""
 LONGEST_NAME = 14
 """The length of the name of a line that has room after its end on a phone."""
 TWO_NAMES = 38
@@ -240,35 +242,6 @@ def gap_bars(
     )
 
 
-def month_bars(
-    values: Iterable[Choice],
-    concept: Concept,
-    controls: tuple[Select, ...],
-    *,
-    unit: str,
-    decimals: int = 1,
-) -> Drawing:
-    """Draw the gap of each month of the chosen year, as `gap_bars` draws years.
-
-    Args:
-        values: For each year, and each choice of the other controls, the months from 1 to 12 with
-            their gaps.
-        concept: What the gap is of.
-        controls: The controls that the keys of the choices name.
-        unit: The unit, written over the axis.
-        decimals: The decimals of the values.
-    """
-    return _bars(
-        values,
-        concept,
-        unit=unit,
-        decimals=decimals,
-        controls=controls,
-        gaps=True,
-        months=True,
-    )
-
-
 def stage_bars(
     values: Iterable[tuple[int, Any, Any]] | Iterable[Choice],
     concept: Concept,
@@ -405,44 +378,66 @@ def month_line(
 
 
 def year_months(
-    values: Iterable[Choice],
+    values: Mapping[int, Iterable[tuple[int, Any, Any]]],
     concept: Concept,
     year: Select,
+    view: Select,
     *,
     unit: str,
     decimals: int = 1,
-    controls: tuple[Select, ...] = (),
 ) -> Drawing:
-    """Draw the months of the chosen year, in front of those of the other years in thin grey lines.
+    """Draw the months of the chosen year in one of two views, on one axis of months.
 
-    The line of the chosen year has its year and its last value at its end.
+    The first view has the total since January: a line in front of those of the other years, which
+    are thin and grey, with its year and its last value at its end. The second one has each month
+    alone, as `gap_bars` draws a year. A month with no value in the source cuts the line.
 
     Args:
-        values: For each year, and each choice of the other controls, the months from 1 to 12 with
-            their values.
+        values: For each year, the months from 1 to 12 with their total since January, then with
+            their own value.
         concept: What the values are about.
         year: The control of the year.
+        view: The control of the view: the value of its first option draws the total since January,
+            that of its second one each month alone.
         unit: The unit, written over the axis.
         decimals: The decimals of the values.
-        controls: The other controls that the keys of the choices name.
     """
+    total, alone = (option.value for option in view.options)
     rows: Rows = []
+    single: Rows = []
     ends: Rows = []
-    for choice in values:
-        known, _ = known_and_missing(choice.values)
-        lines: Rows = [{**choice.keys, "x": month, "v": value} for month, value in known.items()]
-        rows += lines
-        ends += [{**line, "t": number(line["v"], decimals)} for line in lines[-1:]]
-    low, high = _range(row["v"] for row in rows)
-    room = max((text_width(end["t"]) for end in ends), default=0) + 12
+    choices: list[Choice] = []
+    for of_year, months in values.items():
+        every = list(months)
+        keys = {year.name: of_year, view.name: total}
+        known, missing = known_and_missing((month, value) for month, value, _ in every)
+        rows += [
+            {**keys, "x": month, "v": known.get(month)} for month in sorted([*known, *missing])
+        ]
+        single += [
+            {**keys, "x": month, "v": value} for month, value in _with_no_line(known).items()
+        ]
+        ends += [
+            {**keys, "x": month, "v": known[month], "t": number(known[month], decimals)}
+            for month in list(known)[-1:]
+        ]
+        own = [(month, value) for month, _, value in every]
+        choices.append(Choice({year.name: of_year, view.name: alone}, own))
+    given = [known_and_missing(choice.values) for choice in choices]
+    low, high = _range(
+        [
+            *(row["v"] for row in rows if row["v"] is not None),
+            *(value for known, _ in given for value in known.values()),
+        ]
+    )
     plot = Plot(
         range(1, 13),
         low,
         high,
         unit,
-        controls=controls,
+        controls=(view,),
         foot=low < 0,
-        right=room,
+        right=max((text_width(end["t"]) for end in ends), default=0) + 12,
         months="of_year",
     )
     this = alt.datum[year.name] == chosen(year)
@@ -462,6 +457,10 @@ def year_months(
         .transform_filter(this)
         .mark_line(**look(concept))
         .encode(x=plot.x, y=plot.y()),
+        plot.rows(single)
+        .transform_filter(this)
+        .mark_point(**fill(concept), **SINGLE)
+        .encode(x=plot.x, y=plot.y()),
         end.mark_point(**fill(concept), **DOT).encode(x=plot.x, y=plot.y()),
         *(
             end.mark_text(
@@ -470,8 +469,12 @@ def year_months(
             for role, name, dy in texts
         ),
     ]
-    others = len({row[year.name] for row in rows}) > 1
-    return plot.drawing(marks, notes=["En gris, les autres années."] if others else [])
+    bars, values_ = _bar_marks(
+        replace(plot, controls=(year, view)), concept, choices, given, decimals=decimals, gaps=True
+    )
+    name = view.options[0].text
+    notes = [f"En gris dans « {name} » : les autres années."] if len(values) > 1 else []
+    return plot.drawing([*marks, *bars], values_, notes)
 
 
 def _known(value: Any) -> float | None:
@@ -512,6 +515,11 @@ def known_and_missing(values: Values) -> tuple[dict[int, float], list[int]]:
     return known, [year for year in (_places(found) if found else ()) if year not in known]
 
 
+def _with_no_line(known: Mapping[int, float]) -> dict[int, float]:
+    """Return the values with none in the place before and none in the place after."""
+    return {x: value for x, value in known.items() if not {x - 1, x + 1} & known.keys()}
+
+
 def _holes(missing: Iterable[int], keys: Mapping[str, Any]) -> Rows:
     """Return the rows of the years with no value, each with its rank among those in a row."""
     rows: Rows = []
@@ -535,14 +543,13 @@ def _bars(
     ends: tuple[float, float] = (0, 0),
     controls: tuple[Select, ...] = (),
     gaps: bool = False,
-    months: bool = False,
 ) -> Drawing:
-    """Return the bars of one amount: the common part of `year_bars`, `gap_bars`, `month_bars`."""
+    """Return the bars of one amount: the common part of `year_bars` and `gap_bars`."""
     choices = _choices(values)
     given = [known_and_missing(choice.values) for choice in choices]
     later, second = known_and_missing(forecast)[0], known_and_missing(sums)[0]
     measured = [int(year) for choice in choices for year, _ in choice.values]
-    places = range(1, 13) if months else _places([*measured, *later])
+    places = _places([*measured, *later])
     drawn = [value for known, _ in given for value in known.values()]
     levels = [item.level for item in head if isinstance(item, Reference)]
     low, high = _range([*drawn, *later.values(), *second.values(), *levels], ends)
@@ -557,9 +564,51 @@ def _bars(
         head=(*_on(head, places), *_drawn_break(broken, places)),
         foot=low < 0,
         right=text_width(after) + 6 if later else 0,
-        months="of_year" if months else "",
         broken=broken,
     )
+    bars, texts = _bar_marks(
+        plot,
+        concept,
+        choices,
+        given,
+        decimals=decimals,
+        gaps=gaps,
+        stage=stage,
+        beside=(later, second),
+    )
+    note = "" if controls else absent_years(choices[0].values, decimals)
+    marks = [
+        *bars,
+        *_later_bars(plot, concept, later, after),
+        *_sum_marks(plot, given[0][0], second),
+    ]
+    return plot.drawing(marks, texts, [note] if note else [])
+
+
+def _bar_marks(
+    plot: Plot,
+    concept: Concept,
+    choices: Sequence[Choice],
+    given: Sequence[tuple[dict[int, float], list[int]]],
+    *,
+    decimals: int,
+    gaps: bool,
+    stage: Stage = "outturn",
+    beside: Sequence[Mapping[int, float]] = (),
+) -> tuple[list[alt.Chart], list[alt.LayerChart]]:
+    """Return the bars of each choice and the marks of the missing values, then the values.
+
+    Args:
+        plot: The frame, whose controls the keys of the choices name.
+        concept: What the amounts are about.
+        choices: The choices of the reader.
+        given: For each choice, what `known_and_missing` gives of its values.
+        decimals: The decimals of the values.
+        gaps: Whether the bars are gaps, whose values have a sign.
+        stage: The stage of the bars.
+        beside: The levels of the other marks of the drawing, which a value stands clear of.
+    """
+    write = signed if gaps else number
     bars: Rows = []
     holes: Rows = []
     every: Rows = []
@@ -568,8 +617,8 @@ def _bars(
         bars += [{**choice.keys, "x": year, "v": value} for year, value in known.items()]
         holes += _holes(missing, choice.keys)
         marks = [
-            [each[year] for each in (known, later, second) if year in each] + [0.0]
-            for year in places
+            [each[year] for each in (known, *beside) if year in each] + [0.0]
+            for year in plot.places
         ]
         texts = {year: write(value, decimals) for year, value in known.items()}
         rows: Rows = [
@@ -578,7 +627,7 @@ def _bars(
         ]
         for row in rows:
             up = known[row["x"]] >= 0
-            level = (max if up else min)(marks[places.index(row["x"])])
+            level = (max if up else min)(marks[plot.places.index(row["x"])])
             every.append({**row, "up": up, "c": [plot.clear(level, up=up)]})
         ends_ += _end_values(plot, known, rows, marks, gaps=gaps)
     whole = f"{max((row['w'] for row in every), default=0) + 2} * {TEXT_GROWTH} < {STEP}"
@@ -589,16 +638,12 @@ def _bars(
         plot.rows(bars)
         .mark_bar(**fill(concept, stage), size=expr(size))
         .encode(x=plot.x, y=plot.y()),
-        *_later_bars(plot, concept, later, after),
-        *_sum_marks(plot, given[0][0], second),
         plot.missing(holes),
     ]
-    values_ = [
+    return layers, [
         plot.values(every, when=whole),
         plot.values(ends_, when=f"!({whole}) && {apart}"),
     ]
-    note = "" if controls else absent_years(choices[0].values, decimals)
-    return plot.drawing(layers, values_, [note] if note else [])
 
 
 def _end_values(
@@ -748,13 +793,13 @@ def _lines(
     layers: list[alt.Chart] = []
     for rank, (one, (known, missing)) in enumerate(zip(series, given, strict=True)):
         rows = [{"x": x, "v": known.get(x)} for x in sorted([*known, *missing])]
-        alone = [{"x": x, "v": known[x]} for x in known if not {x - 1, x + 1} & known.keys()]
+        single = [{"x": x, "v": value} for x, value in _with_no_line(known).items()]
         layers += [
             plot.rows(rows)
             .mark_line(**look(one.concept, rank="second" if rank else "first"))
             .encode(x=plot.x, y=plot.y()),
-            plot.rows(alone)
-            .mark_point(**fill(one.concept), shape="circle", size=24)
+            plot.rows(single)
+            .mark_point(**fill(one.concept), **SINGLE)
             .encode(x=plot.x, y=plot.y()),
         ]
     if later:

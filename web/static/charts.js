@@ -263,6 +263,16 @@
     if (height > 0) chart.style.setProperty("--plot-height", `${height}px`);
   }
 
+  /* The words of a view: their hidden field takes the choice, and tells the charts, which listen to it.
+     The event of the word then goes up to the document, where `download.js` reads the field. */
+  for (const group of document.querySelectorAll(".chart-filters fieldset")) {
+    group.addEventListener("input", ({ target }) => {
+      const held = group.querySelector('input[type="hidden"]');
+      held.value = target.value;
+      held.dispatchEvent(new Event("input"));
+    });
+  }
+
   /* Draw a chart when its place is within one screen of the reader. The place is the box of the
      drawing, not the figure: the figure holds the table of the chart, which is much taller, so a
      reader far below the drawing, in a row of the table, would count as near it. A chart takes its

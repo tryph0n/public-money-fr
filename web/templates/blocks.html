@@ -98,6 +98,17 @@
 {% if loop.first %}
 <div class="chart-filters" hidden>
 {% endif %}
+{% if control.view %}
+{# The words of a view stand side by side. The hidden field holds the choice, as a list does, for
+   the scripts that read a control by its id; `charts.js` writes it. #}
+<fieldset class="words-switch">
+<legend>{{ control.label }}</legend>
+<input type="hidden" id="{{ control.element_id|e }}" value="{{ control.chosen|e }}" autocomplete="off">
+{% for option in control.options %}
+<label><input type="radio" name="{{ control.name|e }}" value="{{ option.value|e }}" autocomplete="off"{% if option.value == control.chosen %} checked{% endif %}><span data-text="{{ option.text|e }}">{{ option.text }}</span></label>
+{% endfor %}
+</fieldset>
+{% else %}
 <div>
 <label for="{{ control.element_id|e }}">{{ control.label }}</label>
 {# Without `autocomplete="off"`, the Back button brings the last choice back in the list after the
@@ -108,6 +119,7 @@
 {% endfor %}
 </select>
 </div>
+{% endif %}
 {% if loop.last %}
 </div>
 {% endif %}

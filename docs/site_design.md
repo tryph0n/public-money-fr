@@ -179,7 +179,8 @@ its sentence, and names it.
 - **The bars of two stages have no value**: two values do not fit over one year, and the table gives
   them.
 - **The chosen year among others** is a 3 px line in front of the other years, which are in 1.2 px grey
-  lines. Its year and its last value are at its end.
+  lines. Its year and its last value are at its end. Two views are words side by side over the chart,
+  as the theme is: the total since January, or the bars of each month alone.
 - **Break of 2023** in the net amounts of the budget: a line in dashes `5 5` between 2022 and 2023,
   labelled « Rupture de 2023 », on each chart that has it. The table repeats it as a line across.
   The sentence of such a series starts in 2023, because the amounts before do not compare directly.

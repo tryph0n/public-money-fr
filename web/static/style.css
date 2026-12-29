@@ -343,8 +343,9 @@ html:not(.js) .js-only {
   }
 }
 
-/* Theme switch: three words; the chosen one in bold over a 2px ink rule. */
-.theme-switch {
+/* The theme and the view of a chart: a few words side by side; the chosen one in bold over a 2px ink
+   rule. */
+.words-switch {
   margin: 0;
   padding: 0;
   min-inline-size: 0;
@@ -353,13 +354,13 @@ html:not(.js) .js-only {
   font-size: var(--size-note);
 }
 
-.theme-switch:not([hidden]) {
+.words-switch:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
 }
 
-.theme-switch legend {
+.words-switch legend {
   float: left;
   display: flex;
   align-items: center;
@@ -368,7 +369,7 @@ html:not(.js) .js-only {
   padding: 0 0 4px;
 }
 
-.theme-switch label {
+.words-switch label {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -377,7 +378,7 @@ html:not(.js) .js-only {
   cursor: pointer;
 }
 
-.theme-switch input {
+.words-switch input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -388,12 +389,12 @@ html:not(.js) .js-only {
 }
 
 /* The hidden bold copy keeps the width of each word when its weight changes. */
-.theme-switch span {
+.words-switch span {
   display: inline-grid;
   padding-bottom: 4px;
 }
 
-.theme-switch span::after {
+.words-switch span::after {
   content: attr(data-text);
   height: 0;
   overflow: hidden;
@@ -401,18 +402,18 @@ html:not(.js) .js-only {
   font-weight: 600;
 }
 
-.theme-switch label:hover span {
+.words-switch label:hover span {
   color: var(--ink);
 }
 
-.theme-switch input:checked + span {
+.words-switch input:checked + span {
   padding-bottom: 2px;
   border-bottom: 2px solid var(--ink);
   color: var(--ink);
   font-weight: 600;
 }
 
-.theme-switch input:focus-visible + span {
+.words-switch input:focus-visible + span {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
@@ -1706,7 +1707,7 @@ thead th:first-child {
 }
 
 @media (forced-colors: active) {
-  .theme-switch input:checked + span,
+  .words-switch input:checked + span,
   .projects a[aria-current] {
     border-bottom-color: Highlight;
     text-decoration-color: Highlight;

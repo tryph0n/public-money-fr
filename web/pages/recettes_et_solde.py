@@ -21,7 +21,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
-from web.chart_forms import Choice, month_bars, stage_bars, year_months
+from web.chart_forms import stage_bars, year_months
 from web.charts import chart, stages
 from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
 from web.model import (
@@ -33,8 +33,8 @@ from web.model import (
     Download,
     Fact,
     Filter,
+    Fold,
     Inline,
-    JsOnly,
     KeyFigure,
     KeyPoint,
     MartRef,
@@ -101,10 +101,10 @@ SECTIONS = MartRef(
 BALANCE_YEARS = MartRef(
     DATASET, "budget_balance_years", ("year", "voted_eur", "executed_eur", "gap_eur")
 )
+FROM_JANUARY = "balance_from_january_eur"
+OF_MONTH = "balance_of_month_eur"
 BALANCE_MONTHS = MartRef(
-    DATASET,
-    "budget_balance_months",
-    ("year", "month", "balance_from_january_eur", "balance_of_month_eur"),
+    DATASET, "budget_balance_months", ("year", "month", FROM_JANUARY, OF_MONTH)
 )
 
 REVENUE_HEADING = "Ce que l’État a encaissé"
@@ -526,133 +526,112 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     )
 
 
-def month_rows(mart: Mart) -> pd.DataFrame:
-    """Return the monthly balances in billions, one row for each year and month."""
-    rows = mart.rows.sort_values(["year", "month"]).reset_index(drop=True)
-    return pd.DataFrame(
-        {
-            "year": rows["year"].astype(int),
-            "month": rows["month"].astype(int),
-            "from_january": [billions(v) for v in rows["balance_from_january_eur"]],
-            "of_month": [billions(v) for v in rows["balance_of_month_eur"]],
-        }
-    )
-
-
-def year_control(mart: Mart) -> Select:
-    """Return the control of the year of the monthly charts, on the latest year."""
-    years = sorted({int(year) for year in mart.rows["year"]})
-    return Select("year", "Année", tuple(Option(y, str(y)) for y in years), chosen=years[-1])
-
-
-def month_table(drawn: pd.DataFrame, column: str, header: str) -> Table:
-    """Return the table of one monthly series: the last published month of each year.
-
-    A table of every month is 166 rows, twice, and makes a page of 25,000 px on a phone; the CSV
-    file of the page gives every month.
-    """
-    last = drawn.sort_values(["year", "month"]).groupby("year").tail(1)
-    return Table(
-        "Dernier mois publié de l’année",
-        (Column(header, 1),),
-        tuple(
-            Row(f"{MONTHS[r['month'] - 1]} {r['year']}", (r[column],))
-            for r in last.to_dict("records")
+def month_views(months: pd.DataFrame) -> tuple[Select, Select]:
+    """Return the controls of the monthly chart: the year, on the latest one, and the view."""
+    years = sorted({int(year) for year in months["year"]})
+    return (
+        Select("year", "Année", tuple(Option(y, str(y)) for y in years), chosen=years[-1]),
+        Select(
+            "vue",
+            "Montrer",
+            (Option(FROM_JANUARY, "Depuis janvier"), Option(OF_MONTH, "Chaque mois seul")),
+            chosen=FROM_JANUARY,
+            view=True,
         ),
     )
 
 
-def months_readings(
-    mart: Mart, year: Select, column: str, date: str, subject: str
-) -> tuple[Reading, ...]:
-    """Return the reading of the months of each year that a reader can choose.
+def months_table(months: pd.DataFrame, year: Select) -> Table:
+    """Return the table of every month, the latest year first, whose rows follow the year."""
+    rows = months.sort_values(["year", "month"], ascending=[False, True])
+    return Table(
+        "Mois",
+        (Column("Depuis le 1er janvier (Md€)", 1), Column("Mois seul (Md€)", 1)),
+        tuple(
+            Row(
+                f"{MONTHS[r['month'] - 1]} {r['year']}",
+                (billions(r[FROM_JANUARY]), billions(r[OF_MONTH])),
+                keys={year.name: r["year"]},
+            )
+            for r in rows.to_dict("records")
+        ),
+        caption=f"Solde budgétaire de l’État, mois par mois, {WORLD}",
+        first=len(MONTHS),
+        row_name="mois",
+    )
 
-    Args:
-        mart: The mart of the monthly balances.
-        year: The control of the year.
-        column: The column of the balance, in euros.
-        date: The word that dates a value before its month: « fin » for a total, « en » for a flow.
-        subject: What the balance is of.
-    """
+
+def months_readings(months: pd.DataFrame, year: Select, view: Select) -> tuple[Reading, ...]:
+    """Return the reading of the months of each year in each view."""
     found = []
-    for y, rows in mart.rows.sort_values("month").groupby("year"):
-        months: list[Dated] = [
-            (f"{date} {MONTHS[month - 1]} {y}", value)
-            for month, value in zip(rows["month"], rows[column], strict=True)
-        ]
-        said = balance_reading(months, in_md, subject=subject)
-        found.append(replace(said, keys={year.name: cast(int, y)}))
+    for column, date, subject in (
+        (FROM_JANUARY, "fin", "total depuis le 1er janvier"),
+        (OF_MONTH, "en", "solde du mois seul"),
+    ):
+        for y, rows in months.groupby("year"):
+            points: list[Dated] = [
+                (f"{date} {MONTHS[month - 1]} {y}", value)
+                for month, value in zip(rows["month"], rows[column], strict=True)
+            ]
+            said = balance_reading(points, in_md, subject=subject)
+            found.append(replace(said, keys={year.name: cast(int, y), view.name: column}))
     return tuple(found)
 
 
 def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
-    """Return the two monthly charts, the total from January and the flow of each month.
+    """Return the chart of the months of one year, as a total since January or each month alone.
 
     Returns:
-        The first chart and the control of the year that both read, then the blocks.
+        The chart and the control of the year, which its table and its file follow, then the blocks.
     """
-    drawn = month_rows(mart)
-    year = year_control(mart)
-    from_january, of_month = (
-        [
-            Choice({year.name: cast(int, y)}, zip(rows["month"], rows[column], strict=True))
-            for y, rows in drawn.groupby("year")
-        ]
-        for column in ("from_january", "of_month")
+    months = mart.rows.sort_values(["year", "month"])
+    year, view = month_views(months)
+    drawing = year_months(
+        {
+            cast(int, y): [
+                (month, billions(total), billions(alone))
+                for month, total, alone in zip(
+                    rows["month"], rows[FROM_JANUARY], rows[OF_MONTH], strict=True
+                )
+            ]
+            for y, rows in months.groupby("year")
+        },
+        "balance",
+        year,
+        view,
+        unit=UNIT,
     )
-    total = chart(
-        "solde-depuis-janvier",
-        "Solde budgétaire de l’État, total depuis le 1er janvier, mois par mois",
-        year_months(from_january, "balance", year, unit=UNIT),
-        (year,),
-        month_table(drawn, "from_january", "Total depuis le 1er janvier (Md€)"),
+    table = months_table(months, year)
+    drawn = chart(
+        "solde-mensuel",
+        "Solde budgétaire de l’État, mois par mois",
+        drawing,
+        (year, view),
+        table,
         system=WORLD,
         sources=SITUATION_SOURCES,
-        readings=months_readings(
-            mart, year, "balance_from_january_eur", "fin", "total depuis le 1er janvier"
-        ),
+        readings=months_readings(months, year, view),
         file="solde-mensuel",
     )
-    flow = chart(
-        "solde-du-mois",
-        "Solde budgétaire de l’État de chaque mois pris seul",
-        month_bars(of_month, "balance", (year,), unit=UNIT),
-        (year,),
-        month_table(drawn, "of_month", "Solde du mois seul (Md€)"),
-        system=WORLD,
-        sources=SITUATION_SOURCES,
-        readings=months_readings(mart, year, "balance_of_month_eur", "en", "solde du mois seul"),
-        file="solde-mensuel",
-    )
-    last_year, last_month = (int(drawn[name].iloc[-1]) for name in ("year", "month"))
+    last_year, last_month = (int(months[name].iloc[-1]) for name in ("year", "month"))
     blocks: list[Block] = [
         Paragraph(
             "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
             "celui de décembre est le solde de l’année. Le solde d’un mois est celui de ce "
             "mois seul : les douze mois s’additionnent au total de décembre, mais deux totaux "
-            "depuis janvier ne s’additionnent pas.",
-            JsOnly(
-                " Le choix de l’année, au-dessus du ",
-                Cite(total),
-                ", vaut aussi pour le ",
-                Cite(flow),
-                ".",
-            ),
-            " Sous chaque graphique, le tableau donne le dernier mois publié de chaque année",
-            JsOnly(f" ; le fichier CSV « {MONTHS_FILE} » les donne tous"),
-            ".",
+            "depuis janvier ne s’additionnent pas."
         ),
-        total,
-        flow,
+        drawn,
+        Fold("Le solde de chaque mois, en tableau", (table,)),
     ]
     if last_month < len(MONTHS):
         blocks.append(
             Paragraph(
                 f"L’année {last_year} n’est pas complète : le dernier mois publié est "
-                f"{MONTHS[last_month - 1]}, et les graphiques s’arrêtent là."
+                f"{MONTHS[last_month - 1]}, et le graphique s’arrête là."
             )
         )
-    return (total, year), tuple(blocks)
+    return (drawn, year), tuple(blocks)
 
 
 def flows_part(
@@ -867,7 +846,7 @@ def content(marts: Marts) -> Content:
     )
     years, year_blocks = run(marts, BALANCE_YEARS, balance_years_part)
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
-    total, year = months if months is not None else (None, None)
+    _, year = months if months is not None else (None, None)
     check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
     flows, flow_blocks = run(
         marts,

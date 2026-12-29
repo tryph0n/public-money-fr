@@ -4,15 +4,14 @@ The browser tests and the check of the look by eye (screenshots) read the same c
 """
 
 from collections.abc import Iterator
+from dataclasses import replace
 from typing import Any
 
 from web.chart_forms import (
-    Choice,
     Reference,
     Series,
     YearMark,
     gap_bars,
-    month_bars,
     month_line,
     stage_bars,
     year_bars,
@@ -24,6 +23,14 @@ from web.model import Break, Chart, Option, Select
 
 BREAK = Break(2023)
 YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
+VIEW = Select(
+    "vue",
+    "Montrer",
+    (Option("total", "Depuis janvier"), Option("mois", "Chaque mois seul")),
+    chosen="total",
+    view=True,
+)
+MONTH_VIEW = replace(VIEW, name="vue_du_mois", chosen="mois")
 SPENT = [
     *(294.0, 302.1, 299.7, 311.5, 325.0, 329.6, 331.5, 388.1, 426.9, 446.2, 455.7, 443.3, 449.1),
 ]
@@ -122,23 +129,22 @@ def months() -> Drawing:
     )
 
 
+def months_of_a_year(view: Select) -> Drawing:
+    """Return the months of two years, the last of which stops in October, with a view to open."""
+    flows = [-17.3, -9.9, -19.8, -22.3, -21.2, -6.3, -36.4, -27.0, 4.8, 19.2, -19.2, 30.7]
+    months = list(zip(range(1, 13), MONTHS, flows, strict=True))
+    before = [(month, total * 1.1, alone) for month, total, alone in months]
+    return year_months({2024: before, 2025: months[:10]}, "balance", YEAR, view, unit="Md€")
+
+
 def chosen_year() -> Drawing:
-    """Return the months of two years, the last of which stops in October."""
-    values = [
-        Choice({"annee": 2024}, years(1, [value * 1.1 for value in MONTHS])),
-        Choice({"annee": 2025}, years(1, MONTHS[:10])),
-    ]
-    return year_months(values, "balance", YEAR, unit="Md€")
+    """Return the total since January."""
+    return months_of_a_year(VIEW)
 
 
 def chosen_months() -> Drawing:
-    """Return the flows of each month of two years."""
-    flows = [-17.3, -9.9, -19.8, -22.3, -21.2, -6.3, -36.4, -27.0, 4.8, 19.2, -19.2, 30.7]
-    values = [
-        Choice({"annee": 2024}, years(1, flows)),
-        Choice({"annee": 2025}, years(1, flows[:10])),
-    ]
-    return month_bars(values, "balance", (YEAR,), unit="Md€")
+    """Return each month alone."""
+    return months_of_a_year(MONTH_VIEW)
 
 
 FORMS = {
@@ -157,7 +163,7 @@ KEYS = {
     "Voté et exécuté": stages("spending", "Voté", "Exécuté"),
     "Solde sur 48 ans, avec une prévision": forecasts("balance"),
 }
-CONTROLS = {"Mois de l’année choisie": (YEAR,), "Écart de chaque mois": (YEAR,)}
+CONTROLS = {"Mois de l’année choisie": (YEAR, VIEW), "Écart de chaque mois": (YEAR, MONTH_VIEW)}
 
 
 def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:

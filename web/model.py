@@ -150,7 +150,7 @@ class Option:
 
 @dataclass(frozen=True)
 class Select:
-    """A filter control of a page: a list with one choice.
+    """A control of a page with one choice: a list, or words side by side for a view.
 
     The control stands on its own in the page, not in a chart, so a table, a download and a chart
     drawn by another tool read it too: by its element, on the `input` event.
@@ -163,6 +163,9 @@ class Select:
         follows: The control whose choice narrows the options of this one, or None. The options
             name the values of that control that they go with (`Option.of`). A chart lists the
             leader before the control that follows it.
+        view: Whether the choice is how one chart shows its values, not which rows the page shows.
+            The table and the file of the chart then hold the values of every view, so no download
+            declares the control and no row of a table names it.
     """
 
     name: str
@@ -170,6 +173,7 @@ class Select:
     options: tuple[Option, ...]
     chosen: str | float
     follows: "Select | None" = None
+    view: bool = False
 
     def __post_init__(self) -> None:
         if not (self.name.isascii() and self.name.isidentifier()):
