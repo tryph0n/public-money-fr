@@ -97,11 +97,9 @@ __all__ = [
     "Concept",
     "Drawing",
     "Stage",
-    "break_rule",
     "chart",
     "chosen",
     "fill",
-    "five_years",
     "forecasts",
     "label",
     "look",
@@ -262,28 +260,6 @@ def stages(concept: Concept, voted: str, outturn: str) -> tuple[KeyItem, KeyItem
 def forecasts(concept: Concept) -> tuple[KeyItem, KeyItem]:
     """Return the key of a chart of bars with forecasts, whose outline is not a vote."""
     return KeyItem("Constaté", concept, "outturn"), KeyItem("Prévision", concept, "forecast")
-
-
-def five_years(first: int, last: int) -> list[int]:
-    """Return up to five years from `first` to `last`, with both ends, to fit 390 px."""
-    years = list(range(first, last + 1))
-    if len(years) <= 5:
-        return years
-    return sorted({years[round(index * (len(years) - 1) / 4)] for index in range(5)})
-
-
-def break_rule(year: int) -> ChartType:
-    """Return the vertical rule at the start of the band of `year`, between it and the year before.
-
-    The x axis of the chart that it joins has the years as an ordinal field named `year`.
-    """
-    # bandPosition 0 puts the rule at the start of the band of the year.
-    rule: ChartType = (
-        alt.Chart(pd.DataFrame({"year": [year]}))
-        .mark_rule()
-        .encode(x=alt.X("year:O", bandPosition=0))
-    )
-    return rule
 
 
 def zero_line() -> ChartType:

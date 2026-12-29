@@ -16,7 +16,8 @@ BUTTON = "Télécharger : Budget voté et budget dépensé, par programme (CSV)"
 OPENING_SAID = [
     "0,2\u202fMd€ en 2025, budget général, budget dépensé",
     "Budget général, budget dépensé\u00a0: de 0,1\u202fMd€ en 2010 à 0,2\u202fMd€ en 2025 "
-    "(valeur la plus haute, comme en 2023 et en 2024).",
+    "(valeur la plus haute, comme en 2023 et en 2024). "
+    "Pas de valeur (n. c.)\u00a0: 2011 à 2022.",
 ]
 
 
@@ -31,14 +32,14 @@ def table_names(page: Page) -> list[str]:
 
 
 def state(page: Page) -> tuple[list[str], list[list[str]], list[str], list[list[str]], list[str]]:
-    """What the outputs show now: the rows of the table, the marks and texts of the chart, the file,
+    """What the outputs show now: the rows of the table, the bars and texts of the chart, the file,
     then the figure and the sentence. Vega redraws marks in another order after a change, so they
     are sorted."""
     chart = drawing(page)[1]
     _, text = taken(page, BUTTON)
     return (
         table_names(page),
-        sorted(chart["marks"]),
+        sorted(mark for mark in chart["marks"] if mark[0] == "path"),
         sorted(chart["texts"]),
         rows_of(text),
         said(page)[2:4],

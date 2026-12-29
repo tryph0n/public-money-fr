@@ -17,6 +17,7 @@ from core.publish.reader import MARTS_DIR_ENV
 from core.tables.writer import TableMetadata
 from projects.public_finance.staff_voted_executed import TABLE as STAFF_TABLE
 from tests.download_support import build
+from tests.form_support import drawn_levels
 from tests.site_support import read
 from tests.sources_support import OPEN
 from tests.voted_executed_support import (
@@ -122,19 +123,11 @@ def test_the_chart_of_the_years_draws_voted_and_executed_staff_in_their_own_laye
     page_site: Path,
 ) -> None:
     spec = chart_spec(page_site, "effectifs")
-    voted, executed = spec["layer"]
-    assert (voted["mark"]["style"], voted["encoding"]["y"]["field"]) == ("fill.spending.voted", "v")
-    assert (executed["mark"]["style"], executed["encoding"]["y"]["field"]) == (
-        "fill.spending.outturn",
-        "e",
+    voted, executed = (
+        drawn_levels(spec, f"fill.spending.{stage}") for stage in ("voted", "outturn")
     )
-    by_year = {r["y"]: (r["v"], r["e"]) for r in chart_records(page_site, "effectifs")}
-    assert by_year == {
-        2021: (1.0, None),
-        2022: (1.5, 1.45),
-        2023: (1.73, 1.565),
-        2024: (None, 1.2),
-    }
+    assert voted == {2021: 1.0, 2022: 1.5, 2023: 1.73, 2024: None}
+    assert executed == {2021: None, 2022: 1.45, 2023: 1.565, 2024: 1.2}
 
 
 def test_the_chart_of_the_missions_reads_the_year_and_draws_the_gap_of_missions_with_both_stages(

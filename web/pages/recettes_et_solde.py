@@ -17,13 +17,12 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Any, cast
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
-from web.charts import Drawing, break_rule, chart, chosen, fill, five_years, look, stages
+from web.chart_forms import Choice, month_bars, stage_bars, year_months
+from web.charts import chart, stages
 from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
@@ -54,7 +53,6 @@ from web.pages import budget_flows
 from web.readings import Dated, balance_reading, by_year, since_break
 from web.state_budget import (
     BREAK,
-    BREAK_NOTE,
     FONDS,
     FONDS_EXPLAINED,
     SITUATION_SOURCES,
@@ -120,20 +118,7 @@ BALANCE_FROM = budget_flows.ANNEX_BALANCE_FROM
 VOTED_NAME = "Budget voté"
 EXECUTED_NAME = "Encaissé"
 BALANCE_EXECUTED_NAME = "Exécuté"
-SHORT_MONTHS = (
-    "janv.",
-    "févr.",
-    "mars",
-    "avr.",
-    "mai",
-    "juin",
-    "juil.",
-    "août",
-    "sept.",
-    "oct.",
-    "nov.",
-    "déc.",
-)
+UNIT = "Milliards d’euros"
 REASON_FONDS_TOTAL = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
 REASON_NO_FORECAST = "forecast_not_in_file"
@@ -174,47 +159,6 @@ def run(
     return (cited[0] if cited else None), found
 
 
-def stage_bars(
-    rows: pd.DataFrame, concept: Any, names: tuple[str, str], voted: str, other: str
-) -> ChartType:
-    """Return the bars of a year: the voted amount in outline next to the other one, filled.
-
-    Args:
-        rows: One row for each year, with `year` and the two amounts in euros.
-        concept: The concept of the look of the chart (`web.chart_look`).
-        names: The names of the two stages, voted first, which the table of the chart repeats.
-        voted: The column of the voted amount.
-        other: The column of the executed or collected amount.
-    """
-    long = pd.concat(
-        [
-            pd.DataFrame(
-                {
-                    "year": rows["year"].astype(int),
-                    "stage": name,
-                    "amount": [billions(value) for value in rows[column]],
-                }
-            ).dropna(subset=["amount"])
-            for column, name in ((voted, names[0]), (other, names[1]))
-        ],
-        ignore_index=True,
-    )
-    encodings: dict[str, Any] = {
-        "x": alt.X(
-            "year:O",
-            title="Année",
-            axis=alt.Axis(
-                labelAngle=0, values=five_years(int(long["year"].min()), int(long["year"].max()))
-            ),
-        ),
-        "xOffset": alt.XOffset("stage:N", sort=list(names), title="Étape"),
-        "y": alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-    }
-    outline = alt.Chart(long[long.stage == names[0]]).mark_bar(**fill(concept, "voted"))
-    plain = alt.Chart(long[long.stage == names[1]]).mark_bar(**fill(concept))
-    return alt.layer(outline.encode(**encodings), plain.encode(**encodings))
-
-
 def levies_in_words(rows: pd.DataFrame, year: Any) -> str:
     """Return « (les prélèvements sur les recettes, 69,0 Md€ en 2025) », or "" with no amount."""
     kept = rows[(rows.line_label == LEVIES) & (rows.year == year)].dropna(subset=["executed_eur"])
@@ -229,7 +173,11 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     rows = mart.rows
     net = rows[rows.line_label == NET_REVENUE].sort_values("year").to_dict("records")
     bars = stage_bars(
-        pd.DataFrame(net), "revenue", (VOTED_NAME, EXECUTED_NAME), "voted_eur", "executed_eur"
+        [(r["year"], billions(r["voted_eur"]), billions(r["executed_eur"])) for r in net],
+        "revenue",
+        (VOTED_NAME, EXECUTED_NAME),
+        unit=UNIT,
+        broken=BREAK,
     )
     table = Table(
         "Année",
@@ -256,14 +204,13 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     drawn = chart(
         "recettes",
         "Recettes nettes de l’État par année",
-        Drawing(alt.layer(bars, break_rule(BREAK.year), width="container"), broken=BREAK),
+        bars,
         table=table,
         system=WORLD,
         sources=SITUATION_SOURCES,
         readings=(since_break(collected, in_md, BREAK, EXECUTED_NAME.lower()),),
         key=stages("revenue", VOTED_NAME, EXECUTED_NAME),
         file="recettes",
-        note=BREAK_NOTE,
     )
     latest = latest_with(pd.DataFrame(net), "executed_eur")
     levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
@@ -532,7 +479,13 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     """Return the balance of each year, voted and executed, with what it holds."""
     rows = mart.rows.sort_values("year")
     bars = stage_bars(
-        rows, "balance", (VOTED_NAME, BALANCE_EXECUTED_NAME), "voted_eur", "executed_eur"
+        [
+            (r["year"], billions(r["voted_eur"]), billions(r["executed_eur"]))
+            for r in rows.to_dict("records")
+        ],
+        "balance",
+        (VOTED_NAME, BALANCE_EXECUTED_NAME),
+        unit=UNIT,
     )
     table = Table(
         "Année",
@@ -553,7 +506,7 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
     drawn = chart(
         "solde-annuel",
         "Solde budgétaire de l’État par année, négatif pour un déficit",
-        bars.properties(width="container"),
+        bars,
         table=table,
         system=WORLD,
         sources=SITUATION_SOURCES,
@@ -580,7 +533,6 @@ def month_rows(mart: Mart) -> pd.DataFrame:
         {
             "year": rows["year"].astype(int),
             "month": rows["month"].astype(int),
-            "name": [SHORT_MONTHS[m - 1] for m in rows["month"]],
             "from_january": [billions(v) for v in rows["balance_from_january_eur"]],
             "of_month": [billions(v) for v in rows["balance_of_month_eur"]],
         }
@@ -641,29 +593,17 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     """
     drawn = month_rows(mart)
     year = year_control(mart)
-    x = alt.X("name:O", title="Mois", scale=alt.Scale(domain=list(SHORT_MONTHS)))
-    total_line = (
-        alt.Chart(drawn, width="container")
-        .mark_line(**look("balance"))
-        .encode(
-            x=x,
-            y=alt.Y("from_january:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .transform_filter(alt.datum.year == chosen(year))
-    )
-    flow_bars = (
-        alt.Chart(drawn, width="container")
-        .mark_bar(**fill("balance"))
-        .encode(
-            x=x,
-            y=alt.Y("of_month:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .transform_filter(alt.datum.year == chosen(year))
+    from_january, of_month = (
+        [
+            Choice({year.name: cast(int, y)}, zip(rows["month"], rows[column], strict=True))
+            for y, rows in drawn.groupby("year")
+        ]
+        for column in ("from_january", "of_month")
     )
     total = chart(
         "solde-depuis-janvier",
         "Solde budgétaire de l’État, total depuis le 1er janvier, mois par mois",
-        total_line,
+        year_months(from_january, "balance", year, unit=UNIT),
         (year,),
         month_table(drawn, "from_january", "Total depuis le 1er janvier (Md€)"),
         system=WORLD,
@@ -676,7 +616,7 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
     flow = chart(
         "solde-du-mois",
         "Solde budgétaire de l’État de chaque mois pris seul",
-        flow_bars,
+        month_bars(of_month, "balance", (year,), unit=UNIT),
         (year,),
         month_table(drawn, "of_month", "Solde du mois seul (Md€)"),
         system=WORLD,
@@ -684,7 +624,7 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
         readings=months_readings(mart, year, "balance_of_month_eur", "en", "solde du mois seul"),
         file="solde-mensuel",
     )
-    last = drawn.iloc[-1]
+    last_year, last_month = (int(drawn[name].iloc[-1]) for name in ("year", "month"))
     blocks: list[Block] = [
         Paragraph(
             "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
@@ -705,11 +645,11 @@ def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
         total,
         flow,
     ]
-    if last["month"] < len(MONTHS):
+    if last_month < len(MONTHS):
         blocks.append(
             Paragraph(
-                f"L’année {last['year']} n’est pas complète : le dernier mois publié est "
-                f"{MONTHS[last['month'] - 1]}, et les graphiques s’arrêtent là."
+                f"L’année {last_year} n’est pas complète : le dernier mois publié est "
+                f"{MONTHS[last_month - 1]}, et les graphiques s’arrêtent là."
             )
         )
     return (total, year), tuple(blocks)

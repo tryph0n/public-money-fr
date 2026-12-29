@@ -17,13 +17,13 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import Any, NamedTuple, cast
 
-import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.amounts import amount_text, billions, by_sign, in_md, more_or_less
-from web.charts import Stage, chart, chosen, fill, five_years, stages
+from web.chart_forms import Choice, absent_stages, gap_bars, stage_bars
+from web.charts import Drawing, chart, stages
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -106,7 +106,9 @@ STAGE_NAMES = {"voted": "budget voté", "executed": "budget dépensé"}
 OTHER_STAGE = {"voted": "executed", "executed": "voted"}
 LABEL_LIMIT = 60
 """The length at which a programme label is cut in the list, so that a phone shows the list."""
-CHART_HEIGHT = 260
+CHART_STAGES = ("Budget voté", "Budget dépensé")
+"""The names of the two bars of a year, in the key of the chart and in its sentences."""
+UNIT = "Milliards d’euros"
 
 FUNDS_PAID = Decimal("8309192572.61")
 FUNDS_YEAR = 2024
@@ -444,66 +446,78 @@ def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     return frame.astype(object).where(frame.notna(), None)
 
 
-def drawing(rows: pd.DataFrame, picked: tuple[Select, Select, Select]) -> alt.LayerChart:
-    """Return the chart: for each year, the voted and the executed amount of the choice, in Md€.
+class Chosen(NamedTuple):
+    """What the chart draws and reads for one choice of a mission and a programme.
 
-    With no mission and no programme chosen, the chart adds the general budget only, the part that
-    the key figures give; with a choice it adds the rows of the choice, whatever their part. The
-    chosen year is marked by a triangle in ink over its bars (none for « toutes les années »).
+    Attributes:
+        keys: The choice of the two controls, as `web.model.Reading.keys` takes it.
+        subject: What the sentences call the choice.
+        years: The years that the files give, with their voted and executed amounts in euros.
     """
-    year, family, programme = (chosen(control) for control in picked)
-    records = [
-        {
-            "y": r.year,
-            "part": r.budget_part,
-            "fam": MISSION_NAMES[r.mission_family],
-            "prog": r.programme_code,
-            "v": billions(r.voted),
-            "e": billions(r.executed),
-        }
-        for r in ve.each(rows)
-    ]
-    nothing = (family == ALL) & (programme == ALL)
-    kept = (nothing & (alt.datum.part == "BG")) | (
-        ~nothing
-        & ((family == ALL) | (alt.datum.fam == family))
-        & ((programme == ALL) | (alt.datum.prog == programme))
-    )
-    years = sorted(int(y) for y in rows["year"].unique())
-    base = (
-        alt.Chart(pd.DataFrame(records))
-        .transform_filter(kept)
-        .transform_aggregate(v="sum(v)", e="sum(e)", groupby=["y"])
-    )
 
-    def bars(field: str, stage: Stage, name: str) -> alt.Chart:
-        return (  # type: ignore[no-any-return]
-            base.transform_calculate(stage=f"'{name}'")
-            .mark_bar(**fill("spending", stage))
-            .encode(
-                x=alt.X(
-                    "y:O",
-                    title=None,
-                    scale=alt.Scale(domain=years),
-                    axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
-                ),
-                xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
-                y=alt.Y(f"{field}:Q", title="Milliards d’euros"),
+    keys: dict[str, str]
+    subject: str
+    years: list[tuple[int, Decimal | None, Decimal | None]]
+
+
+def choices(rows: pd.DataFrame, general: list[ve.Total]) -> Iterator[Chosen]:
+    """Yield the general budget, then each mission, each programme and each of their pairs.
+
+    With no mission and no programme chosen, the chart draws the general budget only, the part that
+    the key figures give; a choice adds its rows, whatever their part. A programme that was in one
+    mission only is the same whether its mission is chosen or not, so one choice serves the two: the
+    page would hold twice as many of them.
+    """
+
+    def years(kept: pd.DataFrame) -> list[tuple[int, Decimal | None, Decimal | None]]:
+        return [
+            (cast(int, year), ve.sum_of(of_year["voted"]), ve.sum_of(of_year["executed"]))
+            for year, of_year in kept.groupby("year")
+        ]
+
+    yield Chosen(
+        {"mission": ALL, "programme": ALL},
+        "budget général",
+        [(t.year, t.voted, t.executed) for t in general],
+    )
+    for family, of_family in rows.groupby("mission_family"):
+        name = MISSION_NAMES[cast(str, family)]
+        yield Chosen({"mission": name, "programme": ALL}, f"mission « {name} »", years(of_family))
+    of_code = dict(iter(rows.groupby("programme_code")))
+    for p in ve.each(ve.programmes(rows)):
+        kept = of_code[p.programme_code]
+        subject = f"programme {p.programme_code} « {short(p.programme_label)} »"
+        own = {"programme": p.programme_code}
+        if len(p.families) == 1:
+            yield Chosen(own, subject, years(kept))
+            continue
+        yield Chosen({"mission": ALL, **own}, subject, years(kept))
+        for key in p.families:
+            name = MISSION_NAMES[key]
+            within = kept[kept["mission_family"] == key]
+            yield Chosen({"mission": name, **own}, f"{subject}, mission « {name} »", years(within))
+
+
+def drawing(
+    rows: pd.DataFrame, general: list[ve.Total], picked: tuple[Select, Select, Select]
+) -> Drawing:
+    """Return the chart: for each year, the voted and the executed amount of the choice.
+
+    A triangle marks the chosen year over its bars (none for « toutes les années »).
+    """
+    year, *others = picked
+    return stage_bars(
+        [
+            Choice(
+                one.keys, [(y, billions(voted), billions(spent)) for y, voted, spent in one.years]
             )
-        )
-
-    chosen_year = (
-        base.transform_filter(alt.datum.y == year)
-        .transform_calculate(top="max(datum.v, datum.e)")
-        .mark_point(shape="triangle-down", size=90, yOffset=-10)
-        .encode(x="y:O", y="top:Q")
-    )
-    return alt.layer(  # type: ignore[return-value]
-        bars("v", "voted", "voted"),
-        bars("e", "outturn", "executed"),
-        chosen_year,
-        height=CHART_HEIGHT,
-        width="container",
+            for one in choices(rows, general)
+        ],
+        "spending",
+        CHART_STAGES,
+        unit=UNIT,
+        controls=tuple(others),
+        picked=year,
     )
 
 
@@ -517,77 +531,24 @@ NEGATIVE_SPENDING = by_sign("un montant négatif dans la source officielle", "",
 
 
 def choice_readings(rows: pd.DataFrame, general: list[ve.Total]) -> tuple[Reading, ...]:
-    """Return the figure and the sentence of the budget spent, for each mission and programme.
+    """Return the figure and the sentence of the budget spent, for each choice of `drawing`.
 
-    They speak of the amounts that `drawing` adds for the choice. The year has no reading of its
-    own, because it only marks a place on the drawing. A programme that was in one mission only
-    reads the same whether its mission is chosen or not, so one reading serves the two choices: the
-    page would hold twice as many of them.
+    The year has no reading of its own, because it only marks a place on the drawing.
     """
-    years = sorted(rows["year"].unique())
-
-    def spent(kept: pd.DataFrame, subject: str, keys: dict[str, str]) -> Reading:
-        by = {year: ve.sum_of(of_year["executed"]) for year, of_year in kept.groupby("year")}
+    every = sorted(rows["year"].unique())
+    out = []
+    for one in choices(rows, general):
+        whole = one.keys == {"mission": ALL, "programme": ALL}
+        spent = {year: executed for year, _, executed in one.years}
         found = reading(
-            by_year((year, by.get(year)) for year in years),
-            lambda value: amount_text(Decimal(value)),
-            subject=f"{subject}, budget dépensé",
-            meaning=NEGATIVE_SPENDING,
+            by_year((year, spent.get(year)) for year in every),
+            in_md if whole else lambda value: amount_text(Decimal(value)),
+            subject=f"{one.subject}, budget dépensé",
+            meaning=None if whole else NEGATIVE_SPENDING,
+            after=" ".join(absent_stages(one.years, CHART_STAGES)),
         )
-        return replace(found, keys=keys)
-
-    out = [
-        replace(
-            reading(
-                by_year((t.year, t.executed) for t in general),
-                in_md,
-                subject="budget général, budget dépensé",
-            ),
-            keys={"mission": ALL, "programme": ALL},
-        )
-    ]
-    for family, of_family in rows.groupby("mission_family"):
-        name = MISSION_NAMES[cast(str, family)]
-        out.append(spent(of_family, f"mission « {name} »", {"mission": name, "programme": ALL}))
-    of_code = dict(iter(rows.groupby("programme_code")))
-    for p in ve.each(ve.programmes(rows)):
-        kept = of_code[p.programme_code]
-        subject = f"programme {p.programme_code} « {short(p.programme_label)} »"
-        own = {"programme": p.programme_code}
-        if len(p.families) == 1:
-            out.append(spent(kept, subject, own))
-            continue
-        out.append(spent(kept, subject, {"mission": ALL, **own}))
-        for key in p.families:
-            name = MISSION_NAMES[key]
-            within = kept[kept["mission_family"] == key]
-            out.append(spent(within, f"{subject}, mission « {name} »", {"mission": name, **own}))
+        out.append(replace(found, keys=one.keys))
     return tuple(out)
-
-
-def gap_drawing(general: list[ve.Total]) -> alt.LayerChart:
-    """Return the chart of the gap of the general budget, in Md€: a bar for each year with a gap.
-
-    The bars start at a line at zero: above it the executed amount is the larger, below it the
-    voted one. A year with no gap (2010) has no bar.
-    """
-    records = pd.DataFrame([{"y": t.year, "gap": billions(t.gap)} for t in general])
-    years = [t.year for t in general]
-    bars = (
-        alt.Chart(records)
-        .mark_bar(**fill("spending", "outturn"))
-        .encode(
-            x=alt.X(
-                "y:O",
-                title=None,
-                scale=alt.Scale(domain=years),
-                axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
-            ),
-            y=alt.Y("gap:Q", title="Écart, en milliards d’euros"),
-        )
-    )
-    zero = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(y="zero:Q")
-    return alt.layer(bars, zero, height=CHART_HEIGHT, width="container")  # type: ignore[return-value]
 
 
 def gap_table(general: list[ve.Total]) -> Table:
@@ -629,7 +590,7 @@ def gap_blocks(general: list[ve.Total]) -> tuple[Paragraph, Chart]:
     figure = chart(
         "ecart",
         "Écart du budget dépensé au budget voté, au budget général, par année",
-        gap_drawing(general),
+        gap_bars([(t.year, billions(t.gap)) for t in general], "spending", unit=UNIT),
         table=gap_table(general),
         system=GENERAL_BUDGET,
         sources=CREDITS_SOURCES,
@@ -882,7 +843,7 @@ def build(
     figure = chart(
         "depenses",
         "Budget voté et budget dépensé, par année",
-        drawing(rows, picked),
+        drawing(rows, general, picked),
         picked,
         Table(
             "Programme",
@@ -897,7 +858,7 @@ def build(
         system=WORLD,
         sources=CREDITS_SOURCES,
         readings=choice_readings(rows, general),
-        key=stages("spending", "Budget voté", "Budget dépensé"),
+        key=stages("spending", *CHART_STAGES),
         file=PROGRAMMES_FILE,
     )
     lines_of_notes = notes_rows(rows, ve.prepare(by_title.rows))

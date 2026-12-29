@@ -15,6 +15,7 @@ from projects.public_finance.totals_check import SPENDING_TOTAL
 from tests import budget_flows_marts_support
 from tests.browser_support import browsing, wait_for_charts
 from tests.download_support import build
+from tests.form_support import drawn_levels
 from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
 from tests.test_browser_download import rows_of, taken
@@ -75,14 +76,6 @@ def chart_of(content: Content, title_start: str) -> Chart:
         b for b in exhibits(content) if isinstance(b, Chart) and b.title.startswith(title_start)
     ]
     return found
-
-
-def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield each unit of a spec that draws a mark, however deep its layers lie."""
-    if "mark" in spec:
-        yield spec
-    for layer in spec.get("layer", []):
-        yield from units(layer)
 
 
 def flat(parts: Any) -> list[Any]:
@@ -468,7 +461,7 @@ def test_the_gap_to_the_law_is_left_out_when_the_revenue_mart_is_not_published(
     assert "Pour les autres années" not in text
 
 
-def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
+def test_the_table_says_which_years_have_the_refunds_of_local_taxes_off_and_the_text_why(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
@@ -488,8 +481,6 @@ def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
         "2025": (360.0, 365.0, -5.0, "non"),
         "2026": (None, 380.0, None, "non"),
     }
-    (rule,) = [unit for unit in units(drawn.spec) if unit["mark"]["type"] == "rule"]
-    assert drawn.spec["datasets"][rule["data"]["name"]] == [{"year": 2023}]
     section = next(s for s in content.sections if s.heading == "Ce que l’État a encaissé")
     note = next(
         i
@@ -505,23 +496,24 @@ def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_fill
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    for title, voted, other in (
-        ("Recettes nettes", {2023: 360.0, 2024: 370.0, 2026: 380.0}, {2023: 350.0, 2024: 380.0}),
+    for title, concept, voted, other in (
+        (
+            "Recettes nettes",
+            "revenue",
+            {2023: 360.0, 2024: 370.0, 2026: 380.0},
+            {2023: 350.0, 2024: 380.0, 2026: None},
+        ),
         (
             "Solde budgétaire de l’État par année",
+            "balance",
             {2023: -160.0, 2025: -140.0},
             {2023: -170.0, 2025: -150.0},
         ),
     ):
         spec = chart_of(content, title).spec
-        by_style = {
-            u["mark"]["style"].rsplit(".", 1)[1]: u
-            for u in units(spec)
-            if u["mark"]["type"] == "bar"
-        }
-        for style, expected in (("voted", voted), ("outturn", other)):
-            rows = spec["datasets"][by_style[style]["data"]["name"]]
-            assert {r["year"]: r["amount"] for r in rows if r["year"] in expected} == expected
+        for stage, expected in (("voted", voted), ("outturn", other)):
+            drawn = drawn_levels(spec, f"fill.{concept}.{stage}")
+            assert {year: drawn[year] for year in expected} == expected
 
 
 def test_the_table_of_the_balance_by_year_gives_the_three_amounts_of_each_year(
@@ -550,26 +542,23 @@ def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_y
 
     total = chart_of(content, "Solde budgétaire de l’État, total depuis le 1er janvier")
     flow = chart_of(content, "Solde budgétaire de l’État de chaque mois pris seul")
-    for drawn, field, march, last, figures in (
+    for drawn, style, march, last, figures in (
         (
             total,
-            "from_january",
+            "line.balance.outturn",
             -30.0,
             {"décembre 2024": (-120.0,), "mars 2025": (-15.0,)},
             {2024: "−120,0 Md€", 2025: "−15,0 Md€"},
         ),
         (
             flow,
-            "of_month",
+            "fill.balance.outturn",
             -10.0,
             {"décembre 2024": (-10.0,), "mars 2025": (-5.0,)},
             {2024: "−10,0 Md€", 2025: "−5,0 Md€"},
         ),
     ):
-        (unit,) = units(drawn.spec)
-        assert unit["encoding"]["y"]["field"] == field
-        rows = drawn.spec["datasets"][unit["data"]["name"]]
-        assert next(r[field] for r in rows if (r["year"], r["month"]) == (2024, 3)) == march
+        assert drawn_levels(drawn.spec, style, year=2024)[3] == march
         assert drawn.table is not None
         assert {r.name: r.values for r in drawn.table.rows} == last
         assert {r.keys["year"]: r.figure for r in drawn.readings} == figures

@@ -27,7 +27,8 @@ import pandas as pd
 from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.amounts import by_sign
-from web.charts import Stage, chart, chosen, fill, five_years, stages
+from web.chart_forms import stage_bars
+from web.charts import chart, chosen, fill, stages
 from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
@@ -74,7 +75,8 @@ YEAR_CONTROL = "annee_effectifs"
 YEAR_COLUMN = "annee"
 STAFF_FILE = "effectifs"
 """The name of the file of the two charts, one row for each programme and year."""
-CHART_HEIGHT = 260
+YEARS_STAGES = ("Emplois votés", "ETPT exécutés")
+"""The names of the two bars of a year."""
 LINE_HEIGHT = 15
 """The height of one line of a mission name in the chart of the missions, in pixels."""
 NAME_WIDTH = 28
@@ -254,42 +256,6 @@ COLUMNS = (
 )
 
 
-def years_drawing(totals: pd.DataFrame) -> alt.LayerChart:
-    """Return the chart of the years: hollow bars for the voted, filled ones for the executed."""
-    records = pd.DataFrame(
-        {
-            "y": totals["year"],
-            "v": totals["voted"] / 1000,
-            "e": totals["executed"] / 1000,
-        }
-    )
-    years = [int(y) for y in totals["year"]]
-    base = alt.Chart(records)
-
-    def bars(field: str, stage: Stage, name: str) -> alt.Chart:
-        return (  # type: ignore[no-any-return]
-            base.transform_calculate(stage=f"'{name}'")
-            .mark_bar(**fill("spending", stage))
-            .encode(
-                x=alt.X(
-                    "y:O",
-                    title=None,
-                    scale=alt.Scale(domain=years),
-                    axis=alt.Axis(labelAngle=0, values=five_years(years[0], years[-1])),
-                ),
-                xOffset=alt.XOffset("stage:N", scale=alt.Scale(domain=["voted", "executed"])),
-                y=alt.Y(f"{field}:Q", title="Milliers d’ETPT"),
-            )
-        )
-
-    return alt.layer(  # type: ignore[return-value]
-        bars("v", "voted", "voted"),
-        bars("e", "outturn", "executed"),
-        height=CHART_HEIGHT,
-        width="container",
-    )
-
-
 def nice_steps() -> Iterable[int]:
     """Yield 1, 2, 5, 10, 20, 50, ... without end."""
     power = 1
@@ -358,6 +324,7 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
         }
     ).dropna()
     lines = max(name.count("\n") + 1 for name in records["m"])
+    narrow = f"width < 2 * {LABEL_SPACE}"
     bars = (
         alt.Chart(records)
         .transform_filter(alt.datum.y == chosen(year))
@@ -380,11 +347,23 @@ def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
                     },
                 ),
             ),
-            # On a phone the names leave the bars less width than the title: it ends where they end.
+            # On a phone the names leave the bars less width than the title, which ends where they
+            # end, and than two labels: the one beside zero then goes away from it.
             x=alt.X(
                 "gap:Q",
                 title="Écart, en ETPT",
-                axis=alt.Axis(format=",.0f", titleAnchor="end", values=axis_values(records, year)),
+                axis=alt.Axis(
+                    format=",.0f",
+                    titleAnchor="end",
+                    values=axis_values(records, year),
+                    labelAlign={
+                        "condition": [
+                            {"test": f"{narrow} && datum.value < 0", "value": "right"},
+                            {"test": f"{narrow} && datum.value > 0", "value": "left"},
+                        ],
+                        "value": "center",
+                    },
+                ),
             ),
         )
     )
@@ -559,7 +538,12 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     years_chart = chart(
         "effectifs",
         "Emplois votés et ETPT exécutés, par année",
-        years_drawing(totals),
+        stage_bars(
+            zip(totals["year"], totals["voted"] / 1000, totals["executed"] / 1000, strict=True),
+            "spending",
+            YEARS_STAGES,
+            unit="Milliers d’ETPT",
+        ),
         table=years_table,
         system=WORLD,
         sources=CREDITS_SOURCES,
@@ -572,7 +556,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
                 after="" if moved_in is None else AIDES_NOTE,
             ),
         ),
-        key=stages("spending", "Emplois votés", "ETPT exécutés"),
+        key=stages("spending", *YEARS_STAGES),
         file=STAFF_FILE,
     )
     latest = totals.set_index("year").loc[last].to_dict()

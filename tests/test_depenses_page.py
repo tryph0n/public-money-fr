@@ -10,6 +10,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
+from tests.form_support import drawn_levels
 from tests.site_support import read
 from tests.voted_executed_support import chart_spec, depenses_site, frames
 from web import voted_executed as ve
@@ -138,17 +139,12 @@ def test_the_chart_draws_the_voted_amount_in_the_voted_layer_and_the_executed_on
     page_site: Path,
 ) -> None:
     spec = chart_spec(page_site)
-    records = {(r["y"], r["prog"]): (r["v"], r["e"]) for r in next(iter(spec["datasets"].values()))}
-    voted, executed, marker = spec["layer"]
-
-    assert records[(2024, "150")] == (0.1, 0.11)
-    assert records[(2025, "151")] == (0.05, 0.05)
-    assert (voted["mark"]["style"], voted["encoding"]["y"]["field"]) == ("fill.spending.voted", "v")
-    assert (executed["mark"]["style"], executed["encoding"]["y"]["field"]) == (
-        "fill.spending.outturn",
-        "e",
+    voted, executed = (
+        drawn_levels(spec, f"fill.spending.{stage}", mission="tous", programme="150")
+        for stage in ("voted", "outturn")
     )
-    assert marker["mark"]["type"] == "point"
+
+    assert (voted[2024], executed[2024]) == (0.1, 0.11)
 
 
 def test_the_key_figures_are_the_voted_amount_the_executed_amount_and_the_percent_of_the_gap() -> (
@@ -192,7 +188,7 @@ def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one
     said = "Programme 150 « Soutien de l'enseignement »"
     assert {key: text for key, text in found.items() if key[1] == "150"} == {
         ("tous", "150"): f"{said}, budget dépensé : de 110,0 M€ en 2010 à 118,0 M€ en 2025 "
-        "(valeur la plus haute).",
+        "(valeur la plus haute). Pas de valeur (n. c.) : 2011 à 2023.",
         ("Défense", "150"): f"{said}, mission « Défense », budget dépensé : une seule valeur, "
         "110,0 M€ en 2010. Pas de valeur ensuite.",
         ("Enseignement scolaire", "150"): f"{said}, mission « Enseignement scolaire », budget "
@@ -223,13 +219,11 @@ def test_the_gap_chart_has_a_bar_for_each_year_with_a_gap_and_the_table_gives_th
 
     sentence, figure = gap_blocks(general_totals(totals))
 
-    bars = next(v for k, v in figure.spec["datasets"].items() if v and "gap" in v[0])
-    assert bars == [
-        {"y": 2010, "gap": None},
-        {"y": 2023, "gap": 0.0},
-        {"y": 2024, "gap": pytest.approx(0.018)},
-        {"y": 2025, "gap": pytest.approx(-0.002)},
-    ]
+    assert drawn_levels(figure.spec, "fill.spending.outturn") == {
+        2023: 0.0,
+        2024: pytest.approx(0.018),
+        2025: pytest.approx(-0.002),
+    }
     assert figure.table is not None
     assert [(row.name, row.values) for row in figure.table.rows] == [
         ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
