@@ -69,13 +69,13 @@
 {# A chart reads alone: title, last figure, key, drawing, sentence, source, then its table and its file.
    The hidden words after « Voir le tableau » and « Télécharger (CSV) » tell apart the links of two
    charts for a reader who hears them out of their place (WCAG 2.2, 2.4.4). #}
-{% macro chart(item) -%}
+{% macro chart(item, on_sheet=true) -%}
 {%- set label = exhibits.label(item) %}
 {%- set anchor = exhibits.anchor(item) %}
 {%- set caption = "legende-" ~ anchor %}
 {# A table with a caption is an exhibit of the page, which several charts can share. #}
 {%- set shared = item.table.caption is not none %}
-<figure class="chart sheet" id="{{ anchor|e }}" aria-labelledby="{{ caption|e }}">
+<figure class="chart{% if on_sheet %} sheet{% endif %}" id="{{ anchor|e }}" aria-labelledby="{{ caption|e }}">
 <figcaption>
 <h3 id="{{ caption|e }}">{{ item.title }}</h3>
 {% for reading in item.readings if reading.figure %}
@@ -193,6 +193,12 @@
 <p class="question">{{ item.text }}</p>
 {%- elif k == "chart" -%}
 {{ chart(item) }}
+{%- elif k == "chart_row" -%}
+<div class="chart-row sheet">
+{% for each in item.charts %}
+{{ chart(each, false) }}
+{% endfor %}
+</div>
 {%- elif k == "entries" -%}
 {{ entries(item) }}
 {%- elif k == "fold" -%}

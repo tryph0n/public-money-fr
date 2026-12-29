@@ -15,6 +15,7 @@ from web.model import (
     BeforeComparing,
     Block,
     Chart,
+    ChartRow,
     Cite,
     Content,
     Entries,
@@ -51,7 +52,9 @@ def blocks_of(content: Content) -> list[Block]:
 def _unfolded(blocks: Iterable[Block]) -> Iterator[Block]:
     for block in blocks:
         yield block
-        if isinstance(block, Fold):
+        if isinstance(block, ChartRow):
+            yield from block.charts
+        elif isinstance(block, Fold):
             yield from _unfolded(block.blocks)
         elif isinstance(block, BeforeComparing):
             for caveat in block.caveats:

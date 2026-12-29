@@ -675,7 +675,30 @@ class BeforeComparing:
             )
 
 
-Block = Paragraph | Question | LinkLine | Chart | Table | Entries | Fold | BeforeComparing
+@dataclass(frozen=True)
+class ChartRow:
+    """Charts of one question, side by side on a wide screen and one under the other on a phone.
+
+    The charts draw the same unit on the same scale, so a reader compares their bars by eye. Each
+    keeps its title, its figure, its reading and its link to the table.
+
+    Attributes:
+        charts: Two or three charts.
+
+    Raises:
+        ValueError: If there are fewer than two or more than three charts.
+    """
+
+    charts: tuple[Chart, ...]
+
+    def __post_init__(self) -> None:
+        if not 2 <= len(self.charts) <= 3:
+            raise ValueError(f"a row holds 2 or 3 charts, not {len(self.charts)}")
+
+
+Block = (
+    Paragraph | Question | LinkLine | Chart | Table | Entries | Fold | BeforeComparing | ChartRow
+)
 
 
 @dataclass(frozen=True, init=False)

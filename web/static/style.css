@@ -1133,6 +1133,24 @@ main .sheet {
   max-width: var(--measure);
 }
 
+/* Charts of one question on one sheet: one under the other on a phone, side by side from 47.5em,
+   with the same scale, so the bars compare by eye. */
+.chart-row {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 47.5em) {
+  .chart-row {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    grid-auto-flow: column;
+  }
+}
+
+.chart-row > .chart {
+  min-width: 0;
+}
+
 .chart h3 {
   margin: 0;
   font-size: var(--size-h3);

@@ -32,6 +32,7 @@ from web.model import (
     BeforeComparing,
     Block,
     Chart,
+    ChartRow,
     Cite,
     Code,
     Column,
@@ -83,6 +84,7 @@ KINDS: dict[type, str] = {
     Entries: "entries",
     Fold: "fold",
     BeforeComparing: "before_comparing",
+    ChartRow: "chart_row",
 }
 
 
