@@ -17,7 +17,7 @@ licence:
     update are named. So the source and the date of the last update are named, and the
     meaning is not distorted. The two articles apply to the whole dataset, so this basis covers
     the amounts ae_plf and cp_plf, read as the stage bill, as it covers the labels and the codes.
-  decision: Project owner, 30 November 2026 for the labels and the codes, and 21 December 2026 for the amounts (issue #310)
+  decision: "Project owner, 30 November 2026 for the labels and the codes, and 21 December 2026 for the amounts (issue #310)"
 last_update:
   date: 2023-10-03
   url: https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/plf-2024-depenses-2024-selon-nomenclatures-destination-et-nature

@@ -591,3 +591,41 @@ def test_manual_access_with_a_name_that_is_a_path_stops_the_load(
     access = {**MANUAL, "download_url": download_url}
     with pytest.raises(ManifestError, match=r"^demo\.yaml: access\.download_url: the name of"):
         load_source(write(tmp_path, access=access))
+
+
+def plain_scalars(node: yaml.Node) -> list[yaml.ScalarNode]:
+    if isinstance(node, yaml.ScalarNode):
+        return [node] if node.style is None else []
+    if isinstance(node, yaml.SequenceNode):
+        children = node.value
+    else:
+        children = [child for pair in node.value for child in pair]
+    return [leaf for child in children for leaf in plain_scalars(child)]
+
+
+def comment_cuts(text: str) -> list[int]:
+    """Give the lines where a value without quotes is followed by ` #`, a YAML comment."""
+    lines = text.splitlines()
+    return [
+        node.end_mark.line + 1
+        for node in plain_scalars(yaml.compose(text))
+        if re.match(r"\s+#", lines[node.end_mark.line][node.end_mark.column :])
+    ]
+
+
+def test_comment_cuts_finds_a_value_that_a_hash_ends_and_spares_a_quoted_one() -> None:
+    cut = "key: Project owner, 21 December (issue #310)\nother: ok\n"
+    quoted = 'key: "Project owner, 21 December (issue #310)"\n'
+
+    assert comment_cuts(cut) == [1]
+    assert comment_cuts(quoted) == []
+
+
+def test_no_value_of_a_manifest_file_is_cut_by_a_comment() -> None:
+    cut = {
+        path.name: lines
+        for path in sorted(MANIFEST_DIR.glob("*.yaml"))
+        if (lines := comment_cuts(path.read_text(encoding="utf-8")))
+    }
+
+    assert cut == {}, "a value is cut by ` #`; put it in quotes (file: lines)"
