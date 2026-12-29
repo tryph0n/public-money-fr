@@ -106,6 +106,9 @@ def tokens_css() -> str:
     the light values, the dark values under `prefers-color-scheme: dark` when no light choice is
     stored, and the dark values for a stored dark choice.
 
+    Each folder key gives a class `folder-<key>` that sets `--folder` to the colour of that folder,
+    so that the style sheet names no key.
+
     A printed page is light in each theme, because browsers leave the backgrounds out by default,
     and light ink does not read on white.
     """
@@ -127,6 +130,7 @@ def tokens_css() -> str:
     return "\n".join(
         [
             _block(":root", ["color-scheme: light dark;", *pairs, *fonts]),
+            *(_block(f".folder-{key}", [f"--folder: var(--folder-{key});"]) for key in FOLDERS),
             _block(':root[data-theme="light"]', ["color-scheme: light;"]),
             _block(':root[data-theme="dark"]', ["color-scheme: dark;"]),
             "@media print {",

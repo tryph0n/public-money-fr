@@ -3,8 +3,8 @@
  * which web/theme.py writes at each build: this file uses them only through var(--...).
  *
  * The look is that of a printed account: text on the page surface, hairlines between parts,
- * a double rule under the site name. No boxes, fills or shadows, and no colour outside the
- * charts, where each colour is a concept.
+ * a double rule under the site name. The only fills are the folder colours of the tabs; every other
+ * colour is a concept in a chart.
  */
 
 @font-face {
@@ -134,7 +134,8 @@ html:not(.js) .js-only {
   margin-inline: auto;
 }
 
-/* Header: the wordmark, the menu and the theme switch. */
+/* Header: the wordmark and the links to the projects. The links wrap under the wordmark when the
+   row is full. */
 
 .site-header {
   border-bottom: 1px solid var(--line-strong);
@@ -142,18 +143,16 @@ html:not(.js) .js-only {
 }
 
 .site-header .bar {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: "brand theme" "menu menu";
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-5);
-  padding-block: var(--space-3) 0;
+  justify-content: space-between;
+  gap: 0 var(--space-5);
+  padding-block: var(--space-3) var(--space-2);
 }
 
 /* The site name over a double rule, the rule under the total of an account. */
 .brand {
-  grid-area: brand;
-  justify-self: start;
   padding-bottom: 1px;
   border-bottom: 3px double var(--ink);
   color: var(--ink);
@@ -169,25 +168,17 @@ html:not(.js) .js-only {
   border-bottom-color: var(--ink-2);
 }
 
-.menu {
-  grid-area: menu;
-}
-
-.menu ul {
+.projects ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.menu > ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-}
-
-.menu a,
-.menu summary {
-  width: fit-content;
+.projects a {
+  display: block;
   padding-block: calc((var(--target) - 1.25rem) / 2);
   color: var(--ink-2);
   font-size: var(--step--1);
@@ -196,45 +187,99 @@ html:not(.js) .js-only {
   text-underline-offset: 0.45em;
 }
 
-.menu a {
-  display: block;
-}
-
-.menu summary {
-  cursor: pointer;
-}
-
-.menu a:hover,
-.menu summary:hover {
+.projects a:hover {
   color: var(--ink);
   text-decoration: underline 1px;
 }
 
-.menu a[aria-current],
-.menu summary[aria-current] {
+.projects a[aria-current] {
   color: var(--ink);
+  font-weight: 600;
   text-decoration: underline 2px var(--ink);
 }
 
-/* An open group takes a row of its own, and the entries after it go under its list: the page moves
-   down and nothing is covered, so the list needs no script to close it. */
-.menu > ul > li:has(> details[open]) {
-  flex-basis: 100%;
+/* The tabs of a project: one row of folder tabs, each in the colour of its folder. The current tab
+   is heavier and has a bar in the text colour; it is not the colour alone that marks it. A hairline
+   frames each tab, because the folder of the gaps is as light as the page. Under
+   940px the names take two rows of four tabs, then four rows of two on a phone, so that no name is
+   cut. The bottom corners are square at each width, as on a folder. The side padding is small so that
+   the eight names end inside the column of the page. */
+.tabs {
+  font-family: var(--font-ui);
 }
 
-.menu details ul {
-  columns: 14rem;
-  column-gap: var(--space-5);
-  padding-left: var(--space-4);
+.tabs ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0 var(--space-1);
+  width: min(100% - 2 * var(--pad), var(--page));
+  margin: var(--space-3) auto 0;
+  padding: 0;
+  list-style: none;
 }
 
-.menu details li {
-  break-inside: avoid;
+.tabs a {
+  display: flex;
+  gap: 0.35em;
+  height: 100%;
+  min-height: 4rem;
+  padding: var(--space-2) 0.45rem;
+  border: 1px solid var(--line-strong);
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--folder);
+  color: var(--on-folder);
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.tabs a > :first-child {
+  flex: none;
+}
+
+.tabs a:hover {
+  text-decoration: underline;
+}
+
+.tabs a:focus-visible {
+  outline-offset: -5px;
+}
+
+.tabs a[aria-current] {
+  font-weight: 800;
+  box-shadow: inset 0 0.4rem 0 var(--ink);
+  padding-top: var(--space-4);
+}
+
+@media (max-width: 58.6875em) {
+  .tabs ol {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+
+  .tabs a {
+    min-height: 3.25rem;
+    align-items: center;
+  }
+}
+
+@media (max-width: 34.9375em) {
+  .tabs ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabs a {
+    min-height: 2.75rem;
+    padding: var(--space-2);
+  }
 }
 
 /* Theme switch: three words; the chosen one in bold over a 2px ink rule. */
 .theme-switch {
-  grid-area: theme;
   margin: 0;
   padding: 0;
   min-inline-size: 0;
@@ -305,29 +350,6 @@ html:not(.js) .js-only {
 .theme-switch input:focus-visible + span {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
-}
-
-/* The header steps down at 36rem, about 90px before its first row stops fitting (482px with the
-   fonts of the site): the margin keeps the header from overflowing under the text spacing of
-   WCAG 1.4.12 or a larger default font size. */
-@media (max-width: 35.99rem) {
-  .site-header .bar {
-    grid-template-columns: 1fr;
-    grid-template-areas: "brand" "menu" "theme";
-    row-gap: 0;
-  }
-
-  .brand {
-    margin-bottom: var(--space-2);
-  }
-
-  .theme-switch:not([hidden]) {
-    border-top: 1px solid var(--rule);
-  }
-
-  .theme-switch label:first-of-type {
-    padding-left: 0;
-  }
 }
 
 /* Page body: the frame holds a text column of 37rem and a margin column, which stays empty on a page
@@ -960,8 +982,7 @@ thead th:first-child {
 
 @media (forced-colors: active) {
   .theme-switch input:checked + span,
-  .menu a[aria-current],
-  .menu summary[aria-current] {
+  .projects a[aria-current] {
     border-bottom-color: Highlight;
     text-decoration-color: Highlight;
   }

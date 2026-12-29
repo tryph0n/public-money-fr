@@ -1,4 +1,4 @@
-"""The fixture marts of the page « Recettes et solde »: small frames, written as the build does."""
+"""The fixture marts of the page « Recettes et solde budgétaire »: small frames, as built."""
 
 from collections.abc import Mapping
 from decimal import Decimal

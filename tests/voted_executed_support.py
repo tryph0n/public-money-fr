@@ -1,4 +1,4 @@
-"""The marts of the page « Dépenses : voté et exécuté », small enough to read: both tables, built
+"""The marts of the page « Dépenses », small enough to read: both tables, built
 by the code of the project from a few lines of `state_budget_lines`."""
 
 import json

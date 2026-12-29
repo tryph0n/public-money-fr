@@ -1,4 +1,4 @@
-"""The page « Dépenses : voté et exécuté » in a browser: its three choices drive the table, the
+"""The page « Dépenses » in a browser: its three choices drive the table, the
 chart and the file, and the page reads well without JavaScript and for a screen reader."""
 
 from collections.abc import Iterator

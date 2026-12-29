@@ -1,4 +1,4 @@
-"""The figures of the page « Dépenses : voté et exécuté »: totals, programmes named under them,
+"""The figures of the page « Dépenses »: totals, programmes named under them,
 the path from the vote to the opened credits."""
 
 from decimal import Decimal

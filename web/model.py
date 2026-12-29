@@ -1,4 +1,4 @@
-"""The site and its pages as data: what a page is, the marts it reads, its content, the menu.
+"""The site and its pages as data: what a page is, the marts it reads, its content, the projects.
 
 No HTML, no file, no network.
 """
@@ -14,6 +14,7 @@ from typing import Any, Protocol, SupportsFloat
 import pandas as pd
 
 from core.publish.mart import Mart
+from web import theme
 
 SITE_NAME = "Argent public"
 """The name of the site: the title of the home page, the end of the other titles, the wordmark and
@@ -702,14 +703,17 @@ class Page:
 
     Attributes:
         path: File name of the page, in ASCII, for example `index.html`.
-        title: The name of the page: its text in the menu, in the links of the other pages and in
+        title: The name of the page: its text in the tabs, in the links of the other pages and in
             the `<title>` element, so a page has no name that the site does not show.
         content: The function that makes the content of the page from its marts.
         marts: The marts that the page reads.
-        heading: Text of the first-level heading (the title when `None`).
+        heading: Text of the first-level heading (the title when `None`). A page of a project has
+            its question here.
         method: The method page that the block « Sources et méthode » links. A page that names
             marts must set it (the build refuses a page that does not): there is no default, so
             that the page of a test cannot link the common rules by omission.
+        folder: The key of the colour of the page as a folder, a key of `web.theme.FOLDERS`. A
+            page of a project must have one (`Project`).
     """
 
     path: str
@@ -718,27 +722,77 @@ class Page:
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
     method: MethodPage | None = None
+    folder: str | None = None
 
 
 @dataclass(frozen=True)
-class MenuGroup:
-    """Pages that the menu shows under one heading, in a list that the reader opens."""
+class Project:
+    """A project of the site: its name and its pages, in the order of its tabs.
 
-    heading: str
+    This list is the one place that says which pages the project has and in which order: the tabs
+    and their numbers, the browser title and the header link all read it, so a page added here
+    shows everywhere with no other change.
+
+    Attributes:
+        name: The name of the project, in the header and after the name of a page in the browser
+            title. It differs from the name of its first page.
+        pages: The pages, in order. Each has its question in `Page.heading` and names its folder
+            colour in `Page.folder`, a key of `web.theme.FOLDERS` that no other page of the
+            project has.
+
+    Raises:
+        ValueError: If the project has no page, or a page has no heading (its question), no folder
+            key, a key that `web.theme.FOLDERS` does not hold, or the key of another page of the
+            project.
+    """
+
+    name: str
     pages: tuple[Page, ...]
+
+    def __post_init__(self) -> None:
+        if not self.pages:
+            raise ValueError(f"the project {self.name!r} has no page")
+        taken: dict[str, Page] = {}
+        for page in self.pages:
+            if page.heading is None:
+                raise ValueError(
+                    f"the page {page.path!r} of the project {self.name!r} has no heading: "
+                    "set `Page.heading` to its question"
+                )
+            if page.folder is None:
+                raise ValueError(
+                    f"the page {page.path!r} of the project {self.name!r} has no folder key: "
+                    "set `Page.folder` to a key of `web.theme.FOLDERS`"
+                )
+            if page.folder not in theme.FOLDERS:
+                raise ValueError(
+                    f"the page {page.path!r} has the folder key {page.folder!r}, which "
+                    f"`web.theme.FOLDERS` does not hold ({', '.join(theme.FOLDERS)})"
+                )
+            if page.folder in taken:
+                raise ValueError(
+                    f"the pages {taken[page.folder].path!r} and {page.path!r} have the same "
+                    f"folder key {page.folder!r}: a folder colour names one page"
+                )
+            taken[page.folder] = page
 
 
 @dataclass(frozen=True)
 class Site:
-    """The pages of the site and their place in the menu.
+    """The pages of the site and their place in the header.
 
     Attributes:
-        home: The home page, which the site name links on each page. The menu leaves it out.
-        menu: The entries of the menu in order: a page, or a group of pages under a heading.
+        home: The home page, which the site name links on each page. The header leaves it out.
+        menu: The entries of the header in order: a page, or a project with its pages.
     """
 
     home: Page
-    menu: tuple[Page | MenuGroup, ...]
+    menu: tuple[Page | Project, ...]
+
+    @property
+    def projects(self) -> tuple[Project, ...]:
+        """The projects of the menu, in order."""
+        return tuple(entry for entry in self.menu if isinstance(entry, Project))
 
     @property
     def pages(self) -> tuple[Page, ...]:
@@ -746,6 +800,22 @@ class Site:
         in_menu = (
             page
             for entry in self.menu
-            for page in (entry.pages if isinstance(entry, MenuGroup) else (entry,))
+            for page in (entry.pages if isinstance(entry, Project) else (entry,))
         )
         return (self.home, *in_menu)
+
+    def project_of(self, page: Page) -> Project | None:
+        """Return the project that holds the page, or `None` for a page outside any project."""
+        return next((project for project in self.projects if page in project.pages), None)
+
+    def document_title(self, page: Page) -> str:
+        """Return the text of the `<title>` element of a page.
+
+        « Vue d’ensemble – Finances publiques – Argent public » for a page of a project,
+        « Sécurité – Argent public » for another page, and the name of the site for the home page.
+        """
+        if page == self.home:
+            return page.title
+        project = self.project_of(page)
+        names = [page.title, *([project.name] if project else []), SITE_NAME]
+        return " – ".join(names)

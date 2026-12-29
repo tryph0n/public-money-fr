@@ -1,4 +1,4 @@
-"""Tests of the page « Recettes et solde » on the marts of `tests/revenue_marts_support.py`."""
+"""Tests of « Recettes et solde budgétaire » on the marts of `tests/revenue_marts_support.py`."""
 
 from collections.abc import Iterator
 from pathlib import Path

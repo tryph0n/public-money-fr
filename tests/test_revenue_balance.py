@@ -1,4 +1,4 @@
-"""Tests of the marts of the page "Recettes et solde" (project 2, dataset `finance`)."""
+"""Tests of the marts of the page "Recettes et solde budgétaire" (project 2, dataset `finance`)."""
 
 from decimal import Decimal
 

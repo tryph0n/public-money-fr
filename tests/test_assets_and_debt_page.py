@@ -1,4 +1,4 @@
-"""The page « Ce que l’État possède et doit » on fixture marts, and on marts not published yet."""
+"""The page « Patrimoine et dettes de l’État » on fixture marts, and on marts not published yet."""
 
 from pathlib import Path
 

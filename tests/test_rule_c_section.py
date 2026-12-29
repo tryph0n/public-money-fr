@@ -180,7 +180,7 @@ def test_the_section_links_the_page_of_the_revenue_with_no_anchor() -> None:
     shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
 
     links = [part for block in shown if isinstance(block, Paragraph) for part in block.parts]
-    assert PageLink("Recettes et solde", "recettes-et-solde.html") in links
+    assert PageLink("Recettes et solde budgétaire", "recettes-et-solde.html") in links
 
 
 def test_the_two_tests_show_the_same_section() -> None:

@@ -1,4 +1,4 @@
-"""Page « Ce que l’État possède et doit »: four series, each in its own chart and its own world.
+"""Page « Patrimoine et dettes de l’État »: four series, each in its own chart and its own world.
 
 The balance sheet is general accounting of the State, at 31 December; the interest is budget
 accounting of the State, by year; the negotiable debt and the market rate are in no accounting world
@@ -32,7 +32,6 @@ from web.model import (
     Page,
     PageLink,
     Paragraph,
-    Question,
     Row,
     Section,
     Table,
@@ -50,10 +49,6 @@ RATE = MartRef("finance", "long_term_rate_monthly", ("year", "month", "rate_pct"
 BILLION = 1e9
 BAR: dict[str, Any] = fill("spending")
 
-QUESTION = Question(
-    "Que possède l’État, que doit-il, combien paie-t-il pour sa dette, et à quel taux "
-    "emprunterait-il aujourd’hui sur les marchés ?"
-)
 SENATE_REPORT = Link(
     "commission des finances du Sénat",
     "https://www.senat.fr/rap/l25-736-213/l25-736-213_mono.html",
@@ -539,7 +534,6 @@ def content(marts: Marts) -> Content:
         rows = month_file(rate_mart.rows, "rate_pct")
         downloads.append(Download("taux-long-terme", title, rows, (RATE,)))
     return Content(
-        question=QUESTION,
         key_figures=key_figures(balance, debt, interest, rate),
         key_points=tuple(point for point in points if point is not None),
         facts=facts(balance, debt, interest, rate),
@@ -562,7 +556,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="ce-que-l-etat-possede-et-doit.html",
-    title="Ce que l’État possède et doit",
+    title="Patrimoine et dettes de l’État",
+    heading="Que possède l’État, et combien doit-il ?",
+    folder="debt",
     content=content,
     marts=(BALANCE, DEBT, INTEREST, RATE),
     method=MethodPage.COMMON_RULES,

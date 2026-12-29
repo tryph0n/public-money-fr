@@ -598,39 +598,47 @@ deploys nothing; the `CI` run of the newer commit deploys it once it passes. A r
 of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
 run `pages` by hand.
 
-## Pages and menu of the site
+## Pages, header and tabs of the site
 
-`web/catalog.py` lists the pages and the menu: the home page, then each entry of the menu, a page or
-a group of pages under one heading. The build writes the pages of this list and no other. To add a
-page, add its module in `web/pages/`, its entry in `web/catalog.py` and its URL in the list of
-`tests/site_support.py`. That list is typed by hand, so that a page that leaves the catalogue by
-mistake fails a test. The title of a page is also its text in the menu and in the links of the other
-pages.
+`web/catalog.py` lists the pages and the header: the home page, then each entry of the header, a page
+or a project. A project (`web.model.Project`) is a name and its pages in the order of its tabs; the
+pages of « Finances publiques » are listed once, in `web/pages/projects.py`. The tabs, their
+numbers, the header link and the browser title of a page come from that list. Each page of a
+project names the colour of its folder in `Page.folder`, a key of `web.theme.FOLDERS` that no other
+page of the project has; the build refuses a page with no question, no key, an unknown key or the
+key of another page. The build writes the pages of this list and no other. To add a page to a
+project, add its module in `web/pages/`, its entry in `web/pages/projects.py` (and a folder colour
+in `web/theme.py`) and its URL in the list of `tests/site_support.py`. That list is typed by hand, so
+that a page that leaves the catalogue by mistake fails a test. The title of a page is its name in
+the tabs and in the links of the other pages; its heading, for a page of a project, is its
+question, the `h1`. The browser title is the name of the page, then the name of the project, then
+« Argent public ».
 
 A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
 Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
 reads a mart and still says that it is in construction.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
-calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
+calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde budgétaire » (the chart
 of the flows, then the words that it uses), their control and their downloads, and
-`web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
+`web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses ».
 
 The home page (`web/pages/home.py`), `README.md` (section Status) and `docs/index.md` say which
 projects show data and which do not yet. Change the three texts in the pull request that gives a
 project its first data: a test of `tests/test_site.py` fails when the sentence of the home page is
 false, and no test checks this sentence in the two other files.
 
-The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
+The pages « Cohérence du budget voté » and « Cohérence de l’exécution » show the same three sections, one
 for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
 execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
 heading, the marts and a function `blocks` that both pages call with the test that they show. A rule
 whose function returns no block has no heading on the page. `web/pages/budget_tests.py` puts the
 sections together, and says that the page is in construction while no rule returns a block.
 
-The group of the menu is a `<details>` element, closed when a page opens, so that the title of the
-page stays on the first screen of a phone. It needs no script: the browser opens it with a click,
-Enter or Space. The open list moves the page down and covers nothing.
+The header links the projects and the other pages as plain links, with no script. The tabs of a
+project are an ordered list of links in a `nav` on each page of that project; the tab of the page has
+`aria-current="page"`, and the list is never a `tablist`, because each tab is a link to another
+page. The theme switch is in the footer.
 
 The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
 name at the top of the page and the footer read it there.
@@ -666,18 +674,18 @@ What the build does when a mart is missing:
 The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
 returns the message in place of the part when one of its marts is not published yet. Each part gets
 its own copy of the rows and can change them. A page that draws one chart for each mart may use
-`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Ce que l’État possède et
-doit » does; then the notes that speak of the chart or of its file go with the chart, so that a page
+`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Patrimoine et dettes de
+l’État » does; then the notes that speak of the chart or of its file go with the chart, so that a page
 with no mart does not speak of a table that is not there.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
-(for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
+(for example `tests/revenue_marts_support.py` for the page « Recettes et solde budgétaire »,
 `tests/budget_flows_marts_support.py` for its chart of the flows,
-`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »,
-`tests/general_government_support.py` for the page « Administrations publiques »,
-`tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit », and
+`tests/voted_executed_support.py` for the page « Dépenses »,
+`tests/general_government_support.py` for the page « Toutes les administrations publiques »,
+`tests/state_stock_marts_support.py` for the page « Patrimoine et dettes de l’État », and
 `tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
 `tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3, and
 `tests/highlights_marts_support.py` for the table `highlights`), which calls

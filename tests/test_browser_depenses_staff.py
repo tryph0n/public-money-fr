@@ -1,4 +1,4 @@
-"""The staff section of the page « Dépenses : voté et exécuté » in a browser: the year of the
+"""The staff section of the page « Dépenses » in a browser: the year of the
 missions drives its table and its chart, and the section reads well without JavaScript."""
 
 from collections.abc import Iterator

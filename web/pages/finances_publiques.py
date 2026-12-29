@@ -1,4 +1,4 @@
-"""The page « Finances publiques »: what the State had, what the budget voted and what it spent.
+"""The page « Vue d’ensemble »: what the State had, what the budget voted and what it spent.
 
 It reads one mart of the dataset `finance` (`projects/public_finance/three_way.py`): for each year,
 what the State had (its net revenue minus the levies on revenue, plus the fonds de concours), the
@@ -101,10 +101,7 @@ TOTAL_WORDS = {
     DONE: ("dépensé", "dépensés"),
 }
 LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
-QUESTION = Question(
-    "Comment se comparent ce qu’annoncent les gouvernements successifs, ce que vote le Parlement "
-    "et ce que l’État dépense et encaisse ? Et avec l’état des finances de l’État à ce moment ?"
-)
+QUESTION = Question("Que dépense l’État, et avec quel argent ?")
 
 
 def wide(mart: Mart) -> pd.DataFrame:
@@ -234,7 +231,7 @@ def chart_table(frame: pd.DataFrame) -> Table:
 
 
 def row_name(row: dict[Any, Any]) -> str:
-    """Return the name of a doubtful total, with the words of the page « Recettes et solde »."""
+    """Return the name of a doubtful total, with the words of « Recettes et solde budgétaire »."""
     spending = TOTAL_NAMES["Total dépenses nettes du budget général"]
     what = {
         HAD: f"{TEXT_NAMES['Exécution']} : ce que l’État avait, calculé avec les "
@@ -516,7 +513,6 @@ def content(marts: Marts) -> Content:
         drawn, first = three_blocks(mart, table)
         figures, points, facts = key_texts(marts, wide(mart), drawn)
     return Content(
-        question=QUESTION,
         key_figures=figures,
         key_points=points,
         facts=facts,
@@ -535,7 +531,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="finances-publiques.html",
-    title="Finances publiques",
+    title="Vue d’ensemble",
+    heading=QUESTION.text,
+    folder="overview",
     content=content,
     marts=(THREE_WAY, BALANCE, FONDS_REVENUE),
     method=MethodPage.COMMON_RULES,

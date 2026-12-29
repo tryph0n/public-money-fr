@@ -127,23 +127,23 @@ Built on `main`:
 - Site: a [static site](https://tryph0n.github.io/public-money-fr/) on GitHub Pages, in
   French (`web/`). It answers the question of project 2, public finance (see
   [The three questions](#the-three-questions)), on these pages:
-  - [« Finances publiques »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
+  - [« Vue d’ensemble »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
     what the State had, what the finance law voted and what the State spent, year by year;
-  - [« Dépenses : voté et exécuté »](https://tryph0n.github.io/public-money-fr/depenses.html):
-    the credits and the staff that Parliament voted and that the State used, by mission and
-    programme;
-  - [« Recettes et solde »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
+  - [« Recettes et solde budgétaire »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
     the revenue and the budget balance, voted and collected, and the flows from the revenue to the
     missions;
-  - [« Test 2 : le budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) and
-    [« Test 3 : l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html):
-    the vote and the outturn against the plans of the State, the arithmetic of the debt and the
-    growth forecasts;
-  - [« Ce que l’État possède et doit »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html):
+  - [« Dépenses »](https://tryph0n.github.io/public-money-fr/depenses.html):
+    the credits and the staff that Parliament voted and that the State used, by mission and
+    programme;
+  - [« Patrimoine et dettes de l’État »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html):
     the balance sheet of the State, its negotiable debt, its debt charge and the long-term interest
     rate;
-  - [« Administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html):
+  - [« Toutes les administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html):
     the deficit and the debt of general government and of its sub-sectors;
+  - [« Cohérence du budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) and
+    [« Cohérence de l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html):
+    the vote and the outturn against the plans of the State, the arithmetic of the debt and the
+    growth forecasts;
   - [« Écarts marquants »](https://tryph0n.github.io/public-money-fr/ecarts-marquants.html):
     the gaps that fixed rules select, each with links to its files.
 

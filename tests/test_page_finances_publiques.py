@@ -1,4 +1,4 @@
-"""Tests of the page « Finances publiques » on the marts of `tests/three_way_marts_support.py`."""
+"""Tests of the page « Vue d’ensemble » on the marts of `tests/three_way_marts_support.py`."""
 
 from collections.abc import Iterator
 from pathlib import Path

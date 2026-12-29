@@ -3,8 +3,8 @@
 The section is the same for the two tests, because the forecast is that of the bill as filed,
 before the vote; the government can change it during the debate. It
 shows the growth that each budget bill relied on against the growth that happened, from the mart
-`budget_growth_forecasts`. The revenue part is on the page « Recettes et solde », which the section
-links, so the gap of the revenue is computed once.
+`budget_growth_forecasts`. The revenue part is on the page « Recettes et solde budgétaire »,
+which the section links, so the gap of the revenue is computed once.
 """
 
 import datetime
@@ -237,7 +237,7 @@ def part(mart: Mart) -> tuple[Block, ...]:
         filing_paragraph(records),
         Paragraph(
             "Les recettes sont à part : le budget voté est la prévision des recettes, et la page ",
-            PageLink("Recettes et solde", recettes_et_solde.PAGE.path),
+            PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
             " montre les recettes votées face aux recettes encaissées.",
         ),
     )

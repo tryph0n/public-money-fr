@@ -39,7 +39,6 @@ from web.model import (
     Page,
     PageLink,
     Paragraph,
-    Question,
     Section,
     SectionLink,
     SourceLink,
@@ -132,7 +131,6 @@ COVERAGE_PAGE = Link(
 )
 CATALOGUE = Link("catalogue des données", CATALOGUE_URL)
 
-QUESTION = Question("Où le budget de l’État s’est-il éloigné de ce qui était voté ou prévu ?")
 TRANSFER = {"337", "217"}
 """Two programmes that `docs/highlights_rules.md` names: the credits voted on one are spent on the
 other, so one transfer makes two entries."""
@@ -581,7 +579,7 @@ def content(marts: Marts) -> Content:
     """Return the lists of the page, or the message of a mart that is not published yet."""
     highlights, programmes = marts[HIGHLIGHTS], marts[VOTED_FILES]
     if highlights is None or programmes is None:
-        return Content(question=QUESTION, blocks=(*intro(), NOT_PUBLISHED))
+        return Content(blocks=(*intro(), NOT_PUBLISHED))
     rows = {rule: highlights.rows[highlights.rows["rule"] == rule] for rule in HEADINGS}
     blocks = {
         REVENUE_FAR_FROM_FORECAST: revenue_blocks(rows[REVENUE_FAR_FROM_FORECAST]),
@@ -594,7 +592,6 @@ def content(marts: Marts) -> Content:
         HEADINGS[FAR_FROM_VOTE], vote_blocks(rows[FAR_FROM_VOTE], lists[NO_VOTED_CREDITS])
     )
     return Content(
-        question=QUESTION,
         blocks=intro(),
         sections=tuple(lists[rule] for rule in HEADINGS),
         key_figures=key_figures(rows, lists),
@@ -616,6 +613,8 @@ def content(marts: Marts) -> Content:
 PAGE = Page(
     path="ecarts-marquants.html",
     title="Écarts marquants",
+    heading="Où le budget s’est-il éloigné de ce qui était voté ou prévu ?",
+    folder="gaps",
     content=content,
     marts=(HIGHLIGHTS, VOTED_FILES),
     method=MethodPage.HIGHLIGHTS,

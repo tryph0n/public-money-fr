@@ -1,4 +1,4 @@
-"""The page « Dépenses : voté et exécuté », built from the small marts of the support module."""
+"""The page « Dépenses », built from the small marts of the support module."""
 
 import re
 from collections.abc import Iterator

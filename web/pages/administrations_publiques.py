@@ -37,7 +37,6 @@ from web.model import (
     MethodPage,
     Page,
     Paragraph,
-    Question,
     Row,
     Section,
     Strong,
@@ -81,10 +80,6 @@ LAW_URL = "https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000000556124"
 EPFR_ODAC_URL = "https://www.insee.fr/fr/statistiques/fichier/version-html/1563409/Dette_2013T4.pdf"
 EPFR_DEBT_URL = "https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf"
 
-QUESTION = Question(
-    "Les administrations publiques (l’État, les collectivités locales et les administrations de "
-    "sécurité sociale) dépensent-elles plus qu’elles ne reçoivent, et combien doivent-elles ?"
-)
 INTRO = Paragraph(
     "Cette page compte l’ensemble des administrations publiques selon la comptabilité "
     "nationale : le système européen de comptes (SEC 2010) fixe ses définitions dans l’Union "
@@ -657,7 +652,6 @@ def page_content(mart: Mart) -> Content:
         forecasts = deficit[deficit["forecast"]]["year"]
         facts.append(Fact("Années de prévision", f"{forecasts.min()} à {forecasts.max()}"))
     return Content(
-        question=QUESTION,
         key_figures=key_figures(deficit, debt),
         key_points=key_points(deficit, debt, deficit_drawn, debt_drawn),
         facts=tuple(facts),
@@ -687,13 +681,15 @@ def page_content(mart: Mart) -> Content:
 def content(marts: Marts) -> Content:
     mart = marts[MART]
     if mart is None:
-        return Content(question=QUESTION, blocks=(NOT_PUBLISHED,))
+        return Content(blocks=(NOT_PUBLISHED,))
     return page_content(mart)
 
 
 PAGE = Page(
     path="administrations-publiques.html",
-    title="Administrations publiques",
+    title="Toutes les administrations publiques",
+    heading="Et avec les collectivités locales et la Sécurité sociale ?",
+    folder="public",
     content=content,
     marts=(MART,),
     method=MethodPage.COMMON_RULES,

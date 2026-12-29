@@ -14,7 +14,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="budget-vote.html",
-    title="Test 2 : le budget voté",
+    title="Cohérence du budget voté",
+    heading="Le budget voté est-il cohérent avec les finances publiques ?",
+    folder="vote",
     content=content,
     marts=rule_marts(BudgetTest.VOTED_BUDGET),
     method=MethodPage.VOTED_BUDGET,

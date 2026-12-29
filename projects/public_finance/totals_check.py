@@ -2,8 +2,8 @@
 
 The table keeps the values as published, also where a total is not the sum of its lines
 (`docs/methods.md`, section on `legislative_texts`). A page that shows such a total must mark it
-and show the sum of its lines beside it. This module is the one check: the page "Recettes et
-solde", the three-way comparison and the list of inconsistencies read its result, so that two
+and show the sum of its lines beside it. This module is the one check: the page "Recettes et solde
+budgétaire", the three-way comparison and the list of inconsistencies read its result, so that two
 copies cannot disagree.
 
 A line that the file does not give is not zero: when a text gives a total with fewer lines than

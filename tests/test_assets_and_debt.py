@@ -1,4 +1,4 @@
-"""Tests of the four marts of the page "Ce que l'État possède et doit" (dataset `finance`)."""
+"""Tests of the four marts of the page "Patrimoine et dettes de l'État" (dataset `finance`)."""
 
 from decimal import Decimal
 from pathlib import Path

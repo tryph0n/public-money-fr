@@ -1,4 +1,4 @@
-"""The flows of the State budget on the page « Recettes et solde »: their chart, then its words.
+"""The flows of the State budget on « Recettes et solde budgétaire »: their chart, then its words.
 
 The section « D’où vient l’argent et où il va » holds the chart and its table. The next one explains
 the words that they use, so that a reader meets the chart first and a link reaches the words.

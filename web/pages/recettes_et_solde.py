@@ -1,4 +1,4 @@
-"""The page « Recettes et solde »: what the State collected, and its budget balance.
+"""The page « Recettes et solde budgétaire »: what the State collected, and its budget balance.
 
 Each part reads its own mart of the dataset `finance` (`projects/public_finance/revenue_balance.py`)
 and says what the figure is not: the net revenue still holds the levies on revenue that the State
@@ -43,7 +43,6 @@ from web.model import (
     Option,
     Page,
     Paragraph,
-    Question,
     Row,
     Section,
     Select,
@@ -107,7 +106,6 @@ BALANCE_MONTHS = MartRef(
 
 REVENUE_HEADING = "Ce que l’État a encaissé"
 CHECK_HEADING = "Les totaux de la source qui ne tombent pas juste"
-QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
 NET_REVENUE = "Total recettes nettes du budget général"
 NET_SPENDING = "Total dépenses nettes du budget général"
 TAX_TOTAL = "Total recettes fiscales"
@@ -894,7 +892,6 @@ def content(marts: Marts) -> Content:
         else "Le détail d’une année, ligne par ligne"
     )
     return Content(
-        question=QUESTION,
         key_figures=figures,
         key_points=points,
         facts=facts,
@@ -912,7 +909,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="recettes-et-solde.html",
-    title="Recettes et solde",
+    title="Recettes et solde budgétaire",
+    heading="Combien l’État encaisse-t-il, et que manque-t-il à la fin de l’année ?",
+    folder="revenue",
     content=content,
     marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS, budget_flows.FLOWS),
     method=MethodPage.VOTE_AND_EXECUTION,

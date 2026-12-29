@@ -1,4 +1,4 @@
-"""The section « Effectifs : voté et exécuté » of the page « Dépenses : voté et exécuté ».
+"""The section « Effectifs : voté et exécuté » of the page « Dépenses ».
 
 Design references, taken from the sources of the section and not from a template:
 

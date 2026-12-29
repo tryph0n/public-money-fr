@@ -1,4 +1,4 @@
-"""Tests of the section « D’où vient l’argent et où il va » of the page « Recettes et solde »."""
+"""Tests of the section « D’où vient l’argent et où il va » of « Recettes et solde budgétaire »."""
 
 import re
 from decimal import Decimal

@@ -1,4 +1,4 @@
-"""The page « Dépenses : voté et exécuté »: what Parliament voted and what the State spent.
+"""The page « Dépenses »: what Parliament voted and what the State spent.
 
 Design references, taken from the sources of the page and not from a template:
 
@@ -44,7 +44,6 @@ from web.model import (
     Option,
     Page,
     Paragraph,
-    Question,
     Row,
     Section,
     Select,
@@ -852,7 +851,6 @@ def build(
     opened = ve.path_rows(rows)
     paths = path_blocks(opened) if not opened.empty else ()
     return Content(
-        question=Question("L’État dépense-t-il ce que le Parlement a voté ?"),
         blocks=tuple(blocks),
         sections=(
             *((Section("Du budget voté aux crédits ouverts", paths),) if paths else ()),
@@ -901,7 +899,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="depenses.html",
-    title="Dépenses : voté et exécuté",
+    title="Dépenses",
+    heading="L’État dépense-t-il ce que le Parlement a voté ?",
+    folder="spending",
     content=content,
     marts=(PROGRAMMES, TITLE_GROUPS, depenses_effectifs.STAFF),
     method=MethodPage.VOTE_AND_EXECUTION,

@@ -1,4 +1,4 @@
-"""The figures of the page « Dépenses : voté et exécuté », from two marts of the finance dataset.
+"""The figures of the page « Dépenses », from two marts of the finance dataset.
 
 Plain functions on data frames: no HTML, no chart. Amounts are `Decimal` in euros; a value that a
 mart lacks is `None`. The page (`web.pages.depenses`) turns them into rows and sentences.

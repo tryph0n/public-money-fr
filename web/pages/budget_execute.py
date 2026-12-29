@@ -14,7 +14,9 @@ def content(marts: Marts) -> Content:
 
 PAGE = Page(
     path="budget-execute.html",
-    title="Test 3 : l’exécution",
+    title="Cohérence de l’exécution",
+    heading="L’exécution est-elle cohérente avec les finances publiques ?",
+    folder="execution",
     content=content,
     marts=rule_marts(BudgetTest.EXECUTION),
     method=MethodPage.EXECUTION,

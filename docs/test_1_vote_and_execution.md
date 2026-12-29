@@ -353,7 +353,7 @@ money that does not exist. Reason for 5 million:
 - It is about one hundred-thousandth of the total of a year, below the last digit that a chart in
   billion euros shows.
 
-**How the site draws it** (`web/pages/budget_flows.py`, page « Recettes et solde »):
+**How the site draws it** (`web/pages/budget_flows.py`, page « Recettes et solde budgétaire »):
 
 - One scale for all the years, so that the reader who changes the year also sees the total change.
   A year at its own scale would fill the same width whatever its total. The limit of this choice:

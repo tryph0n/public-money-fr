@@ -1,14 +1,11 @@
 {% import "blocks.html" as blocks with context %}
-{% macro menu_page(entry) %}
-<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
-{%- endmacro %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{{ page.title }}{% if page.path != site.home.path %} – {{ site_name }}{% endif %}</title>
+<title>{{ site.document_title(page) }}</title>
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("{{ theme_key|e }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preload" href="fonts/young-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -32,34 +29,29 @@
 <header class="site-header">
 <div class="bar">
 <a class="brand" href="{{ site.home.path|e }}"{% if page.path == site.home.path %} aria-current="page"{% endif %}>{{ site_name }}</a>
-<nav class="menu" aria-label="Menu principal">
+<nav class="projects" aria-label="Projets">
 <ul>
 {% for entry in site.menu %}
 {% if entry.pages is defined %}
-<li>
-<details>
-<summary{% if page in entry.pages %} aria-current="true"{% endif %}>{{ entry.heading }}</summary>
-<ul>
-{% for grouped in entry.pages %}
-{{ menu_page(grouped) }}
-{% endfor %}
-</ul>
-</details>
-</li>
+<li><a href="{{ entry.pages[0].path|e }}"{% if page in entry.pages %} aria-current="true"{% endif %}>{{ entry.name }}</a></li>
 {% else %}
-{{ menu_page(entry) }}
+<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
 {% endif %}
 {% endfor %}
 </ul>
 </nav>
-<fieldset class="theme-switch" hidden>
-<legend>Thème&nbsp;:</legend>
-<label><input type="radio" name="theme" value="system" checked><span data-text="Système">Système</span></label>
-<label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
-<label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
-</fieldset>
 </div>
 </header>
+{% set project = site.project_of(page) %}
+{% if project %}
+<nav class="tabs" aria-label="Pages de {{ project.name|e }}">
+<ol>
+{% for tab in project.pages %}
+<li class="folder-{{ tab.folder|e }}"><a href="{{ tab.path|e }}"{% if tab is sameas page %} aria-current="page"{% endif %}><span>{{ loop.index }}</span><span>{{ tab.title }}</span></a></li>
+{% endfor %}
+</ol>
+</nav>
+{% endif %}
 <main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
 <h1>{{ page.heading or page.title }}</h1>
 {% if content.question %}
@@ -141,6 +133,13 @@
 <footer class="site-footer">
 <div class="bar">
 <p class="footer-brand">{{ site_name }}</p>
+<p>Site indépendant et non officiel.</p>
+<fieldset class="theme-switch" hidden>
+<legend>Thème&nbsp;:</legend>
+<label><input type="radio" name="theme" value="system" checked><span data-text="Système">Système</span></label>
+<label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
+<label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
+</fieldset>
 <ul class="footer-links">
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
