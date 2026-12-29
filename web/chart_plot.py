@@ -31,6 +31,8 @@ NARROWEST = 150
 """The least width in px of the axis of the years, at the size of the text: a font of 200 % in a
 place of 298 px, on a phone, leaves as much as a place of 200 px."""
 LEAST_BAR, WIDEST_BAR = 3, 46
+BAR_SHARE = 0.66
+"""The part of the step of a year that its bar takes."""
 MISSING = "n. c."
 MISSING_WIDTH = 32
 """The width in px of `MISSING`, with the space around it."""
@@ -168,7 +170,7 @@ class Plot:
     head: tuple[Reference | YearMark | Break, ...] = ()
     references: tuple[Reference, ...] = ()
     foot: bool = False
-    share: float = 0.66
+    share: float = BAR_SHARE
     right: float = 0
     months: str = ""
     broken: Break | None = None

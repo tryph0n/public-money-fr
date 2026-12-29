@@ -690,6 +690,42 @@ class Section:
 
 
 @dataclass(frozen=True)
+class Mark:
+    """One shape of a small drawing.
+
+    Attributes:
+        look: The classes that give its form and its colour in `style.css`, never a colour.
+        path: Its outline, in the units of the drawing (the `d` of an SVG path).
+    """
+
+    look: str
+    path: str
+
+
+@dataclass(frozen=True)
+class SmallChart:
+    """A small drawing on the folder of a page: no axis, no script, hidden from screen readers.
+
+    `web.small_chart` makes it: a page writes no mark and no note.
+
+    Attributes:
+        name: What it draws, over it.
+        notes: The sentences under it: its unit, its years and its accounting system, then what each
+            of its signs means (a break, a forecast).
+        marks: Its shapes, the first one behind.
+        last: Its last figure with its unit and its year, or "" when the answer beside it says it.
+    """
+
+    name: str
+    notes: tuple[str, ...]
+    marks: tuple[Mark, ...]
+    last: str = ""
+
+    def __post_init__(self) -> None:
+        _check_text("the name of a small drawing", self.name)
+
+
+@dataclass(frozen=True)
 class Content:
     """What a page shows under its first-level heading.
 

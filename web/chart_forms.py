@@ -48,6 +48,7 @@ __all__ = [
     "absent_stages",
     "absent_years",
     "gap_bars",
+    "known_and_missing",
     "month_bars",
     "month_line",
     "stage_bars",
@@ -102,7 +103,9 @@ class Series:
     forecast: Values = ()
 
 
-def absent_years(values: Values, decimals: int = 1, *, zero: bool = True) -> str:
+def absent_years(
+    values: Values, decimals: int = 1, *, zero: bool = True, marked: bool = True
+) -> str:
     """Return the sentences on the years with no bar, or "": those with no value, those at zero.
 
     `chart` puts them under the drawing when the reader has no choice. A page whose reader chooses
@@ -112,8 +115,9 @@ def absent_years(values: Values, decimals: int = 1, *, zero: bool = True) -> str
         values: The years and their values.
         decimals: The decimals that the chart shows: a value that they round to zero is zero.
         zero: Whether to name the years at zero.
+        marked: Whether the drawing writes `MISSING` in the place of a year with no value.
     """
-    known, missing = _split(values)
+    known, missing = known_and_missing(values)
     at_zero = [
         year
         for year, value in known.items()
@@ -122,7 +126,7 @@ def absent_years(values: Values, decimals: int = 1, *, zero: bool = True) -> str
     return " ".join(
         f"{words} : {year_list(years)}."
         for words, years in (
-            (f"Pas de valeur ({MISSING})", missing),
+            (f"Pas de valeur ({MISSING})" if marked else "Pas de valeur", missing),
             ("Valeur de zéro, sans barre", at_zero),
         )
         if years
@@ -295,7 +299,7 @@ def stage_bars(
     bars: Rows = []
     holes: Rows = []
     for choice in choices:
-        both = [_split((row[0], row[side]) for row in choice.values) for side in (1, 2)]
+        both = [known_and_missing((row[0], row[side]) for row in choice.values) for side in (1, 2)]
         empty = [year for year in both[0][1] if year in both[1][1]]
         holes += _holes(empty, choice.keys)
         of_year: dict[int, dict[str, Any]] = {}
@@ -425,7 +429,7 @@ def year_months(
     rows: Rows = []
     ends: Rows = []
     for choice in values:
-        known, _ = _split(choice.values)
+        known, _ = known_and_missing(choice.values)
         lines: Rows = [{**choice.keys, "x": month, "v": value} for month, value in known.items()]
         rows += lines
         ends += [{**line, "t": number(line["v"], decimals)} for line in lines[-1:]]
@@ -498,7 +502,7 @@ def _drawn_break(broken: Break | None, places: range) -> tuple[Break, ...]:
     return (broken,) if broken and broken.within(places) else ()
 
 
-def _split(values: Values) -> tuple[dict[int, float], list[int]]:
+def known_and_missing(values: Values) -> tuple[dict[int, float], list[int]]:
     """Return the years that have a value, and those with none from the first to the last one.
 
     A year between two others is missing also when the source has no row for it.
@@ -535,8 +539,8 @@ def _bars(
 ) -> Drawing:
     """Return the bars of one amount: the common part of `year_bars`, `gap_bars`, `month_bars`."""
     choices = _choices(values)
-    given = [_split(choice.values) for choice in choices]
-    later, second = _split(forecast)[0], _split(sums)[0]
+    given = [known_and_missing(choice.values) for choice in choices]
+    later, second = known_and_missing(forecast)[0], known_and_missing(sums)[0]
     measured = [int(year) for choice in choices for year, _ in choice.values]
     places = range(1, 13) if months else _places([*measured, *later])
     drawn = [value for known, _ in given for value in known.values()]
@@ -710,8 +714,8 @@ def _lines(
     months: str = "",
 ) -> Drawing:
     """Return the lines of `year_lines` and of `month_line`."""
-    given = [_split(one.values) for one in series]
-    later = _split(series[0].forecast)[0]
+    given = [known_and_missing(one.values) for one in series]
+    later = known_and_missing(series[0].forecast)[0]
     places = _places([*later, *(year for known, gone in given for year in (*known, *gone))])
     drawn = [*later.values(), *(value for known, _ in given for value in known.values())]
     levels = [item.level for item in head if isinstance(item, Reference)]
@@ -865,7 +869,7 @@ def _absent_from_lines(series: tuple[Series, ...], months: str) -> list[str]:
     found = []
     for one in series:
         if months:
-            missing = _split(one.values)[1]
+            missing = known_and_missing(one.values)[1]
             names = [f"{MONTHS[month % 12]} {month // 12}" for month in missing]
             text = f"Pas de valeur : {list_of(names)}." if names else ""
         else:
