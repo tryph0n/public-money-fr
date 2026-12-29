@@ -5,7 +5,9 @@ from pathlib import Path
 import pytest
 
 from core.publish.reader import MARTS_DIR_ENV
-from tests.state_stock_marts_support import SOURCES, publish
+from core.tables.writer import write_table
+from projects.public_finance import assets_and_debt
+from tests.state_stock_marts_support import SOURCES, frames, publish
 from web.build import read_marts
 from web.model import Chart, Content
 from web.pages.ce_que_l_etat_possede_et_doit import (
@@ -194,3 +196,34 @@ def test_the_debt_sentence_compares_the_last_two_decembers(
     else:
         assert point is not None
         assert point.parts[0] == expected
+
+
+def test_the_page_shows_the_same_debt_whether_the_published_column_is_decimal_or_float(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    decimal_page = page_on(set(SOURCES), tmp_path / "decimal", monkeypatch)
+    publish(tmp_path / "float", set(SOURCES) - {"state_negotiable_debt"})
+    float_schema = assets_and_debt.NEGOTIABLE_DEBT_SCHEMA.update_column(
+        "amount_eur", dtype="float64"
+    )
+    float_debt = frames()["state_negotiable_debt"].astype({"amount_eur": "float64"})
+    (tmp_path / "float" / "finance").mkdir(parents=True, exist_ok=True)
+    write_table(
+        float_debt,
+        "state_negotiable_debt",
+        tmp_path / "float" / "finance" / "state_negotiable_debt.parquet",
+        SOURCES["state_negotiable_debt"],
+        schema=float_schema,
+        key=assets_and_debt.NEGOTIABLE_DEBT_KEY,
+    )
+    monkeypatch.setenv(MARTS_DIR_ENV, str(tmp_path / "float"))
+
+    float_page = PAGE.content(read_marts(PAGE))
+
+    def debt_download(content: Content) -> list[list[float]]:
+        (download,) = (d for d in content.downloads if d.name == "dette-negociable")
+        return download.rows.values.tolist()
+
+    assert debt_download(float_page) == debt_download(decimal_page)
+    assert charts(float_page)[1].table == charts(decimal_page)[1].table
+    assert float_page.key_figures == decimal_page.key_figures

@@ -1219,7 +1219,8 @@ does not give no row, because a row with a gap would read as zero.
   `SITUATION NETTE (III = I - II)`): other lines repeat their label in a year and section. General
   accounting of the State, in euros.
 - `state_negotiable_debt`: the `state_debt` series of `macro_fr` for the sector `state`, in euros,
-  one row for each month; for the securities indexed to inflation, the value includes the rise of
+  one row for each month, as an exact amount in euros and cents (the build stops on an amount with
+  more than 2 decimals); for the securities indexed to inflation, the value includes the rise of
   the capital accrued so far (the budget documents call this amount « valeur actualisée »). The
   sector `state` in euros also holds the yearly `gross_debt` and `net_lending` of Insee, so the
   series is chosen by its indicator. The page does not add this debt to the liabilities of the

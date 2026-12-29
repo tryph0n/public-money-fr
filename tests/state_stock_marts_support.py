@@ -40,7 +40,7 @@ def frames() -> dict[str, pd.DataFrame]:
         {
             "year": pd.array([2023, 2024], dtype="int16"),
             "month": pd.array([12, 12], dtype="int8"),
-            "amount_eur": [2500e9, 2600e9],
+            "amount_eur": [Decimal("2500000000000.00"), Decimal("2600000000000.00")],
             "source_id": "insee-state-debt",
         }
     )

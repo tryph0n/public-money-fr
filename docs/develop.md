@@ -1264,9 +1264,9 @@ which names the column, and no file is written. So does a frame whose `source_id
 source column of its schema ({py:func}`core.tables.schemas.source_columns`), holds an id that is not
 in the `source_ids` of the call, because the dataset card takes the sources of a table
 from them and checks each one; and a project table with an empty key, because the key says what one
-row is. The `amount_eur` columns hold exact euro
-amounts with 2 decimals: build them with `core.parse.numbers.to_euros`, which refuses an amount
-with more than 2 decimals and rounds nothing. The other amount columns are `float64`.
+row is. The `amount_eur` columns hold exact euro amounts with 2 decimals: build them with
+`core.parse.numbers.to_euros`, which refuses an amount with more than 2 decimals and rounds nothing.
+The columns that can hold a rate or a count, such as `value` in `macro_fr`, are `float64`.
 
 The page [Data dictionary](_generated/data_dictionary.md) lists the columns, checks, key and rules of each
 table; the docs build writes it from `SCHEMAS` and `KEYS` and from the schema and the key of each project
