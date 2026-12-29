@@ -15,7 +15,7 @@ from core.fetch.fetcher import Fetcher, Origin
 from core.fetch.http import FetchError, HttpClient, OfflineError, RefusalError
 from core.fetch.lockfile import sha256_of
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
-from tests.fake_server import Behaviour, FakeServer, body, running_server
+from tests.fake_server import Behaviour, FakeServer, body, limited, running_server
 from tests.insee_support import answer
 
 PORTAL = "data.economie.gouv.fr"
@@ -505,7 +505,7 @@ def test_fetch_goes_on_past_a_host_that_does_not_answer_and_exits_3(
     serve_records(server, "b-up", body(b'[{"a": 2}]', "application/json"))
     assert run_fetch(monkeypatch, server, tmp_path, "--force", "--unavailable", str(listing)) == 3
     assert json.loads(listing.read_text()) == {
-        "unavailable": [{"host": "127.0.0.1", "source": "a-down", "url": url}]
+        "unavailable": [{"host": "127.0.0.1", "source": "a-down", "url": url, "limit": None}]
     }
     assert (tmp_path / "raw" / "a-down" / "records.json").read_bytes() == cached
     lock = json.loads((tmp_path / "lock.json").read_text())["sources"]
@@ -515,6 +515,22 @@ def test_fetch_goes_on_past_a_host_that_does_not_answer_and_exits_3(
     assert errors == [
         f"127.0.0.1: gave up after 2 tries (HTTP 503): {url} (source a-down is unavailable)"
     ]
+
+
+def test_fetch_goes_on_past_a_host_that_limits_the_rate_exits_3_and_lists_its_answer(
+    server: FakeServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hosts_manifest(tmp_path, ["a-down", "b-up"])
+    listing = tmp_path / "unavailable.json"
+    serve_records(server, "a-down", limited("3600"))
+    serve_records(server, "b-up", body(b"[]", "application/json"))
+
+    assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 3
+
+    [row] = json.loads(listing.read_text())["unavailable"]
+    assert row["source"] == "a-down"
+    assert row["limit"] == {"status": 429, "retry_after": "3600"}
+    assert (tmp_path / "raw" / "b-up" / "records.json").read_bytes() == b"[]"
 
 
 def test_fetch_with_the_host_up_again_stores_the_source_and_exits_0(

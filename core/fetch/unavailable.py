@@ -1,4 +1,4 @@
-"""Fail the run when the pin report lists sources whose host did not answer.
+"""Fail the run when the pin report lists sources whose host was unavailable.
 
 `python -m core.fetch.unavailable REPORT` reads the report that
 `python -m core.fetch.pins --report REPORT --unavailable LIST` wrote. It logs one `ERROR` line for
@@ -6,6 +6,9 @@ each source of the key `unavailable`, with its host, its id and the datasets tha
 ("none" when no registered builder reads it), and exits 1 when the key lists a source. The
 workflow runs it after `publish`: the datasets that no unavailable source blocks are published
 first, then the run ends red and the issue "Data refresh failed" names the host.
+
+When the host limits the rate of requests, the line ends with its answer as the cause. These lines
+come first: the issue shows the first line only, and a new run at once is wrong for these hosts.
 
 A report that is missing, cannot be used or has no key `unavailable` gives exit 2, because the
 step `pins` passed, so the report must exist, and a check that cannot read it must not let the run
@@ -37,7 +40,7 @@ def blocking_sources(path: Path) -> list[tuple[UnavailableSource, list[str]]]:
     Raises:
         BlockedReportError: If the report cannot be used (see `load_report`).
         UnavailableListError: If the report has no key `unavailable`, or a row of it lacks a text
-            `host`, `source` or `url`, or a list of texts `datasets`.
+            `host`, `source` or `url`, a `limit`, or a list of texts `datasets`.
     """
     data = load_report(path)
     if "unavailable" not in data:
@@ -74,12 +77,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (BlockedReportError, UnavailableListError) as error:
         logger.error("%s", error)
         return 2
-    for item, datasets in pairs:
+    for item, datasets in sorted(pairs, key=lambda pair: pair[0].limit is None):
         logger.error(
-            "%s: source %s is unavailable; blocked datasets: %s",
+            "%s: source %s is unavailable; blocked datasets: %s%s",
             item.host,
             item.source,
             ", ".join(datasets) or "none",
+            "" if item.limit is None else f"; cause: {item.limit}",
         )
     return 1 if pairs else 0
 

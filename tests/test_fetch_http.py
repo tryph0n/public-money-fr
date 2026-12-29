@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from core.fetch.host_limit import HostLimit
 from core.fetch.http import (
     EmptyBodyError,
     FetchError,
@@ -18,7 +19,7 @@ from core.fetch.http import (
     _ConnectHandler,
     unpack,
 )
-from tests.fake_server import Behaviour, FakeServer, body, reset, running_server
+from tests.fake_server import Behaviour, FakeServer, body, limited, reset, running_server
 from tests.silent_host_support import FakeTime, silence_hosts
 
 
@@ -104,13 +105,38 @@ def test_a_host_that_does_not_answer_costs_its_time_budget_whatever_its_addresse
     assert str(error.value) == message
 
 
-@pytest.mark.parametrize("status", [403, 429])
-def test_refusal_is_not_retried_and_names_the_host(server: FakeServer, status: int) -> None:
-    server.serve("/f.csv", body(b"denied", "text/plain", status))
+def test_refusal_is_not_retried_and_names_the_host(server: FakeServer) -> None:
+    server.serve("/f.csv", body(b"denied", "text/plain", 403))
     with pytest.raises(RefusalError, match="127.0.0.1") as error:
         client().get(server.url + "/f.csv")
-    assert str(status) in str(error.value)
+    assert "403" in str(error.value)
     assert server.hits["/f.csv"] == 1
+
+
+@pytest.mark.parametrize(
+    ("header", "answer"),
+    [
+        pytest.param("3600", "HTTP 429, Retry-After: 3600", id="header"),
+        pytest.param(None, "HTTP 429, no Retry-After header", id="no header"),
+    ],
+)
+def test_a_host_that_limits_the_rate_gets_no_other_request_and_both_errors_give_its_answer(
+    server: FakeServer, header: str | None, answer: str
+) -> None:
+    server.serve("/a.csv", limited(header))
+    server.serve("/b.csv", body(b"b"))
+    http = client()
+    with pytest.raises(HostUnavailableError) as first:
+        http.get(server.url + "/a.csv")
+    with pytest.raises(HostUnavailableError) as second:
+        http.get(server.url + "/b.csv")
+    cause = f"{answer}; the host limits the rate of requests, so run again later"
+    assert str(first.value) == f"127.0.0.1: gave up after 1 try ({cause}): {server.url}/a.csv"
+    assert str(second.value) == (
+        f"127.0.0.1: gave up earlier in this run ({cause}), not tried again: {server.url}/b.csv"
+    )
+    assert first.value.limit == second.value.limit == HostLimit(429, header)
+    assert (server.hits["/a.csv"], server.hits["/b.csv"]) == (1, 0)
 
 
 def test_robot_page_is_a_refusal(server: FakeServer) -> None:

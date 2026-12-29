@@ -20,7 +20,8 @@ fi
 if [ -n "${LOG_DIR:-}" ] && [ -f "$log" ]; then
   if [ "$FAILED_STEP" = fetch ]; then
     # The fetch logs `ERROR <error> (source <id> is unavailable)` for each source whose host did
-    # not answer, and goes on; the error that stopped it comes later, and a person must read it.
+    # not answer or limits the rate of requests, and goes on; the error that stopped it comes
+    # later, and a person must read it.
     # No pipefail in the pipe: the second grep stops at its match, and the first one may then end
     # on SIGPIPE.
     error_line="$(set +o pipefail; grep -a -v -E ' is unavailable\)$' "$log" | grep -a -m1 -E "$pattern")" || true
@@ -84,13 +85,23 @@ case "$route" in
     ;;
   unavailable | stopped-unavailable)
     # The step logs `ERROR <host>: source <id> is unavailable; blocked datasets: <names>` for each
-    # source whose host did not answer during the fetch.
+    # source whose host did not answer during the fetch, and adds `; cause: HTTP 429, <header>...`
+    # when the host limits the rate of requests; these lines come first. The value of the header
+    # comes from that host: `core/fetch/host_limit.py` leaves no `;` in it.
     host="$(printf '%s' "$error_line" | sed -nE 's/^ERROR ([^ ]+): source [^ ]+ is unavailable; .*$/\1/p')"
     if [ -n "$host" ]; then
-      advice="$published A host did not answer during the fetch: the log of this step lists each unavailable source with its host and the datasets that it blocks. A blocked dataset keeps its last published version, if any. No pull request is needed: run the workflow again when the host answers."
+      listed="The log of this step lists each unavailable source with its host, the datasets that it blocks, and the answer of a host that limits the rate of requests. A blocked dataset keeps its last published version, if any."
+      case "$error_line" in
+        *"; cause: HTTP 429, "*)
+          advice="$published The host of the error line limits the rate of requests (HTTP 429), so a later run can pass. Run the workflow again later, not at once: after the time that Retry-After gives in the error line (a number of seconds from the fetch, or a date), if the host sent it. $listed If later runs still get HTTP 429 from the same host, the host may refuse scripts: open the URL of its ERROR line in the log of the step fetch in a browser, and if the browser gets the file, the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request."
+          ;;
+        *)
+          advice="$published A host did not answer during the fetch. $listed No pull request is needed: run the workflow again when the host answers."
+          ;;
+      esac
     else
       host="unknown, the error line names no unavailable source"
-      advice="$published The error line above names no source whose host did not answer during the fetch: read the log of this step. The log of the step fetch has an ERROR line for each such source. Then run the workflow again."
+      advice="$published The error line above names no source whose host was unavailable during the fetch: read the log of this step. The log of the step fetch has an ERROR line for each such source. Then run the workflow again."
     fi
     ;;
   stopped-*)
@@ -100,21 +111,12 @@ case "$route" in
   fetch)
     host="$(printf '%s' "$error_line" | grep -m1 -oE 'https?://[^/ ]+' | sed -E 's#https?://##' || true)"
     host="${host:-unknown, see the error line}"
-    # `fetch` exits 3 for a host that did not answer, and the step passes then; 4 is a refusal
+    # `fetch` exits 3 for an unavailable host, and the step passes then; 4 is a refusal
     # (REFUSAL_EXIT_CODE of core/cli.py); 1 is another fetch error or a crash of Python.
     exit_code="$(cat "${LOG_DIR:-}/$FAILED_STEP.exit" 2>/dev/null || true)"
     case "$exit_code" in
       4)
-        # The status is read in the text before the URL ("://" starts it), because the URL at the
-        # end of the line can hold any digits.
-        case "${error_line%%://*}" in
-          *"(HTTP 429)"*)
-            advice="The host limits the rate of requests (HTTP 429), so a later run can pass. Run the workflow again later, not at once: the limit holds for a time that this issue does not know, and the fetch does not log the Retry-After header. If later runs still get HTTP 429 from the same host, the host may refuse scripts: open the URL of the error line in a browser, and if the browser gets the file, the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
-            ;;
-          *)
-            advice="A host refused the request, and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If the browser gets the file, the host refuses scripts, and the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
-            ;;
-        esac
+        advice="A host refused the request, and the fetch never retries a refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If the browser gets the file, the host refuses scripts, and the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request. Nothing was published."
         ;;
       *)
         advice="Read the error line and the log of the step. The error may be an HTTP error, a certificate that fails the check, or a crash of Python (then the line is the last line of the log). Fix the source or the code in a pull request when the cause is there, then run the workflow again. Nothing was published."

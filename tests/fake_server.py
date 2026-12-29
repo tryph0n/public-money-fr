@@ -2,7 +2,7 @@ import gzip
 import ssl
 import threading
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,7 +13,11 @@ Behaviour = Callable[[BaseHTTPRequestHandler], None]
 
 
 def body(
-    data: bytes, content_type: str = "text/csv", status: int = 200, gzipped: bool = False
+    data: bytes,
+    content_type: str = "text/csv",
+    status: int = 200,
+    gzipped: bool = False,
+    headers: Mapping[str, str] | None = None,
 ) -> Behaviour:
     """Answer with a fixed body; `gzipped` sends a gzip stream under a plain name."""
 
@@ -22,10 +26,18 @@ def body(
         handler.send_response(status)
         handler.send_header("Content-Type", content_type)
         handler.send_header("Content-Length", str(len(payload)))
+        for name, value in (headers or {}).items():
+            handler.send_header(name, value)
         handler.end_headers()
         handler.wfile.write(payload)
 
     return respond
+
+
+def limited(retry_after: str | None) -> Behaviour:
+    """Answer that the host limits the rate of requests, with this `Retry-After` if any."""
+    headers = {} if retry_after is None else {"Retry-After": retry_after}
+    return body(b"slow down", "text/plain", 429, headers=headers)
 
 
 def reset(handler: BaseHTTPRequestHandler) -> None:
