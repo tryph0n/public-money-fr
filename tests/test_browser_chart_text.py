@@ -83,7 +83,6 @@ whose drawing it saves, or itself."""
 
 KEEP_THEIR_TEXT = {
     "D’où vient l’argent du budget général de l’État et où il va, en une année",
-    "Écart des ETPT exécutés aux emplois votés, par mission",
 }
 """The charts of the limit, with the reason of each in `docs/site_design.md`: a larger text would
 cut or cover their names."""

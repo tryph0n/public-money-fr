@@ -1169,7 +1169,7 @@ line, from 240 to 1,200 px and with a font of 200 %.
   number, the system and the sources are in the line under the drawing, not in the title.
 - `charts.js` makes the text and the height of a chart larger with the font of the browser.
   `fixed_text=True` keeps the size of a chart whose names have no place for a larger text on a phone;
-  `docs/site_design.md` lists these charts, and `tests/test_browser_chart_text.py` fails on another.
+  `docs/site_design.md` names these charts, and `tests/test_browser_chart_text.py` fails on another.
   A spec of the page that places a mark in px next to a text reads the growth of the text in the
   parameter `text_growth`.
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:

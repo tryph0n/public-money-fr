@@ -159,15 +159,8 @@ its sentence, and names it.
 - **The number is in the source line**, not in the title: the texts cite it, also on paper, and a
   title that is a question reads better without it.
 - **A larger browser font** gives a larger text and a higher drawing, from 14.5 to 22 px. The page
-  reads the font when it opens, so a reader who changes it opens the page again. One chart keeps
-  14.5 px, because at 22 px on a phone its names would be cut or cover each other; the zoom of the
-  browser still enlarges them:
-
-  | Chart | What touches |
-  |---|---|
-  | « Écart des ETPT exécutés aux emplois votés, par mission » | The names of the missions, which would take the place of the bars |
-
-  The flow chart keeps its text too, in its narrow form (see below).
+  reads the font when it opens, so a reader who changes it opens the page again. The flow chart
+  keeps its text in its narrow form (see below).
 
 | Data | Form |
 |---|---|

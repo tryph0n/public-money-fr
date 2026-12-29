@@ -7,49 +7,41 @@ Design references, taken from the sources of the section and not from a template
   the gap, in the same columns as the amounts of the page.
 - The chart of the years pairs a hollow bar (voted) and a filled bar (executed), as every voted
   amount of the site is drawn (`web.chart_look`).
-- The chart of the missions is a bar of the gap of each mission from a line at zero, because a gap
-  has a sign and a length: the mission names are on the left, where a phone has room to read them.
 
 The section reads the mart `staff_voted_executed` (`projects.public_finance.staff_voted_executed`)
 and says that the data are not yet published while the mart is not (`web.marts.NOT_PUBLISHED`).
 """
 
-import json
-import math
-import textwrap
-from collections.abc import Iterable
 from dataclasses import replace
-from typing import cast
 
-import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.amounts import by_sign
 from web.chart_forms import stage_bars
-from web.charts import chart, chosen, fill, stages
+from web.charts import chart, stages
 from web.marts import mart_blocks, none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
     Block,
-    Cite,
+    Break,
     Column,
     Download,
     Filter,
+    Fold,
     Link,
     MartRef,
     Marts,
     Option,
     Paragraph,
-    Reading,
     Row,
     Section,
     Select,
     Table,
     Value,
 )
-from web.readings import HIGHEST, NEITHER, TOP, by_year, ranking, reading
+from web.readings import NEITHER, by_year, reading
 from web.state_budget import CREDITS_SOURCES, MISSION_NAMES, WORLD
 from web.typography import alphabetical, number, period
 
@@ -74,36 +66,23 @@ HEADING = "Effectifs : voté et exécuté"
 YEAR_CONTROL = "annee_effectifs"
 YEAR_COLUMN = "annee"
 STAFF_FILE = "effectifs"
-"""The name of the file of the two charts, one row for each programme and year."""
+"""The name of the file of the section, one row for each programme and year."""
 YEARS_STAGES = ("Emplois votés", "ETPT exécutés")
 """The names of the two bars of a year."""
 STAFF_FIRST_ROWS = 6
 """The missions that the staff table shows before its button, because its rows are tall."""
-LINE_HEIGHT = 15
-"""The height of one line of a mission name in the chart of the missions, in pixels."""
-NAME_WIDTH = 28
-"""The characters of a line of a mission name in the chart of the missions: a name goes on several
-lines, never cut, so that a phone reads each name in full and keeps room for the bars."""
-NO_LABEL_LIMIT = 0
-"""The `labelLimit` of the names of the missions: 0 is no limit, because Vega cuts a name that has
-several lines as a whole, with an ellipsis, wherever the limit lies."""
-
-LABEL_SPACE = 55
-"""The width in pixels that a label of the axis of the gap needs, with the space around it (a label
-such as « −10 000 » is about 50 px wide)."""
-MOST_LABELS = 5
-"""The labels that the axis of the gap shows at most, on a wide screen."""
-
 ETPT = (
     "Les effectifs de l’État sont comptés ici en équivalents temps plein travaillés (ETPT). "
     "Un ETPT n’est pas une personne : une personne qui travaille à mi-temps toute "
     "l’année, ou à plein temps pendant six mois, compte pour 0,5 ETPT."
 )
+CEILING_LINE = (
+    "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote, et les "
+    "emplois payés par les opérateurs de l’État ne sont pas comptés"
+)
 CEILING = (
-    "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote : la loi de "
-    "finances fixe ces plafonds par ministère et par budget annexe (loi organique relative aux "
-    "lois de finances, article 34). Les emplois payés par les opérateurs de l’État ne sont pas "
-    "comptés."
+    "La loi de finances fixe les plafonds d’emplois par ministère et par budget annexe (loi "
+    "organique relative aux lois de finances, article 34), pas par programme."
 )
 
 TRANSFER_YEAR = 2017
@@ -175,11 +154,6 @@ AIDES_NOTE = (
 """What the sentence of the chart of the years says of the move."""
 
 
-def _wrapped(name: str) -> str:
-    """Return a mission name on lines of at most `NAME_WIDTH` characters, cut at spaces."""
-    return "\n".join(textwrap.wrap(name, NAME_WIDTH))
-
-
 def general_budget_only(rows: pd.DataFrame) -> str:
     """Return the sentence on the years whose rows lack a budget part that other years have.
 
@@ -232,23 +206,12 @@ def full_time(value: float) -> str:
     return f"{number(value, 0)} ETPT"
 
 
-def missions_reading(year: int, missions: pd.DataFrame, total: object) -> Reading:
-    """Return the gap of all the missions in a year, and the highest and lowest ones."""
-    of_year = missions[missions["year"] == year]
-    gaps = list(zip(of_year["name"], of_year["gap"], strict=True))
-    return ranking(
-        f"en {year}",
-        ("toutes les missions", total),
-        {HIGHEST: gaps},
-        full_time,
-        lowest=True,
-        meaning=by_sign(
-            "moins d’ETPT exécutés que d’emplois votés",
-            "plus d’ETPT exécutés que d’emplois votés",
-            "autant d’ETPT exécutés que d’emplois votés",
-        ),
-    )
-
+GAP_WORDS = by_sign(
+    "moins d’ETPT exécutés que d’emplois votés",
+    "plus d’ETPT exécutés que d’emplois votés",
+    "autant d’ETPT exécutés que d’emplois votés",
+)
+"""Says beside the gap of a year what its sign means."""
 
 COLUMNS = (
     Column("Emplois votés (ETPT)", 0),
@@ -256,127 +219,6 @@ COLUMNS = (
     Column("Écart (ETPT)", 0),
     Column("Écart (%)", 1),
 )
-
-
-def nice_steps() -> Iterable[int]:
-    """Yield 1, 2, 5, 10, 20, 50, ... without end."""
-    power = 1
-    while True:
-        for factor in (1, 2, 5):
-            yield factor * power
-        power *= 10
-
-
-def axis_ticks(low: float, high: float, labels: int) -> list[int]:
-    """Return the values of the axis of the gap for a year: zero, and others, at most `labels`.
-
-    Vega chooses its ticks from the width and hides the labels that overlap, so a year whose gaps
-    run on both sides of zero could keep only the zero on a phone. These values are of the data
-    of the year: multiples of a round step, far enough from each other to hold `labels` labels
-    on the width of the axis. When no multiple but zero is in the range, the other value is the
-    largest gap rounded down to a multiple of half a power of ten, so the axis shows zero and one
-    other value.
-
-    Args:
-        low: The smallest gap of the year, at most 0.
-        high: The largest gap of the year, at least 0.
-        labels: The labels that fit on the axis, at least 2.
-
-    Returns:
-        The values in ascending order.
-    """
-    if low == high == 0:
-        return [0]
-    step = next(s for s in nice_steps() if s >= (high - low) / (labels - 1))
-    ticks = [step * k for k in range(math.ceil(low / step), math.floor(high / step) + 1)]
-    if len(ticks) >= 2:
-        return ticks
-    largest = low if -low >= high else high
-    unit = max(1, 10 ** math.floor(math.log10(abs(largest))) // 2)
-    return sorted({0, int(math.copysign(abs(largest) // unit * unit, largest))})
-
-
-def axis_values(records: pd.DataFrame, year: Select) -> alt.ExprRef:
-    """Return the values of the axis of the gap: the ones of the chosen year, for the width.
-
-    The expression reads the year of the control and the width of the chart, and takes the list
-    that `axis_ticks` made for the number of labels that this width holds.
-
-    Args:
-        records: The rows of the chart, with the columns `y` (year) and `gap`.
-        year: The control of the year.
-    """
-    by_year = {}
-    for of_year, gaps in records.groupby("y")["gap"]:
-        low, high = min(float(gaps.min()), 0), max(float(gaps.max()), 0)
-        by_year[str(int(cast(int, of_year)))] = [
-            axis_ticks(low, high, labels) for labels in range(2, MOST_LABELS + 1)
-        ]
-    wanted = f"max(0, min({MOST_LABELS - 2}, floor(width / {LABEL_SPACE}) - 1))"
-    return alt.expr(f"(({json.dumps(by_year)})[toString({year.name})] || [[0]])[{wanted}]")
-
-
-def missions_drawing(missions: pd.DataFrame, year: Select) -> alt.Chart:
-    """Return the chart of the missions: for the chosen year, the gap of each mission, in ETPT."""
-    records = pd.DataFrame(
-        {
-            "y": missions["year"],
-            "m": missions["name"].map(_wrapped),
-            "gap": missions["gap"],
-        }
-    ).dropna()
-    lines = max(name.count("\n") + 1 for name in records["m"])
-    narrow = f"width < 2 * {LABEL_SPACE}"
-    bars = (
-        alt.Chart(records)
-        .transform_filter(alt.datum.y == chosen(year))
-        .mark_bar(**fill("spending", "outturn"))
-        .encode(
-            y=alt.Y(
-                "m:N",
-                title=None,
-                sort="x",
-                axis=alt.Axis(
-                    labelLimit=NO_LABEL_LIMIT,
-                    labelOverlap=False,
-                    labelExpr="split(datum.label, '\\n')",
-                    labelOffset={
-                        "condition": [
-                            {"test": "length(split(datum.label, '\\n')) == 2", "value": -8},
-                            {"test": "length(split(datum.label, '\\n')) == 3", "value": -16},
-                        ],
-                        "value": 0,
-                    },
-                ),
-            ),
-            # On a phone the names leave the bars less width than the title, which ends where they
-            # end, and than two labels: the one beside zero then goes away from it.
-            x=alt.X(
-                "gap:Q",
-                title="Écart, en ETPT",
-                axis=alt.Axis(
-                    format=",.0f",
-                    titleAnchor="end",
-                    values=axis_values(records, year),
-                    labelAlign={
-                        "condition": [
-                            {"test": f"{narrow} && datum.value < 0", "value": "right"},
-                            {"test": f"{narrow} && datum.value > 0", "value": "left"},
-                        ],
-                        "value": "center",
-                    },
-                ),
-            ),
-        )
-    )
-    zero = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(x="zero:Q")
-    return alt.layer(  # type: ignore[return-value]
-        bars,
-        zero,
-        height=alt.Step(lines * LINE_HEIGHT + 6),
-        width="container",
-        padding={"left": 5, "right": 20, "top": 5, "bottom": 5},
-    )
 
 
 def row_of(rows: pd.DataFrame, year: int, programme: str) -> pd.Series | None:
@@ -527,16 +369,35 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     last = both[-1]
     year = Select(
         YEAR_CONTROL,
-        "Année des missions",
+        "Année du tableau par mission",
         tuple(Option(y, str(y)) for y in both),
         last,
     )
+    moved_in = aides(rows, totals)
+    broken = None if moved_in is None else Break(AIDES_YEAR)
     years_table = Table(
         "Année",
         COLUMNS,
-        tuple(Row(str(int(r["year"])), _cells(r)) for _, r in totals.iterrows()),
+        tuple(Row(str(int(r["year"])), _cells(r)) for _, r in totals[::-1].iterrows()),
+        caption="Emplois votés, ETPT exécutés et écart, par année",
+        broken=broken,
     )
-    moved_in = aides(rows, totals)
+    gap_of = dict(zip(totals["year"], totals["gap"], strict=True))
+    executed = list(zip(totals["year"], totals["executed"], strict=True))
+    said = (
+        reading(by_year(executed), full_time, subject="exécutés")
+        if broken is None
+        else replace(
+            reading(
+                by_year((y, value) for y, value in executed if y >= broken.year),
+                full_time,
+                subject="exécutés",
+                extremes=NEITHER,
+                after=AIDES_NOTE,
+            ),
+            broken=broken,
+        )
+    )
     years_chart = chart(
         "effectifs",
         "Emplois votés et ETPT exécutés, par année",
@@ -545,24 +406,25 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             "spending",
             YEARS_STAGES,
             unit="Milliers d’ETPT",
+            broken=broken,
+            picked=year,
         ),
-        table=years_table,
+        (year,),
+        years_table,
         system=WORLD,
         sources=CREDITS_SOURCES,
-        readings=(
-            reading(
-                by_year(zip(totals["year"], totals["executed"], strict=True)),
-                full_time,
-                subject="exécutés",
-                extremes=TOP if moved_in is None else NEITHER,
-                after="" if moved_in is None else AIDES_NOTE,
-            ),
+        readings=tuple(
+            replace(
+                said,
+                figure=full_time(gap_of[y]),
+                beside=f"en {y}, écart, {GAP_WORDS(gap_of[y])}",
+                keys={YEAR_CONTROL: y},
+            )
+            for y in both
         ),
         key=stages("spending", *YEARS_STAGES),
         file=STAFF_FILE,
     )
-    latest = totals.set_index("year").loc[last].to_dict()
-    gap_of = dict(zip(totals["year"], totals["gap"], strict=True))
     missions_table = Table(
         "Mission",
         COLUMNS,
@@ -573,70 +435,57 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
                 key=lambda row: (row[1]["year"], alphabetical(row[1]["name"])),
             )
         ),
+        caption="Emplois votés, ETPT exécutés et écart, par mission",
         first=STAFF_FIRST_ROWS,
         row_name="mission",
     )
-    missions_chart = chart(
-        "effectifs-missions",
-        "Écart des ETPT exécutés aux emplois votés, par mission",
-        missions_drawing(missions, year),
-        (year,),
-        missions_table,
-        system=WORLD,
-        sources=CREDITS_SOURCES,
-        readings=tuple(
-            replace(missions_reading(y, missions, gap_of[y]), keys={YEAR_CONTROL: y}) for y in both
-        ),
-        file=STAFF_FILE,
-        fixed_text=True,
-    )
-    voted_only = [y for y in years_of["voted"] if y not in both]
-    executed_only = [y for y in years_of["executed"] if y not in both]
-    cover = f"{period(both)}, les fichiers lus ici donnent les deux chiffres. " if both else ""
-    if voted_only:
+    cover = f"{period(both)}, les fichiers lus ici donnent les deux chiffres. "
+    if voted_only := [y for y in years_of["voted"] if y not in both]:
         cover += f"{period(voted_only)}, ils ne donnent que les emplois votés. "
-    if executed_only:
+    if executed_only := [y for y in years_of["executed"] if y not in both]:
         cover += f"{period(executed_only)}, ils ne donnent que les ETPT exécutés. "
     cover += "Pour une année qui n’a qu’un des deux, l’écart n’est pas calculable."
     cover = " ".join(part for part in (cover, general_budget_only(rows)) if part)
-    notes = one_stage_notes(rows, both)
+    latest = totals.set_index("year").loc[last].to_dict()
     blocks: list[Block] = [
-        Paragraph(ETPT),
-        Paragraph(CEILING),
         Paragraph(
             f"En {last}, l’État (budget général et budgets annexes) a compté "
-            f"{number(float(latest['executed']), 0)} ETPT exécutés pour "
-            f"{number(float(latest['voted']), 0)} emplois votés : "
-            f"{number(float(latest['gap']), 0)} ETPT, soit "
-            f"{number(float(latest['gap_pct']), 1)} %. Un écart n’est pas une faute : c’est la "
-            "différence entre deux chiffres. Le ",
-            Cite(years_chart),
-            " et son tableau donnent les totaux de chaque année. " + cover,
+            f"{full_time(latest['executed'])} exécutés pour {number(latest['voted'], 0)} emplois "
+            f"votés : {full_time(latest['gap'])}, soit {number(latest['gap_pct'], 1)} %. "
+            "Un écart n’est pas une faute : c’est la différence entre deux chiffres."
         ),
+        Paragraph(ETPT),
         years_chart,
-        *(() if moved_in is None else (moved_in,)),
+        missions_table,
+        Fold(
+            "Les emplois votés, les ETPT exécutés et l’écart de chaque année, de "
+            f"{int(totals['year'].min())} à {int(totals['year'].max())}",
+            (years_table, Paragraph(cover)),
+        ),
     ]
-    if notes:
+    if notes := one_stage_notes(rows, both):
         blocks.append(
-            Paragraph(
-                "Programmes dont les fichiers ne donnent qu’un des deux chiffres : "
-                + " ".join(notes)
+            Fold(
+                "Des programmes n’ont qu’un des deux chiffres : leur écart n’est pas calculable",
+                (Paragraph(" ".join(notes)),),
             )
         )
-    blocks += [
-        Paragraph(
-            "Le ",
-            Cite(missions_chart),
-            " donne, pour l’année choisie, l’écart de chaque mission : une barre à droite est "
-            "un nombre d’ETPT exécutés plus grand que celui des emplois votés, une barre à "
-            "gauche un nombre plus petit. Une mission qui n’a pas les deux chiffres n’a pas de "
-            "barre ; son tableau l’indique.",
-        ),
-    ]
-    moved = transfers(rows)
-    if moved is not None:
-        blocks.append(moved)
-    blocks.append(missions_chart)
+    if moved_in is not None:
+        blocks.append(
+            Fold(
+                f"Depuis {AIDES_YEAR}, des accompagnants d’élèves que l’État payait déjà sont "
+                "entrés dans ce compte",
+                (moved_in,),
+            )
+        )
+    if (moved := transfers(rows)) is not None:
+        blocks.append(
+            Fold(
+                "L’écart d’une mission peut contenir un transfert d’emplois entre programmes",
+                (moved,),
+            )
+        )
+    blocks.append(Fold(CEILING_LINE, (Paragraph(CEILING),)))
     download = Download(
         STAFF_FILE,
         "Emplois votés et ETPT exécutés, par programme",

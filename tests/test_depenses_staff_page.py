@@ -4,7 +4,6 @@ The staff mart of `tests.voted_executed_support`: 2021 has voted staff only, 202
 both stages, 2024 has executed staff only. 2023 totals 1,730 voted and 1,565 executed ETPT.
 """
 
-import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -21,13 +20,12 @@ from tests.form_support import drawn_levels
 from tests.site_support import read
 from tests.sources_support import OPEN
 from tests.voted_executed_support import (
-    chart_records,
     chart_spec,
     depenses_site,
     publish,
     staff_frame,
 )
-from web.model import Chart, Paragraph, Reading
+from web.model import Break, Chart, Fold, Paragraph
 from web.pages import depenses_effectifs
 from web.pages.depenses import PAGE
 
@@ -53,14 +51,10 @@ def prose_of(site: Path) -> str:
             id="etpt-explained-and-not-a-person",
         ),
         pytest.param(
-            "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote : la "
-            "loi de finances fixe ces plafonds par ministère et par budget annexe (loi organique "
-            "relative aux lois de finances, article 34).",
-            id="programme-figure-is-not-a-ceiling",
-        ),
-        pytest.param(
-            "Les emplois payés par les opérateurs de l’État ne sont pas comptés",
-            id="operators-are-not-counted",
+            "Le chiffre d’un programme n’est pas le plafond d’emplois que le Parlement vote, et "
+            "les emplois payés par les opérateurs de l’État ne sont pas comptés La loi de finances "
+            "fixe les plafonds d’emplois par ministère et par budget annexe",
+            id="programme-figure-is-not-a-ceiling-and-operators-are-not-counted",
         ),
         pytest.param(
             "En 2023, l’État (budget général et budgets annexes) a compté 1 565 ETPT exécutés "
@@ -79,9 +73,8 @@ def prose_of(site: Path) -> str:
             id="years-without-annex-budgets-are-named",
         ),
         pytest.param(
-            "Programmes dont les fichiers ne donnent qu’un des deux chiffres : En 2023, "
-            "le programme 152 (Réserve) a 80 ETPT votés, et le fichier de l’exécution ne donne pas "
-            "son nombre d’ETPT exécutés.",
+            "leur écart n’est pas calculable En 2023, le programme 152 (Réserve) a 80 ETPT "
+            "votés, et le fichier de l’exécution ne donne pas son nombre d’ETPT exécutés.",
             id="programme-with-voted-only-is-named-and-not-given-a-zero",
         ),
         pytest.param(
@@ -90,17 +83,12 @@ def prose_of(site: Path) -> str:
             id="programme-with-executed-only-is-named-and-not-given-a-zero",
         ),
         pytest.param(
-            "En 2023, valeur la plus haute : −5 ETPT (Contrôle et exploitation aériens) ; valeur "
-            "la plus basse : −100 ETPT (Enseignement scolaire).",
-            id="missions-sentence-names-the-year-it-opens-on",
+            "−165 ETPT en 2023, écart, moins d’ETPT exécutés que d’emplois votés",
+            id="figure-of-the-chosen-year-says-what-its-sign-means",
         ),
         pytest.param(
-            "en 2023, toutes les missions, moins d’ETPT exécutés que d’emplois votés",
-            id="missions-figure-says-what-its-sign-means",
-        ),
-        pytest.param(
-            "2021 1 000 pas de valeur non calculable non calculable 2022 1 500 1 450 −50 −3,3 "
-            "2023 1 730 1 565 −165 −9,5 2024 pas de valeur 1 200 non calculable non calculable",
+            "2024 pas de valeur 1 200 non calculable non calculable 2023 1 730 1 565 −165 −9,5 "
+            "2022 1 500 1 450 −50 −3,3 2021 1 000 pas de valeur non calculable non calculable",
             id="years-table-gap-only-where-both-stages-exist",
         ),
         pytest.param(
@@ -128,22 +116,6 @@ def test_the_chart_of_the_years_draws_voted_and_executed_staff_in_their_own_laye
     )
     assert voted == {2021: 1.0, 2022: 1.5, 2023: 1.73, 2024: None}
     assert executed == {2021: None, 2022: 1.45, 2023: 1.565, 2024: 1.2}
-
-
-def test_the_chart_of_the_missions_reads_the_year_and_draws_the_gap_of_missions_with_both_stages(
-    page_site: Path,
-) -> None:
-    spec = chart_spec(page_site, "effectifs-missions")
-    bars, zero = spec["layer"]
-    assert bars["encoding"]["x"]["field"] == "gap"
-    assert "annee_effectifs" in json.dumps(bars["transform"])
-    assert zero["mark"]["type"] == "rule" and zero["encoding"]["x"]["field"] == "zero"
-    assert {(r["y"], r["m"]): r["gap"] for r in chart_records(page_site, "effectifs-missions")} == {
-        (2022, "Enseignement scolaire"): -50.0,
-        (2023, "Contrôle et exploitation\naériens"): -5.0,
-        (2023, "Défense"): -60.0,
-        (2023, "Enseignement scolaire"): -100.0,
-    }
 
 
 def test_the_control_of_the_section_offers_the_years_with_both_stages_and_opens_on_the_last(
@@ -234,28 +206,31 @@ def staff_with_aides(last: int, without: int | None = None) -> pd.DataFrame:
     return rows.reset_index(drop=True)
 
 
-def years_chart(rows: pd.DataFrame) -> tuple[Reading, str | None]:
-    """Return what the chart of the years says, then the paragraph on the AESH after it."""
+def years_chart(rows: pd.DataFrame) -> tuple[Chart, list[str]]:
+    """Return the chart of the years, then the paragraphs of the section on the AESH."""
     metadata = TableMetadata(STAFF_TABLE, (OPEN,), "2026-12-27", "abc")
     blocks, _ = depenses_effectifs.blocks_and_download(Mart("finance", STAFF_TABLE, rows, metadata))
-    place = next(i for i, block in enumerate(blocks) if isinstance(block, Chart))
-    drawn, after = blocks[place], blocks[place + 1]
-    assert isinstance(drawn, Chart)
-    said = text_of(after) if isinstance(after, Paragraph) else None
-    return drawn.readings[0], said if said and "AESH" in said else None
+    (drawn,) = (block for block in blocks if isinstance(block, Chart))
+    told = [
+        text_of(part) or ""
+        for block in blocks
+        if isinstance(block, Fold)
+        for part in block.blocks
+        if isinstance(part, Paragraph)
+    ]
+    return drawn, [text for text in told if "AESH" in text]
 
 
-def test_the_chart_of_the_years_warns_of_the_aesh_that_enter_the_count_and_gives_no_highest() -> (
-    None
-):
-    reading, paragraph = years_chart(staff_with_aides(2023))
+def test_the_years_chart_and_its_table_break_where_the_aesh_enter_the_count() -> None:
+    chart, (paragraph,) = years_chart(staff_with_aides(2023))
 
-    assert SPACES.sub(" ", reading.sentence) == (
-        "Exécutés : de 1 450 ETPT en 2022 à 1 565 ETPT en 2023. Depuis 2023, des accompagnants "
-        "d’élèves en situation de handicap que l’État payait déjà sont entrés dans ce compte : "
-        "ces années ne se comparent pas directement aux précédentes."
+    assert SPACES.sub(" ", chart.readings[0].sentence) == (
+        "Exécutés : une seule valeur, 1 565 ETPT en 2023. Depuis 2023, des accompagnants d’élèves "
+        "en situation de handicap que l’État payait déjà sont entrés dans ce compte : ces années "
+        "ne se comparent pas directement aux précédentes."
     )
-    assert paragraph is not None
+    assert "Rupture de 2023" in str(chart.spec)
+    assert chart.table is not None and chart.table.broken == Break(2023)
     assert "qui passe de 550 ETPT exécutés en 2022 à 500 en 2023." in paragraph
     assert "Sans ce programme, le total passe de 900 à 1 065." in paragraph
 
@@ -269,13 +244,15 @@ def test_the_chart_of_the_years_warns_of_the_aesh_that_enter_the_count_and_gives
         pytest.param(staff_with_aides(2024), id="no-row-in-the-last-year"),
     ],
 )
-def test_the_paragraph_on_the_aesh_is_absent_when_the_mart_lacks_what_it_compares(
+def test_the_section_has_no_break_when_the_mart_lacks_what_the_paragraph_on_the_aesh_compares(
     rows: pd.DataFrame,
 ) -> None:
-    reading, paragraph = years_chart(rows)
+    chart, paragraphs = years_chart(rows)
 
-    assert paragraph is None
-    assert "accompagnants" not in reading.sentence
+    assert paragraphs == []
+    assert "accompagnants" not in chart.readings[0].sentence
+    assert "Rupture" not in str(chart.spec)
+    assert chart.table is not None and chart.table.broken is None
 
 
 PROGRAMMES = {"147": "Politique de la ville", "230": "Vie de l’élève"}
@@ -365,20 +342,3 @@ def test_the_paragraph_on_transfers_is_there_with_its_rows_and_absent_without_th
     rows: pd.DataFrame, text: str | None
 ) -> None:
     assert text_of(depenses_effectifs.transfers(rows)) == text
-
-
-@pytest.mark.parametrize(
-    ("low", "high", "labels", "expected"),
-    [
-        pytest.param(-16814, 11985, 2, [-15000, 0], id="both sides, two labels"),
-        pytest.param(-16814, 11985, 4, [-10000, 0, 10000], id="both sides, four labels"),
-        pytest.param(-17226, 1, 5, [-15000, -10000, -5000, 0], id="negative gaps, five labels"),
-        pytest.param(-3, 0, 2, [-3, 0], id="small values keep zero and one more"),
-        pytest.param(0, 40, 2, [0, 40], id="positive gaps"),
-        pytest.param(0, 0, 3, [0], id="no gap at all"),
-    ],
-)
-def test_the_axis_of_the_gap_has_zero_and_round_values_inside_the_data_range(
-    low: float, high: float, labels: int, expected: list[int]
-) -> None:
-    assert depenses_effectifs.axis_ticks(low, high, labels) == expected
