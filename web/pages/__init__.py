@@ -8,5 +8,5 @@ project and page in the header.
 
 The other modules give no page: `projects`, the list just said; `construction`, the paragraph of a
 page that shows no data yet; `rules`, one module for each of rules A, B and C; and `budget_tests`,
-which puts the three rules together for the pages of test 2 and test 3.
+which puts the parts of the three rules together for the pages of test 2 and test 3.
 """

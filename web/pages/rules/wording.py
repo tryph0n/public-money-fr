@@ -3,8 +3,9 @@
 from collections.abc import Iterable
 from typing import Any
 
+from web.amounts import balance_word
 from web.chart_forms import YearMark
-from web.model import Link, Reading
+from web.model import Link, PageLink, Reading
 from web.readings import BOTH, Amount, Meaning, by_year, reading
 from web.typography import number
 
@@ -21,6 +22,11 @@ CREDIT_LYONNAIS = YearMark(1995, "1995 : Crédit lyonnais")
 #: Below this absolute value, French writes « point » in the singular.
 PLURAL_FROM = 2
 
+
+VOTED_PAGE = PageLink("Cohérence du budget voté", "budget-vote.html")
+"""The page of the voted budget: `web.pages.budget_vote` has this name and path."""
+EXECUTION_PAGE = PageLink("Cohérence de l’exécution", "budget-execute.html")
+"""The page of the execution: `web.pages.budget_execute` has this name and path."""
 
 AMECO = Link(
     "base de données AMECO de la Commission européenne",
@@ -49,3 +55,15 @@ def gap_reading(gaps: Iterable[tuple[int, Any]], amount: Amount, meaning: Meanin
         meaning: Gives the words that say what the sign of the last gap means.
     """
     return reading(by_year(gaps), amount, extremes=BOTH, meaning=meaning)
+
+
+def balance_in_points(value: float, decimals: int = 1) -> str:
+    """Return a balance with its sign in words: « un déficit de 2,9 points de PIB » or « nul ».
+
+    Args:
+        value: The balance in points of GDP.
+        decimals: The decimals of the figure; a balance that they round to zero is « un solde nul ».
+    """
+    if number(value, decimals) == number(0, decimals):
+        return balance_word(0)
+    return f"{balance_word(value)} de {points(abs(value), decimals)}"

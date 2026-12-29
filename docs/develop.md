@@ -637,12 +637,16 @@ in construction until the page names a mart.
 `README.md` (section Status) and `docs/index.md` say which projects show data and which do not yet.
 Change the two texts in the pull request that gives a project its first data: no test checks them.
 
-The pages « Cohérence du budget voté » and « Cohérence de l’exécution » show the same three sections, one
-for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
-execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
-heading, the marts and a function `blocks` that both pages call with the test that they show. A rule
-whose function returns no block has no heading on the page. `web/pages/budget_tests.py` puts the
-sections together, and says that the page is in construction while no rule returns a block.
+The pages « Cohérence du budget voté » and « Cohérence de l’exécution » show the same three rules, A, B
+and C, each page in its own order ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
+execution](test_3_execution.md)). Each rule has its own module in `web/pages/rules/`, with the marts
+and a function `part(marts, test)` that both pages call with the test that they show. It returns a
+`Part`: the section (a plain heading and its blocks), the folds, the caveats of the block « Avant de
+comparer » and, for the first rule of the page that has one, the summary. A rule whose mart is not
+published still gives its section and its fold, with the message of `NOT_PUBLISHED`, so that its
+old address (`#regle-a-les-engagements`, `#regle-b-l-arithmetique-de-la-dette`,
+`#regle-c-le-realisme-des-previsions`) opens a place on both pages. `web/pages/budget_tests.py` puts the
+parts together: the sections, then « Avant de comparer », then the folds.
 
 The header links the projects and the other pages as plain links, with no script. The tabs of a
 project are an ordered list of links in a `nav` on each page of that project; the tab of the page has

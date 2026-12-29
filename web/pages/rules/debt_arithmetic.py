@@ -12,38 +12,41 @@ from typing import Any
 import pandas as pd
 
 from core.publish.mart import Mart
-from web.amounts import balance_word, by_sign
+from web.amounts import balance_word, by_sign, more_or_less
 from web.chart_forms import gap_bars
 from web.charts import Drawing, chart
-from web.marts import mart_blocks
 from web.model import (
     FIRST_ROWS,
-    Block,
+    Caveat,
+    Chart,
     Cite,
     Column,
     Download,
+    Fold,
     Link,
     MartRef,
     Marts,
-    PageLink,
     Paragraph,
     Row,
     Strong,
+    Summary,
     Table,
 )
-from web.pages.rules import BudgetTest
+from web.pages.rules import BudgetTest, Part, not_published
 from web.pages.rules.wording import (
     AMECO,
     COMMISSION,
     CREDIT_LYONNAIS,
+    EXECUTION_PAGE,
     INSEE,
     WORLD,
+    balance_in_points,
     gap_reading,
     points,
 )
+from web.small_chart import small_bars
 from web.typography import number
 
-HEADING = "Règle B : l’arithmétique de la dette"
 DEBT = MartRef(
     "finance",
     "debt_arithmetic",
@@ -72,7 +75,6 @@ INSEE_ES_321 = Link(
     "Insee, Économie et Statistique n° 321-322, encadré 3",
     "https://www.insee.fr/fr/metadonnees/source/fichier/cmptes_natio_sect_instit.pdf",
 )
-EXECUTION_PATH = "budget-execute.html"
 COUR_DES_COMPTES = Link(
     "Cour des comptes, l’intervention de l’État dans la crise du secteur financier",
     "https://www.ccomptes.fr/sites/default/files/EzPublish/SyntheseInterventionEtatCriseSecteurFinancier.pdf",
@@ -82,7 +84,16 @@ INSEE_BACK_CAST = Link(
     "https://insee.fr/fr/metadonnees/source/fichier/fichemethodo17_B2020_retropolation.pdf",
 )
 
-CAPTION = "Écart entre le solde primaire et celui qui stabiliserait la dette"
+TITLE = (
+    "Le solde primaire de l’ensemble des administrations publiques suffit-il à stabiliser la "
+    "dette ? Solde primaire moins solde stabilisant"
+)
+VOTED_HEADING = "La dette face au budget voté"
+EXECUTED_HEADING = "Le solde primaire face à la dette"
+FOLD_ID = "regle-b-l-arithmetique-de-la-dette"
+"""The id that the section of the rule had before: the fold of the rule takes it."""
+FOLD_LINE = "Règle B : ce que suppose le solde primaire qui stabiliserait la dette"
+VOTED_FOLD_LINE = "Règle B : ce qu’elle demande, et pourquoi un budget voté ne la permet pas"
 FILE = "regle-b-dette"
 
 
@@ -217,14 +228,56 @@ def interest_paragraph() -> Paragraph:
     )
 
 
-def part(mart: Mart) -> tuple[Block, ...]:
-    """Return the section of test 3 from the mart."""
+def about_paragraph() -> Paragraph:
+    """Say what rule B is, which the fold of its id holds, and how its numbers are made."""
+    return Paragraph(
+        "La règle B demande si, chaque année, le solde primaire des administrations publiques "
+        "était assez élevé pour que le ratio de la dette ne monte pas. La dette est celle de "
+        "l’Insee en comptabilité nationale, la même série pour toutes les années. L’Insee a "
+        "reconstitué en base 2020 les comptes nationaux des années antérieures à 2019 (",
+        INSEE_BACK_CAST,
+        "). Le taux apparent de la dette est le rapport des intérêts de l’année à la dette de "
+        "l’année précédente. La première année est 1979, car il faut la dette de l’année "
+        "d’avant.",
+    )
+
+
+def summary_of(records: list[dict[Hashable, Any]], drawing: Chart) -> Summary:
+    """Return the answer and the drawing of the gap, for the folder of the page."""
+    last = records[-1]
+    gap = last["gap"]
+    return Summary(
+        f"En {last['year']}, en comptabilité nationale, le solde primaire (solde hors intérêts) "
+        "de l’ensemble des administrations publiques est "
+        f"{balance_in_points(last['primary_balance'], 2)}. Le solde primaire qui stabiliserait "
+        f"la dette serait {balance_in_points(last['stable_primary_balance'], 2)}.",
+        (
+            small_bars(
+                [(row["year"], row["gap"]) for row in records],
+                "balance",
+                "Solde primaire moins celui qui stabiliserait la dette",
+                unit="points de PIB",
+                system=WORLD,
+                decimals=2,
+                last=(
+                    f"{points(abs(gap), 2)} {more_or_less(gap)} en {last['year']}"
+                    if number(gap, 2) != number(0, 2)
+                    else f"écart nul en {last['year']}"
+                ),
+            ),
+        ),
+        exhibits=(drawing,),
+    )
+
+
+def executed_part(mart: Mart) -> Part:
+    """Return the part of test 3 from the mart."""
     rows = mart.rows.sort_values("year").reset_index(drop=True)
     records = rows.to_dict("records")
     adjustments = {int(row["year"]): float(row["stock_flow_adjustment"]) for row in records}
     drawing = chart(
         "regle-b",
-        CAPTION,
+        TITLE,
         gap_chart(rows),
         table=table_of(records),
         system=WORLD,
@@ -243,60 +296,79 @@ def part(mart: Mart) -> tuple[Block, ...]:
         ),
         file=FILE,
     )
-    return (
-        Paragraph(
-            "La règle B demande si, chaque année, le solde primaire (solde hors intérêts) des "
-            "administrations publiques était assez élevé pour que le ratio de la dette (la dette "
-            "publique divisée par le PIB) ne monte pas. Un écart sous zéro dit que le solde "
-            "primaire était trop bas pour garder le ratio stable ; au-dessus de zéro, qu’il était "
-            "plus élevé que nécessaire (",
-            Cite(drawing),
-            "). L’écart n’est pas une prévision : un ratio stable est un point de "
-            "comparaison, non un objectif que ce site fixe.",
+    return Part(
+        EXECUTED_HEADING,
+        (
+            Paragraph(
+                "Le solde primaire est le solde hors intérêts. Le site le compare, chaque "
+                "année, à celui qui garderait stable le ratio de la dette (la dette publique "
+                "divisée par le PIB). L’écart est le solde primaire moins ce solde : sous zéro, "
+                "le solde primaire était trop bas pour garder le ratio stable ; au-dessus de "
+                "zéro, il était plus élevé que nécessaire (",
+                Cite(drawing),
+                "). L’écart n’est pas une prévision : un ratio stable est un point de "
+                "comparaison, non un objectif que ce site fixe.",
+            ),
+            years_sentence(records),
+            drawing,
         ),
-        years_sentence(records),
-        drawing,
-        Paragraph(
-            "La dette est celle de l’Insee en comptabilité nationale, la même série pour toutes "
-            "les années. L’Insee a reconstitué en base 2020 les comptes nationaux des années "
-            "antérieures à 2019 (",
-            INSEE_BACK_CAST,
-            "). Le taux apparent de la dette est le rapport des intérêts de l’année à la dette de "
-            "l’année précédente. La première année est 1979, car il faut la dette de l’année "
-            "d’avant.",
+        (Fold(FOLD_LINE, (about_paragraph(), interest_paragraph()), id=FOLD_ID),),
+        (
+            Caveat(
+                "Qu’est-ce qui fait aussi bouger la dette ?",
+                (
+                    adjustments_paragraph(adjustments),
+                    lyonnais_paragraph(adjustments[CREDIT_LYONNAIS.year]),
+                ),
+            ),
         ),
-        interest_paragraph(),
-        adjustments_paragraph(adjustments),
-        lyonnais_paragraph(adjustments[CREDIT_LYONNAIS.year]),
+        summary_of(records, drawing),
     )
 
 
-def not_computable() -> tuple[Block, ...]:
-    """Return the section of test 2: the rule cannot be computed for a voted budget."""
-    return (
-        Paragraph(
-            "La règle B demande si le solde primaire (solde hors intérêts) des administrations "
-            "publiques suffit pour que le ratio de la dette (la dette publique divisée par le PIB) "
-            "ne monte pas. Pour le budget voté, elle est ",
-            Strong("non calculable"),
-            ". Elle a besoin des intérêts et du solde primaire de l’ensemble des administrations "
-            "publiques, et du PIB en euros, et aucune table du site ne contient les prévisions de "
-            "ces trois montants faites pour le budget voté. Le budget de l’État ne les remplace "
-            "pas : ses intérêts et son solde sont dans un autre monde comptable, celui de la "
-            "caisse, et pour l’État seul.",
+def voted_part() -> Part:
+    """Return the part of test 2: the rule cannot be computed for a voted budget."""
+    return Part(
+        VOTED_HEADING,
+        (
+            Paragraph(
+                "Pour un budget voté, l’écart entre le solde primaire et celui qui stabiliserait "
+                "la dette est ",
+                Strong("non calculable"),
+                " : aucune table du site ne contient les prévisions de ses trois données, les "
+                "intérêts, le solde primaire et le PIB. La page ",
+                EXECUTION_PAGE,
+                " le calcule sur ce qui s’est passé.",
+            ),
         ),
-        Paragraph(
-            PageLink("Le test 3", EXECUTION_PATH),
-            " montre la règle sur ce qui s’est passé.",
+        (
+            Fold(
+                VOTED_FOLD_LINE,
+                (
+                    Paragraph(
+                        "La règle B demande si le solde primaire (solde hors intérêts) des "
+                        "administrations publiques suffit pour que le ratio de la dette (la "
+                        "dette publique divisée par le PIB) ne monte pas. Elle a besoin des "
+                        "intérêts et du solde primaire de l’ensemble des administrations "
+                        "publiques, et du PIB en euros. Le budget de l’État ne les remplace pas : "
+                        "ses intérêts et son solde sont dans un autre monde comptable, celui de "
+                        "la caisse, et pour l’État seul."
+                    ),
+                ),
+                id=FOLD_ID,
+            ),
         ),
     )
 
 
-def blocks(marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
-    """Return the content of the section for one test."""
+def part(marts: Marts, test: BudgetTest) -> Part:
+    """Return the part of the rule for one test: test 2 reads no mart, so it never waits for one."""
     if test is BudgetTest.VOTED_BUDGET:
-        return not_computable()
-    return mart_blocks(marts, part, DEBT)
+        return voted_part()
+    mart = marts[DEBT]
+    if mart is None:
+        return not_published(EXECUTED_HEADING, Fold(FOLD_LINE, (), id=FOLD_ID))
+    return executed_part(mart)
 
 
 def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:

@@ -45,8 +45,8 @@ from web.model import (
     Select,
     Table,
 )
-from web.pages.budget_tests import rule_marts, rules_content
-from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+from web.pages.budget_tests import VOTED_ORDER, rule_marts, rules_content
+from web.pages.rules import BudgetTest, Part, commitments, debt_arithmetic, forecast_realism
 from web.writer import table_rows
 
 OF_EACH_YEAR = tuple(Reading("De 1 à 2.", keys={"annee": year}) for year in (0, 2023, 2024))
@@ -220,20 +220,20 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
 ) -> None:
     shown = complete(bars(plain_table()), "engagements")
     monkeypatch.setattr(commitments, "marts", lambda test: (MART,))
-    monkeypatch.setattr(commitments, "blocks", lambda marts, test: (shown,))
+    monkeypatch.setattr(commitments, "part", lambda marts, test: Part("Le plan", (shown,)))
     monkeypatch.setattr(
         commitments,
         "downloads",
         lambda marts, test: (Download("engagements", "Engagements", SPENDING, (MART,)),),
     )
     monkeypatch.setattr(debt_arithmetic, "marts", lambda test: (OTHER_MART,))
-    monkeypatch.setattr(
-        debt_arithmetic,
-        "blocks",
-        lambda marts, test: (
-            Table("Année", (Column("Dette (%)", 1),), (Row("2024", (110.0,)),), caption="La dette"),
-        ),
+    debt_table = Table(
+        "Année", (Column("Dette (%)", 1),), (Row("2024", (110.0,)),), caption="La dette"
     )
+    monkeypatch.setattr(
+        debt_arithmetic, "part", lambda marts, test: Part("La dette", (debt_table,))
+    )
+    monkeypatch.setattr(forecast_realism, "part", lambda marts, test: Part("La croissance", ()))
     monkeypatch.setattr(
         debt_arithmetic,
         "downloads",
@@ -242,7 +242,7 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     page = Page(
         "depenses.html",
         "Test 3",
-        lambda marts: rules_content(marts, BudgetTest.EXECUTION, "x"),
+        lambda marts: rules_content(marts, BudgetTest.EXECUTION, VOTED_ORDER),
         rule_marts(BudgetTest.EXECUTION),
         method=MethodPage.COMMON_RULES,
     )

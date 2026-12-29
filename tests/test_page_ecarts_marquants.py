@@ -14,7 +14,6 @@ from projects.public_finance.judging_words import JUDGING_WORDS
 from tests.site_support import read
 from tests.sources_support import REAL
 from web.build import read_marts
-from web.layout import section_id
 from web.marts import NOT_PUBLISHED
 from web.model import (
     Content,
@@ -28,7 +27,6 @@ from web.model import (
 )
 from web.pages import ecarts_marquants as page
 from web.pages.ecarts_marquants import HIGHLIGHTS, PAGE, VOTED_FILES
-from web.pages.rules import commitments, debt_arithmetic, forecast_realism
 from web.writer import figure_text
 
 
@@ -142,8 +140,9 @@ def test_an_entry_with_two_sources_links_its_detail_the_page_of_each_file_and_th
         pytest.param(
             "Au-dessus de la référence",
             [
-                f"budget-execute.html#{section_id(rule.HEADING)}"
-                for rule in (commitments, debt_arithmetic, forecast_realism)
+                "budget-execute.html#le-solde-et-la-dette-face-au-plan",
+                "budget-execute.html#le-solde-primaire-face-a-la-dette",
+                "budget-execute.html#les-previsions-de-croissance",
             ],
             id="three-rules",
         ),

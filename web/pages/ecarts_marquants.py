@@ -114,8 +114,8 @@ DETAIL_PAGES = {
 DETAIL_SECTIONS = {
     REVENUE_FAR_FROM_FORECAST: (recettes_et_solde.REVENUE_HEADING,),
     RULES_DISAGREE: (
-        commitments.HEADING,
-        debt_arithmetic.HEADING,
+        commitments.EXECUTED_HEADING,
+        debt_arithmetic.EXECUTED_HEADING,
         forecast_realism.HEADING,
     ),
     TOTAL_UNLIKE_LINES: (recettes_et_solde.CHECK_HEADING,),
