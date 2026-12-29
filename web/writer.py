@@ -13,17 +13,20 @@ each number of a table or of a key figure are made here and in `web.exhibits` an
 never by a page. The ids of the sections and the contents come from `web.layout`.
 """
 
+import re
 import shutil
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup, escape
 
 from core.publish.hub import dataset_url, repo_id
 from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import exhibits_of
+from web.folders import next_folder
 from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
     LONG_TABLE,
@@ -54,6 +57,7 @@ from web.model import (
     Table,
     Value,
 )
+from web.small_chart import HEIGHT, WIDTH
 from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -101,6 +105,23 @@ ENVIRONMENT = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+
+
+INVERTED_VERB = re.compile(r"[\w’]+-(?:t-)?(?:ils?|elles?|on)\b")
+
+
+def question_title(text: str) -> Markup:
+    """Return a title with each verb and its pronoun (« dépense-t-il ») in one element.
+
+    A browser may end a line at each hyphen, and « dépense-t- » alone at the end of a line is hard
+    to read. The style sheet keeps the element on one line where it fits; a no-break hyphen (U+2011)
+    would keep it everywhere, also where a large text then leaves the screen.
+    """
+    title = str(escape(typography.french(text)))
+    return Markup(INVERTED_VERB.sub(r'<span class="verb">\g<0></span>', title))
+
+
+ENVIRONMENT.filters["question_title"] = question_title
 ENVIRONMENT.globals["kind"] = kind
 ENVIRONMENT.globals["long_date"] = typography.long_date
 ENVIRONMENT.globals["section_id"] = section_id
@@ -198,6 +219,7 @@ def source_line(chart: Chart) -> str:
     return f"{typography.capital(chart.system)}. {word} : {producers}."
 
 
+ENVIRONMENT.globals["small_chart_size"] = (WIDTH, HEIGHT)
 ENVIRONMENT.globals["source_line"] = source_line
 ENVIRONMENT.globals["reading_shown"] = download.reading_shown
 
@@ -227,6 +249,7 @@ def render_page(
     content: Content,
     sources: SourcesNote | None = None,
     file_sources: Mapping[str, SourcesNote] | None = None,
+    contents: Mapping[str, Content] | None = None,
 ) -> str:
     """Return the HTML of `page`, one of the pages of `site`.
 
@@ -239,6 +262,8 @@ def render_page(
             it.
         file_sources: The credit of each file of the page, by the name of its download: the
             sources of its marts.
+        contents: The content of each page of the site, by its path, for the summaries of the other
+            pages; without it, their folders show their question alone.
     """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
@@ -248,6 +273,7 @@ def render_page(
         if content.downloads and sources is not None
         else None
     )
+    project = site.project_of(page)
     return ENVIRONMENT.get_template("page.html").render(
         site_name=model.SITE_NAME,
         site=site,
@@ -260,10 +286,11 @@ def render_page(
         opening=opening_of(
             content,
             ids,
-            in_project=site.project_of(page) is not None,
+            in_project=project is not None,
             has_sources=sources is not None,
         ),
         sources_heading=SOURCES_HEADING,
+        next_folder=next_folder(project, page, contents or {}) if project else None,
         first_readers=first_readers(charts),
         sources=sources,
         download=settings,
@@ -312,7 +339,7 @@ def write_site(
     }
     texts = {
         page.path: render_page(
-            site, page, contents[page.path], notes.get(page.path), files.get(page.path)
+            site, page, contents[page.path], notes.get(page.path), files.get(page.path), contents
         )
         for page in site.pages
     }

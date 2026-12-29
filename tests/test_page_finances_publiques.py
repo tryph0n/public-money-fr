@@ -1,5 +1,6 @@
 """Tests of the page « Vue d’ensemble » on the marts of `tests/three_way_marts_support.py`."""
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -84,6 +85,37 @@ def test_the_key_points_give_the_gaps_between_the_series_and_what_the_balance_al
     assert "Ce n’est pas le solde budgétaire de 2025, un déficit de 150,0 Md€" in screen
     assert "dépensé 5,0 Md€ de plus que le budget voté" in screen
     assert "En 2025, l’État en a encaissé 7,0 Md€." in screen
+
+
+def test_the_summary_tells_the_amounts_of_the_first_screen_and_links_the_table_of_the_chart(
+    content_of: Any,
+) -> None:
+    content = content_of()
+
+    summary = content.summary
+    assert summary is not None
+    assert summary.answer == (
+        "En 2025, au budget général, l’État a dépensé 425,0 Md€ et avait 310,0 Md€, sans compter "
+        "l’argent emprunté. Le Parlement avait voté 420,0 Md€."
+    )
+    assert [(drawing.name, drawing.last) for drawing in summary.drawings] == [
+        ("Ce que l’État avait", "310,0 Md€ en 2025"),
+        ("Budget voté", "420,0 Md€ en 2025"),
+        ("Dépensé", "425,0 Md€ en 2025"),
+    ]
+    assert summary.exhibit is drawn_chart(content)
+
+
+def test_the_summary_draws_the_three_amounts_on_one_scale_with_the_sums_that_the_chart_rings(
+    content_of: Any,
+) -> None:
+    drawings = content_of().summary.drawings
+
+    assert [[m.look for m in d.marks if m.look == "tick"] for d in drawings] == [[], [], ["tick"]]
+    last = [[m.path for m in d.marks if m.look.startswith("bar")][-1] for d in drawings]
+    ends = [re.findall(r"[ V]([\d.]+)", path)[:2] for path in last]
+    heights = [float(zero) - float(top) for zero, top in ends]
+    assert [round(height / heights[2] * 425) for height in heights] == [310, 420, 425]
 
 
 def test_a_balance_and_fonds_marts_that_are_not_published_leave_their_sentences_out(
@@ -267,6 +299,7 @@ def test_the_page_builds_with_no_mart_and_says_so_in_each_part(content_of: Any) 
     content = content_of(set())
 
     assert content.key_figures == ()
+    assert content.summary is None
     said = [b for b in blocks(content) if isinstance(b, Paragraph)]
     assert sum("pas encore publiées" in text_of(p.parts) for p in said) == 2
 

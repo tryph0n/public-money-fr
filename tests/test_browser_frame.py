@@ -38,7 +38,9 @@ FRAME = """
   probe.style.color = 'var(--on-folder)';
   const allowed = getComputedStyle(probe).color;
   probe.remove();
-  const onFolder = [...folder.querySelectorAll('*')].filter((node) => behind(node) === folder);
+  const folders = [...document.querySelectorAll('main :is(.folder, .folder-body, .folder-tab)')];
+  const onFolder = folders.flatMap((each) => [each, ...each.querySelectorAll('*')])
+    .filter((node) => folders.includes(behind(node)));
   return {
     sameColourAsTheTab: colour(folder) === colour(document.querySelector('.tabs [aria-current]')),
     title: behind(document.querySelector('h1')) === folder,
@@ -50,7 +52,8 @@ FRAME = """
 }
 """
 """What lies on the folder of a page with no sheet between: only its title, its question and its
-contents, in the one text colour that a folder takes."""
+contents, in the one text colour that a folder takes. The same holds for the folder of the next
+page."""
 
 
 LAYOUT = r"""
@@ -207,6 +210,24 @@ def test_the_title_is_at_the_same_height_on_each_page_of_a_project(
     )
 
     assert max(found.values()) - min(found.values()) < 0.5, found
+
+
+def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(
+    browser: Browser, site: Path
+) -> None:
+    cut = []
+    with browsing(browser, site) as seen:
+        page = seen.open(DATA_PAGES[0])
+        for path in DATA_PAGES:
+            page.goto(BASE_URL + path)
+            for width in range(320, 480, 10):
+                page.set_viewport_size({"width": width, "height": 900})
+                cut += page.locator(".verb").evaluate_all(
+                    "(all) => all.filter((e) => e.getClientRects().length > 1)"
+                    ".map((e) => `${innerWidth} px: ${e.textContent}`)"
+                )
+
+    assert cut == []
 
 
 @pytest.mark.parametrize(

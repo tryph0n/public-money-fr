@@ -669,6 +669,41 @@ narrower screen.
 The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
 name at the top of the page and the footer read it there.
 
+### The summary of a page
+
+Each page of a project ends with the folder of the next one, and the last page with the first
+(`web/folders.py`). The folder shows the question of its page, then its `Content.summary`: the
+answer, the small drawings or the counts, and a link to the table that has the values. A page writes
+its summary in its own `content`, and no shared file changes:
+
+```python
+paid = [(year, billions(amount)) for year, amount in executed]
+Content(
+    summary=Summary(
+        f"En {last_year}, l’État a dépensé {number(last_amount, 1)} Md€.",
+        drawings=(
+            small_bars(paid, "spending", "Dépensé", unit="Md€", system=SYSTEM, broken=BREAK),
+        ),
+        exhibit=spending_chart,
+    ),
+    ...
+)
+```
+
+- The answer repeats figures of the page, so take both from one computation: `last_amounts` in
+  `web/pages/finances_publiques.py` gives the key figures and the summary. It names the year and the
+  accounting system, and gives each sign in words ([Wording rules](wording_rules.md)).
+- `small_bars` and `small_lines` (`web/small_chart.py`) draw an SVG at the build. They write the
+  notes under the drawing from the values: the unit, the years, the accounting system, the break, a
+  forecast, a missing year, a gap of zero. A drawing holds no colour; `style.css` gives the one of its
+  concept. Amounts that a reader compares take the same `ends`, so that they have one scale.
+- `exhibit` is the chart or the table of the page that holds the values. The folder links its
+  table, and the build stops when it is not on the page.
+- A page whose answer is a list gives `counts` in place of drawings.
+- A folder shows the question alone when its page has no summary, and also when one mart of the page
+  is not published: a page must not compute a summary from rows that it lacks, and the build drops
+  the one that it gives.
+
 ## Marts of the site
 
 A page module names each mart that it reads in `Page.marts`: the dataset, the table and the

@@ -428,7 +428,7 @@ def test_the_style_sheet_hides_text_in_one_class_and_no_rule_hides_a_caption_on_
     hiding = [
         selector.strip()
         for selector, body in rules
-        if re.search(r"clip|clip-path|width:\s*1px|height:\s*1px", body)
+        if re.search(r"clip|clip-path|(?<!-)(?:width|height):\s*1px", body)
     ]
     assert hiding == [".visually-hidden"]
     assert not [s for s, body in rules if "caption" in s and re.search(r"display:\s*none", body)]

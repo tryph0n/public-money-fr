@@ -1,4 +1,5 @@
 {% import "blocks.html" as blocks with context %}
+{% import "folders.html" as folders with context %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -56,7 +57,7 @@
 {# The top of a page of a project is a folder in the colour of its tab: the question, the contents and
    the first sheet. What follows lies on the desk. Any other page is one plain sheet. #}
 <div class="{% if project %}folder folder-{{ page.folder|e }}{% else %}plain{% endif %}">
-<h1>{{ page.heading or page.title }}</h1>
+<h1>{{ (page.heading or page.title)|question_title }}</h1>
 {% if content.question %}
 {{ blocks.block(content.question) }}
 {% endif %}
@@ -137,6 +138,11 @@
 {% include "sources.html" %}
 {% endif %}
 </div>
+{% if next_folder %}
+<nav class="next-folder" aria-label="Page suivante">
+{{ folders.folder(next_folder, "h2") }}
+</nav>
+{% endif %}
 </main>
 <footer class="site-footer">
 <div class="bar">

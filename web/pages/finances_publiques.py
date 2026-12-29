@@ -15,6 +15,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
+from web.chart_look import Concept, Stage
 from web.chart_plot import Plot, Rows, text_width
 from web.charts import chart, fill, look
 from web.marts import latest_with, mart_blocks, none_if_missing
@@ -44,6 +45,7 @@ from web.model import (
     Row,
     Section,
     Select,
+    Summary,
     Table,
 )
 from web.pages import (
@@ -54,6 +56,7 @@ from web.pages import (
     recettes_et_solde,
 )
 from web.readings import since_break
+from web.small_chart import small_bars
 from web.state_budget import (
     BREAK,
     FONDS,
@@ -78,6 +81,7 @@ FONDS_REVENUE = MartRef(DATASET, "revenue_vote_execution", ("year", "line_label"
 
 HAD, DECIDED, DONE = "had", "decided", "done"
 NAMES = {HAD: "Avait", DECIDED: "Budget voté", DONE: "Dépensé"}
+LONG_NAMES = {HAD: "Ce que l’État avait", DECIDED: "Budget voté", DONE: "Dépensé"}
 SHAPES = {HAD: "circle", DECIDED: "triangle-up", DONE: "square"}
 SERIES_OF_VIEW = {
     "three": (HAD, DECIDED, DONE),
@@ -229,9 +233,7 @@ def chart_table(frame: pd.DataFrame) -> Table:
     return Table(
         "Année",
         (
-            Column("Ce que l’État avait (Md€)", 1),
-            Column("Budget voté (Md€)", 1),
-            Column("Dépensé (Md€)", 1),
+            *(Column(f"{LONG_NAMES[name]} (Md€)", 1) for name in SERIES_NAMES),
             Column("Total publié à vérifier"),
         ),
         tuple(
@@ -414,15 +416,64 @@ def one_value(mart: Mart | None, column: str, **where: object) -> float | None:
     return None if value is None else float(value)
 
 
+def last_amounts(frame: pd.DataFrame) -> tuple[int, dict[str, float]] | None:
+    """Return the last year that has the three amounts, with them in euros, or `None`."""
+    latest = latest_with(frame, HAD, DECIDED, DONE)
+    if latest is None:
+        return None
+    return int(latest["year"]), {name: float(latest[name]) for name in SERIES_NAMES}
+
+
+def summary(mart: Mart, drawn: Chart) -> Summary | None:
+    """Return the answer and the three drawings of the page, on one scale, or `None`.
+
+    The folder links the table of the chart, which gives the values of the three.
+    """
+    frame = wide(mart)
+    if (last := last_amounts(frame)) is None:
+        return None
+    year, amounts = last
+    marked = mart.rows[mart.rows["is_marked"]]
+    highest = float(pd.concat([mart.rows["amount_eur"], marked["lines_sum_eur"]]).max()) / 1e9
+    forms: tuple[tuple[str, Concept, Stage], ...] = (
+        (HAD, "revenue", "outturn"),
+        (DECIDED, "spending", "voted"),
+        (DONE, "spending", "outturn"),
+    )
+    return Summary(
+        f"En {year}, au budget général, l’État a dépensé {md(amounts[DONE])} Md€ et avait "
+        f"{md(amounts[HAD])} Md€, sans compter l’argent emprunté. Le Parlement avait voté "
+        f"{md(amounts[DECIDED])} Md€.",
+        tuple(
+            small_bars(
+                [(y, billions(v)) for y, v in zip(frame["year"], frame[name], strict=True)],
+                concept,
+                LONG_NAMES[name],
+                unit="Md€ de chaque année",
+                system=GENERAL_BUDGET,
+                stage=stage,
+                broken=BREAK,
+                sums=[
+                    (row["year"], billions(row["lines_sum_eur"]))
+                    for row in marked[marked["series"] == name].to_dict("records")
+                ],
+                ends=(0, highest),
+                last=f"{md(amounts[name])} Md€ en {year}",
+            )
+            for name, concept, stage in forms
+        ),
+        exhibit=drawn,
+    )
+
+
 def key_texts(
     marts: Marts, frame: pd.DataFrame, drawn: Chart
 ) -> tuple[tuple[KeyFigure, ...], tuple[KeyPoint, ...], tuple[Fact, ...]]:
     """Return the key figures, points and facts of the last year that has the three amounts."""
-    latest = latest_with(frame, HAD, DECIDED, DONE)
-    if latest is None:
+    if (last := last_amounts(frame)) is None:
         return (), (), ()
-    year = int(latest["year"])
-    had, decided, done = (float(latest[name]) for name in (HAD, DECIDED, DONE))
+    year, amounts = last
+    had, decided, done = (amounts[name] for name in SERIES_NAMES)
     figures = (
         KeyFigure(
             had / 1e9,
@@ -522,10 +573,12 @@ def content(marts: Marts) -> Content:
     facts: tuple[Fact, ...] = ()
     first: tuple[Block, ...] = mart_blocks(marts, lambda mart: (), THREE_WAY)
     table: Table | None = None
+    told: Summary | None = None
     if (mart := marts[THREE_WAY]) is not None:
         table = marked_table(mart)
         drawn, first = three_blocks(mart, table)
         figures, points, facts = key_texts(marts, wide(mart), drawn)
+        told = summary(mart, drawn)
     return Content(
         key_figures=figures,
         key_points=points,
@@ -540,6 +593,7 @@ def content(marts: Marts) -> Content:
             Section("Pour aller plus loin", (other_pages(),)),
         ),
         downloads=downloads(marts),
+        summary=told,
     )
 
 

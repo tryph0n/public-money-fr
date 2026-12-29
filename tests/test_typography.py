@@ -1,5 +1,6 @@
 import datetime
 import re
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
 from web.typography import MINUS_SIGN, alphabetical, french, long_date, number, signed
-from web.writer import ENVIRONMENT, render_page
+from web.writer import ENVIRONMENT, question_title, render_page
 
 NNBSP = "\u202f"
 NBSP = "\u00a0"
@@ -68,6 +69,25 @@ def test_a_markup_value_reaches_the_page_unchanged() -> None:
     template = ENVIRONMENT.from_string("{{ value }}")
     assert template.render(value=Markup("l'État ?")) == "l'État ?"
     assert template.render(value="l'État ?") == f"l\u2019État{NNBSP}?"
+
+
+@pytest.mark.parametrize(
+    ("title", "verb"),
+    [
+        ("L'État dépense-t-il trop ?", "dépense-t-il"),
+        ("Où s'est-il éloigné ?", "s\u2019est-il"),
+        ("Les comptes sont-elles justes & <sûrs> ?", "sont-elles"),
+        ("Un rendez-vous en Outre-mer", None),
+    ],
+)
+def test_a_title_keeps_a_verb_and_its_pronoun_in_one_element_and_escapes_the_rest(
+    title: str, verb: str | None
+) -> None:
+    shown = question_title(title)
+
+    assert re.findall(r'<span class="verb">(.*?)</span>', shown) == ([verb] if verb else [])
+    assert unescape(re.sub(r"</?span[^>]*>", "", shown)) == french(title)
+    assert "<sûrs>" not in shown
 
 
 def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set() -> None:

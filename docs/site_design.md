@@ -86,8 +86,9 @@ has its number, and no text says « le dossier bleu », because some folder colo
   px. A line of text stops at 68 characters, because a longer line is harder to follow.
 - **Corners**: 12 px on top of a tab, 6 px on a control, none on a sheet. No shadow, no gradient.
 - **Units**: sizes are in `rem` and breakpoints in `em`, so a larger browser font gets the narrower
-  layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719, 559 and 304 px.
-  The last one is for a phone with a large font: a long word of a title may take a hyphen there.
+  layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719, 559, 320 and 304
+  px. The last one is for a phone with a large font: a long word of a title may take a hyphen there.
+  From 320 px a verb and its pronoun (« dépense-t-il ») stay on one line of a title.
 - **French text**: the typographic apostrophe `’` (U+2019); a narrow no-break space (U+202F) before
   `; ? ! %`, before a unit and between thousands; a no-break space (U+00A0) before `:` and `»` and
   after `«`. The functions of the site set these spaces, also in text that a script writes.
@@ -108,7 +109,11 @@ has its number, and no text says « le dossier bleu », because some folder colo
 - **Browser title**: « Vue d’ensemble – Finances publiques – Argent public », and
   « Sécurité – Argent public » for a page outside a project.
 - **Next folder**: each page of the project ends with the summary of the next one, and the last page
-  with the first, because no page is a dead end.
+  with the first, because no page is a dead end. The summary is the question, the answer with the
+  last figures, and up to three small drawings. The drawings follow the forms of the charts, with no
+  axis and no value on a bar, and a note gives the unit, the years and the accounting system.
+  They are hidden from screen readers, because the answer beside them gives the result. A page whose
+  data are not published shows its question alone.
 - **Footer**: the choice of the theme, the statement « Site indépendant et non officiel », the
   fonts and their licences, and the licence line of Vega on a page with charts.
 

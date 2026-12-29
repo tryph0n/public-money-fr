@@ -424,7 +424,8 @@ def test_each_page_has_one_h1_which_is_the_question_of_a_page_of_a_project(
 ) -> None:
     page = next(page for page in SITE.pages if page.path == path)
     shown = re.findall(r"<h1>(.*?)</h1>", (site / path).read_text(encoding="utf-8"))
-    assert [text.replace("\u202f", " ") for text in shown] == [page.heading or page.title]
+    plain = [re.sub(r"<[^>]+>", "", text).replace("\u202f", " ") for text in shown]
+    assert plain == [page.heading or page.title]
 
 
 def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:

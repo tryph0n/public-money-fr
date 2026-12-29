@@ -1,0 +1,53 @@
+{# The folder of a page of a project (`web.folders`): its tab on a strip in the colour of the folder
+   above, its question, its answer and its small drawings. The link of the question covers the folder
+   (`style.css`), so the whole of it opens the page. The drawings are hidden from screen readers: the
+   answer gives their result. #}
+{% macro folder(item, level) -%}
+{%- set page = item.page -%}
+{%- set summary = item.summary -%}
+{%- set drawings = summary.drawings if summary else () -%}
+<div class="folder-top{% if item.above %} folder-{{ item.above|e }}{% endif %}">
+<p class="folder-tab folder-{{ page.folder|e }}">{{ item.number }} {{ page.title }}</p>
+</div>
+<div class="folder-body folder-{{ page.folder|e }}{% if drawings|length > 2 %} wide{% endif %}">
+<div class="folder-words">
+<{{ level|e }}><a href="{{ page.path|e }}">{{ page.heading|question_title }}</a></{{ level|e }}>
+{% if summary %}
+<p>{{ summary.answer }}</p>
+{% endif %}
+</div>
+{% if drawings or (summary and (summary.counts or item.table)) %}
+<div class="sheet">
+{% if drawings %}
+<div class="small-charts">
+{% for drawing in drawings %}
+<div class="small-chart">
+<p class="small-chart-name">{{ drawing.name }}{% if drawing.last %} <strong>{{ drawing.last }}</strong>{% endif %}</p>
+<svg viewBox="0 0 {{ small_chart_size[0]|e }} {{ small_chart_size[1]|e }}" preserveAspectRatio="none" aria-hidden="true">{% for mark in drawing.marks %}<path class="{{ mark.look|e }}" d="{{ mark.path|e }}"/>{% endfor %}</svg>
+{% if item.own_notes(drawing) %}
+<p class="small-chart-note">{{ item.own_notes(drawing)|join(" ") }}</p>
+{% endif %}
+</div>
+{% endfor %}
+</div>
+{% if item.shared_notes %}
+<p class="small-chart-note">{{ item.shared_notes|join(" ") }}</p>
+{% endif %}
+{% endif %}
+{% if summary.counts %}
+<dl class="folder-counts">
+{% for count in summary.counts %}
+<div>
+<dt>{{ count.name }}</dt>
+<dd>{{ count.value }}</dd>
+</div>
+{% endfor %}
+</dl>
+{% endif %}
+{% if item.table %}
+<p class="folder-table"><a href="{{ item.table.path|e }}">{{ item.table.text }}</a></p>
+{% endif %}
+</div>
+{% endif %}
+</div>
+{%- endmacro %}

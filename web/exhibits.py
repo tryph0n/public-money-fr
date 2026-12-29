@@ -76,6 +76,18 @@ class Exhibits:
         name = next(name for kind, name in KINDS if isinstance(exhibit, kind))
         return f"{name}{NO_BREAK_SPACE}{self.number(exhibit)}"
 
+    def table_box(self, exhibit: Chart | Table) -> str:
+        """Return the id of the box of a table: one that stands alone, or the one of a chart.
+
+        Raises:
+            ValueError: If the exhibit is not on the page.
+        """
+        if not _holds(self, exhibit):
+            raise ValueError(f"{_name(exhibit)} is not on the page")
+        if isinstance(exhibit, Chart) and exhibit.table in self.tables:
+            exhibit = exhibit.table
+        return f"valeurs-{self.anchor(exhibit)}"
+
     def anchor(self, exhibit: Chart | Table) -> str:
         """Return the id of an exhibit (`graphique-2`), which a link names after a `#`."""
         return self.label(exhibit).lower().replace(NO_BREAK_SPACE, "-")

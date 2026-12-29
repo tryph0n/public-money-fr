@@ -5,7 +5,8 @@ This module is the one place of the site that reads the marts. It calls the load
 page. The marts come from the Hub, or from a local folder when the setting of the loader names one.
 
 - A mart that is not published yet does not stop the build: the site deploys on each merge, before
-  the monthly refresh publishes the marts of a new page. The page says so in the part that reads it.
+  the monthly refresh publishes the marts of a new page. The page says so in the part that reads it,
+  and its folder shows its question with no answer.
 - Any other error of a mart (the Hub does not answer, a file that cannot be read) stops the build
   before it writes a file. A deploy then puts nothing online and the last site stays, with its data.
   A published mart with no source id, or one that the manifest does not hold, is such an error
@@ -89,7 +90,10 @@ def build_site(
                 f"page {page.path!r} names marts and no method page: set `method` of the page"
             )
         marts = read_marts(page)
-        contents[page.path] = page.content(marts)
+        content = page.content(marts)
+        if None in marts.values():
+            content = dataclasses.replace(content, summary=None)
+        contents[page.path] = content
         if page.method is not None and (
             note := sources_note(marts, sources, page.method, METHOD_PATH)
         ):

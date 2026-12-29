@@ -726,6 +726,33 @@ class SmallChart:
 
 
 @dataclass(frozen=True)
+class Summary:
+    """What a page tells on its folder, before a reader opens it.
+
+    The home page shows it, and so does the end of the page before. The page makes it in its own
+    content, from the values that it shows, so that the two never differ.
+
+    Attributes:
+        answer: The answer to the question of the page, with its last figures, the sign of each in
+            words, and the accounting system that they come from.
+        drawings: One to three small drawings (`web.small_chart`), or none.
+        counts: Names with their counts, for a page whose answer is a list and not a series.
+        exhibit: The chart or the table of the page whose table gives the values of the drawings,
+            to link that table.
+    """
+
+    answer: str
+    drawings: tuple[SmallChart, ...] = ()
+    counts: tuple[Fact, ...] = ()
+    exhibit: Chart | Table | None = None
+
+    def __post_init__(self) -> None:
+        _check_text("the answer of a summary", self.answer)
+        if len(self.drawings) > 3:
+            raise ValueError("a summary has at most three small drawings")
+
+
+@dataclass(frozen=True)
 class Content:
     """What a page shows under its first-level heading.
 
@@ -743,6 +770,9 @@ class Content:
             The build refuses a download on a page with no block « Sources et méthode », which
             gives the credit lines, and a page with a chart or a table, a block of sources and no
             download.
+        summary: What the folder of the page tells on the home page and at the end of the page
+            before it. With None, the folder shows the question alone; the build sets None when a
+            mart of the page is not published.
     """
 
     blocks: tuple[Block, ...] = ()
@@ -753,6 +783,7 @@ class Content:
     facts: tuple[Fact, ...] = ()
     question: Question | None = None
     downloads: tuple[Download, ...] = ()
+    summary: Summary | None = None
 
     def __post_init__(self) -> None:
         if any(isinstance(block, Question) for block in (*self.blocks, *self.closing)):

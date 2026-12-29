@@ -519,6 +519,13 @@ h3 {
   text-wrap: balance;
 }
 
+/* A verb and its pronoun (« dépense-t-il ») stay on one line, down to a phone at the default font. */
+@media (min-width: 20em) {
+  .verb {
+    white-space: nowrap;
+  }
+}
+
 /* A phone with a large browser font: a long word of a title does not fit on a line, and a break with
    no hyphen reads as two words. At the default font size the width is 304 px, under that of a common
    phone, so a title there keeps its words whole. */
@@ -732,6 +739,225 @@ strong {
   font-weight: 650;
 }
 
+/* The folder of a page, on the home page and at the end of the page before it (`folders.html`): its
+   tab on a strip, then its question, its answer and its sheet on a band as wide as the window. The
+   strip has the colour of the folder above, so that two folders touch. The link of the question
+   covers the folder, and the link of the sheet stays over it. */
+.folder-top {
+  padding-inline: var(--edge);
+  background: var(--folder, transparent);
+}
+
+.folder-tab {
+  width: fit-content;
+  margin: 0;
+  padding: var(--space-2) 1.1rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--folder);
+  color: var(--on-folder);
+  font-size: var(--size-control);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.folder-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-7);
+  align-items: center;
+  padding: var(--space-5) var(--edge) var(--space-6);
+  background: var(--folder);
+  color: var(--on-folder);
+}
+
+/* A folder with no sheet has its text over the whole width, and so has one with three drawings. */
+.folder-body.wide,
+.folder-body:not(:has(> .sheet)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.folder-words > * {
+  max-width: var(--measure);
+  margin: 0;
+}
+
+.folder-words > * + * {
+  margin-top: var(--space-2);
+}
+
+/* The sheet of three drawings is under the words, which then share its width. */
+@media (min-width: 73.75em) {
+  .wide .folder-words {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-7);
+    align-items: end;
+  }
+
+  .wide .folder-words > * {
+    margin: 0;
+  }
+
+  .wide .sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-5);
+    align-items: end;
+  }
+
+  .wide .small-charts {
+    grid-column: 1 / -1;
+  }
+}
+
+.folder-words :is(h2, h3) {
+  max-width: 22em;
+  font-size: var(--size-h2);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.folder-words a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.folder-words a:hover {
+  text-decoration: underline 3px;
+}
+
+.folder-words a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.folder-body .sheet {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.small-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.small-chart-name,
+.small-chart-note {
+  margin: 0;
+  font-size: var(--size-note);
+  line-height: 1.35;
+}
+
+.small-chart-note {
+  max-width: var(--measure);
+  margin-top: var(--space-2);
+  color: var(--ink-2);
+}
+
+/* A drawing is stretched to the width of its place, and its lines keep their width. Its ground is
+   its own, because the forced colours of a system change the sheet and not an SVG. */
+.small-chart svg {
+  display: block;
+  width: 100%;
+  height: 5.25rem;
+  margin-top: var(--space-2);
+  background: var(--surface);
+}
+
+.wide .small-chart svg {
+  height: 8rem;
+}
+
+.small-chart path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.small-chart .break {
+  stroke-dasharray: 5 5;
+}
+
+.small-chart .tick {
+  stroke-width: 3px;
+}
+
+.small-chart .bar {
+  stroke: var(--tone);
+}
+
+.small-chart .bar.outturn {
+  fill: var(--tone);
+  stroke-width: 0;
+}
+
+.small-chart .bar.revenue.outturn {
+  fill: var(--revenue-fill);
+  stroke-width: 1px;
+}
+
+.small-chart .line {
+  stroke: var(--tone);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.small-chart .second {
+  stroke-width: 1.8px;
+}
+
+.small-chart .line.forecast {
+  stroke-dasharray: 6 5;
+  stroke-linecap: butt;
+}
+
+.folder-counts {
+  margin: 0;
+}
+
+.folder-counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+}
+
+.folder-counts > div + div {
+  border-top: 1px solid var(--rule);
+}
+
+.folder-counts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.folder-table {
+  margin: var(--space-2) 0 0;
+}
+
+.folder-table a {
+  position: relative;
+  display: inline-block;
+  padding-block: 0.7rem;
+}
+
+@media (max-width: 34.9375em) {
+  .folder-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-4) var(--space-5);
+  }
+
+  .folder-body .sheet {
+    padding: var(--space-3);
+  }
+}
+
 /* Charts: the title, the last figure, the key, the controls in a row, the drawing with its actions,
    the sentence, then one line under a hairline: the source on the left, the table and the file on
    the right. */
@@ -807,31 +1033,31 @@ main .sheet {
   fill: none;
 }
 
-.chart-key .spending {
+:is(.chart-key, .small-chart) .spending {
   --tone: var(--spending);
 }
 
-.chart-key .balance {
+:is(.chart-key, .small-chart) .balance {
   --tone: var(--balance);
 }
 
-.chart-key .debt {
+:is(.chart-key, .small-chart) .debt {
   --tone: var(--debt);
 }
 
-.chart-key .comparison {
+:is(.chart-key, .small-chart) .comparison {
   --tone: var(--comparison);
 }
 
-.chart-key .rate {
+:is(.chart-key, .small-chart) .rate {
   --tone: var(--ink);
 }
 
-.chart-key .growth {
+:is(.chart-key, .small-chart) .growth {
   --tone: var(--ink-2);
 }
 
-.chart-key .revenue {
+:is(.chart-key, .small-chart) .revenue {
   --tone: var(--revenue);
 }
 
