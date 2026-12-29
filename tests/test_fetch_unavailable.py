@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from core.fetch.fetcher import UnavailableSource, write_unavailable
+from core.fetch.host_limit import HostLimit
 from core.fetch.unavailable import main
 from tests.blocked_support import LOCK, NO_BUILDER, X, run_pins
 
@@ -20,14 +21,19 @@ def error_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
     return [record.getMessage() for record in caplog.records if record.levelno == logging.ERROR]
 
 
-def test_each_unavailable_source_gives_an_error_line_with_its_blocked_datasets_and_exit_1(
+def test_each_unavailable_source_gives_an_error_line_those_of_limited_hosts_first_and_exit_1(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     report = report_listing(
         tmp_path,
         [
-            UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://www.data.gouv.fr/r/cp"),
-            UnavailableSource("ec.europa.eu", X, "https://ec.europa.eu/ameco.zip"),
+            UnavailableSource("ec.europa.eu", X, "https://ec.europa.eu/ameco.zip", None),
+            UnavailableSource(
+                "www.data.gouv.fr",
+                NO_BUILDER,
+                "https://www.data.gouv.fr/r/cp",
+                HostLimit(429, "3600"),
+            ),
         ],
     )
     caplog.clear()
@@ -35,8 +41,10 @@ def test_each_unavailable_source_gives_an_error_line_with_its_blocked_datasets_a
     assert main([str(report)]) == 1
 
     assert error_lines(caplog) == [
+        "www.data.gouv.fr: source execution-2010-bg-cp is unavailable; blocked datasets: none; "
+        "cause: HTTP 429, Retry-After: 3600; the host limits the rate of requests, "
+        "so run again later",
         "ec.europa.eu: source ameco-net-lending is unavailable; blocked datasets: finance",
-        "www.data.gouv.fr: source execution-2010-bg-cp is unavailable; blocked datasets: none",
     ]
 
 
@@ -59,7 +67,7 @@ def test_an_empty_list_gives_no_error_line_and_exit_0(
         (
             "report.json",
             '{"blocked": [], "unavailable": [{"host": "h", "source": "s", "url": "u", '
-            '"datasets": "finance"}]}',
+            '"limit": null, "datasets": "finance"}]}',
         ),
     ],
     ids=["missing report", "report made without the list", "datasets that is no list"],

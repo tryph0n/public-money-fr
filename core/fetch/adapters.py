@@ -266,7 +266,7 @@ def download(
     Raises:
         FetchError: If a file cannot be found or is not what the manifest says.
         RefusalError: If a host refuses.
-        HostUnavailableError: If a host does not answer.
+        HostUnavailableError: If a host does not answer or limits the rate of requests.
     """
     kind = source.access["kind"]
     if kind == "records":

@@ -1,4 +1,5 @@
 import dataclasses
+import functools
 import json
 import os
 import re
@@ -6,6 +7,7 @@ import subprocess
 import traceback
 import urllib.error
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,7 @@ from huggingface_hub.errors import HfHubHTTPError
 
 from core.cli import PUBLISH_REFUSED, REFUSAL_EXIT_CODE
 from core.cli import main as cli_main
-from core.fetch.fetcher import UnavailableSource, write_unavailable
+from core.fetch.fetcher import Fetcher, UnavailableSource, write_unavailable
 from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_findings
@@ -29,7 +31,7 @@ from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
 from tests.blocked_support import NO_BUILDER, run_pins
-from tests.fake_server import body, running_server
+from tests.fake_server import body, limited, reset, running_server
 from tests.gh_support import install_fake_gh
 from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
 from tests.silent_host_support import FakeTime, silence_hosts
@@ -677,7 +679,12 @@ STOPPED_LINE = "INFO execution-2013: stored a.csv (12 bytes)"
         ("publish", None, "Some datasets may be uploaded", "Nothing was published"),
         ("coverage", None, "The step publish passed", "Nothing was published"),
         ("upstream", None, "may be missing", "Nothing was published"),
-        ("unavailable", None, "names no source whose host did not answer", "Nothing was published"),
+        (
+            "unavailable",
+            None,
+            "names no source whose host was unavailable",
+            "Nothing was published",
+        ),
     ],
     ids=[
         "fetch",
@@ -1038,8 +1045,8 @@ def test_the_issue_of_the_step_unavailable_holds_its_first_line_and_names_its_ho
     write_unavailable(
         listing,
         [
-            UnavailableSource("ec.europa.eu", AMECO, "https://ec.europa.eu/ameco.zip"),
-            UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://x.test/cp"),
+            UnavailableSource("ec.europa.eu", AMECO, "https://ec.europa.eu/ameco.zip", None),
+            UnavailableSource("www.data.gouv.fr", NO_BUILDER, "https://x.test/cp", None),
         ],
     )
     _, report = run_pins(tmp_path / "pins", LOCK, unavailable=listing)
@@ -1056,12 +1063,9 @@ def test_the_issue_of_the_step_unavailable_holds_its_first_line_and_names_its_ho
         "blocked datasets: finance\n"
     ) in text
     assert "no changed pin and no unavailable source blocks were published" in advice
-    assert "the log of this step lists each unavailable source" in advice
+    assert "The log of this step lists each unavailable source" in advice
     assert "run the workflow again when the host answers" in advice
     assert "Nothing was published" not in advice
-
-
-REPEATED_REFUSAL = "a new run gets the same refusal"
 
 
 def refusal_line(
@@ -1087,7 +1091,7 @@ def refusal_line(
     ],
     ids=["401", "403", "web page"],
 )
-def test_the_advice_after_a_refusal_other_than_429_says_that_a_new_run_gets_the_same_refusal(
+def test_the_advice_after_a_refusal_says_that_a_new_run_gets_the_same_refusal(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
@@ -1100,41 +1104,46 @@ def test_the_advice_after_a_refusal_other_than_429_says_that_a_new_run_gets_the_
     text = run_script(tmp_path, line.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE))[0]
 
     advice = text.split("Run: https://example.test/run/1")[1]
-    assert REPEATED_REFUSAL in advice
-    assert "so a later run can pass" not in advice
+    assert "a new run gets the same refusal" in advice
 
 
-def test_the_advice_after_an_http_429_says_that_a_later_run_can_pass(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("status", "answer", "meaning"),
+    [
+        (429, "HTTP 429, Retry-After: 3600", "limits the rate of requests (HTTP 429)"),
+        (503, "HTTP 503, Retry-After: 3600", "asks to wait (HTTP 503)"),
+    ],
+    ids=["429", "503"],
+)
+def test_the_issue_after_a_limit_gives_the_answer_of_the_host_and_says_to_run_again_later(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    status: int,
+    answer: str,
+    meaning: str,
 ) -> None:
-    line = refusal_line(monkeypatch, caplog, tmp_path, body(b"slow down", "text/plain", 429))
-    assert "refused the request (HTTP 429)" in line
+    hosts_manifest(tmp_path, ["a-down"])
+    listing = tmp_path / "unavailable.json"
+    with running_server() as server:
+        serve_records(server, "a-down", limited("3600", status))
+        assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 3
+    (tmp_path / "pins").mkdir()
+    _, report = run_pins(tmp_path / "pins", LOCK, unavailable=listing)
+    caplog.clear()
+    assert unavailable_main([str(report)]) == 1
+    [line] = [f"{r.levelname} {r.getMessage()}" for r in caplog.records]
 
-    text = run_script(tmp_path, line.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE))[0]
+    text, _ = run_script(tmp_path, line.encode(), "unavailable")
 
-    advice = text.split("Run: https://example.test/run/1")[1]
-    assert "limits the rate of requests" in advice
-    assert "a later run can pass" in advice
-    assert "Run the workflow again later" in advice
+    before, advice = text.split("Run: https://example.test/run/1")
+    assert "Host: 127.0.0.1\n" in before
+    assert f"; cause: {answer}; the host " in before
+    assert f"The host of the error line {meaning}, so a later run can pass" in advice
+    assert "Run the workflow again later, not at once" in advice
     assert "If later runs still get HTTP 429 from the same host" in advice
     assert "kind manual" in advice
-    assert "Nothing was published." in advice
-    assert REPEATED_REFUSAL not in advice
-
-
-def test_the_advice_of_an_http_403_ignores_the_digits_429_of_its_url(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    line = refusal_line(monkeypatch, caplog, tmp_path, body(b"denied", "text/plain", 403))
-    line_with_digits = f"{line}?id=429"
-
-    text = run_script(
-        tmp_path, line_with_digits.encode(), "fetch", exit_code=str(REFUSAL_EXIT_CODE)
-    )[0]
-
-    advice = text.split("Run: https://example.test/run/1")[1]
-    assert REPEATED_REFUSAL in advice
-    assert "a later run can pass" not in advice
+    assert "A host did not answer" not in advice
 
 
 def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the_stopping_line(
@@ -1156,6 +1165,10 @@ def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the
     assert "Host: localhost:" in text
 
 
+#: Seconds that the fetch of the sources of the other hosts takes in a real run, rounded up.
+OTHER_SOURCES = 3 * 60
+
+
 @pytest.mark.parametrize("job_name", FETCHING_JOBS)
 def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job_name: str
@@ -1172,8 +1185,39 @@ def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
 
     rows = json.loads(listing.read_text(encoding="utf-8"))["unavailable"]
     assert [row["host"] for row in rows] == ["a-down.test", "b-down.test"]
-    other_sources = 3 * 60
-    assert clock.now + other_sources <= 60 * fetch_step(job_name)["timeout-minutes"]
+    assert clock.now + OTHER_SOURCES <= 60 * fetch_step(job_name)["timeout-minutes"]
+
+
+@pytest.mark.parametrize("job_name", FETCHING_JOBS)
+def test_the_fetch_step_of_each_job_outlasts_a_silent_host_and_one_that_waits_then_goes_silent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job_name: str
+) -> None:
+    sources = ["a-limited", "b-limited", "c-limited-then-silent", "d-silent"]
+    hosts_manifest(tmp_path, sources)
+    clock = FakeTime()
+    monkeypatch.setattr("core.fetch.http.time", clock)
+
+    def silent(handler: BaseHTTPRequestHandler) -> None:
+        clock.sleep(60)
+        reset(handler)
+
+    listing = tmp_path / "unavailable.json"
+    argv = ["fetch", "--manifest-dir", str(tmp_path / "manifest"), "--raw-dir"]
+    argv += [str(tmp_path / "raw"), "--lock", str(tmp_path / "lock.json")]
+    with running_server() as server:
+        base_urls = {f"{source}.test": server.url for source in sources}
+        base_urls["d-silent.test"] = server.url.replace("127.0.0.1", "localhost")
+        monkeypatch.setattr("core.cli.Fetcher", functools.partial(Fetcher, base_urls=base_urls))
+        ready = body(b"[]", "application/json")
+        serve_records(server, "a-limited", [limited("300"), ready])
+        serve_records(server, "b-limited", [limited("270"), ready])
+        serve_records(server, "c-limited-then-silent", [limited("1"), silent])
+        serve_records(server, "d-silent", silent)
+        assert cli_main([*argv, "--unavailable", str(listing)]) == 3
+
+    rows = json.loads(listing.read_text(encoding="utf-8"))["unavailable"]
+    assert [row["source"] for row in rows] == ["c-limited-then-silent", "d-silent"]
+    assert clock.now + OTHER_SOURCES <= 60 * fetch_step(job_name)["timeout-minutes"]
 
 
 @pytest.mark.parametrize(

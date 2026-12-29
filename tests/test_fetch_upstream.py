@@ -78,7 +78,7 @@ def test_a_dataset_that_an_unavailable_source_blocks_is_not_in_the_message_of_th
 ) -> None:
     out = tmp_path / "out"
     listing = tmp_path / "unavailable.json"
-    write_unavailable(listing, [UnavailableSource("host.test", Y, "https://host.test/y.csv")])
+    write_unavailable(listing, [UnavailableSource("host.test", Y, "https://host.test/y.csv", None)])
     _, report = run_pins(tmp_path, changed_lock(X), unavailable=listing)
     assert json.loads(report.read_text(encoding="utf-8"))["blocked"] == ["finance", "security"]
 
