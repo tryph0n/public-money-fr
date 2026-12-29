@@ -18,4 +18,8 @@ PAGE = Page(
     content=content,
     marts=rule_marts(BudgetTest.VOTED_BUDGET),
     method=MethodPage.VOTED_BUDGET,
+    description=(
+        "Le budget voté de chaque année, comparé aux engagements publiés par l’État et aux "
+        "prévisions de ce budget."
+    ),
 )
