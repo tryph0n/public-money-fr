@@ -39,21 +39,26 @@ builds from the old rows.
   that needs a file of it is unavailable, the fetch goes on with the other sources and logs one
   error line for each, and `fetch` exits 3 (0 when every source was fetched, 4 on a refusal, 1 on any
   other fetch error). A host that answers HTTP 429 limits the rate of requests
-  ([RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)): it is unavailable
-  too, at this first answer, and the error line gives the value of its header `Retry-After`, or says
-  that there is none. `--unavailable PATH` writes
+  ([RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)). When its header
+  `Retry-After` says how long to wait, in seconds or as a date ([RFC 9110, section
+  10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)), and that wait ends inside
+  the time left for the host (571 seconds, less the waits that it already asked for in the run), the
+  fetch waits and tries again, and this try counts as one of the 8. Else the host is unavailable
+  too: no wait and no other request. The same holds for HTTP 503 with a readable `Retry-After`; HTTP
+  503 with none, or with one that is not readable, is retried as any 5xx. The log gives the status
+  and the value of `Retry-After`, or says that there is none. `--unavailable PATH` writes
   `{"unavailable": [{"host", "source", "url", "limit"}]}`, sorted by source, on exit 0 (empty list)
-  and 3; `limit` is null for a host that did not answer, and `{"status", "retry_after"}` for one that
-  limits the rate of requests (`retry_after` is null with no header). The next run tries the host
-  again. In the value of `Retry-After`, which comes from the host, each character that is not a
-  letter, a digit, a space or one of `,:.+-` shows as `?`, and a text over 80 characters is cut
-  (`core/fetch/host_limit.py`). A refusal (HTTP 401 or 403, or a
-  web page where data was asked for) stops the run with an error that names the host, with no
-  retry, and `fetch` exits 4: a new run gets the same refusal. A source of kind `manual` is never downloaded: put the file in `data/manual/` (or in
-  `data/raw/<source id>/`). A file of `data/manual/` is checked (not empty, SHA-256 of the
-  manifest) before it is copied, so a file that fails the check leaves no copy. A file of
-  `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/` that fails it;
-  a copy that passes is used with no search of `data/manual/`.
+  and 3; `limit` is null for a host that did not answer, and `{"status", "retry_after"}` for one
+  that limits the rate of requests or asks to wait (`retry_after` is null with no header). The next
+  run tries the host again. In the value of `Retry-After`, which comes from the host, each character
+  that is not a letter, a digit, a space or one of `,:.+-` shows as `?`, and a text over 80
+  characters is cut (`core/fetch/host_limit.py`). A refusal (HTTP 401 or 403, or a web page where
+  data was asked for) stops the run with an error that names the host, with no retry, and `fetch`
+  exits 4: a new run gets the same refusal. A source of kind `manual` is never downloaded: put the
+  file in `data/manual/` (or in `data/raw/<source id>/`). A file of `data/manual/` is checked (not
+  empty, SHA-256 of the manifest) before it is copied, so a file that fails the check leaves no
+  copy. A file of `data/manual/` that passes the check replaces a copy in `data/raw/<source id>/`
+  that fails it; a copy that passes is used with no search of `data/manual/`.
 - `extract [table ...]` writes the committed rows of manual sources; see "Committed rows of
   manual sources" below.
 - `build [table or dataset ...]` runs the registered table builders on the raw cache and writes
@@ -520,23 +525,29 @@ tries of one URL a time budget: the time of 8 tries that each end at one timeout
 left in the budget, whichever is shorter, and each later wait of a connection gets 60 seconds or the
 time that was left when it connected. So a host that does not answer, or that accepts a connection
 and sends nothing, costs at most 571 seconds plus the time of one name lookup, whatever its number
-of addresses. A host whose tries last longer than one timeout can get fewer than 8 tries: for
-example one with two addresses that do not answer before one that resets the connection, or a file
-whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources
-about 3 minutes, so about 22 minutes in all. A test runs `fetch` on two hosts with four addresses
-each that do not answer, and compares its time with the limit of the step in the workflow. The
-budget does not bound a host that sends its file slowly, because the timeout covers each wait, not
-the whole transfer; and three or more hosts may not answer: the step can then pass its limit, and
-the run publishes nothing. The issue of a step that passed its limit says so, and gives the last
-line of its log; if the command fails in the seconds after the limit, the issue gives its error line
-instead. While that issue is open, a later failure adds a comment to it. A manual run with the input
-`force_failure` forces a failure to test this. A manual run with the input `force_pin_change` sets
-the SHA-256 of the source `plrg-2024-execution` to a value that no file has in the copy of the
-committed lockfile, so that the run shows a changed pin (the dataset `core` is blocked) and opens or
-comments on "Pinned source changed upstream", whose body names the forced source and says that the
-issue does not show whether this source changed upstream (a run without the input shows it), while
-any other source in the list really changed. The workflow and `hf-publish-check.yml` share the
-concurrency group `hf-publish`, so two runs never write to the datasets together.
+of addresses. The waits that one host asks for with `Retry-After` add up to at most 571 seconds in
+one run, for all its files (`fetch` above), and they shorten the time budget of each later URL of
+the host, down to one timeout of 60 seconds. So a host that asks for waits and then gives its files
+costs at most 571 seconds of waits, and one that then stops answering costs at most 631 seconds in
+all. A host that already asked for waits, or whose tries last longer than one timeout, can get fewer
+than 8 tries: for example one with two addresses that do not answer before one that resets the
+connection, or a file whose transfer lasts some minutes and breaks. Two hosts cost 1142 seconds, and the other sources about 3 minutes, so about 22 minutes in
+all. A test runs `fetch` on two hosts with four addresses each that do not answer, and compares its
+time with the limit of the step in the workflow. Another does the same for a host that asks for 571
+seconds of waits and then stops answering, and a second one that does not answer: 1202 seconds, so
+about 23 minutes with the other sources. The budget does not bound a host that sends its file
+slowly, because the timeout covers each wait, not the whole transfer; and three or more hosts may
+not answer: the step can then pass its limit, and the run publishes nothing. The issue of a step
+that passed its limit says so, and gives the last line of its log; if the command fails in the
+seconds after the limit, the issue gives its error line instead. While that issue is open, a later
+failure adds a comment to it. A manual run with the input `force_failure` forces a failure to test
+this. A manual run with the input `force_pin_change` sets the SHA-256 of the source
+`plrg-2024-execution` to a value that no file has in the copy of the committed lockfile, so that the
+run shows a changed pin (the dataset `core` is blocked) and opens or comments on "Pinned source
+changed upstream", whose body names the forced source and says that the issue does not show whether
+this source changed upstream (a run without the input shows it), while any other source in the list
+really changed. The workflow and `hf-publish-check.yml` share the concurrency group `hf-publish`, so
+two runs never write to the datasets together.
 
 GitHub disables scheduled workflows of a public repository after 60 days with no activity in
 the repository ([documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)).

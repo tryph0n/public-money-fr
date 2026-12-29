@@ -1,6 +1,28 @@
+import math
+from datetime import UTC, datetime
+
 import pytest
 
-from core.fetch.host_limit import HostLimit
+from core.fetch.host_limit import HostLimit, wait_seconds
+
+
+@pytest.mark.parametrize(
+    ("header", "seconds"),
+    [
+        pytest.param("120", 120.0, id="seconds"),
+        pytest.param("9" * 5000, math.inf, id="more digits than an int accepts"),
+        pytest.param("Sun, 06 Nov 1994 08:51:07 GMT", 90.0, id="date"),
+        pytest.param("Sun Nov  6 08:51:07 1994", 90.0, id="date with no time zone"),
+        pytest.param("Sun, 06 Nov 1994 08:49:36 GMT", 0.0, id="date in the past"),
+        pytest.param("soon", None, id="neither form"),
+        pytest.param("\u00b2", None, id="digit that is not ASCII"),
+        pytest.param(None, None, id="absent"),
+    ],
+)
+def test_the_wait_is_read_from_a_number_of_seconds_or_a_date(
+    header: str | None, seconds: float | None
+) -> None:
+    assert wait_seconds(header, datetime(1994, 11, 6, 8, 49, 37, tzinfo=UTC)) == seconds
 
 
 @pytest.mark.parametrize(

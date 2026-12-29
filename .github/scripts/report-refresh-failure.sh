@@ -61,7 +61,7 @@ case "$route" in
     # The fetch logs each retry as `WARNING <host>: <error> (try 3 of 8), retrying in 4.0 s`.
     host="$(printf '%s' "$last_line" | sed -nE 's/^WARNING ([^ :]+): .*\(try [0-9]+ of [0-9]+\).*$/\1/p')"
     if [ -n "$host" ]; then
-      advice="The last line of the log is a retry of this host. Check that the host answers; if it does, read the log of the step. Then run the workflow again. Nothing was published."
+      advice="The last line of the log is a retry of this host. Check that the host answers; if it does, read the log of the step. Then run the workflow again; if the line gives HTTP 429 or a value of Retry-After, run it later, not at once. Nothing was published."
     else
       host="unknown, the last line of the log does not name it"
       advice="Read the log of the step to find the host that was slow, check that it answers, then run the workflow again. Nothing was published."
@@ -85,15 +85,18 @@ case "$route" in
     ;;
   unavailable | stopped-unavailable)
     # The step logs `ERROR <host>: source <id> is unavailable; blocked datasets: <names>` for each
-    # source whose host did not answer during the fetch, and adds `; cause: HTTP 429, <header>...`
-    # when the host limits the rate of requests; these lines come first. The value of the header
-    # comes from that host: `core/fetch/host_limit.py` leaves no `;` in it.
+    # source whose host did not answer during the fetch, and adds `; cause: HTTP <status>,
+    # <header>...` when the host limits the rate of requests (429) or asks to wait (503); these
+    # lines come first. The value of the header comes from that host: `core/fetch/host_limit.py`
+    # leaves no `;` in it.
     host="$(printf '%s' "$error_line" | sed -nE 's/^ERROR ([^ ]+): source [^ ]+ is unavailable; .*$/\1/p')"
     if [ -n "$host" ]; then
-      listed="The log of this step lists each unavailable source with its host, the datasets that it blocks, and the answer of a host that limits the rate of requests. A blocked dataset keeps its last published version, if any."
+      listed="The log of this step lists each unavailable source with its host, the datasets that it blocks, and the answer of a host that limits the rate of requests or asks to wait. A blocked dataset keeps its last published version, if any."
       case "$error_line" in
-        *"; cause: HTTP 429, "*)
-          advice="$published The host of the error line limits the rate of requests (HTTP 429), so a later run can pass. Run the workflow again later, not at once: after the time that Retry-After gives in the error line (a number of seconds from the fetch, or a date), if the host sent it. $listed If later runs still get HTTP 429 from the same host, the host may refuse scripts: open the URL of its ERROR line in the log of the step fetch in a browser, and if the browser gets the file, the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request."
+        *"; cause: HTTP 429, "* | *"; cause: HTTP 503, "*)
+          limits="limits the rate of requests (HTTP 429)"
+          case "$error_line" in *"; cause: HTTP 503, "*) limits="asks to wait (HTTP 503)" ;; esac
+          advice="$published The host of the error line $limits, so a later run can pass. Run the workflow again later, not at once: after the time that Retry-After gives in the error line (a number of seconds from the fetch, or a date), if the host sent it. The fetch waits by itself when that time is short, up to about 10 minutes for one host. $listed If later runs still get HTTP 429 from the same host, the host may refuse scripts: open the URL of its ERROR line in the log of the step fetch in a browser, and if the browser gets the file, the source needs a file downloaded by hand (kind manual, see docs/develop.md); fix that in a pull request."
           ;;
         *)
           advice="$published A host did not answer during the fetch. $listed No pull request is needed: run the workflow again when the host answers."

@@ -1,4 +1,5 @@
 import dataclasses
+import functools
 import json
 import os
 import re
@@ -6,6 +7,7 @@ import subprocess
 import traceback
 import urllib.error
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +17,7 @@ from huggingface_hub.errors import HfHubHTTPError
 
 from core.cli import PUBLISH_REFUSED, REFUSAL_EXIT_CODE
 from core.cli import main as cli_main
-from core.fetch.fetcher import UnavailableSource, write_unavailable
+from core.fetch.fetcher import Fetcher, UnavailableSource, write_unavailable
 from core.fetch.http import FetchError, HttpClient
 from core.fetch.lockfile import LockedFile, Lockfile
 from core.fetch.pins import pin_findings
@@ -29,7 +31,7 @@ from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
 from core.sources.manifest import MANIFEST_DIR, load_manifest
 from tests.blocked_support import NO_BUILDER, run_pins
-from tests.fake_server import body, limited, running_server
+from tests.fake_server import body, limited, reset, running_server
 from tests.gh_support import install_fake_gh
 from tests.publish_support import AMECO, LOCK, relocked, session_answering, write_macro
 from tests.silent_host_support import FakeTime, silence_hosts
@@ -1105,13 +1107,26 @@ def test_the_advice_after_a_refusal_says_that_a_new_run_gets_the_same_refusal(
     assert "a new run gets the same refusal" in advice
 
 
-def test_the_issue_after_an_http_429_gives_the_answer_of_the_host_and_says_to_run_again_later(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("status", "answer", "meaning"),
+    [
+        (429, "HTTP 429, Retry-After: 3600", "limits the rate of requests (HTTP 429)"),
+        (503, "HTTP 503, Retry-After: 3600", "asks to wait (HTTP 503)"),
+    ],
+    ids=["429", "503"],
+)
+def test_the_issue_after_a_limit_gives_the_answer_of_the_host_and_says_to_run_again_later(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    status: int,
+    answer: str,
+    meaning: str,
 ) -> None:
     hosts_manifest(tmp_path, ["a-down"])
     listing = tmp_path / "unavailable.json"
     with running_server() as server:
-        serve_records(server, "a-down", limited("3600"))
+        serve_records(server, "a-down", limited("3600", status))
         assert run_fetch(monkeypatch, server, tmp_path, "--unavailable", str(listing)) == 3
     (tmp_path / "pins").mkdir()
     _, report = run_pins(tmp_path / "pins", LOCK, unavailable=listing)
@@ -1123,8 +1138,8 @@ def test_the_issue_after_an_http_429_gives_the_answer_of_the_host_and_says_to_ru
 
     before, advice = text.split("Run: https://example.test/run/1")
     assert "Host: 127.0.0.1\n" in before
-    assert "HTTP 429, Retry-After: 3600; the host limits the rate of requests" in before
-    assert "limits the rate of requests (HTTP 429), so a later run can pass" in advice
+    assert f"; cause: {answer}; the host " in before
+    assert f"The host of the error line {meaning}, so a later run can pass" in advice
     assert "Run the workflow again later, not at once" in advice
     assert "If later runs still get HTTP 429 from the same host" in advice
     assert "kind manual" in advice
@@ -1150,6 +1165,10 @@ def test_the_issue_of_a_fetch_that_stopped_after_an_unavailable_source_holds_the
     assert "Host: localhost:" in text
 
 
+#: Seconds that the fetch of the sources of the other hosts takes in a real run, rounded up.
+OTHER_SOURCES = 3 * 60
+
+
 @pytest.mark.parametrize("job_name", FETCHING_JOBS)
 def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job_name: str
@@ -1166,8 +1185,39 @@ def test_the_fetch_step_of_each_job_outlasts_two_hosts_that_do_not_answer(
 
     rows = json.loads(listing.read_text(encoding="utf-8"))["unavailable"]
     assert [row["host"] for row in rows] == ["a-down.test", "b-down.test"]
-    other_sources = 3 * 60
-    assert clock.now + other_sources <= 60 * fetch_step(job_name)["timeout-minutes"]
+    assert clock.now + OTHER_SOURCES <= 60 * fetch_step(job_name)["timeout-minutes"]
+
+
+@pytest.mark.parametrize("job_name", FETCHING_JOBS)
+def test_the_fetch_step_of_each_job_outlasts_a_silent_host_and_one_that_waits_then_goes_silent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, job_name: str
+) -> None:
+    sources = ["a-limited", "b-limited", "c-limited-then-silent", "d-silent"]
+    hosts_manifest(tmp_path, sources)
+    clock = FakeTime()
+    monkeypatch.setattr("core.fetch.http.time", clock)
+
+    def silent(handler: BaseHTTPRequestHandler) -> None:
+        clock.sleep(60)
+        reset(handler)
+
+    listing = tmp_path / "unavailable.json"
+    argv = ["fetch", "--manifest-dir", str(tmp_path / "manifest"), "--raw-dir"]
+    argv += [str(tmp_path / "raw"), "--lock", str(tmp_path / "lock.json")]
+    with running_server() as server:
+        base_urls = {f"{source}.test": server.url for source in sources}
+        base_urls["d-silent.test"] = server.url.replace("127.0.0.1", "localhost")
+        monkeypatch.setattr("core.cli.Fetcher", functools.partial(Fetcher, base_urls=base_urls))
+        ready = body(b"[]", "application/json")
+        serve_records(server, "a-limited", [limited("300"), ready])
+        serve_records(server, "b-limited", [limited("270"), ready])
+        serve_records(server, "c-limited-then-silent", [limited("1"), silent])
+        serve_records(server, "d-silent", silent)
+        assert cli_main([*argv, "--unavailable", str(listing)]) == 3
+
+    rows = json.loads(listing.read_text(encoding="utf-8"))["unavailable"]
+    assert [row["source"] for row in rows] == ["c-limited-then-silent", "d-silent"]
+    assert clock.now + OTHER_SOURCES <= 60 * fetch_step(job_name)["timeout-minutes"]
 
 
 @pytest.mark.parametrize(

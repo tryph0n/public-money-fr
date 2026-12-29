@@ -54,8 +54,8 @@ class FetchedFile:
 class UnavailableSource:
     """A source that `fetch_all` could not download because its host was unavailable.
 
-    `limit` is the answer of a host that limits the rate of requests, and None for a host that did
-    not answer. A row of the list of unavailable sources holds these fields.
+    `limit` is the answer of a host that limits the rate of requests or asks to wait, and None for
+    a host that did not answer. A row of the list of unavailable sources holds these fields.
     """
 
     host: str

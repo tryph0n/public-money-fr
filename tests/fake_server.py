@@ -34,10 +34,10 @@ def body(
     return respond
 
 
-def limited(retry_after: str | None) -> Behaviour:
+def limited(retry_after: str | None, status: int = 429) -> Behaviour:
     """Answer that the host limits the rate of requests, with this `Retry-After` if any."""
     headers = {} if retry_after is None else {"Retry-After": retry_after}
-    return body(b"slow down", "text/plain", 429, headers=headers)
+    return body(b"slow down", "text/plain", status, headers=headers)
 
 
 def reset(handler: BaseHTTPRequestHandler) -> None:

@@ -1255,9 +1255,9 @@ series); the CSV file of a monthly mart gives every month.
   checksum](develop.md#changed-pins-and-the-series-checksum) says which checksum counts). The
   monthly refresh does not publish the datasets that read a changed pin, and reports the change in
   its own issue, "Pinned source changed upstream". Nor does it publish the datasets that read a
-  source whose host did not answer or limits the rate of requests: the run then fails after the publish, with the issue "Data
-  refresh failed". The datasets that read a table of a blocked dataset are not published either; the
-  other datasets are published, unless a step fails before or during the publish, for example the
-  fetch when it passes its time limit. The page [Pipeline reference](develop.md), sections
-  [Publishing](develop.md#publishing) and [Monthly refresh](develop.md#monthly-refresh), gives the
-  details.
+  source whose host did not answer, limits the rate of requests or asks to wait: the run then fails
+  after the publish, with the issue "Data refresh failed". The datasets that read a table of a
+  blocked dataset are not published either; the other datasets are published, unless a step fails
+  before or during the publish, for example the fetch when it passes its time limit. The page
+  [Pipeline reference](develop.md), sections [Publishing](develop.md#publishing) and [Monthly
+  refresh](develop.md#monthly-refresh), gives the details.

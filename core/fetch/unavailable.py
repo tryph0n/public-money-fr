@@ -7,8 +7,9 @@ each source of the key `unavailable`, with its host, its id and the datasets tha
 workflow runs it after `publish`: the datasets that no unavailable source blocks are published
 first, then the run ends red and the issue "Data refresh failed" names the host.
 
-When the host limits the rate of requests, the line ends with its answer as the cause. These lines
-come first: the issue shows the first line only, and a new run at once is wrong for these hosts.
+When the host limits the rate of requests or asks to wait, the line ends with its answer as
+the cause. These lines come first: the issue shows the first line only, and a new run at once is
+wrong for these hosts.
 
 A report that is missing, cannot be used or has no key `unavailable` gives exit 2, because the
 step `pins` passed, so the report must exist, and a check that cannot read it must not let the run

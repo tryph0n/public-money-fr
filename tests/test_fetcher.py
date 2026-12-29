@@ -480,7 +480,9 @@ def run_fetch(
     return main([*argv, *options])
 
 
-def serve_records(server: FakeServer, source_id: str, behaviour: Behaviour) -> None:
+def serve_records(
+    server: FakeServer, source_id: str, behaviour: Behaviour | list[Behaviour]
+) -> None:
     server.serve(f"/api/explore/v2.1/catalog/datasets/dataset-{source_id}/exports/json", behaviour)
 
 
@@ -513,7 +515,8 @@ def test_fetch_goes_on_past_a_host_that_does_not_answer_and_exits_3(
     assert lock["b-up"]["records"]["sha256"] == sha256_of(b'[{"a":2}]')
     errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
     assert errors == [
-        f"127.0.0.1: gave up after 2 tries (HTTP 503): {url} (source a-down is unavailable)"
+        f"127.0.0.1: gave up after 2 tries (HTTP 503, no Retry-After header): {url} "
+        "(source a-down is unavailable)"
     ]
 
 

@@ -28,8 +28,10 @@ Exit codes:
   not a list of strings, or names an unknown dataset (the message names the file; nothing is
   built, checked or uploaded), and for `coverage --blocked` without `--check`.
 - 3: `fetch` only: every other source was fetched, but the host of at least one source did not
-  answer or limits the rate of requests (HTTP 429). The file of `--unavailable` lists these
-  sources, and a later run can pass. Any other fetch error exits 1, except a refusal.
+  answer, limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with `Retry-After`).
+  When the host says how long, the fetch first waits and tries again, up to 571 seconds of waits
+  for each host. The file of `--unavailable` lists these sources, and a later run can pass.
+  Any other fetch error exits 1, except a refusal.
 - 4: `fetch` only: a host refused the request (HTTP 401 or 403, or a web page where data was asked
   for). The fetch stops there, and a new run gets the same refusal.
 """

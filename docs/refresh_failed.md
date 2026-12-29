@@ -14,20 +14,21 @@ step that failed.
 
 A step that passed its time limit shows "the step passed its time limit" in the line `Error:`,
 followed by the last line of its log. The command of the step may go on for some seconds after the
-limit, and may even end with success; the issue still says that the limit was passed. If the
-command fails in those seconds, the issue reports a failure of the step with its error line, not
-the limit. The issue does not know the cause: read the log. For `fetch`, hosts that did not
-answer are a likely cause (the limit holds two such hosts, and three or more can pass it,
-[Pipeline reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last
-line of the log when that line is a retry of the fetch. For `publish`, some datasets may be
+limit, and may even end with success; the issue still says that the limit was passed. If the command
+fails in those seconds, the issue reports a failure of the step with its error line, not the limit.
+The issue does not know the cause: read the log. For `fetch`, hosts that did not answer are a likely
+cause (the limit holds two such hosts, and three or more can pass it, [Pipeline
+reference](develop.md#monthly-refresh)), and the line `Host:` gives the host of the last line of the
+log when that line is a retry of the fetch. If that line gives HTTP 429 or a value of
+`Retry-After`, run the workflow again later, not at once. For `publish`, some datasets may be
 uploaded and others not.
 
 ## Step: fetch
 
 The step fails on a refusal, on another fetch error, or on a crash of Python; a host that did not
-answer or that limits the rate of requests (HTTP 429) passes the step (see the step `unavailable`),
-unless the step passed its time limit. The script reads the exit code that `run-logged.sh` wrote for
-the step.
+answer, that limits the rate of requests (HTTP 429) or that asks to wait (HTTP 503 with a header
+`Retry-After`) passes the step (see the step `unavailable`), unless the step passed its time limit.
+The script reads the exit code that `run-logged.sh` wrote for the step.
 
 - Exit code 4 (HTTP 401, HTTP 403 or a web page in place of data): the fetch never retries a
   refusal, so a new run gets the same refusal. Open the URL of the error line in a browser. If
@@ -93,9 +94,9 @@ input shows it); any other source in the list really changed.
 
 This step runs after the publish. It fails when the report of the pin check lists a source whose
 host did not answer during the fetch (each of its tries ended with a timeout, a connection error or
-an HTTP 5xx) or limits the rate of requests (HTTP 429), so that the run is red, and when it cannot
-read that report. The step `publish` passed: the datasets that no changed pin and no unavailable
-source blocks were published.
+an HTTP 5xx), limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with a header
+`Retry-After`), so that the run is red, and when it cannot read that report. The step `publish`
+passed: the datasets that no changed pin and no unavailable source blocks were published.
 
 When the step could read the report, its log lists each unavailable source, with its host and the
 datasets that it blocks ("none" when no registered builder reads the source), and the issue gives
@@ -104,15 +105,17 @@ those sources, the datasets that read them are blocked, with those that read a t
 datasets, and the log of the step `fetch` gives the error of each host. A blocked dataset keeps its
 last published version, if any. What to do depends on the cause:
 
-- The line `Error:` ends with `cause: HTTP 429` and the value of the header `Retry-After`: the host
-  limits the rate of requests, so a later run can pass. Run the workflow again later, not at once:
-  after the time that `Retry-After` gives (a number of seconds from the fetch, or a date), or, with
-  no such header, after some hours. The lines of these hosts come first in the log, so the issue
-  shows one of them when there is one; read the others too, because another host can ask for a
-  longer wait. If later runs still get HTTP 429 from the same host, the host may refuse scripts:
-  open the URL of its error line, in the log of the step `fetch`, in a browser. If the browser gets
-  the file, the source needs a file downloaded by hand (kind `manual`,
-  [Pipeline reference](develop.md#monthly-refresh)).
+- The line `Error:` gives a cause, HTTP 429 (the host limits the rate of requests) or HTTP 503 with
+  a header `Retry-After` (the host asks to wait), so a later run can pass. The fetch waits by itself
+  when the host asks for a short time, up to 571 seconds (about 10 minutes) of waits for one host in
+  each job; else the `ERROR` line of the step `fetch` says why it gave up. Run the workflow again
+  later, not at once: after the time that `Retry-After` gives (a number of seconds from the fetch,
+  or a date), or, with no such header, after some hours. The lines of these hosts come first in the
+  log, so the issue shows one of them when there is one; read the others too, because another host
+  can ask for a longer wait. If later runs still get HTTP 429 from the same host, the host may
+  refuse scripts: open the URL of its error line, in the log of the step `fetch`, in a browser. If
+  the browser gets the file, the source needs a file downloaded by hand (kind `manual`, [Pipeline
+  reference](develop.md#monthly-refresh)).
 - The line `Error:` gives no cause: the host did not answer. Nothing in the repository has to
   change: run the workflow again when the host answers, or wait for the next run on the schedule.
 
