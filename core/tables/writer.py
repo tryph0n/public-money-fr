@@ -117,7 +117,7 @@ def _describe_failures(
     return lines
 
 
-def _resolve(
+def resolve_schema(
     table: str,
     schema: pandera_pd.DataFrameSchema | None,
     key: tuple[str, ...] | None,
@@ -171,7 +171,7 @@ def validate_table(
             table or has no key (or an empty one), a column breaks the schema, or the key has
             duplicates. A null counts as one key value.
     """
-    schema, key = _resolve(table, schema, key)
+    schema, key = resolve_schema(table, schema, key)
     try:
         schema.validate(frame, lazy=True)
     except pandera.errors.SchemaErrors as error:
@@ -186,7 +186,20 @@ def validate_table(
     return frame
 
 
-def _arrow_type(table: str, column: str, dtype: object) -> pa.DataType:
+def arrow_type(table: str, column: str, dtype: object) -> pa.DataType:
+    """Return the Parquet type that the file gets for a column of a schema.
+
+    Args:
+        table: The table, for the error message.
+        column: The column, for the error message.
+        dtype: The type of the column in its pandera schema; `Int8` and `int8` both give `int8`.
+
+    Returns:
+        The Arrow type that `write_table` writes.
+
+    Raises:
+        TableError: If the writer cannot convert the type.
+    """
     name = str(dtype)
     if name.startswith("string"):
         return pa.string()
@@ -204,7 +217,7 @@ def _to_arrow(frame: pd.DataFrame, table: str, schema: pandera_pd.DataFrameSchem
     An all-null nullable string column has no type of its own in pandas; the schema gives
     it, so the file reads back with the same types that the schema checks.
     """
-    wanted_types = {name: _arrow_type(table, name, c.dtype) for name, c in schema.columns.items()}
+    wanted_types = {name: arrow_type(table, name, c.dtype) for name, c in schema.columns.items()}
     arrow = pa.Table.from_pandas(frame, preserve_index=False)
     for name, wanted in wanted_types.items():
         index = arrow.schema.get_field_index(name)
@@ -328,7 +341,7 @@ def write_table(
     validate_table(frame, table, schema=schema, key=key)
     check_row_sources(frame, table, source_ids, schema)
     notes = check_changes(table, source_ids, changes or {})
-    resolved_schema, resolved_key = _resolve(table, schema, key)
+    resolved_schema, resolved_key = resolve_schema(table, schema, key)
     metadata = TableMetadata(
         table=table,
         source_ids=tuple(sorted(set(source_ids))),

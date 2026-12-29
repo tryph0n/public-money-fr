@@ -53,6 +53,7 @@ nitpick_ignore = [
     ("py:class", "pandera.api.checks.Check"),
     ("py:class", "pandera.api.pandas.components.Column"),
     ("py:class", "pandera.api.pandas.container.DataFrameSchema"),
+    ("py:class", "pyarrow.lib.DataType"),
 ]
 
 source_suffix = {".md": "markdown", ".rst": "restructuredtext"}

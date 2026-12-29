@@ -122,6 +122,12 @@ def source_columns(schema: pa.DataFrameSchema) -> dict[str, tuple[str, ...]]:
     return {"source_id": tuple(name for name in schema.columns if name not in apart)} | declared
 
 
+def check_allowed_values(check: pa.Check) -> list[Any] | None:
+    """Return the values of an `isin` check, or None for any other check."""
+    values = (check.statistics or {}).get("allowed_values")
+    return None if values is None else list(values)
+
+
 def frame_check(
     name: str, columns: tuple[str, ...], rule: Callable[[pd.DataFrame], Any]
 ) -> pa.Check:
