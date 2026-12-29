@@ -160,8 +160,9 @@ Built on `main`:
   extract the rows of a manual source, type the rows of a pinned document, write a project table,
   report a data error); explanation pages (the methods of fetch, parse and check, the State budget
   model, the rules of the three tests of project 2, the thresholds of its highlights, the wording
-  rules of the site, the import boundary, and the design of the pipeline with a record of each main
-  choice); an overview of project 2; and reference pages (the data catalogue, the data dictionary
+  rules and the design rules of the site, the import boundary, and the design of the pipeline with a
+  record of each main choice); an overview of project 2; the licences and attributions; and
+  reference pages (the data catalogue, the data dictionary
   of the tables, the coverage and quality of the tables with the traps of each source, the command
   help, the programme and mission changes of the State budget, the pipeline reference, the revenue
   sources and the staff sources with the years and stages of the revenue and staff tables and why
