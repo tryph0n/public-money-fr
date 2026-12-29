@@ -19,7 +19,19 @@ from tests.test_import_boundaries import ROOT
 from web.build import build_site
 from web.catalog import SITE
 from web.charts import chart, chosen
-from web.model import Chart, Content, Option, Page, Paragraph, Project, Section, Select, Site
+from web.model import (
+    BeforeComparing,
+    Caveat,
+    Chart,
+    Content,
+    Option,
+    Page,
+    Paragraph,
+    Project,
+    Section,
+    Select,
+    Site,
+)
 from web.page_weight import PageFileError, page_files
 from web.pages import election_2027, securite
 from web.theme import THEME_KEY
@@ -631,3 +643,25 @@ def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     ]
     assert [text for text in texts if typed.count(text) != 1] == []
+
+
+def caveats(count: int) -> tuple[Caveat, ...]:
+    return tuple(Caveat(f"Question {i} ?", (Paragraph(f"Réponse {i}."),)) for i in range(count))
+
+
+@pytest.mark.parametrize("count", [0, 4])
+def test_the_block_before_comparing_refuses_no_question_and_more_than_three(count: int) -> None:
+    with pytest.raises(ValueError, match="holds 1 to 3 questions"):
+        BeforeComparing(caveats(count))
+
+
+def test_the_block_before_comparing_gives_each_question_a_heading_over_its_answer(
+    tmp_path: Path,
+) -> None:
+    page = write_page(tmp_path, Content(blocks=(BeforeComparing(caveats(3)),)))
+    assert [attrs["id"] for attrs in page.attrs_of("h2")] == ["avant-de-comparer"]
+    assert len(page.attrs_of("h3")) == 3
+    text = " ".join(page.text)
+    assert "Avant de comparer" in text
+    assert "Question 2" in text
+    assert "Réponse 2." in text

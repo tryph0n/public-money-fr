@@ -29,6 +29,7 @@ from web.exhibits import exhibits_of
 from web.folders import folders_of, next_folder
 from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
 from web.model import (
+    BeforeComparing,
     Block,
     Chart,
     Cite,
@@ -80,6 +81,7 @@ KINDS: dict[type, str] = {
     SourceLink: "source_link",
     Entries: "entries",
     Fold: "fold",
+    BeforeComparing: "before_comparing",
 }
 
 

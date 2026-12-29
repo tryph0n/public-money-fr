@@ -618,7 +618,55 @@ class Fold:
         _check_text("the line of a fold", self.line)
 
 
-Block = Paragraph | Question | LinkLine | Chart | Table | Entries | Fold
+BEFORE_COMPARING_MOST = 3
+"""The most questions in the block « Avant de comparer »: more is a list that nobody reads."""
+
+
+@dataclass(frozen=True)
+class Caveat:
+    """One question of the block « Avant de comparer », with the text that answers it.
+
+    Attributes:
+        question: The question, a whole sentence that a reader may ask of the chart above.
+        answer: The paragraphs and links that answer it.
+
+    Raises:
+        ValueError: If the question is empty or the answer holds nothing.
+    """
+
+    question: str
+    answer: tuple[Paragraph | LinkLine, ...]
+
+    def __post_init__(self) -> None:
+        _check_text("the question of a caveat", self.question)
+        if not self.answer:
+            raise ValueError(f"the question {self.question!r} has no answer")
+
+
+@dataclass(frozen=True)
+class BeforeComparing:
+    """The caveats that change how the chart above reads, set under it.
+
+    Other caveats, long tables and definitions go in a `Fold`. A page with no chart has none.
+
+    Attributes:
+        caveats: One to `BEFORE_COMPARING_MOST` questions.
+
+    Raises:
+        ValueError: If there is no question or more than `BEFORE_COMPARING_MOST`.
+    """
+
+    caveats: tuple[Caveat, ...]
+
+    def __post_init__(self) -> None:
+        if not 1 <= len(self.caveats) <= BEFORE_COMPARING_MOST:
+            raise ValueError(
+                f"« Avant de comparer » holds 1 to {BEFORE_COMPARING_MOST} questions, "
+                f"not {len(self.caveats)}"
+            )
+
+
+Block = Paragraph | Question | LinkLine | Chart | Table | Entries | Fold | BeforeComparing
 
 
 @dataclass(frozen=True, init=False)

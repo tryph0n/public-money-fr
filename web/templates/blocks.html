@@ -202,6 +202,16 @@
 {{ block(inside) }}
 {% endfor %}
 </details>
+{%- elif k == "before_comparing" -%}
+<section class="before-comparing" aria-labelledby="avant-de-comparer">
+<h2 id="avant-de-comparer">Avant de comparer</h2>
+{% for caveat in item.caveats %}
+<h3>{{ caveat.question }}</h3>
+{% for part in caveat.answer %}
+{{ block(part) }}
+{% endfor %}
+{% endfor %}
+</section>
 {%- elif k == "table" -%}
 <div class="table-exhibit sheet" id="{{ exhibits.anchor(item)|e }}">
 {{ table(item, exhibits.label(item), item.caption, exhibits.anchor(item), false) }}

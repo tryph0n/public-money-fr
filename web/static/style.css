@@ -721,6 +721,18 @@ main > div > section ~ p {
   margin-top: var(--space-6);
 }
 
+/* « Avant de comparer »: the caveats under the first chart, each a question over its answer. */
+.before-comparing h3 {
+  margin: var(--space-5) 0 var(--space-1);
+  font-family: var(--font-text);
+  font-size: var(--size-text);
+  font-weight: 600;
+}
+
+.before-comparing p {
+  margin: 0;
+}
+
 /* The question of a project: the first sentence of its page, larger than the text. */
 .question {
   font-size: var(--size-lead);

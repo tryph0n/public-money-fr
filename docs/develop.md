@@ -1332,6 +1332,14 @@ text size; only the sentences of the fold keep the width of a line of text. The 
 link goes to a block in it: the browser does it for most, and `page.js` does it too on a click, on
 a change of the address and when the page opens at an address, for a browser that does not.
 
+### The caveats before a comparison
+
+`BeforeComparing(caveats)` is the block « Avant de comparer », set under the first chart of a page
+that has one. Each `Caveat(question, answer)` is a question that the chart above makes a reader ask
+and the paragraphs that answer it. The build refuses a block with no question or with more than
+three (`BEFORE_COMPARING_MOST`). A caveat that does not change how the chart reads, a long table
+or a definition goes in a `Fold`.
+
 ### Key points, key figures and facts
 
 A data page starts with its question, then what it shows. Its question, key points, key figures and
