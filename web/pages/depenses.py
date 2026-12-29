@@ -23,6 +23,7 @@ from core.publish.mart import Mart
 from web import voted_executed as ve
 from web.amounts import amount_text, billions, more_or_less
 from web.charts import Stage, chart, chosen, fill, five_years
+from web.gap_reconciliation import NET, on_gross_page, reconcile
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -34,6 +35,7 @@ from web.model import (
     Download,
     Fact,
     Filter,
+    Inline,
     JsOnly,
     KeyFigure,
     KeyPoint,
@@ -43,6 +45,7 @@ from web.model import (
     MethodPage,
     Option,
     Page,
+    PageLink,
     Paragraph,
     Question,
     Row,
@@ -642,8 +645,14 @@ def key_points(totals: list[ve.Total], figure: Chart, notes: Table | None) -> tu
     return tuple(points)
 
 
-def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]:
-    """Return the answer, its limits and the words of the page, for the last full year."""
+def reading_blocks(
+    total: ve.Total, rows: pd.DataFrame, other_gap: tuple[Inline, ...] = ()
+) -> tuple[Paragraph, ...]:
+    """Return the answer, its limits and the words of the page, for the last full year.
+
+    `other_gap` says why the other page gives another gap for the year; it comes right after the
+    answer, or is left out when empty.
+    """
     assert total.voted is not None and total.executed is not None and total.gap is not None
     year = total.year
     refunds = rows[
@@ -667,6 +676,7 @@ def reading_blocks(total: ve.Total, rows: pd.DataFrame) -> tuple[Paragraph, ...]
             "ni une faute ni une prévision : c’est la différence entre deux chiffres, que cette "
             "page montre sans l’expliquer."
         ),
+        *((Paragraph(*other_gap),) if other_gap else ()),
         Paragraph(
             "Ces chiffres ont des limites. Le budget voté est celui que le Parlement a voté pour "
             "l’année, avant les rectifications en cours d’année ; le budget dépensé (l’exécution) "
@@ -789,13 +799,29 @@ def path_blocks(opened: pd.DataFrame) -> tuple[Block, ...]:
     )
 
 
+def other_gap_text(year: int, net: Mart | None, programmes: Mart) -> tuple[Inline, ...]:
+    """Return why the page « Finances publiques » gives another gap for the year, or nothing."""
+    found = reconcile(year, net.rows, programmes.rows) if net is not None else None
+    if found is None:
+        return ()
+    # The other page imports this one, so the import waits until the page is built.
+    from web.pages import finances_publiques
+
+    page = finances_publiques.PAGE
+    return on_gross_page(found, PageLink(page.title, page.path))
+
+
 def build(
     programmes: Mart,
     by_title: Mart,
     staff_sections: tuple[Section, ...] = (),
     staff_downloads: tuple[Download, ...] = (),
+    net: Mart | None = None,
 ) -> Content:
-    """Return the content of the page from its two marts."""
+    """Return the content of the page from its two marts.
+
+    `net` is the mart of the net amounts, which gives the explanation of the gap of the other page.
+    """
     rows = ve.prepare(programmes.rows)
     totals = ve.totals(rows)
     last = ve.last_complete_year(rows)
@@ -831,7 +857,7 @@ def build(
     )
     gap_figure = gap_blocks(general_totals(totals))
     blocks: list[Block] = [
-        *reading_blocks(latest, rows),
+        *reading_blocks(latest, rows, other_gap_text(latest.year, net, programmes)),
         *gap_figure,
         Paragraph(
             JsOnly(
@@ -896,6 +922,7 @@ def content(marts: Marts) -> Content:
         by_title,
         depenses_effectifs.sections(marts),
         depenses_effectifs.downloads(marts),
+        marts[NET],
     )
 
 
@@ -903,6 +930,6 @@ PAGE = Page(
     path="depenses.html",
     title="Dépenses : voté et exécuté",
     content=content,
-    marts=(PROGRAMMES, TITLE_GROUPS, depenses_effectifs.STAFF),
+    marts=(PROGRAMMES, TITLE_GROUPS, depenses_effectifs.STAFF, NET),
     method=MethodPage.VOTE_AND_EXECUTION,
 )
