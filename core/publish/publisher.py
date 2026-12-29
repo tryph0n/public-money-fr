@@ -10,15 +10,22 @@ hold, the publish stops before any upload, so a run that builds one table fewer 
 a table that a reader of the dataset uses. Other files that the publish does not hold stay
 as they are.
 
-A dry run makes no network call: it prints the files and the card that a publish would send.
-It does not read the dataset, so it shows neither a refusal nor an unchanged hash.
+After the upload, the publish tags the commit of the upload `v<version>`, with the version that
+the card gives, unless the dataset already has that tag. When the content did not change, it tags
+the last commit of the dataset, which holds the same version. It never moves, creates again or
+deletes a tag. A tag that cannot be read or created raises `TagError`: the data is published and
+only the tag is missing, and the next run creates it.
+
+A dry run makes no network call: it prints the files, the version and the card that a publish
+would send. It does not read the dataset, so it shows neither a refusal, an unchanged hash nor
+a missing tag.
 
 A real publish first sends the text of the card to the YAML check of the Hub (`card_check`),
 before any write call. A rejection raises `CardRejectedError`; the dry run makes no check.
 
 The token is read by `huggingface_hub` from the `HF_TOKEN` environment variable. This module
-never receives it as an argument and never logs it. A network or Hub error is not caught: it
-ends the command with the library's own error.
+never receives it as an argument and never logs it. A network or Hub error is not caught, except
+the one of the tag: it ends the command with the library's own error.
 """
 
 import hashlib
@@ -30,9 +37,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
+import httpx2
 import pyarrow as pa
 import pyarrow.parquet as pq
-from huggingface_hub import CommitOperationAdd, HfApi
+from huggingface_hub import CommitInfo, CommitOperationAdd, GitRefs, HfApi
 
 from core.fetch.lockfile import Lockfile
 from core.publish import hub
@@ -55,6 +63,20 @@ class PublishError(PublishStop):
     """The files to publish cannot go in the dataset."""
 
 
+#: What a call of the Hub raises for a refusal or an answer that is not JSON; each call of the
+#: tag step is wrapped alone, so that a `ValueError` of this code is not taken for one.
+HUB_ERRORS = (httpx2.HTTPError, ValueError)
+
+
+class TagError(Exception):
+    """The data of a dataset is published, but its tag could not be read or created.
+
+    This is not a `PublishStop`: it comes after the upload, so the data is on the Hub and only
+    the tag is missing. The command logs `ERROR <message>`, exits with code 1 and goes on with
+    the next dataset; the next run that publishes the same version creates the tag.
+    """
+
+
 class HubApi(Protocol):
     """The part of `huggingface_hub.HfApi` that the publisher uses."""
 
@@ -71,7 +93,11 @@ class HubApi(Protocol):
         *,
         commit_message: str,
         repo_type: str,
-    ) -> object: ...
+    ) -> CommitInfo: ...
+
+    def list_repo_refs(self, repo_id: str, *, repo_type: str) -> GitRefs: ...
+
+    def create_tag(self, repo_id: str, *, tag: str, revision: str, repo_type: str) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -85,6 +111,8 @@ class Upload:
     tables: int
     #: Ids of the sources that the tables use.
     source_ids: tuple[str, ...]
+    #: Version that the card gives; none for a dataset with no text, so no tag.
+    version: str | None = None
 
 
 def repo_id_of(dataset: str) -> str:
@@ -174,6 +202,7 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
         content_hash=content_hash,
         tables=len(paths),
         source_ids=source_ids,
+        version=text.version if text else None,
     )
 
 
@@ -187,6 +216,11 @@ def describe(upload: Upload) -> str:
         One line for the dataset, one line for each file with its size, then the card.
     """
     lines = [f"dry run: would upload to {upload.repo_id} (content hash {upload.content_hash})"]
+    if upload.version:
+        lines.append(
+            f"  version {upload.version}: would create the tag {hub.tag_of(upload.version)} "
+            "if the dataset has none"
+        )
     lines.extend(f"  {path} ({len(data)} bytes)" for path, data in sorted(upload.files.items()))
     lines.extend(["", f"{CARD_PATH}:", upload.files[CARD_PATH].decode()])
     return "\n".join(lines)
@@ -238,8 +272,52 @@ def plan_commit(
     return CommitPlan(operations, f"data: publish {_count(upload.tables, 'table')}")
 
 
+def _tag_error(upload: Upload, tag: str, cause: object) -> TagError:
+    # The message of a 400, 403 or 429 holds the request ID, an empty line, then the code;
+    # the failure issue shows the first line only, so the cause goes on one line.
+    return TagError(
+        f"the data of {upload.repo_id} is published, but its tag {tag} was not created: "
+        + " ".join(str(cause).split())
+    )
+
+
+def ensure_tag(api: HubApi, upload: Upload, commit: str | None) -> None:
+    """Tag a commit of the dataset with its version, unless the dataset has the tag.
+
+    A tag is never moved, created again or deleted.
+
+    Args:
+        api: Hub client.
+        upload: What the publish sent; no version means no tag.
+        commit: The commit of the upload, or None when the content did not change: the tag then
+            goes on the last commit of the branch, which holds the same version.
+
+    Raises:
+        TagError: If the tags or the last commit cannot be read, or the Hub refuses the tag.
+    """
+    if upload.version is None:
+        return
+    tag = hub.tag_of(upload.version)
+    try:
+        refs = api.list_repo_refs(upload.repo_id, repo_type="dataset")
+    except HUB_ERRORS as error:
+        raise _tag_error(upload, tag, error) from error
+    if any(ref.name == tag for ref in refs.tags):
+        return
+    if commit is None:
+        heads = [ref.target_commit for ref in refs.branches if ref.name == hub.DEFAULT_BRANCH]
+        if not heads:
+            raise _tag_error(upload, tag, f"the dataset has no branch {hub.DEFAULT_BRANCH}")
+        commit = heads[0]
+    try:
+        api.create_tag(upload.repo_id, tag=tag, revision=commit, repo_type="dataset")
+    except HUB_ERRORS as error:
+        raise _tag_error(upload, tag, error) from error
+    logger.info("%s: created the tag %s on %s", upload.repo_id, tag, commit)
+
+
 def publish(api: HubApi, upload: Upload, check: Callable[[str, str], None]) -> bool:
-    """Check the card, then upload the files in one commit, unless nothing changed.
+    """Check the card, upload the files in one commit unless nothing changed, then tag.
 
     Args:
         api: Hub client.
@@ -254,7 +332,15 @@ def publish(api: HubApi, upload: Upload, check: Callable[[str, str], None]) -> b
     Raises:
         CardRejectedError: If the Hub rejects the YAML of the card.
         PublishError: If the dataset holds a table file that the upload does not hold.
+        TagError: If the upload passed but the tag could not be read or created.
     """
+    commit = _upload(api, upload, check)
+    ensure_tag(api, upload, commit)
+    return commit is not None
+
+
+def _upload(api: HubApi, upload: Upload, check: Callable[[str, str], None]) -> str | None:
+    """Return the commit id of the upload, or None when the content did not change."""
     check(upload.repo_id, upload.files[CARD_PATH].decode())
     api.create_repo(upload.repo_id, repo_type="dataset", exist_ok=True)
     present = api.list_repo_files(upload.repo_id, repo_type="dataset")
@@ -265,12 +351,12 @@ def publish(api: HubApi, upload: Upload, check: Callable[[str, str], None]) -> b
     plan = plan_commit(present, stored, upload)
     if plan is None:
         logger.info("%s: content unchanged, nothing to commit", upload.repo_id)
-        return False
-    api.create_commit(
+        return None
+    info = api.create_commit(
         upload.repo_id, plan.operations, commit_message=plan.message, repo_type="dataset"
     )
     logger.info("%s: committed %d files", upload.repo_id, len(upload.files))
-    return True
+    return info.oid
 
 
 def run(
@@ -305,6 +391,7 @@ def run(
             holds no version.
         StaleDateError: If the pinned checksums of an input do not match its date of last update.
         CardRejectedError: If the Hub rejects the YAML of the card (real run only).
+        TagError: If the data is published and the tag could not be read or created.
     """
     upload = prepare(dataset, paths, manifest)
     check_last_update(upload.source_ids, manifest, lock)

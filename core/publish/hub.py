@@ -8,6 +8,7 @@ its revision.
 NAMESPACE = "sam-bot"
 DATASET_NAMES = ("core", "finance", "security", "election")
 TABLE_DIR = "data"
+DEFAULT_BRANCH = "main"
 
 
 def repo_id(dataset: str) -> str:
@@ -22,7 +23,12 @@ def repo_name(repo_id: str) -> str:
 
 def files_url(repo_id: str) -> str:
     """Returns the address of the file list of a dataset on the Hub."""
-    return f"{dataset_url(repo_id)}/tree/main"
+    return f"{dataset_url(repo_id)}/tree/{DEFAULT_BRANCH}"
+
+
+def tag_of(version: str) -> str:
+    """Returns the name of the tag of a version of a dataset, for example `v0.9.0`."""
+    return f"v{version}"
 
 
 def dataset_url(repo_id: str) -> str:

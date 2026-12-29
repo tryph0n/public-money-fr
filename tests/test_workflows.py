@@ -11,8 +11,10 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 import yaml
+from huggingface_hub import GitRefInfo, GitRefs
 from huggingface_hub.errors import HfHubHTTPError
 
 from core.cli import PUBLISH_REFUSED, REFUSAL_EXIT_CODE
@@ -925,6 +927,36 @@ def stop_card_rejected(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     with pytest.raises(CardRejectedError) as error:
         check_card("sam-bot/public-money-core", "x")
     return str(error.value)
+
+
+def tag_failure(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    """Return the message of a tag that the Hub refused after the upload."""
+
+    class RefusingHub:
+        def list_repo_refs(self, repo_id: str, *, repo_type: str) -> GitRefs:
+            return GitRefs(
+                branches=[GitRefInfo("main", "refs/heads/main", "c1")], converts=[], tags=[]
+            )
+
+        def create_tag(self, repo_id: str, *, tag: str, revision: str, repo_type: str) -> None:
+            raise httpx2.ConnectError("(Request ID: x)\n\n403 Forbidden: no.")
+
+    upload = publisher.Upload("sam-bot/public-money-core", {}, "h", 1, (), "0.9.0")
+    with pytest.raises(publisher.TagError) as error:
+        publisher.ensure_tag(RefusingHub(), upload, None)
+    return str(error.value)
+
+
+def test_the_advice_for_a_tag_that_failed_says_the_data_is_published_and_asks_for_no_fix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = tag_failure(tmp_path, monkeypatch)
+    assert "403" in message.splitlines()[0]
+    advice = publish_advice(tmp_path, f"ERROR {message}")
+    assert "is published, and only its version tag is missing" in advice
+    assert "No pull request is needed" in advice
+    assert "fix it in a pull request" not in advice.lower()
+    assert "Nothing was published" not in advice
 
 
 STOPS: dict[type, list[Callable[..., str]]] = {

@@ -846,6 +846,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "altair" },
+    { name = "httpx2" },
     { name = "huggingface-hub" },
     { name = "jinja2" },
     { name = "pandas" },
@@ -858,7 +859,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "fonttools", extra = ["woff"] },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pandas-stubs" },
     { name = "playwright" },
@@ -878,6 +878,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "altair", specifier = ">=6.4.0" },
+    { name = "httpx2", specifier = ">=2.16.2" },
     { name = "huggingface-hub", specifier = ">=2.4.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pandas", specifier = ">=3.1.1" },
@@ -890,7 +891,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "fonttools", extras = ["woff"], specifier = ">=4.69.1" },
-    { name = "httpx2", specifier = ">=2.16.2" },
     { name = "mypy" },
     { name = "pandas-stubs", specifier = ">=3.1.0.261029" },
     { name = "playwright", specifier = ">=1.66.1" },

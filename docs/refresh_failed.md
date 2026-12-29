@@ -132,7 +132,7 @@ rows or raises the limit. For any other error line, read the log of the step.
 
 ## Step: publish
 
-The issue picks its advice from the first error line of the log, as for the step `pins`. Four
+The issue picks its advice from the first error line of the log, as for the step `pins`. Five
 cases:
 
 - A line that says `nothing was uploaded for any dataset`: before the first upload, the command
@@ -147,6 +147,13 @@ cases:
   that step.
 - A line `ERROR HF_TOKEN is not set`: the step has no token, so no dataset was uploaded. Check
   the secret `HF_TOKEN` of the GitHub environment `huggingface`, then run the workflow again.
+- A line `ERROR the data of <repo> is published, but its tag <tag> was not created: ...`: the
+  upload passed and only the version tag is missing, because the Hub refused the tag or its tags
+  could not be read. Exit code 1. No pull request is needed. For a 401 or 403, check first that
+  the token `HF_TOKEN` can write to the dataset; else run the workflow again when the Hub answers.
+  The next run that publishes the same version creates the tag, also when the content did not
+  change, and never moves a tag that exists. The command goes on with the next dataset, so other
+  datasets may have stopped for another reason: read the whole log of the step.
 - Any other line that starts with `ERROR`: a check of the project stopped the publish of a
   dataset before its upload, with exit code 2. The token played no part. The error names what to
   fix, and the fix goes in a pull request; then run the workflow again (no run starts at the merge).

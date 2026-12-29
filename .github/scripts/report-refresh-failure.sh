@@ -152,7 +152,9 @@ case "$route" in
     # stops a dataset before its upload (`PublishStop`), and for the check of `validate` that
     # runs before the first upload (`PUBLISH_REFUSED` of `core/cli.py`: nothing is uploaded for
     # any dataset); an error of the upload or of the network check of the card ends with a
-    # traceback, which has no `ERROR` line. Pick the advice from the first error line alone.
+    # traceback, which has no `ERROR` line. A tag that the Hub refuses, or tags that cannot be read,
+    # come after the upload (`TagError` of `core/publish/publisher.py`): the line starts with
+    # "ERROR the data of" and holds "is published, but its tag". Pick the advice from the first error line alone.
     case "$error_line" in
       "ERROR HF_TOKEN is not set")
         host="none, the secret HF_TOKEN is not set"
@@ -161,6 +163,10 @@ case "$route" in
       *"nothing was uploaded for any dataset"*)
         host="none, the table files fail the checks of validate"
         advice="Nothing was published. The table files that the run built fail the checks of validate: the line above says that the publish stopped, and the lines after it in the log of the step name each file and its problem. Fix the cause in a pull request, then run the workflow again."
+        ;;
+      "ERROR the data of "*" is published, but its tag "*)
+        host="huggingface.co"
+        advice="The data of the dataset named in the error line is published, and only its version tag is missing: the Hub refused the tag, or its tags could not be read. No pull request is needed. If the error line gives 401 or 403, check first that the token HF_TOKEN of the GitHub environment huggingface can write to this dataset, because a new run gets the same refusal. Else run the workflow again when the Hub answers: the next run that publishes the same version creates the tag, also when the content did not change. A tag that is created is never moved. The command went on with the next dataset, so read the whole log of the step: another dataset may have stopped for another reason."
         ;;
       "ERROR "*)
         host="none, a check of the project stopped the publish"

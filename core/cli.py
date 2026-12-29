@@ -6,27 +6,30 @@ Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
 - 1: a source could not be fetched for another reason than an unavailable host (see 3) or a
-  refusal (see 4), a builder failed, an extraction was refused (raw file missing or
-  changed, a typed file that records another SHA-256 or has a row with no page or article, rows
-  that break the schema, a raw file whose layout the parser refuses), or `publish` needs
-  `HF_TOKEN` and finds it unset (a real run only; the dry run needs no token), or
-  `coverage --check` finds a committed summary that differs from
-  the built tables or cannot be read back (a missing or empty file, other columns, a cell that is
-  not a count, a duplicate row); each line names the file and the row or cell.
-- 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
-  an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
-  that stops (a table file that is not Parquet, two files for one table, a table that the
-  dataset holds and the publish does not, a stale date of last update, a card that cannot
-  state a licence, a file of versions that cannot be read, is missing or holds no version, a card
-  whose YAML the Hub rejects). Nothing is uploaded. Also 2 for `nomenclature-page` when a file of
-  its lists folder is missing, or when a gap of mission codes has no note (the message names the
-  year and the programmes). Also 2 for `coverage` when a table file is missing or unreadable (the
-  message names the file), a table has no registered builder in its dataset, two counted tables
-  have one name (the message names the table and both datasets; nothing is written), or the built
-  tables hold a row that the summaries cannot count (a year outside `YEARS`, a stage or budget
-  part that the schema does not list, a source id that the builder does not read). Also 2 for
-  `build`, `validate`, `publish` and `coverage` when the file of `--blocked` is missing, is not
-  JSON, has no key `blocked`, holds a value that is not a list of strings, or names an unknown
+  refusal (see 4), a builder failed, an extraction was refused (raw file missing or changed, a
+  typed file that records another SHA-256 or has a row with no page or article, rows that break
+  the schema, a raw file whose layout the parser refuses), or `publish` needs `HF_TOKEN` and finds
+  it unset (a real run only; the dry run needs no token), or `publish` uploaded a dataset but
+  could not read its tags or create the tag of its version (the data is published, only the tag is
+  missing; the command goes on with the next dataset), or `coverage --check` finds a committed
+  summary that differs from the built tables or cannot be read back (a missing or empty file,
+  other columns, a cell that is not a count, a duplicate row); each line names the file and the
+  row or cell.
+- 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find), an
+  invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish that
+  stops (a table file that is not Parquet, two files for one table, a table that the dataset holds
+  and the publish does not, a stale date of last update, a card that cannot state a licence, a
+  file of versions that cannot be read, is missing or holds no version, a card whose YAML the Hub
+  rejects). Nothing of that dataset is uploaded (a table file that `validate` refuses stops every
+  dataset), and the command goes on with the next one. Also 2 for `nomenclature-page` when a file
+  of its lists folder is missing, or when a gap of mission codes has no note (the message names
+  the year and the programmes). Also 2 for `coverage` when a table file is missing or unreadable
+  (the message names the file), a table has no registered builder in its dataset, two counted
+  tables have one name (the message names the table and both datasets; nothing is written), or the
+  built tables hold a row that the summaries cannot count (a year outside `YEARS`, a stage or
+  budget part that the schema does not list, a source id that the builder does not read). Also 2
+  for `build`, `validate`, `publish` and `coverage` when the file of `--blocked` is missing, is
+  not JSON, has no key `blocked`, holds a value that is not a list of strings, or names an unknown
   dataset (the message names the file; nothing is built, checked or uploaded), and for `coverage
   --blocked` without `--check`. Also 2 for `version` when the file of versions cannot be used (the
   message names it), the dataset has no table, its tables equal its last version and no `--note`
@@ -62,7 +65,7 @@ from core.fetch.lockfile import Lockfile
 from core.parse.errors import ParserLayoutError
 from core.publish.errors import PublishStop
 from core.publish.hub import DATASET_NAMES
-from core.publish.publisher import run
+from core.publish.publisher import TagError, run
 from core.publish.versions import (
     VERSIONS_DIR,
     VersionsError,
@@ -485,6 +488,9 @@ def _publish(
         except PublishStop as error:
             logger.error("%s", error)
             code = 2
+        except TagError as error:
+            logger.error("%s", error)
+            code = max(code, 1)
     return code
 
 

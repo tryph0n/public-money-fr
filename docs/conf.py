@@ -50,6 +50,8 @@ intersphinx_mapping = {
 # mapping.
 nitpick_ignore = [
     ("py:class", "huggingface_hub._commit_api.CommitOperationAdd"),
+    ("py:class", "huggingface_hub.hf_api.CommitInfo"),
+    ("py:class", "huggingface_hub.hf_api.GitRefs"),
     ("py:class", "pandera.api.checks.Check"),
     ("py:class", "pandera.api.pandas.components.Column"),
     ("py:class", "pandera.api.pandas.container.DataFrameSchema"),

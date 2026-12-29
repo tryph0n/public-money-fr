@@ -29,8 +29,7 @@ Limits (`huggingface_hub` 2.7.0):
 - When the file is in the local cache and the Hub does not answer, the library returns the
   cached file with no error.
 - A proxy that refuses the connection with a 407 raises `httpx2.ProxyError`, which is not caught
-  here (`httpx2` is not a runtime dependency of the project): the build stops with that error. A
-  proxy that is down gives `HubUnreachable`.
+  here: the build stops with that error. A proxy that is down gives `HubUnreachable`.
 """
 
 import functools
