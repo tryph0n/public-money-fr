@@ -625,7 +625,7 @@ Remove the call when the page gets its first mart: a test of `tests/test_site.py
 reads a mart and still says that it is in construction.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
-calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde budgétaire » (the chart
+calls it: `web/pages/budget_flows.py` gives two sections of « Recettes et solde budgétaire » (the chart
 of the flows, then the words that it uses), their control and their downloads, and
 `web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses ».
 
