@@ -18,4 +18,8 @@ PAGE = Page(
     content=content,
     marts=rule_marts(BudgetTest.EXECUTION),
     method=MethodPage.EXECUTION,
+    description=(
+        "Les comptes publics de chaque année, comparés aux engagements publiés par l’État et aux "
+        "prévisions du budget."
+    ),
 )

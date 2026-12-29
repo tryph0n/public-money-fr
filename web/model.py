@@ -710,6 +710,9 @@ class Page:
         method: The method page that the block « Sources et méthode » links. A page that names
             marts must set it (the build refuses a page that does not): there is no default, so
             that the page of a test cannot link the common rules by omission.
+        description: What another site shows under the title of a link of the page
+            (`web.share`): one sentence that stays true when the data change. Set it on a page
+            that has no question; without it, the question is the description.
     """
 
     path: str
@@ -718,6 +721,7 @@ class Page:
     marts: tuple[MartRef, ...] = ()
     heading: str | None = None
     method: MethodPage | None = None
+    description: str | None = None
 
 
 @dataclass(frozen=True)
@@ -739,6 +743,10 @@ class Site:
 
     home: Page
     menu: tuple[Page | MenuGroup, ...]
+
+    def document_title(self, page: Page) -> str:
+        """Return the browser title of a page: its name, then the name of the site."""
+        return page.title if page.path == self.home.path else f"{page.title} – {SITE_NAME}"
 
     @property
     def pages(self) -> tuple[Page, ...]:

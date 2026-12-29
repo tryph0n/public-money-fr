@@ -3,9 +3,10 @@
 It reads one mart of the dataset `finance` (`projects/public_finance/three_way.py`): for each year,
 what the State had (its net revenue minus the levies on revenue, plus the fonds de concours), the
 net spending of the initial finance law (« budget voté ») and the net spending of the execution.
-The two other marts only complete a sentence: the budget balance of the year and the fonds de
-concours collected. A mart that is not published leaves its part with a message and the rest of the
-page standing.
+The other marts only complete a sentence: the budget balance of the year, the fonds de
+concours collected, and the amounts of each programme, which explain the gap of the page
+« Dépenses : voté et exécuté » (`web.gap_reconciliation`). A mart that is not published leaves its
+part with a message and the rest of the page standing.
 """
 
 from typing import Any
@@ -16,6 +17,7 @@ import pandas as pd
 from core.publish.mart import Mart
 from web.amounts import billions, deficit_or_surplus, md, more_or_less
 from web.charts import break_rule, chart, chosen, fill, five_years, label, look
+from web.gap_reconciliation import GROSS, on_net_page, reconcile
 from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
     Block,
@@ -468,6 +470,11 @@ def key_texts(
         ]
     fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
     in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
+    mart, gross = marts[THREE_WAY], marts[GROSS]
+    found = reconcile(year, mart.rows, gross.rows) if mart and gross else None
+    reconciled = (
+        on_net_page(found, PageLink(depenses.PAGE.title, depenses.PAGE.path)) if found else ()
+    )
     points = (
         KeyPoint(*spent),
         KeyPoint(
@@ -477,6 +484,7 @@ def key_texts(
             "). Cet écart ne mesure pas un dépassement : les dépenses exécutées contiennent ce "
             "que paient les fonds de concours et les attributions de produits, et le budget voté "
             f"ne le contient pas.{in_fonds}",
+            *reconciled,
         ),
         KeyPoint(
             f"Les montants d’avant {BREAK_YEAR} et ceux à partir de {BREAK_YEAR} ne se comparent "
@@ -538,6 +546,6 @@ PAGE = Page(
     path="finances-publiques.html",
     title="Finances publiques",
     content=content,
-    marts=(THREE_WAY, BALANCE, FONDS_REVENUE),
+    marts=(THREE_WAY, BALANCE, FONDS_REVENUE, GROSS),
     method=MethodPage.COMMON_RULES,
 )
