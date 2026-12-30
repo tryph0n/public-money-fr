@@ -54,7 +54,7 @@ def gap_reading(gaps: Iterable[tuple[int, Any]], amount: Amount, meaning: Meanin
         amount: Writes a gap with its unit.
         meaning: Gives the words that say what the sign of the last gap means.
     """
-    return reading(by_year(gaps), amount, extremes=BOTH, meaning=meaning)
+    return reading(by_year(gaps), amount, extremes=BOTH, meaning=meaning, computed=True)
 
 
 def balance_in_points(value: float, decimals: int = 1) -> str:

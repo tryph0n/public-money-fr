@@ -6,6 +6,7 @@ from collections.abc import Hashable
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import pytest
 
 from core.publish.mart import Mart
@@ -29,11 +30,20 @@ from web.pages.rules.commitments import (
 )
 
 
-def section(test: BudgetTest) -> tuple[Block, ...]:
+def marts_of(rows: pd.DataFrame) -> Marts:
     metadata = TableMetadata("commitment_deviations", tuple(SOURCES), "2025-12-01", "abc")
-    return flat(
-        part({DEVIATIONS: Mart("finance", "commitment_deviations", frame(), metadata)}, test)
-    )
+    return {DEVIATIONS: Mart("finance", "commitment_deviations", rows, metadata)}
+
+
+def section(test: BudgetTest) -> tuple[Block, ...]:
+    return flat(part(marts_of(frame()), test))
+
+
+def votes(first: int, last: int) -> pd.DataFrame:
+    """Return the rows of the voted balance of each budget: those of the one of 2021."""
+    rows = frame()
+    one = rows[(rows["test"] == 2) & (rows["target_year"] == 2021) & (rows["indicator"] == BALANCE)]
+    return pd.concat([one.assign(target_year=year) for year in range(first, last + 1)])
 
 
 def texts(content: tuple[Block, ...]) -> str:
@@ -77,8 +87,16 @@ def test_test_2_shows_the_gap_the_vote_the_plan_and_the_document_of_each_voted_b
         "2023": (0.0, -4.0, -4.0, "plan à moyen terme de juillet 2022"),
     }
     assert drawn(drawing) == {2021: -5.5, 2022: 0.2, 2023: 0.0}
-    assert drawing.note == "Pas de valeur (n. c.) : 2020. Valeur de zéro, sans barre : 2023."
+    assert drawing.note == "Non calculable (n. c.) : 2020. Valeur de zéro, sans barre : 2023."
     assert drawing.readings[0].beside == "en 2023, un solde voté égal au solde prévu"
+
+
+def test_the_table_of_more_budgets_than_it_shows_first_opens_on_the_last_one() -> None:
+    shown = flat(part(marts_of(votes(2011, 2021)), BudgetTest.VOTED_BUDGET))
+
+    (drawing,) = charts(shown)
+
+    assert next(iter(table_rows(drawing))) == "2021"
 
 
 def test_test_2_says_the_last_vote_and_the_signs() -> None:
@@ -90,6 +108,31 @@ def test_test_2_says_the_last_vote_and_the_signs() -> None:
     assert "l’écart est de 0,0 point de PIB" in text
     assert "sous zéro pour 1 des 3 budgets de 2021 à 2023" in text
     assert "de −5,5 points de PIB en 2021, le plus haut de 0,2 point de PIB en 2022" in text
+
+
+@pytest.mark.parametrize(
+    ("years", "answers"),
+    [
+        ((2021, 2022), []),
+        ((2020, 2021), ["Non calculable pour 2020"]),
+        ((2020, 2023), ["Non calculable pour 2020", "Une année sans barre"]),
+    ],
+    ids=["all-computed", "one-not-computable", "one-not-computable-and-one-at-zero"],
+)
+def test_page_6_explains_the_places_with_no_bar_that_its_chart_has(
+    years: tuple[int, ...], answers: list[str]
+) -> None:
+    rows = frame()
+
+    shown = part(marts_of(rows[rows["target_year"].isin(years)]), BudgetTest.VOTED_BUDGET)
+
+    said = [
+        texts((block,))
+        for caveat in shown.caveats
+        if "calculables" in caveat.question
+        for block in caveat.answer
+    ]
+    assert [text[: len(start)] for text, start in zip(said, answers, strict=True)] == answers
 
 
 def test_test_3_shows_the_balance_and_the_debt_each_with_its_own_values() -> None:
@@ -133,8 +176,7 @@ def test_test_3_draws_both_gaps_in_the_balance_colour_on_one_scale() -> None:
 
 
 def test_the_summary_of_test_2_gives_the_vote_and_the_plan_in_words_and_cites_its_chart() -> None:
-    metadata = TableMetadata("commitment_deviations", tuple(SOURCES), "2025-12-01", "abc")
-    marts: Marts = {DEVIATIONS: Mart("finance", "commitment_deviations", frame(), metadata)}
+    marts = marts_of(frame())
 
     summary = part(marts, BudgetTest.VOTED_BUDGET).summary
 
@@ -148,12 +190,36 @@ def test_the_summary_of_test_2_gives_the_vote_and_the_plan_in_words_and_cites_it
     assert part(marts, BudgetTest.EXECUTION).summary is None
 
 
+@pytest.mark.parametrize(
+    ("year", "last"),
+    [
+        (2021, "−5,5 points de PIB en 2021, un déficit voté plus élevé que prévu"),
+        (2022, "0,2 point de PIB en 2022, un déficit voté plus faible que prévu"),
+        (2023, "0,0 point de PIB en 2023, un solde voté égal au solde prévu"),
+    ],
+    ids=["below-the-plan", "above-the-plan", "at-the-plan"],
+)
+def test_the_drawing_of_the_summary_says_what_the_sign_of_the_last_gap_means(
+    year: int, last: str
+) -> None:
+    rows = frame()
+
+    summary = part(marts_of(rows[rows["target_year"] <= year]), BudgetTest.VOTED_BUDGET).summary
+
+    assert summary is not None
+    assert [drawing.last for drawing in summary.drawings] == [last]
+
+
 def test_a_year_with_no_outturn_keeps_its_plan_and_is_not_computable() -> None:
     shown = section(BudgetTest.EXECUTION)
 
     plans = [table_rows(drawing)["2024"] for drawing in charts(shown)]
     report = "rapport d’avancement d’août 2023"
     assert plans == [(NOT_COMPUTABLE, None, -4.5, report), (NOT_COMPUTABLE, None, 110.0, report)]
+    assert all(
+        str(drawing.readings[0].sentence).endswith("Non calculable ensuite.")
+        for drawing in charts(shown)
+    )
     assert "Non calculable pour 2024 : les données AMECO du site" in texts(shown)
 
 
@@ -169,8 +235,7 @@ def test_a_mart_not_published_gives_its_message_in_the_section_and_the_fold_and_
 
 
 def test_the_file_of_a_page_holds_the_rows_of_its_test_only() -> None:
-    metadata = TableMetadata("commitment_deviations", tuple(SOURCES), "2025-12-01", "abc")
-    marts: Marts = {DEVIATIONS: Mart("finance", "commitment_deviations", frame(), metadata)}
+    marts = marts_of(frame())
 
     (voted,) = downloads(marts, BudgetTest.VOTED_BUDGET)
     (executed,) = downloads(marts, BudgetTest.EXECUTION)
@@ -202,6 +267,7 @@ def test_the_built_pages_say_each_result_that_is_not_computable_with_its_reason(
         "la règle est <strong>non calculable</strong> : aucune table du site n’a de valeur observée"
         in executed
     )
+    assert "Pour la dette publique, la règle est <strong>non calculable</strong>" in voted
     assert re.search(r'<th scope="row">2024</th> <td[^>]*>non calculable</td>', executed)
     for html in (voted, executed):
         assert 'id="regle-a-les-engagements"' in html

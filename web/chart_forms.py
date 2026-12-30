@@ -106,7 +106,12 @@ class Series:
 
 
 def absent_years(
-    values: Values, decimals: int = 1, *, zero: bool = True, marked: bool = True
+    values: Values,
+    decimals: int = 1,
+    *,
+    zero: bool = True,
+    marked: bool = True,
+    computed: bool = False,
 ) -> str:
     """Return the sentences on the years with no bar, or "": those with no value, those at zero.
 
@@ -118,7 +123,10 @@ def absent_years(
         decimals: The decimals that the chart shows: a value that they round to zero is zero.
         zero: Whether to name the years at zero.
         marked: Whether the drawing writes `MISSING` in the place of a year with no value.
+        computed: Whether the site computes the values: a year that lacks an input is then « non
+            calculable », and « pas de valeur » is for an amount that the source does not give.
     """
+    absent = "Non calculable" if computed else "Pas de valeur"
     known, missing = known_and_missing(values)
     at_zero = [
         year
@@ -128,7 +136,7 @@ def absent_years(
     return " ".join(
         f"{words} : {year_list(years)}."
         for words, years in (
-            (f"Pas de valeur ({MISSING})" if marked else "Pas de valeur", missing),
+            (f"{absent} ({MISSING})" if marked else absent, missing),
             ("Valeur de zéro, sans barre", at_zero),
         )
         if years
@@ -209,6 +217,7 @@ def gap_bars(
     marks: tuple[YearMark, ...] = (),
     ends: tuple[float, float] = (0, 0),
     controls: tuple[Select, ...] = (),
+    computed: bool = False,
 ) -> Drawing:
     """Draw a gap or a balance by year: a filled bar from zero, and the sign on the value.
 
@@ -227,6 +236,7 @@ def gap_bars(
         ends: The least ends of the axis, which give one scale to charts side by side: the lowest
             and the highest value of them all.
         controls: The controls that the keys of the choices name.
+        computed: Whether the site computes the values, as for `absent_years`.
     """
     return _bars(
         values,
@@ -239,6 +249,7 @@ def gap_bars(
         ends=ends,
         controls=controls,
         gaps=True,
+        computed=computed,
     )
 
 
@@ -543,6 +554,7 @@ def _bars(
     ends: tuple[float, float] = (0, 0),
     controls: tuple[Select, ...] = (),
     gaps: bool = False,
+    computed: bool = False,
 ) -> Drawing:
     """Return the bars of one amount: the common part of `year_bars` and `gap_bars`."""
     choices = _choices(values)
@@ -576,7 +588,7 @@ def _bars(
         stage=stage,
         beside=(later, second),
     )
-    note = "" if controls else absent_years(choices[0].values, decimals)
+    note = "" if controls else absent_years(choices[0].values, decimals, computed=computed)
     marks = [
         *bars,
         *_later_bars(plot, concept, later, after),

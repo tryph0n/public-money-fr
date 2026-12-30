@@ -32,11 +32,12 @@ from web.model import (
     Row,
     Strong,
     Table,
+    years_in_order,
 )
 from web.pages import recettes_et_solde
 from web.pages.rules import BudgetTest, Part, not_published
 from web.pages.rules.wording import AMECO, COMMISSION, VOTED_PAGE, gap_reading, points
-from web.typography import long_date, number
+from web.typography import long_date, number, year_list
 
 HEADING = "Les prévisions de croissance"
 FOLD_ID = "regle-c-le-realisme-des-previsions"
@@ -108,6 +109,7 @@ def gap_chart(rows: pd.DataFrame) -> Drawing:
         "growth",
         unit="Points de croissance",
         decimals=2,
+        computed=True,
     )
 
 
@@ -143,7 +145,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column("Croissance observée, hors prix (%)", 2),
             Column("Date de dépôt du projet"),
         ),
-        tuple(rows),
+        years_in_order(rows),
     )
 
 
@@ -178,11 +180,11 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
 
 def missing_paragraph(years: list[int]) -> Paragraph:
     """Say which budget years have no figure and why, so that an empty place is not read as zero."""
-    named = ", ".join(str(year) for year in years)
     return Paragraph(
         Strong("Non calculable"),
-        f" pour {'l’année' if len(years) == 1 else 'les années'} {named} : le site n’a pas à la "
-        "fois la croissance prévue par le projet de budget et la croissance observée.",
+        f" pour {'l’année' if len(years) == 1 else 'les années'} {year_list(years)} : le "
+        "site n’a pas à la fois la croissance prévue par le projet de budget et la croissance "
+        "observée.",
     )
 
 

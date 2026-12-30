@@ -1,13 +1,11 @@
 """The section of rule B on the pages of test 2 and test 3, from a mart of a few years."""
 
-import pytest
-
 from core.publish.mart import Mart
 from core.tables.writer import TableMetadata
-from tests.debt_arithmetic_marts_support import YEARS, frame, frame_over
+from tests.debt_arithmetic_marts_support import YEARS, frame
 from tests.rule_part_support import flat
 from web.marts import NOT_PUBLISHED
-from web.model import FIRST_ROWS, Chart, Download, Marts, Paragraph, Strong
+from web.model import Chart, Download, Marts, Paragraph, Strong
 from web.pages import budget_execute, budget_vote
 from web.pages.rules import BudgetTest
 from web.pages.rules.debt_arithmetic import DEBT, downloads, part
@@ -44,7 +42,7 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
         "en 1997, trop bas pour garder stable le ratio de la dette"
     )
     text = texts(shown)
-    assert "La règle ignore les ajustements stock-flux" in text
+    assert ") ignore les ajustements stock-flux" in text
     assert "l’écart est de −1,71 point de PIB" in text
     assert "2 des 2 années de 1994 à 1995" in text
     assert "jusqu’à 2,8 points de PIB en 1995" in text
@@ -156,27 +154,3 @@ def test_only_test_3_with_a_published_mart_gives_the_rows_to_download() -> None:
 def test_the_page_of_test_2_names_no_mart_of_rule_b_and_so_credits_none_of_its_sources() -> None:
     assert DEBT in budget_execute.PAGE.marts
     assert DEBT not in budget_vote.PAGE.marts
-
-
-@pytest.mark.parametrize(
-    ("rows", "first"),
-    [(FIRST_ROWS, "oldest"), (FIRST_ROWS + 1, "newest")],
-    ids=["a table of 10 rows starts with the oldest year", "a longer one starts with the newest"],
-)
-def test_the_table_of_more_than_the_first_rows_starts_with_the_newest_year(
-    rows: int, first: str
-) -> None:
-    since = frame_over(YEARS[-1] + 1 - rows, YEARS[-1])
-    mart = Mart("finance", "debt_arithmetic", since, debt_mart().metadata)
-
-    drawing = next(
-        block
-        for block in flat(part({DEBT: mart}, BudgetTest.EXECUTION))
-        if isinstance(block, Chart)
-    )
-
-    assert drawing.table is not None
-    assert len(drawing.table.rows) == rows
-    assert drawing.table.rows[0].name == str(
-        YEARS[-1] + 1 - rows if first == "oldest" else YEARS[-1]
-    )

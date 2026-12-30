@@ -135,6 +135,7 @@ def reading(
     extremes: Extremes = TOP,
     meaning: Meaning | None = None,
     after: str = "",
+    computed: bool = False,
 ) -> Reading:
     """Return the figure and the sentence of a series: its first and last values, its extremes.
 
@@ -150,18 +151,21 @@ def reading(
         meaning: Gives the words of the last value beside the figure. A figure with a sign needs
             them: « −8,3 Md€ » alone does not say what is below what.
         after: What the reader must know to compare the values, as a whole sentence.
+        computed: Whether the site computes the values: one that lacks an input is then « non
+            calculable », and « pas de valeur » is for an amount that the source does not give.
     """
+    absent = "non calculable" if computed else "pas de valeur"
     every = [(when, none_if_missing(value)) for when, value in points]
     known = [(when, float(value)) for when, value in every if value is not None]
     places = [place for place, (_, value) in enumerate(every) if value is not None]
     named = f"{subject} : " if subject else ""
     if not known:
-        return Reading(f"{capital(f'{named}pas de valeur')}.")
+        return Reading(f"{capital(f'{named}{absent}')}.")
     when, last = known[-1]
     hole = places[-1] - places[0] >= len(places)
     sentences = [
         capital(f"{named}{_course(known, amount, extremes, hole=hole)}"),
-        "Pas de valeur ensuite." if every[-1][1] is None else "",
+        f"{capital(absent)} ensuite." if every[-1][1] is None else "",
         after,
     ]
     beside = [when, subject, _in_words(last, amount, meaning) if meaning else ""]

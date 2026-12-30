@@ -43,6 +43,21 @@ def test_a_bar_goes_from_zero_to_its_value_and_a_value_shown_as_zero_or_missing_
     )
 
 
+def test_a_gap_names_the_years_that_it_cannot_compute_from_its_first_value_on() -> None:
+    gaps = small_bars(
+        [(2019, None), (2020, 1), (2021, None), (2022, 2)],
+        "balance",
+        "Écart",
+        computed=True,
+        **BUDGET,
+    )
+
+    assert gaps.notes == (
+        "Md€, de 2020 à 2022. Comptabilité budgétaire de l’État.",
+        "Non calculable : 2021.",
+    )
+
+
 def test_the_forecast_the_break_and_the_sum_of_the_lines_have_a_shape_and_words() -> None:
     chart = small_bars(
         [(2021, 10), (2022, 10), (2023, 10)],

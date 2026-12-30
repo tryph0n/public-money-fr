@@ -16,7 +16,6 @@ from web.amounts import balance_word, by_sign, more_or_less
 from web.chart_forms import gap_bars
 from web.charts import Drawing, chart
 from web.model import (
-    FIRST_ROWS,
     Caveat,
     Chart,
     Cite,
@@ -31,6 +30,7 @@ from web.model import (
     Strong,
     Summary,
     Table,
+    years_in_order,
 )
 from web.pages.rules import BudgetTest, Part, not_published
 from web.pages.rules.wording import (
@@ -106,12 +106,7 @@ def gap_chart(rows: pd.DataFrame) -> Drawing:
 
 
 def table_of(records: list[dict[Hashable, Any]]) -> Table:
-    """Return the values of the chart and the inputs of the gap, one row per year.
-
-    Above `FIRST_ROWS` rows the table opens on its first rows, which are then
-    the latest years: it starts with the newest year, as the other long tables.
-    """
-    newest_first = len(records) > FIRST_ROWS
+    """Return the values of the chart and the inputs of the gap, one row per year."""
     return Table(
         "Année",
         (
@@ -122,7 +117,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column("Croissance du PIB, hausse des prix comprise (%)", 2),
             Column("Dette de l’année précédente (% du PIB)", 1),
         ),
-        tuple(
+        years_in_order(
             Row(
                 str(row["year"]),
                 (
@@ -134,7 +129,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
                     row["previous_debt_ratio"],
                 ),
             )
-            for row in (reversed(records) if newest_first else records)
+            for row in records
         ),
     )
 
@@ -167,17 +162,20 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
     )
 
 
-def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
-    """Say that the rule ignores the stock-flow adjustments, and their size before and after 1996.
+def adjustments_paragraph(adjustments: dict[int, float], drawing: Chart) -> Paragraph:
+    """Say that the gap ignores the stock-flow adjustments, and their size before and after 1996.
 
     Args:
         adjustments: The stock-flow adjustment of each year, in points of GDP.
+        drawing: The chart of the gap.
     """
     before = {year: value for year, value in adjustments.items() if year < ADJUSTMENT_BREAK}
     after = {year: value for year, value in adjustments.items() if year >= ADJUSTMENT_BREAK}
     raised = sum(value > 0 for value in before.values())
     return Paragraph(
-        "La règle ignore les ajustements stock-flux : la dette change aussi pour des raisons qui "
+        "L’écart entre le solde primaire et celui qui stabiliserait la dette (",
+        Cite(drawing),
+        ") ignore les ajustements stock-flux : la dette change aussi pour des raisons qui "
         "ne sont pas dans le solde de l’année, par exemple un prêt que l’État accorde, une "
         "participation qu’il vend, de la trésorerie qu’il garde ou une dette qu’il reprend. "
         "Alors, la variation de la dette n’est pas seulement le déficit, et l’écart n’explique "
@@ -188,7 +186,7 @@ def adjustments_paragraph(adjustments: dict[int, float]) -> Paragraph:
         f"{points(mean(after.values()))} par an en moyenne de {ADJUSTMENT_BREAK} à {max(after)}. "
         f"Avant {ADJUSTMENT_BREAK}, l’écart explique donc moins la variation du ratio. Des années "
         f"plus récentes en ont de grands aussi : environ {points(max(after.values()), 0)} en "
-        f"{max(after, key=after.__getitem__)}."
+        f"{max(after, key=after.__getitem__)}.",
     )
 
 
@@ -313,7 +311,7 @@ def executed_part(mart: Mart) -> Part:
             Caveat(
                 "Qu’est-ce qui fait aussi bouger la dette ?",
                 (
-                    adjustments_paragraph(adjustments),
+                    adjustments_paragraph(adjustments, drawing),
                     lyonnais_paragraph(adjustments[CREDIT_LYONNAIS.year]),
                 ),
             ),

@@ -190,8 +190,8 @@ second axis. The build refuses a chart that lacks its table, its source, its acc
 its sentence, and names it.
 
 - **The last figure is measured**: a forecast is never the figure of a chart, and a last year with no
-  value gives the last measured year. The sentence then says « Pas de valeur ensuite. » or « Des
-  prévisions ensuite, jusqu’en 2028. »
+  value gives the last measured year. The sentence then says « Pas de valeur ensuite. », « Non
+  calculable ensuite. » for a gap, or « Des prévisions ensuite, jusqu’en 2028. »
 - **The number is in the source line**, not in the title: the texts cite it, also on paper, and a
   title that is a question reads better without it.
 - **A larger browser font** gives a larger text and a higher drawing, from 14.5 to 22 px. The page

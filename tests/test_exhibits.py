@@ -34,6 +34,7 @@ from web.model import (
     Section,
     Site,
     Table,
+    years_in_order,
 )
 from web.typography import MINUS_SIGN, NARROW_NO_BREAK_SPACE, NO_BREAK_SPACE
 from web.writer import render_page, write_site
@@ -279,6 +280,22 @@ def test_numbers_have_the_form_of_the_charts_and_a_total_is_marked(tmp_path: Pat
     assert f'<td class="number">{MINUS_SIGN}3</td>' in html
     assert re.findall(r'<tr class="total">\s*<th scope="row">Total', html)
     assert html.count('class="total"') == 1
+
+
+@pytest.mark.parametrize(
+    ("last", "shown_first"),
+    [(2010, "2001"), (2011, "2011")],
+    ids=["ten-rows-the-oldest", "eleven-rows-the-newest"],
+)
+def test_a_table_of_years_that_its_button_cuts_starts_with_the_newest_one(
+    last: int, shown_first: str
+) -> None:
+    rows = [Row(str(year), (1.0,)) for year in range(2001, last + 1)]
+
+    ordered = years_in_order(rows)
+
+    assert ordered[0].name == shown_first
+    assert sorted(row.name for row in ordered) == [row.name for row in rows]
 
 
 @pytest.mark.parametrize(

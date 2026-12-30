@@ -470,6 +470,16 @@ of years starts with the oldest, as its chart does.
 """
 
 
+def years_in_order(rows: Iterable[Row]) -> tuple[Row, ...]:
+    """Return the rows of a table of years in the order that `FIRST_ROWS` gives.
+
+    Args:
+        rows: One row for each year, the oldest first.
+    """
+    oldest_first = tuple(rows)
+    return oldest_first[::-1] if len(oldest_first) > FIRST_ROWS else oldest_first
+
+
 @dataclass(frozen=True)
 class Table:
     """A table of numbers. A page gives numbers and decimals; the writer sets their form.

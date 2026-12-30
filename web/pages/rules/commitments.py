@@ -13,7 +13,7 @@ from typing import Any
 import pandas as pd
 
 from core.publish.mart import Mart
-from web.amounts import by_sign, more_or_less
+from web.amounts import by_sign
 from web.chart_forms import gap_bars
 from web.chart_look import Concept
 from web.charts import Drawing, chart
@@ -34,9 +34,17 @@ from web.model import (
     Strong,
     Summary,
     Table,
+    years_in_order,
 )
 from web.pages.rules import BudgetTest, Part, not_published
-from web.pages.rules.wording import AMECO, WORLD, balance_in_points, gap_reading, points
+from web.pages.rules.wording import (
+    AMECO,
+    EXECUTION_PAGE,
+    WORLD,
+    balance_in_points,
+    gap_reading,
+    points,
+)
 from web.readings import Meaning
 from web.small_chart import small_bars
 from web.typography import MONTHS, long_date, number, year_list
@@ -218,6 +226,7 @@ def gap_chart(
         unit="Points de PIB",
         decimals=decimals,
         ends=ends,
+        computed=True,
     )
 
 
@@ -245,7 +254,7 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
             Column(planned, 1),
             Column("Document du plan et sa date", phrase=True),
         ),
-        tuple(rows),
+        years_in_order(rows),
     )
 
 
@@ -396,6 +405,18 @@ def zero_paragraph() -> Paragraph:
     )
 
 
+def debt_paragraph() -> Paragraph:
+    """Say why the plan of the debt is not compared with a voted budget."""
+    return Paragraph(
+        "Pour la dette publique, la règle est ",
+        Strong("non calculable"),
+        ". La dette d’une année contient les déficits de toutes les années d’avant : son écart au "
+        "plan ne mesure pas le budget que la loi vote. La page ",
+        EXECUTION_PAGE,
+        " montre l’écart de la dette sur ce qui s’est passé.",
+    )
+
+
 def about_paragraph() -> Paragraph:
     """Say what rule A is, which the fold of its id holds."""
     return Paragraph(
@@ -405,12 +426,13 @@ def about_paragraph() -> Paragraph:
     )
 
 
-def gap_summary(
-    balance: Records, last: dict[Hashable, Any], drawing: Chart, answer: str
-) -> Summary:
-    """Return the answer and the drawing of the gap to the plan, for the folder of the page."""
-    year = last["target_year"]
-    deviation = last["deviation"]
+def gap_summary(balance: Records, drawing: Chart, answer: str) -> Summary:
+    """Return the answer and the drawing of the gap to the plan, for the folder of the page.
+
+    The last gap has the words that it has under the title of the chart: the sign of a balance does
+    not say by itself whether the deficit is larger.
+    """
+    (last,) = drawing.readings
     return Summary(
         answer,
         (
@@ -420,11 +442,8 @@ def gap_summary(
                 "Voté moins prévu",
                 unit="points de PIB",
                 system=WORLD,
-                last=(
-                    f"{points(abs(deviation))} {more_or_less(deviation)} que le plan en {year}"
-                    if number(deviation, 1) != number(0, 1)
-                    else f"égal au plan en {year}"
-                ),
+                computed=True,
+                last=f"{last.figure} {last.beside}",
             ),
         ),
         exhibits=(drawing,),
@@ -487,6 +506,7 @@ def voted_part(records: Records) -> Part:
                 (
                     about_paragraph(),
                     *origin_paragraphs(voted),
+                    debt_paragraph(),
                     *net_expenditure_paragraph(records, "valeur votée"),
                 ),
                 id=FOLD_ID,
@@ -494,12 +514,21 @@ def voted_part(records: Records) -> Part:
         ),
         (
             Caveat("Qu’est-ce que le plan pris comme référence ?", (plan_paragraph(voted),)),
-            Caveat(
-                "Pourquoi certaines années ne sont-elles pas calculables ?",
-                (*((not_computed_paragraph(balance),) if absent else ()), zero_paragraph()),
+            *(
+                (
+                    Caveat(
+                        "Pourquoi certaines années ne sont-elles pas calculables ?",
+                        (
+                            not_computed_paragraph(balance),
+                            *((zero_paragraph(),) if 0 in signs else ()),
+                        ),
+                    ),
+                )
+                if absent
+                else ()
             ),
         ),
-        gap_summary(balance, last, drawing, answer),
+        gap_summary(balance, drawing, answer),
     )
 
 

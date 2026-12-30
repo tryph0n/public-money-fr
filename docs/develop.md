@@ -1143,7 +1143,8 @@ chart(
   stops when the three differ. The line shows only when the years go over the break.
 - The years with no value, and those at zero in a chart of one amount, are named under the drawing. In
   a chart with controls, put the sentences of `absent_years` or `absent_stages` in the reading of each
-  choice.
+  choice. When the site computes the values from others, `computed=True` on the form, the small drawing
+  and the reading writes « non calculable » in place of « pas de valeur ».
 - `key=forecasts("balance")` says that an outline is a forecast, on a chart of bars that has some.
 
 `tests/form_support.py` has a chart of each form, with the series that are hard to draw. After a change
@@ -1319,7 +1320,8 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - The order of the rows of a table of years: a short table starts with the oldest year, because the
   chart above it reads from left to right and the table is its text form; a long table with a button
   (more than `FIRST_ROWS` rows) starts with the newest year, because the reader sees only its first
-  rows and looks first for the latest data. A new page follows this rule.
+  rows and looks first for the latest data. A new page follows this rule: `web.model.years_in_order`
+  gives the rows in that order.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and

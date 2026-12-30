@@ -65,7 +65,7 @@ def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() 
     by_year = {row.name: row.values for row in table.rows}
     assert by_year["2025"] == (-0.3, 3.6, 3.3, "28\u00a0septembre\u00a02024")
     assert by_year["2001"] == (-1.1, 1.2, 0.1, "28\u00a0septembre\u00a02000")
-    assert list(by_year) == [str(year) for year in YEARS]
+    assert list(by_year) == [str(year) for year in reversed(YEARS)]
 
 
 def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
@@ -93,7 +93,7 @@ def test_a_year_after_2025_in_the_mart_extends_the_chart_and_the_tables() -> Non
 
     shown = flat(part({FORECASTS: mart}, BudgetTest.VOTED_BUDGET))
 
-    assert [row.name for row in table_of(shown).rows][-2:] == ["2025", "2026"]
+    assert [row.name for row in table_of(shown).rows][:2] == ["2026", "2025"]
     assert "En 2026, le projet de budget" in texts(shown)
     drawing = next(block for block in shown if isinstance(block, Chart))
     assert drawing.spec["layer"][0]["encoding"]["x"]["scale"]["domain"][-1] == 2026

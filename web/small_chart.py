@@ -41,11 +41,13 @@ def small_bars(
     sums: Values = (),
     ends: tuple[float, float] = (0, 0),
     last: str = "",
+    computed: bool = False,
 ) -> SmallChart:
     """Draw an amount, a gap or a balance by year: a bar from zero, none for a value of zero.
 
     Args:
-        values: The years and their values, in the unit of the drawing.
+        values: The years and their values, in the unit of the drawing, which starts at the first
+            year that has one.
         concept: What the values are about.
         name: What is drawn, written over it.
         unit: The unit, as a text gives it (« Md€ », « points de PIB »).
@@ -58,6 +60,7 @@ def small_bars(
         ends: The least ends of the scale, which give one scale to several drawings: the lowest and
             the highest value of them all.
         last: The last figure, with its unit and its year.
+        computed: Whether the site computes the values, as for `web.chart_forms.absent_years`.
 
     Raises:
         ValueError: If there is no value to draw.
@@ -97,7 +100,12 @@ def small_bars(
         if lines
         else "",
         f"Contour : prévision ({year_list([*expected])})." if expected else "",
-        absent_years(given, decimals, marked=False),
+        absent_years(
+            [(year, value) for year, value in given if year >= years[0]],
+            decimals,
+            marked=False,
+            computed=computed,
+        ),
     ]
     return SmallChart(
         name,
