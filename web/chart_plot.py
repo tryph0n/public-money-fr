@@ -127,10 +127,9 @@ def px(size: float | str) -> dict[str, str]:
 def covered(width: str, levels: str) -> str:
     """Return the expression of the place in `levels`, a list made as `Plot.over` makes one.
 
-    It is how many places a text of a width covers on each side of its own in the drawing.
+    The first level is that of a text no wider than one place, the next one of two places.
     """
-    wide = f"({width} + 4) * {TEXT_GROWTH} / {STEP}"
-    return f"min({wide} > 1 ? ceil({wide}) : 0, length({levels}) - 1)"
+    return f"min(ceil(({width}) * {TEXT_GROWTH} / {STEP}), length({levels})) - 1"
 
 
 def _cut(value: Any) -> Any:
@@ -236,9 +235,9 @@ class Plot:
         return chart
 
     def reach(self, width: float) -> int:
-        """Return how many places a text of a width can cover on each side, at the narrowest."""
+        """Return the width of a text as a number of places, at the narrowest."""
         axis = max(NARROWEST - self.right, LABEL_STEP)
-        return min(math.ceil(width * len(self.places) / axis), len(self.places) - 1)
+        return min(math.ceil((width + 4) * len(self.places) / axis), len(self.places))
 
     def over(
         self, levels: Sequence[Sequence[float]], place: int, width: float, *, up: bool
@@ -252,13 +251,15 @@ class Plot:
             up: Whether the text stands over the marks, or under them.
 
         Returns:
-            The level when the text covers its own place only, then one more on each side, and so
-            on. The last one holds from there on.
+            The level of a text as wide as one place, then as two places, and so on. The last one
+            holds from there on. The text is where `values` draws it: in the middle of its place, or
+            as near as the two ends of the axis let it.
         """
         pick = max if up else min
         found: list[float] = []
-        for far in range(self.reach(width) + 1):
-            beside = levels[max(place - far, 0) : place + far + 1]
+        for wide in range(1, self.reach(width) + 1):
+            middle = min(max(place + 0.5, wide / 2), len(levels) - wide / 2)
+            beside = levels[math.floor(middle - wide / 2) : math.ceil(middle + wide / 2)]
             found.append(self.clear(pick(level for ends in beside for level in ends), up=up))
         while len(found) > 1 and found[-1] == found[-2]:
             found.pop()
@@ -292,8 +293,10 @@ class Plot:
         middle = f"(datum.i + 0.5) * {STEP}"
         half = f"datum.w / 2 * {TEXT_GROWTH}"
         first = self.places[0]
+        # Only a text that starts at the labels of the axis has the space after them.
+        width = f"datum.w + (datum.i < {len(self.places) / 2} ? 4 : 0)"
         places = self.rows([{**row, "i": row["x"] - first} for row in rows]).transform_calculate(
-            y=f"datum.c[{covered('datum.w', 'datum.c')}]", s=f"{when} ? datum.t : ''"
+            y=f"datum.c[{covered(width, 'datum.c')}]", s=f"{when} ? datum.t : ''"
         )
         crossed = any(not isinstance(item, Reference) for item in self.head)
         roles: tuple[LabelRole, ...] = ("halo", role) if crossed else (role,)
@@ -380,7 +383,7 @@ class Plot:
         free = []
         for ref in heads:
             low, high = ref.level - 6 * self.pixel, ref.level + (ROW + 4) * self.pixel
-            near = levels[: self.reach(text_width(ref.name)) + 1]
+            near = levels[: self.reach(text_width(ref.name))]
             taken = [level for ends in near for level in ends]
             for row in texts:
                 feet = row["c"]

@@ -9,7 +9,7 @@ import pytest
 
 from tests.form_support import signs, units
 from web.chart_forms import Choice, Series, absent_stages, stage_bars, year_bars, year_lines
-from web.chart_plot import labelled_years
+from web.chart_plot import Plot, labelled_years
 from web.charts import chart
 from web.model import Break, Option, Select
 
@@ -46,6 +46,23 @@ def test_the_labels_are_both_ends_and_years_of_one_step_that_leave_room(
     first: int, last: int, least: int, expected: list[int]
 ) -> None:
     assert labelled_years(first, last, least) == expected
+
+
+@pytest.mark.parametrize(
+    ("place", "up", "expected"),
+    [
+        pytest.param(0, False, [90, 80, 70, 60], id="the-start-of-the-axis-stops-it"),
+        pytest.param(4, True, [50, 60, 60, 70], id="in-the-middle-of-its-place"),
+        pytest.param(7, True, [20, 30, 40, 50], id="the-end-of-the-axis-stops-it"),
+    ],
+)
+def test_a_value_stands_clear_of_the_marks_that_its_text_covers_and_of_no_other_one(
+    place: int, up: bool, expected: list[float]
+) -> None:
+    falling = [[float(level)] for level in (90, 80, 70, 60, 50, 40, 30, 20)]
+    plot = Plot(range(2018, 2026), 0, 100, "Md€")
+
+    assert plot.over(falling, place, 60, up=up) == expected
 
 
 def test_the_text_under_a_drawing_names_the_years_with_no_value_apart_from_those_at_zero() -> None:

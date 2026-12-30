@@ -48,6 +48,20 @@ DRAWN = """
 }
 """
 """What the drawing with a title shows: its texts, its years and its marks, with their places."""
+OVER_ZERO = """
+([title, value]) => {
+  const texts = [...document.querySelectorAll('.chart')]
+    .find((figure) => figure.querySelector('h3').textContent === title)
+    .querySelectorAll('.chart-view svg text');
+  const middle = (said) => {
+    const text = [...texts].findLast((one) => one.textContent === said);
+    const { top, bottom } = text.getBoundingClientRect();
+    return (top + bottom) / 2;
+  };
+  return middle(value) < middle('0');
+}
+"""
+"""Whether a drawing has a value over the zero line, which stands at the label 0 of its axis."""
 AMOUNT, SIGNS = "Montant par année", "Écart des deux signes"
 LONG_GAP, LONG_LINE = (
     "Solde sur 48 ans, avec une prévision",
@@ -148,6 +162,27 @@ def test_a_series_of_48_years_shows_its_forecast_apart_from_what_is_measured_on_
     assert {"21,2", "115,7", "prévision", "118,9"} <= set(words)
     assert [bar["filled"] for bar in gap["bars"]] == [True] * 48 + [False] * 3
     assert min(bar["width"] for bar in gap["bars"]) >= 3
+
+
+def test_the_last_gap_of_a_narrow_chart_stands_on_the_side_of_zero_of_its_sign(
+    browser: Browser, forms_site: Path
+) -> None:
+    """Beside a longer bar of the other sign or of its own, where the other side has more room."""
+    with forms_page(browser, forms_site, 358) as page:
+        over = {
+            value: page.evaluate(OVER_ZERO, [title, value])
+            for title, value in ((SIGNS, "+0,6"), (LONG_GAP, "\u22125,1"))
+        }
+    assert over == {"+0,6": True, "\u22125,1": False}
+
+
+def test_the_last_gap_is_left_out_where_it_would_stand_at_the_end_of_the_lowest_bar(
+    browser: Browser, forms_site: Path
+) -> None:
+    with forms_page(browser, forms_site, 240) as page:
+        words = [text for text, _ in page.evaluate(DRAWN, LONG_GAP)["texts"]]
+    assert "\u22128,9" in words
+    assert "\u22125,1" not in words
 
 
 def test_a_year_with_no_value_has_its_mark_and_a_gap_of_zero_its_figure_and_no_bar(

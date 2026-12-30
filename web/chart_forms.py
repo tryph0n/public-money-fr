@@ -70,8 +70,6 @@ LONGEST_NAME = 14
 TWO_NAMES = 38
 """The least height in px between two names, each one over its value."""
 FORECAST = "prévision"
-NO_ROOM = 9999
-"""A width in px that no drawing has."""
 
 
 @dataclass(frozen=True)
@@ -664,60 +662,55 @@ def _end_values(
     """Return the values that a drawing too narrow for every one keeps.
 
     They are the first and the last one of an amount, and the lowest, the highest and the last one
-    of a gap. The last gap stands on the side of zero where it is the closest to its place: beside
-    a lower bar, its value under that bar would read as the lowest one. That side depends on how
-    many bars the value covers, so it has a row on each side.
+    of a gap. The last value stands on the side of zero of its sign: a reader takes a value under
+    the zero line for one below zero.
 
-    `last` is the width of the last value and `far` the number of years from a value to it. `near`
-    is the room in px that a value then needs, for each number of years that the last one covers:
-    zero when the two are on two sides of zero, `NO_ROOM` on the side that the last one leaves.
+    With no room for two values, the last amount stays. The last gap gives way to the lowest or the
+    highest one: moved to the end of that longer bar, it would read as the value of that bar, and
+    the figure of the chart gives it.
+
+    `last` is the width of the last value and `far` the number of years from it to the other one.
+    `near` is the room in px that the two then need, for each number of places that the last one
+    covers: zero when they cannot touch, on two sides of zero or at two heights.
     """
     if not known:
         return []
     last = max(known)
-    of_year = {row["x"]: row for row in rows}
-    width = of_year[last]["w"]
-    own = known[last] >= 0
-    sides = [own] * (plot.reach(width) + 1)
     if gaps:
-        highest, lowest = max(known, key=known.__getitem__), min(known, key=known.__getitem__)
-        others = [(highest, True), (lowest, False)]
-        if last not in (highest, lowest):
-            away = {
-                up: [abs(level - pick(known[last], 0)) for level in levels]
-                for up, pick in ((True, max), (False, min))
-                for levels in [plot.over(marks, plot.places.index(last), width, up=up)]
-            }
-            sides = [
-                own if _at(away[own], far) <= _at(away[not own], far) else not own
-                for far in range(len(sides))
-            ]
+        sides = {max(known, key=known.__getitem__): True, min(known, key=known.__getitem__): False}
     else:
-        others = [(min(known), known[min(known)] >= 0)]
-    ends = [(last, up) for up in dict.fromkeys(sides)]
-    ends += [(year, up) for year, up in others if year != last]
-    return [
-        {
-            **row,
+        sides = {min(known): known[min(known)] >= 0}
+    sides[last] = known[last] >= 0
+    of_year = {row["x"]: row for row in rows}
+    found: dict[int, dict[str, Any]] = {
+        year: {
+            **of_year[year],
             "up": up,
-            "c": plot.over(marks, plot.places.index(year), row["w"], up=up),
-            "last": width,
-            "far": last - year,
-            "near": [
-                (0 if up == side else NO_ROOM)
-                if year == last
-                else (width + row["w"] / 2 + 6 if up == side else 0)
-                for side in sides
-            ],
+            "c": plot.over(marks, plot.places.index(year), of_year[year]["w"], up=up),
+            "last": of_year[last]["w"],
+            "far": 0,
+            "near": [0],
         }
-        for year, up in ends
-        for row in [of_year[year]]
-    ]
+        for year, up in sides.items()
+    }
+    for year, other in found.items():
+        if year != last and other["up"] == found[last]["up"]:
+            wide = other["last"] + other["w"] / 2 + 6
+            found[last if gaps else year] |= {
+                "far": last - year,
+                "near": [
+                    0 if _apart(plot, other["c"], level) else wide for level in found[last]["c"]
+                ],
+            }
+    return [*found.values()]
 
 
-def _at(levels: Sequence[float], far: int) -> float:
-    """Return a level of `Plot.over`: the last one holds from there on."""
-    return levels[min(far, len(levels) - 1)]
+def _apart(plot: Plot, feet: Iterable[float], level: float) -> bool:
+    """Return whether a text at a level is a line of text away from one at each of the feet.
+
+    The size of a pixel is not known when the axis follows the choice of the reader.
+    """
+    return not plot.controls and all(abs(foot - level) >= ROW * plot.pixel for foot in feet)
 
 
 def _on(items: Iterable[Reference | YearMark], places: range) -> list[Reference | YearMark]:
@@ -786,7 +779,10 @@ def _lines(
     room = [text_width(after), *(text_width(name) for one, *_, name in ends for name in [one.name])]
     if not later:
         room += [text_width(text) for *_, text in ends]
-    marks = [[each[x] for each in (*(k for k, _ in given), later) if x in each] for x in places]
+    lines = [known for known, _ in given]
+    if later:
+        lines.append({**dict(sorted(given[0][0].items())[-1:]), **later})
+    marks = [[level for line in lines for level in _heights(line, x)] for x in places]
     plot = Plot(
         places,
         low,
@@ -834,6 +830,13 @@ def _lines(
     if not later:
         words += _end_names(plot, ends)
     return plot.drawing(layers, words, _absent_from_lines(series, months))
+
+
+def _heights(line: Mapping[int, float], x: int) -> list[float]:
+    """Return the ends and the middle of the part of a line that stands in a place."""
+    if x not in line:
+        return []
+    return [line[x], *((line[x] + line[by]) / 2 for by in (x - 1, x + 1) if by in line)]
 
 
 def _line_values(

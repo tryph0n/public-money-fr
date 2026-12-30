@@ -230,6 +230,10 @@ its sentence, and names it.
 - **Year labels** are under their bar with a 4 px tick: the first and last years, and between them
   only years of one regular step (10 over 25 years, else a step that fits) that leave 12 px between
   two labels. In a narrow chart: 2013, 2019, 2025.
+- **The last value of a gap** stands on the side of zero of its sign, also when a longer bar beside it
+  moves it away from its own bar: a reader takes a value under the zero line for one below zero. In
+  a drawing too narrow for it and the lowest or the highest value of that side, it is left out: at
+  the end of the longer bar it would read as the value of that bar, and the last figure gives it.
 - No label covers another label, a bar or an axis label, at any width of the page.
 - **The flow chart** has the inflows on the left, a dark trunk with the total, and the outflows on the
   right. The height of a band is its amount, on the same scale and in the same order each year. A band
