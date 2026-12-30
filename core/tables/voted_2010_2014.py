@@ -56,11 +56,16 @@ CHANGES = (
     "give bill, aeamt and cpamt give amendments, aelf and cplf give voted; each record is "
     "checked against bill plus amendments equal to voted, and a difference fails. The columns "
     "of the year before are loaded only in the dataset of 2011, as voted 2010; in the other "
-    "datasets they are not loaded. The annex budget datasets give voted from their title 2 "
-    "and other-title columns, and each record is checked against its total. Source gap "
-    "(Direction du budget, the datasets of this source): the records have no programme label, "
-    "so the programme label is empty, and they give the mission as a label, with no code. "
-    "Amounts are as published."
+    "datasets they are not loaded. Source limit (Direction du budget, the dataset of the "
+    "general budget of the finance law for 2011): its columns of 2010 give the credits in the "
+    "programmes of 2011 and leave out the mission 'Plan de relance de l'économie'. So the voted "
+    "amounts of 2010 for the general budget, 378,607,060,452 euros in AE and 375,318,937,490 in "
+    "CP, are not those of the finance law for 2010, 380,947,060,452 and 379,420,937,490. Do not "
+    "compare them with the executed amounts of 2010. The annex budget datasets give voted "
+    "from their title 2 and other-title columns, and each record is checked against its total. "
+    "Source gap (Direction du budget, the datasets of this source): the records have no "
+    "programme label, so the programme label is empty, and they give the mission as a label, "
+    "with no code. Amounts are as published."
 )
 
 

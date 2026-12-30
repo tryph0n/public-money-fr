@@ -19,7 +19,7 @@ licence:
 last_update:
   date: 2017-04-12
   url: https://web.archive.org/web/20210614211353/https://www.tresor.economie.gouv.fr/Articles/2017/04/12/presentation-du-programme-de-stabilite-2017-2020-et-du-programme-national-de-reforme-2017
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 12 avril 2017";
+  where: 'Publication date on the page of the producer: "Publié le 12 avril 2017";
     the page gives the ministry copy of the document'
   read_on: 2026-12-24
   files:
@@ -33,7 +33,7 @@ encoding: not applicable
 generation: not applicable
 traps:
 - Local copy in data/manual/stability-programmes/2017-european-semester-stability-programme-france-fr.pdf,
-  downloaded in a browser by the owner.
+  downloaded by hand in a browser.
 - The programme is a document of the French government. The Commission legal notice (CC BY 4.0 for "content
   owned by the EU") does not cover it, and the page of the stability programmes on budget.gouv.fr states
   no licence. The legal notice of budget.gouv.fr (Licence Ouverte Etalab 2.0 for the contents of that

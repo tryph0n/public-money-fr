@@ -26,7 +26,7 @@ licence:
 last_update:
   date: 2022-10-04
   url: https://web.archive.org/web/20251215081316/https://www.tresor.economie.gouv.fr/Articles/2022/10/04/publication-du-rapport-economique-social-et-financier-plf-pour-2023
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 04 octobre 2022"'
+  where: 'Publication date on the page of the producer: "Publié le 04 octobre 2022"'
   read_on: 2026-12-25
   files:
     7d5a8ecc-fc65-4a02-960d-000aa71a191b: 11b4b8eeb8c3aa2f9ca6748e3a444271ef37f450d530a49b560abde2b580a76b
@@ -54,7 +54,7 @@ traps:
   33; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
   same report about another year (for example the forecast of the stability programme that the bill revises,
   or the year before) is not read.
-- Planned balance. The report gives the planned balance of general government for 2023, -5.0 points of
+- Planned balance. The report gives the planned balance of general government for 2023, -5.0 per cent of
   GDP, on PDF page 61.
 status: verified
 verified_on: 2026-12-25
