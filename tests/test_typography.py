@@ -185,7 +185,10 @@ def blank(match: re.Match[str]) -> str:
 def template_texts(source: str) -> str:
     """Return a template with its own text only: no Jinja part and no script."""
     return re.sub(
-        r"\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<script\b.*?</script>", blank, source, flags=re.DOTALL
+        r"\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<script\b.*?</script\b[^>]*>",
+        blank,
+        source,
+        flags=re.DOTALL | re.IGNORECASE,
     )
 
 
@@ -226,11 +229,19 @@ def plain_spaces(texts: str) -> list[int]:
     [
         (template_texts("<p>\nTotal : {{ a if b else c }}</p>"), [2]),
         (template_texts("<p>{# a : b #}Total&nbsp;: {{ a }}</p><script>a ? b : c</script>"), []),
+        (template_texts("<SCRIPT>a ? b : c</SCRIPT >"), []),
         (script_texts('/* a : b */\nconst a = b ? "Total : " : "";'), [2]),
         (script_texts("a = b ? `${b ? `${c}, d` : e} : ${f}` : g;"), [1]),
         (script_texts('a = b ? `«\\u00a0${b ? c : "d"}\\u00a0»` : /[",]/.test(e) ? "f" : g;'), []),
     ],
-    ids=["template", "template-code", "string", "string-in-a-string", "script-code"],
+    ids=[
+        "template",
+        "template-code",
+        "upper-case-tag",
+        "string",
+        "string-in-a-string",
+        "script-code",
+    ],
 )
 def test_the_check_of_the_spaces_reads_the_texts_and_not_the_code(
     texts: str, expected: list[int]
