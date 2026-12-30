@@ -18,7 +18,8 @@
  * again, so the result of a choice starts with its first rows. The first message is the opening of
  * the page and says nothing; each later one is the status text of the box, with the number of the
  * table, the choices and the number of rows that they keep. A table that does not follow the
- * control of a choice says nothing.
+ * control of a choice says nothing. The caption of the table ends with the same choices, as the
+ * build writes those at opening.
  */
 (() => {
   const FR = "fr-FR";
@@ -53,7 +54,6 @@
     button.type = "button";
     const hidden = document.createElement("span");
     hidden.className = "visually-hidden";
-    hidden.textContent = ` : ${box.querySelector("caption").textContent}`;
     button.append(document.createElement("span"), hidden);
     button.addEventListener("click", () => {
       const next = rowsOf(box).filter((row) => !row.hidden)[Number(box.dataset.first)];
@@ -85,6 +85,8 @@
       const line = buttonOf(box);
       const others = Math.max(kept.length - first, 0);
       line.hidden = !folded;
+      line.querySelector("button > .visually-hidden").textContent =
+        ` : ${box.querySelector("caption").textContent}`;
       line.querySelector("button > span").textContent = others === 1
         ? "Afficher l’autre ligne"
         : `Afficher les ${others.toLocaleString(FR)} autres lignes`;
@@ -111,11 +113,13 @@
     states.set(box, state);
     layout(box);
     box.addEventListener("rows-set", (event) => {
+      const { label } = event.detail;
+      box.querySelector(".caption-choices").textContent = label ? `, ${label}` : "";
       state.expanded = false;
       layout(box);
       const empty = box.parentElement.querySelector(":scope > .table-empty");
       if (empty) empty.hidden = rowsOf(box).some((row) => !row.hidden);
-      say(box, event.detail.label, state);
+      say(box, label, state);
     });
   }
 

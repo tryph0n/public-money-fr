@@ -492,6 +492,21 @@ def test_a_table_names_the_choices_that_hide_its_rows_at_opening_and_the_file_wi
     assert (found and (found.shown, found.file and found.file.title)) == expected
 
 
+def test_the_caption_of_a_table_says_at_opening_the_choice_that_narrows_it_and_not_the_other(
+    tmp_path: Path,
+) -> None:
+    family = dataclasses.replace(FAMILY, chosen="Défense")
+    file = one(filters=(FILTERS[0], Filter(family, unfiltered="tous", column="mission")))
+    shown = bars(spending_table(), YEAR, family)
+
+    site = build(tmp_path / "site", page_with((shown,), (file,)))
+
+    html = (site / "depenses.html").read_text(encoding="utf-8")
+    assert re.findall(r'<span class="caption-choices">(.*?)</span></caption>', html) == [
+        ", Défense"
+    ]
+
+
 @pytest.mark.parametrize(("count", "folds"), [(10, False), (11, True)], ids=["at-limit", "over"])
 def test_a_table_of_more_rows_than_it_shows_first_says_so_in_its_box(
     tmp_path: Path, count: int, folds: bool

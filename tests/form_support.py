@@ -71,6 +71,12 @@ def holes() -> Drawing:
     return year_bars([*values[:15], (2016, 0.0), *values[16:]], "revenue", unit="Md€")
 
 
+def low_ends() -> Drawing:
+    """Return 25 years whose first and last values are low, each beside a year with no value."""
+    values = [12.4, None, *(1500.0 + 90 * n for n in range(21)), 14.1, None]
+    return year_bars([(2002 + n, v) for n, v in enumerate(values)], "revenue", unit="Md€")
+
+
 def two_stages() -> Drawing:
     """Return two stages, with no vote in 2015 and nothing at all in 2018."""
     rows: list[tuple[int, float | None, float | None]] = [
@@ -150,6 +156,7 @@ def chosen_months() -> Drawing:
 FORMS = {
     "Montant par année": amounts,
     "Montant sur 25 ans, avec des années sans valeur": holes,
+    "Montant faible à côté d’une année sans valeur": low_ends,
     "Voté et exécuté": two_stages,
     "Écart des deux signes": signs,
     "Solde sur 48 ans, avec une prévision": long_gap,

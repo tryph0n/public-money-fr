@@ -308,6 +308,31 @@ def table_state(page: Page) -> tuple[list[str], str, str]:
     return names, button, status.inner_text() if status.count() else ""
 
 
+def test_the_caption_of_a_table_and_the_name_of_its_button_say_the_choices_and_their_undo(
+    browser: Browser, tmp_path: Path
+) -> None:
+    site = long_table_site(tmp_path)
+
+    def words(page: Page) -> tuple[str, str]:
+        caption = page.locator("caption").text_content() or ""
+        return caption, page.locator(".table-more button .visually-hidden").text_content() or ""
+
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        opening = words(page)
+        page.select_option("#filtre-annee", "2024")
+        page.select_option("#filtre-famille", "Défense")
+        chosen = words(page)
+        page.select_option("#filtre-annee", "0")
+        page.select_option("#filtre-famille", "tous")
+        undone = words(page)
+
+    title = "Graphique\u00a01 – Les barres"
+    assert opening == (title, f" : {title}")
+    assert chosen == (f"{title}, 2024, Défense", f" : {title}, 2024, Défense")
+    assert undone == opening
+
+
 @pytest.mark.parametrize("width", [390, 1280], ids=["phone", "wide"])
 def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_and_their_undo(
     browser: Browser, tmp_path: Path, width: int

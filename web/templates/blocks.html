@@ -17,7 +17,8 @@
 {%- endmacro %}
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
    stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10), so a link to the box
-   takes the reader who follows it into the table. #}
+   takes the reader who follows it into the table. The caption of a table that follows the choices of
+   the reader ends with them; `page.js` writes those of each later choice. #}
 {% macro table(item, label, text, anchor, hidden) -%}
 {%- set box = "valeurs-" ~ anchor -%}
 {%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
@@ -33,7 +34,8 @@
    choice needs the name of a row. #}
 <div id="{{ box|e }}" class="table-scroll{% if item.columns|length < 5 %} stacked{% endif %}"{% if item.rows|length > item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.rows[0].keys %} data-row-name="{{ item.row_name|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
-<caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
+<caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}
+{%- if item.rows[0].keys %}{% set words = choice_words(item, charts, opening_choices) %}<span class="caption-choices">{% if words %}, {{ words }}{% endif %}</span>{% endif %}</caption>
 <thead>
 <tr>
 <th scope="col">{{ item.header }}</th>

@@ -15,7 +15,7 @@ never by a page. The ids of the sections and the contents come from `web.layout`
 
 import re
 import shutil
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +46,7 @@ from web.model import (
     Link,
     LinkLine,
     NotComputable,
+    Option,
     Page,
     PageLink,
     Paragraph,
@@ -203,6 +204,38 @@ class OpeningRows:
     file: Download | None
 
 
+def _chosen(charts: Sequence[Chart], names: Collection[str]) -> list[tuple[Select, Option]]:
+    """Return each control of these names with its option at opening, in the order of the page."""
+    controls = {control.name: control for chart in charts for control in chart.controls}
+    return [
+        (control, option)
+        for name, control in controls.items()
+        if name in names
+        for option in control.options
+        if option.value == control.chosen
+    ]
+
+
+def choice_words(
+    table: Table,
+    charts: Sequence[Chart],
+    choices: Mapping[str, tuple[str | float, str | float | None]],
+) -> str:
+    """Return the choices at opening that a table follows, in words: « Agriculture, 2025 ».
+
+    A choice that keeps every row says nothing. `said` of `download.js` gives the same words for
+    each later choice.
+
+    Args:
+        table: A table of the page.
+        charts: The charts of the page, whose controls the keys of the rows name.
+        choices: The choices of the page at opening (`download.opening_choices`).
+    """
+    followed = {name for row in table.rows for name in row.keys if name in choices}
+    narrowing = {name for name in followed if choices[name][0] != choices[name][1]}
+    return ", ".join(option.text for _, option in _chosen(charts, narrowing))
+
+
 def opening_rows(
     table: Table,
     content: Content,
@@ -225,16 +258,9 @@ def opening_rows(
     }
     if not hiding:
         return None
-    controls = {control.name: control for chart in charts for control in chart.controls}
     names = {chart.file for chart in charts if chart.table == table}
     return OpeningRows(
-        tuple(
-            f"{control.label} : {option.text}"
-            for name, control in controls.items()
-            if name in hiding
-            for option in control.options
-            if option.value == control.chosen
-        ),
+        tuple(f"{control.label} : {option.text}" for control, option in _chosen(charts, hiding)),
         next((item for item in content.downloads if item.name in names), None),
     )
 
@@ -252,6 +278,7 @@ def break_place(table: Table) -> int | None:
 
 ENVIRONMENT.globals["table_rows"] = table_rows
 ENVIRONMENT.globals["break_place"] = break_place
+ENVIRONMENT.globals["choice_words"] = choice_words
 ENVIRONMENT.globals["opening_rows"] = opening_rows
 ENVIRONMENT.globals["data_file"] = download.data_file
 

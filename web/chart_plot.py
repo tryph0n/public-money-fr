@@ -214,14 +214,21 @@ class Plot:
         )
 
     def y(self, name: str = "v") -> alt.Y:
-        """The axis of the values, which holds zero, for a field of the rows."""
-        ends: dict[str, Any] = {} if self.controls else {"domain": [self.low, self.high]}
+        """The axis of the values, which holds zero, for a field of the rows.
+
+        An axis that follows the choice of the reader can hold zero alone: Vega then finds no step
+        between two labels to round to, and writes « 0,000000 ».
+        """
+        ends: dict[str, Any] = {"domain": [self.low, self.high]}
+        words: dict[str, Any] = {}
+        if self.controls:
+            ends, words = {}, {"labelExpr": "datum.value === 0 ? '0' : datum.label"}
         room = [expr(f"height - {self.bottom} * {TEXT_GROWTH}"), px(self.top)]
         return alt.Y(
             f"{name}:Q",
             title=None,
             scale=alt.Scale(zero=True, nice=False, range=room, **ends),
-            axis=alt.Axis(domain=False, ticks=False, labelPadding=7, tickCount=4),
+            axis=alt.Axis(domain=False, ticks=False, labelPadding=7, tickCount=4, **words),
         )
 
     def rows(self, rows: Rows) -> alt.Chart:
@@ -314,25 +321,47 @@ class Plot:
             ]
         )
 
-    def missing(self, rows: Rows, side: str = "0") -> alt.Chart:
+    def missing(
+        self, rows: Rows, side: str = "0", values: Sequence[dict[str, Any]] = ()
+    ) -> alt.Chart:
         """Return the layer that names the years with no value on the zero line, where one fits.
 
-        Of two such years in a row, only one has it when they are too close for both: the text
-        under the drawing gives every one.
+        Of two such years in a row, only one has it when they are too close for both, and one beside
+        a value that stands as low gives way to it: the text under the drawing gives every one.
 
         Args:
             rows: The place `x` of each, and `n`, its rank among those in a row.
             side: The expression of the distance from the middle of the year.
+            values: The rows of `values` that can be wider than their place.
         """
+        rows = [{**row, "beside": self._room_beside(row, values)} for row in rows]
         wide = f"{MISSING_WIDTH} * {TEXT_GROWTH}"
         fits = f"{STEP} >= {wide} || {STEP} >= {MISSING_STEP} * {TEXT_GROWTH} && datum.n % 2 == 0"
         drawn: alt.Chart = (
             self.rows(rows)
             .transform_filter(f"datum.side ? {STEP} >= 2 * {wide} : {fits}")
+            .transform_filter(f"{STEP} >= datum.beside * {TEXT_GROWTH}")
             .mark_text(**label("note"), baseline="alphabetic", dx=expr(side), dy=px(OVER + 1))
             .encode(x=self.x, y=alt.datum(0), text=alt.value(MISSING))
         )
         return drawn
+
+    def _room_beside(self, hole: dict[str, Any], values: Sequence[dict[str, Any]]) -> float:
+        """Return the least step in px that keeps `MISSING` apart from the values of its neighbours.
+
+        A value over a high mark stands above it. The size of a pixel is not known when the axis
+        follows the choice of the reader: each value over its mark is then taken as a low one.
+        """
+        room = 0.0
+        for row in values:
+            low = self.controls or min(row["c"]) < ROW * self.pixel
+            same = all(row.get(one.name) == hole.get(one.name) for one in self.controls)
+            if row["up"] and low and same and abs(row["x"] - hole["x"]) == 1:
+                room = max(room, (row["w"] + MISSING_WIDTH) / 2)
+                if row["x"] in (self.places[0], self.places[-1]):
+                    # The text stands against the end of the axis, 4 px after its labels.
+                    room = max(room, (row["w"] + 4 + MISSING_WIDTH / 2) / 1.5)
+        return room
 
     def drawing(
         self,

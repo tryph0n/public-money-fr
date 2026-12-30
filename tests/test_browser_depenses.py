@@ -144,6 +144,23 @@ def test_the_chart_makes_room_for_the_wider_numbers_of_a_small_programme(
     assert {chart["title"]: chart["faults"] for chart in drawn if chart["faults"]} == {}
 
 
+def test_the_axis_of_a_choice_with_no_amount_other_than_zero_says_0(
+    browser: Browser, depenses_built: Path
+) -> None:
+    with browsing(browser, depenses_built) as seen:
+        page = seen.open("depenses.html")
+        open_folds(page)
+        wait_for_charts(page)
+        page.select_option("#filtre-mission", "Défense")
+        page.select_option("#filtre-programme", "161")
+        axes = [
+            chart.locator(".role-axis-label").nth(1).locator("text").all_text_contents()
+            for chart in page.locator(".chart").all()[1:3]
+        ]
+
+    assert axes == [["0"], ["0"]]
+
+
 @pytest.mark.parametrize("key", ["click", "Enter", "Space"])
 def test_the_name_of_a_mission_shows_its_programmes_and_tout_effacer_brings_all_back(
     browser: Browser, depenses_built: Path, key: str

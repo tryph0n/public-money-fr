@@ -648,7 +648,7 @@ def _bar_marks(
         plot.rows(bars)
         .mark_bar(**fill(concept, stage), size=expr(size))
         .encode(x=plot.x, y=plot.y()),
-        plot.missing(holes),
+        plot.missing(holes, values=ends_),
     ]
     return layers, [
         plot.values(every, when=whole),
@@ -825,7 +825,8 @@ def _lines(
         .encode(x=plot.x, y=plot.y())
         for one, x, v, _ in ends
     ]
-    layers.append(plot.missing([row for _, gone in given for row in _holes(gone, {})]))
+    holes = [row for _, gone in given for row in _holes(gone, {})]
+    layers.append(plot.missing(holes, values=texts))
     words = [_line_value(plot, row) for row in texts]
     if not later:
         words += _end_names(plot, ends)

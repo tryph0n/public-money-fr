@@ -224,8 +224,8 @@ its sentence, and names it.
 - **Reference lines** (3 %, 60 %, a year): dotted, 1.4 px, second text colour, named at the left end
   above the line. When a bar or a value is there, the name stands over the drawing beside a piece of
   the line. The name of a year with no room on either side becomes the year alone.
-- **A missing year** shows « n. c. » on the zero line when the year has at least 24 px; else an
-  empty place. The years are named under the chart at any width, or in the sentence of the chart when
+- **A missing year** shows « n. c. » on the zero line when the year has at least 24 px and no
+  low value of the year beside it needs the room; else an empty place. The years are named under the chart at any width, or in the sentence of the chart when
   the reader chooses what it draws. A gap of zero has no bar, and the text says so.
 - **Year labels** are under their bar with a 4 px tick: the first and last years, and between them
   only years of one regular step (10 over 25 years, else a step that fits) that leave 12 px between
@@ -248,7 +248,8 @@ its sentence, and names it.
 - A long table shows its first 10 rows (6 for the staff table), then a button « Afficher les n
   autres lignes ». Without JavaScript, no row is behind a button, and a table of one chosen year
   says which year it shows and links the file with every year. Each table has a caption with its
-  unit and its years.
+  unit and its years. The caption of a table that follows the choices of the reader ends with them
+  (« Emplois votés, ETPT exécutés et écart, par mission, 2025 »).
 - On a phone, a table of up to five columns puts the name on its own line, and a column of phrases on
   a line under the figures; a wider one scrolls in its box, with the first column fixed, and the box
   keeps its name and its keyboard stop. A table of four years shows its last column with no scroll at
