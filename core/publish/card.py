@@ -43,6 +43,7 @@ CATALOGUE_URL = "https://public-money-fr.readthedocs.io/en/latest/catalogue.html
 ISSUES_URL = "https://github.com/tryph0n/public-money-fr/issues"
 DATA_ERROR_FORM = "data-error.yml"
 DATA_ERROR_URL = f"{ISSUES_URL}/new?template={DATA_ERROR_FORM}"
+COVERAGE_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html"
 DICTIONARY_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html"
 CARD_LICENCE = "etalab-2.0"
 #: The headings of the sections of the card that hold the ready credit text; the page "Licences
@@ -413,6 +414,7 @@ def _links_section() -> list[str]:
         f"- Repository: {REPOSITORY_URL}",
         f"- Documentation: {DOCS_URL}",
         f"- Data catalogue: {CATALOGUE_URL}",
+        f"- Coverage and quality: {COVERAGE_URL}",
         "",
     ]
 

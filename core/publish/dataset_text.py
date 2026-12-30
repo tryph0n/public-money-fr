@@ -188,6 +188,13 @@ FINANCE_SUMMARY = (
     "per cent a year, the market rate of the criterion of the Maastricht treaty (Eurostat).",
 )
 
+NO_PERSONAL_DATA = Statement(
+    "Personal and sensitive information",
+    "The tables hold no personal data: their columns hold codes, labels of programmes and "
+    "missions, amounts, counts of jobs and macro-economic values of public bodies, and no column "
+    "names or describes a person.",
+)
+
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
         summary=(
@@ -237,6 +244,7 @@ DATASET_TEXTS: dict[str, DatasetText] = {
             "also gives the year before it, an estimate and not a target; a typed document "
             "(programme, plan or report) starts at its own year."
         ),
+        statements=(NO_PERSONAL_DATA,),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",
         glossary=(
@@ -335,6 +343,7 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         summary=FINANCE_SUMMARY[0]
         + "\n\n"
         + "\n".join(f"- {line}" for line in FINANCE_SUMMARY[1:]),
+        statements=(NO_PERSONAL_DATA,),
         display_name="Public Money FR: French public finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
