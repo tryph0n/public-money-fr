@@ -1089,7 +1089,11 @@ def search_blocks(
     notes = (
         Table(
             "Ligne",
-            (Column("Budget voté (M€)", 1), Column("Budget dépensé (M€)", 1), Column("À savoir")),
+            (
+                Column("Budget voté (M€)", 1),
+                Column("Budget dépensé (M€)", 1),
+                Column("À savoir", phrase=True),
+            ),
             tuple(lines_of_notes),
             caption="Lignes à lire avec précaution",
         )

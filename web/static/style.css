@@ -1227,7 +1227,9 @@ main .sheet {
 }
 
 /* Charts of one question on one sheet: one under the other on a phone, side by side from 47.5em,
-   with the same scale, so the bars compare by eye. */
+   with the same scale, so the bars compare by eye. Their captions then share one row of the grid,
+   their choices the next one, and so on: the drawings are level when one caption takes a line more
+   than the others. */
 .chart-row {
   display: grid;
   gap: var(--space-6);
@@ -1237,6 +1239,26 @@ main .sheet {
   .chart-row {
     grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
     grid-auto-flow: column;
+    row-gap: 0;
+  }
+
+  .chart-row > .chart {
+    display: grid;
+    grid-row: 1 / span 5;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chart-row .chart-filters {
+    grid-row: 2;
+  }
+
+  .chart-row .chart-place {
+    grid-row: 3;
+  }
+
+  .chart-row .chart-beside {
+    grid-row: 4;
   }
 }
 
@@ -1734,9 +1756,9 @@ thead th:first-child {
 
 /* On a phone a table of up to four figures a row (`stacked`) puts the name of the row on its own
    line, over its figures, so that the name has the width of the screen and no word is cut; the
-   header of the names has its line too, over the years. A wider table scrolls in its box with its names
-   fixed on the left: they take 8rem and break only between words, so that « Programme » and
-   « olympiques » stay whole. */
+   header of the names has its line too, over the years, and a phrase takes one under the figures. A
+   wider table scrolls in its box with its names fixed on the left: they take 8rem and break only
+   between words, so that « Programme » and « olympiques » stay whole. */
 @media (max-width: 29.99rem) {
   th,
   td {
@@ -1780,6 +1802,21 @@ thead th:first-child {
   .stacked thead th:not(:first-child) {
     flex: 1 1 0;
     min-width: min-content;
+  }
+
+  /* The lines of one row have no rule between them, so that a rule always starts a row. */
+  .stacked tr > :not(:first-child) {
+    border-top: 0;
+  }
+
+  .stacked tr:has(> .phrase) > :not(.phrase) {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .stacked tr > .phrase:not(:first-child) {
+    flex-basis: 100%;
+    padding-inline-start: 0;
   }
 }
 
@@ -1906,6 +1943,7 @@ thead th:first-child {
   }
 
   body,
+  .tabs a,
   .folder,
   .folder-top,
   .folder-tab,
@@ -1922,6 +1960,18 @@ thead th:first-child {
   .folder-stack .folder-tab {
     margin-inline: 0;
     padding-inline: 0;
+  }
+
+  /* With no colour a tab has no edge, so its text starts where the text of the page starts. The
+     current one keeps its bar and its weight; a frame would touch the text. */
+  .tabs a {
+    padding-inline-start: 0;
+    border-radius: 0;
+  }
+
+  .tabs a[aria-current] {
+    border-top: 0.2rem solid var(--ink);
+    box-shadow: none;
   }
 
   .folder-top {
@@ -2162,6 +2212,13 @@ thead th:first-child {
   font-family: var(--font-ui);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Two figures a line on a phone: a last one alone takes the line, not half of it. */
+@media (max-width: 34.9375em) {
+  .entry-figures > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 .entries .entry-note,

@@ -38,7 +38,7 @@
 <tr>
 <th scope="col">{{ item.header }}</th>
 {% for column in item.columns %}
-<th scope="col"{% if column.decimals is not none %} class="number"{% endif %}>{{ column.header }}</th>
+<th scope="col"{% if column.decimals is not none %} class="number"{% elif column.phrase %} class="phrase"{% endif %}>{{ column.header }}</th>
 {% endfor %}
 </tr>
 </thead>
@@ -50,7 +50,8 @@
 <tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
-<td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>
+{%- set classes = ["missing" if cell.missing, "number" if cell.number, "phrase" if item.columns[loop.index0].phrase]|select|list %}
+<td{% if classes %} class="{{ classes|join(" ")|e }}"{% endif %}>{{ cell.text }}</td>
 {% endfor %}
 </tr>
 {% endfor %}
@@ -82,7 +83,7 @@
 {%- set shared = item.table.caption is not none %}
 <figure class="chart{% if on_sheet %} sheet{% endif %}" id="{{ anchor|e }}" aria-labelledby="{{ caption|e }}">
 <figcaption>
-<h3 id="{{ caption|e }}">{{ item.title }}</h3>
+<h3 id="{{ caption|e }}">{{ item.title|question_title }}</h3>
 {% for reading in item.readings if reading.figure %}
 {% call said("figure", reading, item) %}<strong>{{ reading.figure }}</strong> {{ reading.beside }}{% endcall %}
 {% endfor %}
@@ -222,7 +223,7 @@
 <div class="caveats">
 {% for caveat in item.caveats %}
 <div>
-<h3>{{ caveat.question }}</h3>
+<h3>{{ caveat.question|question_title }}</h3>
 {% for part in caveat.answer %}
 {{ block(part) }}
 {% endfor %}

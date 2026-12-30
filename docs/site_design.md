@@ -91,7 +91,8 @@ has its number, and no text says « le dossier bleu », because some folder colo
 - **Units**: sizes are in `rem` and breakpoints in `em`, so a larger browser font gets the narrower
   layout. The breakpoints, at the default font, are 1180, 1099, 939, 859, 799, 719, 559, 320 and 304
   px. The last one is for a phone with a large font: a long word of a title may take a hyphen there.
-  From 320 px a verb and its pronoun (« dépense-t-il ») stay on one line of a title.
+  From 320 px a verb and its pronoun (« dépense-t-il ») stay on one line of each title, from the
+  question of the page to the one of a warning.
 - **French text**: the typographic apostrophe `’` (U+2019); a narrow no-break space (U+202F) before
   `; ? ! %`, before a unit and between thousands; a no-break space (U+00A0) before `:` and `»` and
   after `«`. The functions of the site set these spaces, also in text that a script writes.
@@ -200,7 +201,7 @@ its sentence, and names it.
 | Data | Form |
 |---|---|
 | One amount by year, up to 25 years | Bars at 66 % of the step. A value on the first and last bars, on all when they fit |
-| Several amounts to compare | One chart each, side by side, same scale |
+| Several amounts to compare | One chart each, side by side, same scale, zero lines level |
 | Voted and done | Two bars side by side: outline, then filled |
 | A level over more than 25 years, or by month | A 3 px line, no area. A dot and a value at the last measured point, and the first value |
 | A forecast | The same line in dashes `6 5`, with the word « prévision » above it and its last value in normal weight. As a bar: an outline of 1.5 px with no fill |
@@ -244,9 +245,10 @@ its sentence, and names it.
   autres lignes ». Without JavaScript, no row is behind a button, and a table of one chosen year
   says which year it shows and links the file with every year. Each table has a caption with its
   unit and its years.
-- On a phone, a table of up to five columns puts the name on its own line; a wider one scrolls in
-  its box, with the first column fixed, and the box keeps its name and its keyboard stop. A table of
-  four years shows its last column with no scroll at 390 px.
+- On a phone, a table of up to five columns puts the name on its own line, and a column of phrases on
+  a line under the figures; a wider one scrolls in its box, with the first column fixed, and the box
+  keeps its name and its keyboard stop. A table of four years shows its last column with no scroll at
+  390 px.
 - A fold can hold any block. A link to a fold or to an element in it opens the fold. On paper, the
   folds are open and the rows behind a button print; a row that a filter leaves out does not. The
   contents and the folder of the next page do not print, because a link leads nowhere on a sheet.

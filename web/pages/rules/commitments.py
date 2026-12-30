@@ -39,7 +39,7 @@ from web.pages.rules import BudgetTest, Part, not_published
 from web.pages.rules.wording import AMECO, WORLD, balance_in_points, gap_reading, points
 from web.readings import Meaning
 from web.small_chart import small_bars
-from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number, year_list
+from web.typography import MONTHS, long_date, number, year_list
 
 VOTED_HEADING = "Le solde voté face au plan"
 EXECUTED_HEADING = "Le solde et la dette face au plan"
@@ -233,8 +233,7 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
                     NOT_COMPUTABLE if deviation is None else deviation,
                     none_if_missing(row["compared_value"]),
                     row["planned_value"],
-                    # One line for each year on a phone, where the table scrolls sideways.
-                    short_name(row).replace(" ", NO_BREAK_SPACE),
+                    short_name(row),
                 ),
             )
         )
@@ -244,7 +243,7 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
             Column("Écart (points de PIB)", compared.decimals),
             compared,
             Column(planned, 1),
-            Column("Document du plan et sa date"),
+            Column("Document du plan et sa date", phrase=True),
         ),
         tuple(rows),
     )

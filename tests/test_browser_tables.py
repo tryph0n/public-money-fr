@@ -222,6 +222,32 @@ def test_on_a_phone_no_word_of_a_name_or_a_header_is_cut_and_a_short_table_puts_
         ) >= 8 * page_.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
 
 
+def test_on_a_phone_a_phrase_takes_the_line_under_the_figures_and_the_table_does_not_scroll(
+    browser: Browser, tmp_path: Path
+) -> None:
+    columns = (
+        Column("Écart (points de PIB)", 1),
+        Column("Solde voté (% du PIB)", 1),
+        Column("Solde prévu (% du PIB)", 1),
+        Column("Document du plan et sa date", phrase=True),
+    )
+    row = Row("2025", (-1.2, NOT_COMPUTABLE, -3.0, "programme de stabilité 2024, 17 avril 2024"))
+    page = SitePage("index.html", title="Page", content=lambda _: Content())
+    content = Content(blocks=(Table("Année", columns, (row,), "Le plan"),))
+    write_site(project_site(page), {"index.html": content}, tmp_path)
+    with browsing(browser, tmp_path, viewport={"width": 320, "height": 800}) as seen:
+        page_ = seen.open("index.html")
+        scroll_width, client_width = page_.locator(".table-scroll").evaluate(
+            "(box) => [box.scrollWidth, box.clientWidth]"
+        )
+        boxes = "(cells) => cells.map((cell) => cell.getBoundingClientRect())"
+        *figures, phrase = page_.locator("tbody td").evaluate_all(boxes)
+
+    assert scroll_width <= client_width
+    assert phrase["top"] >= max(figure["bottom"] for figure in figures)
+    assert phrase["width"] == client_width
+
+
 @pytest.mark.parametrize("path", ["index.html", "wide.html"])
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("width", [390, 1280])

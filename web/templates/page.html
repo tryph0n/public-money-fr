@@ -152,7 +152,7 @@
 {% endfor %}
 {% for section in content.sections %}
 <section id="{{ section_ids[loop.index0]|e }}">
-<h2>{{ section.heading }}</h2>
+<h2>{{ section.heading|question_title }}</h2>
 {% for block in section.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}

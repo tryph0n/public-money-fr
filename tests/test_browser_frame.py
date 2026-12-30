@@ -21,6 +21,7 @@ from tests.site_support import EXPECTED_PATHS
 from web.catalog import SITE
 from web.pages.depenses import PAGE as SPENDING
 from web.pages.ecarts_marquants import PAGE as GAPS
+from web.pages.finances_publiques import PAGE as OVERVIEW
 
 DATA_PAGES = [page.path for project in SITE.projects for page in project.pages]
 OTHER_PAGES = [path for path in EXPECTED_PATHS if path not in DATA_PAGES]
@@ -261,6 +262,38 @@ def test_the_two_longest_pages_stay_within_their_height_on_a_wide_screen_with_fo
     assert {path: height for path, height in found.items() if height > limits[path]} == {}
 
 
+def test_the_drawings_of_a_row_start_at_one_height_when_their_captions_differ(
+    browser: Browser, site: Path
+) -> None:
+    tops = "(all) => all.map((node) => Math.round(node.getBoundingClientRect().top))"
+    with browsing(browser, site, viewport={"width": 760, "height": 900}) as seen:
+        row = seen.open(OVERVIEW.path).locator(".chart-row")
+        ends = row.locator("figcaption > :last-child").evaluate_all(
+            "(all) => all.map((node) => Math.round(node.getBoundingClientRect().bottom))"
+        )
+
+        drawings = row.locator(".chart-place").evaluate_all(tops)
+
+    assert len(set(ends)) > 1
+    assert len(drawings) == 3
+    assert len(set(drawings)) == 1
+
+
+CUT_VERBS = """(titles) => titles.flatMap((title) => {
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    const cut = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        for (const verb of node.data.matchAll(/\\S+-(?:t-)?(?:ils?|elles?|on)(?!\\S)/g)) {
+            const range = document.createRange();
+            range.setStart(node, verb.index);
+            range.setEnd(node, verb.index + verb[0].length);
+            if (range.getClientRects().length > 1) cut.push(`${innerWidth} px: ${verb[0]}`);
+        }
+    }
+    return cut;
+})"""
+
+
 def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(
     browser: Browser, site: Path
 ) -> None:
@@ -271,10 +304,7 @@ def test_no_line_of_a_title_ends_inside_a_verb_and_its_pronoun(
             page.goto(BASE_URL + path)
             for width in range(320, 480, 10):
                 page.set_viewport_size({"width": width, "height": 900})
-                cut += page.locator(".verb").evaluate_all(
-                    "(all) => all.filter((e) => e.getClientRects().length > 1)"
-                    ".map((e) => `${innerWidth} px: ${e.textContent}`)"
-                )
+                cut += page.locator("h1, h2, h3").evaluate_all(CUT_VERBS)
 
     assert cut == []
 

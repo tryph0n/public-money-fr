@@ -419,10 +419,13 @@ class Column:
         header: Text of the header, with its unit when the values have one. Not empty.
         decimals: The number of decimals of each value, the same for the whole column; the values
             are numbers. None for a column of texts, such as the years that a series covers.
+        phrase: Whether each text is a phrase, not a word or a date. On a phone the column then has
+            its own line under the figures of the row, not a quarter of the screen.
     """
 
     header: str
     decimals: int | None = None
+    phrase: bool = False
 
     def __post_init__(self) -> None:
         _check_text("a column header", self.header)

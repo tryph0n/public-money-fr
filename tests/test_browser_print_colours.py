@@ -125,7 +125,7 @@ def test_the_base_lines_of_the_drawings_are_level_when_one_name_takes_more_lines
     assert max(d["bottom"] for d in drawings) - min(d["bottom"] for d in drawings) < 0.5
 
 
-def test_on_paper_the_folders_are_white_at_the_side_of_the_text_and_the_next_one_is_left_out(
+def test_on_paper_the_folders_and_the_tabs_are_at_the_side_of_the_text_and_the_next_one_is_left_out(
     browser: Browser, stacked_site: Path
 ) -> None:
     with browsing(browser, stacked_site) as seen:
@@ -146,6 +146,9 @@ def test_on_paper_the_folders_are_white_at_the_side_of_the_text_and_the_next_one
         assert page.locator(".next-folder").is_visible()
         page.emulate_media(media="print")
         assert not page.locator(".next-folder").is_visible()
+        first_tab = page.locator(".tabs a > span").first.bounding_box()
+        assert first_tab is not None
+        assert first_tab["x"] == 0
 
 
 def test_under_forced_colours_the_folders_of_the_home_page_have_an_edge(
