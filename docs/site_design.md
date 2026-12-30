@@ -150,9 +150,10 @@ comparer » or in a fold.
   side by side. Below 1180 px all is one column, because the drawing would be narrower than the 620
   px that the flow chart needs.
 - **Target of the height**: at 1440 px, with the folds closed, « Dépenses » is at most 6,000 px high
-  and « Écarts marquants » 6,500 px. They had 5,984 and 6,433 px on 30 December 2026. No test holds
-  these two heights, because new data can change them with no change of the code. When a page passes
-  its target, a list shows 4 entries before its button and not 5; no content is removed.
+  and « Écarts marquants » 6,500 px. They had 5,984 and 6,352 px on 30 December 2026. The test
+  of these two heights reads the small tables of the tests, not the published ones, because new data
+  can change them with no change of the code. When a page passes its target, a list shows 4 entries
+  before its button and not 5; no content is removed.
 - **A list of findings is a register.** From 940 px an entry has its years and its name on the left,
   its figures and its files on the right, over one hairline, as a line of an account. The figures of
   a list keep their columns, so the eye goes down them. What is the same for all entries is said
