@@ -28,9 +28,11 @@ from tests.sources_support import AMECO, MART, OPEN, PLAIN, write_mart
 from web.model import Column, Download, Row, Table
 
 BOM = "\ufeff"
-SPENDING_BUTTON = "Télécharger : Dépenses par programme (CSV)"
-REVENUE_BUTTON = "Télécharger : Recettes de chaque année (CSV)"
-SENTENCE = "Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées."
+SPENDING_BUTTON = "Télécharger\u00a0: Dépenses par programme (CSV)"
+REVENUE_BUTTON = "Télécharger\u00a0: Recettes de chaque année (CSV)"
+SENTENCE = (
+    "Le fichier n’a pas pu être préparé\u00a0: les données de la page ne se sont pas chargées."
+)
 
 
 @pytest.fixture(scope="module")
@@ -121,7 +123,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert status_after == "Graphique\u00a01 : 4 lignes"
+    assert status_after == "Graphique\u00a01\u00a0: 4 lignes"
     assert undone == everything
     assert again == first
 
@@ -133,7 +135,7 @@ def test_the_button_under_a_chart_gives_the_file_of_the_list_of_the_page(
         page = seen.open("depenses.html")
         choose(page, "2024", "Défense")
 
-        under_the_chart = taken(page, "Télécharger (CSV) : Dépenses par programme")
+        under_the_chart = taken(page, "Télécharger (CSV)\u00a0: Dépenses par programme")
 
         assert under_the_chart == taken(page, SPENDING_BUTTON)
 
@@ -328,8 +330,8 @@ def test_the_caption_of_a_table_and_the_name_of_its_button_say_the_choices_and_t
         undone = words(page)
 
     title = "Graphique\u00a01 – Les barres"
-    assert opening == (title, f" : {title}")
-    assert chosen == (f"{title}, 2024, Défense", f" : {title}, 2024, Défense")
+    assert opening == (title, f"\u00a0: {title}")
+    assert chosen == (f"{title}, 2024, Défense", f"\u00a0: {title}, 2024, Défense")
     assert undone == opening
 
 
@@ -368,7 +370,7 @@ def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_an
     assert in_2024[0] == names(range(45, 55)), "a new choice starts again on its first rows"
     assert in_2024[1] == "Afficher les 5 autres lignes"
     assert undone == defense, "the undo gives back the same rows, button and status"
-    assert back == (*opening[:2], "Graphique\u00a01 : 60 programmes"), "no choice is left"
+    assert back == (*opening[:2], "Graphique\u00a01\u00a0: 60 programmes"), "no choice is left"
 
 
 def test_a_choice_writes_one_status_text_for_each_table_that_follows_it_and_none_for_another(
@@ -404,10 +406,10 @@ def test_a_choice_writes_one_status_text_for_each_table_that_follows_it_and_none
         empty = [message.is_visible() for message in page.locator(".table-empty").all()]
 
     assert at_opening == ["", ""]
-    assert after_family == ["Graphique\u00a01, É : 23 programmes"]
+    assert after_family == ["Graphique\u00a01, É\u00a0: 23 programmes"]
     assert after_year == [
-        "Graphique\u00a01, 2024, É : 0 programme",
-        "Tableau\u00a01, 2024 : 2 mois",
+        "Graphique\u00a01, 2024, É\u00a0: 0 programme",
+        "Tableau\u00a01, 2024\u00a0: 2 mois",
     ]
     assert empty == [True, False]
 

@@ -969,8 +969,9 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 ## Site typography
 
 Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
-passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer
-applies `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow
+passed through `web/typography.py`, and neither is the text of a script: a template writes `&nbsp;`
+and a script `\u00a0` itself. A test of `tests/test_typography.py` fails on a plain space before
+`: ; ? ! % »` or after `«` in one of them, and names the file and the line. The writer applies `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow
 no-break space before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets,
 and a pair of straight quotes, single or double, as guillemets with their spaces, and “ ” for a
 group between guillemets inside another one) to each plain-text value of the templates, through the

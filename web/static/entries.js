@@ -64,7 +64,7 @@
     const here = budget.filter(chosen);
     const found = here.reduce((sum, list) => sum + matches(list).length, 0);
     const total = here.reduce((sum, list) => sum + list.items.length, 0);
-    const scope = state.choice === ALL ? `dans les ${budget.length} listes` : `dans la liste « ${state.choice} »`;
+    const scope = state.choice === ALL ? `dans les ${budget.length} listes` : `dans la liste «\u00a0${state.choice}\u00a0»`;
     const others = budget
       .filter((list) => !chosen(list))
       .reduce((sum, list) => sum + matches(list).length, 0);
@@ -73,7 +73,7 @@
       : 0;
     const anomalies = apart ? ` et ${apart.toLocaleString(FR)} ${apart > 1 ? "anomalies" : "anomalie"} des fichiers` : "";
     if (found === 0) {
-      const elsewhere = others ? ` : ${others.toLocaleString(FR)} dans les autres listes` : "";
+      const elsewhere = others ? `\u00a0: ${others.toLocaleString(FR)} dans les autres listes` : "";
       return `Aucun écart sur ${total.toLocaleString(FR)} ${scope}${elsewhere}${anomalies}`;
     }
     const of = found === total ? "" : ` sur ${total.toLocaleString(FR)}`;
@@ -98,7 +98,7 @@
     const hidden = document.createElement("span");
     hidden.className = "visually-hidden";
     const heading = list.section.querySelector("h2");
-    hidden.textContent = heading ? ` : ${heading.textContent}` : "";
+    hidden.textContent = heading ? `\u00a0: ${heading.textContent}` : "";
     button.append(label, hidden);
     line.append(button);
     list.ol.parentElement.after(line);

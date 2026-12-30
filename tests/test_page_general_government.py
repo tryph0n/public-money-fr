@@ -1,5 +1,6 @@
 """Tests of the page of general government: what its charts and texts hold and how it builds."""
 
+import json
 from collections.abc import Iterable, Iterator
 from typing import Any
 
@@ -105,6 +106,12 @@ def test_a_forecast_year_is_drawn_apart_from_the_measured_ones(
     drawn = {stage: list(drawn_levels(chart.spec, f"{look}.{stage}")) for stage in STAGES}
 
     assert drawn == {"outturn": [1993, 1994, 1995, 1996, 1997], "forecast": forecast}
+
+
+def test_the_name_of_the_marked_year_has_the_french_spaces(mart: Mart) -> None:
+    chart = charts(mart)["Dette publique au sens de Maastricht"]
+
+    assert "'1995\u00a0: Crédit lyonnais'" in json.dumps(chart.spec, ensure_ascii=False)
 
 
 def test_a_year_that_becomes_measured_leaves_the_dashes_the_outlines_and_the_notes() -> None:

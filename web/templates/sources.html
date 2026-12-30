@@ -48,7 +48,7 @@
 <ul role="list">
 {% for item in content.downloads %}
 <li class="download" data-download="{{ item.name|e }}">
-<button type="button">Télécharger : {{ item.title }} (CSV)</button>
+<button type="button">Télécharger&nbsp;: {{ item.title }} (CSV)</button>
 {% if item.filters %}
 <p class="download-note">Seulement les lignes qui correspondent à vos choix.</p>
 {% endif %}

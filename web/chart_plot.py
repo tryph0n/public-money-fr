@@ -19,7 +19,7 @@ import altair as alt
 from web.chart_look import LabelRole, break_line, label, threshold
 from web.charts import TEXT_GROWTH, Drawing, chosen
 from web.model import Break, Select
-from web.typography import SHORT_MONTHS, capital
+from web.typography import SHORT_MONTHS, capital, french
 
 type Rows = list[dict[str, Any]]
 
@@ -473,7 +473,7 @@ class Plot:
         place = self.places.index(item.year)
         before = isinstance(item, Break)
         at = f"{STEP} * {place if before else place + 0.5}"
-        name = item.label if isinstance(item, Break) else item.name
+        name = french(item.label if isinstance(item, Break) else item.name)
         size = f"{text_width(name) + 7} * {TEXT_GROWTH}"
         left, right = f"{at} >= {size}", f"width - {at} >= {size}"
         to_left = (

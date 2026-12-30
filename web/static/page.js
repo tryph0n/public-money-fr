@@ -86,7 +86,7 @@
       const others = Math.max(kept.length - first, 0);
       line.hidden = !folded;
       line.querySelector("button > .visually-hidden").textContent =
-        ` : ${box.querySelector("caption").textContent}`;
+        `\u00a0: ${box.querySelector("caption").textContent}`;
       line.querySelector("button > span").textContent = others === 1
         ? "Afficher l’autre ligne"
         : `Afficher les ${others.toLocaleString(FR)} autres lignes`;
@@ -103,7 +103,7 @@
     const plural = /[sxz]$/.test(name) ? name : `${name}s`;
     const table = box.querySelector("caption .exhibit-number").textContent;
     const words = `${count.toLocaleString(FR)} ${count > 1 ? plural : name}`;
-    const text = `${label ? `${table}, ${label}` : table} : ${words}`;
+    const text = `${label ? `${table}, ${label}` : table}\u00a0: ${words}`;
     if (state.said !== null && state.said !== text) status.textContent = text;
     state.said = text;
   }

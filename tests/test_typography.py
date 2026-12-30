@@ -171,6 +171,87 @@ def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: 
     assert unmarked_outputs(template.read_text(encoding="utf-8")) == []
 
 
+PLAIN_SPACE = re.compile(r" (?=[:;?!%»])|(?<=«) ")
+SCRIPT_CODE = re.compile(
+    r"""/\*.*?\*/|//[^\n]*|/[^/*\s][^/\n]*/|(?P<text>"[^"\n]*"|'[^'\n]*')""", re.DOTALL
+)
+
+
+def blank(match: re.Match[str]) -> str:
+    """Return the same number of characters and the same lines, with no text in them."""
+    return re.sub(r"[^\n]", "x", match[0])
+
+
+def template_texts(source: str) -> str:
+    """Return a template with its own text only: no Jinja part and no script."""
+    return re.sub(
+        r"\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<script\b.*?</script>", blank, source, flags=re.DOTALL
+    )
+
+
+def script_texts(source: str) -> str:
+    """Return a script with the text of its strings only, each on its line.
+
+    A template string can hold a value that holds another one, so the inner ones go first.
+
+    Raises:
+        ValueError: If a template string holds a form that this does not read (an object in a
+            value): the check would else miss its text.
+    """
+    kept = list(re.sub(r"[^\n]", " ", source))
+
+    def keep(match: re.Match[str]) -> str:
+        if text := match.groupdict().get("text"):
+            kept[match.start() : match.end()] = text
+        return blank(match)
+
+    source = SCRIPT_CODE.sub(keep, source)
+    before = ""
+    while before != source:
+        before = source
+        source = re.sub(r"\$\{[^{}`]*\}", blank, source)
+        source = re.sub(r"(?P<text>`[^`$]*`)", keep, source)
+    if "`" in source:
+        raise ValueError("a template string is not read")
+    return "".join(kept)
+
+
+def plain_spaces(texts: str) -> list[int]:
+    """Return the lines with a plain space where French sets a no-break one."""
+    return [texts.count("\n", 0, found.start()) + 1 for found in PLAIN_SPACE.finditer(texts)]
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [
+        (template_texts("<p>\nTotal : {{ a if b else c }}</p>"), [2]),
+        (template_texts("<p>{# a : b #}Total&nbsp;: {{ a }}</p><script>a ? b : c</script>"), []),
+        (script_texts('/* a : b */\nconst a = b ? "Total : " : "";'), [2]),
+        (script_texts("a = b ? `${b ? `${c}, d` : e} : ${f}` : g;"), [1]),
+        (script_texts('a = b ? `«\\u00a0${b ? c : "d"}\\u00a0»` : /[",]/.test(e) ? "f" : g;'), []),
+    ],
+    ids=["template", "template-code", "string", "string-in-a-string", "script-code"],
+)
+def test_the_check_of_the_spaces_reads_the_texts_and_not_the_code(
+    texts: str, expected: list[int]
+) -> None:
+    assert plain_spaces(texts) == expected
+
+
+@pytest.mark.parametrize(
+    "file",
+    sorted([*TEMPLATES_DIR.glob("*.html"), *(ROOT / "web" / "static").glob("*.js")]),
+    ids=lambda path: path.name,
+)
+def test_a_template_and_a_script_write_the_french_spaces_themselves(file: Path) -> None:
+    """The writer sets the spaces of a value, but not those of the text of these files."""
+    read = template_texts if file.suffix == ".html" else script_texts
+
+    lines = plain_spaces(read(file.read_text(encoding="utf-8")))
+
+    assert [f"{file.relative_to(ROOT)}:{line}" for line in lines] == []
+
+
 @pytest.mark.parametrize(
     ("value", "decimals", "expected"),
     [

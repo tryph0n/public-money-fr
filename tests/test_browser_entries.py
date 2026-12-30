@@ -96,11 +96,13 @@ def test_a_phone_shows_three_entries_first(browser: Browser, lists: Path) -> Non
             "3 écarts sur 10 dans les 2 listes et 1 anomalie des fichiers",
             id="all lists and an anomaly",
         ),
-        pytest.param("defense", LIST_B, "1 écart sur 3 dans la liste « Liste B »", id="one list"),
+        pytest.param(
+            "defense", LIST_B, "1 écart sur 3 dans la liste «\u00a0Liste B\u00a0»", id="one list"
+        ),
         pytest.param(
             "sante",
             LIST_A,
-            "Aucun écart sur 7 dans la liste « Liste A » : 2 dans les autres listes",
+            "Aucun écart sur 7 dans la liste «\u00a0Liste A\u00a0»\u00a0: 2 dans les autres listes",
             id="a result only in other lists",
         ),
         pytest.param(

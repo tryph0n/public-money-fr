@@ -68,7 +68,7 @@
 {%- endmacro %}
 {# The sentence of a file that did not load, beside each button that gives it. #}
 {% macro download_error() -%}
-<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
+<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé&nbsp;: les données de la page ne se sont pas chargées.</p>
 {%- endmacro %}
 {# The choices that show the figure or the sentence of a reading, and whether those at opening hide
    it. `download.js` shows those of each later choice. #}
@@ -150,7 +150,7 @@
 <a href="#valeurs-{{ (exhibits.anchor(item.table) if shared else anchor)|e }}">Voir le tableau<span class="visually-hidden"> du {{ label|lower }}</span></a>
 {% if download %}
 <div class="download" data-download="{{ item.file|e }}" hidden>
-<button type="button">Télécharger (CSV)<span class="visually-hidden"> : {{ file_titles[item.file] }}</span></button>
+<button type="button">Télécharger (CSV)<span class="visually-hidden">&nbsp;: {{ file_titles[item.file] }}</span></button>
 {{ download_error() }}
 </div>
 {% endif %}
