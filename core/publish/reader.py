@@ -68,12 +68,6 @@ class MartError(Exception):
 class MartNotPublished(MartError):
     """The dataset does not hold the file of the mart yet, or the file lacks a column."""
 
-    def __init__(
-        self, dataset: str, file: str, message: str, missing_columns: Sequence[str] = ()
-    ) -> None:
-        super().__init__(dataset, file, message)
-        self.missing_columns = tuple(missing_columns)
-
 
 class HubUnreachable(MartError):
     """The Hub gave no usable answer (no answer, an error, a refusal), so the mart is unknown."""
@@ -124,7 +118,7 @@ def load_mart(dataset: str, table: str, columns: Sequence[str] = ()) -> Mart:
         ValueError: If the dataset name is unknown.
         MartNotPublished: If the file is not in the dataset (or in the local folder named by
             `PUBLIC_MONEY_MARTS_DIR`, with no fall back to the Hub), or lacks a column of
-            `columns`; `missing_columns` lists them.
+            `columns`; the message names them.
         HubUnreachable: If the Hub gave no usable answer.
         MartError: If the file is not readable Parquet, or its metadata is missing or incomplete.
     """
@@ -142,7 +136,7 @@ def load_mart(dataset: str, table: str, columns: Sequence[str] = ()) -> Mart:
         missing = [name for name in columns if name not in names]
         if missing:
             raise MartNotPublished(
-                dataset, file, f"the file lacks the columns {', '.join(missing)}", missing
+                dataset, file, f"the file lacks the columns {', '.join(missing)}"
             )
         return Mart(dataset, table, pd.read_parquet(path), read_metadata(path))
     except (pa.ArrowException, TableError, ValueError, KeyError, OSError) as error:

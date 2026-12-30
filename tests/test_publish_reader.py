@@ -134,7 +134,6 @@ def test_a_file_that_lacks_a_column_of_the_caller_is_a_mart_not_published_yet(
     with pytest.raises(MartNotPublished) as caught:
         load_mart("finance", "macro_fr", columns=["value", "growth", "debt"])
 
-    assert caught.value.missing_columns == ("growth", "debt")
     assert "growth, debt" in str(caught.value)
     assert load_mart("finance", "macro_fr", columns=["value"]).table == "macro_fr"
 
@@ -150,7 +149,6 @@ def test_a_missing_column_is_reported_before_the_metadata_and_names_the_local_fi
     with pytest.raises(MartNotPublished) as caught:
         load_mart("finance", "macro_fr", columns=["growth"])
 
-    assert caught.value.missing_columns == ("growth",)
     assert str(path) in str(caught.value)
 
 
