@@ -402,7 +402,7 @@ def not_computed_paragraph(balance: Records) -> Paragraph:
     return Paragraph(
         Strong("Non calculable"),
         f" pour {year_list(years)} : aucun article liminaire ne donne le solde voté de ces "
-        "budgets. Le graphique écrit « n. c. » à leur place et le tableau « non calculable » : "
+        "budgets. La note du graphique donne ces années et le tableau écrit « non calculable » : "
         "ce n’est pas un écart de zéro.",
     )
 
@@ -410,8 +410,8 @@ def not_computed_paragraph(balance: Records) -> Paragraph:
 def zero_paragraph() -> Paragraph:
     """Say what a year with no bar is: a gap of zero, which is a result and not a missing value."""
     return Paragraph(
-        "Une année sans barre et sans « n. c. » a un écart de zéro : le solde voté est celui du "
-        "plan, au dixième de point près."
+        "Les autres années sans barre ont un écart de zéro : le solde voté est celui du plan, au "
+        "dixième de point près."
     )
 
 

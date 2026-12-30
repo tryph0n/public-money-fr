@@ -115,7 +115,7 @@ def test_test_2_says_the_last_vote_and_the_signs() -> None:
     [
         ((2021, 2022), []),
         ((2020, 2021), ["Non calculable pour 2020"]),
-        ((2020, 2023), ["Non calculable pour 2020", "Une année sans barre"]),
+        ((2020, 2023), ["Non calculable pour 2020", "Les autres années sans barre"]),
     ],
     ids=["all-computed", "one-not-computable", "one-not-computable-and-one-at-zero"],
 )
