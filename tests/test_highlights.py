@@ -25,12 +25,8 @@ def test_the_entries_are_in_the_order_of_the_page() -> None:
         [
             entry(4, "-9.00"),
             entry(5, "7.00", programme_code="356"),
-            entry(
-                3, None, 2011, **disagree, stable_balance_gap_points=2.0, growth_error_points=-0.6
-            ),
-            entry(
-                3, None, 2010, **disagree, stable_balance_gap_points=0.6, growth_error_points=-2.5
-            ),
+            entry(3, None, 2011, **disagree, stable_balance_gap_points=2.0, growth_gap_points=-0.6),
+            entry(3, None, 2010, **disagree, stable_balance_gap_points=0.6, growth_gap_points=-2.5),
             entry(1, "5.00", programme_code="203"),
             entry(1, "-6.00", programme_code="821"),
             entry(1, "-5.00", 2015, programme_code="177"),

@@ -102,7 +102,7 @@ def test_the_table_of_more_budgets_than_it_shows_first_opens_on_the_last_one() -
 def test_test_2_says_the_last_vote_and_the_signs() -> None:
     text = texts(section(BudgetTest.VOTED_BUDGET))
 
-    assert "Depuis 2014, chaque loi de finances initiale donne" in text
+    assert "Depuis 2014, chaque budget voté donne" in text
     assert "sous zéro, le déficit voté est plus élevé que prévu" in text
     assert "Pour 2023, le solde public voté est de −4,0 %\u00a0du PIB" in text
     assert "l’écart est de 0,0 point de PIB" in text

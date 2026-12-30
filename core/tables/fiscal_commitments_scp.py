@@ -2,7 +2,7 @@
 
 The manifest entry `scp-database` is the workbook `scp_database.xlsx` of the European Commission:
 the sheet `SCPs database` holds one row for each country, target year and vintage of a stability or
-convergence programme, 35 variables in columns. The owner downloads the workbook by hand, because
+convergence programme, 35 variables in columns. A person downloads the workbook by hand, because
 its host refused the monthly refresh (the manifest entry gives the dates). `parse_workbook` runs in
 `extract`, which commits its rows, and `scp_rows` reads the committed rows at the build.
 `parse_workbook` keeps the rows of France and three variables, the ones that the methods read

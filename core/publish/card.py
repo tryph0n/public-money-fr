@@ -301,7 +301,10 @@ def _licence_section(repo_name: str, url: str) -> list[str]:
         "",
         f"The tables of this dataset are under the [Licence Ouverte 2.0 (Etalab)]({LICENCE_URL}). "
         f"A reuser names this dataset, [{repo_name}]({url}), as the source, and the build date "
-        'of the table (column "Built on" of Tables).',
+        'of the table (column "Built on" of Tables). A reuser who changes the data of a table also '
+        "says so, as CC BY 4.0 and Eurostat ask, and adds that Eurostat bears no responsibility "
+        "for the change if the table reads its data. The link to this card can give the credit "
+        "that the inputs ask.",
         "",
         'The column "Licence of the input" of Inputs gives the licence of each input, not the '
         "licence of the tables.",

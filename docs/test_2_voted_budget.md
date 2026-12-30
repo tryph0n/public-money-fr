@@ -23,7 +23,7 @@ Reason: the commitments of the State are about general government. The budget of
 | A, debt | none | « non calculable »: a debt ratio is a stock, so its gap to the plan does not measure the budget that the law votes |
 | A, net primary expenditure | planned: `fiscal_commitments`, `net_primary_expenditure_growth` and `net_primary_expenditure_growth_council`; no voted value | « non calculable »: no table holds a voted value or an outturn of this indicator |
 | B | none | « non calculable »: the rule needs the forecasts of the interest, the primary balance and GDP made for the voted budget, and no table holds them |
-| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_error` | calculable for the budget years 1999 to 2025 |
+| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_gap` | calculable for the budget years 1999 to 2025 |
 | C, revenue | `legislative_texts`: `LFI` and `Exécution` | calculable for 2013 to 2025, shown by [test 1](test_1_vote_and_execution.md#revenue) |
 
 The site shows each « non calculable » with its reason, because a section that is absent reads as a
@@ -81,10 +81,10 @@ interest and its balance are in another world: cash, and the State alone.
 
 ## Rule C: the forecasts of the budget
 
-[Rule C](test_3_execution.md#rule-c-the-realism-of-the-forecasts) compares each forecast of the
+[Rule C](test_3_execution.md#rule-c-the-growth-forecasts) compares each forecast of the
 budget with what happened. It is the same in tests 2 and 3, figure for figure, because the forecast
 is that of the bill as filed, before the vote; the government can change it during the debate.
 
 Example: the bill for 2025 forecast a growth of 1.1 %, and the realised growth is 0.804518 %. The
-error is 0.804518 − 1.1 = −0.295482 point (`budget_growth_forecasts`, year 2025, source
+gap is 0.804518 − 1.1 = −0.295482 point (`budget_growth_forecasts`, year 2025, source
 `resf-plf-2025`, p. 47 of the PDF file).

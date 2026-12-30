@@ -5,7 +5,7 @@ tables: `state_budget_lines` (one amount for each year, budget part, programme, 
 stage and credit type) and `nomenclature` (the labels of each year and programme). The parsers
 of the five generations of files must apply these rules, so that one amount gets the same stage,
 budget part and title group in every year. {py:mod}`core.tables.state_budget` builds `state_budget_lines` from the parsers of the budget
-files; the executed stage of 2021 and 2022 comes from the RAP synthesis workbooks, through rows and label frames committed from the files that the owner downloads by hand. The schemas of the two tables are in
+files; the executed stage of 2021 and 2022 comes from the RAP synthesis workbooks, through rows and label frames committed from the files that a person downloads by hand. The schemas of the two tables are in
 `core/tables/schemas.py`; the writer refuses a row that breaks them.
 
 The figures on this page were measured on the full files on 27 November 2026, unless the text
@@ -596,14 +596,14 @@ mission label of 2010 comes from the 2011 file. The 2024 `Annexe1` files give th
 `mission_code` is null in their label frame; the bill records give the mission code (section 1); their programme label is the `Programme` cell
 without the code at its end (`... - 176`).
 
-## Open questions
+## Net or gross executed amounts
 
-- Net or gross executed amounts: answered by the check of the 2023 to 2025 totals against the laws
-  ([#137](https://github.com/tryph0n/public-money-fr/issues/137)). The laws give the net amounts.
-  In the BACEA files and in BAPOIA CP, `executed` takes the net column, and gross plus restored
-  credits equals it in CP for 2023, 2024 and 2025. BAPOIA AE has one consumed column,
-  `Autorisations_consommees`, and no column of restored credits. The 12 BA totals equal the laws to
-  the cent. The `Annexe1` and `Annexe2` files have one executed column, and the 14 comparable
-  executed totals of the budget général and the special accounts equal the laws (within the
-  tolerance), so each column is
-  the one that the laws give. No text of the files or the laws says that it is net.
+The check of the 2023 to 2025 totals against the laws
+([#137](https://github.com/tryph0n/public-money-fr/issues/137)) shows which amount `executed`
+holds: the one of the laws, and the laws give the net amounts. In the BACEA files and in BAPOIA CP, `executed` takes the net column, and gross plus restored
+credits equals it in CP for 2023, 2024 and 2025. BAPOIA AE has one consumed column,
+`Autorisations_consommees`, and no column of restored credits. The 12 BA totals equal the laws to
+the cent. The `Annexe1` and `Annexe2` files have one executed column, and the 14 comparable
+executed totals of the budget général and the special accounts equal the laws (within the
+tolerance), so each column is
+the one that the laws give. No text of the files or the laws says that it is net.

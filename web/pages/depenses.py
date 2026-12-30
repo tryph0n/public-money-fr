@@ -64,6 +64,8 @@ from web.state_budget import (
     FONDS_EXPLAINED,
     GENERAL_BUDGET,
     MISSION_NAMES,
+    PROGRAMME_EXPLAINED,
+    REFUNDS_EXPLAINED,
     WORLD,
 )
 from web.typography import alphabetical, number, period, signed, year_list
@@ -675,7 +677,9 @@ def absent_gaps(years: list[ChosenYear]) -> str:
         + (reason if len(of_reason) == 1 else reason.replace("cette année", "ces années"))
         for reason, of_reason in without.items()
     ]
-    others = absent_years([(y.year, _million(y.gap)) for y in years if not y.reason])
+    others = absent_years(
+        [(y.year, _million(y.gap)) for y in years], explained=[y.year for y in years if y.reason]
+    )
     return " ".join(filter(None, (*sentences, others)))
 
 
@@ -689,6 +693,7 @@ def gap_readings(every: Iterable[Chosen]) -> tuple[Reading, ...]:
             extremes=BOTH,
             meaning=GAP_WORDS,
             after=absent_gaps(one.years),
+            computed=True,
         )
         for one in every
     )
@@ -821,7 +826,8 @@ def overview_caveat(
             Paragraph(
                 f"Ce sont deux mesures des dépenses du budget général en {year}, en "
                 "milliards d’euros. Cette page compte les remboursements et dégrèvements d’impôts "
-                f"de l’État (programme {ve.STATE_REFUNDS}), que le Parlement vote aussi. La page ",
+                f"de l’État ({REFUNDS_EXPLAINED}, programme {ve.STATE_REFUNDS}), que le Parlement "
+                "vote aussi. La page ",
                 OVERVIEW,
                 f" les retire ; elle garde ceux d’impôts locaux (programme {ve.LOCAL_REFUNDS}).",
             ),
@@ -930,11 +936,10 @@ def definitions(total: ve.Total, rows: pd.DataFrame) -> Fold:
                 "décisions qui modifient le budget entre les deux."
             ),
             Paragraph(
-                "Un programme regroupe les crédits d’un ministère pour un ensemble cohérent "
-                "d’actions ; une mission regroupe plusieurs programmes, et le Parlement vote les "
-                "crédits du budget général par mission. Un programme garde ici le nom qu’il avait "
-                "chaque année ; il est rangé sous le nom le plus récent de sa mission, y compris "
-                "pour les années passées."
+                f"{PROGRAMME_EXPLAINED} ; une mission regroupe plusieurs programmes, et le "
+                "Parlement vote les crédits du budget général par mission. Un programme garde ici "
+                "le nom qu’il avait chaque année ; il est rangé sous le nom le plus récent de sa "
+                "mission, y compris pour les années passées."
             ),
             Paragraph(
                 held + "Chaque total additionne toutes ses lignes : un programme qui n’a qu’un des "
@@ -1049,8 +1054,8 @@ def summary(
     refunds = (
         ""
         if compared is None
-        else " Ces deux totaux comptent les remboursements et dégrèvements d’impôts de l’État "
-        f"({amount_text(compared.refunds_executed)} dépensés, "
+        else " Ces deux totaux comptent les remboursements et dégrèvements d’impôts de l’État, "
+        f"c’est-à-dire {REFUNDS_EXPLAINED} ({amount_text(compared.refunds_executed)} dépensés, "
         f"{amount_text(compared.refunds_voted)} votés), que la « {OVERVIEW.text} » laisse de côté."
     )
     return Summary(

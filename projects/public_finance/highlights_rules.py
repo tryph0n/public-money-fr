@@ -35,8 +35,8 @@ GAP_PERCENT = 10.0
 #: the gaps above 10 %, but only 4 % of their euros. Rule 5 has no percent and takes the same
 #: floor, so that no number is chosen after its results are seen.
 GAP_EUR = Decimal(100_000_000)
-#: Rule 1, in years running. One year can have one cause, such as a crisis or a late payment; three
-#: show that the vote does not describe the programme.
+#: Rule 1, in years running. One year can have one cause, such as a crisis or a late payment; a
+#: gap in each of three years does not come from one year alone.
 SERIES_YEARS = 3
 #: Rule 1. The two reserves of the mission « Crédits non répartis »: the LOLF (article 7, I) makes
 #: them to be spread over the other programmes, so their gap is their normal use.

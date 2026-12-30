@@ -6,7 +6,7 @@ European Union (ESA 2010). It holds, from 1978, for each year, indicator, sector
 
 - the deficit (`net_lending`, negative for a net borrowing) and the Maastricht debt (`gross_debt`)
   of general government and of its three sub-sectors central government (`S1311`), local
-  government (`S1313`) and social security funds (`S1314`), in euros and in points of GDP;
+  government (`S1313`) and social security funds (`S1314`), in euros and in per cent of GDP;
 - the same two indicators for the State (`state`) and the organismes divers d'administration
   centrale (`odac`), the two parts of central government, which never add to `S1311` in a sum;
 - the net debt of general government (`net_debt`), in euros only, from 1995.

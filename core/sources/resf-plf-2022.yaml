@@ -26,7 +26,7 @@ licence:
 last_update:
   date: 2021-10-04
   url: https://web.archive.org/web/20251208225418/https://www.tresor.economie.gouv.fr/Articles/2021/10/05/publication-du-rapport-economique-social-et-financier-plf-pour-2022
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 04 octobre 2021"'
+  where: 'Publication date on the page of the producer: "Publié le 04 octobre 2021"'
   read_on: 2026-12-25
   files:
     35e14352-1582-4d77-beef-75b8c7acebd0: 2a722d5289f2f72b2d21b9d4e0e090d53ec368046ede17603155526507d48909
@@ -54,7 +54,7 @@ traps:
   54; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
   same report about another year (for example the forecast of the stability programme that the bill revises,
   or the year before) is not read.
-- Planned balance. The report gives the planned balance of general government for 2022, -4.8 points of
+- Planned balance. The report gives the planned balance of general government for 2022, -4.8 per cent of
   GDP, on PDF page 84.
 status: verified
 verified_on: 2026-12-25

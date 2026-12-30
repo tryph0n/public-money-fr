@@ -113,7 +113,7 @@ Scope:
 Reasons:
 
 - **Three years running**, because one year can have one cause, such as a crisis or a late payment,
-  while three years show that the vote does not describe the programme.
+  while a gap in each of three years does not come from one year alone.
 - **10 %.** During the year the government can move up to 2 % of the credits of a programme to
   another one of the same ministry (LOLF, article 12,
   [version quoted](tests_common_rules.md#version-of-the-lolf)), and carry over up to 3 % of them to
@@ -248,7 +248,7 @@ Lines by year at 10 %, 2013 to 2025: 2, 0, 0, 0, 2, 1, 2, 3, 4, 2, 2, 1, 2.
 Example: 2024 (`legislative_texts`, `LFI` and `Exécution`, `Total recettes nettes du budget
 général`: 371,186,054,273.45 and 348,890,901,383.75 euros; `macro_fr`, 2024, `gdp`, `eur`,
 `ameco-gdp`: 2,935,236,200,000 euros). The gap is −22,295,152,889.70 euros, which is −6.0 % of the
-forecast ([rule C](test_3_execution.md#rule-c-the-realism-of-the-forecasts)) and −0.76 point of GDP,
+forecast ([rule C](test_3_execution.md#rule-c-the-growth-forecasts)) and −0.76 point of GDP,
 so the year is an entry. The line `Impôt sur les sociétés` (72,046,845,041.00 voted and
 57,420,121,750.89 collected) is −20.3 % from its forecast
 ([test 1](test_1_vote_and_execution.md#revenue)), so it is an entry too.
@@ -261,15 +261,15 @@ uses these figures only:
 ```text
 A = deviation of net_lending     points of GDP
 B = pb - pb*                     points of GDP
-C = growth_error                 points of growth
+C = growth_gap                   points of growth
 
 disagree(t):  max(A, B, C) > +0.5   and   min(A, B, C) < -0.5
 ```
 
-The three figures have the same reading: above zero, the year is better than the reference of the
-rule (a smaller deficit than planned, a primary balance above the stable one, more growth than
-forecast), and below zero it is worse. So the rules disagree when one is clearly above and another
-clearly below. The deviation of the debt is not used, because its sign has the opposite reading and
+The three figures have the same reading: above zero, the figure of the year is above the reference
+of the rule (a smaller deficit than planned, a primary balance above the stable one, more growth
+than forecast), and below zero it is below the reference. So the rules disagree when one is clearly
+above and another clearly below. The deviation of the debt is not used, because its sign has the opposite reading and
 it adds the gaps of earlier years. A year is checked only when the three figures exist: 2002 to 2025.
 
 Reason for 0.5 point: a sign alone is not enough, because a gap of 0.02 point has a sign and says

@@ -31,7 +31,7 @@ Three projects share one package, `core`. Each project answers one question.
    change in crime or in the feeling of insecurity, and what are their limits?
 2. **Public finance** (Project 2, `projects/public_finance`): How do what successive governments
    announce, what Parliament votes and what the State spends and collects compare? And how do
-   they compare with the State's finances at that time?
+   they compare with the public finances at that time?
 3. **Election 2027** (Project 3, `projects/election_2027`): How do the figures that the
    candidates put forward compare with the published accounts of France?
 
@@ -193,11 +193,15 @@ with tables of the dataset `core` and the last one with a table of the dataset `
   the `mission_family`; the page
   [Programme and mission changes](https://public-money-fr.readthedocs.io/en/latest/nomenclature_changes.html)
   lists, from one year to the next, the programmes that appear or disappear and those whose
-  mission label, mission family or budget part changes.
-- How many jobs did Parliament authorise for a programme, and how many did it use? In
+  mission label, mission family or budget part changes. For the general budget, the voted amounts
+  of 2010 are not the vote of that year, so do not compare them with the spending:
+  [Test 1](https://public-money-fr.readthedocs.io/en/latest/test_1_vote_and_execution.html#the-budget-general-of-2010)
+  gives the reason.
+- How does the voted staff of a programme compare with the staff that the State used? In
   `state_employment`, `fte` (full-time equivalents worked, not euros) at the `stage` `voted` and
   at the `stage` `executed`, for one `year` and `programme_code`; the table holds both stages for
-  2017 to 2023. The page
+  2017 to 2023. The voted staff of a programme is not a ceiling: the finance law sets the ceilings
+  of jobs by ministry and by annex budget. The page
   [Staff sources](https://public-money-fr.readthedocs.io/en/latest/staff_sources.html) gives the
   file of each year and stage.
 - How does the revenue that the finance law for 2024 expected compare with what the State
@@ -225,7 +229,8 @@ with tables of the dataset `core` and the last one with a table of the dataset `
   gives the rule that chooses the plan of each year.
 
 This command reads `state_budget_lines` from the dataset and prints, for each year, the payment
-credits of the general budget that the finance law voted and that the State spent, in euros. It
+credits of the general budget that the finance law voted and that the State spent, in euros. The
+voted amount of 2010 is not the vote of that year (see the first question above). The command
 needs only [uv](https://docs.astral.sh/uv/) and runs from any folder, with no clone. A public
 dataset needs no Hugging Face account and no token.
 

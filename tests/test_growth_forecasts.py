@@ -11,7 +11,7 @@ from core.tables.manual import DEFAULT_ROWS_DIR, rows_path
 from projects.public_finance.growth_forecasts import (
     FRAME,
     SOURCE_IDS,
-    forecast_errors,
+    forecast_gaps,
     read_forecast,
     realised_growth,
 )
@@ -49,7 +49,7 @@ def forecasts(*pairs: tuple[int, float]) -> pd.DataFrame:
     )
 
 
-def test_error_is_realised_minus_forecast_and_a_year_with_no_realised_growth_has_no_row() -> None:
+def test_gap_is_realised_minus_forecast_and_a_year_with_no_realised_growth_has_no_row() -> None:
     macro = pd.DataFrame(
         [
             macro_row(2019, 2.0274),
@@ -60,10 +60,10 @@ def test_error_is_realised_minus_forecast_and_a_year_with_no_realised_growth_has
             macro_row(2020, 9.9, unit="pct_gdp"),
         ]
     )
-    result = forecast_errors(forecasts((2019, 1.7), (2020, 1.3), (2026, 1.1)), macro)
+    result = forecast_gaps(forecasts((2019, 1.7), (2020, 1.3), (2026, 1.1)), macro)
     assert result["year"].tolist() == [2019, 2020]
     assert result["realised_growth"].tolist() == [2.0274, -7.4406]
-    assert result["growth_error"].tolist() == [0.3274, -8.7406]
+    assert result["growth_gap"].tolist() == [0.3274, -8.7406]
 
 
 def test_two_realised_growth_rows_for_one_year_stop_the_build() -> None:

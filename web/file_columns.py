@@ -210,7 +210,7 @@ COLUMNS_OF_TABLE = {
         "gap_without_funds_pct": FileColumn("ecart_sans_fonds_pct"),
         "commitment_deviation_points": FileColumn("regle_a_points_pib"),
         "stable_balance_gap_points": FileColumn("regle_b_points_pib"),
-        "growth_error_points": FileColumn("regle_c_points_croissance"),
+        "growth_gap_points": FileColumn("regle_c_points_croissance"),
         "total_gap_eur": FileColumn("total_moins_somme_des_lignes_eur"),
         "source_ids": FileColumn("identifiants_des_sources"),
     },
@@ -287,7 +287,7 @@ COLUMNS_OF_TABLE = {
     "budget_growth_forecasts": {
         "forecast_growth": FileColumn("croissance_prevue_pct"),
         "realised_growth": FileColumn("croissance_observee_pct"),
-        "growth_error": FileColumn("regle_c_points_croissance"),
+        "growth_gap": FileColumn("regle_c_points_croissance"),
     },
 }
 """The other columns, by mart: their name in the marts is too general for one meaning (`voted`,

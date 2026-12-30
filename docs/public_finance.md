@@ -12,7 +12,7 @@ tables. The results are on the site, in French.
 ## The question
 
 How do what successive governments announce, what Parliament votes and what the State spends and
-collects compare? And how do they compare with the State's finances at that time?
+collects compare? And how do they compare with the public finances at that time?
 
 ## The three tests
 

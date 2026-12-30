@@ -93,7 +93,7 @@ def test_each_chart_answers_one_question_with_the_last_amount_of_its_series(
     ]
     assert [(c.readings[0].figure, c.readings[0].beside) for c in charts] == [
         ("310,0 Md€", "en 2025, sans compter l’argent emprunté"),
-        ("420,0 Md€", "en 2025, dans la loi de finances initiale"),
+        ("420,0 Md€", "en 2025, avant toute rectification en cours d’année"),
         ("425,0 Md€", "en 2025, dans le total publié"),
     ]
 

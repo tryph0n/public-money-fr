@@ -59,6 +59,8 @@ from web.state_budget import (
     FONDS,
     FONDS_EXPLAINED,
     GENERAL_BUDGET,
+    PROGRAMME_EXPLAINED,
+    REFUNDS_EXPLAINED,
     SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
@@ -207,7 +209,7 @@ def readings_of(frame: pd.DataFrame) -> dict[str, Reading]:
     """Return the reading of each series, with what its figure leaves out."""
     ends = {
         HAD: "sans compter l’argent emprunté",
-        DECIDED: "dans la loi de finances initiale",
+        DECIDED: "avant toute rectification en cours d’année",
         DONE: "dans le total publié",
     }
     found = {}
@@ -409,7 +411,7 @@ def refunds_caveat() -> Caveat:
         (
             Paragraph(
                 "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "
-                "l’État (l’argent rendu aux contribuables et les impôts annulés). "
+                f"l’État ({REFUNDS_EXPLAINED}). "
                 f"Jusqu’en {BREAK.year - 1}, ils l’étaient aussi de ceux des impôts locaux ; "
                 f"depuis {BREAK.year}, ils ne le sont plus, selon la source. Le trait vertical "
                 f"marque cette rupture : comparer {BREAK.year - 1} et {BREAK.year} traverse un "
@@ -455,7 +457,7 @@ def refunds_fold(marts: Marts, year: int) -> Fold | None:
             f"La page « {depenses.PAGE.title} » compte tous les programmes du budget général : "
             f"{md(whole)} Md€ en {year}. Cette page laisse de côté les remboursements et "
             f"dégrèvements d’impôts de l’État (programme 200), {md(state)} Md€ : "
-            f"{md(whole)} − {md(state)} = {md(done)} Md€."
+            f"{md(whole)} − {md(state)} = {md(done)} Md€. {PROGRAMME_EXPLAINED}."
         ),
         Paragraph(
             f"La page « {depenses.PAGE.title} » donne, pour {year}, {md(abs(found.gross_gap))} Md€ "

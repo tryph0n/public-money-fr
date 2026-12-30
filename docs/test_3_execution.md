@@ -23,7 +23,7 @@ same series, and a forecast is not an outturn.
 | A, debt | outturn: `macro_fr`, `gross_debt`, `pct_gdp`, source `ameco-gross-debt`; planned: `fiscal_commitments`, `gross_debt`, `pct_gdp` | calculable from 2002 |
 | A, net primary expenditure | planned: `fiscal_commitments`, `net_primary_expenditure_growth` and `net_primary_expenditure_growth_council` | « non calculable »: no table holds the outturn |
 | B | `macro_fr`: `interest_expenditure` (`eur`) and `primary_balance` (`pct_gdp`), source `ameco-net-lending`; `gdp` (`eur`), source `ameco-gdp`; `gross_debt` of `S13` (`eur` and `pct_gdp`), source `insee-debt-sector` | calculable from 1979 |
-| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_error` | calculable for the budget years 1999 to 2025 |
+| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_gap` | calculable for the budget years 1999 to 2025 |
 | C, revenue | `legislative_texts`: `LFI` and `Exécution` | calculable for 2013 to 2025, shown by [test 1](test_1_vote_and_execution.md#revenue) |
 
 Each series is selected by its `source_id`, because `macro_fr` holds rows of Insee and of AMECO with
@@ -68,6 +68,12 @@ year t − 1. This day is the cut.
   October is the earliest day that this can be. The cut is the same each year, so it does not move
   with a late bill, such as the bill for 2025, filed on 10 October 2024. The exact day weighs little:
   no document of the table is from August or September.
+- **A programme with two scenarios.** Eight programmes, from December 1998 to November 2007, give
+  two scenarios of growth. The plan is the figure of the scenario with the lower growth. Reason: it
+  is the cautious one, and the Commission takes it as the reference scenario in its assessments of
+  the programmes of December 2006 and November 2007. The government can prefer the other one: the
+  programme of January 2001 calls it the objective. The page [Methods](methods.md), section "Plans
+  of the State against votes and outturns", lists the eight programmes.
 - **What the cut leaves out.** A document dated between the cut and the vote is not the plan of the
   next year. The plan of October 2024 is an example. It gives −5.0 for 2025, which is the balance of
   the budget bill itself (`resf-plf-2025`, p. 59 of the PDF file). With this plan the deviation of
@@ -106,8 +112,8 @@ The deficit is 0.97 point of GDP larger than planned, and the debt 2.58 points h
 
 **Limits.** The deviation of the debt adds the gaps of the earlier years, so it is not the result of
 one budget. A deviation also holds the changes of the national accounts since the plan, because the
-plan uses the definitions of its time and the outturn those of today. The rule says whether a target
-was met, not why.
+plan uses the definitions of its time and the outturn those of today. The rule says how far the
+outturn is from the plan, not why.
 
 ## Rule B: the arithmetic of the debt
 
@@ -118,11 +124,11 @@ level of the year before, and compares the actual primary balance with it:
 ```text
 r(t)   = interest(t) / debt(t-1)                              fraction
 g(t)   = GDP(t) / GDP(t-1) - 1                                fraction, GDP at current prices
-pb*(t) = d(t-1) × (r(t) - g(t)) / (1 + g(t))                  points of GDP
+pb*(t) = d(t-1) × (r(t) - g(t)) / (1 + g(t))                  per cent of GDP
 gap(t) = pb(t) - pb*(t)                                       points of GDP
 ```
 
-`d` is the debt ratio and `pb` the primary balance, both in points of GDP. `r` and `g` are fractions
+`d` is the debt ratio and `pb` the primary balance, both in per cent of GDP. `r` and `g` are fractions
 (0.02 for 2 %), because a percentage in their place gives a result that is wrong by a factor of 100.
 
 The formula comes from the change of the debt. The debt of a year is the debt of the year before,
@@ -211,10 +217,10 @@ Example: 115.7 − 112.6 + (−2.97) = +0.1 point in 2025, so the gap explains a
 
 A stable ratio is a point of comparison, not a target that this site sets.
 
-## Rule C: the realism of the forecasts
+## Rule C: the growth forecasts
 
 ```text
-forecast_error(t) = realised(t) - forecast(t)
+gap(t) = realised(t) - forecast(t)
 ```
 
 The rule is the same for tests 2 and 3, because the forecast is that of the bill as filed, before
@@ -222,26 +228,26 @@ the vote; the government can change it during the debate. It has two parts, in t
 are never on one chart.
 
 **Growth**, in points of growth, national accounts. `budget_growth_forecasts` gives the growth of GDP
-in volume that each budget bill relied on. Its column `growth_error` is `realised_growth` minus
+in volume that each budget bill relied on. Its column `growth_gap` is `realised_growth` minus
 `forecast_growth`. The forecast is the one of the bill and not of the stability programme, because
 the budget is built on it. The realised growth is the latest release of AMECO, as in rule A. The page
 [Methods](methods.md), section "Growth forecasts of the budget bills", says how each forecast is
 read.
 
 Example: 2025 (`budget_growth_forecasts`, year 2025, source `resf-plf-2025`, p. 47 of the PDF file).
-The bill forecast 1.1 and the realised growth is 0.804518, so the error is 0.804518 − 1.1 =
+The bill forecast 1.1 and the realised growth is 0.804518, so the gap is 0.804518 − 1.1 =
 −0.295482 point: the growth was 0.3 point lower than forecast.
 
 - A budget year from 1999 to 2025 with no row is « non calculable », because an empty place reads as
-  an error of zero.
+  a gap of zero.
 - The date of the forecast of 1999, 8 October 1998, is an upper bound, because no record of the
   filing date of that bill was found. The site says so next to the date.
 
 **Revenue**, in euros, budget accounting of the State. The voted revenue is the forecast of the
-revenue, and the error is the `gap_eur` of [test 1](test_1_vote_and_execution.md#revenue). The site
+revenue, and the gap is the `gap_eur` of [test 1](test_1_vote_and_execution.md#revenue). The site
 computes it once, on the page « Recettes et solde budgétaire », and the pages of tests 2 and 3 link that page,
 because a second computation can give a second value.
 
 Example: `legislative_texts`, 2024, `Total recettes nettes du budget général`. `LFI` is
-371,186,054,273.45 euros and `Exécution` 348,890,901,383.75, so the error is −22,295,152,889.70
+371,186,054,273.45 euros and `Exécution` 348,890,901,383.75, so the gap is −22,295,152,889.70
 euros, or −6.0 % of the forecast.

@@ -88,7 +88,7 @@ def execution_figures(
     return (
         commitments,
         pd.DataFrame([{"year": year, "gap": b}]),
-        pd.DataFrame([{"year": year, "growth_error": c, "source_id": f"resf-plf-{year}"}]),
+        pd.DataFrame([{"year": year, "growth_gap": c, "source_id": f"resf-plf-{year}"}]),
     )
 
 

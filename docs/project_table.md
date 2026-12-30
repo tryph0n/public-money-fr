@@ -50,16 +50,16 @@ from core.tables.build import Builder, TableRef
 MACRO = TableRef("core", "macro_fr")
 
 
-def build_forecast_errors(files, sources, tables):
+def build_forecast_gaps(files, sources, tables):
     macro = tables[MACRO]
-    return compute_errors(macro, files["my-forecast-source"][0])
+    return compute_gaps(macro, files["my-forecast-source"][0])
 
 
 BUILDER = Builder(
-    "forecast_errors",
+    "forecast_gaps",
     "finance",
     ("my-forecast-source",),
-    build_forecast_errors,
+    build_forecast_gaps,
     schema=SCHEMA,
     key=("year", "code"),
     reads=(MACRO,),
@@ -103,10 +103,10 @@ declare these in `Builder.uses_sources`, for each such table:
 
 ```python
 BUILDER = Builder(
-    "forecast_errors",
+    "forecast_gaps",
     "finance",
     ("my-forecast-source",),
-    build_forecast_errors,
+    build_forecast_gaps,
     schema=SCHEMA,
     key=("year", "code"),
     reads=(MACRO,),

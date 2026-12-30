@@ -637,20 +637,9 @@ def test_glossary_of_core_follows_the_changes_and_gives_the_terms_the_card_uses(
     section = card.split("\n## Glossary\n", 1)[1].split("\n## Contact\n", 1)[0]
     terms = [line.split("**")[1] for line in section.splitlines() if line.startswith("- **")]
     assert terms == [
-        *(
-            "AE",
-            "CP",
-            "LFI",
-            "LFR",
-            "LFG",
-            "PLF",
-            "PLR",
-            "ETPT",
-            "ETP",
-            "ceiling of authorised jobs",
-        ),
-        "T2",
-        *("title group", "BG", "BA", "CAS", "CCF"),
+        *("mission", "programme", "AE", "CP", "LFI", "LFR", "LFG", "PLF", "RAP", "ETPT"),
+        *("T2", "title group", "BG", "BA", "CAS", "CCF", "general government"),
+        *("PLR", "ETP", "ceiling of authorised jobs"),
     ]
     assert card.index("## Changes made by this project") < card.index("## Glossary")
     assert (

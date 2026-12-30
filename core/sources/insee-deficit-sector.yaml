@@ -21,7 +21,7 @@ last_update:
   read_on: 2026-12-24
   files:
     econ-fin-pub-deficit-secteur.xlsx: a0302dca10488db73864d218d6b61443a92d97ee0a59f7a78772aac53f3d22a1
-grain: Workbook with the sheets Figure 1 (billions of euros) and Figure 2 (points of GDP); row 4 holds the years, rows 5 to 10 the sectors (central government, the State, the ODAC, local government, social security funds, general government), one column per year
+grain: Workbook with the sheets Figure 1 (billions of euros) and Figure 2 (per cent of GDP); row 4 holds the years, rows 5 to 10 the sectors (central government, the State, the ODAC, local government, social security funds, general government), one column per year
 years:
   first: 1949
   last: 2025
@@ -29,7 +29,7 @@ format: XLSX workbook
 encoding: not applicable
 generation: not applicable
 traps:
-  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the owner downloads the file in a browser on 25 December 2026. Local copy in data/manual/ under the name econ-fin-pub-deficit-secteur.xlsx.'
+  - 'Access: the robots file of www.insee.fr (https://www.insee.fr/robots.txt: User-agent *, Disallow: *.xlsx) refuses .xlsx files to every robot, and the legal notice asks robots to follow it, so the file is downloaded by hand in a browser on 25 December 2026. Local copy in data/manual/ under the name econ-fin-pub-deficit-secteur.xlsx.'
   - 'The file gives net lending, negative for a net borrowing (2025, general government: -151.592 billion euros); the sign is kept, as for net_lending of AMECO.'
   - 'Source limit (Insee, file econ-fin-pub-deficit-secteur.xlsx, base 2020): in each year from 1959 to 1977, central government minus the State and the ODAC is from +1.126 (1975) to +6.502 (1974) billion euros on Figure 1 and from 0.5 to 5.0 points of GDP on Figure 2 (1974: -2.272 + -2.552 = -4.824 against +1.678 billion euros), so at least one of the two rows is wrong and the file does not say which. From 1978 to 2025 the gap is at most 0.001 billion euros and 0.1 point. The base 2010 series of Insee start the State and the ODAC deficit in 1978, while their central government of 1959 to 1977 is the one of base 2020 within 0.008 billion euros. Choice of the project: the State and the ODAC rows (sectors state and odac) start in 1978, so that the table holds no value that its own source contradicts; the other sectors keep all their years, because their rows add up to general government. The parser checks the identity in each year from 1978 (within 0.1 billion euros or 0.1 point) and stops extract when it breaks or when a cell is nd; if Insee corrects 1959 to 1977, the State and the ODAC still start in 1978 until a person changes the constant.'
   - 'Source limit (Insee, file fichemethodo17_B2020_retropolation.pdf, fiche méthodologique n°17): the years of base 2020 before 2019 are given by a back cast, not by the usual production process of the national accounts, and the note of March 2024 on the revisions of base 2020 documents the deficit and the debt from 1995 only; the deficit by sub-sector starts in 1949 and the debt by sub-sector in 1978, and the project publishes them as Insee gives them.'

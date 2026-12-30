@@ -6,8 +6,8 @@ year t from `macro_fr` (`real_growth`, AMECO, not a forecast). The bill gives it
 social and financial report (RESF); for 2000, no report was found and the document is the bill
 itself (n° 1805, source `plf-2000-bill`). When a report gives a range, the forecast is the figure
 that the bill is built on, else the centre that the report names, else the midpoint of the range
-(`docs/methods.md`). The error is realised minus forecast, in points. A year with no forecast
-or no realised growth has no row: a row with a gap would read as an error of zero.
+(`docs/methods.md`). The gap is realised minus forecast, in points. A year with no forecast
+or no realised growth has no row: a row with an empty value would read as a gap of zero.
 
 The forecasts are typed by hand from the 27 documents (26 reports and the bill of 2000), one typed
 file for each (`core/sources/typed/<source id>/plf_growth_forecast.csv`, the page in `reference`;
@@ -48,7 +48,7 @@ MACRO = TableRef("core", "macro_fr")
 #: indicators that this table does not read.
 REALISED_GROWTH_SOURCE = "ameco-gdp"
 #: Decimals of the AMECO values (six): the rounding removes only the float noise of the subtraction.
-ERROR_DECIMALS = 6
+GAP_DECIMALS = 6
 
 _YEAR = pa.Column("int16", description="Budget year t: the year of the bill and of the growth.")
 _DOCUMENT = text(
@@ -87,7 +87,7 @@ SCHEMA = pa.DataFrameSchema(
             description="Realised growth of the GDP in volume of year t, in %: `real_growth` of "
             "`macro_fr` (AMECO), latest release.",
         ),
-        "growth_error": pa.Column(
+        "growth_gap": pa.Column(
             "float64",
             description="Realised growth minus forecast growth, in points of growth.",
         ),
@@ -122,14 +122,14 @@ def realised_growth(macro: pd.DataFrame) -> pd.Series:
         `real_growth` in per cent for the rows with no sector and `is_forecast` false, by year.
 
     Raises:
-        ValueError: If two rows give the growth of one year, because the error would then depend
+        ValueError: If two rows give the growth of one year, because the gap would then depend
             on the row that comes first.
     """
     return closed_series(macro, "real_growth", "real_growth", "pct")
 
 
-def forecast_errors(forecasts: pd.DataFrame, macro: pd.DataFrame) -> pd.DataFrame:
-    """Join the forecasts with the realised growth and give the error.
+def forecast_gaps(forecasts: pd.DataFrame, macro: pd.DataFrame) -> pd.DataFrame:
+    """Join the forecasts with the realised growth and give the gap.
 
     Args:
         forecasts: The typed forecasts, with the columns of `FORECAST_SCHEMA`.
@@ -145,9 +145,7 @@ def forecast_errors(forecasts: pd.DataFrame, macro: pd.DataFrame) -> pd.DataFram
     if missing:
         logger.warning("no realised growth in macro_fr for the budget years %s: no row", missing)
     frame = frame.dropna(subset=["realised_growth"])
-    frame["growth_error"] = (frame["realised_growth"] - frame["forecast_growth"]).round(
-        ERROR_DECIMALS
-    )
+    frame["growth_gap"] = (frame["realised_growth"] - frame["forecast_growth"]).round(GAP_DECIMALS)
     return frame[list(SCHEMA.columns)].sort_values("year").reset_index(drop=True)
 
 
@@ -176,7 +174,7 @@ def assemble(
         for path in files[source_id]
         if path.name == rows_file_name(FRAME)
     ]
-    return forecast_errors(pd.concat(forecasts, ignore_index=True), tables[MACRO])
+    return forecast_gaps(pd.concat(forecasts, ignore_index=True), tables[MACRO])
 
 
 def builders() -> list[Builder]:

@@ -44,9 +44,10 @@ class ExampleQuery:
 class DatasetText:
     """What the card says about a dataset, apart from its tables and its inputs."""
 
-    #: Two to four sentences, or an opening and one line for each table, that say what the tables
-    #: hold, the unit and the producers. No year range and no count, because a build that adds a
-    #: year would make them false; the Inputs table of the card gives the years.
+    #: Two to four sentences, or an opening and one line for each table (and, if the lines of the
+    #: tables do not name them, for each producer), that say what the tables hold, the unit and the
+    #: producers. No year range and no count, because a build that adds a year would make them
+    #: false; the Inputs table of the card gives the years.
     summary: str
     #: Each statement is printed under its own heading, after the sections Licence and Use the
     #: data.
@@ -71,6 +72,130 @@ class DatasetText:
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"
 
+#: The terms of the State budget and of the national accounts that the notes of both datasets use.
+BUDGET_TERMS = (
+    GlossaryEntry(
+        "mission",
+        "a set of programmes that serve one public policy, for example Sécurités; "
+        "Parliament votes the credits of the general budget by mission",
+    ),
+    GlossaryEntry(
+        "programme",
+        "a part of a mission, which groups the credits of one ministry for one action or "
+        "a consistent set of actions, for example programme 176, Police nationale",
+    ),
+    GlossaryEntry(
+        "AE", "autorisations d'engagement: the ceiling of the legal commitments of the year"
+    ),
+    GlossaryEntry("CP", "crédits de paiement: the ceiling of the payments of the year"),
+    GlossaryEntry(
+        "LFI",
+        "loi de finances initiale (initial finance law): the finance law of the year, as "
+        "Parliament voted it",
+    ),
+    GlossaryEntry(
+        "LFR",
+        "loi de finances rectificative (amending finance law): a finance law voted "
+        "during the year that changes the LFI: its credits, its revenue estimates or "
+        "both",
+    ),
+    GlossaryEntry(
+        "LFG",
+        "loi de finances de fin de gestion (end-of-year management finance law): the "
+        "amending finance law voted at the end of the year (since 2023) to adjust its "
+        "credits; the revenue file of 2024 gives the LFR and the LFG together in the "
+        "column LFR/LFG",
+    ),
+    GlossaryEntry(
+        "PLF",
+        "projet de loi de finances (finance bill): the bill as the government tabled it",
+    ),
+    GlossaryEntry(
+        "RAP",
+        "rapport annuel de performances (annual performance report): the report that "
+        "gives, for each programme, the credits and the staff executed in the year",
+    ),
+    GlossaryEntry(
+        "ETPT",
+        "équivalent temps plein travaillé (full-time equivalent worked): the unit of the "
+        "values of the staff tables, a job counted by its share of full-time work and of "
+        "the year worked; it is not an amount in euros",
+    ),
+    GlossaryEntry("T2", "title 2 of the credits: staff costs"),
+    GlossaryEntry(
+        "title group",
+        "column title_group: T2, title 2 (staff costs); other, titles 1 and 3 to 7; "
+        "unsplit, the file gives no title for the amount",
+    ),
+    GlossaryEntry("BG", "budget général (general budget)"),
+    GlossaryEntry("BA", "budgets annexes (annex budgets, programmes 6xx)"),
+    GlossaryEntry(
+        "CAS",
+        "comptes d'affectation spéciale (special allocation accounts, programmes 7xx)",
+    ),
+    GlossaryEntry(
+        "CCF", "comptes de concours financiers (financial loan accounts, programmes 8xx)"
+    ),
+    GlossaryEntry(
+        "general government",
+        "administrations publiques: the State, the other bodies of central government, "
+        "local government and the social security funds",
+    ),
+)
+
+#: The summary of the dataset `core`: its opening, then one line for each of its tables.
+CORE_SUMMARY = (
+    "Tables of the budget of the French State: what the finance laws voted, what the State spent "
+    "and collected, its staff and its accounts, and the public finance series and targets of "
+    "France that the budget is read against. The budget lines and the other tables of the State "
+    "are amounts in euros; the staff table gives jobs in full-time equivalent worked (ETPT), not "
+    "euros; macro_fr and fiscal_commitments give the unit of each row in the column unit. Each "
+    "table has its line below.",
+    "Table state_budget_lines: for each year, programme and title group, the credits at each "
+    "stage of the budget, from the finance bill to the execution.",
+    "Table nomenclature: for each year, the names of the programmes and of the missions, the "
+    "groups of programmes by which Parliament votes the credits.",
+    "Table state_revenue_lines: for each year, the revenue lines of the State at each stage, from "
+    "the vote to the collection.",
+    "Table state_employment: for each year and programme, the staff of the State at each stage, "
+    "from the finance bill to the execution.",
+    "Table legislative_texts: for each year, the balance, spending, revenue and tax lines of the "
+    "initial finance law, of the last amending law and of the execution.",
+    "Table state_monthly: for each month, the balance of the State, its spending by nature and "
+    "its revenue by tax; each amount is a total from January, so December is the total of the "
+    "year.",
+    "Table state_balance_sheet: for each year, the balance sheet and the income statement of the "
+    "State.",
+    "Table macro_fr: the GDP of France and its real growth; the deficit, the primary balance, the "
+    "interest and the debt of general government; the deficit and the debt of its parts; and, "
+    "month by month, the negotiable debt of the State and the long-term interest rate.",
+    "Table fiscal_commitments: the deficit, the debt and the growth of real GDP that the "
+    "stability programmes, the medium-term plan, its progress reports and the programming laws "
+    "planned for each target year; the growth of net primary expenditure, as the plan and its "
+    "reports planned it and as the Council of the European Union recommended it; and the balance "
+    "that initial finance laws voted for their year. The rows that come from the file of the "
+    "European Commission can also give years before the date of a programme; these values are not "
+    "targets.",
+)
+
+#: The producers of the inputs of `core` and the sites that the files come from.
+CORE_PRODUCERS = (
+    "the Direction du budget and the Direction générale des finances publiques (Ministères "
+    "économiques et financiers), for the budget, the staff and the accounts of the State: "
+    "data.economie.gouv.fr, data.gouv.fr and, for workbooks downloaded by hand, budget.gouv.fr;",
+    "the European Commission, for the AMECO series (ec.europa.eu) and the file of the older "
+    "stability programmes (economy-finance.ec.europa.eu, downloaded by hand);",
+    "Insee, for the deficit and the debt of general government and of its parts (www.insee.fr, "
+    "downloaded by hand), its net debt and the negotiable debt of the State, a series of the "
+    "Agence France Trésor that Insee redistributes (bdm.insee.fr);",
+    "Eurostat, for the long-term interest rate (ec.europa.eu);",
+    "the French government, for the programmes, the plan and its reports that are typed by hand "
+    "(budget.gouv.fr, commission.europa.eu, ec.europa.eu, and copies of the site of the "
+    "Direction générale du Trésor on web.archive.org);",
+    "the French Parliament, for the programming laws and the finance laws (senat.fr and "
+    "assemblee-nationale.fr).",
+)
+
 #: The summary of the dataset `finance`: its opening, then one line for each of
 #: its tables, in the order of the tables. A new table adds its own line here and nothing else.
 FINANCE_SUMMARY = (
@@ -79,7 +204,7 @@ FINANCE_SUMMARY = (
     "Table budget_growth_forecasts: for each budget year, the growth of real GDP, in per cent, "
     "that the finance bill (PLF) of the year relied on, as the government filed it (given in the "
     "economic, social and financial report annexed to the bill or, for a year whose report was "
-    "not found, in the bill itself), the growth that happened, and the error, which is the "
+    "not found, in the bill itself), the growth that happened, and the gap, which is the "
     "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
     "from the reports or the bills of the French government (copies read from web.archive.org, "
     "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
@@ -88,7 +213,8 @@ FINANCE_SUMMARY = (
     "Table legislative_totals_check: for each year and each text (initial finance law, last "
     "amending law, execution), each total that the table legislative_texts of the dataset core "
     "gives for the levies on revenue, the net spending of the general budget and the tax revenue, "
-    "the sum of its lines, and a mark when they differ; the totals are "
+    "and, where the source gives its lines, the sum of those lines, with a mark on a difference "
+    "of more than a euro; the source gives no lines for the last amending law; the totals are "
     "kept as published, in the budget accounting of the State.",
     "Table revenue_vote_execution: for each year and each revenue line of the initial finance "
     "law (the net revenue, the tax revenue, each tax line, the non-tax revenue, the fonds de "
@@ -104,8 +230,9 @@ FINANCE_SUMMARY = (
     "state_revenue_lines of the "
     "dataset core, in the budget accounting of the State.",
     "Table budget_balance_years: for each year, the budget balance of the State (Solde "
-    "budgétaire) voted in the initial finance law and executed, in euros, negative for a "
-    "deficit, with their gap, as the Direction générale des finances publiques publishes it.",
+    "budgétaire) voted in the initial finance law and executed, as the Direction générale des "
+    "finances publiques publishes them, in euros, negative for a deficit, and their gap, which "
+    "this project computes.",
     "Table budget_balance_months: for each month, the budget balance of the State as a total "
     "from January and as the flow of the month, in euros, from the monthly budget situations of "
     "the Direction générale des finances publiques (table state_monthly of the dataset core).",
@@ -151,19 +278,19 @@ FINANCE_SUMMARY = (
     "Table debt_arithmetic: for each year of general government that has all its inputs, the "
     "primary balance that would have kept the debt ratio at its level of the year before "
     "(from the apparent rate of the debt and the growth of GDP at current prices), the actual "
-    "primary balance, their gap and the part of the change of the debt ratio that the gap does "
-    "not explain, in points of GDP, with the rate and the growth as fractions; the interest, "
-    "the primary balance and the GDP are the AMECO series, the debt is the Insee series; these "
-    "are national accounts, not the budget accounting of the State (from the table macro_fr of "
-    "the dataset core).",
+    "primary balance, both in per cent of GDP, their gap and the part of the change of the debt "
+    "ratio that the gap does not explain, both in points of GDP, with the rate and the growth as "
+    "fractions; the interest, the primary balance and the GDP are the AMECO series, the debt is "
+    "the Insee series; these are national accounts, not the budget accounting of the State "
+    "(from the table macro_fr of the dataset core).",
     "Table commitment_deviations: for each year, the balance and the debt of general government "
     "that the State planned, in per cent of GDP, against the balance that the finance law voted "
     "and against the outturn, with each gap in points of GDP; the plan is the latest stability "
-    "programme, programming law or medium-term plan dated before October of the year before, and "
-    "the row names it with its date; a comparison that cannot be made keeps the plan and gives "
-    "the reason; the growth of net primary expenditure has its plan only (from the tables "
-    "fiscal_commitments and macro_fr of the dataset core, in the national accounts and not in the "
-    "budget accounting of the State).",
+    "programme, programming law, medium-term plan or progress report on that plan dated before "
+    "October of the year before, and the row names it with its date; a comparison that cannot be "
+    "made keeps the plan and gives the reason; the growth of net primary expenditure has its plan "
+    "only (from the tables fiscal_commitments and macro_fr of the dataset core, in the national "
+    "accounts and not in the budget accounting of the State).",
     "Table highlights: the gaps of the tables above that fixed rules select, a row for each: a "
     "programme far from its voted amount several years running, revenue far from its voted "
     "forecast, a year on which the plan of the State, the arithmetic of the debt and the growth "
@@ -190,102 +317,34 @@ FINANCE_SUMMARY = (
 
 NO_PERSONAL_DATA = Statement(
     "Personal and sensitive information",
-    "The tables hold no personal data: their columns hold codes, labels of programmes and "
-    "missions, amounts, counts of jobs and macro-economic values of public bodies, and no column "
-    "names or describes a person.",
+    "The tables hold no personal data: their columns hold codes, dates, labels (of missions, "
+    "programmes, revenue lines, accounting lines and documents), ids of source files, amounts, "
+    "counts of jobs and macro-economic values, and no column names or describes a person.",
 )
+
+
+def _bullets(lines: tuple[str, ...]) -> str:
+    """Return the lines as a Markdown list."""
+    return "\n".join(f"- {line}" for line in lines)
+
 
 DATASET_TEXTS: dict[str, DatasetText] = {
     "core": DatasetText(
         summary=(
-            "Tables of the budget of the French State: the budget lines at each stage of the "
-            "budget (bill, voted, amending laws, executed and the stages between them), the "
-            "revenue lines, the nomenclature of missions and programmes that names them, and "
-            "the State staff of each programme (table state_employment), and the balance sheet "
-            "and the income statement of the State (table state_balance_sheet), and the "
-            "budget situation of the State month by month (table state_monthly: the balance, the "
-            "spending by nature and the revenue by tax, each amount cumulative from January, so "
-            "that December is the total of the year), and the totals of each year by legislative "
-            "text (table legislative_texts: the balance, spending, revenue and tax lines of the "
-            "initial finance law, of the last amending law and of the execution), and the "
-            "macro-economic series of France (table macro_fr: the balance, interest, debt and "
-            "GDP of general government, the deficit and the debt of its sub-sectors, the growth "
-            "of real GDP, and, month by month, the "
-            "negotiable debt of the State and the long-term interest rate), and the targets of the "
-            "stability programmes for France, of the medium-term plan "
-            "and its progress reports, and of the programming laws of public finances, and the "
-            "balance that each initial finance law voted for its year "
-            "(table fiscal_commitments: the deficit, the debt, the growth "
-            "and, from the medium-term plan, the growth of net primary expenditure, as each "
-            "document planned or recommended it, by target year). The values of the budget lines, "
-            "the revenue lines, the balance sheet, the monthly budget situation and the "
-            "legislative texts are amounts in euros; the values of the staff table are jobs in "
-            "full-time equivalent worked "
-            "(ETPT), not euros; each row of macro_fr gives its unit in the column unit. The "
-            "producers are the Direction du budget and the "
-            "Direction générale des finances publiques (Ministères économiques et "
-            "financiers), read from data.economie.gouv.fr and data.gouv.fr, and from "
-            "budget.gouv.fr (the RAP synthesis workbooks, downloaded by hand); the producers of "
-            "macro_fr are the European Commission (AMECO, read from ec.europa.eu), Insee "
-            "(the deficit and the debt of general government and of its sub-sectors, workbooks "
-            "of www.insee.fr downloaded by hand; the net debt of general government and the "
-            "negotiable debt of the State, a series of "
-            "the Agence France Trésor that Insee redistributes, read from the BDM SDMX service of "
-            "bdm.insee.fr) and Eurostat (the long-term interest rate, read from the dissemination "
-            "API on ec.europa.eu); the European Commission is also the "
-            "producer of the older programmes in fiscal_commitments (the file scp_database.xlsx, "
-            "downloaded by hand from economy-finance.ec.europa.eu); the later "
-            "programmes, older programmes that the file gets wrong, the plan and its "
-            "progress reports are typed by hand from the documents of the French government, which "
-            "budget.gouv.fr, commission.europa.eu and ec.europa.eu publish, and whose copies "
-            "of the Direction générale du Trésor are read from web.archive.org; the programming "
-            "laws and the finance laws are voted by the French Parliament, and their adopted texts "
-            "are read from senat.fr and assemblee-nationale.fr. A vintage of the Commission file "
-            "also gives the year before it, an estimate and not a target; a typed document "
-            "(programme, plan or report) starts at its own year."
+            f"{CORE_SUMMARY[0]}\n\n{_bullets(CORE_SUMMARY[1:])}\n\n"
+            f"The producers are:\n\n{_bullets(CORE_PRODUCERS)}"
         ),
         statements=(NO_PERSONAL_DATA,),
         display_name="Public Money FR: French State budget tables (core)",
         default_table="state_budget_lines",
         glossary=(
-            GlossaryEntry(
-                "AE", "autorisations d'engagement: the ceiling of the legal commitments of the year"
-            ),
-            GlossaryEntry("CP", "crédits de paiement: the ceiling of the payments of the year"),
-            GlossaryEntry(
-                "LFI",
-                "loi de finances initiale (initial finance law): the finance law of the year, as "
-                "Parliament voted it",
-            ),
-            GlossaryEntry(
-                "LFR",
-                "loi de finances rectificative (amending finance law): a finance law voted "
-                "during the year that changes the LFI: its credits, its revenue estimates or "
-                "both",
-            ),
-            GlossaryEntry(
-                "LFG",
-                "loi de finances de fin de gestion (end-of-year management finance law): the "
-                "amending finance law voted at the end of the year (since 2023) to adjust its "
-                "credits; the revenue file of 2024 gives the LFR and the LFG together in the "
-                "column LFR/LFG",
-            ),
-            GlossaryEntry(
-                "PLF",
-                "projet de loi de finances (finance bill): the bill as the government tabled it",
-            ),
+            *BUDGET_TERMS,
             GlossaryEntry(
                 "PLR",
                 "projet de loi de règlement (settlement bill): the bill that states the "
                 "budget as it was executed in a year; for the accounts of 2023 and later, the "
                 "bill is named projet de loi relatif aux résultats de la gestion et portant "
                 "approbation des comptes de l'année (PLRG)",
-            ),
-            GlossaryEntry(
-                "ETPT",
-                "équivalent temps plein travaillé (full-time equivalent worked): the unit of the "
-                "values of the staff table, a job counted by its share of full-time work and of "
-                "the year worked; it is not an amount in euros",
             ),
             GlossaryEntry(
                 "ETP",
@@ -298,21 +357,6 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "plafond des autorisations d'emplois: the number of jobs in ETPT that the "
                 "finance law lets the State use in the year; the sum of the voted stage of the "
                 "staff table is this ceiling, and the table splits it by programme",
-            ),
-            GlossaryEntry("T2", "title 2 of the credits: staff costs"),
-            GlossaryEntry(
-                "title group",
-                "column title_group: T2, title 2 (staff costs); other, titles 1 and 3 to 7; "
-                "unsplit, the file gives no title for the amount",
-            ),
-            GlossaryEntry("BG", "budget général (general budget)"),
-            GlossaryEntry("BA", "budgets annexes (annex budgets, programmes 6xx)"),
-            GlossaryEntry(
-                "CAS",
-                "comptes d'affectation spéciale (special allocation accounts, programmes 7xx)",
-            ),
-            GlossaryEntry(
-                "CCF", "comptes de concours financiers (financial loan accounts, programmes 8xx)"
             ),
         ),
         glossary_footer=(
@@ -340,17 +384,12 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
     ),
     "finance": DatasetText(
-        summary=FINANCE_SUMMARY[0]
-        + "\n\n"
-        + "\n".join(f"- {line}" for line in FINANCE_SUMMARY[1:]),
+        summary=f"{FINANCE_SUMMARY[0]}\n\n{_bullets(FINANCE_SUMMARY[1:])}",
         statements=(NO_PERSONAL_DATA,),
         display_name="Public Money FR: French public finance tables (finance)",
         default_table="budget_growth_forecasts",
         glossary=(
-            GlossaryEntry(
-                "PLF",
-                "projet de loi de finances (finance bill): the bill as the government tabled it",
-            ),
+            *BUDGET_TERMS,
             GlossaryEntry(
                 "levies on revenue",
                 "prélèvements sur recettes: the part of the revenue of the State that it hands "
@@ -403,14 +442,10 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "bill, which gives the economic forecast that the bill relies on",
             ),
             GlossaryEntry(
-                "growth error",
-                "column growth_error: the realised growth of the year minus the forecast of its "
-                "bill, in points of growth; a negative value means the bill was too optimistic",
-            ),
-            GlossaryEntry(
-                "ETPT",
-                "équivalent temps plein travaillé (full-time equivalent worked): a job counted by "
-                "its share of full-time work and of the year worked; it is not an amount in euros",
+                "growth gap",
+                "column growth_gap: the realised growth of the year minus the forecast of its "
+                "bill, in points of growth; a negative value means that the growth was lower than "
+                "the forecast",
             ),
             GlossaryEntry(
                 "ODAC",
@@ -421,13 +456,14 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
         example_query=ExampleQuery(
             sql=(
-                "SELECT year, forecast_growth, realised_growth, growth_error\n"
+                "SELECT year, forecast_growth, realised_growth, growth_gap\n"
                 "FROM lines\n"
                 "ORDER BY year;"
             ),
             note=(
-                "The query lists each budget year with the forecast of its bill, the realised "
-                "growth and the error, all in per cent of GDP growth or points of growth."
+                "The query lists, for each budget year, the growth of real GDP that its bill "
+                "forecast and the realised growth, both in per cent, and their gap in points of "
+                "growth."
             ),
         ),
     ),

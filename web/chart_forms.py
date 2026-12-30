@@ -13,7 +13,7 @@ table that gives the form of each kind of data is in `docs/site_design.md`, sect
 The build refuses no number of years: a table that grows by a year must not stop the site.
 """
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -110,6 +110,7 @@ def absent_years(
     zero: bool = True,
     marked: bool = True,
     computed: bool = False,
+    explained: Collection[int] = (),
 ) -> str:
     """Return the sentences on the years with no bar, or "": those with no value, those at zero.
 
@@ -123,9 +124,12 @@ def absent_years(
         marked: Whether the drawing writes `MISSING` in the place of a year with no value.
         computed: Whether the site computes the values: a year that lacks an input is then « non
             calculable », and « pas de valeur » is for an amount that the source does not give.
+        explained: The years with no value that another sentence of the page explains, left out
+            here. `values` holds them too: a year that it lacks between two others is missing.
     """
     absent = "Non calculable" if computed else "Pas de valeur"
-    known, missing = known_and_missing(values)
+    known, without = known_and_missing(values)
+    missing = [year for year in without if year not in explained]
     at_zero = [
         year
         for year, value in known.items()

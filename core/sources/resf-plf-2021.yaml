@@ -26,7 +26,7 @@ licence:
 last_update:
   date: 2020-10-05
   url: https://web.archive.org/web/20251206064141/https://www.tresor.economie.gouv.fr/Articles/2020/10/05/publication-du-rapport-economique-social-et-financier-plf-pour-2021
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 05 octobre 2020"'
+  where: 'Publication date on the page of the producer: "Publié le 05 octobre 2020"'
   read_on: 2026-12-25
   files:
     38833aa8-5cdd-45da-8ca2-e5b2fdffb352: 5d275a9d5b6552c5afd4018dfacc6f15ff00bed198d7468eeb3ac1e54318ca23
@@ -54,7 +54,7 @@ traps:
   51; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
   same report about another year (for example the forecast of the stability programme that the bill revises,
   or the year before) is not read.
-- Planned balance. The report gives the planned balance of general government for 2021, -6.7 points of
+- Planned balance. The report gives the planned balance of general government for 2021, -6.7 per cent of
   GDP, on PDF page 78.
 status: verified
 verified_on: 2026-12-25

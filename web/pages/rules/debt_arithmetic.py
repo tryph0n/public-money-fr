@@ -47,6 +47,7 @@ from web.pages.rules.wording import (
     share_of_gdp,
 )
 from web.small_chart import small_bars
+from web.state_budget import WORLD as BUDGET_WORLD
 from web.typography import number
 
 DEBT = MartRef(
@@ -348,8 +349,8 @@ def voted_part() -> Part:
                         "dette publique divisée par le PIB) ne monte pas. Elle a besoin des "
                         "intérêts et du solde primaire de l’ensemble des administrations "
                         "publiques, et du PIB en euros. Le budget de l’État ne les remplace pas : "
-                        "ses intérêts et son solde sont dans un autre monde comptable, celui de "
-                        "la caisse, et pour l’État seul."
+                        "ses intérêts et son solde suivent une autre comptabilité, la "
+                        f"{BUDGET_WORLD}, et comptent l’État seul."
                     ),
                 ),
                 id=FOLD_ID,

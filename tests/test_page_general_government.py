@@ -199,7 +199,7 @@ def test_the_state_and_odac_charts_draw_their_own_lines_and_never_central_govern
 ) -> None:
     built = charts(mart)
 
-    balance = built["Solde de l’État et des ODAC"]
+    balance = built["Solde de l’État et des organismes divers d’administration centrale"]
     debt = built["Dette de l’État et des ODAC au sens de Maastricht"]
 
     # The State is the first line and the ODAC the second; central government (-2.0 and 30.0)

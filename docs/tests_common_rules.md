@@ -17,15 +17,15 @@ not use.
 
 ## Which rule serves which test
 
-Tests 2 and 3 use the same three rules, because the voted budget and its execution must meet the
-same conditions. They differ only in the figure that they compare. A pair with no input is
+Tests 2 and 3 use the same three rules, so that the voted budget and its execution are compared with
+the same references. The tests differ only in the figure that they compare. A pair with no input is
 « non calculable », and the site shows it as such with its reason.
 
 | Rule | Question | Test 2, the voted budget | Test 3, the execution |
 | --- | --- | --- | --- |
 | A, commitments | Is the balance, or the debt, the one that the State planned? | balance: calculable from the finance law for 2014; debt: « non calculable » | balance and debt: calculable |
 | B, arithmetic of the debt | Is the primary balance high enough to keep the debt ratio stable? | « non calculable » | calculable |
-| C, realism of the forecasts | Was the forecast of the budget close to what happened? | calculable | calculable, the same figures as in test 2 |
+| C, growth forecasts | Was the forecast of the budget close to what happened? | calculable | calculable, the same figures as in test 2 |
 
 The inputs of each pair and the reason of each « non calculable » are in the table of the page of
 the test.
@@ -94,7 +94,7 @@ amount without its sign, so it always has the sign of the gap.
 | Rule A, balance | a smaller deficit, or a larger surplus, than planned | a larger deficit than planned |
 | Rule A, debt | more debt than planned | less debt than planned |
 | Rule B: `pb - pb*` | the primary balance is above the one that keeps the debt ratio stable | it is below |
-| Rule C: `growth_error` and the revenue gap | more growth or revenue than forecast | less |
+| Rule C: `growth_gap` and the revenue gap | more growth or revenue than forecast | less |
 | Flow chart | every flow, the deficit included | none |
 
 The same sign can thus describe opposite facts: a gap of +1 point is a smaller deficit for the

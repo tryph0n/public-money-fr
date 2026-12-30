@@ -26,7 +26,7 @@ licence:
 last_update:
   date: 2017-10-03
   url: https://web.archive.org/web/20251118163732/https://www.tresor.economie.gouv.fr/Articles/2017/10/03/publication-du-rapport-economique-social-et-financier-plf-pour-2018
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 03 octobre 2017"'
+  where: 'Publication date on the page of the producer: "Publié le 03 octobre 2017"'
   read_on: 2026-12-25
   files:
     6d7ef052-743e-4006-a179-fa80ccbd7f74: b9dbd91190c9f0aa24314ad54dc69cd89f977571fca0fe79d3d111f0749ae9ac
@@ -54,7 +54,7 @@ traps:
   42; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
   same report about another year (for example the forecast of the stability programme that the bill revises,
   or the year before) is not read.
-- Planned balance. The report gives the planned balance of general government for 2018, -2.6 points of
+- Planned balance. The report gives the planned balance of general government for 2018, -2.6 per cent of
   GDP, on PDF page 68.
 status: verified
 verified_on: 2026-12-25

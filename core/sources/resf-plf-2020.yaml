@@ -26,7 +26,7 @@ licence:
 last_update:
   date: 2019-10-01
   url: https://web.archive.org/web/20260217031419/https://www.tresor.economie.gouv.fr/Articles/2019/10/01/publication-du-rapport-economique-social-et-financier-plf-pour-2020
-  where: 'Step 2 of the rule (publication date on the page of the producer): "Publié le 01 octobre 2019"'
+  where: 'Publication date on the page of the producer: "Publié le 01 octobre 2019"'
   read_on: 2026-12-25
   files:
     b1ac7248-60bc-4094-9029-1761bae604c2: ff89a7aaa15169456105c10b409b54991c717c05917ccf43f8cb98e58d5e076a
@@ -54,7 +54,7 @@ traps:
   62; the printed folio equals the PDF page). The typed file gives it with its page. A statement in the
   same report about another year (for example the forecast of the stability programme that the bill revises,
   or the year before) is not read.
-- Planned balance. The report gives the planned balance of general government for 2020, -2.2 points of
+- Planned balance. The report gives the planned balance of general government for 2020, -2.2 per cent of
   GDP, on PDF page 87.
 status: verified
 verified_on: 2026-12-25

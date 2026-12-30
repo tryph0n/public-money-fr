@@ -61,11 +61,11 @@ _COMMON = (
     "Project choice: only the executed block of the year in the sheet Crédits is read, because "
     "voted credits are read from the voted files and the block of the previous year restates "
     "that year in the structure of the next one. Source limit (Direction du budget, "
-    "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
-    "hand and the rows and the labels of the programmes are extracted from it and committed; a "
-    "new version of the file reaches the table only when the owner downloads it again. Source "
-    "limit (Direction du budget, file {file}): the file gives title 2 and other titles only, so "
-    "no finer split is possible."
+    "budget.gouv.fr): the site does not serve {file} to scripts, so a person downloaded it by "
+    "hand, and the rows and the labels of the programmes are extracted from it and kept in the "
+    "repository of the project; a new version of the file reaches the table only when a person "
+    "downloads it again. Source limit (Direction du budget, file {file}): the file gives title 2 "
+    "and other titles only, so no finer split is possible."
 )
 _REBUILT_2021 = (
     "Source error (Direction du budget, file RAP_synthese_2021.xls): on 20 rows of budget part "
@@ -86,9 +86,9 @@ _STAFF_COMMON = (
     "stage for them. Source limit (Direction du budget, file "
     "{file}): the sheet says 'Emplois rémunérés par le programme' and does not state its unit; "
     "it is loaded as ETPT because {unit_proof}{empty} Source limit (Direction du budget, "
-    "budget.gouv.fr): the site does not serve {file} to scripts, so the owner downloaded it by "
-    "hand and the rows are extracted from it and committed; a new version of the file reaches "
-    "the table only when the owner downloads it again."
+    "budget.gouv.fr): the site does not serve {file} to scripts, so a person downloaded it by "
+    "hand, and the rows are extracted from it and kept in the repository of the project; a new "
+    "version of the file reaches the table only when a person downloads it again."
 )
 
 
