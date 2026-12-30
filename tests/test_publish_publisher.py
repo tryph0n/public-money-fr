@@ -4,16 +4,18 @@ import inspect
 from collections.abc import Sequence
 from pathlib import Path
 
+import httpx2
 import pandas as pd
 import pandera.pandas as pa
 import pyarrow.parquet as pq
 import pytest
-from huggingface_hub import CommitOperationAdd
+from huggingface_hub import CommitInfo, CommitOperationAdd, GitRefInfo, GitRefs
 
 from core.cli import main
 from core.publish import publisher
 from core.publish.card_check import CardRejectedError, check_card
 from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.versions import load_entries
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import read_metadata, write_table
@@ -47,6 +49,15 @@ class FakeApi:
         self.files = files
         self.commits: list[tuple[list[str], str]] = []
         self.calls: list[str] = []
+        #: Commit that the branch main points to; none until the first commit.
+        self.head: str | None = None
+        #: Commit of each tag, by name.
+        self.tags: dict[str, str] = {}
+        self.refs_error: Exception | None = None
+        self.commit_error: Exception | None = None
+        #: Another commit lands on main right after each upload, as a second writer would do.
+        self.other_commit_after_upload = False
+        self.tag_error: Exception | None = None
 
     def create_repo(self, repo_id: str, *, repo_type: str, exist_ok: bool) -> object:
         self.calls.append("create_repo")
@@ -67,12 +78,35 @@ class FakeApi:
         *,
         commit_message: str,
         repo_type: str,
-    ) -> object:
+    ) -> CommitInfo:
         self.calls.append("create_commit")
+        if self.commit_error:
+            raise self.commit_error
         self.commits.append(([operation.path_in_repo for operation in operations], commit_message))
         for operation in operations:
             self.files[operation.path_in_repo] = operation.path_or_fileobj
-        return None
+        oid = f"commit-{len(self.commits)}"
+        self.head = "other-commit" if self.other_commit_after_upload else oid
+        return CommitInfo(
+            commit_url=f"https://huggingface.co/datasets/{repo_id}/commit/{oid}",
+            commit_message=commit_message,
+            commit_description="",
+            oid=oid,
+        )
+
+    def list_repo_refs(self, repo_id: str, *, repo_type: str) -> GitRefs:
+        if self.refs_error:
+            raise self.refs_error
+        branches = [GitRefInfo("main", "refs/heads/main", self.head)] if self.head else []
+        tags = [GitRefInfo(name, f"refs/tags/{name}", oid) for name, oid in self.tags.items()]
+        return GitRefs(branches=branches, converts=[], tags=tags)
+
+    def create_tag(self, repo_id: str, *, tag: str, revision: str, repo_type: str) -> None:
+        self.calls.append("create_tag")
+        if self.tag_error:
+            raise self.tag_error
+        assert tag not in self.tags, "a tag is never created again"
+        self.tags[tag] = revision
 
 
 def unused(files: object, sources: object) -> pd.DataFrame:
@@ -145,6 +179,18 @@ def test_changed_card_text_changes_the_hash(
     retold = publisher.prepare("core", [path], manifest)
     assert retold.content_hash != base
     assert b"\nAnother summary.\n" in retold.files["README.md"]
+
+
+def test_the_published_card_gives_the_version_of_the_file_of_versions(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    upload = publisher.prepare("core", [write_macro(tmp_path / "a.parquet")], manifest)
+
+    card = upload.files["README.md"].decode()
+
+    version = load_entries("core")[-1].version
+    assert f"\nVersion: {version} (" in card
+    assert "\n## Versions\n" in card
 
 
 def test_row_groups_do_not_change_the_content_hash(
@@ -257,6 +303,87 @@ def test_publish_stops_before_any_commit_when_a_table_would_be_dropped(
     with pytest.raises(publisher.PublishError, match=r"data/old\.parquet"):
         publisher.publish(api, upload_of(tmp_path, manifest), accept_check)
     assert api.commits == []
+    assert api.tags == {}
+
+
+def test_publish_tags_the_commit_of_the_upload_with_the_version_of_the_card(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    api = FakeApi(tmp_path, {})
+    upload = upload_of(tmp_path, manifest)
+    version = load_entries("core")[-1].version
+    assert upload.version == version
+    assert publisher.publish(api, upload, accept_check)
+    assert api.tags == {f"v{version}": "commit-1"}
+
+
+def test_the_tag_goes_on_the_commit_of_the_upload_when_another_commit_comes_after_it(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    api = FakeApi(tmp_path, {})
+    api.other_commit_after_upload = True
+    upload = dataclasses.replace(upload_of(tmp_path, manifest), version="0.9.0")
+    assert publisher.publish(api, upload, accept_check)
+    assert api.head == "other-commit"
+    assert api.tags == {"v0.9.0": "commit-1"}
+
+
+def test_a_failed_upload_creates_no_tag(tmp_path: Path, manifest: dict[str, Source]) -> None:
+    api = FakeApi(tmp_path, {})
+    api.commit_error = httpx2.ConnectError("no route")
+    with pytest.raises(httpx2.ConnectError):
+        publisher.publish(api, upload_of(tmp_path, manifest), accept_check)
+    assert api.tags == {}
+    assert "create_tag" not in api.calls
+
+
+def test_publish_does_not_move_a_tag_that_exists_also_when_the_data_changed(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    api = FakeApi(tmp_path, {})
+    first = upload_of(tmp_path, manifest)
+    publisher.publish(api, first, accept_check)
+    tags = dict(api.tags)
+    changed = dataclasses.replace(first, content_hash="0" * 64)
+    assert publisher.publish(api, changed, accept_check)
+    assert len(api.commits) == 2
+    assert api.tags == tags
+    assert api.calls.count("create_tag") == 1
+
+
+@pytest.mark.parametrize(
+    ("failing", "error"),
+    [
+        ("refs_error", httpx2.ConnectError("no route")),
+        ("tag_error", httpx2.ConnectError("no route")),
+        ("refs_error", ValueError("no route")),
+    ],
+    ids=["tags unreadable", "tag refused", "answer that is not JSON"],
+)
+def test_a_failed_tag_raises_after_the_upload_and_the_next_run_with_no_change_creates_it(
+    tmp_path: Path, manifest: dict[str, Source], failing: str, error: Exception
+) -> None:
+    api = FakeApi(tmp_path, {})
+    upload = dataclasses.replace(upload_of(tmp_path, manifest), version="0.9.0")
+    setattr(api, failing, error)
+    with pytest.raises(publisher.TagError, match=r"public-money-core.*v0\.9\.0.*no route"):
+        publisher.publish(api, upload, accept_check)
+    assert len(api.commits) == 1
+    assert api.tags == {}
+    setattr(api, failing, None)
+    assert not publisher.publish(api, upload, accept_check)
+    assert len(api.commits) == 1
+    assert api.tags == {"v0.9.0": "commit-1"}
+
+
+def test_a_dataset_with_no_version_is_uploaded_and_gets_no_tag(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    api = FakeApi(tmp_path, {})
+    upload = dataclasses.replace(upload_of(tmp_path, manifest), version=None)
+    api.refs_error = httpx2.ConnectError("never read")
+    assert publisher.publish(api, upload, accept_check)
+    assert api.tags == {}
 
 
 def test_dry_run_prints_files_and_card_and_makes_no_network_call(
@@ -274,6 +401,8 @@ def test_dry_run_prints_files_and_card_and_makes_no_network_call(
     out = capsys.readouterr().out
     assert out.startswith("dry run: would upload to sam-bot/public-money-core")
     assert upload.content_hash in out
+    version = load_entries("core")[-1].version
+    assert f"version {version}: would create the tag v{version} if the dataset has none" in out
     for name, data in upload.files.items():
         assert f"  {name} ({len(data)} bytes)" in out
     assert upload.files["README.md"].decode() in out
@@ -373,7 +502,7 @@ def test_publish_sends_the_exact_card_to_the_check_before_any_write_call(
 
     assert publisher.publish(api, upload, record)
     assert sent == [("sam-bot/public-money-core", upload.files["README.md"].decode())]
-    assert api.calls == ["check", "create_repo", "create_commit"]
+    assert api.calls == ["check", "create_repo", "create_commit", "create_tag"]
 
 
 def test_the_fake_of_the_check_keeps_the_signature_of_the_real_one() -> None:
@@ -400,6 +529,35 @@ def test_a_rejected_card_logs_an_error_exits_2_and_makes_no_write_call(
         ("ERROR", "sam-bot/public-money-core: the Hub rejects the card: bad key")
     ]
     assert api.calls == []
+
+
+def test_a_failed_tag_exits_1_names_the_dataset_and_the_tag_and_goes_on_with_the_next_dataset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    published: list[str] = []
+
+    def fake_run(dataset: str, *args: object, **kwargs: object) -> int:
+        published.append(dataset)
+        if dataset == "core":
+            raise publisher.TagError(
+                "the data of sam-bot/public-money-core is published, but its tag v0.9.0 "
+                "was not created: no route"
+            )
+        return 0
+
+    monkeypatch.setattr("core.cli.run", fake_run)
+    builders = [
+        Builder("macro_fr", "core", (AMECO,), unused),
+        Builder("debt", "finance", (AMECO,), unused),
+    ]
+    monkeypatch.setattr("core.cli.validate_build", lambda *args: [])
+    code = main(["publish", "core", "finance", "--build-dir", str(tmp_path)], builders)
+    assert code == 1
+    assert published == ["core", "finance"]
+    assert [r.getMessage() for r in caplog.records if r.levelname == "ERROR"] == [
+        "the data of sam-bot/public-money-core is published, but its tag v0.9.0 "
+        "was not created: no route"
+    ]
 
 
 def test_a_network_error_of_the_check_is_not_caught_and_no_write_call_is_made(

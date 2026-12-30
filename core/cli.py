@@ -1,32 +1,39 @@
 """Command line of the project: `uv run python -m core COMMAND`.
 
-Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`, `coverage`.
+Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`, `coverage`,
+`version`.
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
 - 1: a source could not be fetched for another reason than an unavailable host (see 3) or a
-  refusal (see 4), a builder failed, an extraction was refused (raw file missing or
-  changed, a typed file that records another SHA-256 or has a row with no page or article, rows
-  that break the schema, a raw file whose layout the parser refuses), or `publish` needs
-  `HF_TOKEN` and finds it unset (a real run only; the dry run needs no token), or
-  `coverage --check` finds a committed summary that differs from
-  the built tables or cannot be read back (a missing or empty file, other columns, a cell that is
-  not a count, a duplicate row); each line names the file and the row or cell.
-- 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find),
-  an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
-  that stops (a table file that is not Parquet, two files for one table, a table that the
-  dataset holds and the publish does not, a stale date of last update, a card that cannot
-  state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
-  `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
-  codes has no note (the message names the year and the programmes). Also 2 for `coverage` when
-  a table file is missing or unreadable (the message names the file), a table has no registered
-  builder in its dataset, two counted tables have one name (the message names the table and both
-  datasets; nothing is written), or the built tables hold a row that the summaries cannot count
-  (a year outside `YEARS`, a stage or budget part that the schema does not list, a source id
-  that the builder does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when
-  the file of `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is
-  not a list of strings, or names an unknown dataset (the message names the file; nothing is
-  built, checked or uploaded), and for `coverage --blocked` without `--check`.
+  refusal (see 4), a builder failed, an extraction was refused (raw file missing or changed, a
+  typed file that records another SHA-256 or has a row with no page or article, rows that break
+  the schema, a raw file whose layout the parser refuses), or `publish` needs `HF_TOKEN` and finds
+  it unset (a real run only; the dry run needs no token), or `publish` uploaded a dataset but
+  could not read its tags or create the tag of its version (the data is published, only the tag is
+  missing; the command goes on with the next dataset), or `coverage --check` finds a committed
+  summary that differs from the built tables or cannot be read back (a missing or empty file,
+  other columns, a cell that is not a count, a duplicate row); each line names the file and the
+  row or cell.
+- 2: a bad argument or an unknown name (a table or a parser key that `extract` cannot find), an
+  invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish that
+  stops (a table file that is not Parquet, two files for one table, a table that the dataset holds
+  and the publish does not, a stale date of last update, a card that cannot state a licence, a
+  file of versions that cannot be read, is missing or holds no version, a card whose YAML the Hub
+  rejects). Nothing of that dataset is uploaded (a table file that `validate` refuses stops every
+  dataset), and the command goes on with the next one. Also 2 for `nomenclature-page` when a file
+  of its lists folder is missing, or when a gap of mission codes has no note (the message names
+  the year and the programmes). Also 2 for `coverage` when a table file is missing or unreadable
+  (the message names the file), a table has no registered builder in its dataset, two counted
+  tables have one name (the message names the table and both datasets; nothing is written), or the
+  built tables hold a row that the summaries cannot count (a year outside `YEARS`, a stage or
+  budget part that the schema does not list, a source id that the builder does not read). Also 2
+  for `build`, `validate`, `publish` and `coverage` when the file of `--blocked` is missing, is
+  not JSON, has no key `blocked`, holds a value that is not a list of strings, or names an unknown
+  dataset (the message names the file; nothing is built, checked or uploaded), and for `coverage
+  --blocked` without `--check`. Also 2 for `version` when the file of versions cannot be used (the
+  message names it), the dataset has no table, its tables equal its last version and no `--note`
+  is given, or `--update-last` finds no entry to complete.
 - 3: `fetch` only: every other source was fetched, but the host of at least one source did not
   answer, limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with `Retry-After`).
   When the host says how long, the fetch first waits and tries again, up to 571 seconds of waits
@@ -58,7 +65,14 @@ from core.fetch.lockfile import Lockfile
 from core.parse.errors import ParserLayoutError
 from core.publish.errors import PublishStop
 from core.publish.hub import DATASET_NAMES
-from core.publish.publisher import run
+from core.publish.publisher import TagError, run
+from core.publish.versions import (
+    VERSIONS_DIR,
+    VersionsError,
+    load_entries,
+    next_entries,
+    write_entries,
+)
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import BlockedReportError, read_blocked, with_readers, without_blocked
 from core.tables.build import (
@@ -83,6 +97,7 @@ from core.tables.coverage import (
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_frame
 from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
+from core.tables.shape import dataset_shape
 from core.tables.writer import TableError
 
 REFUSAL_EXIT_CODE = 4
@@ -118,6 +133,10 @@ _PATH_OPTIONS = {
     "--coverage-dir": (
         "folder of the committed coverage summaries, one CSV file for each summary",
         DEFAULT_COVERAGE_DIR,
+    ),
+    "--versions-dir": (
+        "folder of the files of the versions of the datasets, one JSON file for each dataset",
+        VERSIONS_DIR,
     ),
     "--output": ("page to write", _ROOT / "docs" / "nomenclature_changes.md"),
 }
@@ -225,6 +244,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_path_options(coverage, "--build-dir", "--coverage-dir")
     _add_blocked_option(coverage, "; goes with --check only")
+    version = commands.add_parser(
+        "version",
+        help="write the entry of a new version of a dataset, or complete the last one, from its "
+        "registered tables (docs/develop.md, section Versions of a dataset)",
+    )
+    version.add_argument("dataset", choices=DATASET_NAMES, help="the dataset to record")
+    version.add_argument(
+        "--update-last",
+        action="store_true",
+        help="complete the last entry with the tables as they are now, because that version is "
+        "not published yet (the card of the dataset on Hugging Face does not give it); its "
+        "number rises only if the change needs it, and the entry is removed when its whole "
+        "change is undone",
+    )
+    version.add_argument(
+        "--note",
+        help="a sentence for the entry, for what the tables do not show, for example a renamed "
+        "column with its old and its new name; alone, it records a correction of the processing "
+        "that changes no table, as a patch version",
+    )
+    _add_path_options(version, "--versions-dir")
     return parser
 
 
@@ -448,7 +488,41 @@ def _publish(
         except PublishStop as error:
             logger.error("%s", error)
             code = 2
+        except TagError as error:
+            logger.error("%s", error)
+            code = max(code, 1)
     return code
+
+
+def _version(args: argparse.Namespace, builders: Sequence[Builder]) -> int:
+    """Run the `version` command: record the tables of a dataset in its file of versions."""
+    try:
+        before = load_entries(args.dataset, args.versions_dir)
+        entries = next_entries(
+            before,
+            dataset_shape(args.dataset, builders),
+            update_last=args.update_last,
+            note=args.note,
+        )
+    except (VersionsError, TableError) as error:
+        logger.error("%s", error)
+        return 2
+    path = write_entries(args.dataset, entries, args.versions_dir)
+    version = entries[-1].version
+    if len(entries) < len(before):
+        print(
+            f"wrote {path}: removed version {before[-1].version}; the tables equal {version} "
+            "again; this is right only if the card of the dataset on Hugging Face does not "
+            f"give {before[-1].version}"
+        )
+    elif args.update_last:
+        print(
+            f"wrote {path}: completed version {version} in place; this is right only if the "
+            "card of the dataset on Hugging Face does not give it"
+        )
+    else:
+        print(f"wrote {path}: {args.dataset} is at version {version}")
+    return 0
 
 
 def _register(builders: Sequence[Builder] | None) -> list[Builder] | None:
@@ -491,6 +565,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
             return 2
     if args.command == "nomenclature-page":
         return _nomenclature_page(args)
+    if args.command == "version":
+        registered = _register(builders)
+        return 2 if registered is None else _version(args, registered)
     if args.command == "coverage":
         registered = _register(builders)
         return (

@@ -2,18 +2,13 @@
 
 import logging
 import re
-from collections.abc import Callable
 from pathlib import Path
 
-import pandas as pd
-import pyarrow.parquet as pq
 import pytest
 from huggingface_hub.errors import LocalEntryNotFoundError
 
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
-from tests.growth_forecasts_marts_support import publish as publish_growth_forecasts
-from tests.highlights_marts_support import publish as publish_highlights
 from tests.publish_support import use_hub, write_macro
 from web import build
 from web.build import build_site, main, read_marts
@@ -31,8 +26,6 @@ from web.model import (
     Site,
 )
 from web.pages import home, securite
-from web.pages.ecarts_marquants import HIGHLIGHTS
-from web.pages.rules.forecast_realism import FORECASTS
 
 PUBLISHED = MartRef("core", "macro_fr", ("year", "value"))
 NOT_THERE = MartRef("finance", "voted_vs_executed", ("year", "voted"))
@@ -109,39 +102,6 @@ def test_a_section_shows_the_rows_of_its_mart_or_a_message_while_it_is_not_publi
     assert f"'{unpublished.dataset}'" in warning
     assert str(own_marts / file) in warning
     assert named in warning
-
-
-@pytest.mark.parametrize(
-    ("publish", "ref", "former", "name"),
-    [
-        pytest.param(
-            publish_growth_forecasts, FORECASTS, "growth_error", "growth_gap", id="forecasts"
-        ),
-        pytest.param(
-            publish_highlights,
-            HIGHLIGHTS,
-            "growth_error_points",
-            "growth_gap_points",
-            id="highlights",
-        ),
-    ],
-)
-def test_a_file_with_the_former_name_of_a_column_gives_the_same_rows_as_with_its_new_name(
-    own_marts: Path, publish: Callable[[Path], None], ref: MartRef, former: str, name: str
-) -> None:
-    page = fixture_page(lambda marts: Content(), ref)
-    publish(own_marts)
-    renamed = read_marts(page)[ref]
-    path = own_marts / ref.dataset / f"{ref.table}.parquet"
-    table = pq.read_table(path)
-    older = table.rename_columns({name: former}).replace_schema_metadata(table.schema.metadata)
-    pq.write_table(older, path)
-
-    found = read_marts(page)[ref]
-
-    assert former in pq.read_schema(path).names
-    assert renamed is not None and found is not None
-    pd.testing.assert_frame_equal(found.rows, renamed.rows)
 
 
 def test_the_menu_and_the_home_page_name_a_page_whose_mart_is_not_published(

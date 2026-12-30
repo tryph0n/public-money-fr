@@ -1,0 +1,300 @@
+{
+  "versions": [
+    {
+      "version": "0.9.0",
+      "changes": [
+        "First version, before version 1.0.0. The tag v0.9.0 keeps the files as they are at this version, for good. The tables and columns can still change until version 1.0.0, and such a change gets a new version."
+      ],
+      "tables": {
+        "budget_balance_months": {
+          "key": ["year", "month"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "month": {"type": "int8", "nullable": false},
+            "balance_from_january_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "balance_of_month_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "budget_balance_years": {
+          "key": ["year"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "voted_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "executed_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "budget_flows": {
+          "key": ["year", "from_label", "to_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "from_label": {"type": "string", "nullable": true},
+            "to_label": {"type": "string", "nullable": true},
+            "flow_kind": {"type": "string", "nullable": true, "allowed": ["annex_budgets_balance", "budget_balance", "fonds_de_concours", "levy_on_revenue", "mission_family", "non_tax_revenue", "special_accounts_balance", "tax_revenue"]},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "reason": {"type": "string", "nullable": true, "allowed": ["negative_flow", "not_balanced", "spending_missing", "text_line_missing"]},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "budget_growth_forecasts": {
+          "key": ["year"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "document": {"type": "string", "nullable": false},
+            "document_date": {"type": "date32[day]", "nullable": false},
+            "reference": {"type": "string", "nullable": false},
+            "forecast_growth": {"type": "double", "nullable": false},
+            "realised_growth": {"type": "double", "nullable": false},
+            "growth_gap": {"type": "double", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "commitment_deviations": {
+          "key": ["test", "target_year", "indicator"],
+          "columns": {
+            "test": {"type": "int16", "nullable": false, "allowed": ["2", "3"]},
+            "target_year": {"type": "int16", "nullable": false},
+            "indicator": {"type": "string", "nullable": false, "allowed": ["gross_debt", "net_lending", "net_primary_expenditure_growth", "net_primary_expenditure_growth_council"]},
+            "unit": {"type": "string", "nullable": false},
+            "planned_value": {"type": "double", "nullable": false},
+            "commitment_type": {"type": "string", "nullable": false, "allowed": ["medium_term_plan", "programming_law", "stability_programme"]},
+            "document": {"type": "string", "nullable": false},
+            "document_date": {"type": "date32[day]", "nullable": false},
+            "reference": {"type": "string", "nullable": true},
+            "planned_source_id": {"type": "string", "nullable": false},
+            "compared_value": {"type": "double", "nullable": true},
+            "compared_source_id": {"type": "string", "nullable": true},
+            "outturn_release_date": {"type": "date32[day]", "nullable": true},
+            "deviation": {"type": "double", "nullable": true},
+            "no_deviation_reason": {"type": "string", "nullable": true, "allowed": ["debt_is_a_stock", "no_outturn", "no_voted_value", "not_in_tables"]}
+          }
+        },
+        "debt_arithmetic": {
+          "key": ["year"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "interest_rate": {"type": "double", "nullable": false},
+            "gdp_growth": {"type": "double", "nullable": false},
+            "previous_debt_ratio": {"type": "double", "nullable": false},
+            "debt_ratio": {"type": "double", "nullable": false},
+            "primary_balance": {"type": "double", "nullable": false},
+            "stable_primary_balance": {"type": "double", "nullable": false},
+            "gap": {"type": "double", "nullable": false},
+            "stock_flow_adjustment": {"type": "double", "nullable": false}
+          }
+        },
+        "general_government": {
+          "key": ["year", "indicator", "sector", "unit", "source_id"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "indicator": {"type": "string", "nullable": false, "allowed": ["gross_debt", "net_debt", "net_lending"]},
+            "sector": {"type": "string", "nullable": false, "allowed": ["S13", "S1311", "S1313", "S1314", "odac", "state"]},
+            "unit": {"type": "string", "nullable": false, "allowed": ["eur", "pct", "pct_gdp"]},
+            "value": {"type": "double", "nullable": false},
+            "is_forecast": {"type": "bool", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "highlights": {
+          "key": ["rule", "first_year", "programme_code", "line_label", "legislative_text"],
+          "columns": {
+            "rule": {"type": "int8", "nullable": false, "allowed": ["1", "2", "3", "4", "5"]},
+            "rank": {"type": "int16", "nullable": false},
+            "first_year": {"type": "int16", "nullable": false},
+            "last_year": {"type": "int16", "nullable": false},
+            "figures_year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": true, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_code": {"type": "string", "nullable": true},
+            "programme_label": {"type": "string", "nullable": true},
+            "programme_kind": {"type": "string", "nullable": true, "allowed": ["guarantees", "loans_and_advances"]},
+            "line_label": {"type": "string", "nullable": true},
+            "legislative_text": {"type": "string", "nullable": true},
+            "voted_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "executed_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "gap_gdp_points": {"type": "double", "nullable": true},
+            "funds_attached_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_without_funds_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_without_funds_pct": {"type": "double", "nullable": true},
+            "commitment_deviation_points": {"type": "double", "nullable": true},
+            "stable_balance_gap_points": {"type": "double", "nullable": true},
+            "growth_gap_points": {"type": "double", "nullable": true},
+            "total_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "lines_sum_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "page": {"type": "string", "nullable": false, "allowed": ["budget-execute", "depenses", "recettes-et-solde"]},
+            "source_ids": {"type": "string", "nullable": false}
+          }
+        },
+        "legislative_totals_check": {
+          "key": ["year", "legislative_text", "total_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "legislative_text": {"type": "string", "nullable": false},
+            "total_label": {"type": "string", "nullable": false},
+            "total_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "lines_sum_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "is_marked": {"type": "bool", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "long_term_rate_monthly": {
+          "key": ["year", "month"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "month": {"type": "int8", "nullable": false},
+            "rate_pct": {"type": "double", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "revenue_sections_vote_execution": {
+          "key": ["year", "hierarchy_level", "category", "line_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "hierarchy_level": {"type": "int8", "nullable": false},
+            "category": {"type": "string", "nullable": false},
+            "line_label": {"type": "string", "nullable": false},
+            "line_code": {"type": "string", "nullable": true},
+            "voted_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "collected_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "no_gap_reason": {"type": "string", "nullable": true, "allowed": ["fonds_de_concours_total_only", "line_18_voted_not_in_file"]},
+            "voted_source_id": {"type": "string", "nullable": true},
+            "collected_source_id": {"type": "string", "nullable": true}
+          }
+        },
+        "revenue_vote_execution": {
+          "key": ["year", "line_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "line_label": {"type": "string", "nullable": false},
+            "voted_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "executed_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "no_gap_reason": {"type": "string", "nullable": true, "allowed": ["forecast_not_in_file", "lines_differ_from_total"]},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "spending_voted_executed": {
+          "key": ["year", "budget_part", "programme_code", "title_group"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_code": {"type": "string", "nullable": false},
+            "title_group": {"type": "string", "nullable": false, "allowed": ["T2", "other", "unsplit"]},
+            "programme_label": {"type": "string", "nullable": false},
+            "mission_code": {"type": "string", "nullable": true},
+            "mission_label": {"type": "string", "nullable": true},
+            "mission_family": {"type": "string", "nullable": false},
+            "voted": {"type": "decimal128(18, 2)", "nullable": true},
+            "executed": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "no_gap_reason": {"type": "string", "nullable": true, "allowed": ["no_executed_part", "no_executed_row", "no_voted_no_executed", "no_voted_part", "no_voted_row", "voted_2010", "voted_zero"]},
+            "amending_laws": {"type": "decimal128(18, 2)", "nullable": true},
+            "carried_over": {"type": "decimal128(18, 2)", "nullable": true},
+            "regulatory_moves": {"type": "decimal128(18, 2)", "nullable": true},
+            "funds_attached": {"type": "decimal128(18, 2)", "nullable": true},
+            "asymmetric_fungibility": {"type": "decimal128(18, 2)", "nullable": true},
+            "opened": {"type": "decimal128(18, 2)", "nullable": true},
+            "voted_basis": {"type": "string", "nullable": true, "allowed": ["budget", "pdf_extraction"]},
+            "executed_basis": {"type": "string", "nullable": true, "allowed": ["budget", "pdf_extraction"]},
+            "voted_source_id": {"type": "string", "nullable": true},
+            "executed_source_id": {"type": "string", "nullable": true}
+          }
+        },
+        "spending_voted_executed_programme": {
+          "key": ["year", "budget_part", "programme_code"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_code": {"type": "string", "nullable": false},
+            "programme_label": {"type": "string", "nullable": false},
+            "mission_code": {"type": "string", "nullable": true},
+            "mission_label": {"type": "string", "nullable": true},
+            "mission_family": {"type": "string", "nullable": false},
+            "voted": {"type": "decimal128(18, 2)", "nullable": true},
+            "executed": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "no_gap_reason": {"type": "string", "nullable": true, "allowed": ["no_executed_part", "no_executed_row", "no_voted_no_executed", "no_voted_part", "no_voted_row", "voted_2010", "voted_zero"]},
+            "amending_laws": {"type": "decimal128(18, 2)", "nullable": true},
+            "carried_over": {"type": "decimal128(18, 2)", "nullable": true},
+            "regulatory_moves": {"type": "decimal128(18, 2)", "nullable": true},
+            "funds_attached": {"type": "decimal128(18, 2)", "nullable": true},
+            "asymmetric_fungibility": {"type": "decimal128(18, 2)", "nullable": true},
+            "opened": {"type": "decimal128(18, 2)", "nullable": true},
+            "voted_basis": {"type": "string", "nullable": true, "allowed": ["budget", "pdf_extraction"]},
+            "executed_basis": {"type": "string", "nullable": true, "allowed": ["budget", "pdf_extraction"]},
+            "voted_source_id": {"type": "string", "nullable": true},
+            "executed_source_id": {"type": "string", "nullable": true}
+          }
+        },
+        "staff_voted_executed": {
+          "key": ["year", "budget_part", "programme_code"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG"]},
+            "programme_code": {"type": "string", "nullable": false},
+            "programme_label": {"type": "string", "nullable": false},
+            "mission_code": {"type": "string", "nullable": true},
+            "mission_label": {"type": "string", "nullable": true},
+            "mission_family": {"type": "string", "nullable": false},
+            "voted": {"type": "double", "nullable": true},
+            "executed": {"type": "double", "nullable": true},
+            "gap_fte": {"type": "double", "nullable": true},
+            "gap_pct": {"type": "double", "nullable": true},
+            "no_gap_reason": {"type": "string", "nullable": true, "allowed": ["no_executed_part", "no_executed_row", "no_voted_no_executed", "no_voted_part", "no_voted_row", "voted_zero"]},
+            "voted_source_id": {"type": "string", "nullable": true},
+            "executed_source_id": {"type": "string", "nullable": true}
+          }
+        },
+        "state_balance_totals": {
+          "key": ["year", "section"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "section": {"type": "string", "nullable": false, "allowed": ["assets", "liabilities", "net_position"]},
+            "line_label": {"type": "string", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_budget_three_way": {
+          "key": ["year", "series"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "series": {"type": "string", "nullable": false, "allowed": ["decided", "done", "had"]},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "is_marked": {"type": "bool", "nullable": false},
+            "lines_sum_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "gap_eur": {"type": "decimal128(18, 2)", "nullable": true},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_debt_interest": {
+          "key": ["year"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_negotiable_debt": {
+          "key": ["year", "month"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "month": {"type": "int8", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        }
+      }
+    }
+  ]
+}

@@ -7,7 +7,22 @@ registered builders fails when the dataset of a builder has no text, no display 
 default table that its builders do not write.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from core.publish.errors import PublishStop
+from core.publish.versions import (
+    FIRST_VERSION,
+    VERSIONS_DIR,
+    Entry,
+    VersionsError,
+    load_entries,
+    versions_path,
+)
+
+
+class VersionsFileError(PublishStop):
+    """The file of versions of a dataset cannot be read, or a dataset with tables has none."""
 
 
 @dataclass(frozen=True)
@@ -68,6 +83,44 @@ class DatasetText:
     #: The DuckDB query of the section Use the data, on the default table. None gives a plain
     #: read of the first rows of the default table, so a dataset needs no new card code.
     example_query: ExampleQuery | None = None
+    #: The versions of the dataset, oldest first; none for a dataset with no table. The card gives
+    #: the last one and lists them all. `with_versions` fills it from
+    #: `core/publish/versions/<dataset>.json` when the card is built, not when this module loads.
+    versions: tuple[Entry, ...] = ()
+
+    @property
+    def version(self) -> str | None:
+        """The version of the dataset, the one of its last entry; None when it has none."""
+        return self.versions[-1].version if self.versions else None
+
+
+def with_versions(text: DatasetText, dataset: str, folder: Path = VERSIONS_DIR) -> DatasetText:
+    """Return the text with the versions that the file of the dataset holds.
+
+    Args:
+        text: The text of the dataset.
+        dataset: The dataset name.
+        folder: The folder of the files of versions; the one of the repository by default.
+
+    Returns:
+        A copy of `text` whose `versions` are the entries of the file, oldest first.
+
+    Raises:
+        VersionsFileError: If the file cannot be read, or holds no version: the publish always
+            has tables, so a dataset with no version is an error here. The message names the
+            file.
+    """
+    try:
+        versions = load_entries(dataset, folder)
+    except VersionsError as error:
+        raise VersionsFileError(str(error)) from error
+    if not versions:
+        raise VersionsFileError(
+            f"dataset {dataset} has tables and no version; run "
+            f"`uv run python -m core version {dataset}` to write version {FIRST_VERSION} in "
+            f"{versions_path(dataset, folder)}"
+        )
+    return replace(text, versions=versions)
 
 
 MODEL_URL = "https://public-money-fr.readthedocs.io/en/latest/state_budget_model.html"

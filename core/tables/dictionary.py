@@ -17,7 +17,7 @@ import pandera.pandas as pa
 from core.markdown import escape
 from core.publish.hub import DATASET_NAMES, NAMESPACE, files_url, repo_id, table_file
 from core.tables.build import Builder, load_builders
-from core.tables.schemas import KEYS, SCHEMAS, frame_check_columns
+from core.tables.schemas import KEYS, SCHEMAS, check_allowed_values, frame_check_columns
 
 _TYPE_NAMES = {"string[pyarrow]": "string"}
 
@@ -39,8 +39,9 @@ def _check_lines(column: pa.Column) -> list[str]:
     lines = []
     for check in column.checks:
         stats = check.statistics or {}
-        if "allowed_values" in stats:
-            values = ", ".join(_code(value) for value in stats["allowed_values"])
+        allowed = check_allowed_values(check)
+        if allowed is not None:
+            values = ", ".join(_code(value) for value in allowed)
             lines.append(f"allowed values: {values}")
         elif "pattern" in stats:
             lines.append(f"pattern: {_code(stats['pattern'])}")

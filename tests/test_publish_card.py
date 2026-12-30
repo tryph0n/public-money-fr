@@ -26,6 +26,7 @@ from core.publish.dataset_text import (
     Statement,
 )
 from core.publish.licence_duties import CC_BY_4_URL
+from core.publish.versions import Entry
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import load_builders
 from core.tables.writer import TableMetadata
@@ -524,6 +525,7 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
         TEXT,
         statements=(Statement("Personal data", "Names."),),
         glossary=(GlossaryEntry("AE", "a term"),),
+        versions=(Entry("0.9.0", ("First version.",), {}),),
     )
     card = build_card("sam-bot/public-money-core", metadata((AMECO, CRPA)), manifest, text)
     headings = [line for line in card.splitlines() if line.startswith("## ")]
@@ -532,6 +534,7 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
         "## Tables",
         "## Licence",
         "## Use the data",
+        "## Versions",
         "## Personal data",
         "## Inputs",
         "## Inputs under CC BY 4.0",
@@ -727,14 +730,24 @@ def test_use_section_of_core_gives_the_example_query_as_written_with_no_figure(
     assert f"({MODEL_URL}#grain-and-columns)" in section
 
 
-def test_use_section_names_the_default_table_and_pins_a_commit_of_the_dataset(
+def test_use_section_names_the_default_table_and_reads_a_version_at_its_tag_or_a_commit(
     manifest: dict[str, Source],
 ) -> None:
+    text = dataclasses.replace(TEXT, versions=(Entry("2.1.0", ("A change.",), {}),))
+    section = use_section(
+        build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, text)
+    )
+    assert "loads `macro_fr` when no subset is given" in section
+    assert "hf://datasets/sam-bot/public-money-core@v2.1.0/data/macro_fr.parquet" in section
+    assert "(#versions)" in section
+    assert f"]({HUB}/commits/main)" in section
+
+
+def test_use_section_of_a_text_with_no_version_has_no_tag(manifest: dict[str, Source]) -> None:
     section = use_section(
         build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
     )
-    assert "loads `macro_fr` when no subset is given" in section
-    assert "hf://datasets/sam-bot/public-money-core@<commit>/data/macro_fr.parquet" in section
+    assert "@v" not in section
     assert f"]({HUB}/commits/main)" in section
 
 
@@ -919,3 +932,31 @@ def test_text_of_a_dataset_with_tables_says_that_its_tables_hold_no_personal_dat
     assert statements["Personal and sensitive information"].startswith(
         "The tables hold no personal data"
     )
+
+
+def test_card_gives_its_version_and_lists_the_versions_newest_first(
+    manifest: dict[str, Source],
+) -> None:
+    versions = (
+        Entry("0.9.0", ("First version.",), {}),
+        Entry("2.0.0", ("Table t, column a: removed.", "Column b is now c."), {}),
+    )
+    text = dataclasses.replace(TEXT, versions=versions)
+
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, text)
+
+    assert "\nVersion: 2.0.0 (" in card
+    section = card.partition("\n## Versions\n")[2].partition("\n## ")[0]
+    assert "Semantic Versioning 2.0.0" in section
+    assert section.index("### 2.0.0") < section.index("### 0.9.0")
+    assert "- Table t, column a: removed.\n- Column b is now c.\n" in section
+    assert "- First version.\n" in section
+
+
+def test_card_of_a_dataset_with_no_version_has_no_section_versions(
+    manifest: dict[str, Source],
+) -> None:
+    card = build_card("sam-bot/public-money-core", metadata((AMECO,)), manifest, TEXT)
+
+    assert "## Versions" not in card
+    assert "Version:" not in card

@@ -42,32 +42,6 @@ METHOD_PATH = f"{a_propos_des_donnees.PAGE.path}#{section_id(a_propos_des_donnee
 
 logger = logging.getLogger(__name__)
 
-#: The former name of each renamed column, by table and by its new name. The site deploys on each
-#: merge, and the files on the Hub keep the former names until the next run of `data-refresh`.
-#: Remove this constant and `load_renamed` at the change that freezes version 1.0 of the data
-#: (issue #311): the published files then have the new names.
-FORMER_NAMES = {
-    "budget_growth_forecasts": {"growth_gap": "growth_error"},
-    "highlights": {"growth_gap_points": "growth_error_points"},
-}
-
-
-def load_renamed(ref: MartRef) -> Mart:
-    """Read a mart, also from a file that still has the former names of `FORMER_NAMES`.
-
-    Raises:
-        MartError: As `load_mart`; `MartNotPublished` when the file has neither name of a column.
-    """
-    former = FORMER_NAMES.get(ref.table, {})
-    try:
-        return load_mart(ref.dataset, ref.table, ref.columns)
-    except MartNotPublished as error:
-        if former.keys().isdisjoint(error.missing_columns):
-            raise
-    mart = load_mart(ref.dataset, ref.table, [former.get(name, name) for name in ref.columns])
-    current = {old: new for new, old in former.items()}
-    return dataclasses.replace(mart, rows=mart.rows.rename(columns=current))
-
 
 def read_marts(page: Page) -> Marts:
     """Read the marts that a page names, each with the columns that the page declares only.
@@ -78,7 +52,7 @@ def read_marts(page: Page) -> Marts:
     marts: dict[MartRef, Mart | None] = {}
     for ref in page.marts:
         try:
-            mart = load_renamed(ref)
+            mart = load_mart(ref.dataset, ref.table, ref.columns)
         except MartNotPublished as error:
             logger.warning("%s shows a mart as not published yet: %s", page.path, error)
             marts[ref] = None

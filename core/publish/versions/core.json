@@ -1,0 +1,132 @@
+{
+  "versions": [
+    {
+      "version": "0.9.0",
+      "changes": [
+        "First version, before version 1.0.0. The tag v0.9.0 keeps the files as they are at this version, for good. The tables and columns can still change until version 1.0.0, and such a change gets a new version."
+      ],
+      "tables": {
+        "fiscal_commitments": {
+          "key": ["document", "document_date", "target_year", "indicator"],
+          "columns": {
+            "commitment_type": {"type": "string", "nullable": false, "allowed": ["finance_law", "medium_term_plan", "programming_law", "stability_programme"]},
+            "document": {"type": "string", "nullable": false},
+            "document_date": {"type": "date32[day]", "nullable": false},
+            "reference": {"type": "string", "nullable": true},
+            "entry_method": {"type": "string", "nullable": false, "allowed": ["file", "hand"]},
+            "target_year": {"type": "int16", "nullable": false},
+            "indicator": {"type": "string", "nullable": false},
+            "value": {"type": "double", "nullable": false},
+            "unit": {"type": "string", "nullable": false, "allowed": ["eur", "pct", "pct_gdp"]},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "legislative_texts": {
+          "key": ["year", "legislative_text", "line_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "legislative_text": {"type": "string", "nullable": false, "allowed": ["Dernière LFR/LFG", "Exécution", "LFI"]},
+            "hierarchy_level": {"type": "int8", "nullable": false},
+            "category": {"type": "string", "nullable": false},
+            "sub_category": {"type": "string", "nullable": false},
+            "line_label": {"type": "string", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "macro_fr": {
+          "key": ["year", "month", "indicator", "sector", "unit", "source_id"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "month": {"type": "int8", "nullable": true},
+            "indicator": {"type": "string", "nullable": false},
+            "sector": {"type": "string", "nullable": true, "allowed": ["S13", "S1311", "S1313", "S1314", "odac", "state"]},
+            "value": {"type": "double", "nullable": false},
+            "unit": {"type": "string", "nullable": false, "allowed": ["eur", "pct", "pct_gdp"]},
+            "is_forecast": {"type": "bool", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "nomenclature": {
+          "key": ["year", "programme_code"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "programme_code": {"type": "string", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_label": {"type": "string", "nullable": false},
+            "mission_code": {"type": "string", "nullable": true},
+            "mission_label": {"type": "string", "nullable": true},
+            "mission_family": {"type": "string", "nullable": false},
+            "source_id": {"type": "string", "nullable": false},
+            "programme_label_source_id": {"type": "string", "nullable": false},
+            "mission_label_source_id": {"type": "string", "nullable": true},
+            "mission_code_source_id": {"type": "string", "nullable": true}
+          }
+        },
+        "state_balance_sheet": {
+          "key": ["year", "statement", "section", "line_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "statement": {"type": "string", "nullable": false, "allowed": ["balance_sheet", "income_statement"]},
+            "section": {"type": "string", "nullable": true},
+            "line_label": {"type": "string", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_budget_lines": {
+          "key": ["year", "budget_part", "programme_code", "title_group", "stage", "credit_type"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_code": {"type": "string", "nullable": false},
+            "title_group": {"type": "string", "nullable": false, "allowed": ["T2", "other", "unsplit"]},
+            "stage": {"type": "string", "nullable": false, "allowed": ["amending_laws", "amendments", "asymmetric_fungibility", "bill", "carried_over", "executed", "funds_attached", "opened", "regulatory_moves", "voted"]},
+            "credit_type": {"type": "string", "nullable": false, "allowed": ["AE", "CP"]},
+            "basis": {"type": "string", "nullable": false, "allowed": ["budget", "pdf_extraction"]},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_employment": {
+          "key": ["year", "programme_code", "stage"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "programme_code": {"type": "string", "nullable": false},
+            "stage": {"type": "string", "nullable": false, "allowed": ["amendments", "bill", "executed", "voted"]},
+            "fte": {"type": "double", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_monthly": {
+          "key": ["year", "month", "category", "sub_category", "line_label"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "month": {"type": "int8", "nullable": false},
+            "hierarchy_level": {"type": "int8", "nullable": false},
+            "category": {"type": "string", "nullable": false},
+            "sub_category": {"type": "string", "nullable": true},
+            "line_label": {"type": "string", "nullable": false},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        },
+        "state_revenue_lines": {
+          "key": ["year", "budget_part", "hierarchy_level", "line_label", "stage"],
+          "columns": {
+            "year": {"type": "int16", "nullable": false},
+            "budget_part": {"type": "string", "nullable": false, "allowed": ["BA", "BG", "CAS", "CCF"]},
+            "hierarchy_level": {"type": "int8", "nullable": true},
+            "line_label": {"type": "string", "nullable": false},
+            "line_code": {"type": "string", "nullable": true},
+            "category": {"type": "string", "nullable": false},
+            "stage": {"type": "string", "nullable": false, "allowed": ["amending_laws", "collected", "collected_gross", "voted"]},
+            "amount_eur": {"type": "decimal128(18, 2)", "nullable": false},
+            "source_id": {"type": "string", "nullable": false}
+          }
+        }
+      }
+    }
+  ]
+}

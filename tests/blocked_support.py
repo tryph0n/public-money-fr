@@ -1,6 +1,7 @@
 """Builders, lockfiles and a run of the pin check for the tests of the blocked datasets."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -9,7 +10,9 @@ import pytest
 from core.fetch import pins
 from core.fetch.fetcher import DEFAULT_LOCK_PATH
 from core.fetch.lockfile import LockedFile, Lockfile
+from core.publish import publisher
 from core.publish.dataset_text import DATASET_TEXTS, DatasetText
+from core.publish.versions import VERSIONS_DIR, Entry
 from core.sources.manifest import Source
 from core.tables.build import Builder, TableRef
 from tests.test_project_tables import KEY, mart_frame, mart_schema
@@ -87,8 +90,14 @@ def run_pins(
     return code, report
 
 
+def made_up_versions(text: DatasetText, dataset: str, folder: Path = VERSIONS_DIR) -> DatasetText:
+    """Stand for `with_versions` of a dataset that has no file of versions."""
+    return replace(text, versions=(Entry("0.9.0", ("First version.",), {}),))
+
+
 def give_texts(monkeypatch: pytest.MonkeyPatch, default_tables: Mapping[str, str]) -> None:
     """Give each dataset a text whose default table is the one that the mapping names."""
     for dataset, table in default_tables.items():
         text = DatasetText("A summary of the tables.", display_name=dataset, default_table=table)
         monkeypatch.setitem(DATASET_TEXTS, dataset, text)
+    monkeypatch.setattr(publisher, "with_versions", made_up_versions)

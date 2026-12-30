@@ -11,8 +11,10 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
+import httpx2
 import pytest
 import yaml
+from huggingface_hub import GitRefInfo, GitRefs
 from huggingface_hub.errors import HfHubHTTPError
 
 from core.cli import PUBLISH_REFUSED, REFUSAL_EXIT_CODE
@@ -25,7 +27,7 @@ from core.fetch.unavailable import main as unavailable_main
 from core.publish import publisher
 from core.publish.card import CardError
 from core.publish.card_check import CardRejectedError, check_card
-from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.dataset_text import DATASET_TEXTS, VersionsFileError, with_versions
 from core.publish.errors import PublishStop
 from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
@@ -895,6 +897,15 @@ def stop_two_files(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     return str(error.value)
 
 
+def stop_versions_file(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    (tmp_path / "core.json").write_text("<<<<<<< HEAD", encoding="utf-8")
+    mp.setattr(publisher, "with_versions", functools.partial(with_versions, folder=tmp_path))
+    path = write_macro(tmp_path / "a.parquet")
+    with pytest.raises(VersionsFileError) as error:
+        publisher.prepare("core", [path], load_manifest())
+    return str(error.value)
+
+
 def stop_no_summary(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     mp.setitem(DATASET_TEXTS, "core", dataclasses.replace(DATASET_TEXTS["core"], summary=""))
     path = write_macro(tmp_path / "a.parquet")
@@ -918,9 +929,40 @@ def stop_card_rejected(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     return str(error.value)
 
 
+def tag_failure(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    """Return the message of a tag that the Hub refused after the upload."""
+
+    class RefusingHub:
+        def list_repo_refs(self, repo_id: str, *, repo_type: str) -> GitRefs:
+            return GitRefs(
+                branches=[GitRefInfo("main", "refs/heads/main", "c1")], converts=[], tags=[]
+            )
+
+        def create_tag(self, repo_id: str, *, tag: str, revision: str, repo_type: str) -> None:
+            raise httpx2.ConnectError("(Request ID: x)\n\n403 Forbidden: no.")
+
+    upload = publisher.Upload("sam-bot/public-money-core", {}, "h", 1, (), "0.9.0")
+    with pytest.raises(publisher.TagError) as error:
+        publisher.ensure_tag(RefusingHub(), upload, None)
+    return str(error.value)
+
+
+def test_the_advice_for_a_tag_that_failed_says_the_data_is_published_and_asks_for_no_fix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    message = tag_failure(tmp_path, monkeypatch)
+    assert "403" in message.splitlines()[0]
+    advice = publish_advice(tmp_path, f"ERROR {message}")
+    assert "is published, and only its version tag is missing" in advice
+    assert "No pull request is needed" in advice
+    assert "fix it in a pull request" not in advice.lower()
+    assert "Nothing was published" not in advice
+
+
 STOPS: dict[type, list[Callable[..., str]]] = {
     PublishError: [stop_no_table, stop_not_parquet, stop_two_files],
     CardError: [stop_no_summary],
+    VersionsFileError: [stop_versions_file],
     StaleDateError: [stop_stale_date],
     CardRejectedError: [stop_card_rejected],
 }
