@@ -31,7 +31,7 @@ key, as for a shared table. A project table whose file gives no key makes `build
 
 The page [Data dictionary](_generated/data_dictionary.md) shows the project table in a section
 titled with its dataset and its table, made from the schema and the key of its builder, so the new
-table needs no docs edit there.
+table needs no docs edit there. Record a new table in the version of its dataset: [Versions of a dataset](develop.md#versions-of-a-dataset).
 
 `Builder.max_rows` is the most rows that the table may have; `build` refuses a table above it. Set it
 for a mart that a page of the site reads (section "Size limit of a mart" of the

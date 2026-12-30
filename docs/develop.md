@@ -15,7 +15,8 @@ of the list below (`coverage` after a `build`); a seventh, `nomenclature-page`, 
 this page written again (`build nomenclature`, then `nomenclature-page`, then commit the page);
 `uv run pytest tests/test_nomenclature_builder.py` compares it with a build when the fetched
 sources are present and pinned (see the paragraph on the skipped tests below), and skips
-otherwise. On a clean clone, start with `fetch --skip-manual`, as in
+otherwise. An eighth command, `version`, records a change of the published tables
+([Versions of a dataset](#versions-of-a-dataset)). On a clean clone, start with `fetch --skip-manual`, as in
 [Getting started](getting_started.md): plain `fetch` exits 1 until each source of kind `manual`
 has its file in `data/manual/`, under the name that the manifest gives (the `filename` parameter
 of the download URL, else the last part of its path, decoded); rename or link a file that the browser
@@ -332,6 +333,74 @@ statement that no table publishes it.
   (run the fetch again when the lockfile has no series checksum for a file that the date records
   one for; for any other cause, read the date again at `last_update.url`). What to do after such a
   stop: [After a "Data refresh failed" issue](refresh_failed.md#step-publish).
+
+## Versions of a dataset
+
+Each dataset that has tables has one version, `MAJOR.MINOR.PATCH`, from
+[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), where the public API is the
+tables and their columns. A dataset with no table has none. The first version of each dataset is
+0.9.0, also when it gets its first tables later. The version of a dataset is the one of the last
+entry of `core/publish/versions/<dataset>.json`, which holds for each version the text of what changed for
+a reader and the shape of the tables at that version: for each table its key, and for each column
+its type in the Parquet file (`core.tables.writer.arrow_type`, so `Int8` and `int8` are both
+`int8`), whether it accepts empty cells and its allowed values. The code reads the version from
+there (`core/publish/versions.py`, `core/tables/shape.py`).
+
+| Change | Number, from 1.0.0 on | Number, before 1.0.0 |
+| --- | --- | --- |
+| A table, its file or a column is removed or renamed; the type, the unit or the meaning of a column changes; a column starts to accept empty cells; an allowed value is removed or renamed; the key of a table changes | major | minor |
+| A table, a column or an allowed value is added; a column no longer accepts empty cells | minor | patch |
+| The project corrects what its own processing made wrong (a value, a row that is missing, a row that must not be there), with the same tables, columns and allowed values | patch | patch |
+| Rows that a source adds, corrects or removes, a new source, rows that the project left out by choice and now loads, new texts of the card | none | none |
+
+Before 1.0.0, the tables and columns can still change: *"Major version zero (0.y.z) is for initial
+development. Anything MAY change at any time."* (Semantic Versioning 2.0.0, item 4). Such a change
+still gets a new version, so that a reader sees it: 0.9.0 goes to 0.10.0 when the change can break
+the code of a reader, and to 0.9.1 for each other change. An addition does not raise the second
+number, so that a rise of it always tells a reader to look at their code
+([Cargo](https://doc.rust-lang.org/cargo/reference/semver.html) reads the versions before 1.0.0 in
+the same way).
+
+Version 1.0.0 of a dataset comes after the review of its data, and it needs no change of the
+tables. Run `uv run python -m core version <dataset> --note "..."` with a sentence that says what
+1.0.0 means for a reader, then write `1.0.0` in `version` of the new entry, because the command
+gives the smallest number.
+
+When a pull request changes a table, a key, a column, its type, its empty cells or its allowed
+values, ask: does the card of the dataset on Hugging Face give the version of the last entry? If it
+does, the version is published: add an entry (1 and 2 below). If it does not, the version is not
+published yet: complete that entry (3, then 2).
+
+1. Run `uv run python -m core version <dataset>`. It compares the tables of the code with the last
+   entry and adds an entry with the smallest number that the change needs, with one line for each
+   change. A table that the pull request adds to a dataset with no version gives it version 0.9.0.
+2. Write in the entry, in `core/publish/versions/<dataset>.json`, what changed for a reader. For a
+   renamed column, give the old and the new name (`--note`, or by hand): the command sees a
+   removal and an addition, which needs a major version (before 1.0.0, a minor one). A change of
+   the unit or of the meaning of a column that keeps its name and its type, and a correction of values, are not seen: run
+   `uv run python -m core version <dataset> --note "..."`, which gives a patch version, and for a
+   change of unit or meaning that needs a larger number edit `version` of the new entry by hand.
+3. Add `--update-last` to the command: `uv run python -m core version <dataset> --update-last`. It
+   completes the last entry and adds no other. It compares the tables with the version before
+   that entry, the only one that a reader saw, so a line that the new shape makes false goes, a
+   line that you wrote stays, and a new change adds its line; the first version keeps its lines and
+   takes the new shape. Its number rises only if the change needs it, as compared with the version
+   before it, and never falls: after a change that is undone, lower `version` by hand. When the
+   tables equal the version before again and no line is left, the command removes the entry. Read
+   the lines again after each run: a generated line that you edited by hand can hide a later change.
+   The command cannot know that the version is published: on a published one the change would be
+   rewritten in the history, and only the diff of the pull request shows it.
+
+`tests/test_versions.py` (`test_the_versions_of_each_dataset_match_the_tables_of_the_code`) fails in
+the CI when the tables of the code differ from the last entry, when a number is too small for the
+change that its entry records (a larger number passes), when the first version is not 0.9.0, when a
+version does not rise, when an entry says nothing of what changed, or when a dataset with tables
+has no entry. The message names the dataset, the table and the column, the smallest number and the
+file to edit. An allowed list that appears or disappears counts as minor, and the check does not
+see a value dropped at the moment a column gets its first list, or when a list is removed in one
+version and comes back shorter in a later one. The check does not see a change of the meaning or of the unit of a column, a
+correction of values, a change of the path of a file, or an entry of a published version that a
+person rewrites in place of adding one; the review sees the last in the diff.
 
 ## Changed pins and the series checksum
 
@@ -1571,7 +1640,8 @@ The columns that can hold a rate or a count, such as `value` in `macro_fr`, are 
 
 The page [Data dictionary](_generated/data_dictionary.md) lists the columns, checks, key and rules of each
 table; the docs build writes it from `SCHEMAS` and `KEYS` and from the schema and the key of each project
-builder, so a change of a schema needs no docs edit.
+builder, so a change of a schema needs no docs edit. A change of the columns, the key, a type, the empty cells or the allowed values must be recorded
+in the version of the dataset: [Versions of a dataset](#versions-of-a-dataset).
 
 How a project writes its own table with the same function:
 [Write a project table](project_table.md).

@@ -7,6 +7,7 @@ import pandera.pandas as pa
 import pytest
 
 from core.cli import main
+from core.publish.hub import DATASET_NAMES
 from core.publish.versions import (
     Entry,
     Level,
@@ -19,7 +20,7 @@ from core.publish.versions import (
     next_entries,
 )
 from core.sources.manifest import Source
-from core.tables.build import Builder
+from core.tables.build import Builder, registered_builders
 from core.tables.shape import ColumnShape, TableShape, dataset_shape, table_shape
 
 YEAR = ColumnShape("int16", False)
@@ -431,3 +432,16 @@ def test_the_command_removes_an_unpublished_version_when_its_change_is_undone(
     out = capsys.readouterr().out
     assert "removed version 0.9.1; the tables equal 0.9.0 again" in out
     assert "right only if the card of the dataset on Hugging Face does not give 0.9.1" in out
+
+
+def test_the_versions_of_each_dataset_match_the_tables_of_the_code() -> None:
+    builders = registered_builders()
+    problems = [
+        problem
+        for dataset in DATASET_NAMES
+        for problem in check_entries(
+            dataset, load_entries(dataset), dataset_shape(dataset, builders)
+        )
+    ]
+
+    assert problems == [], "\n".join(problems)

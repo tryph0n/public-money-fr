@@ -91,9 +91,10 @@ succeeds, so until then a table on the Hub can hold other years or rows than the
 Built on `main`:
 
 - Commands (`core/cli.py`): `fetch`, `extract`, `build`, `validate` and `publish`, `nomenclature-page`, which
-  writes the page Programme and mission changes, and `coverage`, which writes the committed row
+  writes the page Programme and mission changes, `coverage`, which writes the committed row
   counts of the State budget tables by year (`docs/coverage/`, shown on the page Coverage and
-  quality) or checks them; their help and their exit codes are on the page
+  quality) or checks them, and `version`, which records a new version of the tables of a dataset;
+  their help and their exit codes are on the page
   [Commands](https://public-money-fr.readthedocs.io/en/latest/_generated/cli.html).
 - Sources: one file for each source in `core/sources/`, listed in the
   [data catalogue](https://public-money-fr.readthedocs.io/en/latest/catalogue.html).
