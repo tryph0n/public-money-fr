@@ -22,9 +22,9 @@ from tests.voted_executed_support import depenses_site
 BUTTON = "Télécharger : Budget voté et budget dépensé, par programme (CSV)"
 
 OPENING_SAID = [
-    "0,2\u202fMd€ en 2025, budget général, budget dépensé",
-    "Budget général, budget dépensé\u00a0: de 0,1\u202fMd€ en 2010 à 0,2\u202fMd€ en 2025 "
-    "(valeur la plus haute, comme en 2023 et en 2024). "
+    "168,0\u202fM€ en 2025, budget général, budget dépensé",
+    "Budget général, budget dépensé\u00a0: de 110,0\u202fM€ en 2010 à 168,0\u202fM€ en 2025. "
+    "Valeur la plus haute\u00a0: 240,0\u202fM€ en 2023. "
     "Pas de valeur (n. c.)\u00a0: 2011 à 2022.",
 ]
 

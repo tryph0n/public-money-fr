@@ -22,7 +22,7 @@ import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.amounts import amount_text, billions, by_sign, in_md, more_or_less
+from web.amounts import amount_text, billions, by_sign, more_or_less
 from web.chart_forms import Choice, absent_stages, absent_years, gap_bars, stage_bars
 from web.chart_plot import MISSING
 from web.charts import Drawing, chart, stages
@@ -120,8 +120,8 @@ CHART_STAGES = ("Budget voté", "Budget dépensé")
 TOTALS_UNIT = "Milliards d’euros"
 """The unit of the budget général, whose amounts are of hundreds of billions."""
 UNIT = "Millions d’euros"
-"""The unit of the charts of the search: the smallest programmes spend a few thousand euros, which
-billions round to zero."""
+"""The unit of the charts and of the table of the search. Hundreds of gaps of the table are under
+5 million euros, which billions with two decimals round to zero."""
 GAP_HEADING = "L’écart par année"
 SEARCH_HEADING = "Chercher une mission"
 OVERVIEW = PageLink("Vue d’ensemble", "finances-publiques.html")
@@ -145,6 +145,15 @@ amount are the spending of the page, 584 981 581 788,17 euros."""
 
 def _million(amount: Decimal | None) -> float | None:
     return None if amount is None else float(amount) / 1e6
+
+
+def _in_millions(amount: float) -> str:
+    """Return an amount in `UNIT`, the unit of the chart: « 578 038,7 M€ ».
+
+    One that this unit rounds to zero keeps its euros, as « 42 000 € ».
+    """
+    text = number(amount / 1e6, 1)
+    return amount_text(Decimal(amount)) if text == number(0, 1) else f"{text} M€"
 
 
 def _programmes(count: int, one: str, several: str) -> str:
@@ -627,11 +636,10 @@ def _choice_reading(
         what: What the amounts are, after the name of the choice.
         words: The other arguments of `web.readings.reading`.
     """
-    whole = one.keys == {"mission": ALL, "programme": ALL}
     last = max((year for year, value in values if value is not None), default=0)
     found = reading(
         by_year((year, value) for year, value in values if year <= last),
-        in_md if whole else lambda value: amount_text(Decimal(value)),
+        _in_millions,
         subject=f"{one.subject}, {what}",
         **words,
     )

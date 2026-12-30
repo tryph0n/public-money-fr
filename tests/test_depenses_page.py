@@ -219,6 +219,20 @@ def test_a_mission_says_that_its_programmes_change_only_when_they_are_not_the_sa
     }
 
 
+@pytest.mark.parametrize(
+    ("spent", "figure"),
+    [(Decimal("5e9"), "5\u202f000,0 M€"), (Decimal(42_000), "42\u202f000 €")],
+    ids=["billions", "an-amount-that-millions-round-to-zero"],
+)
+def test_the_figure_of_a_choice_has_the_unit_of_its_chart(spent: Decimal, figure: str) -> None:
+    rows = ve.prepare(frames()[0])
+    rows.loc[(rows["programme_code"] == "151") & (rows["year"] == 2025), "executed"] = spent
+
+    readings = choice_readings(choices(rows, general_totals(ve.totals(rows))))
+
+    assert [r.figure for r in readings if r.keys["programme"] == "151"] == [figure]
+
+
 def test_the_figure_of_a_negative_spending_says_that_the_source_gives_it() -> None:
     rows = ve.prepare(frames()[0])
     rows.loc[(rows["programme_code"] == "151") & (rows["year"] == 2025), "executed"] = Decimal(-5e6)
