@@ -16,6 +16,7 @@ from tests.download_support import (
     FAMILY,
     FILTERS,
     OTHER_MART,
+    REVENUE,
     SPENDING,
     YEAR,
     bars,
@@ -31,7 +32,7 @@ from tests.download_support import (
 )
 from tests.site_support import complete, read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
-from web.download import DownloadError
+from web.download import DownloadError, whole_file, whole_files
 from web.model import (
     Column,
     Content,
@@ -490,6 +491,16 @@ def test_a_table_names_the_choices_that_hide_its_rows_at_opening_and_the_file_wi
     )
 
     assert (found and (found.shown, found.file and found.file.title)) == expected
+
+
+def test_without_javascript_a_page_names_the_file_of_every_row_and_not_its_filtered_twin() -> None:
+    filtered = one()
+    chosen_year = one("annee-choisie", rows=REVENUE, filters=FILTERS[:1])
+    every_year = one("toutes-les-annees", rows=REVENUE.copy(), filters=())
+    content = Content(downloads=(filtered, chosen_year, every_year))
+
+    assert whole_files(content) == (filtered, every_year)
+    assert whole_file(content, chosen_year) is every_year
 
 
 def test_the_caption_of_a_table_says_at_opening_the_choice_that_narrows_it_and_not_the_other(

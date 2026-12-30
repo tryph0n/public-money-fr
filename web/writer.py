@@ -258,9 +258,10 @@ def opening_rows(
     if not hiding:
         return None
     names = {chart.file for chart in charts if chart.table == table}
+    file = next((item for item in content.downloads if item.name in names), None)
     return OpeningRows(
         tuple(f"{control.label} : {option.text}" for control, option in _chosen(charts, hiding)),
-        next((item for item in content.downloads if item.name in names), None),
+        file and download.whole_file(content, file),
     )
 
 
@@ -297,6 +298,7 @@ ENVIRONMENT.globals["break_place"] = break_place
 ENVIRONMENT.globals["choice_words"] = choice_words
 ENVIRONMENT.globals["opening_rows"] = opening_rows
 ENVIRONMENT.globals["data_file"] = download.data_file
+ENVIRONMENT.globals["whole_files"] = download.whole_files
 
 
 def source_line(chart: Chart) -> str:

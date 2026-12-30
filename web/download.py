@@ -69,6 +69,33 @@ def data_file(page: Page, download: Download) -> str:
     return f"{PurePosixPath(page.path).stem}.{download.name}{DATA_SUFFIX}"
 
 
+def whole_file(content: Content, download: Download) -> Download:
+    """Return the file of the page that says it holds every row of a download.
+
+    The data file of a download with filters holds every row, but its title can name the choice
+    (« Solde budgétaire de chaque mois, année choisie »), which a reader without JavaScript cannot
+    make. When the page has a file of the same rows with no filter, that file is the answer; else
+    the download itself.
+    """
+    if not download.filters:
+        return download
+    return next(
+        (
+            other
+            for other in content.downloads
+            if not other.filters
+            and other.marts == download.marts
+            and other.rows.equals(download.rows)
+        ),
+        download,
+    )
+
+
+def whole_files(content: Content) -> tuple[Download, ...]:
+    """Return the files that a page names without JavaScript, each set of rows once."""
+    return tuple(item for item in content.downloads if whole_file(content, item) is item)
+
+
 def _json_value(page: Page, column: str, value: Any) -> Any:
     """Return a value of the rows as a JSON value that the browser writes in the CSV as it is."""
     if value is None or value is pd.NA or value is pd.NaT:

@@ -948,7 +948,10 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   page has, a key of another kind than the options, and a table where only some rows have keys.
   With JavaScript off the HTML shows the rows of the choices at opening, and the writer puts a
   sentence over the table that names these choices and links the data file, which holds every row
-  (`opening_rows` in `web/writer.py`); the page writes nothing for it.
+  (`opening_rows` in `web/writer.py`); the page writes nothing for it. When a page has a file of
+  the chosen rows and a file of the same rows with no filter, the sentence and the list of files
+  that replaces the buttons name the second only (`whole_file` in `web/download.py`): a title such
+  as « année choisie » names a choice that this reader cannot make.
   A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
   List the leader before the follower. In a table that a chart shares, the name of each row that
