@@ -59,7 +59,7 @@ FORECASTS = MartRef(
         "document_date",
         "forecast_growth",
         "realised_growth",
-        "growth_error",
+        "growth_gap",
         "reference",
         "source_id",
     ),
@@ -102,8 +102,8 @@ def last_year(years: Iterable[int]) -> int:
 
 
 def gap_chart(rows: pd.DataFrame) -> Drawing:
-    """Return the bars of the error of each budget year; a year with no row is a missing one."""
-    found = dict(zip(rows["year"].astype(int), rows["growth_error"], strict=True))
+    """Return the bars of the gap of each budget year; a year with no row is a missing one."""
+    found = dict(zip(rows["year"].astype(int), rows["growth_gap"], strict=True))
     return gap_bars(
         [(year, found.get(year)) for year in range(FIRST_YEAR, last_year(found) + 1)],
         "growth",
@@ -130,7 +130,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             (NOT_COMPUTABLE,) * 3 + (None,)
             if row is None
             else (
-                row["growth_error"],
+                row["growth_gap"],
                 row["forecast_growth"],
                 row["realised_growth"],
                 date_text(year, row["document_date"]),
@@ -155,7 +155,7 @@ def last_sentence(last: dict[Hashable, Any]) -> str:
         f"En {last['year']}, le projet de budget comptait sur une croissance de "
         f"{percent(last['forecast_growth'])} ; la croissance observée est de "
         f"{percent(last['realised_growth'])}, soit un écart de "
-        f"{growth_points(last['growth_error'])} ({MEANING(last['growth_error'])})."
+        f"{growth_points(last['growth_gap'])} ({MEANING(last['growth_gap'])})."
     )
 
 
@@ -166,15 +166,15 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
         records: The rows of the mart, by year.
     """
     last = records[-1]
-    below = sum(row["growth_error"] < 0 for row in records)
-    lowest = min(records, key=lambda row: row["growth_error"])
-    highest = max(records, key=lambda row: row["growth_error"])
+    below = sum(row["growth_gap"] < 0 for row in records)
+    lowest = min(records, key=lambda row: row["growth_gap"])
+    highest = max(records, key=lambda row: row["growth_gap"])
     return Paragraph(
         f"{last_sentence(last)} "
         f"Sur les {len(records)} années de {records[0]['year']} à {last['year']}, la croissance "
         f"observée est plus faible que prévu dans {below} d’entre elles ; l’écart le plus bas est "
-        f"de {growth_points(lowest['growth_error'])} en {lowest['year']}, le plus haut de "
-        f"{growth_points(highest['growth_error'])} en {highest['year']}."
+        f"de {growth_points(lowest['growth_gap'])} en {lowest['year']}, le plus haut de "
+        f"{growth_points(highest['growth_gap'])} en {highest['year']}."
     )
 
 
@@ -235,7 +235,7 @@ def voted_part(mart: Mart) -> Part:
         sources=("Gouvernement français", "Assemblée nationale", COMMISSION),
         readings=(
             gap_reading(
-                ((row["year"], row["growth_error"]) for row in records),
+                ((row["year"], row["growth_gap"]) for row in records),
                 growth_points,
                 MEANING,
             ),

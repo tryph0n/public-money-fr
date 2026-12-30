@@ -52,7 +52,7 @@ def table_of(content: tuple[object, ...]) -> Table:
     return drawing.table
 
 
-def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() -> None:
+def test_the_section_gives_the_forecast_the_growth_and_the_gap_of_each_year() -> None:
     shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
     table = table_of(shown)
@@ -68,7 +68,7 @@ def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() 
     assert list(by_year) == [str(year) for year in reversed(YEARS)]
 
 
-def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
+def test_the_chart_draws_the_gap_and_not_the_growth_of_each_year() -> None:
     shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
     drawing = next(block for block in shown if isinstance(block, Chart))

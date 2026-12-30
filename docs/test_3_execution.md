@@ -23,7 +23,7 @@ same series, and a forecast is not an outturn.
 | A, debt | outturn: `macro_fr`, `gross_debt`, `pct_gdp`, source `ameco-gross-debt`; planned: `fiscal_commitments`, `gross_debt`, `pct_gdp` | calculable from 2002 |
 | A, net primary expenditure | planned: `fiscal_commitments`, `net_primary_expenditure_growth` and `net_primary_expenditure_growth_council` | « non calculable »: no table holds the outturn |
 | B | `macro_fr`: `interest_expenditure` (`eur`) and `primary_balance` (`pct_gdp`), source `ameco-net-lending`; `gdp` (`eur`), source `ameco-gdp`; `gross_debt` of `S13` (`eur` and `pct_gdp`), source `insee-debt-sector` | calculable from 1979 |
-| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_error` | calculable for the budget years 1999 to 2025 |
+| C, growth | `budget_growth_forecasts`: `forecast_growth`, `realised_growth`, `growth_gap` | calculable for the budget years 1999 to 2025 |
 | C, revenue | `legislative_texts`: `LFI` and `Exécution` | calculable for 2013 to 2025, shown by [test 1](test_1_vote_and_execution.md#revenue) |
 
 Each series is selected by its `source_id`, because `macro_fr` holds rows of Insee and of AMECO with
@@ -214,7 +214,7 @@ A stable ratio is a point of comparison, not a target that this site sets.
 ## Rule C: the realism of the forecasts
 
 ```text
-forecast_error(t) = realised(t) - forecast(t)
+gap(t) = realised(t) - forecast(t)
 ```
 
 The rule is the same for tests 2 and 3, because the forecast is that of the bill as filed, before
@@ -222,7 +222,7 @@ the vote; the government can change it during the debate. It has two parts, in t
 are never on one chart.
 
 **Growth**, in points of growth, national accounts. `budget_growth_forecasts` gives the growth of GDP
-in volume that each budget bill relied on. Its column `growth_error` is `realised_growth` minus
+in volume that each budget bill relied on. Its column `growth_gap` is `realised_growth` minus
 `forecast_growth`. The forecast is the one of the bill and not of the stability programme, because
 the budget is built on it. The realised growth is the latest release of AMECO, as in rule A. The page
 [Methods](methods.md), section "Growth forecasts of the budget bills", says how each forecast is

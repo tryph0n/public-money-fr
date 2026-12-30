@@ -44,7 +44,7 @@ from projects.public_finance.revenue_balance import NET_REVENUE_TOTAL
 #: The sources of the figure B, which names none in its mart.
 ARITHMETIC_SOURCES = tuple(source_id for *_, source_id in debt_arithmetic.SERIES.values())
 #: The figures A, B and C of rule 3.
-FIGURES = ("commitment_deviation_points", "stable_balance_gap_points", "growth_error_points")
+FIGURES = ("commitment_deviation_points", "stable_balance_gap_points", "growth_gap_points")
 
 Entry = dict[str, Any]
 
@@ -241,7 +241,7 @@ def years_where_rules_disagree(
     years = (
         balance.rename(columns={"target_year": "year", "deviation": FIGURES[0]})
         .merge(arithmetic.rename(columns={"gap": FIGURES[1]}), on="year", validate="1:1")
-        .merge(growth.rename(columns={"growth_error": FIGURES[2]}), on="year", validate="1:1")
+        .merge(growth.rename(columns={"growth_gap": FIGURES[2]}), on="year", validate="1:1")
         .dropna(subset=list(FIGURES))
     )
     return [

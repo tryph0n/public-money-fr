@@ -79,7 +79,7 @@ FINANCE_SUMMARY = (
     "Table budget_growth_forecasts: for each budget year, the growth of real GDP, in per cent, "
     "that the finance bill (PLF) of the year relied on, as the government filed it (given in the "
     "economic, social and financial report annexed to the bill or, for a year whose report was "
-    "not found, in the bill itself), the growth that happened, and the error, which is the "
+    "not found, in the bill itself), the growth that happened, and the gap, which is the "
     "realised growth minus the forecast, in points of growth; the forecasts are typed by hand "
     "from the reports or the bills of the French government (copies read from web.archive.org, "
     "vie-publique.fr and assemblee-nationale.fr), the realised growth is the series real_growth "
@@ -403,9 +403,10 @@ DATASET_TEXTS: dict[str, DatasetText] = {
                 "bill, which gives the economic forecast that the bill relies on",
             ),
             GlossaryEntry(
-                "growth error",
-                "column growth_error: the realised growth of the year minus the forecast of its "
-                "bill, in points of growth; a negative value means the bill was too optimistic",
+                "growth gap",
+                "column growth_gap: the realised growth of the year minus the forecast of its "
+                "bill, in points of growth; a negative value means that the growth was lower than "
+                "the forecast",
             ),
             GlossaryEntry(
                 "ETPT",
@@ -421,13 +422,13 @@ DATASET_TEXTS: dict[str, DatasetText] = {
         ),
         example_query=ExampleQuery(
             sql=(
-                "SELECT year, forecast_growth, realised_growth, growth_error\n"
+                "SELECT year, forecast_growth, realised_growth, growth_gap\n"
                 "FROM lines\n"
                 "ORDER BY year;"
             ),
             note=(
                 "The query lists each budget year with the forecast of its bill, the realised "
-                "growth and the error, all in per cent of GDP growth or points of growth."
+                "growth and the gap, all in per cent of GDP growth or points of growth."
             ),
         ),
     ),

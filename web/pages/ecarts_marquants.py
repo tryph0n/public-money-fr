@@ -73,7 +73,7 @@ HIGHLIGHTS = MartRef(
         "gap_without_funds_pct",
         "commitment_deviation_points",
         "stable_balance_gap_points",
-        "growth_error_points",
+        "growth_gap_points",
         "total_eur",
         "lines_sum_eur",
         "page",
@@ -284,7 +284,7 @@ def rules_apart(row: Any) -> Entry:
     gaps = {
         "solde public (A)": row.commitment_deviation_points,
         "solde primaire (B)": row.stable_balance_gap_points,
-        "croissance (C)": row.growth_error_points,
+        "croissance (C)": row.growth_gap_points,
     }
     above = list_of([name for name, value in gaps.items() if value > DISAGREEMENT_POINTS])
     below = list_of([name for name, value in gaps.items() if value < -DISAGREEMENT_POINTS])
@@ -303,7 +303,7 @@ def rules_apart(row: Any) -> Entry:
             ),
             Fact(
                 "Règle C : croissance, par rapport à la prévision",
-                gap_in_points(row.growth_error_points, "de croissance"),
+                gap_in_points(row.growth_gap_points, "de croissance"),
             ),
         ),
         links=links(row, sources_of(row)),

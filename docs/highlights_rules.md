@@ -261,7 +261,7 @@ uses these figures only:
 ```text
 A = deviation of net_lending     points of GDP
 B = pb - pb*                     points of GDP
-C = growth_error                 points of growth
+C = growth_gap                   points of growth
 
 disagree(t):  max(A, B, C) > +0.5   and   min(A, B, C) < -0.5
 ```

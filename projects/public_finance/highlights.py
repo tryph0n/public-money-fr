@@ -174,9 +174,9 @@ SCHEMA = pa.DataFrameSchema(
             "Rule 3, figure B: primary balance minus the one that keeps the debt ratio stable, in "
             "points of GDP (`gap` of `debt_arithmetic`)."
         ),
-        "growth_error_points": _points(
+        "growth_gap_points": _points(
             "Rule 3, figure C: realised growth minus the growth that the budget bill relied on, in "
-            "points of growth (`growth_error` of `budget_growth_forecasts`)."
+            "points of growth (`growth_gap` of `budget_growth_forecasts`)."
         ),
         "total_eur": euros_amount("Rule 4: the total as published, in euros.", nullable=True),
         "lines_sum_eur": euros_amount("Rule 4: the sum of its lines, in euros.", nullable=True),

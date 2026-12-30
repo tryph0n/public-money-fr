@@ -1,4 +1,4 @@
-"""The fixture mart of rule C: the years 1999 to 2025, with a forecast, a growth and an error."""
+"""The fixture mart of rule C: the years 1999 to 2025, with a forecast, a growth and a gap."""
 
 import datetime
 from pathlib import Path
@@ -11,15 +11,15 @@ from tests.marts_support import write_marts
 YEARS = list(range(1999, 2026))
 
 
-def error_of(year: int) -> float:
-    """The error of a year: from -1.30 in 1999 up to 1.30 in 2025, except 2025 (-0.30)."""
+def gap_of(year: int) -> float:
+    """The gap of a year: from -1.30 in 1999 up to 1.30 in 2025, except 2025 (-0.30)."""
     return -0.3 if year == 2025 else round((year - 2012) / 10, 2)
 
 
 def frame(missing: tuple[int, ...] = ()) -> pd.DataFrame:
     years = [year for year in YEARS if year not in missing]
     forecast = [round(1 + (year - 1999) / 10, 2) for year in years]
-    error = [error_of(year) for year in years]
+    gap = [gap_of(year) for year in years]
     return pd.DataFrame(
         {
             "year": pd.Series(years, dtype="int16"),
@@ -30,8 +30,8 @@ def frame(missing: tuple[int, ...] = ()) -> pd.DataFrame:
             ],
             "reference": pd.Series(["p. 4"] * len(years), dtype="string"),
             "forecast_growth": forecast,
-            "realised_growth": [round(f + e, 6) for f, e in zip(forecast, error, strict=True)],
-            "growth_error": error,
+            "realised_growth": [round(f + g, 6) for f, g in zip(forecast, gap, strict=True)],
+            "growth_gap": gap,
             "source_id": pd.Series(
                 ["plf-2000-bill" if year == 2000 else f"resf-plf-{year}" for year in years],
                 dtype="string",

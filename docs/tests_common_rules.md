@@ -94,7 +94,7 @@ amount without its sign, so it always has the sign of the gap.
 | Rule A, balance | a smaller deficit, or a larger surplus, than planned | a larger deficit than planned |
 | Rule A, debt | more debt than planned | less debt than planned |
 | Rule B: `pb - pb*` | the primary balance is above the one that keeps the debt ratio stable | it is below |
-| Rule C: `growth_error` and the revenue gap | more growth or revenue than forecast | less |
+| Rule C: `growth_gap` and the revenue gap | more growth or revenue than forecast | less |
 | Flow chart | every flow, the deficit included | none |
 
 The same sign can thus describe opposite facts: a gap of +1 point is a smaller deficit for the
