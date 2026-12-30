@@ -332,7 +332,10 @@ def sum_sentences(mart: Mart, table: Table | None, frame: pd.DataFrame) -> tuple
 
 
 def uncheckable_sentence(mart: Mart) -> str:
-    """Return one sentence for each series that has a total with no lines in the source, if any."""
+    """Return one sentence for each series that has a total with no lines in the source, if any.
+
+    They are the line of a fold, which has no final period.
+    """
     rows = mart.rows
     blind = rows[rows["amount_eur"].notna() & rows["lines_sum_eur"].isna()]
     sentences = []
@@ -345,9 +348,9 @@ def uncheckable_sentence(mart: Mart) -> str:
             f"{'Les totaux' if many else 'Le total'} {TOTAL_WORDS[name][many]} de "
             f"{list_of([str(y) for y in years])} "
             f"{'ne sont pas vérifiables' if many else 'n’est pas vérifiable'} : la source ne "
-            f"donne pas {'leurs' if many else 'ses'} lignes."
+            f"donne pas {'leurs' if many else 'ses'} lignes"
         )
-    return " ".join(sentences)
+    return ". ".join(sentences)
 
 
 def what_net_spending_holds() -> tuple[Block, ...]:

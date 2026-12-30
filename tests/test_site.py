@@ -228,6 +228,13 @@ def test_page_has_no_lfi_in_its_visible_text(site: Path, path: str) -> None:
     assert not LFI.search(" ".join([page.title, *page.text]))
 
 
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_the_line_of_a_fold_has_no_final_period(site: Path, path: str) -> None:
+    lines = re.findall(r"<summary>(.*?)</summary>", (site / path).read_text(encoding="utf-8"))
+
+    assert [line for line in lines if line.endswith(".")] == []
+
+
 def straight_apostrophes(page: PageReader) -> list[str]:
     """Return each visible text of a page that has a straight apostrophe between two letters.
 

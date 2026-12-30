@@ -476,20 +476,18 @@ def folds(
     found = []
     if table is not None:
         found.append(
-            Fold(
-                "Les totaux du bilan de chaque année : actif, passif et situation nette.", (table,)
-            )
+            Fold("Les totaux du bilan de chaque année : actif, passif et situation nette", (table,))
         )
     if starting is not None:
         found.append(
-            Fold("Ce que compte chaque série, et depuis quand elle est montrée.", (starting,))
+            Fold("Ce que compte chaque série, et depuis quand elle est montrée", (starting,))
         )
     if debt:
-        found.append(Fold("Ce que compte la dette négociable.", (DEBT_DEFINITION,)))
+        found.append(Fold("Ce que compte la dette négociable", (DEBT_DEFINITION,)))
     if interest:
         found.append(
             Fold(
-                "Ce que compte la charge de la dette, et ce qu’elle laisse de côté.",
+                "Ce que compte la charge de la dette, et ce qu’elle laisse de côté",
                 (INTEREST_DEFINITIONS, INTEREST_NOTE),
             )
         )

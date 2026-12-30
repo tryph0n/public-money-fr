@@ -633,10 +633,11 @@ class Fold:
     """One line that a reader opens to read what is under it.
 
     It keeps a page of many short texts or of a long table short on the screen. The line is a
-    sentence that is true and useful alone, because a reader of the closed page reads only that.
+    title, with no final period, that is true and useful alone, because a reader of the closed page
+    reads only that.
 
     Attributes:
-        line: The sentence always shown.
+        line: The title always shown.
         blocks: What the reader opens. On paper they are all shown. A chart or a table in it has its
             number in the reading order of the page, as any other, and a link to it opens the fold.
         id: The id of the section whose content the fold takes, so that a link to that section

@@ -274,7 +274,7 @@ def test_two_years_of_a_total_with_no_lines_are_named_in_the_plural() -> None:
 
     assert page.uncheckable_sentence(mart) == (
         "Les totaux « Avait » de 2019 et 2020 ne sont pas vérifiables : la source ne donne pas "
-        "leurs lignes."
+        "leurs lignes"
     )
 
 
@@ -288,9 +288,7 @@ def test_the_folds_say_that_a_total_misses_its_lines_and_that_another_cannot_be_
         ("2024, budget exécuté : dépenses nettes du budget général", (420.0, 395.0, 25.0))
     ]
     assert miss.id == "les-totaux-de-la-source-qui-ne-tombent-pas-juste"
-    assert (
-        "Le total voté de 2023 n’est pas vérifiable : la source ne donne pas ses lignes." in folds
-    )
+    assert "Le total voté de 2023 n’est pas vérifiable : la source ne donne pas ses lignes" in folds
 
 
 def test_a_year_that_the_state_spent_less_than_the_vote_does_not_speak_of_an_overspend(

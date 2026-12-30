@@ -29,39 +29,39 @@ IN_ENGLISH = "Les pages de documentation liées dans cette partie sont en anglai
 KINDS = {
     "records": (
         "Des tableaux du portail data.economie.gouv.fr donnent le budget voté, les dépenses et les "
-        "emplois.",
+        "emplois",
         "La Direction du budget y publie le budget voté, des projets de budget, les dépenses et "
         "les emplois de plusieurs années, et des listes de missions et de programmes.",
     ),
     "attachments": (
         "Des fichiers du portail data.economie.gouv.fr donnent le budget d’autres années, les "
-        "recettes et ce que l’État possède et doit.",
+        "recettes et ce que l’État possède et doit",
         "La Direction du budget y publie le budget voté, les projets de budget, les dépenses et "
         "les emplois d’autres années. La Direction générale des Finances publiques y publie les "
         "dépenses et les recettes des dernières années, la situation du budget chaque mois, et ce "
         "que l’État possède et doit.",
     ),
     "data_gouv": (
-        "Des fichiers du portail data.gouv.fr donnent les dépenses de quelques années.",
+        "Des fichiers du portail data.gouv.fr donnent les dépenses de quelques années",
         "Les ministères économiques et financiers publient ces fichiers seulement sur ce portail. "
         "L’un d’eux donne aussi les emplois.",
     ),
     "archive": (
         "La base AMECO de la Commission européenne donne le PIB, le solde public et la dette "
-        "publique.",
+        "publique",
         "Elle donne la richesse produite en France (le PIB), le solde (recettes moins dépenses) et "
         "la dette de toutes les administrations publiques (État, collectivités locales, sécurité "
         "sociale), avec des prévisions.",
     ),
     "url_file": (
-        "L’Insee et Eurostat donnent des séries sur la dette et sur le taux de marché.",
+        "L’Insee et Eurostat donnent des séries sur la dette et sur le taux de marché",
         "L’Insee donne la dette publique nette (la dette moins une partie de ce que les "
         "administrations possèdent) et la dette négociable de l’État (ses emprunts sous forme de "
         "titres), dont les chiffres viennent de l’Agence France Trésor. Eurostat donne le taux de "
         "marché à long terme, le prix d’un nouvel emprunt de l’État.",
     ),
     "manual": (
-        "Des lois, des rapports et quelques fichiers sont récupérés à la main.",
+        "Des lois, des rapports et quelques fichiers sont récupérés à la main",
         "Ce sont surtout des textes : les lois publiées par l’Assemblée nationale et le Sénat, les "
         "programmes de stabilité et les rapports économiques du Gouvernement. Il y a aussi des "
         "fichiers de la Direction du budget, de l’Insee et de la Commission européenne.",

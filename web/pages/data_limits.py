@@ -21,7 +21,7 @@ class Limit:
     """One limit, and its origin: a source, a decision of the project, or both.
 
     Attributes:
-        line: A whole sentence, all that a reader of the closed page sees.
+        line: A whole sentence with no final period, all that a reader of the closed page sees.
         text: What the sentence means for a reader.
         links: The pages that state the limit.
         source_id: The source whose file has the gap or the error, or one that shows it.
@@ -49,7 +49,7 @@ CATALOGUE = "_generated/catalogue/"
 
 SOURCE_LIMITS = (
     Limit(
-        "Le budget voté de 2015 est incomplet.",
+        "Le budget voté de 2015 est incomplet",
         "Il manque les budgets annexes, ceux de certains services de l’État. Les montants votés de "
         "2015 viennent des fichiers de 2016, et celui des budgets annexes n’a pas de colonne 2015.",
         (
@@ -63,13 +63,13 @@ SOURCE_LIMITS = (
         "de leur fichier.",
     ),
     Limit(
-        "Les emplois votés et les emplois réels ne sont pas connus pour toutes les années.",
+        "Les emplois votés et les emplois réels ne sont pas connus pour toutes les années",
         "Par exemple, les fichiers des dépenses de 2016 ne donnent pas les emplois.",
         (docs("sources des emplois", "staff_sources.html"),),
         source_id="execution-2016",
     ),
     Limit(
-        "Les dépenses de 2021 et de 2022 viennent de deux fichiers récupérés à la main.",
+        "Les dépenses de 2021 et de 2022 viennent de deux fichiers récupérés à la main",
         "Le site du producteur a renvoyé au logiciel une page sans données à la place des "
         "fichiers.",
         (
@@ -79,7 +79,7 @@ SOURCE_LIMITS = (
         source_id="rap-synthese-2021",
     ),
     Limit(
-        "Des montants des budgets annexes de 2021 sont recalculés.",
+        "Des montants des budgets annexes de 2021 sont recalculés",
         "Sur certaines lignes du fichier, les dépenses de personnel et les autres dépenses ne "
         "donnent pas le total.",
         (docs("défauts de ce fichier", f"{CATALOGUE}rap-synthese-2021.html#traps"),),
@@ -87,7 +87,7 @@ SOURCE_LIMITS = (
         decision="garder le total, et en retirer les dépenses de personnel pour avoir les autres.",
     ),
     Limit(
-        "Le budget voté de 2023 est calculé.",
+        "Le budget voté de 2023 est calculé",
         "Dans le jeu de données, les colonnes du montant voté contiennent la valeur 4 sur toutes "
         "les lignes.",
         (docs("budget voté de 2023", "state_budget_model.html#voted-2010-2015-and-2023"),),
@@ -96,7 +96,7 @@ SOURCE_LIMITS = (
         "le Parlement) du même jeu de données.",
     ),
     Limit(
-        "Quelques montants de 2023 sont arrondis.",
+        "Quelques montants de 2023 sont arrondis",
         "Plusieurs fichiers de 2023 les écrivent avec six chiffres au plus.",
         (docs("montants de 2023", f"{CATALOGUE}execution-2023.html#traps"),),
         source_id="execution-2023",
@@ -104,7 +104,7 @@ SOURCE_LIMITS = (
         decision="garder ces montants.",
     ),
     Limit(
-        "Une recette de 2025 est absente.",
+        "Une recette de 2025 est absente",
         "Le fichier affiche un tiret à la place de son montant.",
         (docs("fichier de 2025", f"{CATALOGUE}execution-2025.html#traps"),),
         source_id="execution-2025",
@@ -112,7 +112,7 @@ SOURCE_LIMITS = (
         decision="ne pas mettre un zéro à la place.",
     ),
     Limit(
-        "Quelques totaux publiés sont différents de la somme de leurs lignes.",
+        "Quelques totaux publiés sont différents de la somme de leurs lignes",
         "Le même fichier donne ces totaux et leurs lignes.",
         (
             HIGHLIGHTS_PAGE,
@@ -123,7 +123,7 @@ SOURCE_LIMITS = (
         decision="montrer le total publié et la somme, sans corriger l’un ni l’autre.",
     ),
     Limit(
-        "Les programmes et les missions changent d’une année à l’autre.",
+        "Les programmes et les missions changent d’une année à l’autre",
         "L’État range ses dépenses par mission, puis par programme. Certains apparaissent, "
         "disparaissent ou changent de nom. Certains fichiers, comme celui de 2025, ne donnent pas "
         "le code des missions.",
@@ -134,7 +134,7 @@ SOURCE_LIMITS = (
         "la mission y est le même. Quelques programmes restent sans code.",
     ),
     Limit(
-        "Les dernières années du solde public et de la dette publique sont des prévisions.",
+        "Les dernières années du solde public et de la dette publique sont des prévisions",
         "La Commission européenne publie ensemble les années passées et ses prévisions. Le fichier "
         "du solde public en est un exemple.",
         (PageLink(administrations_publiques.PAGE.title, administrations_publiques.PAGE.path),),
@@ -143,14 +143,14 @@ SOURCE_LIMITS = (
         decision="marquer comme prévisions l’année de la mise à jour du fichier et les suivantes.",
     ),
     Limit(
-        "La date affichée par un portail peut être fausse.",
+        "La date affichée par un portail peut être fausse",
         "Par exemple, la notice du fichier de 2025 porte une date de 2024.",
         (docs("date de ce fichier", f"{CATALOGUE}execution-2025.html#last-update"),),
         source_id="execution-2025",
         decision="prendre dans ce cas la date des fichiers eux-mêmes.",
     ),
     Limit(
-        "Des chiffres de documents sont recopiés à la main.",
+        "Des chiffres de documents sont recopiés à la main",
         "C’est le cas de ceux des programmes de stabilité de 2015 à 2024, des prévisions que la "
         "France a envoyées à l’Union européenne.",
         (docs("saisie d’un document", "typed_rows.html"),),
@@ -162,28 +162,28 @@ SOURCE_LIMITS = (
 
 PROJECT_LIMITS = (
     Limit(
-        "Le budget voté est celui du premier vote.",
+        "Le budget voté est celui du premier vote",
         "Les lois votées en cours d’année n’y sont pas. Un écart avec les dépenses peut donc venir "
         "d’une de ces lois.",
         (docs("comparaison des dépenses", "test_1_vote_and_execution.html#spending"),),
         decision="comparer les dépenses à ce premier vote.",
     ),
     Limit(
-        "Les recettes détaillées sont celles du budget général, le budget principal de l’État.",
+        "Les recettes détaillées sont celles du budget général, le budget principal de l’État",
         "Les recettes des budgets annexes et des comptes spéciaux n’y sont pas.",
         (docs("recettes", "revenue_sources.html#revenue-that-the-table-does-not-load"),),
         decision="ne pas reprendre les autres fichiers de recettes, et ne comparer une recette "
         "encaissée qu’à une recette votée de même définition.",
     ),
     Limit(
-        "Les montants en euros ne tiennent pas compte de la hausse des prix.",
+        "Les montants en euros ne tiennent pas compte de la hausse des prix",
         "Ce sont les euros de chaque année. Entre deux années, une partie de la différence peut "
         "venir des prix.",
         (docs("euros de chaque année", "tests_common_rules.html#euros-of-each-year"),),
         decision="ne pas corriger les montants de la hausse des prix.",
     ),
     Limit(
-        "Un même mot, comme « déficit », a plusieurs valeurs.",
+        "Un même mot, comme « déficit », a plusieurs valeurs",
         "Il y a trois comptabilités : celle du budget de l’État, celle de ce que l’État possède et "
         "doit, et celle de toutes les administrations publiques.",
         (
@@ -195,21 +195,21 @@ PROJECT_LIMITS = (
         decision="ne jamais mettre deux de ces comptabilités dans un même graphique.",
     ),
     Limit(
-        "« Non calculable » ne veut pas dire zéro.",
+        "« Non calculable » ne veut pas dire zéro",
         "Le site l’écrit, avec la raison, quand il manque un des chiffres du calcul.",
         (docs("valeurs absentes", "tests_common_rules.html#missing-values"),),
         decision="ne pas mettre un zéro à la place, parce qu’il montrerait une baisse ou une "
         "hausse qui n’a pas eu lieu.",
     ),
     Limit(
-        "Le calcul sur la dette ne suit pas tout ce qui la fait changer.",
+        "Le calcul sur la dette ne suit pas tout ce qui la fait changer",
         "La dette change aussi, par exemple, quand l’État prête de l’argent ou vend une part "
         "d’entreprise.",
         (docs("ce que la règle ignore", "test_3_execution.html#what-the-rule-ignores"),),
         decision="ne pas compter ces mouvements dans ce calcul.",
     ),
     Limit(
-        "Les familles de missions sont faites par le projet.",
+        "Les familles de missions sont faites par le projet",
         "Une famille réunit les missions qui se suivent quand l’une change de nom, est coupée en "
         "deux ou est réunie à une autre.",
         (

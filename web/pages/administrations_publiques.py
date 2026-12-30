@@ -459,7 +459,7 @@ def caveats(rows: pd.DataFrame, debt: pd.DataFrame, deficit: pd.DataFrame) -> Be
 def sources_fold(rows: pd.DataFrame) -> Fold:
     """Return the fold on who publishes each series, and where the source changes."""
     return Fold(
-        "D’où viennent les séries, et où la source change pour les prévisions.",
+        "D’où viennent les séries, et où la source change pour les prévisions",
         (
             Paragraph(
                 "Les chiffres viennent de l’Insee, sauf le solde de l’ensemble des "
@@ -506,7 +506,7 @@ def sub_sector_fold(table: Table) -> Fold:
     """Return the fold with the table of the three sub-sectors and the sum of its columns."""
     return Fold(
         "Le tableau des trois sous-secteurs, avec le total de l’ensemble des administrations "
-        "publiques.",
+        "publiques",
         (
             Paragraph(
                 "Les administrations centrales (l’État et les organismes divers d’administration "
@@ -543,7 +543,7 @@ def state_odac_fold(rows: pd.DataFrame) -> Fold:
         )
     return Fold(
         "Ce que sont les ODAC, et pourquoi le déficit de l’État peut dépasser celui des "
-        "administrations centrales.",
+        "administrations centrales",
         (
             Paragraph(
                 "Les administrations centrales se partagent entre l’État et les ",
@@ -574,7 +574,7 @@ def credit_lyonnais_fold(rows: pd.DataFrame) -> Fold | None:
     kind = "un déficit" if shown(result) < 0 else "un excédent"
     epfr = EPFR_DEBT_FRANCS / FRANCS_PER_EURO
     return Fold(
-        f"Le sauvetage du Crédit lyonnais en {year}, qui marque les deux graphiques de dette.",
+        f"Le sauvetage du Crédit lyonnais en {year}, qui marque les deux graphiques de dette",
         (
             Paragraph(
                 f"En {year}, la dette des ODAC passe de {number(before, 1)} à {number(after, 1)} "

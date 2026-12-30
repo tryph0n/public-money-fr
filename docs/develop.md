@@ -1404,10 +1404,10 @@ Entries(
 
 `Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
 it, with no JavaScript. The page « À propos des données » uses it for its limits.
-`line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, and so are the entries behind the button of a long `Entries`. The
-rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds
-any block. A chart or a table in it has its number in the reading order of the page, and it keeps its
+`line` is true alone, because it is all that a reader of the closed page sees. It is a title, so it
+has no final period. On paper every fold is open, and so are the entries behind the button of a long
+`Entries`. The rows of a table behind its button print too, and the rows that a choice left out do
+not. A fold holds any block. A chart or a table in it has its number in the reading order of the page, and it keeps its
 width and text size; only the sentences of the fold keep the width of a line of text. The fold opens
 when a link goes to a block in it, on a click and when the page opens at the address: the browser
 does it, with no script. A fold or a paragraph that takes the place of a section that is online
