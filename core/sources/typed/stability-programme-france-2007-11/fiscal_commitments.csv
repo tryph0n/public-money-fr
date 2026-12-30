@@ -2,10 +2,10 @@
 commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2007,net_lending,-2.4,pct_gdp,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2007,gross_debt,64.2,pct_gdp,stability-programme-france-2007-11
-stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas; midpoint of the range 2 to 2.5",hand,2007,real_growth,2.25,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas ; milieu de la fourchette de 2 à 2,5",hand,2007,real_growth,2.25,pct,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2008,net_lending,-2.3,pct_gdp,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2008,gross_debt,64.0,pct_gdp,stability-programme-france-2007-11
-stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas; midpoint of the range 2 to 2.5 (p. 2 names the point médian, 2 1/4 %)",hand,2008,real_growth,2.25,pct,stability-programme-france-2007-11
+stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas ; milieu de la fourchette de 2 à 2,5 (la p. 2 nomme le point médian, 2,25 %)",hand,2008,real_growth,2.25,pct,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Solde public",hand,2009,net_lending,-1.7,pct_gdp,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 10, tableau 9b, scénario bas, ligne Dette publique",hand,2009,gross_debt,63.2,pct_gdp,stability-programme-france-2007-11
 stability_programme,Programme de stabilité 2009-2012,2007-11-01,"p. 25, table 1a, ligne 1, scénario bas",hand,2009,real_growth,2.5,pct,stability-programme-france-2007-11

@@ -2,10 +2,10 @@
 commitment_type,document,document_date,reference,entry_method,target_year,indicator,value,unit,source_id
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 29, table 2, ligne 8, scénario bas",hand,2006,net_lending,-2.7,pct_gdp,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 31, table 4, ligne 1, scénario bas",hand,2006,gross_debt,64.6,pct_gdp,stability-programme-france-2006-12
-stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 26, table 1a, ligne 1, scénario bas; midpoint of the range 2.0 to 2.5",hand,2006,real_growth,2.25,pct,stability-programme-france-2006-12
+stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 26, table 1a, ligne 1, scénario bas ; milieu de la fourchette de 2,0 à 2,5",hand,2006,real_growth,2.25,pct,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 29, table 2, ligne 8, scénario bas",hand,2007,net_lending,-2.5,pct_gdp,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 31, table 4, ligne 1, scénario bas",hand,2007,gross_debt,63.6,pct_gdp,stability-programme-france-2006-12
-stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 26, table 1a, ligne 1, scénario bas; midpoint of the range 2.0 to 2.5",hand,2007,real_growth,2.25,pct,stability-programme-france-2006-12
+stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 26, table 1a, ligne 1, scénario bas ; milieu de la fourchette de 2,0 à 2,5",hand,2007,real_growth,2.25,pct,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 29, table 2, ligne 8, scénario bas",hand,2008,net_lending,-1.8,pct_gdp,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 31, table 4, ligne 1, scénario bas",hand,2008,gross_debt,62.6,pct_gdp,stability-programme-france-2006-12
 stability_programme,Programme de Stabilité 2008-2010,2006-12-01,"p. 26, table 1a, ligne 1, scénario bas",hand,2008,real_growth,2.25,pct,stability-programme-france-2006-12
