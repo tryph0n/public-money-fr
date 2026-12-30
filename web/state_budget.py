@@ -1,12 +1,15 @@
-"""What the pages on the budget accounting of the State share: its name, its words and a table.
+"""What the pages on the budget of the State share: its name, its words and a table.
 
-The words are the ones of `docs/wording_rules.md`. The labels are the ones that the marts of the
-dataset `finance` publish, so `tests/test_page_recettes_et_solde.py` checks them against the
+The words are the ones of `docs/wording_rules.md`. The words of a code of the project are here when
+a page and its CSV file both write them (`web.file_columns`). The labels are the ones that the marts
+of the dataset `finance` publish, so `tests/test_page_recettes_et_solde.py` checks them against the
 builders. `tests/test_mission_names.py` checks the names of the missions against the nomenclature.
 """
 
 from collections.abc import Iterable
 from typing import Any
+
+import pandas as pd
 
 from web.amounts import billions
 from web.model import Break, Column, Row, Table
@@ -122,6 +125,38 @@ MISSION_NAMES = {
 because a mission changes its name over the years. « Outre-mer » has the capitals of the finance
 law, not those of the latest label, and « Plan de relance de l’économie » is the name of the mission
 in the finance law of 2010, because the nomenclature gives that family no label."""
+FLOW_NAMES = {
+    **MISSION_NAMES,
+    "Tax refunds and relief": "Remboursements et dégrèvements d’impôts locaux",
+}
+"""The names of the missions in the flows of the budget, which leave out the refunds of State taxes
+that the mission « Remboursements et dégrèvements » also holds."""
+NO_FLOW_REASONS = {
+    "text_line_missing": (
+        "il manque dans le fichier de la source un des montants à montrer, par exemple une "
+        "recette ou un prélèvement"
+    ),
+    "spending_missing": "nous n’avons pas les dépenses exécutées du budget général de cette année",
+    "negative_flow": (
+        "un des montants est négatif, et une bande ne peut pas montrer un montant négatif"
+    ),
+    "not_balanced": "les deux côtés devraient être égaux et ne le sont pas",
+}
+"""Why a year has no flows, for each `reason` of the mart of the flows."""
+KIND_NAMES = {"loans_and_advances": "prêts et avances", "guarantees": "garanties"}
+"""The programmes whose credits do not measure a service."""
+BUDGET_SERIES_NAMES = {
+    "had": "Ce que l’État avait",
+    "decided": "Budget voté",
+    "done": "Dépensé",
+}
+"""The three amounts of one year that « Vue d’ensemble » compares."""
+PLAN_NAMES = {
+    "stability_programme": "programme de stabilité",
+    "programming_law": "loi de programmation",
+    "medium_term_plan": "plan à moyen terme",
+}
+"""The documents in which the State sets targets for several years."""
 
 
 def doubtful_totals(rows: Iterable[tuple[str, Any, Any, Any]]) -> Table:
@@ -144,3 +179,12 @@ def doubtful_totals(rows: Iterable[tuple[str, Any, Any, Any]]) -> Table:
         ),
         caption="Totaux dont la somme des lignes ne retombe pas sur le total publié",
     )
+
+
+def compared_totals(rows: pd.DataFrame) -> pd.DataFrame:
+    """Return the rows of a file with no answer in `is_marked` for a total that has no sum.
+
+    The mart writes no mark there, and « non » would say that the total is equal to its lines.
+    """
+    marks = rows["is_marked"].astype(object).where(rows["gap_eur"].notna(), None)
+    return rows.assign(is_marked=marks)

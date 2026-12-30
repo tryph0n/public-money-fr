@@ -103,6 +103,21 @@ NET_TOTALS = MartRef("finance", "state_budget_three_way", ("year", "series", "am
 
 PROGRAMMES_FILE = "programmes"
 """The name of the file of the three charts, one row for each programme and year."""
+PROGRAMMES_COLUMNS = [
+    "year",
+    "budget_part",
+    "mission_family",
+    "programme_code",
+    "programme_label",
+    "voted",
+    "executed",
+    "gap_eur",
+    "gap_pct",
+    "no_gap_reason",
+    "voted_basis",
+    "executed_basis",
+]
+"""The columns of the mart that its file gives."""
 ALL = "tous"
 ALL_YEARS = 0
 
@@ -445,30 +460,6 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
                 )
             )
     return out
-
-
-def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file: every programme row, with French column names.
-
-    The columns `annee`, `mission` and `programme` are the controls of the page.
-    """
-    frame = pd.DataFrame(
-        {
-            "annee": rows["year"],
-            "partie": rows["budget_part"],
-            "mission": rows["mission_family"].map(MISSION_NAMES),
-            "programme": rows["programme_code"],
-            "libelle_programme": rows["programme_label"],
-            "budget_vote_eur": rows["voted"],
-            "budget_execute_eur": rows["executed"],
-            "ecart_eur": rows["gap_eur"],
-            "ecart_pct": rows["gap_pct"],
-            "raison_sans_ecart": rows["no_gap_reason"],
-            "base_vote": rows["voted_basis"],
-            "base_execute": rows["executed_basis"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
 
 
 class ChosenYear(NamedTuple):
@@ -961,26 +952,16 @@ leaves them out."""
 
 PATH_FILE = "Du budget voté aux crédits ouverts, par programme"
 PATH_TITLE = "Du budget voté aux crédits ouverts, étape par étape"
-
-
-def path_frame(opened: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file of the path: each programme, its steps and what is missing."""
-    frame = pd.DataFrame(
-        {
-            "annee": opened["year"],
-            "partie": opened["budget_part"],
-            "programme": opened["programme_code"],
-            "libelle_programme": opened["programme_label"],
-            "budget_vote_eur": opened["voted"],
-            "rectifications_en_cours_d_annee_eur": opened["amending_laws"],
-            "reports_eur": opened["carried_over"],
-            "mouvements_reglementaires_eur": opened["regulatory_moves"],
-            "fonds_de_concours_eur": opened["funds_attached"],
-            "credits_ouverts_eur": opened["opened"],
-            "manque_eur": opened["missing"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
+PATH_COLUMNS = [
+    "year",
+    "budget_part",
+    "programme_code",
+    "programme_label",
+    *SHOWN_STEPS,
+    "opened",
+    "missing",
+]
+"""The columns of the file of the path: each programme, its steps and what is missing."""
 
 
 def path_fold(opened: pd.DataFrame) -> Fold:
@@ -1217,16 +1198,16 @@ def build(
             Download(
                 PROGRAMMES_FILE,
                 "Budget voté et budget dépensé, par programme",
-                download_frame(rows),
+                rows[PROGRAMMES_COLUMNS],
                 (PROGRAMMES,),
                 (
-                    Filter(picked[0], unfiltered=ALL_YEARS),
-                    Filter(picked[1], unfiltered=ALL),
-                    Filter(picked[2], unfiltered=ALL),
+                    Filter(picked[0], unfiltered=ALL_YEARS, column="year"),
+                    Filter(picked[1], unfiltered=ALL, column="mission_family"),
+                    Filter(picked[2], unfiltered=ALL, column="programme_code"),
                 ),
             ),
             *(
-                (Download("chemin", PATH_FILE, path_frame(opened), (PROGRAMMES,)),)
+                (Download("chemin", PATH_FILE, opened[PATH_COLUMNS], (PROGRAMMES,)),)
                 if not opened.empty
                 else ()
             ),

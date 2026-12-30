@@ -7,7 +7,8 @@ module makes from them, with no HTML:
 
 - the data file of each download, read by `web/static/download.js` when the reader asks for the CSV
   file, and not put in the page, because a page of 16 years of programmes would send all its rows to
-  each reader (page weight, #52);
+  each reader (page weight, #52). The page gives the columns of its mart, and this module writes
+  their French names and the words of their codes (`web.file_columns`);
 - the settings that the script reads in the page: the controls with the value that keeps every row,
   and for each file the address of its data file, its filters and its credit lines;
 - the credit lines, which come from the facts of the block « Sources et méthode »
@@ -36,6 +37,7 @@ import pandas as pd
 
 from web import model
 from web.exhibits import exhibits_of
+from web.file_columns import FileColumn, file_column
 from web.model import Chart, Content, Download, Filter, Page, Reading, Select
 from web.sources import SourcesNote
 
@@ -56,7 +58,8 @@ class DownloadError(ValueError):
     another kind than its options or is not one of them, a choice for which a chart has no figure
     and sentence of its own or has two, a download with none of its marts
     published or that names a mart the page does not declare, a value that a JSON number does not
-    hold exactly, a page with no block « Sources et méthode » or that shows a chart or a table and
+    hold exactly, a column with no French name, two columns with one French name, a code with no
+    French words, a page with no block « Sources et méthode » or that shows a chart or a table and
     declares no download. The build stops on it as on a `SourceError`.
     """
 
@@ -102,7 +105,9 @@ def _json_value(page: Page, column: str, value: Any) -> Any:
         return None
     if isinstance(value, float) and math.isnan(value):
         return None
-    if isinstance(value, bool | str):
+    if isinstance(value, bool):
+        return "oui" if value else "non"
+    if isinstance(value, str):
         return value
     if isinstance(value, Decimal):
         number = float(value)
@@ -129,35 +134,66 @@ def _json_value(page: Page, column: str, value: Any) -> Any:
     raise DownloadError(f"page {page.path!r}, column {column!r}: cannot write {value!r} in a CSV")
 
 
+def _file_column(page: Page, download: Download, column: str) -> FileColumn:
+    """Return the French name of a column of the rows, and the words of its codes."""
+    found = file_column((ref.table for ref in download.marts), column)
+    if found is None:
+        raise DownloadError(
+            f"page {page.path!r}, download {download.name!r}: the column {column!r} has no French "
+            "name: add it to `web/file_columns.py`"
+        )
+    return found
+
+
 def _table(page: Page, download: Download) -> dict[str, Any]:
-    frame = download.rows
-    columns = [str(column) for column in frame.columns]
+    """Return the rows of a file, with the French names and words (`web.file_columns`)."""
+    where = f"page {page.path!r}, download {download.name!r}"
+    columns = [str(column) for column in download.rows.columns]
+    in_french = [_file_column(page, download, column) for column in columns]
+    names = [column.name for column in in_french]
+    for column, name in zip(columns, names, strict=True):
+        if names.count(name) > 1:
+            raise DownloadError(
+                f"{where}: the column {column!r} and another one have the French name {name!r}"
+            )
+
+    def written(column: str, words: Mapping[Any, str] | None, value: Any) -> Any:
+        plain = _json_value(page, column, value)
+        if words is None or plain is None:
+            return plain
+        if plain not in words:
+            raise DownloadError(
+                f"{where}, column {column!r}: the code {plain!r} has no French words: add them to "
+                "`web/file_columns.py`"
+            )
+        return words[plain]
+
     rows = [
-        [_json_value(page, column, value) for column, value in zip(columns, row, strict=True)]
-        for row in frame.astype(object).itertuples(index=False, name=None)
+        [
+            written(column, french.words, value)
+            for column, french, value in zip(columns, in_french, row, strict=True)
+        ]
+        for row in download.rows.astype(object).itertuples(index=False, name=None)
     ]
-    return {"columns": columns, "rows": rows}
+    return {"columns": names, "rows": rows}
 
 
 def _check_filter(page: Page, download: Download, filter_: Filter, table: dict[str, Any]) -> None:
     control = filter_.control
     column = filter_.column_name
     where = f"page {page.path!r}, download {download.name!r}, filter {control.name!r}"
-    if column not in table["columns"]:
+    columns = [str(name) for name in download.rows.columns]
+    if column not in columns:
         raise DownloadError(
             f"{where}: the rows of the download have no column {column!r} "
-            f"(columns: {', '.join(table['columns'])})"
+            f"(columns: {', '.join(columns)})"
         )
-    place = table["columns"].index(column)
+    place = columns.index(column)
     for row in table["rows"]:
         value = row[place]
         if value is None:
             continue
-        fits = (
-            isinstance(value, int | float) and not isinstance(value, bool)
-            if control.is_numeric
-            else isinstance(value, str)
-        )
+        fits = isinstance(value, int | float) if control.is_numeric else isinstance(value, str)
         if not fits:
             kind = "numbers" if control.is_numeric else "texts"
             raise DownloadError(f"{where}: its options are {kind} and the column holds {value!r}")
@@ -348,13 +384,14 @@ def data_tables(
         file_notes: The credit of each file, by the name of its download: the sources of its marts.
 
     Returns:
-        For each download, by its name, `{"columns": [...], "rows": [[...]]}`. Empty for a page
-        that declares none.
+        For each download, by its name, `{"columns": [...], "rows": [[...]]}` with the French names
+        of the columns and the words of their codes. Empty for a page that declares none.
 
     Raises:
         DownloadError: If a name is not made of ASCII letters, digits and hyphens or is used twice,
             the page has no block « Sources et méthode » (`note` is None) or a file has none, a
-            download names a mart that the page does not read, a filter names a column that the rows
+            download names a mart that the page does not read, a column or a code of a file has no
+            French name, two columns have the same one, a filter names a column that the rows
             lack, holds values of another kind than its column, an `unfiltered` value is not an
             option or differs between two downloads, a control that a chart shows is no view and is
             declared by no download, a filter is shown by no chart, a key of a row names a view or a
@@ -487,7 +524,11 @@ def settings(page: Page, content: Content, file_notes: Mapping[str, SourcesNote]
                 "data": data_file(page, d),
                 "credit": credit_lines(page, d, file_notes[d.name]),
                 "filters": [
-                    {"control": f.control.name, "column": f.column_name} for f in d.filters
+                    {
+                        "control": f.control.name,
+                        "column": _file_column(page, d, f.column_name).name,
+                    }
+                    for f in d.filters
                 ],
             }
             for d in content.downloads

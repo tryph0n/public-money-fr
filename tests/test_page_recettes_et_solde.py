@@ -577,6 +577,25 @@ def test_a_month_that_the_source_lacks_cuts_the_line_and_has_no_bar_and_no_row(
     assert "mai 2024" not in [row.name for row in drawn.table.rows]
 
 
+def test_the_file_of_the_totals_gives_no_answer_for_a_total_that_the_source_does_not_detail(
+    marts_in: Any,
+) -> None:
+    (file,) = [
+        d for d in page.PAGE.content(marts_in()).downloads if d.name == DOWNLOADS[page.CHECK]
+    ]
+
+    answers = {
+        (r["year"], r["legislative_text"]): r["is_marked"] for r in file.rows.to_dict("records")
+    }
+    assert answers == {
+        (2019, "Exécution"): True,
+        (2019, "LFI"): False,
+        (2022, "LFI"): True,
+        (2024, "Dernière LFR/LFG"): None,
+        (2020, "Exécution"): True,
+    }
+
+
 def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_years_of_a_control(
     marts_in: Any,
 ) -> None:
@@ -689,9 +708,9 @@ def test_after_a_choice_the_file_of_the_flows_holds_the_rows_of_the_year_and_und
         flow_undone = shown(browsed, flow_button)
 
     for name, header, rows, table_years in (flow_opening, flow_2024):
-        year = rows[0][header.index("year")]
+        year = rows[0][header.index("annee")]
         assert name == f"flux-du-budget-{year}.csv"
-        assert {row[header.index("year")] for row in rows} == {year}
+        assert {row[header.index("annee")] for row in rows} == {year}
         assert len(rows) == (flows["year"] == int(year)).sum()
         assert set(table_years) == {year}
     assert flow_2024 != flow_opening

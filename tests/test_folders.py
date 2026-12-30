@@ -45,7 +45,7 @@ NUMBERS = Table(
 SUMMARY = Summary("En 2023, 2,0 Md€.", (DRAWING,), exhibits=(NUMBERS,))
 TEXT = (Paragraph("Texte."),)
 AMOUNTS = Download(
-    "montants", "Montants", pd.DataFrame({"annee": [2022, 2023], "montant": [1.0, 2.0]}), (MACRO,)
+    "montants", "Montants", pd.DataFrame({"year": [2022, 2023], "gap_pct": [1.0, 2.0]}), (MACRO,)
 )
 
 

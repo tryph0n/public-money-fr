@@ -219,10 +219,6 @@ def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None
         rules.NO_VOTED_CREDITS,
         rules.TOTAL_UNLIKE_LINES,
     )
-    assert page.KIND_NAMES == {
-        rules.LOANS_AND_ADVANCES: "prêts et avances",
-        rules.GUARANTEES: "garanties",
-    }
     assert rules.DISAGREEMENT_POINTS == page.DISAGREEMENT_POINTS
     vote = words_of(content, page.HEADINGS[page.FAR_FROM_VOTE])
     assert percent in vote
@@ -337,18 +333,30 @@ def test_the_voted_file_of_a_run_is_the_one_of_the_year_shown() -> None:
     assert [link.source_id for link in links] == ["execution-2020", "voted-2020"]
 
 
-def test_the_file_of_the_page_gives_the_year_of_the_figures_of_each_entry() -> None:
+def test_the_file_of_the_page_gives_the_list_and_the_year_of_the_figures_of_each_entry() -> None:
     (download,) = PAGE.content(read_marts(PAGE)).downloads
-    frame = download.rows.set_index("programme")
+    frame = download.rows.set_index("programme_code")
 
-    assert frame.loc[
-        "356", ["premiere_annee", "derniere_annee", "annee_des_chiffres"]
-    ].to_list() == [
+    assert frame.loc["356", ["first_year", "last_year", "figures_year"]].to_list() == [
         2020,
         2021,
         2020,
     ]
-    assert frame.loc["203", "annee_des_chiffres"] == 2023
+    assert frame.loc["356", "rule"] == "Programmes sans crédits au budget voté"
+    assert frame.loc["203", "figures_year"] == 2023
+
+
+def test_the_file_keeps_the_gap_of_a_total_to_its_lines_apart_from_the_gap_to_the_vote() -> None:
+    (download,) = PAGE.content(read_marts(PAGE)).downloads
+    frame = download.rows
+    of_total = frame["rule"] == "Anomalies des sources"
+
+    assert frame.loc[of_total, "total_gap_eur"].equals(
+        frame.loc[of_total, "total_eur"] - frame.loc[of_total, "lines_sum_eur"]
+    )
+    assert frame.loc[of_total, "gap_eur"].isna().all()
+    assert frame.loc[~of_total, "total_gap_eur"].isna().all()
+    assert frame.set_index("programme_code").loc["356", "gap_eur"] > 0
 
 
 def test_a_voted_file_that_the_mart_already_names_is_linked_once() -> None:

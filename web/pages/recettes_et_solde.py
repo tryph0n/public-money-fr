@@ -62,6 +62,7 @@ from web.state_budget import (
     TEXT_NAMES,
     TOTAL_NAMES,
     WORLD,
+    compared_totals,
     doubtful_totals,
 )
 from web.typography import MONTHS, number, period, year_list
@@ -720,8 +721,16 @@ def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tu
         flow_year: The control of the chart of the flows, `None` when it is not there.
     """
     made = []
+    if (check := marts[CHECK]) is not None:
+        made.append(
+            Download(
+                "totaux-verifies",
+                "Totaux de la loi de finances et somme de leurs lignes",
+                compared_totals(check.rows),
+                (CHECK,),
+            )
+        )
     for name, title, ref in (
-        ("totaux-verifies", "Totaux de la loi de finances et somme de leurs lignes", CHECK),
         ("recettes", REVENUE_FILE, REVENUE),
         ("recettes-par-ligne", "Recettes par ligne, budget voté et encaissé", SECTIONS),
         ("solde-annuel", "Solde budgétaire de chaque année", BALANCE_YEARS),

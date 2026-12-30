@@ -41,16 +41,19 @@ FAMILY = Select(
     (Option("tous", "Toutes"), Option("Défense", "Défense"), Option("Éducation, culture", "É")),
     "tous",
 )
-FILTERS = (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous", column="mission"))
+FILTERS = (
+    Filter(YEAR, unfiltered=0, column="year"),
+    Filter(FAMILY, unfiltered="tous", column="line_label"),
+)
 SPENDING = pd.DataFrame(
     {
-        "annee": [2023, 2024, 2024, 2024],
-        "mission": ["Défense", "Défense", "Éducation, culture", "Défense"],
-        "programme": ['Équipement "spécial"', "Soutien, logistique", "École", "C# et F#"],
-        "montant": [1234.5, -20.25, None, 0.1],
+        "year": [2023, 2024, 2024, 2024],
+        "line_label": ["Défense", "Défense", "Éducation, culture", "Défense"],
+        "programme_code": ['Équipement "spécial"', "Soutien, logistique", "École", "C# et F#"],
+        "voted_eur": [1234.5, -20.25, None, 0.1],
     }
 )
-REVENUE = pd.DataFrame({"annee": [2022, 2023, 2024], "recettes": [10.5, 11.0, 12.25]})
+REVENUE = pd.DataFrame({"year": [2022, 2023, 2024], "executed_eur": [10.5, 11.0, 12.25]})
 
 
 def spending_table() -> Table:
@@ -82,7 +85,9 @@ def bars(table: Table | None, *controls: Select) -> Chart:
 
 def programmes_chart(table: Table) -> Chart:
     """A chart that writes the name of each programme that the choices keep."""
-    named = SPENDING.rename(columns={"mission": FAMILY.name})
+    named = SPENDING.rename(
+        columns={"year": YEAR.name, "line_label": FAMILY.name, "programme_code": "programme"}
+    )
     records = named.astype(object).where(named.notna(), None).to_dict("records")
     kept = ((alt.datum.annee == chosen(YEAR)) | (chosen(YEAR) == 0)) & (
         (alt.datum.famille == chosen(FAMILY)) | (chosen(FAMILY) == "tous")

@@ -893,6 +893,7 @@ a page cannot forget the credit that a licence asks for. The facts of the source
   file, with an error and a log entry that name the mart and the source id
   (`web.sources.SourceError`).
 
+(download-of-the-rows)=
 ### The download of the rows of a page
 
 A page that shows rows lists its files in `Content.downloads`, and the reader gets each one as a CSV
@@ -910,7 +911,10 @@ Content(
             "Dépenses par programme",
             spending,
             (MART,),
-            (Filter(YEAR, unfiltered=0), Filter(FAMILY, unfiltered="tous")),
+            (
+                Filter(YEAR, unfiltered=0, column="year"),
+                Filter(FAMILY, unfiltered="tous", column="mission_family"),
+            ),
         ),
         Download("recettes", "Recettes de chaque année", revenue, (OTHER_MART,)),
     ),
@@ -920,22 +924,36 @@ Content(
 where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "family": "Défense"}), ...))`.
 
 - `Download.name` is the name of the file and is unique on the page. `title` is the label of the
-  button and of the credit. `rows` is a DataFrame. `marts` are the `MartRef` of the file: its credit
-  names the sources of these marts, not of the whole page. Each `Filter` wraps the `Select` of a
-  control. The column that it filters is `Filter.column` when the filter gives one, else the name of
-  the control (`Filter.column_name`): the build and `download.js` read that one place, and the
-  settings of the page give the script each pair `{"control", "column"}`. Give `column` when two
-  controls of a page cannot bear the name of the column (the year of the flows is the control
-  `flow_year` and the column `year`, because the year of the monthly balance is the control
-  `year`): a column has one name in all the files of a page, so a reader who joins two files does
-  not guess that two names mean one thing. The value of an option is the value of the column
-  (except `unfiltered`), so the options of a mission are its French names, and the name of the
-  file holds that name in lower-case ASCII letters with hyphens. `unfiltered` is the option
-  that keeps every row (two downloads that use one control agree on it). The build stops, with an
-  error that names the page and the file, for a filter whose column the rows lack, a control of a
-  chart that no download declares, a filter that no chart shows, options of another kind
-  than the column, an `unfiltered` that is not an option, two files of one name, a mart that the
-  page does not declare, and an integer above 2**53 (the browser would round it).
+  button and of the credit. `rows` is a DataFrame with the columns and the codes of the mart (next
+  point). `marts` are the `MartRef` of the file: its credit names the sources of these marts, not
+  of the whole page. Each `Filter` wraps the `Select` of a control. The column that it filters has
+  its name in the mart: `Filter.column` when the filter gives one, else the name of the control
+  (`Filter.column_name`). The settings of the page give the script each pair
+  `{"control", "column"}`, with the French name of the column. The value of an option is the value
+  that the file writes (except `unfiltered`), so the options of a mission are its French names, and
+  the name of the file holds that name in lower-case ASCII letters with hyphens. `unfiltered` is
+  the option that keeps every row (two downloads that use one control agree on it). The build
+  stops, with an error that names the page and the file, for a column or a code with no French
+  name, two columns with one French name, a filter whose column the rows lack, a control of a chart
+  that no download declares, a filter that no chart shows, options of another kind than the column,
+  an `unfiltered` that is not an option, two files of one name, a mart that the page does not
+  declare, and an integer above 2**53 (the browser would round it).
+- The reader of a file reads French, and a mart has English columns, so the build writes the French
+  names (`web/file_columns.py`, the one place of these names). One thing has one name in the files
+  of all the pages, so a reader joins two files. A new file: give the rows with the columns of the
+  mart, build the site, and add each column that the error names. First look for the thing in
+  `COLUMNS` and in the other tables, and take the name that it has there. A column that means the
+  same thing in every mart goes in `COLUMNS`; a name that is too general in the mart (`voted`,
+  `amount_eur`) goes in `COLUMNS_OF_TABLE`, under its mart. The name follows the words of the page
+  ([Wording rules](wording_rules.md#names-of-the-columns-of-the-csv-files)), in lower-case ASCII
+  letters with underscores, and ends with the unit (`_eur`, `_pct`, `_etpt`). `FileColumn.words`
+  gives the words of each code of the project (`no_voted_row`, `gross_debt`), those of the page
+  when the page shows the code. `tests/test_file_columns.py` compares them with the codes that the
+  builder can write: add a case for a new column of codes, because a missing word would otherwise
+  stop the build of the site only when the code first comes in the data. A boolean becomes `oui`
+  or `non` by itself. The ids of the sources, the published codes (`BG`, a programme code, `S13`)
+  and the labels of the sources stay as they are, except the three budgets of `TEXT_NAMES`, two of
+  which are acronyms. The columns of the marts on Hugging Face do not change.
 - A page that shows a chart or a table, has a block « Sources et méthode » and declares no download
   is refused. Declare a download only when its mart is published (`marts[ref]` is not `None`): a
   download whose marts are all unpublished is a build error. The rule modules of the pages of tests

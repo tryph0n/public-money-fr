@@ -55,12 +55,14 @@ from web.readings import since_break
 from web.small_chart import small_bars
 from web.state_budget import (
     BREAK,
+    BUDGET_SERIES_NAMES,
     FONDS,
     FONDS_EXPLAINED,
     GENERAL_BUDGET,
     SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
+    compared_totals,
     doubtful_totals,
 )
 from web.typography import list_of, number, period
@@ -76,7 +78,6 @@ FONDS_REVENUE = MartRef(DATASET, "revenue_vote_execution", ("year", "line_label"
 
 HAD, DECIDED, DONE = "had", "decided", "done"
 NAMES = {HAD: "Avait", DECIDED: "Budget voté", DONE: "Dépensé"}
-LONG_NAMES = {HAD: "Ce que l’État avait", DECIDED: "Budget voté", DONE: "Dépensé"}
 SERIES_NAMES = (HAD, DECIDED, DONE)
 LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance.pdf"
 RAW_FILE_START = "Ce que l’État avait, le budget voté et ce que l’État a dépensé"
@@ -565,7 +566,7 @@ def summary(mart: Mart, drawn: Chart) -> Summary | None:
             small_bars(
                 values_of(frame, name),
                 concept,
-                LONG_NAMES[name],
+                BUDGET_SERIES_NAMES[name],
                 unit="Md€ de chaque année",
                 system=GENERAL_BUDGET,
                 stage=stage,
@@ -584,7 +585,7 @@ def downloads(marts: Marts) -> tuple[Download, ...]:
     """Return the file of the mart: the three charts draw from it."""
     if (mart := marts[THREE_WAY]) is None:
         return ()
-    return (Download("trois-montants", RAW_FILE, mart.rows, (THREE_WAY,)),)
+    return (Download("trois-montants", RAW_FILE, compared_totals(mart.rows), (THREE_WAY,)),)
 
 
 def blocks_of_page(marts: Marts, mart: Mart) -> tuple[tuple[Block, ...], Summary | None]:
