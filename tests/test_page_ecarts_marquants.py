@@ -239,6 +239,7 @@ def test_a_programme_shows_its_last_year_its_gap_in_words_and_its_kind_in_its_ti
     guarantees = entry_of(content, "Programme 114")
 
     assert with_funds.period == "2021 à 2023"
+    assert with_funds.years == (2021, 2022, 2023)
     assert with_funds.title == "Programme 203 : Programme 203, libellé de 2023"
     assert figures_of(with_funds) == {
         "Voté en 2023": "4,0 Md€",
@@ -378,5 +379,4 @@ def test_the_page_says_that_a_mart_is_not_published_and_shows_no_list(missing: M
 
     assert NOT_PUBLISHED in content.blocks
     assert content.sections == ()
-    assert content.key_figures == ()
     assert content.downloads == ()

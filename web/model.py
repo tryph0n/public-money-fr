@@ -585,6 +585,8 @@ class Entry:
         figures: The figures, each with its name and its unit.
         links: Where the reader finds the detail and the files.
         note: What the figures alone do not say.
+        years: Each year that the period covers. The search of the lists reads them, because a
+            period names only its two ends. Empty when the period names every year.
     """
 
     period: str
@@ -592,6 +594,7 @@ class Entry:
     figures: tuple[Fact, ...]
     links: Paragraph
     note: Paragraph | None = None
+    years: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         _check_text("the period of an entry", self.period)

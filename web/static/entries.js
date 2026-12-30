@@ -14,6 +14,10 @@
  * entries whatever the reader did before. A new search or a new choice closes the buttons, and a
  * search shows every match, also the ones that the button would hide. A list with `data-apart`
  * (the anomalies of the files) is outside the count of the lists and is shown with all of them.
+ *
+ * The search reads what an entry is about: its heading, each year of its period (`data-years`) and
+ * its figures. It leaves out the note and the links, because a file name holds words and years that
+ * are not those of the entry.
  */
 (() => {
   const FR = "fr-FR";
@@ -32,12 +36,17 @@
     .filter((list) => list.ol);
   if (!lists.length) return;
 
-  /* The words of an entry, without accents or capitals, so that « ecart » finds « Écart ». */
-  const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  /* A text without accents or capitals, so that « ecart » finds « Écart », and with the apostrophe
+     of the keyboard, so that « l'agriculture » finds « l’agriculture ». */
+  const fold = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/’/g, "'").toLowerCase();
+  const wordsOf = (item) => {
+    const read = [...item.querySelectorAll("h3, .entry-figures")].map((part) => part.textContent);
+    return fold([item.dataset.years ?? "", ...read].join(" "));
+  };
   const words = new WeakMap();
   for (const list of lists) {
     list.items = [...list.ol.children];
-    for (const item of list.items) words.set(item, fold(item.textContent));
+    for (const item of list.items) words.set(item, wordsOf(item));
   }
   const budget = lists.filter((list) => !("apart" in list.ol.dataset));
   const state = { query: "", choice: ALL };
@@ -55,7 +64,7 @@
     const here = budget.filter(chosen);
     const found = here.reduce((sum, list) => sum + matches(list).length, 0);
     const total = here.reduce((sum, list) => sum + list.items.length, 0);
-    const scope = state.choice === ALL ? "dans les quatre listes" : `dans la liste « ${state.choice} »`;
+    const scope = state.choice === ALL ? `dans les ${budget.length} listes` : `dans la liste « ${state.choice} »`;
     const others = budget
       .filter((list) => !chosen(list))
       .reduce((sum, list) => sum + matches(list).length, 0);

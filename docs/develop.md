@@ -1377,8 +1377,10 @@ Entries(
   same in each entry of a list.
 - The page holds every entry, so a reader with no script, and paper, get them all. `first` gives the
   number of entries that `web/static/entries.js` shows first (three on a phone); a button shows the
-  others. The script also adds a search that ignores accents and capitals, and the choice of one
-  list among the lists of the page. `apart=True` marks a list outside the count and outside the
+  others. The script also adds a search, and the choice of one list among the lists of the page.
+  The search ignores accents, capitals and the kind of apostrophe. It reads the heading and the
+  figures of an entry, not its note or its links. A period names only its two ends, so give each
+  year that it covers in `years`: a search for 2021 then finds « 2019 à 2022 ». `apart=True` marks a list outside the count and outside the
   choices, such as the anomalies of the sources.
 - The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
   one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.

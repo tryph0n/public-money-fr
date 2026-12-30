@@ -149,6 +149,11 @@ def years(row: Any) -> str:
     return f"{row.first_year} à {row.last_year}"
 
 
+def each_year(row: Any) -> tuple[int, ...]:
+    """Return every year of an entry, from its first one to its last one."""
+    return tuple(range(row.first_year, row.last_year + 1))
+
+
 def gap(amount: Any) -> str:
     """Return an amount with its sign in words: « 9,2 Md€ de plus »."""
     return f"{amount_text(abs(amount))} {more_or_less(amount)}"
@@ -214,6 +219,7 @@ def far_from_vote(row: Any) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=programme_name(row),
         figures=(
             Fact(f"Voté en {row.figures_year}", amount_text(row.voted_eur)),
@@ -244,6 +250,7 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=programme_name(row),
         figures=(
             Fact(voted_in, "aucun crédit"),
@@ -264,6 +271,7 @@ def far_from_forecast(row: Any) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=row.line_label,
         figures=(
             Fact("Prévu au budget voté", amount_text(row.voted_eur)),
@@ -286,6 +294,7 @@ def rules_apart(row: Any) -> Entry:
     below = list_of([name for name, value in gaps.items() if value < -DISAGREEMENT_POINTS])
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=f"Au-dessus de la référence : {above} ; au-dessous : {below}",
         figures=(
             Fact(
@@ -309,6 +318,7 @@ def total_unlike_lines(row: Any) -> Entry:
     """Return the entry of a published total that is not the sum of its lines."""
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=f"{row.line_label} ({TEXT_NAMES[row.legislative_text]})",
         figures=(
             Fact("Total publié", amount_text(row.total_eur)),
@@ -379,15 +389,16 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
     return (
         Paragraph(
             f"{counted(rows)} de programmes dont les crédits de paiement (ce que l’État peut payer "
-            "dans l’année) diffèrent du vote de plus de 10 %."
+            "dans l’année) diffèrent du vote de plus de 10 % et de plus de 100 M€, au moins trois "
+            "années de suite."
         ),
         Fold(
             rule_line("programmes"),
             (
                 Paragraph(
                     "Un programme regroupe les crédits d’un ministère pour un ensemble cohérent "
-                    "d’actions. Il est dans cette liste quand l’écart est aussi de plus de 100 M€, "
-                    "chaque année pendant au moins trois années de suite. Chaque entrée donne les "
+                    "d’actions. Il est dans cette liste quand son écart passe les deux seuils, en "
+                    "pourcentage et en euros, chacune de ces années. Chaque entrée donne les "
                     "montants de la dernière de ces années, et la liste suit son écart. L’écart "
                     "peut changer de sens d’une année à l’autre. Les montants votés de 2015 "
                     "viennent du fichier du budget de l’année suivante."

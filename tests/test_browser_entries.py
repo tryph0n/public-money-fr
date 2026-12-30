@@ -30,17 +30,22 @@ def entries(titles: list[str], **options: object) -> Entries:
     )
 
 
+def write_lists(sections: tuple[Section, ...], folder: Path) -> None:
+    content = Content(sections=sections)
+    home = SitePage("index.html", "Accueil", lambda _: content)
+    write_site(Site(home=home, menu=()), {home.path: content}, folder)
+
+
 @pytest.fixture
 def lists(tmp_path: Path) -> Path:
-    content = Content(
-        sections=(
+    write_lists(
+        (
             Section(LIST_A, (entries(TITLES_A, first=5),)),
             Section(LIST_B, (entries(TITLES_B, first=5),)),
             Section("Anomalies", (entries(TITLES_APART, apart=True),)),
-        )
+        ),
+        tmp_path,
     )
-    home = SitePage("index.html", "Accueil", lambda _: content)
-    write_site(Site(home=home, menu=()), {home.path: content}, tmp_path)
     return tmp_path
 
 
@@ -88,7 +93,7 @@ def test_a_phone_shows_three_entries_first(browser: Browser, lists: Path) -> Non
         pytest.param(
             "defense",
             "Toutes les listes",
-            "3 écarts sur 10 dans les quatre listes et 1 anomalie des fichiers",
+            "3 écarts sur 10 dans les 2 listes et 1 anomalie des fichiers",
             id="all lists and an anomaly",
         ),
         pytest.param("defense", LIST_B, "1 écart sur 3 dans la liste « Liste B »", id="one list"),
@@ -99,12 +104,12 @@ def test_a_phone_shows_three_entries_first(browser: Browser, lists: Path) -> Non
             id="a result only in other lists",
         ),
         pytest.param(
-            "zzz", "Toutes les listes", "Aucun écart sur 10 dans les quatre listes", id="no result"
+            "zzz", "Toutes les listes", "Aucun écart sur 10 dans les 2 listes", id="no result"
         ),
         pytest.param(
             "total",
             "Toutes les listes",
-            "Aucun écart sur 10 dans les quatre listes et 1 anomalie des fichiers",
+            "Aucun écart sur 10 dans les 2 listes et 1 anomalie des fichiers",
             id="only an anomaly",
         ),
     ],
@@ -131,6 +136,40 @@ def test_a_word_without_its_accents_or_capitals_finds_the_same_entries(
         page.get_by_role("searchbox").fill(typed)
 
         assert visible(page) == ["Défense 6", "Défense 7", "Défense 8", "Défense 11"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "found"),
+    [
+        pytest.param(
+            "l'eau", ["2019 à 2022 Politique de l’eau"], id="the apostrophe of the keyboard"
+        ),
+        pytest.param("2021", ["2019 à 2022 Politique de l’eau"], id="a year inside a period"),
+        pytest.param("prévu", ["2020 Forêt"], id="the name of a figure"),
+        pytest.param("réserve", [], id="a word of the note"),
+        pytest.param("fichier", [], id="a word of the links"),
+    ],
+)
+def test_the_search_reads_the_heading_the_years_and_the_figures_of_an_entry(
+    browser: Browser, tmp_path: Path, typed: str, found: list[str]
+) -> None:
+    links = Paragraph("Voir le fichier.")
+    water = Entry(
+        "2019 à 2022",
+        "Politique de l’eau",
+        (Fact("Écart", "1 €"),),
+        links,
+        note=Paragraph("Une réserve."),
+        years=(2019, 2020, 2021, 2022),
+    )
+    forest = Entry("2020", "Forêt", (Fact("Prévu", "2 €"),), links)
+    write_lists((Section(LIST_A, (Entries((water, forest)),)),), tmp_path)
+    with browsing(browser, tmp_path) as seen:
+        page = seen.open("index.html")
+
+        page.get_by_role("searchbox").fill(typed)
+
+        assert page.locator(".entries li:visible h3").all_text_contents() == found
 
 
 def test_a_search_shows_every_match_behind_the_button_and_a_cleared_one_gives_back_the_first(

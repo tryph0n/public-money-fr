@@ -163,7 +163,7 @@
 {# One finding. The years come first in the heading, so a reader who goes from heading to heading
    tells apart two items on one subject. #}
 {% macro entry_item(entry) -%}
-<li>
+<li{% if entry.years %} data-years="{{ entry.years|join(' ')|e }}"{% endif %}>
 <h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
 <dl class="entry-figures">
 {% for figure in entry.figures %}
