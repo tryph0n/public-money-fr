@@ -994,7 +994,8 @@ class Page:
             page of a project must have one (`Project`).
         description: What another site shows under the title of a link of the page
             (`web.share`): one sentence that stays true when the data change. Set it on a page
-            that has no question; without it, the question is the description.
+            that has no question, and on a page under construction, whose question alone would
+            promise data that it does not show; without it, the question is the description.
     """
 
     path: str

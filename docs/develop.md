@@ -619,11 +619,12 @@ The head of each page holds what a social network or a chat shows for a link of 
 address of the page, the browser title, a description and [the image of the
 site](#the-image-for-shared-links). The description is the question of the page. A page that has no
 question sets `Page.description`: one sentence that stays true when the data change, so with no
-figure.
+figure. A page that shows no data yet sets it too, because its question alone promises data.
 
-A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
-Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
-reads a mart and still says that it is in construction.
+A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`), and
+its `Page.description` starts with the same words. Remove both when the page gets its first mart: a
+test of `tests/test_site.py` fails when a page reads a mart and still says that it is in
+construction, and one of `tests/test_share.py` when only one of the two says it.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
 calls it: `web/pages/budget_flows.py` gives a section of « Recettes et solde budgétaire » (the chart

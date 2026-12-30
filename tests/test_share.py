@@ -57,6 +57,15 @@ def test_each_page_has_a_description_of_its_own_that_is_not_only_its_name(site: 
     assert names.isdisjoint(descriptions.values())
 
 
+def test_the_links_that_say_under_construction_are_those_of_the_pages_that_say_it(
+    site: Path,
+) -> None:
+    descriptions = {path: dict(tags_of(site, path))["og:description"] for path in EXPECTED_PATHS}
+    linked = {path for path, text in descriptions.items() if text.startswith("En construction")}
+    said = {path for path in EXPECTED_PATHS if "En construction." in read(site, path).text}
+    assert linked == said
+
+
 def content(marts: Marts) -> Content:
     return Content()
 

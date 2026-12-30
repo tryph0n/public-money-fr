@@ -15,5 +15,9 @@ def content(marts: Marts) -> Content:
 PAGE = Page(
     path="securite.html",
     title="Sécurité",
+    description=(
+        "En construction : les moyens que l’État donne à la sécurité, comparés aux engagements "
+        "qu’il a publiés."
+    ),
     content=content,
 )
