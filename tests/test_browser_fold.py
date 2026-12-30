@@ -7,8 +7,8 @@ from playwright.sync_api import Browser
 
 from tests.browser_support import browsing
 from tests.download_support import bars
-from tests.site_support import complete
-from web.model import Column, Content, Fold, Page, Paragraph, Row, Site, Table
+from tests.site_support import complete, page_of, site_of
+from web.model import Column, Content, Fold, Page, Paragraph, Row, Section, Site, Table
 from web.writer import write_site
 
 
@@ -90,3 +90,22 @@ def test_a_table_in_a_fold_has_the_width_and_the_text_size_that_it_has_outside_o
         assert widths[0] == widths[1]
         assert sizes[0] == sizes[1]
         assert page.get_by_text("Texte.").evaluate("(p) => p.offsetWidth") < widths[0]
+
+
+def test_a_section_has_the_same_space_over_it_after_a_fold_and_after_a_section(
+    browser: Browser, tmp_path: Path
+) -> None:
+    text = (Paragraph("Texte."),)
+    content = Content(
+        blocks=(Fold("Ligne", text),), sections=(Section("Une", text), Section("Deux", text))
+    )
+    page = page_of("overview")
+    write_site(site_of(page), {"index.html": Content(), page.path: content}, tmp_path)
+
+    with browsing(browser, tmp_path) as seen:
+        after_fold, after_section = (
+            seen.open(page.path)
+            .locator("section:has(> h2)")
+            .evaluate_all("(all) => all.map((each) => getComputedStyle(each).marginTop)")
+        )
+        assert after_fold == after_section

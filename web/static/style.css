@@ -2265,7 +2265,8 @@ thead th:first-child {
   margin-top: var(--space-2);
 }
 
-.fold + :not(.fold) {
+/* A section that comes after a fold keeps the space over a section. */
+.fold + :not(.fold, section) {
   margin-top: var(--space-4);
 }
 
