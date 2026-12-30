@@ -229,11 +229,11 @@ def full_time(value: float) -> str:
 
 
 GAP_WORDS = by_sign(
-    "moins d’ETPT exécutés que d’emplois votés",
-    "plus d’ETPT exécutés que d’emplois votés",
-    "autant d’ETPT exécutés que d’emplois votés",
+    "de moins que les emplois votés",
+    "de plus que les emplois votés",
+    "d’écart avec les emplois votés",
 )
-"""Says beside the gap of a year what its sign means."""
+"""Follows the size of the gap of a year: « 36 624 ETPT de moins que les emplois votés »."""
 
 COLUMNS = (
     Column("Emplois votés (ETPT)", 0),
@@ -437,7 +437,7 @@ def blocks_of(staff: Mart) -> tuple[Block, ...]:
     )
     years_chart = chart(
         "effectifs",
-        "Emplois votés et ETPT exécutés, par année",
+        "Emplois de l’État, votés et exécutés, par année",
         stage_bars(
             zip(totals["year"], totals["voted"] / 1000, totals["executed"] / 1000, strict=True),
             "spending",
@@ -453,8 +453,8 @@ def blocks_of(staff: Mart) -> tuple[Block, ...]:
         readings=tuple(
             replace(
                 said,
-                figure=full_time(gap_of[y]),
-                beside=f"en {y}, écart, {GAP_WORDS(gap_of[y])}",
+                figure=full_time(abs(gap_of[y])),
+                beside=f"{GAP_WORDS(gap_of[y])} en {y}",
                 keys={YEAR_CONTROL: y},
             )
             for y in both

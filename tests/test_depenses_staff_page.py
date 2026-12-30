@@ -84,7 +84,7 @@ def prose_of(site: Path) -> str:
             id="programme-with-executed-only-is-named-and-not-given-a-zero",
         ),
         pytest.param(
-            "−165 ETPT en 2023, écart, moins d’ETPT exécutés que d’emplois votés",
+            "165 ETPT de moins que les emplois votés en 2023",
             id="figure-of-the-chosen-year-says-what-its-sign-means",
         ),
         pytest.param(
