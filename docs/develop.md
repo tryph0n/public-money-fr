@@ -855,8 +855,11 @@ a page cannot forget the credit that a licence asks for. The facts of the source
   of its last update after its id, linked to the page of the producer that states it. The block
   says in French which of its texts are in English (titles, licence names, notices, disclaimers,
   change notes), and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
-- The sources that share the producer, the licence and the same notes are one line, with their ids
-  in a row; each line links its licence.
+- The block opens on a short register, one line for each producer: the titles with their links and
+  their dates, or the number of files of a producer with many files. The licences, the credits, the
+  ids, the notices and the change notes are in the fold under it, which prints open. In the fold,
+  the sources that share the producer, the licence and the same notes are one entry, with their ids
+  in a row; each entry links its licence.
 - The block is the last entry of the contents of a page that has them.
 - The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`. It
   has no default: the build refuses a page that names marts and no method page, so the page of a
@@ -1318,11 +1321,10 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
-- The order of the rows of a table of years: a short table starts with the oldest year, because the
-  chart above it reads from left to right and the table is its text form; a long table with a button
-  (more than `FIRST_ROWS` rows) starts with the newest year, because the reader sees only its first
-  rows and looks first for the latest data. A new page follows this rule: `web.model.years_in_order`
-  gives the rows in that order.
+- A table of the years of a series starts with the newest year, because the reader looks first for
+  the latest data and the button of a long table hides the rows after the tenth. The data file keeps
+  its own order. `web.model.years_in_order` gives this order to a table of more than `FIRST_ROWS`
+  rows, as each series of the site has.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and

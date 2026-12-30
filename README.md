@@ -126,7 +126,8 @@ Built on `main`:
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a [static site](https://tryph0n.github.io/public-money-fr/) on GitHub Pages, in
   French (`web/`). It answers the question of project 2, public finance (see
-  [The three questions](#the-three-questions)), on these pages:
+  [The three questions](#the-three-questions)), on these pages, the numbered tabs of one folder. Each
+  page opens on its question, then on the chart or the list that answers it:
   - [« Vue d’ensemble »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
     what the State had, what the finance law voted and what the State spent, year by year;
   - [« Recettes et solde budgétaire »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
