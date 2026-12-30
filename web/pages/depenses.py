@@ -26,7 +26,7 @@ from web.amounts import amount_text, billions, by_sign, more_or_less
 from web.chart_forms import Choice, absent_stages, absent_years, gap_bars, stage_bars
 from web.chart_plot import MISSING
 from web.charts import Drawing, chart, stages
-from web.gap_reconciliation import reconcile
+from web.gap_reconciliation import Reconciliation, reconcile
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -798,6 +798,13 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
     )
 
 
+def compared_with_overview(
+    year: int, rows: pd.DataFrame, net_totals: pd.DataFrame | None
+) -> Reconciliation | None:
+    """Return the amounts of a year here and on the page « Vue d’ensemble », when they reconcile."""
+    return None if net_totals is None else reconcile(year, net_totals, rows)
+
+
 def overview_caveat(
     year: int, rows: pd.DataFrame, net_totals: pd.DataFrame | None
 ) -> Caveat | None:
@@ -812,8 +819,7 @@ def overview_caveat(
         The question and its answer, or None when the refunds of State taxes do not explain the
         amounts of the two pages (`web.gap_reconciliation`).
     """
-    found = None if net_totals is None else reconcile(year, net_totals, rows)
-    if found is None:
+    if (found := compared_with_overview(year, rows, net_totals)) is None:
         return None
     here, there = (
         number(amount / 10**9, 1) for amount in (found.gross_executed, found.net_executed)
@@ -1050,11 +1056,24 @@ def path_fold(opened: pd.DataFrame) -> Fold:
     )
 
 
-def summary(general: list[ve.Total], latest: ve.Total, drawn: Chart) -> Summary:
-    """Return the answer of the page and the gap of each year, for its folder on other pages."""
+def summary(
+    general: list[ve.Total], latest: ve.Total, drawn: Chart, compared: Reconciliation | None
+) -> Summary:
+    """Return the answer of the page and the gap of each year, for its folder on other pages.
+
+    The home page shows the totals of the page « Vue d’ensemble » too. The answer says what
+    separates them from those of this page, or nothing when the amounts do not reconcile.
+    """
     assert latest.gap is not None
+    refunds = (
+        ""
+        if compared is None
+        else " Ces deux totaux comptent les remboursements et dégrèvements d’impôts de l’État "
+        f"({amount_text(compared.refunds_executed)} dépensés, "
+        f"{amount_text(compared.refunds_voted)} votés), que la « {OVERVIEW.text} » laisse de côté."
+    )
     return Summary(
-        answer(latest, system=" (comptabilité budgétaire)"),
+        answer(latest, system=" (comptabilité budgétaire)") + refunds,
         (
             small_bars(
                 [(t.year, billions(t.gap)) for t in general],
@@ -1175,6 +1194,7 @@ def build(
     first, its_table = gap_blocks(general, latest)
     found, notes = search_blocks(rows, ve.prepare(by_title.rows), general, picked)
     opened = ve.path_rows(rows)
+    net_rows = None if net_totals is None else net_totals.rows
     return Content(
         sections=(
             Section(GAP_HEADING, (first, its_table)),
@@ -1182,7 +1202,7 @@ def build(
                 SEARCH_HEADING,
                 (
                     *found,
-                    before_comparing(latest, rows, None if net_totals is None else net_totals.rows),
+                    before_comparing(latest, rows, net_rows),
                     largest_gap(general, notes),
                     *(() if opened.empty else (path_fold(opened),)),
                     definitions(latest, rows),
@@ -1190,7 +1210,9 @@ def build(
             ),
             *staff_sections,
         ),
-        summary=summary(general, latest, first),
+        summary=summary(
+            general, latest, first, compared_with_overview(latest.year, rows, net_rows)
+        ),
         downloads=(
             Download(
                 PROGRAMMES_FILE,
