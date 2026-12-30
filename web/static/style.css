@@ -551,6 +551,11 @@ main {
   }
 }
 
+/* A plain page is a sheet already: its tables and lists need no other. */
+.plain .sheet {
+  padding: 0;
+}
+
 /* The parts of a page, one under the other, at the length of a line of text. `:where` gives these
    rules no weight, so the rule of a part changes them with no more than its own class. */
 :where(.folder, .plain, .parts, section) > * {

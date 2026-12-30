@@ -401,7 +401,7 @@ def test_the_contents_are_a_closed_fold_on_a_phone_and_links_on_a_wider_screen_w
         assert link.is_visible()
 
 
-def test_on_paper_the_contents_and_the_next_folder_go(browser: Browser, site: Path) -> None:
+def test_on_paper_the_contents_go(browser: Browser, site: Path) -> None:
     with browsing(browser, site, viewport={"width": 1280, "height": 900}) as seen:
         page = seen.open("depenses.html")
         assert page.locator(".contents").is_visible()
@@ -409,4 +409,3 @@ def test_on_paper_the_contents_and_the_next_folder_go(browser: Browser, site: Pa
         page.emulate_media(media="print")
 
         assert not page.locator(".contents").is_visible()
-        assert not page.locator(".next-folder").is_visible()

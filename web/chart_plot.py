@@ -109,11 +109,6 @@ def labelled_years(first: int, last: int, least: int) -> list[int]:
     return [first, *inner, last] if last > first else [first]
 
 
-def few_years(first: int, last: int) -> list[int]:
-    """Return up to five years with a regular step, for a drawing of a page that is no `Plot`."""
-    return labelled_years(first, last, -(-(last - first + 1) // 5))
-
-
 def expr(expression: str) -> dict[str, str]:
     """Return a value of a spec that the browser computes."""
     return {"expr": expression}

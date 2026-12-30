@@ -61,8 +61,8 @@ Rules for a drawing that no form covers, each with its reason:
   eleven panels with repeated axes made 1,390 px of panels on a phone.
 - The year axis labels the first and the last drawn year, forecast years included, because the
   forecast years after the last outturn year were left unlabelled. On an axis of numbers (`:Q`),
-  give the years of `web.chart_plot.few_years`, five at most: when two labels touch on a phone, Vega
-  drops every other one, so the first and the last of five stay, and the last of six can go.
+  give at most five years, from `web.chart_plot.labelled_years`: when two labels touch on a phone,
+  Vega drops every other one, so the first and the last of five stay, and the last of six can go.
 - A long name keeps its end with `labelLimit` (in px) of its axis or its legend, because Vega cuts
   a label at 180 px on an axis and at 160 px in a legend, with an ellipsis.
 
