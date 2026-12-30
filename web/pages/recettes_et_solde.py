@@ -139,7 +139,7 @@ def run(
 ) -> tuple[Any, tuple[Block, ...]]:
     """Return what `make` gives for the mart (the exhibit to cite, the blocks), or a message.
 
-    The exhibit is `None` while the mart is not published: a key point that cites it is then left
+    The exhibit is `None` while the mart is not published: a paragraph that cites it is then left
     out.
     """
     cited: list[Any] = []

@@ -206,7 +206,13 @@ def test_the_page_gives_the_numbers_labels_and_thresholds_of_the_rules() -> None
     percent = f"plus de {rules.GAP_PERCENT:.0f} %"
     euros = f"plus de {rules.GAP_EUR / 1_000_000:.0f} M€"
 
-    assert (*page.FINDINGS, page.TOTAL_UNLIKE_LINES) == (
+    assert (
+        page.FAR_FROM_VOTE,
+        page.REVENUE_FAR_FROM_FORECAST,
+        page.RULES_DISAGREE,
+        page.NO_VOTED_CREDITS,
+        page.TOTAL_UNLIKE_LINES,
+    ) == (
         rules.FAR_FROM_VOTE,
         rules.REVENUE_FAR_FROM_FORECAST,
         rules.RULES_DISAGREE,

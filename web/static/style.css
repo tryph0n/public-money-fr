@@ -551,11 +551,6 @@ main {
   }
 }
 
-/* A plain page is a sheet already: its tables and lists need no other. */
-.plain .sheet {
-  padding: 0;
-}
-
 /* The parts of a page, one under the other, at the length of a line of text. `:where` gives these
    rules no weight, so the rule of a part changes them with no more than its own class. */
 :where(.folder, .plain, .parts, section) > * {
@@ -690,121 +685,8 @@ li {
   text-decoration-color: currentColor;
 }
 
-/* The opening of a data page, the first sheet of its folder: the key figures side by side, then the
-   key points, then the facts. The HTML has this order and so has the reading on one column. From
-   1100px the facts sit at the right of the first two, and the order of the keyboard stays that of
-   the screen (no `order`, no grid area). */
-
-.opening h2 {
-  font-size: var(--size-h3);
-  line-height: 1.2;
-  letter-spacing: 0;
-}
-
-.key-points ul {
-  margin-block: var(--space-3) 0;
-  padding-inline-start: 1.25rem;
-}
-
-.key-points li + li {
-  margin-top: var(--space-3);
-}
-
-.key-figures + .key-points {
-  margin-top: var(--space-5);
-}
-
-.key-figures ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-4) var(--space-5);
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The number and its unit are one text that does not break over two lines, from a screen of 20rem.
-   A narrower one, which a reader at a large text size has, breaks it rather than scroll sideways. */
-.figure-value {
-  display: block;
-  font-size: var(--size-figure);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 20rem) {
-  .figure-value {
-    white-space: nowrap;
-  }
-}
-
-.figure-sentence {
-  display: block;
-  max-width: var(--measure);
-  font-size: var(--size-note);
-}
-
-.margin {
-  margin-top: var(--space-5);
-  font-size: var(--size-note);
-}
-
-.facts {
-  margin: 0;
-}
-
-.facts > div {
-  padding-block: var(--space-2);
-  border-top: 1px solid var(--rule);
-}
-
-.facts > div:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.facts dt {
-  color: var(--ink-2);
-  font-size: var(--size-note);
-}
-
-.facts dd {
-  margin: 0;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Under the key points, the facts are side by side. */
-@media (max-width: 68.6875em) {
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-    gap: var(--space-3) var(--space-5);
-  }
-
-  .facts > div {
-    padding: 0;
-    border: 0;
-  }
-}
-
 section[id] {
   scroll-margin-top: var(--space-5);
-}
-
-@media (min-width: 68.75em) {
-  .opening {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 15rem;
-    column-gap: var(--space-7);
-    align-items: start;
-  }
-
-  .margin {
-    grid-column: 2;
-    margin-top: 0;
-  }
 }
 
 main > div > * + section {
@@ -1149,27 +1031,6 @@ strong {
 .small-chart .line.forecast {
   stroke-dasharray: 6 5;
   stroke-linecap: butt;
-}
-
-.folder-counts {
-  margin: 0;
-}
-
-.folder-counts > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding-block: var(--space-2);
-}
-
-.folder-counts > div + div {
-  border-top: 1px solid var(--rule);
-}
-
-.folder-counts dd {
-  margin: 0;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .folder-table {
@@ -1927,7 +1788,6 @@ thead th:first-child {
   caption,
   thead,
   .chart-reading,
-  .key-points h2,
   .chart-filters,
   h2,
   tbody:has(> .total:first-child) .total {
@@ -2009,25 +1869,10 @@ thead th:first-child {
     break-inside: avoid;
   }
 
-  /* A link leads nowhere on a sheet, so the contents and the next page go; the facts stay, one
-     column. */
+  /* A link leads nowhere on a sheet, so the contents and the next page go. */
   .contents,
   .next-folder {
     display: none;
-  }
-
-  .opening {
-    display: block;
-  }
-
-  .margin {
-    margin-top: var(--space-5);
-  }
-
-  .key-points li,
-  .key-figures li,
-  .facts > div {
-    break-inside: avoid;
   }
 
   th:last-child,
@@ -2372,10 +2217,9 @@ thead th:first-child {
   margin-top: var(--space-4);
 }
 
-/* Paper opens nothing, so it shows every text, whatever the reader left closed. A fold with
-   `shut-on-paper` stays as it is. */
+/* Paper opens nothing, so it shows every text, whatever the reader left closed. */
 @media print {
-  .fold:not(.shut-on-paper)::details-content {
+  .fold::details-content {
     content-visibility: visible;
     block-size: auto;
   }

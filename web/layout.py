@@ -1,14 +1,13 @@
 """The opening of a data page: the ids of its sections and the contents that the site makes of them.
 
-A page gives its question, its key points, its key figures and its facts as fields of its content
-(`web.model`); their place is a rule of the layout, the same on each data page, set by the template
-and the style sheet. The contents are never written by a page: they are the headings of its
-sections, and each section gets an id made from its heading.
+A page gives its question as a field of its content (`web.model`); its place is a rule of the
+layout, the same on each data page, set by the template and the style sheet. The contents are never
+written by a page: they are the headings of its sections, and each section gets an id made from its
+heading.
 """
 
 import re
 import unicodedata
-from dataclasses import dataclass
 
 from web.exhibits import Exhibits, blocks_of, sentences
 from web.model import BeforeComparing, Chart, Content, Fold, SectionLink, Table
@@ -20,8 +19,6 @@ SOURCES_HEADING = "Sources et méthode"
 RESERVED_IDS = frozenset(
     {
         "contenu",
-        "points",
-        "chiffres",
         "sommaire",
         "avant-de-comparer",
         SOURCES_ID,
@@ -33,20 +30,6 @@ RESERVED_IDS = frozenset(
 NEXT_FOLDER_ID = "pour-aller-plus-loin"
 """The id of the folder of the next page, which took the place of the section « Pour aller plus
 loin ». A page whose section or fold has this id keeps it there (`next_folder_id`)."""
-
-
-@dataclass(frozen=True)
-class Opening:
-    """What the top of a data page shows.
-
-    Attributes:
-        lead: Whether there are key points or key figures.
-        contents: The id and the heading of each section, which the contents list; empty when the
-            page is not in a project, or has fewer than two sections.
-    """
-
-    lead: bool
-    contents: tuple[tuple[str, str], ...]
 
 
 def section_id(heading: str) -> str:
@@ -118,16 +101,17 @@ def _fold_ids(content: Content) -> list[tuple[Fold, str]]:
     ]
 
 
-def opening_of(
+def contents_of(
     content: Content, ids: tuple[str, ...], *, in_project: bool, has_sources: bool
-) -> Opening:
-    """Return the opening of a page: what its top shows, and the contents made from its sections.
+) -> tuple[tuple[str, str], ...]:
+    """Return the contents of a page: the id and the heading of each section, in order.
 
-    The block « Sources et méthode » is a section of the page, so the contents end with it when the
+    The contents are empty when the page is not in a project or has fewer than two sections. The
+    block « Sources et méthode » is a section of the page, so the contents end with it when the
     page has one.
     """
     headings = [section.heading for section in content.sections]
     contents = tuple(zip(ids, headings, strict=True)) if in_project and len(ids) > 1 else ()
     if contents and has_sources:
         contents += ((SOURCES_ID, SOURCES_HEADING),)
-    return Opening(bool(content.key_points or content.key_figures), contents)
+    return contents

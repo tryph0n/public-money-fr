@@ -1,7 +1,7 @@
 """The folders of a project: what the home page and the end of each page show of its pages.
 
 A folder shows the question of its page, a link to it, and the summary that the page gives in its
-content (`Content.summary`): its answer, with one to three small drawings or a list of counts. The
+content (`Content.summary`): its answer, with one to three small drawings. The
 pages and their order come from the list of the project, so a page added there has its folder, and
 its place after another page, with no other change.
 """

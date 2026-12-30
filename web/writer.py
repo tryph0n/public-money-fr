@@ -9,7 +9,7 @@ A chart comes out as its controls and one JSON data block, which `static/charts.
 page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
 build makes from `web.theme`, as it makes `tokens.css`. Each chart comes with its table, which gives
 the values to a reader that the drawing does not reach. The numbers of the exhibits and the form of
-each number of a table or of a key figure are made here and in `web.exhibits` and `web.typography`,
+each number of a table are made here and in `web.exhibits` and `web.typography`,
 never by a page. The ids of the sections and the contents come from `web.layout`.
 """
 
@@ -27,7 +27,7 @@ from web import download, model, theme, typography
 from web.chart_look import themes_script
 from web.exhibits import blocks_of, exhibits_of
 from web.folders import folders_of, next_folder
-from web.layout import SOURCES_HEADING, next_folder_id, opening_of, section_id, section_ids
+from web.layout import SOURCES_HEADING, contents_of, next_folder_id, section_id, section_ids
 from web.model import (
     BeforeComparing,
     Block,
@@ -42,7 +42,6 @@ from web.model import (
     Fold,
     Inline,
     JsOnly,
-    KeyFigure,
     Link,
     LinkLine,
     NotComputable,
@@ -300,17 +299,6 @@ ENVIRONMENT.globals["opening_rows"] = opening_rows
 ENVIRONMENT.globals["data_file"] = download.data_file
 
 
-def figure_text(figure: KeyFigure) -> str:
-    """Return the number of a key figure and its unit, as the one text that the page keeps whole.
-
-    The typography of the site then sets the space between them (`web.typography.french`).
-    """
-    return f"{typography.number(figure.value, figure.decimals)} {figure.unit}"
-
-
-ENVIRONMENT.globals["figure_text"] = figure_text
-
-
 def source_line(chart: Chart) -> str:
     """Return what follows the number under a chart: its accounting system, then its sources."""
     word = "Sources" if len(chart.sources) > 1 else "Source"
@@ -386,7 +374,7 @@ def render_page(
         has_entries=any(isinstance(block, Entries) for block in blocks_of(content)),
         exhibits=exhibits,
         section_ids=ids,
-        opening=opening_of(
+        contents=contents_of(
             content,
             ids,
             in_project=project is not None,

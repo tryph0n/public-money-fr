@@ -2,7 +2,7 @@
 
 A report cites its exhibits by number, and a number written by hand goes false when an exhibit is
 added above it. So a page never writes a number or an id: it puts a `Cite` of the block in a
-paragraph, a key point or the sentence of a key figure, and this module gives the number
+paragraph, and this module gives the number
 (« Graphique 2 », « Tableau 1 ») and the id (`graphique-2`) that the writer sets on the exhibit and
 on the link. A table with no caption is a part of the exhibit of its chart and has no number of
 its own.
@@ -142,7 +142,7 @@ def exhibits_of(content: Content) -> Exhibits:
 
 
 def sentences(content: Content) -> Iterator[Inline]:
-    """Yield each inline part of the page that can hold a citation: paragraphs and key content.
+    """Yield each inline part of the page that can hold a citation: paragraphs and entries.
 
     The parts of a `JsOnly` come out one by one, as if they stood in the paragraph.
     """
@@ -153,10 +153,6 @@ def sentences(content: Content) -> Iterator[Inline]:
             for entry in block.entries:
                 yield from _flat(entry.links.parts)
                 yield from _flat(entry.note.parts) if entry.note else ()
-    for point in content.key_points:
-        yield from _flat(point.parts)
-    for figure in content.key_figures:
-        yield from _flat(figure.sentence.parts)
 
 
 def _flat(parts: tuple[Inline, ...]) -> Iterator[Inline]:

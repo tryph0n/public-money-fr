@@ -38,7 +38,6 @@ def folded_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     content = Content(
         blocks=(
             Fold("Ligne ouverte.", (Paragraph("Texte ouvert."),)),
-            Fold("Ligne fermée.", (Paragraph("Texte fermé."),), open_on_paper=False),
             TABLE,
         ),
         sections=(Section("Liste", (Entries(ENTRIES, first=1),)),),
@@ -49,7 +48,7 @@ def folded_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
-def test_on_paper_the_folds_and_the_entries_behind_a_line_show_but_a_fold_kept_shut_does_not(
+def test_on_paper_the_folds_and_the_entries_behind_a_line_show(
     browser: Browser, folded_site: Path, scheme: str
 ) -> None:
     options: dict[str, Any] = {"color_scheme": scheme}
@@ -63,7 +62,6 @@ def test_on_paper_the_folds_and_the_entries_behind_a_line_show_but_a_fold_kept_s
 
         assert page.get_by_text("Texte ouvert.").is_visible()
         assert page.get_by_text("Essai 3").is_visible()
-        assert not page.get_by_text("Texte fermé.").is_visible()
         assert page.evaluate("getComputedStyle(document.body).backgroundColor") == (
             "rgb(255, 255, 255)"
         )

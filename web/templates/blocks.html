@@ -210,7 +210,7 @@
 {%- elif k == "entries" -%}
 {{ entries(item) }}
 {%- elif k == "fold" -%}
-<details class="fold{% if not item.open_on_paper %} shut-on-paper{% endif %}">
+<details class="fold">
 <summary>{{ item.line }}</summary>
 {# Inside the content, because a browser opens a closed fold for a target in it, not for the fold. #}
 {% if item.id %}

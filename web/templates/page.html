@@ -75,60 +75,17 @@
 {% if content.question %}
 {{ blocks.block(content.question) }}
 {% endif %}
-{% if opening.contents %}
+{% if contents %}
 <nav class="contents" id="sommaire" aria-label="Sur cette page">
 <details>
 <summary>Sur cette page</summary>
 <ul>
-{% for id, heading in opening.contents %}
+{% for id, heading in contents %}
 <li><a href="#{{ id|e }}">{{ heading }}</a></li>
 {% endfor %}
 </ul>
 </details>
 </nav>
-{% endif %}
-{% if opening.lead or content.facts %}
-<div class="sheet opening">
-{% if opening.lead %}
-<div class="lead">
-{% if content.key_figures %}
-<section class="key-figures" aria-labelledby="chiffres">
-<h2 id="chiffres" class="visually-hidden">Chiffres clés</h2>
-<ul role="list">
-{% for figure in content.key_figures %}
-<li>
-<span class="figure-value">{{ figure_text(figure) }}</span>
-<span class="figure-sentence">{% for part in figure.sentence.parts %}{{ blocks.inline(part) }}{% endfor %}</span>
-</li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
-{% if content.key_points %}
-<section class="key-points" aria-labelledby="points">
-<h2 id="points">Ce qu’il faut retenir</h2>
-<ul>
-{% for point in content.key_points %}
-<li>{% for part in point.parts %}{{ blocks.inline(part) }}{% endfor %}</li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
-</div>
-{% endif %}
-{% if content.facts %}
-<aside class="margin" aria-label="Repères de la page">
-<dl class="facts">
-{% for fact in content.facts %}
-<div>
-<dt>{{ fact.name }}</dt>
-<dd>{{ fact.value }}</dd>
-</div>
-{% endfor %}
-</dl>
-</aside>
-{% endif %}
-</div>
 {% endif %}
 {% if project or projects %}
 </div>

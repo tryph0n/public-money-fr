@@ -35,7 +35,6 @@ def small_bars(
     unit: str,
     system: str,
     stage: Stage = "outturn",
-    forecast: Values = (),
     decimals: int = 1,
     broken: Break | None = None,
     sums: Values = (),
@@ -53,7 +52,6 @@ def small_bars(
         unit: The unit, as a text gives it (« Md€ », « points de PIB »).
         system: The accounting system of the values.
         stage: `voted` for what was voted only, which is an outline.
-        forecast: The years after the last measured one, with their forecast.
         decimals: The decimals that the page shows: a value that they round to zero has no bar.
         broken: The break of the series.
         sums: The sums of the lines of a year whose published total is another amount.
@@ -66,9 +64,9 @@ def small_bars(
         ValueError: If there is no value to draw.
     """
     given = list(values)
-    done, expected, lines = (known_and_missing(each)[0] for each in (given, forecast, sums))
-    years = _years(name, done, later=[expected])
-    drawn = [*done.values(), *expected.values(), *lines.values()]
+    done, lines = (known_and_missing(each)[0] for each in (given, sums))
+    years = _years(name, done, later=[])
+    drawn = [*done.values(), *lines.values()]
     height = _height(min(0, ends[0], *drawn), max(0, ends[1], *drawn))
     step = WIDTH / len(years)
     crossed = broken if broken is not None and broken.within(years) else None
@@ -84,9 +82,8 @@ def small_bars(
         return Mark(f"bar {concept} {look}", path)
 
     bars = [
-        bar(year, value, look)
-        for amounts, look in ((done, stage), (expected, "forecast"))
-        for year, value in amounts.items()
+        bar(year, value, stage)
+        for year, value in done.items()
         if number(value, decimals) != number(0, decimals)
     ]
     ticks = [
@@ -99,7 +96,6 @@ def small_bars(
         f"Trait court ({year_list([*lines])}) : somme des lignes, qui diffère du total publié."
         if lines
         else "",
-        f"Contour : prévision ({year_list([*expected])})." if expected else "",
         absent_years(
             [(year, value) for year, value in given if year >= years[0]],
             decimals,

@@ -689,7 +689,7 @@ name at the top of the page and the footer read it there.
 
 Each page of a project ends with the folder of the next one, and the last page with the first
 (`web/folders.py`). The home page shows all of them. A folder shows the question of its page, then
-its `Content.summary`: the answer, the small drawings or the counts, and a link to each table that
+its `Content.summary`: the answer, the small drawings, and a link to each table that
 has the values. A page writes its summary in its own `content`, and no shared file changes:
 
 ```python
@@ -716,7 +716,6 @@ Content(
 - `exhibits` holds each chart or table of the page that has the values of the drawings. The folder
   links the table of each; of several links, each one names its table (« Voir le tableau 1, de 2013
   à 2025 »). The build stops when one is not on the page, or when drawings have none.
-- A page whose answer is a list gives `counts` in place of drawings.
 - A folder shows the question alone when its page has no summary, and also when one mart of the page
   is not published: a page must not compute a summary from rows that it lacks, and the build drops
   the one that it gives.
@@ -1175,7 +1174,8 @@ line, from 240 to 1,200 px and with a font of 200 %.
 - The title is a heading (`h3`), so a chart stands in a section, after the `h2` of the page. The
   number, the system and the sources are in the line under the drawing, not in the title.
 - `charts.js` makes the text and the height of a chart larger with the font of the browser.
-  `fixed_text=True` keeps the size of a chart whose names have no place for a larger text on a phone;
+  A chart whose names have no place for a larger text keeps its size: its spec declares the
+  parameter `enlarged` (`ENLARGED` of `web/charts.py`, as the flow chart does);
   `docs/site_design.md` names these charts, and `tests/test_browser_chart_text.py` fails on another.
   A spec of the page that places a mark in px next to a text reads the growth of the text in the
   parameter `text_growth`.
@@ -1253,7 +1253,7 @@ refresh of the data changes them and a page types no year and no value. A functi
   smallest and the largest deficit, because « valeur la plus haute » is then the smallest one.
 - `since_break(values, amount, broken, subject)` reads a series whose measure changes in one year (a
   `Break`, such as `BREAK` of `web/state_budget.py`): the sentence starts there and says why.
-- `ranking(when, total, highest, amount, lowest=…, meaning=…)` reads a chart of one date: its total,
+- `ranking(when, total, highest, amount)` reads a chart of one date: its total,
   and its highest value with its name.
 
 `amount` writes a value with its unit (`in_md` of `web/amounts.py`, `points` of
@@ -1400,9 +1400,7 @@ Entries(
 `Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
 it, with no JavaScript. The page « À propos des données » uses it for its limits.
 `line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, and so are the entries behind the button of a long `Entries`; a
-fold with `open_on_paper=False` stays closed, for the folds of a list of more than a hundred
-entries. The rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds any block. A
+sees. On paper every fold is open, and so are the entries behind the button of a long `Entries`. The rows of a table behind its button print too, and the rows that a choice left out do not. A fold holds any block. A
 chart or a table in it has its number in the reading order of the page, and it keeps its width and
 text size; only the sentences of the fold keep the width of a line of text. The fold opens when a
 link goes to a block in it, on a click and when the page opens at the address: the browser does it,
@@ -1421,69 +1419,38 @@ that answer it. The build refuses a second block, and a block with no question o
 three (`BEFORE_COMPARING_MOST`). A caveat that does not change how the chart reads, a long table or
 a definition goes in a `Fold`.
 
-### Key points, key figures and facts
+### The question and the contents
 
-A data page starts with its question, then what it shows. Its question, key points, key figures and
-facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a
-rule of the layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
+A data page starts with its question, then its contents. The question is a field of its `Content`
+(`Content.question`), not a block that a page puts where it likes: it comes directly under the
+heading, so a reader sees what the page answers before the answers, and `Content` refuses a
+`Question` in a block of the page. The place of the question and of the contents is a rule of the
+layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
 
 ```python
 Content(
     question=Question("Comment la dette évolue-t-elle ?"),
-    key_points=(KeyPoint("La dette dépasse 110 % du PIB : ", Cite(debt_chart), "."),),
-    key_figures=(
-        KeyFigure(115.7, 1, "% du PIB", Paragraph("La dette publique atteint ce niveau en 2025.")),
-    ),
-    facts=(Fact("Dernière année", "2025"),),
     blocks=(debt_chart,),
     sections=(Section("Dépenses", ...), Section("Recettes", ...)),
 )
 ```
 
-- A `KeyPoint` is one sentence (the inline parts of the model) with at least one `Cite` of an exhibit
-  of the page, so its number is never written by hand. `KeyPoint` refuses a sentence with none, and
-  the build stops on a `Cite` of an exhibit that is not on the page, in a key point or in the
-  sentence of a key figure.
-- A `KeyFigure` is a number, its decimals, its unit and its sentence, which starts with its subject
-  (« La dette publique ... »). The page gives the number and not a text: the site sets it with
-  `web.typography.number`, and the number and the unit are one element that does not break over two
-  lines, down to a screen of 20rem (a narrower one, as a phone has at a large text size, breaks it
-  rather than scroll sideways). So a unit stays short (`% du PIB`, `Md€`): a long one would run out
-  of a phone screen. A number inside a key sentence is written with `web.typography.number`, which
-  a page may import: `Paragraph("La dette atteint ", number(115.7, 1), " % du PIB.")`. A figure
-  with no value is not a key figure: leave it out (`KeyFigure` refuses `None` and `NaN`).
-- The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
-  named « Sur cette page » that the site makes from the headings of the sections, when the page is in
-  a project and has at least two sections; a page never writes them. They are a `details` that is
-  closed at 559 px and less, where the links would push the first chart down. On a wider screen the
-  style sheet shows the links with no fold (`::details-content`), so no script is needed; a browser
-  that does not know this selector keeps the fold. Each section has an id made from its
-  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
-  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`,
-  `avant-de-comparer`) already has, stop the build. A paragraph links to a section with
-  `SectionLink(text, section)`; a section that is not on the page stops the build. It links to a
-  section of another page with the heading of that section, `PageLink(text, path, heading)`: import
-  the heading from the module of that page, so that a new heading changes both. `tests/test_site.py`
-  fails on a link to a section that the other page does not have.
-- A key point or a key figure that reads a mart which is not published yet must be left out of the
-  page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
-  finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
-- The question is a field too (`Content.question`): it comes directly under the heading, above the
-  opening, so a reader sees what the page answers before the answers. `Content` refuses a
-  `Question` in a block of the page.
-- The place: the contents come right after the question, on the folder, then the opening, on the
-  first sheet, before the other blocks, so before any chart. The order of the HTML is contents, key
-  figures, key points, facts, which is also the order of a single column (WCAG 2.2, 1.3.2). The
-  figures come before the points so that a phone shows one early, with its sentence. From 1100 px the
-  facts sit at the right of the key figures and the key points; the order of the keyboard stays the
-  order of the HTML, because no `order` and no grid area moves an element (WCAG 2.2, 2.4.3). A chart
-  or a table below keeps the full width of the frame. On paper the contents go, because a link of a
-  printed page leads nowhere, and the facts stay.
-- A page that gives no key point, key figure or fact has no opening; its question, if any, stays
-  under the heading and the blocks follow.
-- The test `tests/test_browser_opening.py` shows, on a phone, the first key figure and its sentence
-  whole on the first screen under the question of `web/pages/finances_publiques.py`. The order is
-  fixed, so a page that pushes them down must shorten its question or its first figure's sentence.
+- The contents are a `nav` named « Sur cette page » that the site makes from the headings of the
+  sections, when the page is in a project and has at least two sections; a page never writes them.
+  They are a `details` that is closed at 559 px and less, where the links would push the first chart
+  down. On a wider screen the style sheet shows the links with no fold (`::details-content`), so no
+  script is needed; a browser that does not know this selector keeps the fold. On paper they go,
+  because a link of a printed page leads nowhere.
+- Each section has an id made from its heading (`web.layout.section_id`: ASCII, accents removed). Two
+  equal ids, or an id that an exhibit, one of its controls (`filtre-<name>`) or the layout
+  (`contenu`, `sommaire`, `avant-de-comparer`) already has, stop the build. A paragraph links to a
+  section with `SectionLink(text, section)`; a section that is not on the page stops the build. It
+  links to a section of another page with the heading of that section,
+  `PageLink(text, path, heading)`: import the heading from the module of that page, so that a new
+  heading changes both. `tests/test_site.py` fails on a link to a section that the other page does
+  not have.
+- The order of the HTML is the question, the contents, then the blocks, so the first chart comes
+  right after them (WCAG 2.2, 1.3.2 and 2.4.3).
 
 ### When a chart is drawn
 

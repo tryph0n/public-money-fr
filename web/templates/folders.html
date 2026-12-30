@@ -16,7 +16,7 @@
 <p>{{ summary.answer }}</p>
 {% endif %}
 </div>
-{% if drawings or (summary and (summary.counts or item.tables)) %}
+{% if drawings or (summary and item.tables) %}
 <div class="sheet">
 {% if drawings %}
 <div class="small-charts">
@@ -33,16 +33,6 @@
 {% if item.shared_notes %}
 <p class="small-chart-note">{{ item.shared_notes|join(" ") }}</p>
 {% endif %}
-{% endif %}
-{% if summary.counts %}
-<dl class="folder-counts">
-{% for count in summary.counts %}
-<div>
-<dt>{{ count.name }}</dt>
-<dd>{{ count.value }}</dd>
-</div>
-{% endfor %}
-</dl>
 {% endif %}
 {% if item.tables %}
 <p class="folder-table">

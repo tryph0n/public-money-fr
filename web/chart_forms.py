@@ -171,7 +171,6 @@ def year_bars(
     broken: Break | None = None,
     sums: Values = (),
     top: float = 0,
-    controls: tuple[Select, ...] = (),
 ) -> Drawing:
     """Draw one amount by year, up to 25 years: a bar for each year.
 
@@ -188,7 +187,6 @@ def year_bars(
             such as the sum of the lines of a total.
         top: The least end of the axis, which gives one scale to charts side by side: the highest
             value of them all.
-        controls: The controls that the keys of the choices name.
     """
     return _bars(
         values,
@@ -199,7 +197,6 @@ def year_bars(
         broken=broken,
         sums=sums,
         ends=(0, top),
-        controls=controls,
     )
 
 
@@ -210,7 +207,6 @@ def gap_bars(
     unit: str,
     forecast: Values = (),
     decimals: int = 1,
-    broken: Break | None = None,
     references: tuple[Reference, ...] = (),
     marks: tuple[YearMark, ...] = (),
     ends: tuple[float, float] = (0, 0),
@@ -228,7 +224,6 @@ def gap_bars(
         forecast: The years after the last measured one, with their forecast: outlines, which the
             key of the chart names (`web.charts.forecasts`).
         decimals: The decimals of the values.
-        broken: The break of the series.
         references: Levels to compare with the gaps.
         marks: Years that the text of the page explains.
         ends: The least ends of the axis, which give one scale to charts side by side: the lowest
@@ -242,7 +237,6 @@ def gap_bars(
         unit=unit,
         forecast=forecast,
         decimals=decimals,
-        broken=broken,
         head=(*references, *marks),
         ends=ends,
         controls=controls,
@@ -369,7 +363,6 @@ def month_line(
     *,
     unit: str,
     decimals: int = 1,
-    references: tuple[Reference, ...] = (),
 ) -> Drawing:
     """Draw a level by month over several years, as `year_lines` draws years.
 
@@ -380,10 +373,9 @@ def month_line(
         concept: What the values are about.
         unit: The unit, written over the axis.
         decimals: The decimals of the values.
-        references: Levels to compare with the values.
     """
     months = [(year * 12 + month - 1, value) for year, month, value in values]
-    return _lines((Series(months, concept),), unit, decimals, references, months="of_years")
+    return _lines((Series(months, concept),), unit, decimals, (), months="of_years")
 
 
 def year_months(

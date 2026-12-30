@@ -2,7 +2,6 @@
 
 import pytest
 
-from web.amounts import balance_word
 from web.model import Break, Reading
 from web.readings import (
     BOTH,
@@ -207,12 +206,11 @@ ENTRIES = [("Impôts", 5.0), ("Cotisations", 5.0), ("Dons", None), ("Taxes", 1.0
 
 
 @pytest.mark.parametrize(
-    ("total", "highest", "lowest", "expected"),
+    ("total", "highest", "expected"),
     [
         (
             8.0,
             {"entrée la plus grande": ENTRIES, "sortie la plus grande": [("École", 7.0)]},
-            False,
             Reading(
                 "En 2025, entrée la plus grande : 5,0 Md€ (« Impôts » et « Cotisations ») ; "
                 "sortie la plus grande : 7,0 Md€ (École).",
@@ -223,31 +221,25 @@ ENTRIES = [("Impôts", 5.0), ("Cotisations", 5.0), ("Dons", None), ("Taxes", 1.0
         (
             24.0,
             {HIGHEST: [(name, 5.0) for name in "ABCDE"] + [("F", -1.0)]},
-            True,
             Reading(
-                "En 2025, valeur la plus haute : 5,0 Md€ (« A », « B », « C » et 2 autres) ; "
-                "valeur la plus basse : −1,0 Md€ (F).",
+                "En 2025, valeur la plus haute : 5,0 Md€ (« A », « B », « C » et 2 autres).",
                 "24,0 Md€",
-                "en 2025, le total, un excédent",
+                "en 2025, le total",
             ),
         ),
         (
             None,
             {HIGHEST: [("Dons", None)]},
-            False,
             Reading("En 2025, pas de valeur.", "", "en 2025, le total"),
         ),
     ],
-    ids=["two-sides-and-equal-names", "many-equal-names-and-the-lowest", "no-value"],
+    ids=["two-sides-and-equal-names", "many-equal-names", "no-value"],
 )
 def test_a_chart_of_one_year_gives_its_highest_value_with_its_name(
     total: float | None,
     highest: dict[str, list[tuple[str, float | None]]],
-    lowest: bool,
     expected: Reading,
 ) -> None:
-    meaning = balance_word if lowest else None
-
-    said = ranking("en 2025", ("le total", total), highest, md, lowest=lowest, meaning=meaning)
+    said = ranking("en 2025", ("le total", total), highest, md)
 
     assert said == expected

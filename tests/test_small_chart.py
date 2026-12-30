@@ -58,25 +58,22 @@ def test_a_gap_names_the_years_that_it_cannot_compute_from_its_first_value_on() 
     )
 
 
-def test_the_forecast_the_break_and_the_sum_of_the_lines_have_a_shape_and_words() -> None:
+def test_the_break_and_the_sum_of_the_lines_have_a_shape_and_words() -> None:
     chart = small_bars(
         [(2021, 10), (2022, 10), (2023, 10)],
         "spending",
         "Dépensé",
-        forecast=[(2024, 12)],
         broken=Break(2023),
         sums=[(2022, 11)],
         **BUDGET,
     )
 
     assert len(paths(chart, "bar spending outturn")) == 3
-    assert len(paths(chart, "bar spending forecast")) == 1
-    assert paths(chart, "break") == ["M150.00 0V84"]
-    assert [path.split(" ")[0] for path in paths(chart, "tick")] == ["M75.00"]
+    assert paths(chart, "break") == ["M200.00 0V84"]
+    assert [path.split(" ")[0] for path in paths(chart, "tick")] == ["M100.00"]
     assert chart.notes[1:] == (
         "Trait vertical : rupture de 2023.",
         "Trait court (2022) : somme des lignes, qui diffère du total publié.",
-        "Contour : prévision (2024).",
     )
 
 

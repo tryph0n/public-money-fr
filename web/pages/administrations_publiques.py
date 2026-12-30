@@ -197,7 +197,6 @@ def chart_note(frame: pd.DataFrame, look: str, threshold: float) -> str:
 def measured(
     frame: pd.DataFrame,
     read: Callable[..., Reading] = reading,
-    subject: str = "",
     after: str = "",
 ) -> Reading:
     """Return the reading of a series in percent of GDP: its measured years, never a forecast.
@@ -205,7 +204,6 @@ def measured(
     Args:
         frame: The years of the series, from `series`.
         read: What makes the reading: `reading`, or `balance_reading` for a balance.
-        subject: The series that the sentence speaks of, when the chart draws several.
         after: What the reader must know of the measured years, as a whole sentence.
     """
     known, forecast = frame[~frame["forecast"]], frame[frame["forecast"]]["year"]
@@ -213,7 +211,6 @@ def measured(
     return read(
         by_year(zip(known["year"], known["value"], strict=True)),
         share_of_gdp,
-        subject=subject,
         after=" ".join(filter(None, (after, later))),
     )
 

@@ -633,15 +633,12 @@ class Fold:
         line: The sentence always shown.
         blocks: What the reader opens. On paper they are all shown. A chart or a table in it has its
             number in the reading order of the page, as any other, and a link to it opens the fold.
-        open_on_paper: False for a fold that stays closed on paper, as the folds of a list of
-            more than a hundred entries, whose text would fill the sheets.
         id: The id of the section whose content the fold takes, so that a link to that section
             still leads to it and opens the fold. None for a fold that takes the place of none.
     """
 
     line: str
     blocks: "tuple[Block, ...]"
-    open_on_paper: bool = True
     id: str | None = None
 
     def __post_init__(self) -> None:
@@ -724,68 +721,6 @@ Block = (
 )
 
 
-@dataclass(frozen=True, init=False)
-class KeyPoint:
-    """One sentence of the list « Ce qu’il faut retenir », with a citation of an exhibit.
-
-    The citation is what proves the sentence, and it carries the number of the exhibit, so a point
-    never writes one by hand.
-
-    Raises:
-        ValueError: If the sentence has no `Cite`.
-    """
-
-    parts: tuple[Inline, ...]
-
-    def __init__(self, *parts: Inline) -> None:
-        if not any(isinstance(part, Cite) for part in parts):
-            raise ValueError("a key point cites an exhibit of the page, which proves its sentence")
-        object.__setattr__(self, "parts", parts)
-
-
-@dataclass(frozen=True)
-class KeyFigure:
-    """A number with its unit, then the sentence that starts with its subject.
-
-    The page gives the number, its decimals and its unit; the site sets the number in the form of
-    the site (`web.typography.number`) and keeps it with its unit on one line.
-
-    Attributes:
-        value: A finite number.
-        decimals: The number of decimals shown.
-        unit: The text after the number, for example `% du PIB` or `Md€`. Not empty.
-        sentence: The sentence, which starts with its subject: « La dette publique ... ».
-
-    Raises:
-        ValueError: If the value is not a finite number (a figure with no value is left out, not
-            given as `None`), the decimals are out of range, the unit is empty or the sentence has
-            no part.
-    """
-
-    value: SupportsFloat
-    decimals: int
-    unit: str
-    sentence: Paragraph
-
-    def __post_init__(self) -> None:
-        value = self.value
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, Real | Decimal)
-            or not math.isfinite(value)
-        ):
-            raise ValueError(
-                f"a key figure is a finite number, not {value!r}; a figure with no value is not a "
-                "key figure: leave it out"
-            )
-        if not isinstance(self.unit, str) or not self.unit.strip():
-            raise ValueError(f"the unit of the key figure {value!r} must be a non-empty text")
-        if not 0 <= self.decimals <= MAX_DECIMALS:
-            raise ValueError(f"the key figure {value!r}: decimals must be 0 to {MAX_DECIMALS}")
-        if not self.sentence.parts:
-            raise ValueError(f"the key figure of {self.unit!r} has no sentence")
-
-
 @dataclass(frozen=True)
 class Section:
     """A part of a page under its own heading.
@@ -846,7 +781,6 @@ class Summary:
         answer: The answer to the question of the page, with its last figures, the sign of each in
             words, and the accounting system that they come from.
         drawings: One to three small drawings (`web.small_chart`), or none.
-        counts: Names with their counts, for a page whose answer is a list and not a series.
         exhibits: The charts or the tables of the page whose tables give the values of the
             drawings, to link each of these tables.
 
@@ -856,7 +790,6 @@ class Summary:
 
     answer: str
     drawings: tuple[SmallChart, ...] = ()
-    counts: tuple[Fact, ...] = ()
     exhibits: tuple[Chart | Table, ...] = ()
 
     def __post_init__(self) -> None:
@@ -876,13 +809,10 @@ class Content:
 
     Attributes:
         question: The question that the page answers, set directly under the heading, before the
-            key points. Give it here: no block of the page holds one.
+            contents. Give it here: no block of the page holds one.
         blocks: The content before the first section.
         sections: The sections, each with its heading.
         closing: The content after the last section.
-        key_points: The sentences of « Ce qu’il faut retenir », at the top of the page.
-        key_figures: The numbers that the page shows first, after its question.
-        facts: The name and value pairs beside the key points, for example the last year.
         downloads: The files that a reader can take, one for each set of rows that the page shows.
             The build refuses a download on a page with no block « Sources et méthode », which
             gives the credit lines, and a page with a chart or a table, a block of sources and no
@@ -895,9 +825,6 @@ class Content:
     blocks: tuple[Block, ...] = ()
     sections: tuple[Section, ...] = ()
     closing: tuple[Block, ...] = ()
-    key_points: tuple[KeyPoint, ...] = ()
-    key_figures: tuple[KeyFigure, ...] = ()
-    facts: tuple[Fact, ...] = ()
     question: Question | None = None
     downloads: tuple[Download, ...] = ()
     summary: Summary | None = None

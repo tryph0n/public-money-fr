@@ -68,7 +68,7 @@ Rules for a drawing that no form covers, each with its reason:
 
 Rules for every chart:
 
-- Each claim of a chart title, a key point or a text alternative is checked against the years that
+- Each claim of a chart title, a reading or a text alternative is checked against the years that
   the chart draws, because a prototype title said the deficit went under 3 % only in 2018 and 2019
   while its chart drew 2006 and 2007 under 3 % too.
 - A voted bar stands next to the executed one (`yOffset` or `xOffset`), not over it, because its
@@ -85,7 +85,6 @@ from pathlib import Path
 from typing import Any
 
 import altair as alt
-import pandas as pd
 from altair.expr.core import Expression
 from altair.typing import ChartType
 
@@ -181,7 +180,6 @@ def chart(
     key: tuple[KeyItem, ...] = (),
     file: str = "",
     note: str | None = None,
-    fixed_text: bool = False,
 ) -> Chart:
     """Return the block of a chart, for the blocks of a page or of a section.
 
@@ -214,9 +212,6 @@ def chart(
         key: The names of the stages, from `stages`.
         file: The name of the file of `Content.downloads` that holds the values.
         note: How to read the drawing (`web.model.Chart.note`).
-        fixed_text: Whether the text keeps its size when the browser has a larger font: only for a
-            chart whose labels would then be cut or cover each other on a phone. The section
-            « Charts » of `docs/site_design.md` lists them.
 
     Raises:
         ValueError: If the spec holds options of vega-embed, or takes data from a URL: the browser
@@ -237,9 +232,9 @@ def chart(
     breaks = {part.broken for part in readings} | ({table.broken} if table else set())
     if breaks - {drawing.broken}:
         raise ValueError(f"chart {name}: its drawing, its readings and its table have one break")
-    own = {"name": ENLARGED, "value": False} if fixed_text else {"name": TEXT_GROWTH, "value": 1}
     computed = [{"name": key, "expr": text} for key, text in drawing.params.items()]
-    parts["params"] = [*map(_parameter, controls), own, *computed, *parts.get("params", [])]
+    growth = {"name": TEXT_GROWTH, "value": 1}
+    parts["params"] = [*map(_parameter, controls), growth, *computed, *parts.get("params", [])]
     return Chart(
         title=title,
         spec=parts,
@@ -264,15 +259,6 @@ def stages(concept: Concept, voted: str, outturn: str) -> tuple[KeyItem, KeyItem
 def forecasts(concept: Concept) -> tuple[KeyItem, KeyItem]:
     """Return the key of a chart of bars with forecasts, whose outline is not a vote."""
     return KeyItem("Constaté", concept, "outturn"), KeyItem("Prévision", concept, "forecast")
-
-
-def zero_line() -> ChartType:
-    """Return the line at zero, in ink so that it differs from the grid.
-
-    It joins a chart whose y axis is a quantitative field. A form of `web.chart_forms` has its own.
-    """
-    line: ChartType = alt.Chart(pd.DataFrame({"zero": [0]})).mark_rule().encode(y=alt.Y("zero:Q"))
-    return line
 
 
 def chosen(control: Select) -> Expression:

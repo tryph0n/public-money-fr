@@ -91,8 +91,6 @@ REVENUE_FAR_FROM_FORECAST = 2
 RULES_DISAGREE = 3
 TOTAL_UNLIKE_LINES = 4
 NO_VOTED_CREDITS = 5
-FINDINGS = (FAR_FROM_VOTE, REVENUE_FAR_FROM_FORECAST, RULES_DISAGREE, NO_VOTED_CREDITS)
-"""The rules on the budget, in the order of the page. Rule 4 is on the files, in its own block."""
 
 HEADINGS = {
     FAR_FROM_VOTE: "Programmes loin de leur budget voté",

@@ -17,7 +17,6 @@ from web.model import (
     Column,
     Content,
     Download,
-    Fact,
     Fold,
     MartRef,
     Marts,
@@ -168,7 +167,7 @@ def test_a_page_that_lacks_a_mart_shows_its_question_alone_on_its_folder(
         marts.append(MartRef("finance", "voted_vs_executed", ("year", "voted")))
 
     def content(marts: Marts) -> Content:
-        summary = Summary("Réponse.", (DRAWING,), (Fact("Écarts", "3"),), (NUMBERS,))
+        summary = Summary("Réponse.", (DRAWING,), exhibits=(NUMBERS,))
         return Content((NUMBERS,), downloads=(AMOUNTS,), summary=summary)
 
     first, second = page_of("overview"), page_of("revenue", content, *marts)
@@ -176,9 +175,7 @@ def test_a_page_that_lacks_a_mart_shows_its_question_alone_on_its_folder(
 
     html = next_folder(tmp_path / "site", first.path)
     assert "Question revenue" in html
-    assert [part in html for part in ("Réponse.", "<svg", "Écarts", 'class="sheet"')] == [
-        published
-    ] * 4
+    assert [part in html for part in ("Réponse.", "<svg", 'class="sheet"')] == [published] * 3
 
 
 def test_a_summary_that_names_a_table_that_its_page_lacks_stops_the_build(tmp_path: Path) -> None:

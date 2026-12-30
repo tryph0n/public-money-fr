@@ -234,9 +234,6 @@ def ranking(
     total: tuple[str, Any],
     highest: Mapping[str, Sequence[tuple[str, Any]]],
     amount: Amount,
-    *,
-    lowest: bool = False,
-    meaning: Meaning | None = None,
 ) -> Reading:
     """Return the reading of a chart of one date: its total, and its highest value with its name.
 
@@ -246,18 +243,11 @@ def ranking(
         highest: The name and the value of each bar or flow, under the words that name the highest
             of them: `HIGHEST`, or one entry for each side of a chart that has two.
         amount: Writes a value with its unit.
-        lowest: Whether to give the lowest value too, for a gap.
-        meaning: Gives the words of the total beside the figure, as for `reading`.
     """
     sought = [(words, _named(items, amount, max)) for words, items in highest.items()]
-    if lowest:
-        every = [item for items in highest.values() for item in items]
-        sought.append((LOWEST, _named(every, amount, min)))
     found = " ; ".join(f"{words} : {value}" for words, value in sought if value)
     name, value = total
     sentence, beside = f"{capital(when)}, {found or 'pas de valeur'}.", f"{when}, {name}"
     if none_if_missing(value) is None:
         return Reading(sentence, beside=beside)
-    if meaning:
-        beside += f", {_in_words(float(value), amount, meaning)}"
     return Reading(sentence, amount(float(value)), beside)
