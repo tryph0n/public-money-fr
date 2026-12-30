@@ -58,7 +58,8 @@ def prose_of(site: Path) -> str:
         ),
         pytest.param(
             "En 2023, l’État (budget général et budgets annexes) a compté 1 565 ETPT exécutés "
-            "pour 1 730 emplois votés : −165 ETPT, soit −9,5 %. Un écart n’est pas une faute",
+            "pour 1 730 emplois votés : 165 ETPT de moins, soit 9,5 %. Un écart n’est pas "
+            "une faute",
             id="answer-for-the-last-year-with-both-stages",
         ),
         pytest.param(
@@ -68,8 +69,8 @@ def prose_of(site: Path) -> str:
             id="years-with-one-stage-are-named",
         ),
         pytest.param(
-            "En 2021, 2022 et 2024, le total est celui du budget général seul : ces fichiers ne "
-            "donnent pas les emplois des budgets annexes de ces années.",
+            "En 2021, 2022 et 2024, le total est celui du budget général seul : les fichiers lus "
+            "ici ne donnent pas les emplois des budgets annexes de ces années.",
             id="years-without-annex-budgets-are-named",
         ),
         pytest.param(
@@ -100,6 +101,12 @@ def prose_of(site: Path) -> str:
 )
 def test_the_section_says_each_figure_and_limit(page_site: Path, sentence: str) -> None:
     assert sentence in prose_of(page_site)
+
+
+def test_more_staff_than_voted_is_said_in_words() -> None:
+    latest = {"voted": 1000.0, "executed": 1025.0, "gap": 25.0, "gap_pct": 2.5}
+    said = SPACES.sub(" ", depenses_effectifs.answer(2025, latest))
+    assert "1 025 ETPT exécutés pour 1 000 emplois votés : 25 ETPT de plus, soit 2,5 %." in said
 
 
 def test_the_section_follows_the_sections_of_the_page(page_site: Path) -> None:
@@ -148,14 +155,14 @@ def test_the_section_says_that_the_data_are_not_published_while_its_mart_is_not(
     [
         pytest.param(
             {2011: ["BG"], 2012: ["BG", "BA"]},
-            "En 2011, le total est celui du budget général seul : ces fichiers ne donnent pas "
-            "les emplois des budgets annexes de cette année.",
+            "En 2011, le total est celui du budget général seul : les fichiers lus ici ne "
+            "donnent pas les emplois des budgets annexes de cette année.",
             id="one-year-without-annex",
         ),
         pytest.param(
             {2011: ["BG"], 2012: ["BG"], 2013: ["BG", "BA"]},
-            "De 2011 à 2012, le total est celui du budget général seul : ces fichiers ne donnent "
-            "pas les emplois des budgets annexes de ces années.",
+            "De 2011 à 2012, le total est celui du budget général seul : les fichiers lus ici "
+            "ne donnent pas les emplois des budgets annexes de ces années.",
             id="years-in-a-row-without-annex",
         ),
         pytest.param(
@@ -209,7 +216,7 @@ def staff_with_aides(last: int, without: int | None = None) -> pd.DataFrame:
 def years_chart(rows: pd.DataFrame) -> tuple[Chart, list[str]]:
     """Return the chart of the years, then the paragraphs of the section on the AESH."""
     metadata = TableMetadata(STAFF_TABLE, (OPEN,), "2026-12-27", "abc")
-    blocks, _ = depenses_effectifs.blocks_and_download(Mart("finance", STAFF_TABLE, rows, metadata))
+    blocks = depenses_effectifs.blocks_of(Mart("finance", STAFF_TABLE, rows, metadata))
     (drawn,) = (block for block in blocks if isinstance(block, Chart))
     told = [
         text_of(part) or ""
@@ -227,7 +234,9 @@ def test_the_years_chart_and_its_table_break_where_the_aesh_enter_the_count() ->
     assert SPACES.sub(" ", chart.readings[0].sentence) == (
         "Exécutés : une seule valeur, 1 565 ETPT en 2023. Depuis 2023, des accompagnants d’élèves "
         "en situation de handicap que l’État payait déjà sont entrés dans ce compte : ces années "
-        "ne se comparent pas directement aux précédentes."
+        "ne se comparent pas directement aux précédentes. De 2021 à 2022, le total est celui du "
+        "budget général seul : les fichiers lus ici ne donnent pas les emplois des budgets annexes "
+        "de ces années."
     )
     assert "Rupture de 2023" in str(chart.spec)
     assert chart.table is not None and chart.table.broken == Break(2023)

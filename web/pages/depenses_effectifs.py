@@ -12,13 +12,15 @@ The section reads the mart `staff_voted_executed` (`projects.public_finance.staf
 and says that the data are not yet published while the mart is not (`web.marts.NOT_PUBLISHED`).
 """
 
+from collections.abc import Mapping
 from dataclasses import replace
+from typing import Any
 
 import pandas as pd
 
 from core.publish.mart import Mart
 from web import voted_executed as ve
-from web.amounts import by_sign
+from web.amounts import by_sign, more_or_less
 from web.chart_forms import stage_bars
 from web.charts import chart, stages
 from web.marts import mart_blocks, none_if_missing
@@ -168,7 +170,7 @@ def general_budget_only(rows: pd.DataFrame) -> str:
     if not years:
         return ""
     return (
-        f"{period(years)}, le total est celui du budget général seul : ces fichiers ne "
+        f"{period(years)}, le total est celui du budget général seul : les fichiers lus ici ne "
         "donnent pas les emplois des budgets annexes "
         + ("de cette année." if len(years) == 1 else "de ces années.")
     )
@@ -187,6 +189,22 @@ def _sum(frame: pd.DataFrame, by: list[str]) -> pd.DataFrame:
         both & (total["voted"] != 0)
     )
     return total
+
+
+def answer(last: int, latest: Mapping[Any, float]) -> str:
+    """Return the first sentences of the section: the last year with both stages and its gap.
+
+    Args:
+        last: The year.
+        latest: The totals of the year, from `_sum`.
+    """
+    gap, pct = latest["gap"], latest["gap_pct"]
+    return (
+        f"En {last}, l’État (budget général et budgets annexes) a compté "
+        f"{full_time(latest['executed'])} exécutés pour {number(latest['voted'], 0)} emplois "
+        f"votés : {full_time(abs(gap))} {more_or_less(gap)}, soit {number(abs(pct), 1)} %. "
+        "Un écart n’est pas une faute : c’est la différence entre deux chiffres."
+    )
 
 
 def _cells(row: pd.Series) -> tuple[Value, ...]:
@@ -355,24 +373,38 @@ def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
     return frame.astype(object).where(frame.notna(), None)
 
 
-def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
-    """Return the blocks of the section and its file, from the mart."""
+def years_of(rows: pd.DataFrame, stage: str) -> list[int]:
+    """Return the years that have a figure of a stage, `voted` or `executed`."""
+    return sorted(int(y) for y in rows.loc[rows[stage].notna(), "year"].unique())
+
+
+def years_with_both(rows: pd.DataFrame) -> list[int]:
+    """Return the years that have a figure of both stages, whose gap can be computed."""
+    return sorted(set(years_of(rows, "voted")) & set(years_of(rows, "executed")))
+
+
+def year_control(rows: pd.DataFrame) -> Select:
+    """Return the control of the year, which the blocks and the file of the section share.
+
+    It offers the years with both stages and opens on the last one.
+    """
+    both = years_with_both(rows)
+    return Select(
+        YEAR_CONTROL,
+        "Année du tableau par mission",
+        tuple(Option(y, str(y)) for y in both),
+        both[-1],
+    )
+
+
+def blocks_of(staff: Mart) -> tuple[Block, ...]:
+    """Return the blocks of the section, from the mart."""
     rows = staff.rows
-    years_of = {
-        stage: sorted(int(y) for y in rows.loc[rows[stage].notna(), "year"].unique())
-        for stage in ("voted", "executed")
-    }
-    both = sorted(set(years_of["voted"]) & set(years_of["executed"]))
+    year, both = year_control(rows), years_with_both(rows)
     totals = _sum(rows, ["year"])
     missions = _sum(rows, ["year", "mission_family"])
     missions["name"] = missions["mission_family"].map(MISSION_NAMES)
     last = both[-1]
-    year = Select(
-        YEAR_CONTROL,
-        "Année du tableau par mission",
-        tuple(Option(y, str(y)) for y in both),
-        last,
-    )
     moved_in = aides(rows, totals)
     broken = None if moved_in is None else Break(AIDES_YEAR)
     years_table = Table(
@@ -384,8 +416,9 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
     )
     gap_of = dict(zip(totals["year"], totals["gap"], strict=True))
     executed = list(zip(totals["year"], totals["executed"], strict=True))
+    fewer_parts = general_budget_only(rows)
     said = (
-        reading(by_year(executed), full_time, subject="exécutés")
+        reading(by_year(executed), full_time, subject="exécutés", after=fewer_parts)
         if broken is None
         else replace(
             reading(
@@ -393,7 +426,7 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
                 full_time,
                 subject="exécutés",
                 extremes=NEITHER,
-                after=AIDES_NOTE,
+                after=" ".join(part for part in (AIDES_NOTE, fewer_parts) if part),
             ),
             broken=broken,
         )
@@ -440,20 +473,13 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
         row_name="mission",
     )
     cover = f"{period(both)}, les fichiers lus ici donnent les deux chiffres. "
-    if voted_only := [y for y in years_of["voted"] if y not in both]:
+    if voted_only := [y for y in years_of(rows, "voted") if y not in both]:
         cover += f"{period(voted_only)}, ils ne donnent que les emplois votés. "
-    if executed_only := [y for y in years_of["executed"] if y not in both]:
+    if executed_only := [y for y in years_of(rows, "executed") if y not in both]:
         cover += f"{period(executed_only)}, ils ne donnent que les ETPT exécutés. "
     cover += "Pour une année qui n’a qu’un des deux, l’écart n’est pas calculable."
-    cover = " ".join(part for part in (cover, general_budget_only(rows)) if part)
-    latest = totals.set_index("year").loc[last].to_dict()
     blocks: list[Block] = [
-        Paragraph(
-            f"En {last}, l’État (budget général et budgets annexes) a compté "
-            f"{full_time(latest['executed'])} exécutés pour {number(latest['voted'], 0)} emplois "
-            f"votés : {full_time(latest['gap'])}, soit {number(latest['gap_pct'], 1)} %. "
-            "Un écart n’est pas une faute : c’est la différence entre deux chiffres."
-        ),
+        Paragraph(answer(last, totals.set_index("year").loc[last].to_dict())),
         Paragraph(ETPT),
         years_chart,
         missions_table,
@@ -486,24 +512,26 @@ def blocks_and_download(staff: Mart) -> tuple[tuple[Block, ...], Download]:
             )
         )
     blocks.append(Fold(CEILING_LINE, (Paragraph(CEILING),)))
-    download = Download(
+    return tuple(blocks)
+
+
+def download_of(staff: Mart) -> Download:
+    """Return the file of the section, from the mart."""
+    return Download(
         STAFF_FILE,
         "Emplois votés et ETPT exécutés, par programme",
-        download_frame(rows),
+        download_frame(staff.rows),
         (STAFF,),
-        (Filter(year, column=YEAR_COLUMN),),
+        (Filter(year_control(staff.rows), column=YEAR_COLUMN),),
     )
-    return tuple(blocks), download
 
 
 def sections(marts: Marts) -> tuple[Section, ...]:
     """Return the section: its blocks, or the message that the data are not yet published."""
-    return (
-        Section(HEADING, mart_blocks(marts, lambda staff: blocks_and_download(staff)[0], STAFF)),
-    )
+    return (Section(HEADING, mart_blocks(marts, blocks_of, STAFF)),)
 
 
 def downloads(marts: Marts) -> tuple[Download, ...]:
     """Return the file of the section, or nothing while the mart is not published."""
     staff = marts[STAFF]
-    return () if staff is None else (blocks_and_download(staff)[1],)
+    return () if staff is None else (download_of(staff),)
