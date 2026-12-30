@@ -74,6 +74,17 @@ EUROSTAT_RATE = Link(
     "critère de Maastricht, Eurostat",
     "https://ec.europa.eu/eurostat/databrowser/view/irt_lt_mcby_m/default/table",
 )
+CERTIFICATION_2006 = Link(
+    "Cour des comptes, certification des comptes de l’État de 2006, paragraphe I.5",
+    "https://www.vie-publique.fr/files/rapport/pdf/074000373.pdf",
+)
+FIRST_BALANCE = (
+    " Le bilan de 2006 est le premier qui suit les règles comptables des entreprises, adaptées à "
+    "l’État (",
+    CERTIFICATION_2006,
+    ") : les bilans d’avant suivent d’autres règles et ne s’y comparent pas directement.",
+)
+"""The first year of the series is also the first one of its rules, so its opening is no break."""
 TAX_POWER = Paragraph(
     "Le droit de prélever l’impôt n’est pas un actif du bilan. Une situation nette négative ne se "
     "lit donc pas comme celle d’une entreprise dont les fonds propres seraient négatifs : l’État "
@@ -410,7 +421,8 @@ def starts(
         "la comptabilité budgétaire de l’État : ce que le budget exécuté compte dans l’année. La "
         "dette négociable et le taux de marché ne viennent ni de l’une ni de l’autre, et ils sont "
         "mensuels. Une série d’une comptabilité ne sert pas à vérifier une série d’une autre. Les "
-        f"séries ne commencent pas la même année sur cette page : {list_of(found)}."
+        f"séries ne commencent pas la même année sur cette page : {list_of(found)}.",
+        *(FIRST_BALANCE if balance else ()),
     )
 
 
