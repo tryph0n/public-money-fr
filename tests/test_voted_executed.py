@@ -9,6 +9,7 @@ import pytest
 
 from tests.voted_executed_support import read_marts
 from web import voted_executed as ve
+from web.amounts import amount_text
 
 
 @pytest.fixture(scope="module")
@@ -149,13 +150,13 @@ def holes(
         pytest.param(
             holes(2010, "BG", ("150", "5", "6", "voted_2010")),
             "BG",
-            [ve.VOTED_2010_TOTALS["general"]],
+            [ve.VOTED_2010_TOTALS["general"].format(voted="4,1 Md€")],
             id="general-budget-2010-says-what-the-file-leaves-out",
         ),
         pytest.param(
             holes(2010, "BG", ("315", None, "6", "voted_2010")),
             "Economic recovery plan 2009",
-            [ve.VOTED_2010_TOTALS["recovery"]],
+            [ve.VOTED_2010_TOTALS["recovery"].format(voted="4,1 Md€")],
             id="mission-2010-that-the-file-leaves-out",
         ),
         pytest.param(
@@ -181,7 +182,9 @@ def holes(
 def test_a_total_says_what_the_files_lack_only_where_its_rows_carry_that_reason(
     group: pd.DataFrame, part: str, notes: list[str]
 ) -> None:
-    assert ve.part_notes(ve.summarise(group, int(group["year"][0]), part)) == notes
+    total = ve.summarise(group, int(group["year"][0]), part)
+
+    assert ve.part_notes(total, amount_text) == notes
 
 
 def test_a_total_of_the_special_accounts_of_2010_has_a_gap_and_no_note() -> None:
@@ -193,7 +196,7 @@ def test_a_total_of_the_special_accounts_of_2010_has_a_gap_and_no_note() -> None
     total = ve.summarise(group, 2010, "CAS")
 
     assert total.gap == Decimal(-288)
-    assert ve.part_notes(total) == []
+    assert ve.part_notes(total, amount_text) == []
 
 
 def test_a_programme_with_a_zero_amount_is_not_named_under_a_total() -> None:

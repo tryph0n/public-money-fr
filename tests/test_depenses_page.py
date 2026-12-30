@@ -273,7 +273,8 @@ def test_the_first_chart_and_its_table_give_the_gap_of_each_year_and_the_reason_
         ("2023", (0.24, 0.24, 0.0, 0.0)),
         ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
     ]
-    assert ve.VOTED_2010_TOTALS["general"] in figure.readings[0].sentence
+    said = ve.VOTED_2010_TOTALS["general"].format(voted="4,1 Md€")
+    assert said in figure.readings[0].sentence
 
 
 @pytest.mark.parametrize(
@@ -282,7 +283,7 @@ def test_the_first_chart_and_its_table_give_the_gap_of_each_year_and_the_reason_
         pytest.param(
             {"mission": "tous", "programme": "tous"},
             {2010: None, 2023: 0.0, 2024: 18.0, 2025: -2.0},
-            ve.VOTED_2010_TOTALS["general"],
+            ve.VOTED_2010_TOTALS["general"].format(voted="4\u202f102,0 M€"),
             id="general-budget",
         ),
         pytest.param(
@@ -325,6 +326,20 @@ def test_a_mission_total_with_one_budget_says_which_one_is_missing(
     rows = lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "152", **budget}])
 
     assert reason in total_note(ve.summarise(rows, 2024, "Defence"))
+
+
+def test_the_notes_of_the_search_give_billions_in_the_unit_of_its_table() -> None:
+    part = {"year": 2010, "budget_part": "BG", "programme_code": "315"}
+    recovery = lines_of([{**part, "executed": Decimal("2.4e9"), "no_gap_reason": "voted_2010"}])
+    late = lines_of([{**part, "executed": Decimal("2.4e9"), "no_gap_reason": "no_voted_row"}])
+
+    of_2010, of_a_programme = (
+        total_note(ve.summarise(rows, 2010, "Economic recovery plan 2009"))
+        for rows in (recovery, late)
+    )
+
+    assert "a voté 4\u202f102,0 M€ pour cette mission" in of_2010
+    assert "(315, 2\u202f400,0 M€)" in of_a_programme
 
 
 def net_totals(voted: int, executed: int) -> pd.DataFrame:

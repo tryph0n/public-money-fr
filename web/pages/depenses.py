@@ -147,12 +147,12 @@ def _million(amount: Decimal | None) -> float | None:
     return None if amount is None else float(amount) / 1e6
 
 
-def _in_millions(amount: float) -> str:
-    """Return an amount in `UNIT`, the unit of the chart: « 578 038,7 M€ ».
+def _in_millions(amount: Decimal | float) -> str:
+    """Return an amount in `UNIT`, the unit of the search: « 578 038,7 M€ ».
 
     One that this unit rounds to zero keeps its euros, as « 42 000 € ».
     """
-    text = number(amount / 1e6, 1)
+    text = number(float(amount) / 1e6, 1)
     return amount_text(Decimal(amount)) if text == number(0, 1) else f"{text} M€"
 
 
@@ -360,7 +360,7 @@ def table_rows(rows: pd.DataFrame) -> list[Row]:
 
 def _named(items: tuple[ve.Listed, ...], stage: str) -> str:
     """Return « Ce sont : … » (« C’est : … » for one programme) with the amount of each."""
-    listed = ", ".join(f"{i.label} ({i.code}, {amount_text(getattr(i, stage))})" for i in items)
+    listed = ", ".join(f"{i.label} ({i.code}, {_in_millions(getattr(i, stage))})" for i in items)
     return f"{'C’est' if len(items) == 1 else 'Ce sont'} : {listed}."
 
 
@@ -374,7 +374,7 @@ def above_the_law_note(amount: Decimal) -> str:
 
 def total_note(total: ve.Total) -> str:
     """Say what a total holds: what a stage lacks, the programmes with one stage only, refunds."""
-    notes = ve.part_notes(total)
+    notes = ve.part_notes(total, _in_millions)
     if total.executed_only:
         notes.append(
             f"{_programmes(len(total.executed_only), 'a', 'ont')} un budget dépensé et pas de "
@@ -400,13 +400,13 @@ def total_note(total: ve.Total) -> str:
         notes.append(
             "Ce total contient les remboursements et dégrèvements d’impôts (programmes 200 et 201)."
         )
-    return " ".join(notes or ve.gap_reasons(total))
+    return " ".join(notes or ve.gap_reasons(total, _in_millions))
 
 
 def anomaly_note(groups: list[tuple[str, str, Decimal]]) -> str:
     """Say which title groups of a programme have one stage only."""
     parts = [
-        f"{GROUP_NAMES[group]} ({amount_text(amount)}) ont un {STAGE_NAMES[stage]} et pas de "
+        f"{GROUP_NAMES[group]} ({_in_millions(amount)}) ont un {STAGE_NAMES[stage]} et pas de "
         f"ligne de {STAGE_NAMES[OTHER_STAGE[stage]]}"
         for group, stage, amount in groups
     ]
@@ -509,7 +509,7 @@ class Chosen(NamedTuple):
 
 def _of_total(total: ve.Total) -> ChosenYear:
     """Return the year of a total, with the gap and the reason that its row of the table has."""
-    reason = "" if total.gap is not None else " ".join(ve.gap_reasons(total))
+    reason = "" if total.gap is not None else " ".join(ve.gap_reasons(total, _in_millions))
     return ChosenYear(total.year, total.voted, total.executed, total.gap, reason)
 
 
@@ -757,7 +757,9 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
         general: The totals of the general budget, from the first year to the last.
         latest: The total of the last complete year.
     """
-    reasons = dict.fromkeys(note for t in general if t.gap is None for note in ve.part_notes(t))
+    reasons = dict.fromkeys(
+        note for t in general if t.gap is None for note in ve.part_notes(t, amount_text)
+    )
     net = (
         ", net des rétablissements de crédits (par exemple une somme payée à tort et rendue à "
         "l’État),"

@@ -51,9 +51,9 @@ PATH_TOLERANCE = Decimal(1)
 """A path that misses the opened credits by one euro or less is complete: amounts are rounded."""
 
 RECOVERY_MISSION = MISSION_NAMES["Economic recovery plan 2009"]
-RECOVERY_VOTED = "4,1 Md€"
+RECOVERY_VOTED = Decimal(4_102_000_000)
 """The vote of 2010 for the mission `RECOVERY_MISSION`, which the voted file of 2010 does not hold
-(4,102,000,000 euros; `docs/test_1_vote_and_execution.md`, « The budget général of 2010 »)."""
+(`docs/test_1_vote_and_execution.md`, « The budget général of 2010 »)."""
 
 VOTED_2010_FILE = (
     "Le budget voté de 2010 vient du fichier de la loi de finances pour 2011, qui donne les "
@@ -94,16 +94,17 @@ TOTAL_WITHOUT = {
 VOTED_2010_TOTALS = {
     "general": (
         VOTED_2010_FILE + f" et ne contient pas la mission « {RECOVERY_MISSION} » "
-        f"({RECOVERY_VOTED} votés)" + NOT_COMPUTABLE_END
+        "({voted} votés)" + NOT_COMPUTABLE_END
     ),
     "recovery": (
-        f"La loi de finances pour 2010 a voté {RECOVERY_VOTED} pour cette mission, mais le "
+        "La loi de finances pour 2010 a voté {voted} pour cette mission, mais le "
         "fichier utilisé ici ne la contient pas" + NOT_COMPUTABLE_END
     ),
 }
 """The reason of 2010 for the total of the general budget and for the total of the mission that the
 voted file leaves out; the other missions of the general budget give
-`NO_VALUE_REASONS["voted_2010"]`."""
+`NO_VALUE_REASONS["voted_2010"]`. `{voted}` stands for `RECOVERY_VOTED`: `part_notes` writes it in
+the unit of the amounts beside the note."""
 
 ABOVE_THE_LAW = {
     (2010, "611"): Decimal(22_568_000),
@@ -272,20 +273,25 @@ def totals(rows: pd.DataFrame) -> list[Total]:
     return [summarise(group, cast(int, year), cast(str, part)) for (year, part), group in groups]
 
 
-def part_notes(total: Total) -> list[str]:
+def part_notes(total: Total, in_unit: Callable[[Decimal], str]) -> list[str]:
     """Return what the data lacks for a whole total, when its rows carry that reason in the mart.
 
     A mission whose programmes have no spending, where the other missions of the part do, has no
     such note: the bills show no spending there, a real zero and not a hole of the files.
+
+    Args:
+        total: The total.
+        in_unit: Writes an amount in euros in the unit of the amounts that the reader sees beside
+            the note, so that the two compare with no conversion.
     """
     notes = []
     if "no_voted_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_voted_part"])
     if "voted_2010" in total.reasons:
         if total.voted is None:
-            notes.append(VOTED_2010_TOTALS["recovery"])
+            notes.append(VOTED_2010_TOTALS["recovery"].format(voted=in_unit(RECOVERY_VOTED)))
         elif total.part == "BG":
-            notes.append(VOTED_2010_TOTALS["general"])
+            notes.append(VOTED_2010_TOTALS["general"].format(voted=in_unit(RECOVERY_VOTED)))
         else:
             notes.append(NO_VALUE_REASONS["voted_2010"])
     if "no_executed_part" in total.reasons:
@@ -293,11 +299,14 @@ def part_notes(total: Total) -> list[str]:
     return notes
 
 
-def gap_reasons(total: Total) -> list[str]:
-    """Return why the gap of a total is not computed, in sentences; none when it has a gap."""
+def gap_reasons(total: Total, in_unit: Callable[[Decimal], str]) -> list[str]:
+    """Return why the gap of a total is not computed, in sentences; none when it has a gap.
+
+    The arguments are those of `part_notes`.
+    """
     if total.gap is not None:
         return []
-    return part_notes(total) or [
+    return part_notes(total, in_unit) or [
         reason for stage, reason in TOTAL_WITHOUT.items() if getattr(total, stage) is None
     ]
 
