@@ -13,8 +13,8 @@ One row for each year and series, in euros of each year, in the budget accountin
 
 The lines are selected by label and text, never by level. A total that `totals_check` marks (the
 published total differs from the sum of its lines) keeps its published amount, with the sum of its
-lines beside it, as the page « Recettes et solde » shows it. A year that lacks a part of a series
-has the series missing, never zero.
+lines beside it, as the page « Recettes et solde budgétaire » shows it. A year that lacks a part of
+a series has the series missing, never zero.
 """
 
 from collections.abc import Mapping

@@ -6,40 +6,42 @@ reader sees is what the tests read.
 
 import altair as alt
 
-from web.chart_look import Concept, Stage
-from web.charts import chart, fill, label, look, threshold
+from web.chart_look import Concept, Rank, Stage, break_line
+from web.charts import chart, fill, label, look, threshold, trunk
 from web.model import Chart
 
-LOOKS: list[tuple[str, Concept, Stage, int | None]] = [
-    ("Dette, exécuté", "debt", "outturn", None),
-    ("Dette, voté", "debt", "voted", None),
-    ("Dette, prévu", "debt", "forecast", None),
-    ("Solde, exécuté", "balance", "outturn", None),
-    ("Solde, voté", "balance", "voted", None),
-    ("Solde, prévu", "balance", "forecast", None),
-    ("Dépenses, exécuté", "spending", "outturn", None),
-    ("Dépenses, voté", "spending", "voted", None),
-    ("Dépenses, prévu", "spending", "forecast", None),
-    ("Recettes, exécuté", "revenue", "outturn", None),
-    ("Recettes, voté", "revenue", "voted", None),
-    ("Recettes, prévu", "revenue", "forecast", None),
-    ("Loi de 2019, annoncé", "announced", "announced", 0),
-    ("Loi de 2019, prévu", "announced", "forecast", 0),
-    ("Loi de 2022, annoncé", "announced", "announced", 1),
-    ("Loi de 2022, prévu", "announced", "forecast", 1),
-    ("Loi de 2025, annoncé", "announced", "announced", 2),
-    ("Loi de 2025, prévu", "announced", "forecast", 2),
+LOOKS: list[tuple[str, Concept, Stage]] = [
+    ("Dette, exécuté", "debt", "outturn"),
+    ("Dette, voté", "debt", "voted"),
+    ("Dette, prévu", "debt", "forecast"),
+    ("Solde, exécuté", "balance", "outturn"),
+    ("Solde, voté", "balance", "voted"),
+    ("Solde, prévu", "balance", "forecast"),
+    ("Dépenses, exécuté", "spending", "outturn"),
+    ("Dépenses, voté", "spending", "voted"),
+    ("Dépenses, prévu", "spending", "forecast"),
+    ("Recettes, exécuté", "revenue", "outturn"),
+    ("Recettes, voté", "revenue", "voted"),
+    ("Recettes, prévu", "revenue", "forecast"),
+    ("Comparaison, exécuté", "comparison", "outturn"),
+    ("Comparaison, voté", "comparison", "voted"),
+    ("Comparaison, prévu", "comparison", "forecast"),
 ]
-"""Name of a series, its concept, its stage and the rank of its law: every look that exists."""
+"""Name of a series, its concept and its stage: every look that exists."""
+RANKS: tuple[Rank, ...] = ("second", "others")
+"""The lines that are not the subject of their chart."""
 LINES_CAPTION = "Chaque concept à chaque étape du budget, en lignes"
 FILLS_CAPTION = "Chaque concept à chaque étape du budget, en barres"
 PANELS_CAPTION = "Des petits multiples plus larges qu’un téléphone"
+TRUNK_CAPTION = "Un tronc, son texte et la valeur d’une barre"
 
 
 def lines_chart() -> Chart:
-    """Return a line and its end label for each look, then a threshold and a rule with no look.
+    """Return a line and its end label for each look, the thinner lines, then the rules.
 
-    A series of `spending` or of the oldest law has its label in ink: its tone is for lines only.
+    The rules are a threshold, a break and one with no look.
+
+    Each end label is in the text colour: a tone is never the colour of a text.
     """
     rows = [
         {"annee": year, "serie": name, "valeur": len(LOOKS) - place + 0.1 * (year - 2015)}
@@ -50,22 +52,26 @@ def lines_chart() -> Chart:
     x = x.axis(format="d", values=[2015, 2020, 2024])
     base = alt.Chart(alt.Data(values=rows)).encode(x=x, y=alt.Y("valeur:Q", title="Part du PIB"))
     lines = [
-        base.mark_line(**look(concept, stage, rank=rank)).transform_filter(alt.datum.serie == name)
-        for name, concept, stage, rank in LOOKS
+        base.mark_line(**look(concept, stage)).transform_filter(alt.datum.serie == name)
+        for name, concept, stage in LOOKS
+    ]
+    lines += [
+        base.mark_line(**look("comparison", rank=rank)).transform_filter(
+            alt.datum.serie == "Comparaison, exécuté"
+        )
+        for rank in RANKS
     ]
     ends = [
-        base.mark_text(
-            align="left",
-            dx=6,
-            **({} if concept == "spending" or rank == 0 else label(concept, rank=rank)),
-        )
+        base.mark_text(align="left", dx=6, **label())
         .encode(text="serie:N")
         .transform_filter((alt.datum.serie == name) & (alt.datum.annee == 2024))
-        for name, concept, _, rank in LOOKS
+        for name, *_ in LOOKS
     ]
     limit = alt.Chart(alt.Data(values=[{"seuil": 0.5}])).mark_rule(**threshold())
-    change = alt.Chart(alt.Data(values=[{"rupture": 2020}])).mark_rule()
-    drawn = alt.layer(*lines, *ends, limit.encode(y="seuil:Q"), change.encode(x="rupture:Q"))
+    change = alt.Chart(alt.Data(values=[{"rupture": 2020}]))
+    years = [change.mark_rule(**break_line()), change.mark_rule()]
+    rules = [limit.encode(y="seuil:Q"), *(rule.encode(x="rupture:Q") for rule in years)]
+    drawn = alt.layer(*lines, *ends, *rules)
     return chart("lignes", LINES_CAPTION, drawn.properties(width="container", height=480))
 
 
@@ -77,8 +83,8 @@ def fills_chart() -> Chart:
         y=alt.Y("serie:N", title=None),
     )
     bars = [
-        base.mark_bar(**fill(concept, stage, rank=rank)).transform_filter(alt.datum.serie == name)
-        for name, concept, stage, rank in LOOKS
+        base.mark_bar(**fill(concept, stage)).transform_filter(alt.datum.serie == name)
+        for name, concept, stage in LOOKS
     ]
     return chart("barres", FILLS_CAPTION, alt.layer(*bars).properties(width="container"))
 
@@ -102,3 +108,19 @@ def panels_chart() -> Chart:
         .properties(title=alt.TitleParams("Les étapes par secteur", subtitle="Une année"))
     )
     return chart("petits-multiples", PANELS_CAPTION, panels)
+
+
+def trunk_chart() -> Chart:
+    """Return a trunk with its text in the colour of the sheet, and a bar with its value."""
+    rows = [{"nom": "Tronc", "valeur": 10}, {"nom": "Barre", "valeur": 6}]
+    base = alt.Chart(alt.Data(values=rows)).encode(y=alt.Y("nom:N", title=None))
+    bars = base.transform_filter(alt.datum.nom == "Barre")
+    trunk_bar = base.transform_filter(alt.datum.nom == "Tronc")
+    x = alt.X("valeur:Q", title=None)
+    drawn = alt.layer(
+        trunk_bar.mark_bar(**trunk()).encode(x=x),
+        trunk_bar.mark_text(align="right", dx=-4, **label("on-trunk")).encode(x=x, text="nom:N"),
+        bars.mark_bar(**fill("spending")).encode(x=x),
+        bars.mark_text(align="left", dx=4, **label("value")).encode(x=x, text="valeur:Q"),
+    )
+    return chart("tronc", TRUNK_CAPTION, drawn.properties(width="container"))

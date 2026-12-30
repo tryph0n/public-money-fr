@@ -1,65 +1,66 @@
-"""The page « Finances publiques »: what the State had, what the budget voted and what it spent.
+"""The page « Vue d’ensemble »: what the State had, what the budget voted and what it spent.
 
 It reads one mart of the dataset `finance` (`projects/public_finance/three_way.py`): for each year,
 what the State had (its net revenue minus the levies on revenue, plus the fonds de concours), the
 net spending of the initial finance law (« budget voté ») and the net spending of the execution.
-The other marts only complete a sentence: the budget balance of the year, the fonds de
-concours collected, and the amounts of each programme, which explain the gap of the page
-« Dépenses : voté et exécuté » (`web.gap_reconciliation`). A mart that is not published leaves its
-part with a message and the rest of the page standing.
+Three charts on one scale answer the three questions, and the values are in one table that a fold
+holds. The other marts only complete a sentence: the budget balance of the year, the fonds de
+concours collected and the programmes of the spending, whose refunds explain why the page
+« Dépenses » gives a larger total. A mart that is not published leaves its part with a message and
+the rest of the page standing.
 """
 
+from dataclasses import replace
 from typing import Any
 
-import altair as alt
 import pandas as pd
 
 from core.publish.mart import Mart
-from web.amounts import billions, deficit_or_surplus, md, more_or_less
-from web.charts import break_rule, chart, chosen, fill, five_years, label, look
-from web.gap_reconciliation import GROSS, on_net_page, reconcile
+from web import voted_executed as ve
+from web.amounts import billions, deficit_or_surplus, in_md, md, more_or_less
+from web.chart_forms import year_bars
+from web.chart_look import Concept, Stage
+from web.charts import chart
+from web.gap_reconciliation import reconcile
+from web.layout import section_id
 from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
+    BeforeComparing,
     Block,
+    Caveat,
     Chart,
+    ChartRow,
     Cite,
     Column,
     Content,
     Download,
-    Fact,
-    Filter,
+    Fold,
     Inline,
-    JsOnly,
-    KeyFigure,
-    KeyPoint,
     Link,
     MartRef,
     Marts,
     MethodPage,
-    Option,
     Page,
     PageLink,
     Paragraph,
     Question,
+    Reading,
     Row,
     Section,
-    Select,
+    Summary,
     Table,
 )
-from web.pages import (
-    budget_execute,
-    budget_vote,
-    ce_que_l_etat_possede_et_doit,
-    depenses,
-    recettes_et_solde,
-)
+from web.pages import depenses, recettes_et_solde
+from web.readings import since_break
+from web.small_chart import small_bars
 from web.state_budget import (
-    BREAK_YEAR,
+    BREAK,
     FONDS,
     FONDS_EXPLAINED,
+    GENERAL_BUDGET,
+    SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
-    WORLD,
     doubtful_totals,
 )
 from web.typography import list_of, number, period
@@ -75,169 +76,178 @@ FONDS_REVENUE = MartRef(DATASET, "revenue_vote_execution", ("year", "line_label"
 
 HAD, DECIDED, DONE = "had", "decided", "done"
 NAMES = {HAD: "Avait", DECIDED: "Budget voté", DONE: "Dépensé"}
-SHAPES = {HAD: "circle", DECIDED: "triangle-up", DONE: "square"}
-SERIES_OF_VIEW = {
-    "three": (HAD, DECIDED, DONE),
-    "had_decided": (HAD, DECIDED),
-    "decided_done": (DECIDED, DONE),
-    "had_done": (HAD, DONE),
-}
-VIEW = Select(
-    "view",
-    "Voir",
-    (
-        Option("three", "Les trois montants"),
-        Option("had_decided", "Ce que l’État avait et le budget voté"),
-        Option("decided_done", "Le budget voté et ce que l’État a dépensé"),
-        Option("had_done", "Ce que l’État avait et ce qu’il a dépensé"),
-    ),
-    chosen="three",
-)
-LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance.pdf"
-RAW_FILE = "Ce que l’État avait, le budget voté et ce que l’État a dépensé, chaque année"
-VIEW_FILE = "Les montants de la vue choisie, chaque année"
+LONG_NAMES = {HAD: "Ce que l’État avait", DECIDED: "Budget voté", DONE: "Dépensé"}
 SERIES_NAMES = (HAD, DECIDED, DONE)
+LAW_URL = "https://www.assemblee-nationale.fr/dyn/16/textes/l16t0223_texte-adopte-seance.pdf"
+RAW_FILE_START = "Ce que l’État avait, le budget voté et ce que l’État a dépensé"
+RAW_FILE = f"{RAW_FILE_START}, chaque année"
 TOTAL_WORDS = {
     HAD: ("« Avait »", "« Avait »"),
     DECIDED: ("voté", "votés"),
     DONE: ("dépensé", "dépensés"),
 }
-LABEL_SHIFT = {HAD: 20, DECIDED: 16, DONE: -18}
-QUESTION = Question(
-    "Comment se comparent ce qu’annoncent les gouvernements successifs, ce que vote le Parlement "
-    "et ce que l’État dépense et encaisse ? Et avec l’état des finances de l’État à ce moment ?"
+QUESTION = Question("Que dépense l’État, et avec quel argent ?")
+EUROS_OF_EACH_YEAR = Paragraph("En euros de chaque année, hausse des prix comprise.")
+FORMS: tuple[tuple[str, Concept, Stage], ...] = (
+    (HAD, "revenue", "outturn"),
+    (DECIDED, "spending", "voted"),
+    (DONE, "spending", "outturn"),
 )
+"""The series with what each draws: revenue, spending of the vote (an outline), spending."""
+TITLES = {
+    HAD: "Combien l’État avait-il ?",
+    DECIDED: "Combien le Parlement a-t-il voté ?",
+    DONE: "Combien l’État a-t-il dépensé ?",
+}
+CHART_NAMES = {
+    HAD: "trois-montants-avait",
+    DECIDED: "trois-montants-vote",
+    DONE: "trois-montants-depense",
+}
+SAME_SUM = "même montant"
+NO_SUM = "pas vérifiable"
+NO_AMOUNT = "pas de montant"
+MARGIN = 1.0
+"""The euros that a published total may differ from the sum of its lines or from another total."""
 
 
 def wide(mart: Mart) -> pd.DataFrame:
     """Return one row for each year, with a column for each series and one for each mark.
 
     The columns `had`, `decided` and `done` are in euros, `None` where the source lacks the amount;
-    `marked_<series>` is true for a total that differs from the sum of its lines, and
-    `blind_<series>` for a total that the source gives with no lines to add up.
+    `marked_<series>` is true for a total that differs from the sum of its lines,
+    `blind_<series>` for a total that the source gives with no lines to add up, and
+    `lines_<series>` is the sum of those lines.
     """
     rows = mart.rows.copy()
     rows["year"] = rows["year"].astype(int)
     rows["unverifiable"] = rows["amount_eur"].notna() & rows["lines_sum_eur"].isna()
-    amounts = rows.pivot(index="year", columns="series", values="amount_eur")
-    marks = rows.pivot(index="year", columns="series", values="is_marked").add_prefix("marked_")
-    blind = rows.pivot(index="year", columns="series", values="unverifiable").add_prefix("blind_")
-    return amounts.join(marks).join(blind).reset_index().sort_values("year")
+
+    def pivot(values: str, prefix: str = "") -> pd.DataFrame:
+        found = rows.pivot(index="year", columns="series", values=values)
+        return found.reindex(columns=list(SERIES_NAMES)).add_prefix(prefix)
+
+    amounts = pivot("amount_eur")
+    marks, blind, lines = (
+        pivot("is_marked", "marked_"),
+        pivot("unverifiable", "blind_"),
+        pivot("lines_sum_eur", "lines_"),
+    )
+    return amounts.join(marks).join(blind).join(lines).reset_index().sort_values("year")
 
 
-def chart_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """Return the amounts to draw: one row for each view, year and series that the view shows.
+def values_of(frame: pd.DataFrame, name: str) -> list[tuple[int, float | None]]:
+    """Return the years of a series with their amounts in billions of euros."""
+    return [(int(y), billions(v)) for y, v in zip(frame["year"], frame[name], strict=True)]
 
-    The column `marked` is true for a total that differs from the sum of its lines.
+
+def sums_of(frame: pd.DataFrame, name: str) -> list[tuple[int, float | None]]:
+    """Return the sum of the lines of the years whose published total differs from it."""
+    marked = frame[frame[f"marked_{name}"].eq(True)]
+    return [
+        (int(y), billions(v)) for y, v in zip(marked["year"], marked[f"lines_{name}"], strict=True)
+    ]
+
+
+def highest(mart: Mart) -> float:
+    """Return the highest amount of the three series, or of the sum of their lines, in billions."""
+    marked = mart.rows[mart.rows["is_marked"]]
+    return float(pd.concat([mart.rows["amount_eur"], marked["lines_sum_eur"]]).max()) / 1e9
+
+
+def last_amounts(frame: pd.DataFrame) -> tuple[int, dict[str, float]] | None:
+    """Return the last year that has the three amounts, with them in euros, or `None`."""
+    latest = latest_with(frame, HAD, DECIDED, DONE)
+    if latest is None:
+        return None
+    return int(latest["year"]), {name: float(latest[name]) for name in SERIES_NAMES}
+
+
+def table_of(frame: pd.DataFrame) -> Table:
+    """Return the values of the three charts: one row for each year, the newest year first.
+
+    The fourth amount is the sum of the lines of the spending, as text: a number for a total that
+    differs from it, « même montant », or the reason why nothing can be compared.
     """
-    pieces = []
-    for view, series in SERIES_OF_VIEW.items():
-        for name in series:
-            kept = frame[["year", name, f"marked_{name}"]].dropna(subset=[name])
-            pieces.append(
-                pd.DataFrame(
-                    {
-                        "view": view,
-                        "year": kept["year"],
-                        "series": name,
-                        "name": NAMES[name],
-                        "amount": [billions(v) for v in kept[name]],
-                        "marked": kept[f"marked_{name}"].eq(True),
-                    }
-                )
-            )
-    return pd.concat(pieces, ignore_index=True)
 
+    def lines_text(row: dict[Any, Any]) -> str:
+        if none_if_missing(row[DONE]) is None:
+            return NO_AMOUNT
+        if row[f"blind_{DONE}"] is True:
+            return NO_SUM
+        if row[f"marked_{DONE}"] is True:
+            return md(row[f"lines_{DONE}"], 2)
+        return SAME_SUM
 
-def drawn_chart(frame: pd.DataFrame, table: Table) -> Chart:
-    """Return the chart of the series of the chosen view, with their names and the break.
-
-    The three series differ by their shape, their line and their name, so a reader who sees no
-    colour tells them apart. The names are at the first year, as `web.charts` allows, because on a
-    phone the last points are close to the break rule and to each other. The name of the executed
-    spending is above its line, the two others are under theirs. A ring in ink surrounds each total
-    that differs from the sum of its lines.
-    """
-    rows = chart_rows(frame)
-    firsts = rows.loc[rows.groupby(["view", "series"])["year"].idxmin()]
-    top = float(rows["amount"].max())
-    x = alt.X(
-        "year:O",
-        title="Année",
-        axis=alt.Axis(
-            labelAngle=0, values=five_years(int(rows["year"].min()), int(rows["year"].max()))
-        ),
-    )
-    y = alt.Y(
-        "amount:Q",
-        title="Milliards d’euros",
-        axis=alt.Axis(format=",.0f"),
-        scale=alt.Scale(domain=[0, 100 * (int(top // 100) + 1)]),
-    )
-    shown = alt.datum.view == chosen(VIEW)
-    lines = {HAD: look("revenue"), DECIDED: look("spending", "voted"), DONE: look("spending")}
-    marks = {HAD: fill("revenue"), DECIDED: fill("spending", "voted"), DONE: fill("spending")}
-    layers: list[Any] = []
-    for name in (HAD, DECIDED, DONE):
-        own = alt.Chart(rows[rows["series"] == name]).encode(x=x, y=y)
-        layers.append(own.mark_line(**lines[name]).transform_filter(shown))
-        layers.append(
-            own.mark_point(shape=SHAPES[name], size=60, **marks[name]).transform_filter(shown)
-        )
-        first = alt.Chart(firsts[firsts["series"] == name]).encode(x=x, y=y, text="name:N")
-        tone = label("revenue") if name == HAD else {}
-        layers.append(
-            first.mark_text(
-                align="left", baseline="middle", dx=-5, dy=LABEL_SHIFT[name], **tone
-            ).transform_filter(shown)
-        )
-    if rows["marked"].any():
-        ringed = alt.Chart(rows[rows["marked"]]).encode(x=x, y=y)
-        layers.append(ringed.mark_point(shape="circle", size=260).transform_filter(shown))
-    title = (
-        "Ce que l’État avait, le budget voté et ce que l’État a dépensé, par année, "
-        f"{WORLD}, budget général, en euros de chaque année. Le trait vertical marque la rupture "
-        f"de {BREAK_YEAR}."
-    )
-    return chart(
-        "trois-montants",
-        title,
-        alt.layer(*layers, break_rule(BREAK_YEAR), width="container"),
-        (VIEW,),
-        table,
-    )
-
-
-def verdict(row: dict[Any, Any]) -> str:
-    """Return the series of a year whose total differs from its lines, else the reason or no."""
-    found = [NAMES[name].lower() for name in SERIES_NAMES if row[f"marked_{name}"] is True]
-    if found:
-        return ", ".join(found)
-    return "pas vérifiable" if any(row[f"blind_{name}"] is True for name in SERIES_NAMES) else "non"
-
-
-def chart_table(frame: pd.DataFrame) -> Table:
-    """Return the values of the chart: one row for each year, the three series together."""
+    years = frame.sort_values("year", ascending=False).to_dict("records")
+    first, last = int(frame["year"].min()), int(frame["year"].max())
     return Table(
         "Année",
         (
             Column("Ce que l’État avait (Md€)", 1),
             Column("Budget voté (Md€)", 1),
-            Column("Dépensé (Md€)", 1),
-            Column("Total publié à vérifier"),
+            Column("Dépensé : total publié (Md€)", 1),
+            Column("Dépensé : somme des lignes (Md€)"),
         ),
         tuple(
             Row(
                 str(r["year"]),
-                (billions(r[HAD]), billions(r[DECIDED]), billions(r[DONE]), verdict(r)),
+                (billions(r[HAD]), billions(r[DECIDED]), billions(r[DONE]), lines_text(r)),
             )
-            for r in frame.to_dict("records")
+            for r in years
         ),
+        caption=f"{RAW_FILE_START}, de {first} à {last}",
+        broken=BREAK,
+        row_name="année",
+    )
+
+
+def readings_of(frame: pd.DataFrame) -> dict[str, Reading]:
+    """Return the reading of each series, with what its figure leaves out."""
+    ends = {
+        HAD: "sans compter l’argent emprunté",
+        DECIDED: "dans la loi de finances initiale",
+        DONE: "dans le total publié",
+    }
+    found = {}
+    for name in SERIES_NAMES:
+        reading = since_break(zip(frame["year"], frame[name], strict=True), in_md, BREAK)
+        found[name] = replace(reading, beside=f"{reading.beside}, {ends[name]}")
+    return found
+
+
+def charts_of(mart: Mart, table: Table) -> ChartRow:
+    """Return the three charts, one for each question, on one scale and with one table."""
+    frame = wide(mart)
+    top = highest(mart)
+    read = readings_of(frame)
+    return ChartRow(
+        tuple(
+            chart(
+                CHART_NAMES[series],
+                TITLES[series],
+                year_bars(
+                    values_of(frame, series),
+                    concept,
+                    unit="Md€",
+                    stage=stage,
+                    broken=BREAK,
+                    sums=sums_of(frame, series),
+                    top=top,
+                ),
+                table=table,
+                system=GENERAL_BUDGET,
+                sources=SITUATION_SOURCES,
+                readings=(read[series],),
+                file="trois-montants",
+            )
+            for series, concept, stage in FORMS
+        )
     )
 
 
 def row_name(row: dict[Any, Any]) -> str:
-    """Return the name of a doubtful total, with the words of the page « Recettes et solde »."""
+    """Return the name of a doubtful total, with the words of « Recettes et solde budgétaire »."""
     spending = TOTAL_NAMES["Total dépenses nettes du budget général"]
     what = {
         HAD: f"{TEXT_NAMES['Exécution']} : ce que l’État avait, calculé avec les "
@@ -245,7 +255,7 @@ def row_name(row: dict[Any, Any]) -> str:
         DECIDED: f"{TEXT_NAMES['LFI']} : {spending}",
         DONE: f"{TEXT_NAMES['Exécution']} : {spending}",
     }
-    return f"{row['year']}, {what[row['series']]}"
+    return f"{row['year']}, {what[str(row['series'])]}"
 
 
 def marked_table(mart: Mart) -> Table | None:
@@ -259,33 +269,36 @@ def marked_table(mart: Mart) -> Table | None:
     )
 
 
-def marked_part(table: Table | None) -> tuple[Block, ...]:
-    """Return the table of the doubtful totals, as published, with the sum of their lines."""
-    if table is None:
-        return (
-            Paragraph("Chaque total publié retombe sur la somme de ses lignes, à un euro près."),
-        )
-    marked = len(table.rows)
-    return (
-        Paragraph(
-            f"Pour {marked} {'montant' if marked == 1 else 'montants'}, le total que "
-            "la source publie s’écarte de la somme de ses lignes de plus d’un euro. Le "
-            "graphique et les tableaux de la page montrent le total tel que la source le "
-            "publie, et le tableau ci-dessous donne la somme de ses lignes à côté. Nous ne "
-            "corrigeons aucun des deux."
-        ),
-        table,
-    )
+def marked_years(mart: Mart) -> list[int]:
+    """Return the years with a total that differs from the sum of its lines."""
+    return sorted({int(y) for y in mart.rows.loc[mart.rows["is_marked"], "year"]})
 
 
-def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
-    """Return the sentences that name the ringed points of the chart, none when no total is marked.
+def where_it_comes_from(frame: pd.DataFrame) -> list[str]:
+    """Return a sentence for each marked spending total taken from the year before.
 
-    A reader who sees no ring finds the same facts here: one sentence for each series, with its
-    years and the sums of its lines. The source publishes the two spending totals. It does not
-    publish what the State had, which the mart computes with the total of the levies, so the
-    sentence of that series names the levies.
+    The match is computed from the neighbours in the data: the same sentence on another data
+    would be false, and a page does not type it.
     """
+    sentences = []
+    by_year = frame.set_index("year")
+    for year in by_year.index[by_year[f"marked_{DONE}"].eq(True)]:
+        if year - 1 not in by_year.index:
+            continue
+        before, total = by_year.loc[year - 1], float(by_year.loc[year, DONE])
+        if abs(total - float(before[DONE])) <= MARGIN:
+            sentences.append(f"Le total publié pour {year} est celui de {year - 1}.")
+        elif (lines := none_if_missing(before[f"lines_{DONE}"])) is not None and (
+            abs(total - float(lines)) <= MARGIN
+        ):
+            sentences.append(
+                f"Le total publié pour {year} est égal à la somme des lignes de {year - 1}."
+            )
+    return sentences
+
+
+def sum_sentences(mart: Mart, table: Table | None, frame: pd.DataFrame) -> tuple[Paragraph, ...]:
+    """Return what a reader who sees no mark finds: each series with its years and its sums."""
     marked = mart.rows[mart.rows["is_marked"]].sort_values("year")
     if marked.empty or table is None:
         return ()
@@ -295,7 +308,7 @@ def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
         if own.empty:
             continue
         when = period([int(y) for y in own["year"]])
-        sums = list_of([f"{md(v)} Md€" for v in own["lines_sum_eur"]])
+        sums = list_of([f"{md(v, 2)} Md€" for v in own["lines_sum_eur"]])
         if name == HAD:
             sentences.append(
                 f"{when}, le total des {TOTAL_NAMES['Total prélèvements sur recettes']}, qui sert "
@@ -307,17 +320,22 @@ def ring_sentence(mart: Mart, table: Table | None) -> tuple[Block, ...]:
                 f"{when}, le total « {NAMES[name]} » que la source publie ne retombe pas sur la "
                 f"somme de ses lignes, qui donne {sums}."
             )
+    sentences += where_it_comes_from(frame)
     return (
         Paragraph(
-            f"{' '.join(sentences)} Les points entourés reposent sur le total publié (",
+            f"{' '.join(sentences)} Les graphiques montrent le total publié, avec un trait à la "
+            "somme de ses lignes (",
             Cite(table),
             ").",
         ),
     )
 
 
-def uncheckable_sentence(mart: Mart) -> tuple[Block, ...]:
-    """Return one sentence for each series that has a total with no lines in the source, if any."""
+def uncheckable_sentence(mart: Mart) -> str:
+    """Return one sentence for each series that has a total with no lines in the source, if any.
+
+    They are the line of a fold, which has no final period.
+    """
     rows = mart.rows
     blind = rows[rows["amount_eur"].notna() & rows["lines_sum_eur"].isna()]
     sentences = []
@@ -330,33 +348,9 @@ def uncheckable_sentence(mart: Mart) -> tuple[Block, ...]:
             f"{'Les totaux' if many else 'Le total'} {TOTAL_WORDS[name][many]} de "
             f"{list_of([str(y) for y in years])} "
             f"{'ne sont pas vérifiables' if many else 'n’est pas vérifiable'} : la source ne "
-            f"donne pas {'leurs' if many else 'ses'} lignes."
+            f"donne pas {'leurs' if many else 'ses'} lignes"
         )
-    return (Paragraph(" ".join(sentences)),) if sentences else ()
-
-
-def three_blocks(mart: Mart, table: Table | None) -> tuple[Chart, tuple[Block, ...]]:
-    """Return the chart of the three amounts and the blocks that explain what it draws."""
-    frame = wide(mart)
-    drawn = drawn_chart(frame, chart_table(frame))
-    return drawn, (
-        Paragraph(
-            f"Les trois montants sont en euros de chaque année, dans la {WORLD}, pour le budget "
-            "général. Les dépenses sont les dépenses nettes du budget général.",
-            JsOnly(" Le choix « Voir » montre deux des trois montants, ou les trois."),
-        ),
-        Paragraph(
-            "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "
-            "l’État (l’argent rendu aux contribuables et les impôts annulés). "
-            f"Jusqu’en {BREAK_YEAR - 1}, ils l’étaient aussi de ceux des impôts locaux ; depuis "
-            f"{BREAK_YEAR}, ils ne le sont plus, selon la source. Le trait vertical marque cette "
-            f"rupture : comparer {BREAK_YEAR - 1} et {BREAK_YEAR} traverse un changement de "
-            "mesure."
-        ),
-        *ring_sentence(mart, table),
-        drawn,
-        *uncheckable_sentence(mart),
-    )
+    return ". ".join(sentences)
 
 
 def what_net_spending_holds() -> tuple[Block, ...]:
@@ -380,21 +374,6 @@ def what_net_spending_holds() -> tuple[Block, ...]:
     )
 
 
-def other_pages() -> Paragraph:
-    """Return the links to the pages that go with this one."""
-    pages = (
-        recettes_et_solde.PAGE,
-        depenses.PAGE,
-        budget_vote.PAGE,
-        budget_execute.PAGE,
-        ce_que_l_etat_possede_et_doit.PAGE,
-    )
-    parts: list[Inline] = ["Voir aussi : "]
-    for place, page in enumerate(pages):
-        parts += [PageLink(page.title, page.path), ", " if place < len(pages) - 2 else " et "]
-    return Paragraph(*parts[:-1], ".")
-
-
 def one_value(mart: Mart | None, column: str, **where: object) -> float | None:
     """Return the value of the column in the first row that matches, in euros, or `None`."""
     if mart is None:
@@ -406,146 +385,266 @@ def one_value(mart: Mart | None, column: str, **where: object) -> float | None:
     return None if value is None else float(value)
 
 
-def key_texts(
-    marts: Marts, frame: pd.DataFrame, drawn: Chart
-) -> tuple[tuple[KeyFigure, ...], tuple[KeyPoint, ...], tuple[Fact, ...]]:
-    """Return the key figures, points and facts of the last year that has the three amounts."""
-    latest = latest_with(frame, HAD, DECIDED, DONE)
-    if latest is None:
-        return (), (), ()
-    year = int(latest["year"])
-    had, decided, done = (float(latest[name]) for name in (HAD, DECIDED, DONE))
-    figures = (
-        KeyFigure(
-            had / 1e9,
-            1,
-            "Md€",
+def balance_caveat(marts: Marts, year: int, had: float, done: float) -> Caveat:
+    """Return the answer to « is the gap between spending and what the State had the deficit? »."""
+    parts: list[Inline] = [
+        f"Non. Les {md(abs(done - had))} Md€ d’écart entre ce que l’État a dépensé et ce qu’il "
+        f"avait en {year} ne sont pas le solde budgétaire de {year}"
+    ]
+    balance = one_value(marts[BALANCE], "executed_eur", year=year)
+    parts.append(f", {deficit_or_surplus(balance)}" if balance is not None else "")
+    parts += [
+        " : le solde compte aussi les comptes spéciaux et les budgets annexes (",
+        PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
+        "). Ce que l’État avait ne compte pas l’argent emprunté.",
+    ]
+    return Caveat(f"{md(done)} moins {md(had)} : est-ce le déficit ?", (Paragraph(*parts),))
+
+
+def refunds_caveat() -> Caveat:
+    """Return the answer to « can the years before and after the break be compared? »."""
+    return Caveat(
+        f"Peut-on comparer {BREAK.year - 1} et {BREAK.year} ?",
+        (
+            Paragraph(
+                "Les montants nets sont diminués des remboursements et dégrèvements d’impôts de "
+                "l’État (l’argent rendu aux contribuables et les impôts annulés). "
+                f"Jusqu’en {BREAK.year - 1}, ils l’étaient aussi de ceux des impôts locaux ; "
+                f"depuis {BREAK.year}, ils ne le sont plus, selon la source. Le trait vertical "
+                f"marque cette rupture : comparer {BREAK.year - 1} et {BREAK.year} traverse un "
+                "changement de mesure."
+            ),
+        ),
+    )
+
+
+def totals_caveat(mart: Mart, table: Table | None, frame: pd.DataFrame) -> tuple[Caveat, ...]:
+    """Return the question on the totals that miss their lines, none when each one adds up."""
+    if table is None:
+        return ()
+    years = marked_years(mart)
+    when = period(years).lower()
+    return (
+        Caveat(
+            f"Pourquoi deux totaux {when} ?",
+            sum_sentences(mart, table, frame),
+        ),
+    )
+
+
+def refunds_fold(marts: Marts, year: int) -> Fold | None:
+    """Return why the page « Dépenses » gives another total and another gap for a year.
+
+    Args:
+        marts: The marts of the page.
+        year: The year of the figures.
+
+    Returns:
+        The fold, or None when the refunds of State taxes do not explain the amounts of the two
+        pages (`web.gap_reconciliation`).
+    """
+    net, programmes = marts[THREE_WAY], marts[depenses.PROGRAMMES]
+    if net is None or programmes is None:
+        return None
+    if (found := reconcile(year, net.rows, programmes.rows)) is None:
+        return None
+    whole, state, done = found.gross_executed, found.refunds_executed, found.net_executed
+    blocks: list[Block] = [
+        Paragraph(
+            f"La page « {depenses.PAGE.title} » compte tous les programmes du budget général : "
+            f"{md(whole)} Md€ en {year}. Cette page laisse de côté les remboursements et "
+            f"dégrèvements d’impôts de l’État (programme 200), {md(state)} Md€ : "
+            f"{md(whole)} − {md(state)} = {md(done)} Md€."
+        ),
+        Paragraph(
+            f"La page « {depenses.PAGE.title} » donne, pour {year}, {md(abs(found.gross_gap))} Md€ "
+            f"{more_or_less(found.gross_gap)} que le vote. Elle compte aussi les remboursements et "
+            f"dégrèvements d’impôts de l’État (programme 200) : {md(state)} Md€ dépensés pour "
+            f"{md(found.refunds_voted)} Md€ votés, soit {md(abs(found.refunds_gap))} Md€ "
+            f"{more_or_less(found.refunds_gap)}. Sans eux, l’écart devient "
+            f"{md(abs(found.net_gap))} Md€ {more_or_less(found.net_gap)} (",
+            PageLink(depenses.PAGE.title, depenses.PAGE.path),
+            ").",
+        ),
+    ]
+    local = ve.refunded(ve.prepare(programmes.rows), year, "executed", (ve.LOCAL_REFUNDS,))
+    if local and year >= BREAK.year:
+        blocks.append(
+            Paragraph(
+                f"Le programme 201, les remboursements et dégrèvements d’impôts locaux, "
+                f"{md(local)} Md€ en {year}, est dans les deux totaux depuis {BREAK.year}."
+            )
+        )
+    return Fold(
+        f"La page « {depenses.PAGE.title} » donne {md(whole)} Md€ pour {year}, et cette page "
+        f"{md(done)} Md€ : la différence est {md(state)} Md€ de remboursements "
+        "et dégrèvements d’impôts de l’État (programme 200)",
+        tuple(blocks),
+    )
+
+
+def vote_fold(marts: Marts, year: int, decided: float, done: float) -> Fold:
+    """Return why the gap to the vote does not measure an overrun, with the fonds de concours."""
+    fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
+    in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
+    return Fold(
+        "L’écart au budget voté ne mesure pas un dépassement",
+        (
+            Paragraph(
+                f"En {year}, l’État a dépensé {md(abs(done - decided))} Md€ "
+                f"{more_or_less(done - decided)} que le budget voté. Cet écart ne mesure pas un "
+                "dépassement : les dépenses exécutées contiennent ce que paient les fonds de "
+                "concours et les attributions de produits, et le budget voté ne le contient "
+                f"pas.{in_fonds}"
+            ),
+            Paragraph(
+                "Le budget voté est celui de la loi de finances initiale : il ne compte pas le "
+                "budget rectifié en cours d’année."
+            ),
+        ),
+    )
+
+
+def had_fold(year: int) -> Fold:
+    """Return what « ce que l’État avait » is made of."""
+    return Fold(
+        "« Ce que l’État avait » : ses recettes nettes et les fonds de concours, sans l’argent "
+        "emprunté",
+        (
             Paragraph(
                 f"Ce que l’État avait en {year}, en milliards d’euros (Md€) : ses recettes nettes "
                 "encaissées, moins ce qu’il reverse aux collectivités territoriales et à l’Union "
                 "européenne (les prélèvements sur les recettes), plus les "
                 f"{FONDS_EXPLAINED}. Ce montant ne compte ni l’argent emprunté, ni les recettes "
-                "des comptes spéciaux et des budgets annexes (",
-                Cite(drawn),
-                ").",
+                "des comptes spéciaux et des budgets annexes."
             ),
         ),
-        KeyFigure(
-            decided / 1e9,
-            1,
-            "Md€",
+    )
+
+
+def totals_fold(mart: Mart, table: Table | None) -> Fold | None:
+    """Return the fold of the totals that miss their lines, with their table."""
+    if table is None:
+        return None
+    marked = table.rows
+    count = len(marked)
+    marked_rows = mart.rows[mart.rows["is_marked"]].sort_values(["year", "series"])
+    gaps = list_of([f"{md(abs(float(gap)), 2)} Md€" for gap in marked_rows["gap_eur"]])
+    return Fold(
+        f"{count} {'total' if count == 1 else 'totaux'} de la source ne tombe"
+        f"{'' if count == 1 else 'nt'} pas juste : écart{'' if count == 1 else 's'} de {gaps}",
+        (
             Paragraph(
-                f"Le budget voté de {year} : les dépenses nettes du budget général que la loi de "
-                "finances initiale autorisait. Il ne compte pas le budget rectifié en cours "
-                "d’année (",
-                Cite(drawn),
-                ").",
+                f"Pour {count} {'montant' if count == 1 else 'montants'}, le total que la source "
+                "publie s’écarte de la somme de ses lignes de plus d’un euro. Les graphiques et "
+                "le tableau de la page montrent le total tel que la source le publie, et le "
+                "tableau ci-dessous donne la somme de ses lignes à côté. Nous ne corrigeons "
+                "aucun des deux."
             ),
+            table,
         ),
-        KeyFigure(
-            done / 1e9,
-            1,
-            "Md€",
-            Paragraph(
-                f"Ce que l’État a dépensé en {year} : les dépenses nettes du budget général "
-                "exécutées (",
-                Cite(drawn),
-                ").",
-            ),
-        ),
+        id=section_id("Les totaux de la source qui ne tombent pas juste"),
     )
-    spent: list[Inline] = [
-        f"En {year}, l’État a dépensé {md(done)} Md€, {md(abs(done - had))} Md€ "
-        f"{more_or_less(done - had)} que les {md(had)} Md€ qu’il avait (",
-        Cite(drawn),
-        ").",
-    ]
-    if (balance := one_value(marts[BALANCE], "executed_eur", year=year)) is not None:
-        spent += [
-            f" Ce n’est pas le solde budgétaire de {year}, {deficit_or_surplus(balance)} : "
-            "il compte aussi "
-            "les comptes spéciaux et les budgets annexes (",
-            PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
-            ").",
-        ]
-    fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
-    in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
-    mart, gross = marts[THREE_WAY], marts[GROSS]
-    found = reconcile(year, mart.rows, gross.rows) if mart and gross else None
-    reconciled = (
-        on_net_page(found, PageLink(depenses.PAGE.title, depenses.PAGE.path)) if found else ()
-    )
-    points = (
-        KeyPoint(*spent),
-        KeyPoint(
-            f"En {year}, l’État a dépensé {md(abs(done - decided))} Md€ "
-            f"{more_or_less(done - decided)} que le budget voté (",
-            Cite(drawn),
-            "). Cet écart ne mesure pas un dépassement : les dépenses exécutées contiennent ce "
-            "que paient les fonds de concours et les attributions de produits, et le budget voté "
-            f"ne le contient pas.{in_fonds}",
-            *reconciled,
+
+
+def summary(mart: Mart, drawn: Chart) -> Summary | None:
+    """Return the answer and the three drawings of the page, on one scale, or `None`.
+
+    The folder links the table of the chart, which gives the values of the three.
+    """
+    frame = wide(mart)
+    if (last := last_amounts(frame)) is None:
+        return None
+    year, amounts = last
+    top = highest(mart)
+    return Summary(
+        f"En {year}, au budget général (comptabilité budgétaire), l’État a dépensé "
+        f"{md(amounts[DONE])} Md€ et avait {md(amounts[HAD])} Md€, sans compter l’argent emprunté. "
+        f"Le Parlement avait voté {md(amounts[DECIDED])} Md€.",
+        tuple(
+            small_bars(
+                values_of(frame, name),
+                concept,
+                LONG_NAMES[name],
+                unit="Md€ de chaque année",
+                system=GENERAL_BUDGET,
+                stage=stage,
+                broken=BREAK,
+                sums=sums_of(frame, name),
+                ends=(0, top),
+                last=f"{md(amounts[name])} Md€ en {year}",
+            )
+            for name, concept, stage in FORMS
         ),
-        KeyPoint(
-            f"Les montants d’avant {BREAK_YEAR} et ceux à partir de {BREAK_YEAR} ne se comparent "
-            "pas directement : la source change ce qu’elle retranche, les remboursements d’impôts "
-            "locaux (",
-            Cite(drawn),
-            ").",
-        ),
+        exhibits=(drawn,),
     )
-    return figures, points, (Fact("Dernière année avec les trois montants", str(year)),)
 
 
 def downloads(marts: Marts) -> tuple[Download, ...]:
-    """Return the file of the mart, and the file of the view that the reader chooses."""
+    """Return the file of the mart: the three charts draw from it."""
     if (mart := marts[THREE_WAY]) is None:
         return ()
-    by_view = pd.concat(
-        [
-            mart.rows[mart.rows["series"].isin(series)].assign(view=view)
-            for view, series in SERIES_OF_VIEW.items()
-        ],
-        ignore_index=True,
+    return (Download("trois-montants", RAW_FILE, mart.rows, (THREE_WAY,)),)
+
+
+def blocks_of_page(marts: Marts, mart: Mart) -> tuple[tuple[Block, ...], Summary | None]:
+    """Return the blocks of the only section and the summary, from the mart of the three amounts."""
+    frame = wide(mart)
+    table = table_of(frame)
+    row = charts_of(mart, table)
+    marked = marked_table(mart)
+    blocks: list[Block] = [row, EUROS_OF_EACH_YEAR]
+    folds: list[Fold | None] = [
+        Fold(f"Le tableau, de {int(frame['year'].min())} à {int(frame['year'].max())}", (table,))
+    ]
+    caveats = [refunds_caveat(), *totals_caveat(mart, marked, frame)]
+    if (last := last_amounts(frame)) is not None:
+        year, amounts = last
+        caveats.insert(0, balance_caveat(marts, year, amounts[HAD], amounts[DONE]))
+        folds += [
+            refunds_fold(marts, year),
+            vote_fold(marts, year, amounts[DECIDED], amounts[DONE]),
+            had_fold(year),
+        ]
+    folds.append(
+        Fold(
+            "Ce que contiennent les dépenses nettes : les intérêts de la dette, pas son "
+            "remboursement",
+            what_net_spending_holds(),
+            id=section_id("Ce que contiennent les dépenses nettes"),
+        )
     )
-    return (
-        Download("trois-montants", RAW_FILE, mart.rows, (THREE_WAY,)),
-        Download("trois-montants-vue", VIEW_FILE, by_view, (THREE_WAY,), (Filter(VIEW),)),
-    )
+    if blind := uncheckable_sentence(mart):
+        folds.append(
+            Fold(
+                blind,
+                (Paragraph("La page montre ce total tel que la source le publie."),),
+            )
+        )
+    folds.append(totals_fold(mart, marked))
+    blocks.append(BeforeComparing(tuple(caveats[:3])))
+    blocks += [fold for fold in folds if fold is not None]
+    return tuple(blocks), summary(mart, row.charts[-1])
 
 
 def content(marts: Marts) -> Content:
-    figures: tuple[KeyFigure, ...] = ()
-    points: tuple[KeyPoint, ...] = ()
-    facts: tuple[Fact, ...] = ()
-    first: tuple[Block, ...] = mart_blocks(marts, lambda mart: (), THREE_WAY)
-    table: Table | None = None
+    told: Summary | None = None
+    blocks: tuple[Block, ...] = mart_blocks(marts, lambda mart: (), THREE_WAY)
     if (mart := marts[THREE_WAY]) is not None:
-        table = marked_table(mart)
-        drawn, first = three_blocks(mart, table)
-        figures, points, facts = key_texts(marts, wide(mart), drawn)
+        blocks, told = blocks_of_page(marts, mart)
     return Content(
-        question=QUESTION,
-        key_figures=figures,
-        key_points=points,
-        facts=facts,
-        sections=(
-            Section("Ce que l’État avait, ce qui a été voté, ce qui a été dépensé", first),
-            Section("Ce que contiennent les dépenses nettes", what_net_spending_holds()),
-            Section(
-                "Les totaux de la source qui ne tombent pas juste",
-                mart_blocks(marts, lambda mart: marked_part(table), THREE_WAY),
-            ),
-            Section("Pour aller plus loin", (other_pages(),)),
-        ),
+        sections=(Section("Ce que l’État avait, ce qui a été voté, ce qui a été dépensé", blocks),),
         downloads=downloads(marts),
+        summary=told,
     )
 
 
 PAGE = Page(
     path="finances-publiques.html",
-    title="Finances publiques",
+    title="Vue d’ensemble",
+    heading=QUESTION.text,
+    folder="overview",
     content=content,
-    marts=(THREE_WAY, BALANCE, FONDS_REVENUE, GROSS),
+    marts=(THREE_WAY, BALANCE, FONDS_REVENUE, depenses.PROGRAMMES),
     method=MethodPage.COMMON_RULES,
 )

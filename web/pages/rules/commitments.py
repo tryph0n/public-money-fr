@@ -1,8 +1,8 @@
-"""Rule A of tests 2 and 3, the commitments: its section on both pages.
+"""Rule A of tests 2 and 3, the commitments: its part on both pages.
 
 The mart `commitment_deviations` gives, for each target year, the plan of the State, the voted
 balance (test 2) or the outturn (test 3), and the gap. The two tests take the same plan. A result
-that cannot be computed has a reason code in the mart, which the section turns into a sentence.
+that cannot be computed has a reason code in the mart, which the part turns into a sentence.
 """
 
 import datetime
@@ -10,35 +10,54 @@ from collections.abc import Hashable
 from dataclasses import dataclass
 from typing import Any
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
+from web.amounts import by_sign
+from web.chart_forms import gap_bars
 from web.chart_look import Concept
-from web.charts import chart
-from web.marts import mart_blocks, none_if_missing
+from web.charts import Drawing, chart
+from web.marts import none_if_missing
 from web.model import (
     NOT_COMPUTABLE,
-    Block,
+    Caveat,
     Chart,
+    ChartRow,
     Cite,
     Column,
     Download,
+    Fold,
     MartRef,
     Marts,
-    PageLink,
     Paragraph,
+    Reading,
     Row,
     Strong,
+    Summary,
     Table,
+    years_in_order,
 )
-from web.pages.rules import BudgetTest
-from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, points
-from web.typography import MONTHS, NO_BREAK_SPACE, long_date, number
+from web.pages.rules import BudgetTest, Part, not_published
+from web.pages.rules.wording import (
+    AMECO,
+    EXECUTION_PAGE,
+    SHARE,
+    WORLD,
+    balance_as_share,
+    gap_reading,
+    points,
+    share_of_gdp,
+)
+from web.readings import Meaning
+from web.small_chart import small_bars
+from web.typography import MONTHS, long_date, year_list
 
-HEADING = "Règle A : les engagements"
+VOTED_HEADING = "Le solde voté face au plan"
+EXECUTED_HEADING = "Le solde et la dette face au plan"
+FOLD_ID = "regle-a-les-engagements"
+"""The id that the section of the rule had before: the fold of the rule takes it."""
+FOLD_LINE = "Règle A : ce que le site compare, et d’où viennent les plans"
+VOTED_TITLE = "Le solde voté de l’ensemble des administrations publiques suit-il le plan ?"
 DEVIATIONS = MartRef(
     "finance",
     "commitment_deviations",
@@ -66,7 +85,6 @@ DEBT = "gross_debt"
 REASON_NO_VOTED_VALUE = "no_voted_value"
 REASON_NO_OUTTURN = "no_outturn"
 REASON_NOT_IN_TABLES = "not_in_tables"
-EXECUTION_PATH = "budget-execute.html"
 
 DOCUMENT_NAMES = {
     "stability_programme": "programme de stabilité",
@@ -87,42 +105,75 @@ class Measure:
         exhibit: The name of its chart.
         subject: The indicator in a sentence, with its article.
         caption: The caption of its chart, before the world of the figures.
+        compared: The start of the caption of its table, before the years.
         concept: What it is about, for the colour of the bars.
-        unit: The unit of the outturn and of the plan.
         observed: The header of the outturn, without the unit.
         planned: The header of the plan, without the unit.
+        meaning: Says what the sign of its gap means.
     """
 
     exhibit: str
     subject: str
     caption: str
+    compared: str
     concept: Concept
-    unit: str
     observed: str
     planned: str
+    meaning: Meaning
 
 
 MEASURES = {
     BALANCE: Measure(
         "regle-a-solde",
         "le solde public (ensemble des administrations publiques)",
-        "Écart entre le solde public observé et le solde prévu par le plan",
+        "Le solde public suit-il le plan ?",
+        "Le solde public face au plan",
         "balance",
-        "points de PIB",
         "Solde observé",
         "Solde prévu",
+        by_sign(
+            "un déficit plus élevé que prévu",
+            "un déficit plus faible que prévu",
+            "un solde égal au solde prévu",
+        ),
     ),
     DEBT: Measure(
         "regle-a-dette",
         "la dette publique (ensemble des administrations publiques)",
-        "Écart entre la dette publique observée et la dette prévue par le plan",
-        "debt",
-        "% du PIB",
+        "La dette publique suit-elle le plan ?",
+        "La dette publique face au plan",
+        "balance",
         "Dette observée",
         "Dette prévue",
+        by_sign(
+            "une dette plus basse que prévu",
+            "une dette plus élevée que prévu",
+            "une dette égale à la dette prévue",
+        ),
     ),
 }
-WORLD = "en comptabilité nationale, administrations publiques"
+
+VOTED_MEANING = by_sign(
+    "un déficit voté plus élevé que prévu",
+    "un déficit voté plus faible que prévu",
+    "un solde voté égal au solde prévu",
+)
+"""Says what the sign of the gap of test 2 means."""
+
+VOTED_SOURCES = (
+    "Gouvernement français",
+    "Commission européenne (base des programmes de stabilité)",
+    "Assemblée nationale",
+)
+"""Who publishes the plans, then the budget laws that the first chart compares with them."""
+OUTTURN_SOURCES = (
+    "Gouvernement français",
+    "Sénat",
+    "Commission européenne (AMECO et base des programmes de stabilité)",
+)
+"""Who publishes the plans, then the outturn of the two other charts."""
+FILE = "regle-a-engagements"
+"""The name of the file of the rule, which holds the values of its charts."""
 #: The source of the plans that the Commission's database gives, not the programme itself.
 DATABASE_SOURCE = "scp-database"
 #: The month of the first and of the last stability programme with two growth scenarios. Eight
@@ -165,29 +216,31 @@ def years_without(records: Records, reason: str) -> list[int]:
     return sorted({row["target_year"] for row in records if row["no_deviation_reason"] == reason})
 
 
-def gap_chart(records: Records, concept: Concept, year_title: str) -> ChartType:
-    """Return the bars of the deviation of each target year, with the zero line."""
-    drawn = pd.DataFrame(
-        {
-            "year": [int(row["target_year"]) for row in records],
-            "deviation": [row["deviation"] for row in records],
-        }
+def gap_chart(
+    records: Records, concept: Concept, decimals: int, ends: tuple[float, float] = (0, 0)
+) -> Drawing:
+    """Return the bars of the deviation of each target year.
+
+    A year with no deviation has no value, which is not a bar of zero.
+    """
+    return gap_bars(
+        [(row["target_year"], none_if_missing(row["deviation"])) for row in records],
+        concept,
+        unit="Points de PIB",
+        decimals=decimals,
+        ends=ends,
+        computed=True,
     )
-    first, last = min(drawn["year"]), max(drawn["year"])
-    # The names of two years closer than four years touch on a narrow phone.
-    middle = (year for year in range(first + 4, last - 3) if year % 5 == 0)
-    years = alt.X(
-        "year:O",
-        title=year_title,
-        scale=alt.Scale(domain=list(range(first, last + 1))),
-        axis=alt.Axis(labelAngle=0, values=[first, *middle, last]),
-    )
-    layers = gap_layers(drawn, "deviation", concept, years, "Écart (points de PIB)")
-    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
 
 
-def table_of(records: Records, year_title: str, compared: Column, planned: str) -> Table:
-    """Return the deviation, its two values and the document of the plan, one row per year."""
+def table_of(
+    records: Records, year_title: str, compared: Column, planned: str, caption: str | None = None
+) -> Table:
+    """Return the deviation, its two values and the document of the plan, one row per year.
+
+    A table with a caption stands apart from its chart, because charts side by side leave no width
+    for the column of the documents.
+    """
     rows = []
     for row in records:
         deviation = none_if_missing(row["deviation"])
@@ -198,8 +251,7 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
                     NOT_COMPUTABLE if deviation is None else deviation,
                     none_if_missing(row["compared_value"]),
                     row["planned_value"],
-                    # One line for each year on a phone, where the table scrolls sideways.
-                    short_name(row).replace(" ", NO_BREAK_SPACE),
+                    short_name(row),
                 ),
             )
         )
@@ -209,9 +261,10 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
             Column("Écart (points de PIB)", compared.decimals),
             compared,
             Column(planned, 1),
-            Column("Document du plan et sa date"),
+            Column("Document du plan et sa date", phrase=True),
         ),
-        tuple(rows),
+        years_in_order(rows),
+        caption,
     )
 
 
@@ -226,6 +279,12 @@ def extremes(records: Records, decimals: int) -> str:
     )
 
 
+def deviations_reading(records: Records, decimals: int, meaning: Meaning) -> Reading:
+    """Return the reading of the deviations that a chart draws, with the decimals of its table."""
+    gaps = ((row["target_year"], none_if_missing(row["deviation"])) for row in records)
+    return gap_reading(gaps, lambda value: points(value, decimals), meaning)
+
+
 def plan_paragraph(records: Records) -> Paragraph:
     """Say which document gives the plan of a year, and that a plan can be old."""
     oldest = max(
@@ -235,25 +294,14 @@ def plan_paragraph(records: Records) -> Paragraph:
         ),
     )
     return Paragraph(
-        "Le plan d’une année est le dernier programme de stabilité, plan à moyen terme (ou son "
-        "rapport d’avancement) ou loi de programmation qui donne ce chiffre pour cette année dans "
-        "les tables du site et qui est daté d’avant le 1er octobre de l’année précédente. Un "
-        "document plus récent peut reprendre les chiffres du projet de budget : le "
-        "budget serait alors comparé à lui-même. Les tests 2 et 3 prennent le même plan. Un plan "
+        "Le plan pris comme référence pour une année est le dernier programme de stabilité, plan à "
+        "moyen terme (ou son rapport d’avancement) ou loi de programmation qui donne ce chiffre "
+        "pour cette année dans les tables du site et qui est daté d’avant le 1er octobre de "
+        "l’année précédente. Ce n’est pas le dernier plan publié : un document plus récent peut "
+        "reprendre les chiffres du projet de budget, et le budget serait alors comparé à "
+        "lui-même. Les deux pages de cohérence prennent le même plan. Un plan "
         f"peut être ancien (pour {oldest['target_year']}, {short_name(oldest)})."
     )
-
-
-def year_list(years: list[int]) -> str:
-    """Return sorted years as « 2002 à 2005, 2007 et 2011 à 2015 »: three in a row make a range."""
-    parts: list[str] = []
-    start = 0
-    for end in range(1, len(years) + 1):
-        if end == len(years) or years[end] != years[end - 1] + 1:
-            run = years[start:end]
-            parts.extend([f"{run[0]} à {run[-1]}"] if len(run) > 2 else map(str, run))
-            start = end
-    return f"{', '.join(parts[:-1])} et {parts[-1]}" if len(parts) > 1 else parts[0]
 
 
 def mixed_years(records: Records) -> list[tuple[int, Records]]:
@@ -348,81 +396,178 @@ def net_expenditure_paragraph(records: Records, missing: str) -> tuple[Paragraph
     )
 
 
-def voted_part(records: Records) -> tuple[Block, ...]:
-    """Return the section of test 2: the voted balance against the plan."""
+def not_computed_paragraph(balance: Records) -> Paragraph:
+    """Say which budgets have no voted balance, and that this is not a gap of zero."""
+    years = years_without(balance, REASON_NO_VOTED_VALUE)
+    return Paragraph(
+        Strong("Non calculable"),
+        f" pour {year_list(years)} : aucun article liminaire ne donne le solde voté de ces "
+        "budgets. La note du graphique donne ces années et le tableau écrit « non calculable » : "
+        "ce n’est pas un écart de zéro.",
+    )
+
+
+def zero_paragraph() -> Paragraph:
+    """Say what a year with no bar is: a gap of zero, which is a result and not a missing value."""
+    return Paragraph(
+        "Les autres années sans barre ont un écart de zéro : le solde voté est celui du plan, au "
+        "dixième de point près."
+    )
+
+
+def debt_paragraph() -> Paragraph:
+    """Say why the plan of the debt is not compared with a voted budget."""
+    return Paragraph(
+        "Pour la dette publique, la règle est ",
+        Strong("non calculable"),
+        ". La dette d’une année contient les déficits de toutes les années d’avant : son écart au "
+        "plan ne mesure pas le budget que la loi vote. La page ",
+        EXECUTION_PAGE,
+        " montre l’écart de la dette sur ce qui s’est passé.",
+    )
+
+
+def about_paragraph() -> Paragraph:
+    """Say what rule A is, which the fold of its id holds."""
+    return Paragraph(
+        "La règle A est la première des trois règles que le site applique au budget voté et à son "
+        "exécution. Elle compare ce que l’État a annoncé dans un plan à ce qui a été voté, ou à ce "
+        "qui s’est passé. L’écart dit de combien, et non pourquoi."
+    )
+
+
+def gap_summary(balance: Records, drawing: Chart, answer: str) -> Summary:
+    """Return the answer and the drawing of the gap to the plan, for the folder of the page.
+
+    The last gap has the words that it has under the title of the chart: the sign of a balance does
+    not say by itself whether the deficit is larger.
+    """
+    (last,) = drawing.readings
+    return Summary(
+        answer,
+        (
+            small_bars(
+                [(row["target_year"], none_if_missing(row["deviation"])) for row in balance],
+                "balance",
+                "Voté moins prévu",
+                unit="points de PIB",
+                system=WORLD,
+                computed=True,
+                last=f"{last.figure} {last.beside}",
+            ),
+        ),
+        exhibits=(drawing,),
+    )
+
+
+def voted_part(records: Records) -> Part:
+    """Return the part of test 2: the voted balance against the plan."""
     balance = [row for row in records if row["indicator"] == BALANCE]
     voted = computed(balance)
     last = voted[-1]
     signs = [round(row["deviation"], 1) for row in voted]
-    level = [str(row["target_year"]) for row, sign in zip(voted, signs, strict=True) if sign == 0]
     drawing = chart(
         "regle-a-solde",
-        f"Écart entre le solde public voté et le solde prévu par le plan, {WORLD}",
-        gap_chart(voted, "balance", "Année du budget"),
+        VOTED_TITLE,
+        gap_chart(balance, "balance", 1),
+        system=WORLD,
+        sources=VOTED_SOURCES,
+        readings=(deviations_reading(balance, 1, VOTED_MEANING),),
+        file=FILE,
         table=table_of(
-            voted,
+            balance,
             "Année du budget",
-            Column("Solde voté (points de PIB)", 1),
-            "Solde prévu (points de PIB)",
+            Column(f"Solde voté ({SHARE})", 1),
+            f"Solde prévu ({SHARE})",
         ),
     )
-    return (
-        Paragraph(
-            "La règle A demande si le budget voté suit ce que l’État avait prévu dans son dernier "
-            "plan. Depuis celle de 2014, chaque loi de finances initiale donne, dans son article "
-            "liminaire, le solde public (ensemble des administrations publiques) qu’elle prévoit. "
-            "L’écart est ce solde voté "
-            "moins le solde du plan, en points de PIB : sous zéro, le déficit voté est plus élevé "
-            "que prévu ; au-dessus de zéro, il est plus faible (",
-            Cite(drawing),
-            ").",
+    answer = (
+        f"Pour {last['target_year']}, en comptabilité nationale, le budget voté prévoit "
+        f"{balance_as_share(last['compared_value'])} (ensemble des administrations publiques). "
+        f"Le plan pris comme référence, {short_name(last)}, prévoyait "
+        f"{balance_as_share(last['planned_value'])}."
+    )
+    absent = years_without(balance, REASON_NO_VOTED_VALUE)
+    return Part(
+        VOTED_HEADING,
+        (
+            drawing,
+            Paragraph(
+                "Depuis 2014, chaque loi de finances initiale donne, dans son article liminaire, "
+                "le solde public (ensemble des administrations publiques) qu’elle prévoit. Le "
+                "site le compare au solde du plan pris comme référence. L’écart est le solde "
+                "voté moins le solde prévu, en points de PIB : sous zéro, le déficit voté est "
+                "plus élevé que prévu ; au-dessus de zéro, il est plus faible (",
+                Cite(drawing),
+                ").",
+            ),
+            Paragraph(
+                f"Pour {last['target_year']}, le solde public voté est de "
+                f"{share_of_gdp(last['compared_value'])}, et le plan ({short_name(last)}) "
+                f"prévoyait {share_of_gdp(last['planned_value'])} : l’écart est de "
+                f"{points(last['deviation'])}. "
+                f"L’écart est sous zéro pour {sum(sign < 0 for sign in signs)} des {len(voted)} "
+                f"budgets de {voted[0]['target_year']} à {last['target_year']}. "
+                f"{extremes(voted, 1)}"
+            ),
         ),
-        Paragraph(
-            f"Pour {last['target_year']}, le solde public voté est de "
-            f"{points(last['compared_value'])}, et le plan ({short_name(last)}) prévoyait "
-            f"{points(last['planned_value'])} : l’écart est de {points(last['deviation'])}. "
-            f"L’écart est sous zéro pour {sum(sign < 0 for sign in signs)} des {len(voted)} "
-            f"budgets de {voted[0]['target_year']} à {last['target_year']}. {extremes(voted, 1)}"
-            + (f" Une année sans barre a un écart de zéro : {', '.join(level)}." if level else "")
-        ),
-        drawing,
-        plan_paragraph(voted),
-        *origin_paragraphs(voted),
-        *(
-            (
-                Paragraph(
-                    Strong("Non calculable"),
-                    f" pour les budgets d’avant {voted[0]['target_year']} : aucun article "
-                    "liminaire ne donne leur solde voté.",
+        (
+            Fold(
+                FOLD_LINE,
+                (
+                    about_paragraph(),
+                    *origin_paragraphs(voted),
+                    debt_paragraph(),
+                    *net_expenditure_paragraph(records, "valeur votée"),
                 ),
-            )
-            if years_without(balance, REASON_NO_VOTED_VALUE)
-            else ()
+                id=FOLD_ID,
+            ),
         ),
-        Paragraph(
-            "Pour la dette publique, la règle est ",
-            Strong("non calculable"),
-            ". La dette d’une année contient les déficits de toutes les années d’avant : son "
-            "écart au plan ne mesure pas le budget que la loi vote. ",
-            PageLink("Le test 3", EXECUTION_PATH),
-            " montre l’écart de la dette sur ce qui s’est passé.",
+        (
+            Caveat("Qu’est-ce que le plan pris comme référence ?", (plan_paragraph(voted),)),
+            *(
+                (
+                    Caveat(
+                        "Pourquoi certaines années ne sont-elles pas calculables ?",
+                        (
+                            not_computed_paragraph(balance),
+                            *((zero_paragraph(),) if 0 in signs else ()),
+                        ),
+                    ),
+                )
+                if absent
+                else ()
+            ),
         ),
-        *net_expenditure_paragraph(records, "valeur votée"),
+        gap_summary(balance, drawing, answer),
     )
 
 
-def outturn_chart(rows: Records, measure: Measure) -> Chart:
-    """Return the chart of one indicator, with all its target years in the table."""
+def outturn_table(rows: Records, measure: Measure) -> Table:
+    """Return the table of one indicator, with all its target years."""
+    years = [row["target_year"] for row in rows]
+    return table_of(
+        rows,
+        "Année",
+        Column(f"{measure.observed} ({SHARE})", 2),
+        f"{measure.planned} ({SHARE})",
+        f"{measure.compared}, de {min(years)} à {max(years)} ({WORLD})",
+    )
+
+
+def outturn_chart(
+    rows: Records, measure: Measure, table: Table, ends: tuple[float, float]
+) -> Chart:
+    """Return the chart of one indicator, on the scale that the two charts share."""
     return chart(
         measure.exhibit,
-        f"{measure.caption}, {WORLD}",
-        gap_chart(computed(rows), measure.concept, "Année"),
-        table=table_of(
-            rows,
-            "Année",
-            Column(f"{measure.observed} ({measure.unit})", 2),
-            f"{measure.planned} ({measure.unit})",
-        ),
+        measure.caption,
+        gap_chart(rows, measure.concept, 2, ends),
+        system=WORLD,
+        sources=OUTTURN_SOURCES,
+        readings=(deviations_reading(rows, 2, measure.meaning),),
+        file=FILE,
+        table=table,
     )
 
 
@@ -433,8 +578,8 @@ def outturn_paragraph(rows: Records, measure: Measure) -> Paragraph:
     below = sum(row["deviation"] < 0 for row in closed)
     return Paragraph(
         f"En {last['target_year']}, {measure.subject} est de "
-        f"{number(last['compared_value'], 2)} {measure.unit}, et le plan ({short_name(last)}) "
-        f"prévoyait {number(last['planned_value'], 1)} {measure.unit} : l’écart est de "
+        f"{share_of_gdp(last['compared_value'], 2)}, et le plan ({short_name(last)}) "
+        f"prévoyait {share_of_gdp(last['planned_value'])} : l’écart est de "
         f"{points(last['deviation'], 2)}. L’écart est sous zéro pour {below} des {len(closed)} "
         f"années de {closed[0]['target_year']} à {last['target_year']}. {extremes(closed, 2)}"
     )
@@ -454,50 +599,69 @@ def release_paragraph(records: Records) -> Paragraph:
     )
 
 
-def executed_part(records: Records) -> tuple[Block, ...]:
-    """Return the section of test 3: the outturn of the balance and of the debt against the plan."""
+def executed_part(records: Records) -> Part:
+    """Return the part of test 3: the outturn of the balance and of the debt against the plan."""
     balance, debt = (
         [row for row in records if row["indicator"] == indicator] for indicator in (BALANCE, DEBT)
     )
-    balance_chart = outturn_chart(balance, MEASURES[BALANCE])
-    debt_chart = outturn_chart(debt, MEASURES[DEBT])
+    every = [row["deviation"] for row in (*computed(balance), *computed(debt))]
+    ends = (min(0, *every), max(0, *every))
+    balance_table = outturn_table(balance, MEASURES[BALANCE])
+    debt_table = outturn_table(debt, MEASURES[DEBT])
+    balance_chart = outturn_chart(balance, MEASURES[BALANCE], balance_table, ends)
+    debt_chart = outturn_chart(debt, MEASURES[DEBT], debt_table, ends)
     waiting = years_without(records, REASON_NO_OUTTURN)
-    return (
-        Paragraph(
-            "La règle A demande si le solde public et la dette publique ont suivi ce que l’État "
-            "avait prévu dans son dernier plan. L’écart est la valeur observée moins la valeur du "
-            "plan, en points de PIB, et son signe se lit de façon opposée dans les deux "
-            "graphiques. Pour le solde, sous zéro, le déficit est plus élevé que prévu (",
-            Cite(balance_chart),
-            "). Pour la dette, au-dessus de zéro, la dette est plus élevée que prévu (",
-            Cite(debt_chart),
-            "). L’écart dit de combien, et non pourquoi.",
+    closed = computed(records)
+    return Part(
+        EXECUTED_HEADING,
+        (
+            ChartRow((balance_chart, debt_chart)),
+            Paragraph(
+                "Le site compare le solde public et la dette publique (ensemble des "
+                "administrations publiques) à ce que le plan pris comme référence prévoyait. "
+                "L’écart est la valeur observée moins la valeur du plan, en points de PIB, sur "
+                "la même échelle dans les deux graphiques. Son signe se lit de façon opposée : "
+                "pour le solde, au-dessus de zéro, le déficit est plus faible que prévu (",
+                Cite(balance_chart),
+                ") ; pour la dette, au-dessus de zéro, la dette est plus élevée que prévu (",
+                Cite(debt_chart),
+                ").",
+            ),
+            outturn_paragraph(balance, MEASURES[BALANCE]),
+            balance_table,
+            outturn_paragraph(debt, MEASURES[DEBT]),
+            debt_table,
+            *(
+                (
+                    Paragraph(
+                        Strong("Non calculable"),
+                        f" pour {year_list(waiting)} : les données AMECO du site n’ont pas encore "
+                        "de valeur observée. Les tableaux donnent le plan.",
+                    ),
+                )
+                if waiting
+                else ()
+            ),
         ),
-        outturn_paragraph(balance, MEASURES[BALANCE]),
-        balance_chart,
-        outturn_paragraph(debt, MEASURES[DEBT]),
-        debt_chart,
-        plan_paragraph(computed(records)),
-        *origin_paragraphs(computed(records)),
-        release_paragraph(computed(records)),
-        Paragraph(
-            "L’écart de la dette contient aussi ceux des années d’avant : il n’est pas le "
-            "résultat d’un seul budget. Les deux écarts contiennent aussi les changements des "
-            "comptes nationaux depuis le plan, car le plan suit les définitions de son époque et "
-            "la valeur observée celles d’aujourd’hui.",
-        ),
-        *(
-            (
-                Paragraph(
-                    Strong("Non calculable"),
-                    f" pour {', '.join(str(year) for year in waiting)} : les données AMECO du "
-                    "site n’ont pas encore de valeur observée. Les tableaux donnent le plan.",
+        (
+            Fold(
+                FOLD_LINE,
+                (
+                    about_paragraph(),
+                    *origin_paragraphs(closed),
+                    release_paragraph(closed),
+                    Paragraph(
+                        "L’écart de la dette contient aussi ceux des années d’avant : il n’est "
+                        "pas le résultat d’un seul budget. Les deux écarts contiennent aussi les "
+                        "changements des comptes nationaux depuis le plan, car le plan suit les "
+                        "définitions de son époque et la valeur observée celles d’aujourd’hui.",
+                    ),
+                    *net_expenditure_paragraph(records, "valeur observée"),
                 ),
-            )
-            if waiting
-            else ()
+                id=FOLD_ID,
+            ),
         ),
-        *net_expenditure_paragraph(records, "valeur observée"),
+        (Caveat("Qu’est-ce que le plan pris comme référence ?", (plan_paragraph(closed),)),),
     )
 
 
@@ -507,10 +671,14 @@ def rows_of(mart: Mart, test: BudgetTest) -> pd.DataFrame:
     return rows.sort_values(["target_year", "indicator"], ignore_index=True)
 
 
-def blocks(marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
-    """Return the content of the section for one test."""
+def part(marts: Marts, test: BudgetTest) -> Part:
+    """Return the part of the rule for one test."""
+    mart = marts[DEVIATIONS]
+    if mart is None:
+        heading = VOTED_HEADING if test is BudgetTest.VOTED_BUDGET else EXECUTED_HEADING
+        return not_published(heading, Fold(FOLD_LINE, (), id=FOLD_ID))
     make = voted_part if test is BudgetTest.VOTED_BUDGET else executed_part
-    return mart_blocks(marts, lambda mart: make(rows_of(mart, test).to_dict("records")), DEVIATIONS)
+    return make(rows_of(mart, test).to_dict("records"))
 
 
 def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
@@ -520,7 +688,7 @@ def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
         return ()
     return (
         Download(
-            "regle-a-engagements",
+            FILE,
             "Plans de l’État face au budget voté"
             if test is BudgetTest.VOTED_BUDGET
             else "Plans de l’État face à l’exécution",

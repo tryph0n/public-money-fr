@@ -1,7 +1,5 @@
 {% import "blocks.html" as blocks with context %}
-{% macro menu_page(entry) %}
-<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
-{%- endmacro %}
+{% import "folders.html" as folders with context %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -20,11 +18,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("{{ theme_key|e }}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="preload" href="fonts/pmf-serif-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/pmf-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/young-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rethink-sans-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 <script src="theme.js" data-key="{{ theme_key|e }}" defer></script>
+<script src="page.js" defer></script>
 {% if charts %}
 <script src="vendor/vega.min.js" defer></script>
 <script src="vendor/vega-lite.min.js" defer></script>
@@ -35,106 +34,82 @@
 {% if download %}
 <script src="download.js" defer></script>
 {% endif %}
+{% if has_entries %}
+<script src="entries.js" defer></script>
+{% endif %}
 </head>
 <body>
 <a class="skip-link" href="#contenu">Aller au contenu</a>
 <header class="site-header">
 <div class="bar">
 <a class="brand" href="{{ site.home.path|e }}"{% if page.path == site.home.path %} aria-current="page"{% endif %}>{{ site_name }}</a>
-<nav class="menu" aria-label="Menu principal">
+<nav class="projects" aria-label="Projets">
 <ul>
 {% for entry in site.menu %}
 {% if entry.pages is defined %}
-<li>
-<details>
-<summary{% if page in entry.pages %} aria-current="true"{% endif %}>{{ entry.heading }}</summary>
-<ul>
-{% for grouped in entry.pages %}
-{{ menu_page(grouped) }}
-{% endfor %}
-</ul>
-</details>
-</li>
+<li><a href="{{ entry.pages[0].path|e }}"{% if page in entry.pages %} aria-current="true"{% endif %}>{{ entry.name }}</a></li>
 {% else %}
-{{ menu_page(entry) }}
+<li><a href="{{ entry.path|e }}"{% if entry.path == page.path %} aria-current="page"{% endif %}>{{ entry.title }}</a></li>
 {% endif %}
 {% endfor %}
 </ul>
 </nav>
-<fieldset class="theme-switch" hidden>
-<legend>Thème&nbsp;:</legend>
-<label><input type="radio" name="theme" value="system" checked><span data-text="Système">Système</span></label>
-<label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
-<label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
-</fieldset>
 </div>
 </header>
-<main id="contenu"{% if page.path == site.home.path %} class="home"{% endif %}>
-<h1>{{ page.heading or page.title }}</h1>
+{% set project = site.project_of(page) %}
+{% if project %}
+<nav class="tabs" aria-label="Pages de {{ project.name|e }}">
+<ol>
+{% for tab in project.pages %}
+<li class="folder-{{ tab.folder|e }}"><a href="{{ tab.path|e }}"{% if tab is sameas page %} aria-current="page"{% endif %}><span data-text="{{ loop.index|e }}"><span>{{ loop.index }}</span></span><span data-text="{{ tab.title|e }}"><span>{{ tab.title }}</span></span></a></li>
+{% endfor %}
+</ol>
+</nav>
+{% endif %}
+<main id="contenu">
+{# The top of a page of a project is a folder in the colour of its tab: the question, the contents and
+   the first sheet. What follows lies on the desk. The home page has its title on the desk, then the
+   folders of each project. Any other page is one plain sheet. #}
+<div class="{% if project %}folder folder-{{ page.folder|e }}{% elif projects %}home{% else %}plain{% endif %}">
+<h1>{{ (page.heading or page.title)|question_title }}</h1>
 {% if content.question %}
 {{ blocks.block(content.question) }}
 {% endif %}
-{% if opening.shown %}
-<div class="opening">
-{% if opening.lead %}
-<div class="lead">
-{% if content.key_figures %}
-<section class="key-figures" aria-labelledby="chiffres">
-<h2 id="chiffres" class="visually-hidden">Chiffres clés</h2>
+{% if contents %}
+<nav class="contents" id="sommaire" aria-label="Sur cette page">
+<details>
+<summary>Sur cette page</summary>
 <ul>
-{% for figure in content.key_figures %}
-<li>
-<span class="figure-value">{{ figure_text(figure) }}</span>
-<span class="figure-sentence">{% for part in figure.sentence.parts %}{{ blocks.inline(part) }}{% endfor %}</span>
-</li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
-{% if content.key_points %}
-<section class="key-points" aria-labelledby="points">
-<h2 id="points">Ce qu’il faut retenir</h2>
-<ul>
-{% for point in content.key_points %}
-<li>{% for part in point.parts %}{{ blocks.inline(part) }}{% endfor %}</li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
-</div>
-{% endif %}
-{% if opening.margin %}
-<aside class="margin" aria-label="Repères de la page">
-{% if content.facts %}
-<dl class="facts">
-{% for fact in content.facts %}
-<div>
-<dt>{{ fact.name }}</dt>
-<dd>{{ fact.value }}</dd>
-</div>
-{% endfor %}
-</dl>
-{% endif %}
-{% if opening.contents %}
-<nav class="contents" aria-labelledby="sommaire">
-<p id="sommaire">Sommaire</p>
-<ul>
-{% for id, heading in opening.contents %}
+{% for id, heading in contents %}
 <li><a href="#{{ id|e }}">{{ heading }}</a></li>
 {% endfor %}
 </ul>
+</details>
 </nav>
 {% endif %}
-</aside>
+{% if project or projects %}
+</div>
+{% for each, items in projects %}
+<div class="project-name" id="{{ section_id(each.name)|e }}">
+<h2>{{ each.name }}</h2>
+{% if each.about %}
+<p>{{ each.about }}</p>
 {% endif %}
 </div>
+<ol class="folder-stack" role="list">
+{% for item in items %}
+<li>{{ folders.folder(item, "h3") }}</li>
+{% endfor %}
+</ol>
+{% endfor %}
+<div class="parts">
 {% endif %}
 {% for block in content.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}
 {% for section in content.sections %}
 <section id="{{ section_ids[loop.index0]|e }}">
-<h2>{% if section.path %}<a href="{{ section.path|e }}">{{ section.heading }}</a>{% else %}{{ section.heading }}{% endif %}</h2>
+<h2>{{ section.heading|question_title }}</h2>
 {% for block in section.blocks %}
 {{ blocks.block(block) }}
 {% endfor %}
@@ -146,17 +121,30 @@
 {% if sources %}
 {% include "sources.html" %}
 {% endif %}
+</div>
+{% if next_folder %}
+<nav class="next-folder"{% if next_folder_id %} id="{{ next_folder_id|e }}"{% endif %} aria-label="Page suivante">
+{{ folders.folder(next_folder, "h2") }}
+</nav>
+{% endif %}
 </main>
 <footer class="site-footer">
 <div class="bar">
 <p class="footer-brand">{{ site_name }}</p>
-<ul class="footer-links">
+<p>Site indépendant et non officiel.</p>
+<fieldset class="theme-switch words-switch" hidden>
+<legend>Thème&nbsp;:</legend>
+<label><input type="radio" name="theme" value="system" checked><span data-text="Système">Système</span></label>
+<label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
+<label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
+</fieldset>
+<ul class="footer-links" role="list">
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>
-<p class="credit">Polices PMF Serif et PMF Sans, dérivées de Source Serif 4 et de Source Sans 3 d’Adobe, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-pmf-serif.txt">licence de PMF Serif</a>, <a href="fonts/OFL-pmf-sans.txt">licence de PMF Sans</a>).</p>
+<p>Polices Young Serif et Rethink Sans, sous licence SIL Open Font License 1.1 (<a href="fonts/OFL-young-serif.txt">licence de Young Serif</a>, <a href="fonts/OFL-rethink-sans.txt">licence de Rethink Sans</a>).</p>
 {% if charts %}
-<p class="credit">Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
+<p>Graphiques dessinés par Vega, Vega-Lite et vega-embed, sous licence BSD 3-Clause (<a href="vendor/LICENSES-vega.txt">licences de Vega</a>, <a href="vendor/LICENSES-vega-lite.txt">de Vega-Lite</a> et <a href="vendor/LICENSES-vega-embed.txt">de vega-embed</a>, avec celles des paquets qu’ils contiennent).</p>
 {% endif %}
 </div>
 </footer>

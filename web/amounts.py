@@ -1,5 +1,6 @@
 """Amounts of euros as a page writes them, in a table or in a sentence."""
 
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
@@ -18,6 +19,11 @@ def md(value: Any, decimals: int = 1) -> str:
     return number(float(value) / 1e9, decimals)
 
 
+def in_md(value: Any, decimals: int = 1) -> str:
+    """Return an amount of euros in billions with its unit: « 441,2 Md€ »."""
+    return f"{md(value, decimals)} Md€"
+
+
 def amount_text(amount: Decimal) -> str:
     """Return an amount in euros with the unit that fits its size: Md€, M€ or €."""
     size = abs(amount)
@@ -33,9 +39,22 @@ def more_or_less(value: Any) -> str:
     return "de plus" if float(value) >= 0 else "de moins"
 
 
+def by_sign(below: str, above: str, level: str) -> Callable[[Any], str]:
+    """Return the function that says in words what a value below, above or equal to zero is."""
+
+    def words(value: Any) -> str:
+        if float(value) == 0:
+            return level
+        return below if float(value) < 0 else above
+
+    return words
+
+
+balance_word = by_sign("un déficit", "un excédent", "un solde nul")
+"""Says what a balance is."""
+
+
 def deficit_or_surplus(value: Any) -> str:
     """Return a balance in words: « un déficit de 124,2 Md€ », « un excédent de … » or « nul »."""
-    if float(value) == 0:
-        return "un solde nul"
-    word = "un déficit" if float(value) < 0 else "un excédent"
-    return f"{word} de {md(abs(float(value)))} Md€"
+    word = balance_word(value)
+    return word if float(value) == 0 else f"{word} de {in_md(abs(float(value)))}"

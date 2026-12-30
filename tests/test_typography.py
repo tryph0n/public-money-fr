@@ -1,5 +1,6 @@
 import datetime
 import re
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,7 @@ from tests.test_import_boundaries import ROOT
 from web.catalog import SITE
 from web.model import Code, Content, Link, Page, PageLink, Paragraph, Site
 from web.typography import MINUS_SIGN, alphabetical, french, long_date, number, signed
-from web.writer import ENVIRONMENT, render_page
+from web.writer import ENVIRONMENT, question_title, render_page
 
 NNBSP = "\u202f"
 NBSP = "\u00a0"
@@ -23,13 +24,19 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         ("l'État", "l\u2019État"),
         ("Quoi ? Oui ! Non ; si", f"Quoi{NNBSP}? Oui{NNBSP}! Non{NNBSP}; si"),
         ("Question : « À propos »", f"Question{NBSP}: «{NBSP}À propos{NBSP}»"),
-        ("3 %, 5 €, 87,7 Md€", f"3{NNBSP}%, 5{NNBSP}€, 87,7{NNBSP}Md€"),
+        ("3 %, 5 €, 2,1 M€, 87,7 Md€", f"3{NNBSP}%, 5{NNBSP}€, 2,1{NNBSP}M€, 87,7{NNBSP}Md€"),
+        ("87 points de PIB, 12 ETPT", f"87{NBSP}points de PIB, 12{NBSP}ETPT"),
         ("un taux de 3% en 2020", "un taux de 3% en 2020"),
         ("à 10:30", "à 10:30"),
         ("a 'b' c", f"a «{NBSP}b{NBSP}» c"),
         ('des "biens mal acquis"', f"des «{NBSP}biens mal acquis{NBSP}»"),
         ("Aide 'pour l'État'", f"Aide «{NBSP}pour l\u2019État{NBSP}»"),
         ("«Ségur investissement»", f"«{NBSP}Ségur investissement{NBSP}»"),
+        (
+            "programme « Restitution des 'biens' et des « avoirs » » et « autre »",
+            f"programme «{NBSP}Restitution des “biens” et des “avoirs”{NBSP}» "
+            f"et «{NBSP}autre{NBSP}»",
+        ),
         ("un 'b ou un \"c", "un 'b ou un \"c"),
         ("5' et 10', 12\" et 15\"", "5' et 10', 12\" et 15\""),
         ("1'2", "1'2"),
@@ -40,12 +47,14 @@ MARKUP_FILTERS = {"e", "escape", "tojson", "safe"}
         "narrow-before-signs",
         "no-break-colon-and-guillemets",
         "unit",
+        "unit-in-letters",
         "unit-without-space",
         "colon-after-a-number",
         "single-quotes-outside-a-word",
         "double-quotes",
         "quotes-around-an-apostrophe",
         "guillemets-without-spaces",
+        "guillemets-inside-guillemets",
         "odd-quotes",
         "unit-signs",
         "apostrophe-between-digits",
@@ -60,6 +69,25 @@ def test_a_markup_value_reaches_the_page_unchanged() -> None:
     template = ENVIRONMENT.from_string("{{ value }}")
     assert template.render(value=Markup("l'État ?")) == "l'État ?"
     assert template.render(value="l'État ?") == f"l\u2019État{NNBSP}?"
+
+
+@pytest.mark.parametrize(
+    ("title", "verb"),
+    [
+        ("L'État dépense-t-il trop ?", "dépense-t-il"),
+        ("Où s'est-il éloigné ?", "s\u2019est-il"),
+        ("Les comptes sont-elles justes & <sûrs> ?", "sont-elles"),
+        ("Un rendez-vous en Outre-mer", None),
+    ],
+)
+def test_a_title_keeps_a_verb_and_its_pronoun_in_one_element_and_escapes_the_rest(
+    title: str, verb: str | None
+) -> None:
+    shown = question_title(title)
+
+    assert re.findall(r'<span class="verb">(.*?)</span>', shown) == ([verb] if verb else [])
+    assert unescape(re.sub(r"</?span[^>]*>", "", shown)) == french(title)
+    assert "<sûrs>" not in shown
 
 
 def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set() -> None:
@@ -80,7 +108,6 @@ def test_link_targets_and_code_text_keep_their_characters_and_link_text_is_set()
 
 def test_built_home_page_shows_the_rules() -> None:
     html = render_page(SITE, SITE.home, SITE.home.content({}))
-    assert f"{NBSP}:" in html
     assert f"{NNBSP}?" in html
     assert "l\u2019" in html
     assert " :" not in html
@@ -142,6 +169,98 @@ def test_template_guard_accepts_text_and_marked_outputs() -> None:
 @pytest.mark.parametrize("template", sorted(TEMPLATES_DIR.glob("*.html")), ids=lambda p: p.name)
 def test_each_output_in_a_tag_script_or_style_of_a_template_is_marked(template: Path) -> None:
     assert unmarked_outputs(template.read_text(encoding="utf-8")) == []
+
+
+PLAIN_SPACE = re.compile(r" (?=[:;?!%»])|(?<=«) ")
+SCRIPT_CODE = re.compile(
+    r"""/\*.*?\*/|//[^\n]*|/[^/*\s][^/\n]*/|(?P<text>"[^"\n]*"|'[^'\n]*')""", re.DOTALL
+)
+
+
+def blank(match: re.Match[str]) -> str:
+    """Return the same number of characters and the same lines, with no text in them."""
+    return re.sub(r"[^\n]", "x", match[0])
+
+
+def template_texts(source: str) -> str:
+    """Return a template with its own text only: no Jinja part and no script."""
+    return re.sub(
+        r"\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}|<script\b.*?</script\b[^>]*>",
+        blank,
+        source,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+
+def script_texts(source: str) -> str:
+    """Return a script with the text of its strings only, each on its line.
+
+    A template string can hold a value that holds another one, so the inner ones go first.
+
+    Raises:
+        ValueError: If a template string holds a form that this does not read (an object in a
+            value): the check would else miss its text.
+    """
+    kept = list(re.sub(r"[^\n]", " ", source))
+
+    def keep(match: re.Match[str]) -> str:
+        if text := match.groupdict().get("text"):
+            kept[match.start() : match.end()] = text
+        return blank(match)
+
+    source = SCRIPT_CODE.sub(keep, source)
+    before = ""
+    while before != source:
+        before = source
+        source = re.sub(r"\$\{[^{}`]*\}", blank, source)
+        source = re.sub(r"(?P<text>`[^`$]*`)", keep, source)
+    if "`" in source:
+        raise ValueError("a template string is not read")
+    return "".join(kept)
+
+
+def plain_spaces(texts: str) -> list[int]:
+    """Return the lines with a plain space where French sets a no-break one."""
+    return [texts.count("\n", 0, found.start()) + 1 for found in PLAIN_SPACE.finditer(texts)]
+
+
+@pytest.mark.parametrize(
+    ("texts", "expected"),
+    [
+        (template_texts("<p>\nTotal : {{ a if b else c }}</p>"), [2]),
+        (template_texts("<p>{# a : b #}Total&nbsp;: {{ a }}</p><script>a ? b : c</script>"), []),
+        (template_texts("<SCRIPT>a ? b : c</SCRIPT >"), []),
+        (script_texts('/* a : b */\nconst a = b ? "Total : " : "";'), [2]),
+        (script_texts("a = b ? `${b ? `${c}, d` : e} : ${f}` : g;"), [1]),
+        (script_texts('a = b ? `«\\u00a0${b ? c : "d"}\\u00a0»` : /[",]/.test(e) ? "f" : g;'), []),
+    ],
+    ids=[
+        "template",
+        "template-code",
+        "upper-case-tag",
+        "string",
+        "string-in-a-string",
+        "script-code",
+    ],
+)
+def test_the_check_of_the_spaces_reads_the_texts_and_not_the_code(
+    texts: str, expected: list[int]
+) -> None:
+    assert plain_spaces(texts) == expected
+
+
+@pytest.mark.parametrize(
+    "file",
+    sorted([*TEMPLATES_DIR.glob("*.html"), *(ROOT / "web" / "static").glob("*.js")]),
+    ids=lambda path: path.name,
+)
+def test_a_template_and_a_script_write_the_french_spaces_themselves(file: Path) -> None:
+    """The writer sets the spaces of a value, but not those of the text of these files."""
+    read = template_texts if file.suffix == ".html" else script_texts
+
+    lines = plain_spaces(read(file.read_text(encoding="utf-8")))
+
+    assert [f"{file.relative_to(ROOT)}:{line}" for line in lines] == []
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,5 @@
-"""Tests of the section « D’où vient l’argent et où il va » of the page « Recettes et solde »."""
+"""Tests of the section « D’où vient l’argent et où il va » of « Recettes et solde budgétaire »."""
 
-import re
 from decimal import Decimal
 from itertools import combinations
 from pathlib import Path
@@ -20,8 +19,9 @@ from tests.download_support import build
 from tests.site_support import read
 from tests.sources_support import OPEN
 from web.build import read_marts
-from web.flow_chart import WIDE
-from web.model import Chart, Content, Paragraph
+from web.flow_chart import drawn_true_from
+from web.flow_layout import Flow
+from web.model import Chart, Content, Fold, Paragraph
 from web.pages import budget_flows as section
 from web.pages import recettes_et_solde as page
 from web.typography import french
@@ -56,7 +56,13 @@ def chart_of(content: Content) -> Chart:
 
 
 def words(content: Content) -> str:
-    paragraphs = [b for b in flows_of(content) if isinstance(b, Paragraph)]
+    """Return the text of the fold of the words, whose id is an address of the site."""
+    (fold,) = [
+        b
+        for b in flows_of(content)
+        if isinstance(b, Fold) and b.id == "les-mots-du-graphique-des-entrees-et-des-sorties"
+    ]
+    paragraphs = [b for b in fold.blocks if isinstance(b, Paragraph)]
     return " ".join(p for b in paragraphs for p in b.parts if isinstance(p, str))
 
 
@@ -102,21 +108,21 @@ def test_a_year_of_the_chart_has_one_band_for_each_flow_and_one_for_the_small_mi
     spec = chart_of(page.PAGE.content(read_marts(page.PAGE))).spec
 
     rows = spec["datasets"][spec["data"]["name"]]
-    of_year = [r for r in rows if r["form"] == "narrow" and r["year"] == 2025]
-    by_place = sorted(of_year, key=lambda r: r["text_y"])
-    assert [(r["part"], r.get("tone"), one_line(r["text"])) for r in by_place] == [
-        ("in", "revenue", "Impôts et taxes : 52,0 Md€"),
-        ("in", "revenue", "Recettes non fiscales : 6,4 Md€"),
-        ("in", "revenue", "Fonds de concours et attributions de produits : 2,1 Md€"),
-        ("in", "balance", "Excédent des budgets annexes : 0,5 Md€"),
-        ("in", "balance", "Déficit budgétaire de l’État : 31,0 Md€"),
-        ("node", None, "Budget général en 2025 : 92,0 Md€"),
-        ("out", "spending", "Défense : 30,0 Md€"),
-        ("out", "spending", "Enseignement scolaire : 8,5 Md€"),
-        ("out", "spending", "Autres missions : 10,2 Md€"),
-        ("out", "revenue", f"{LEVIES[0]} : 25,0 Md€"),
-        ("out", "revenue", f"{LEVIES[1]} : 16,0 Md€"),
-        ("out", "balance", "Déficit des comptes spéciaux : 2,3 Md€"),
+    of_year = [r for r in rows if r["year"] == 2025 and "tone" in r]
+    assert [
+        (r["part"], r["tone"], one_line(r["wide_name"]), one_line(r["amount"])) for r in of_year
+    ] == [
+        ("in", "revenue", "Impôts et taxes", "52,0 Md€"),
+        ("in", "revenue", "Recettes non fiscales", "6,4 Md€"),
+        ("in", "revenue", "Fonds de concours et attributions de produits", "2,1 Md€"),
+        ("in", "balance", "Excédent des budgets annexes", "0,5 Md€"),
+        ("in", "balance", "Déficit budgétaire de l’État", "31,0 Md€"),
+        ("out", "spending", "Défense", "30,0 Md€"),
+        ("out", "spending", "Enseignement scolaire", "8,5 Md€"),
+        ("out", "spending", "Autres missions", "10,2 Md€"),
+        ("out", "revenue", LEVIES[0], "25,0 Md€"),
+        ("out", "revenue", LEVIES[1], "16,0 Md€"),
+        ("out", "balance", "Déficit des comptes spéciaux", "2,3 Md€"),
     ]
 
 
@@ -203,10 +209,13 @@ def test_a_year_that_does_not_balance_is_a_choice_whose_sentence_is_in_the_page_
     (control,) = drawn.controls
     assert [o.value for o in control.options] == [2024, 2025, 2026]
     assert control.chosen == 2025
+    assert [(r.sentence, r.figure) for r in drawn.readings if r.keys["flow_year"] == 2026] == [
+        (NOT_BALANCED, "")
+    ]
     rows = drawn.spec["datasets"][drawn.spec["data"]["name"]]
     of_year = [r for r in rows if r["year"] == 2026]
     assert {r["part"] for r in of_year} == {"none"}
-    assert {one_line(r["text"]) for r in of_year} == {NOT_BALANCED}
+    assert {one_line(r["lists_name"]) for r in of_year} == {NOT_BALANCED}
 
 
 def by_year(*years: tuple[int, str]) -> pd.DataFrame:
@@ -321,36 +330,25 @@ def test_the_sentence_on_the_last_total_names_a_deficit_and_a_surplus_with_their
     )
 
 
-def test_the_text_gives_the_amounts_under_which_a_band_is_thicker_than_its_amount(
-    marts: Path,
-) -> None:
-    # The largest total is 92: 2 px are 0.86 in a trunk of 215 px, and 1.64 in one of 112 px.
-    note = chart_of(page.PAGE.content(read_marts(page.PAGE))).note
+def test_an_amount_is_drawn_larger_under_3_px_at_the_scale_of_the_trunk_and_of_the_lists() -> None:
+    # A total of 880 fills 440 px, and an amount of 588 has a bar of 196 px on a page of 320 px.
+    years = {
+        2024: [Flow("a", "", 100, True, "revenue"), Flow("b", "", 100, False, "spending")],
+        2025: [
+            Flow("a", "", 588, True, "revenue"),
+            Flow("c", "", 292, True, "revenue"),
+            Flow("b", "", 440, False, "spending"),
+            Flow("d", "", 440, False, "spending"),
+        ],
+    }
 
-    assert note is not None
-    assert "moins de 1 Md€ environ (2 Md€ sur un écran étroit)" in note
+    assert drawn_true_from(years) == pytest.approx((6, 9))
 
 
-def test_the_text_links_to_the_definitions_that_follow_the_drawing_its_note_and_its_table(
-    marts: Path, tmp_path: Path
-) -> None:
-    html = (build(tmp_path / "site", page.PAGE) / "recettes-et-solde.html").read_text("utf-8")
-
-    (target,) = re.findall(r'<a href="#([^"]+)">Les mots du graphique</a>', html)
-    places = [
-        html.index(part)
-        for part in (
-            "Ce graphique suit pendant une année",
-            "Les mots du graphique</a>",
-            '<div class="chart-place">',
-            "Seules les bandes de moins de",
-            "<table>",
-            "Les entrées et les sorties viennent de deux fichiers",
-            f'<section id="{target}">',
-            "Une mission est un ensemble de dépenses",
-        )
-    ]
-    assert places == sorted(places)
+def test_the_note_says_under_which_amounts_a_band_is_larger_than_its_amount() -> None:
+    assert "un montant de moins de 4 Md€ environ (5 Md€ sur un petit écran)" in (
+        section.how_to_read(3.6, 5.4)
+    )
 
 
 def test_the_definitions_say_why_the_annex_budgets_have_no_band_before_2017(
@@ -367,74 +365,104 @@ DRAWN = """
     const { left, right, top, bottom } = node.getBoundingClientRect();
     return { left, right, top, bottom };
   };
-  const svg = document.querySelector('.chart svg');
+  const svg = document.querySelector('.chart-view svg');
   return {
     whole: box(svg),
-    bands: [...svg.querySelectorAll('.mark-rect path')].map(box),
-    names: [...svg.querySelectorAll('.mark-text text')].map((text) => [
+    bands: [...svg.querySelectorAll('.mark-area path')].map(box),
+    bars: [...svg.querySelectorAll('.mark-rect path')].map(box),
+    texts: [...svg.querySelectorAll('.mark-text text')].map((text) => [
       [...text.children].map((line) => line.textContent).join('\\n') || text.textContent,
       box(text),
     ]),
   };
 }
 """
-"""The boxes of the drawing, of its bands and of its names, each name with its text."""
+"""The boxes of the drawing, of its bands, of its bars with the trunk, and of its texts."""
+
+type Box = dict[str, float]
 
 
-def middle(box: dict[str, float]) -> float:
-    return (box["top"] + box["bottom"]) / 2
-
-
-def drawn_amounts(browsed: Page) -> dict[str, float]:
-    """Return the amount that the thickness of each band draws, in billions, by its drawn name."""
-    drawn = browsed.evaluate(DRAWN)
-    return {
-        one_line(name): min(
-            (band["bottom"] - band["top"]) * 92 / WIDE.trunk
-            for band in drawn["bands"]
-            if abs(middle(band) - middle(box)) < 2
+def sides_of(drawn: dict[str, Any], kind: str, trunk: Box) -> list[list[Any]]:
+    """Return the boxes of a kind on the left of the trunk, then on its right, from the top."""
+    of = (lambda found: found[1]) if kind == "texts" else (lambda found: found)
+    return [
+        sorted((f for f in drawn[kind] if on_side(of(f))), key=lambda f: of(f)["top"])
+        for on_side in (
+            lambda box: box["right"] <= trunk["left"] + 1,
+            lambda box: box["left"] >= trunk["right"] - 1,
         )
-        for name, box in drawn["names"]
-        if not name.startswith("Budget")
-    }
+    ]
+
+
+def drawn_amounts(browsed: Page) -> list[dict[str, float]]:
+    """Return the height of the end of each band by its name, for the inflows then the outflows.
+
+    Each band goes from the trunk to its end: this checks it for the band of each end.
+    """
+    drawn = browsed.evaluate(DRAWN)
+    trunk = max(drawn["bars"], key=lambda box: box["bottom"] - box["top"])
+    found = []
+    for texts, ends, bands, at_trunk, at_end in zip(
+        sides_of(drawn, "texts", trunk),
+        sides_of(drawn, "bars", trunk),
+        sides_of(drawn, "bands", trunk),
+        ("right", "left"),
+        ("left", "right"),
+        strict=True,
+    ):
+        for end, band in zip(ends, bands, strict=True):
+            edges = trunk[at_end], end[at_trunk]
+            assert (band[at_trunk], band[at_end]) == pytest.approx(edges, abs=1)
+        names = [one_line(text) for text, _ in texts if not text.endswith("€")]
+        heights = [end["bottom"] - end["top"] for end in ends]
+        found.append(dict(zip(names, heights, strict=True)))
+    return found
 
 
 def test_choosing_another_year_draws_its_flows_and_choosing_the_first_again_draws_the_first_drawing(
     browser: Browser, marts: Path, tmp_path: Path
 ) -> None:
     site = build(tmp_path / "site", page.PAGE)
+    # The trunk of 2025, the largest total, is 440 px high for 92 billion.
+    px = 440 / 92
 
     with browsing(browser, site) as seen:
         browsed = seen.open("recettes-et-solde.html")
         wait_for_charts(browsed)
         first = drawing(browsed)
-        assert drawn_amounts(browsed)["Impôts et taxes : 52,0 Md€"] == pytest.approx(52, abs=0.05)
+        assert drawn_amounts(browsed)[0]["Impôts et taxes"] == pytest.approx(52 * px, abs=0.2)
 
         browsed.select_option("#filtre-flow_year", "2024")
         wait_for_drawing(browsed, first, same=False)
-        assert drawn_amounts(browsed) == pytest.approx(
+        inflows, outflows = drawn_amounts(browsed)
+        assert inflows == pytest.approx(
             {
-                "Impôts et taxes : 7,5 Md€": 7.5,
-                "Recettes non fiscales : 5,2 Md€": 5.2,
-                "Fonds de concours et attributions de produits : 1,3 Md€": 1.3,
-                "Excédent des comptes spéciaux : 0,04 Md€": 0.86,  # the thinnest line, of 2 px
-                "Déficit budgétaire de l’État : 46,0 Md€": 46,
-                "Défense : 9,0 Md€": 9,
-                "Enseignement scolaire : 12,0 Md€": 12,
-                "Autres missions : 7,0 Md€": 7,
-                f"{LEVIES[0]} : 20,0 Md€": 20,
-                f"{LEVIES[1]} : 11,0 Md€": 11,
-                "Déficit des budgets annexes : 1,0 Md€": 1.04,
+                "Impôts et taxes": 7.5 * px,
+                "Recettes non fiscales": 5.2 * px,
+                "Fonds de concours et attributions de produits": 1.3 * px,
+                "Excédent des comptes spéciaux": 3,  # 0.04 billion: the least height
+                "Déficit budgétaire de l’État": 46 * px,
             },
-            abs=0.05,
+            abs=0.2,
+        )
+        assert outflows == pytest.approx(
+            {
+                "Défense": 9 * px,
+                "Enseignement scolaire": 12 * px,
+                "Autres missions": 7 * px,
+                LEVIES[0]: 20 * px,
+                LEVIES[1]: 11 * px,
+                "Déficit des budgets annexes": 1.04 * px,
+            },
+            abs=0.2,
         )
 
         second = drawing(browsed)
         browsed.select_option("#filtre-flow_year", "2026")
         wait_for_drawing(browsed, second, same=False)
         drawn = browsed.evaluate(DRAWN)
-        assert [one_line(name) for name, _ in drawn["names"]] == [NOT_BALANCED]
-        assert drawn["bands"] == []
+        assert [one_line(text) for text, _ in drawn["texts"]] == [NOT_BALANCED]
+        assert (drawn["bands"], drawn["bars"]) == ([], [])
 
         browsed.select_option("#filtre-flow_year", "2025")
         wait_for_drawing(browsed, first)
@@ -442,9 +470,22 @@ def test_choosing_another_year_draws_its_flows_and_choosing_the_first_again_draw
         assert seen.problems == []
 
 
-@pytest.mark.parametrize("width", [320, 1280], ids=["narrow form", "wide form"])
-def test_each_name_is_whole_in_the_drawing_beside_the_bands_and_over_no_other_name(
-    browser: Browser, marts: Path, tmp_path: Path, width: int
+LIST_TITLES = ("Entrées en 2025 : 92,0 Md€", "Sorties en 2025 : 92,0 Md€")
+ON_TRUNK = ("Budget général en 2025 92,0 Md€",)
+
+
+@pytest.mark.parametrize(
+    ("width", "bands", "totals"),
+    [(320, 0, LIST_TITLES), (700, 0, LIST_TITLES), (720, 11, ON_TRUNK), (1280, 11, ON_TRUNK)],
+    ids=[
+        "the narrowest page",
+        "a page just too narrow for a trunk",
+        "the first page with one",
+        "wide",
+    ],
+)
+def test_each_name_and_amount_is_whole_and_over_no_other_text_and_no_bar(
+    browser: Browser, marts: Path, tmp_path: Path, width: int, bands: int, totals: tuple[str, ...]
 ) -> None:
     site = build(tmp_path / "site", page.PAGE)
 
@@ -454,20 +495,48 @@ def test_each_name_is_whole_in_the_drawing_beside_the_bands_and_over_no_other_na
         drawn = browsed.evaluate(DRAWN)
 
     whole = drawn["whole"]
-    names = [box for _, box in drawn["names"]]
-    assert len(names) == 12
-    lines = [line for name, _ in drawn["names"] for line in name.split("\n")]
+    assert len(drawn["bands"]) == bands
+    assert [one_line(t) for t, _ in drawn["texts"] if one_line(t) in totals] == list(totals)
+    boxes = [box for text, box in drawn["texts"] if one_line(text) not in ON_TRUNK]
+    # The 11 names and the 11 amounts, with the titles of the two lists.
+    assert len(boxes) == 22 + (0 if bands else 2)
+    lines = [line for text, _ in drawn["texts"] for line in text.split("\n")]
     assert [line for line in lines if line.startswith((":", "Md€"))] == []
-    for name in names:
-        assert whole["left"] <= name["left"] and name["right"] <= whole["right"]
-        assert whole["top"] <= name["top"] and name["bottom"] <= whole["bottom"]
+    for box in boxes:
+        assert whole["left"] <= box["left"] and box["right"] <= whole["right"]
+        assert whole["top"] <= box["top"] and box["bottom"] <= whole["bottom"]
     over = [
         (one, other)
-        for one, other in combinations([*names, *drawn["bands"]], 2)
-        if one in names
+        for one, other in combinations([*boxes, *drawn["bars"]], 2)
+        if one in boxes
         and one["left"] < other["right"]
         and other["left"] < one["right"]
-        and one["top"] < other["bottom"]
-        and other["top"] < one["bottom"]
+        # The box of a text is 1 px higher than its line.
+        and one["top"] + 1.5 < other["bottom"]
+        and other["top"] + 1.5 < one["bottom"]
     ]
     assert over == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"], ids=["the drawing stays", "a new drawing"])
+def test_the_page_of_a_phone_is_printed_with_the_trunk_and_has_its_two_lists_again_after(
+    browser: Browser, marts: Path, tmp_path: Path, scheme: str
+) -> None:
+    site = build(tmp_path / "site", page.PAGE)
+    at_the_print = f"""matchMedia('print').addEventListener('change', ({{ matches }}) => {{
+      if (matches) window.printed = ({DRAWN})().bands.length;
+    }})"""
+
+    with browsing(
+        browser, site, color_scheme=scheme, viewport={"width": 390, "height": 800}
+    ) as seen:
+        seen.context.add_init_script(at_the_print)
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        before = drawing(browsed)
+
+        browsed.pdf(format="A4")
+
+        assert browsed.evaluate("printed") == 11
+        wait_for_drawing(browsed, before)
+        assert seen.problems == []

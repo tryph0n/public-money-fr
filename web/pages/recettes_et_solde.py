@@ -1,12 +1,13 @@
-"""The page « Recettes et solde »: what the State collected, and its budget balance.
+"""The page « Recettes et solde budgétaire »: what the State collected, and its budget balance.
 
-Each part reads its own mart of the dataset `finance` (`projects/public_finance/revenue_balance.py`)
-and says what the figure is not: the net revenue still holds the levies on revenue that the State
-pays to the local authorities and the European Union, and not the fonds de concours, and the balance
-is not net revenue minus net spending. A mart that is not published leaves its part with a message
-and the rest of the page standing.
+Each chart reads its own mart of the dataset `finance`
+(`projects/public_finance/revenue_balance.py`) and stands over the text that a reader needs with it.
+What the figures are not is in « Avant de comparer »: the balance is not net revenue minus net
+spending, and the net revenue changes its measure in 2023. The tables and the definitions are in
+folds at the end. A mart that is not published leaves its part with a message and the rest of the
+page standing.
 
-The last part, the chart of the flows, is in `web/pages/budget_flows.py`.
+The chart of the flows is in `web/pages/budget_flows.py`.
 
 The values of `no_gap_reason` and the labels of the lines are the ones that the marts publish, so
 `tests/test_page_recettes_et_solde.py` checks them against the builder of the marts.
@@ -14,52 +15,56 @@ The values of `no_gap_reason` and the labels of the lines are the ones that the 
 
 import math
 from collections.abc import Callable
-from typing import Any
+from dataclasses import replace
+from typing import Any, cast
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.amounts import billions, deficit_or_surplus, md, more_or_less
-from web.charts import break_rule, chart, chosen, fill, five_years, look
-from web.marts import NOT_PUBLISHED, latest_with, mart_blocks, none_if_missing
+from web.amounts import balance_word, billions, deficit_or_surplus, in_md, md, more_or_less
+from web.chart_forms import stage_bars, year_months
+from web.charts import chart, stages
+from web.layout import section_id
+from web.marts import latest_with, mart_blocks, none_if_missing
 from web.model import (
+    BeforeComparing,
     Block,
+    Caveat,
     Chart,
     Cite,
     Column,
     Content,
     Download,
-    Fact,
     Filter,
+    Fold,
     Inline,
-    JsOnly,
-    KeyFigure,
-    KeyPoint,
     MartRef,
     Marts,
     MethodPage,
     Option,
     Page,
     Paragraph,
-    Question,
+    Reading,
     Row,
     Section,
     Select,
+    Summary,
     Table,
 )
 from web.pages import budget_flows
+from web.readings import Dated, balance_reading, by_year, since_break
+from web.small_chart import small_bars
 from web.state_budget import (
-    BREAK_YEAR,
+    BREAK,
     FONDS,
     FONDS_EXPLAINED,
+    SITUATION_SOURCES,
     TEXT_NAMES,
     TOTAL_NAMES,
     WORLD,
     doubtful_totals,
 )
-from web.typography import MONTHS, number, period
+from web.typography import MONTHS, number, period, year_list
 
 DATASET = "finance"
 CHECK = MartRef(
@@ -99,15 +104,14 @@ SECTIONS = MartRef(
 BALANCE_YEARS = MartRef(
     DATASET, "budget_balance_years", ("year", "voted_eur", "executed_eur", "gap_eur")
 )
+FROM_JANUARY = "balance_from_january_eur"
+OF_MONTH = "balance_of_month_eur"
 BALANCE_MONTHS = MartRef(
-    DATASET,
-    "budget_balance_months",
-    ("year", "month", "balance_from_january_eur", "balance_of_month_eur"),
+    DATASET, "budget_balance_months", ("year", "month", FROM_JANUARY, OF_MONTH)
 )
 
 REVENUE_HEADING = "Ce que l’État a encaissé"
 CHECK_HEADING = "Les totaux de la source qui ne tombent pas juste"
-QUESTION = Question("Qu’est-ce que l’État a encaissé, et que manquait-il à la fin de l’année ?")
 NET_REVENUE = "Total recettes nettes du budget général"
 NET_SPENDING = "Total dépenses nettes du budget général"
 TAX_TOTAL = "Total recettes fiscales"
@@ -117,33 +121,11 @@ BALANCE_FROM = budget_flows.ANNEX_BALANCE_FROM
 VOTED_NAME = "Budget voté"
 EXECUTED_NAME = "Encaissé"
 BALANCE_EXECUTED_NAME = "Exécuté"
-SHORT_MONTHS = (
-    "janv.",
-    "févr.",
-    "mars",
-    "avr.",
-    "mai",
-    "juin",
-    "juil.",
-    "août",
-    "sept.",
-    "oct.",
-    "nov.",
-    "déc.",
-)
+UNIT = "Milliards d’euros"
 REASON_FONDS_TOTAL = "fonds_de_concours_total_only"
 REASON_LINE_18 = "line_18_voted_not_in_file"
 REASON_NO_FORECAST = "forecast_not_in_file"
 LEVEL_TOTAL = 4
-
-
-def balance_meaning(balance: float) -> str:
-    """Return what a balance is, in words, for the sentence of the key figure."""
-    if balance < 0:
-        return "un déficit : ce montant manquait pour couvrir ses dépenses"
-    if balance > 0:
-        return "un excédent : ce montant restait une fois ses dépenses couvertes"
-    return "un solde nul"
 
 
 def low_and_high(rows: pd.DataFrame, column: str) -> tuple[dict[Any, Any], dict[Any, Any]]:
@@ -157,7 +139,7 @@ def run(
 ) -> tuple[Any, tuple[Block, ...]]:
     """Return what `make` gives for the mart (the exhibit to cite, the blocks), or a message.
 
-    The exhibit is `None` while the mart is not published: a key point that cites it is then left
+    The exhibit is `None` while the mart is not published: a paragraph that cites it is then left
     out.
     """
     cited: list[Any] = []
@@ -171,62 +153,42 @@ def run(
     return (cited[0] if cited else None), found
 
 
-def stage_bars(
-    rows: pd.DataFrame, concept: Any, names: tuple[str, str], voted: str, other: str
-) -> ChartType:
-    """Return the bars of a year: the voted amount in outline next to the other one, filled.
+def levies_of(rows: pd.DataFrame, year: Any) -> str | None:
+    """Return the levies on revenue collected in a year with their unit, `None` with no amount."""
+    kept = rows[(rows.line_label == LEVIES) & (rows.year == year)].dropna(subset=["executed_eur"])
+    return None if kept.empty else in_md(kept.iloc[0]["executed_eur"])
+
+
+def against_the_vote(said: Reading, rows: pd.DataFrame, words: Callable[[Any], str]) -> Reading:
+    """Return a reading whose figure is followed by its gap with the vote, in words.
 
     Args:
-        rows: One row for each year, with `year` and the two amounts in euros.
-        concept: The concept of the look of the chart (`web.chart_look`).
-        names: The names of the two stages, voted first, which the table of the chart repeats.
-        voted: The column of the voted amount.
-        other: The column of the executed or collected amount.
+        said: The reading of the collected or executed amounts, whose figure is that of the last
+            year with an amount.
+        rows: The rows of the series, one for each year.
+        words: What follows the figure, from the row of its year.
     """
-    long = pd.concat(
-        [
-            pd.DataFrame(
-                {
-                    "year": rows["year"].astype(int),
-                    "stage": name,
-                    "amount": [billions(value) for value in rows[column]],
-                }
-            ).dropna(subset=["amount"])
-            for column, name in ((voted, names[0]), (other, names[1]))
-        ],
-        ignore_index=True,
-    )
-    encodings: dict[str, Any] = {
-        "x": alt.X(
-            "year:O",
-            title="Année",
-            axis=alt.Axis(
-                labelAngle=0, values=five_years(int(long["year"].min()), int(long["year"].max()))
-            ),
-        ),
-        "xOffset": alt.XOffset("stage:N", sort=list(names), title="Étape"),
-        "y": alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-    }
-    outline = alt.Chart(long[long.stage == names[0]]).mark_bar(**fill(concept, "voted"))
-    plain = alt.Chart(long[long.stage == names[1]]).mark_bar(**fill(concept))
-    return alt.layer(outline.encode(**encodings), plain.encode(**encodings))
+    last = latest_with(rows, "executed_eur")
+    if last is None or pd.isna(last["voted_eur"]):
+        return said
+    return replace(said, beside=words(last))
 
 
-def levies_in_words(rows: pd.DataFrame, year: Any) -> str:
-    """Return « (les prélèvements sur les recettes, 69,0 Md€ en 2025) », or "" with no amount."""
-    kept = rows[(rows.line_label == LEVIES) & (rows.year == year)].dropna(subset=["executed_eur"])
-    if kept.empty:
-        return ""
-    amount = md(kept.iloc[0]["executed_eur"])
-    return f" (les prélèvements sur les recettes, {amount} Md€ en {year})"
+def net_rows(rows: pd.DataFrame) -> pd.DataFrame:
+    """Return the net revenue of each year, in the order of the years."""
+    return rows[rows.line_label == NET_REVENUE].sort_values("year")
 
 
 def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
-    """Return the net revenue of each year, voted and collected, with its break and the fonds."""
-    rows = mart.rows
-    net = rows[rows.line_label == NET_REVENUE].sort_values("year").to_dict("records")
+    """Return the net revenue of each year, voted and collected, with its break."""
+    net = net_rows(mart.rows)
+    records = net.to_dict("records")
     bars = stage_bars(
-        pd.DataFrame(net), "revenue", (VOTED_NAME, EXECUTED_NAME), "voted_eur", "executed_eur"
+        [(r["year"], billions(r["voted_eur"]), billions(r["executed_eur"])) for r in records],
+        "revenue",
+        (VOTED_NAME, EXECUTED_NAME),
+        unit=UNIT,
+        broken=BREAK,
     )
     table = Table(
         "Année",
@@ -243,46 +205,71 @@ def revenue_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
                     billions(r["executed_eur"]),
                     billions(r["voted_eur"]),
                     billions(r["gap_eur"]),
-                    "oui" if r["year"] < BREAK_YEAR else "non",
+                    "oui" if r["year"] < BREAK.year else "non",
                 ),
             )
-            for r in net
+            for r in reversed(records)
         ),
+        caption=f"Recettes nettes de l’État par année, {WORLD}",
+        broken=BREAK,
+        row_name="année",
     )
-    title = (
-        "Recettes nettes de l’État par année : budget voté (contour) et encaissé (plein), "
-        f"{WORLD}. Le trait vertical marque la rupture de {BREAK_YEAR}"
-    )
+    collected = [(r["year"], r["executed_eur"]) for r in records]
     drawn = chart(
-        "recettes", title, alt.layer(bars, break_rule(BREAK_YEAR), width="container"), (), table
+        "recettes",
+        "Recettes nettes de l’État",
+        bars,
+        table=table,
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=(
+            against_the_vote(
+                since_break(collected, in_md, BREAK, EXECUTED_NAME.lower()),
+                net,
+                lambda r: (
+                    f"en {r['year']}, {md(abs(float(r['gap_eur'])))} Md€ "
+                    f"{more_or_less(r['gap_eur'])} que la prévision votée"
+                ),
+            ),
+        ),
+        key=stages("revenue", VOTED_NAME, EXECUTED_NAME),
+        file="recettes",
     )
-    latest = latest_with(pd.DataFrame(net), "executed_eur")
-    levies = levies_in_words(rows, latest["year"]) if latest is not None else ""
-    blocks: list[Block] = [
-        Paragraph(
-            "Les recettes nettes de l’État sont ses recettes fiscales et non fiscales, après "
-            "les remboursements et dégrèvements d’impôts de l’État. Elles contiennent encore "
-            "l’argent que l’État reverse ensuite aux collectivités territoriales et à l’Union "
-            f"européenne{levies}. Elles ne comptent pas les {FONDS_EXPLAINED}. Le budget voté "
-            "est la prévision de la loi de finances initiale ; l’encaissé est ce que l’État a "
-            "reçu."
-        ),
-        Paragraph(
-            "Rupture de série. Jusqu’en 2022, les recettes nettes sont aussi diminuées des "
-            "remboursements et dégrèvements d’impôts locaux ; depuis 2023, elles ne le sont "
-            "plus, selon la source. Comparer 2022 et 2023 traverse donc un changement de "
-            "mesure, que le trait vertical du graphique et la dernière colonne du tableau "
-            "marquent."
-        ),
+    latest = latest_with(net, "executed_eur")
+    levies = levies_of(mart.rows, latest["year"]) if latest is not None else None
+    passed_on = f" ({levies} en {latest['year']})" if latest is not None and levies else ""
+    return drawn, (
         drawn,
-        *fonds_blocks(rows),
-    ]
-    return drawn, tuple(blocks)
+        Paragraph(
+            "Les recettes nettes sont les impôts et les autres recettes de l’État, moins les "
+            "impôts remboursés ou annulés. Elles contiennent encore l’argent que l’État reverse "
+            f"aux collectivités territoriales et à l’Union européenne{passed_on}."
+        ),
+    )
 
 
-def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
-    """Return the table of the fonds de concours of each year, and why some years have no gap."""
-    fonds = rows[rows.line_label == FONDS].sort_values("year")
+def net_revenue_fold() -> Fold:
+    """Return the fold on what the net revenue holds."""
+    return Fold(
+        "Ce que contiennent les recettes nettes",
+        (
+            Paragraph(
+                "Les recettes nettes de l’État sont ses recettes fiscales et non fiscales, après "
+                "les remboursements et dégrèvements d’impôts de l’État. L’argent reversé aux "
+                "collectivités territoriales et à l’Union européenne, les prélèvements sur les "
+                f"recettes, y est encore. Elles ne comptent pas les {FONDS_EXPLAINED}."
+            ),
+            Paragraph(
+                "Le budget voté est la prévision de recettes que le Parlement adopte avec la loi "
+                "de finances initiale de l’année ; l’encaissé est ce que l’État a reçu."
+            ),
+        ),
+    )
+
+
+def fonds_fold(rows: pd.DataFrame) -> tuple[Fold, ...]:
+    """Return the fold of the fonds de concours, and why some years have no voted amount."""
+    fonds = rows[rows.line_label == FONDS].sort_values("year", ascending=False)
     if fonds.empty:
         return ()
     table = Table(
@@ -304,18 +291,26 @@ def fonds_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
             for r in fonds.to_dict("records")
         ),
         caption=f"Fonds de concours et attribution de produits, par année, {WORLD}",
+        row_name="année",
     )
     silent = sorted(int(y) for y in fonds[fonds.no_gap_reason == REASON_NO_FORECAST]["year"])
     if not silent:
-        return (table,)
+        return (Fold("Les fonds de concours de chaque année", (table,)),)
     return (
-        Paragraph(
-            f"{period(silent)}, le fichier de la Direction générale des Finances publiques "
-            "donne 0 pour le budget voté des fonds de concours. Nous ne lisons pas ce 0 comme "
-            "une prévision : la case « pas de valeur » du tableau veut dire que nous n’avons "
-            "pas de prévision à comparer, et il n’y a donc pas d’écart."
+        Fold(
+            "Les fonds de concours, sans budget voté dans la source "
+            f"{'pour' if len(silent) == 1 else 'pour les années'} {year_list(silent)}",
+            (
+                Paragraph(
+                    f"{period(silent)}, le fichier de la Direction générale des Finances "
+                    "publiques donne 0 pour le budget voté des fonds de concours. Nous ne lisons "
+                    "pas ce 0 comme une prévision : la case « pas de valeur » du tableau veut "
+                    "dire que nous n’avons pas de prévision à comparer, et il n’y a donc pas "
+                    "d’écart."
+                ),
+                table,
+            ),
         ),
-        table,
     )
 
 
@@ -481,7 +476,7 @@ def levies_positive(marked: pd.DataFrame, detail: Table | None) -> tuple[Inline,
     return (f"{positive}, et en négatif dans le détail ligne par ligne (", Cite(detail), ").")
 
 
-def check_part(mart: Mart, detail: Table | None) -> tuple[Table | None, tuple[Block, ...]]:
+def check_blocks(mart: Mart, detail: Table | None) -> tuple[Block, ...]:
     """Return the totals whose lines do not add up, and how many totals the source lets us check."""
     rows = mart.rows
     detailed = int(rows["lines_sum_eur"].notna().sum())
@@ -493,7 +488,7 @@ def check_part(mart: Mart, detail: Table | None) -> tuple[Table | None, tuple[Bl
     )
     marked = rows[rows["is_marked"]].sort_values(["year", "legislative_text", "total_label"])
     if marked.empty:
-        return None, (
+        return (
             intro,
             Paragraph("Chaque somme additionnée retombe sur son total, à un euro près."),
         )
@@ -516,14 +511,20 @@ def check_part(mart: Mart, detail: Table | None) -> tuple[Table | None, tuple[Bl
         "les corriger.",
         *levies_positive(marked, detail),
     )
-    return table, (intro, reason, table)
+    return intro, reason, table
 
 
 def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
-    """Return the balance of each year, voted and executed, with what it holds."""
+    """Return the balance of each year, voted and executed, with what its sign says."""
     rows = mart.rows.sort_values("year")
     bars = stage_bars(
-        rows, "balance", (VOTED_NAME, BALANCE_EXECUTED_NAME), "voted_eur", "executed_eur"
+        [
+            (r["year"], billions(r["voted_eur"]), billions(r["executed_eur"]))
+            for r in rows.to_dict("records")
+        ],
+        "balance",
+        (VOTED_NAME, BALANCE_EXECUTED_NAME),
+        unit=UNIT,
     )
     table = Table(
         "Année",
@@ -537,138 +538,164 @@ def balance_years_part(mart: Mart) -> tuple[Chart, tuple[Block, ...]]:
                 str(r["year"]),
                 (billions(r["executed_eur"]), billions(r["voted_eur"]), billions(r["gap_eur"])),
             )
-            for r in rows.to_dict("records")
+            for r in reversed(rows.to_dict("records"))
+        ),
+        caption=f"Solde budgétaire de l’État par année, négatif pour un déficit, {WORLD}",
+        row_name="année",
+    )
+    executed = by_year(zip(rows["year"], rows["executed_eur"], strict=True))
+    drawn = chart(
+        "solde-annuel",
+        "Solde budgétaire de l’État par année",
+        bars,
+        table=table,
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=(
+            against_the_vote(
+                balance_reading(executed, in_md, subject=BALANCE_EXECUTED_NAME.lower()),
+                rows,
+                lambda r: (
+                    f"en {r['year']}, {balance_word(r['executed_eur'])} ; le budget voté prévoyait "
+                    f"{deficit_or_surplus(r['voted_eur'])}"
+                ),
+            ),
+        ),
+        key=stages("balance", VOTED_NAME, BALANCE_EXECUTED_NAME),
+        file="solde-annuel",
+    )
+    return drawn, (
+        drawn,
+        Paragraph(
+            "Une barre sous zéro est un déficit : l’État a payé plus qu’il n’a encaissé dans "
+            "l’année."
         ),
     )
-    title = (
-        "Solde budgétaire de l’État par année : budget voté (contour) et exécuté (plein), "
-        f"{WORLD}, négatif pour un déficit"
+
+
+def month_views(months: pd.DataFrame) -> tuple[Select, Select]:
+    """Return the controls of the monthly chart: the year, on the latest one, and the view."""
+    years = sorted({int(year) for year in months["year"]})
+    return (
+        Select("year", "Année", tuple(Option(y, str(y)) for y in years), chosen=years[-1]),
+        Select(
+            "vue",
+            "Montrer",
+            (Option(FROM_JANUARY, "Depuis janvier"), Option(OF_MONTH, "Chaque mois seul")),
+            chosen=FROM_JANUARY,
+            view=True,
+        ),
     )
-    drawn = chart("solde-annuel", title, bars.properties(width="container"), (), table)
-    return drawn, (
+
+
+def months_table(months: pd.DataFrame, year: Select) -> Table:
+    """Return the table of every month, the latest year first, whose rows follow the year."""
+    rows = months.sort_values(["year", "month"], ascending=[False, True])
+    return Table(
+        "Mois",
+        (Column("Depuis le 1er janvier (Md€)", 1), Column("Mois seul (Md€)", 1)),
+        tuple(
+            Row(
+                f"{MONTHS[r['month'] - 1]} {r['year']}",
+                (billions(r[FROM_JANUARY]), billions(r[OF_MONTH])),
+                keys={year.name: r["year"]},
+            )
+            for r in rows.to_dict("records")
+        ),
+        caption=f"Solde budgétaire de l’État, mois par mois, {WORLD}",
+        first=len(MONTHS),
+        row_name="mois",
+    )
+
+
+def months_readings(months: pd.DataFrame, year: Select, view: Select) -> tuple[Reading, ...]:
+    """Return the reading of the months of each year in each view."""
+    found = []
+    for column, date, subject in (
+        (FROM_JANUARY, "fin", "total depuis le 1er janvier"),
+        (OF_MONTH, "en", "solde du mois seul"),
+    ):
+        for y, rows in months.groupby("year"):
+            points: list[Dated] = [
+                (f"{date} {MONTHS[month - 1]} {y}", value)
+                for month, value in zip(rows["month"], rows[column], strict=True)
+            ]
+            said = balance_reading(points, in_md, subject=subject)
+            found.append(replace(said, keys={year.name: cast(int, y), view.name: column}))
+    return tuple(found)
+
+
+def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
+    """Return the chart of the months of one year, as a total since January or each month alone.
+
+    Returns:
+        The chart and the control of the year, which its table and its file follow, then the blocks.
+    """
+    months = mart.rows.sort_values(["year", "month"])
+    year, view = month_views(months)
+    drawing = year_months(
+        {
+            cast(int, y): [
+                (month, billions(total), billions(alone))
+                for month, total, alone in zip(
+                    rows["month"], rows[FROM_JANUARY], rows[OF_MONTH], strict=True
+                )
+            ]
+            for y, rows in months.groupby("year")
+        },
+        "balance",
+        year,
+        view,
+        unit=UNIT,
+    )
+    table = months_table(months, year)
+    drawn = chart(
+        "solde-mensuel",
+        "Solde budgétaire de l’État, mois par mois",
+        drawing,
+        (year, view),
+        table,
+        system=WORLD,
+        sources=SITUATION_SOURCES,
+        readings=months_readings(months, year, view),
+        file="solde-mensuel",
+    )
+    last_year, last_month = (int(months[name].iloc[-1]) for name in ("year", "month"))
+    stops = (
+        f" L’année {last_year} s’arrête en {MONTHS[last_month - 1]}, dernier mois publié."
+        if last_month < len(MONTHS)
+        else ""
+    )
+    return (drawn, year), (
         Paragraph(
-            "Le solde budgétaire de l’État est négatif quand l’État a dépensé plus qu’il n’a "
-            "encaissé : c’est un déficit. Ce n’est pas les recettes nettes moins les dépenses "
-            "nettes du budget général : le solde exécuté retire aussi les prélèvements sur les "
-            "recettes, et ajoute les fonds de concours, le solde des comptes spéciaux et, depuis "
-            f"{BALANCE_FROM}, celui des budgets annexes."
+            "Le total s’accumule depuis janvier : celui de décembre est le solde de l’année."
+            f"{stops}"
         ),
         drawn,
     )
 
 
-def month_rows(mart: Mart) -> pd.DataFrame:
-    """Return the monthly balances in billions, one row for each year and month."""
-    rows = mart.rows.sort_values(["year", "month"]).reset_index(drop=True)
-    return pd.DataFrame(
-        {
-            "year": rows["year"].astype(int),
-            "month": rows["month"].astype(int),
-            "name": [SHORT_MONTHS[m - 1] for m in rows["month"]],
-            "from_january": [billions(v) for v in rows["balance_from_january_eur"]],
-            "of_month": [billions(v) for v in rows["balance_of_month_eur"]],
-        }
-    )
-
-
-def year_control(mart: Mart) -> Select:
-    """Return the control of the year of the monthly charts, on the latest year."""
-    years = sorted({int(year) for year in mart.rows["year"]})
-    return Select("year", "Année", tuple(Option(y, str(y)) for y in years), chosen=years[-1])
-
-
-def month_table(drawn: pd.DataFrame, column: str, header: str) -> Table:
-    """Return the table of one monthly series: the last published month of each year.
-
-    A table of every month is 166 rows, twice, and makes a page of 25,000 px on a phone; the CSV
-    file of the page gives every month.
-    """
-    last = drawn.sort_values(["year", "month"]).groupby("year").tail(1)
-    return Table(
-        "Dernier mois publié de l’année",
-        (Column(header, 1),),
-        tuple(
-            Row(f"{MONTHS[r['month'] - 1]} {r['year']}", (r[column],))
-            for r in last.to_dict("records")
-        ),
-    )
-
-
-def months_part(mart: Mart) -> tuple[tuple[Chart, Select], tuple[Block, ...]]:
-    """Return the two monthly charts, the total from January and the flow of each month.
-
-    Returns:
-        The first chart and the control of the year that both read, then the blocks.
-    """
-    drawn = month_rows(mart)
-    year = year_control(mart)
-    x = alt.X("name:O", title="Mois", scale=alt.Scale(domain=list(SHORT_MONTHS)))
-    total_line = (
-        alt.Chart(drawn, width="container")
-        .mark_line(**look("balance"))
-        .encode(
-            x=x,
-            y=alt.Y("from_january:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .transform_filter(alt.datum.year == chosen(year))
-    )
-    flow_bars = (
-        alt.Chart(drawn, width="container")
-        .mark_bar(**fill("balance"))
-        .encode(
-            x=x,
-            y=alt.Y("of_month:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .transform_filter(alt.datum.year == chosen(year))
-    )
-    total = chart(
-        "solde-depuis-janvier",
-        f"Solde budgétaire de l’État, total depuis le 1er janvier, mois par mois, {WORLD}",
-        total_line,
-        (year,),
-        month_table(drawn, "from_january", "Total depuis le 1er janvier (Md€)"),
-    )
-    flow = chart(
-        "solde-du-mois",
-        f"Solde budgétaire de l’État de chaque mois pris seul, {WORLD}",
-        flow_bars,
-        (year,),
-        month_table(drawn, "of_month", "Solde du mois seul (Md€)"),
-    )
-    last = drawn.iloc[-1]
-    blocks: list[Block] = [
-        Paragraph(
-            "Deux séries, à ne pas mélanger. Le total depuis le 1er janvier s’accumule : "
-            "celui de décembre est le solde de l’année. Le solde d’un mois est celui de ce "
-            "mois seul : les douze mois s’additionnent au total de décembre, mais deux totaux "
-            "depuis janvier ne s’additionnent pas.",
-            JsOnly(
-                " Le choix de l’année, au-dessus du ",
-                Cite(total),
-                ", vaut aussi pour le ",
-                Cite(flow),
-                ".",
+def months_folds(table: Table) -> tuple[Fold, ...]:
+    """Return the folds of the monthly chart: its table, and its two series not to mix."""
+    return (
+        Fold("Le solde de chaque mois, en tableau", (table,)),
+        Fold(
+            "Le total depuis janvier et le solde d’un mois sont deux séries à ne pas mélanger",
+            (
+                Paragraph(
+                    "Le total depuis le 1er janvier s’accumule : celui de décembre est le solde "
+                    "de l’année. Le solde d’un mois est celui de ce mois seul : les douze mois "
+                    "s’additionnent au total de décembre, mais deux totaux depuis janvier ne "
+                    "s’additionnent pas."
+                ),
             ),
-            " Sous chaque graphique, le tableau donne le dernier mois publié de chaque année",
-            JsOnly(f" ; le fichier CSV « {MONTHS_FILE} » les donne tous"),
-            ".",
         ),
-        total,
-        flow,
-    ]
-    if last["month"] < len(MONTHS):
-        blocks.append(
-            Paragraph(
-                f"L’année {last['year']} n’est pas complète : le dernier mois publié est "
-                f"{MONTHS[last['month'] - 1]}, et les graphiques s’arrêtent là."
-            )
-        )
-    return (total, year), tuple(blocks)
+    )
 
 
 def flows_part(
     mart: Mart, law: Mart | None, check: Mart | None, revenue: Chart | None
-) -> tuple[tuple[Select, Section], tuple[Block, ...]]:
+) -> tuple[Select, tuple[Block, ...]]:
     """Return the parts of the flows, with the net revenue and spending that they are compared to.
 
     A total of the source that its lines do not give (`is_marked`) is left out: the source repeats
@@ -724,195 +751,164 @@ def downloads(marts: Marts, year: Select | None, flow_year: Select | None) -> tu
     return tuple(made)
 
 
-def revenue_range(rows: pd.DataFrame) -> str:
-    """Return the lowest and highest net revenue since the break, or "" for fewer than 2 years."""
-    since = rows[rows["year"] >= BREAK_YEAR].dropna(subset=["executed_eur"])
-    if len(since) < 2:
-        return ""
-    low, high = low_and_high(since, "executed_eur")
-    return (
-        f" Depuis {int(since['year'].min())}, le plus bas est {md(low['executed_eur'])} Md€ en "
-        f"{low['year']} et le plus haut {md(high['executed_eur'])} Md€ en {high['year']}."
-    )
+def yearly_tables(revenue: Chart | None, balance: Chart | None) -> tuple[Fold, ...]:
+    """Return the fold of the tables of the two charts by year, or none when neither is there."""
+    tables = tuple(drawn.table for drawn in (revenue, balance) if drawn and drawn.table)
+    if not tables:
+        return ()
+    years = sorted({int(row.name) for table in tables for row in table.rows})
+    named = "Les deux tableaux" if len(tables) > 1 else "Le tableau"
+    return (Fold(f"{named} par année, de {years[0]} à {years[-1]}", tables),)
 
 
-def balance_range(rows: pd.DataFrame) -> str:
-    """Return the lowest and the highest executed balance of the series, with their years."""
-    kept = rows.dropna(subset=["executed_eur"])
-    if len(kept) < 2:
-        return ""
-    low, high = low_and_high(kept, "executed_eur")
-    since = f" Depuis {int(kept['year'].min())}, "
-    deficit, surplus = float(high["executed_eur"]) < 0, float(low["executed_eur"]) > 0
-    if deficit or surplus:
-        word, (first, second) = (
-            ("le déficit", (low, high)) if deficit else ("l’excédent", (high, low))
+def before_comparing(
+    marts: Marts, revenue: Chart | None, balance: Chart | None
+) -> tuple[BeforeComparing, ...]:
+    """Return the questions on the charts by year that are on the page, or no block for none."""
+    caveats = []
+    if balance is not None:
+        caveats.append(
+            Caveat(
+                "Le solde budgétaire est-il « recettes moins dépenses » ?",
+                (
+                    Paragraph(
+                        "Oui si l’on compte tous les budgets de l’État : c’est ce qu’il a encaissé "
+                        "moins ce qu’il a payé dans l’année (",
+                        Cite(balance),
+                        "). Mais ce n’est pas les recettes nettes moins les dépenses nettes du "
+                        "budget général. Le solde retire aussi les prélèvements sur les recettes, "
+                        f"et il ajoute les {FONDS_EXPLAINED}. Il compte les comptes spéciaux, des "
+                        "comptes à part dont les recettes servent un usage précis ou qui font des "
+                        f"prêts, et, depuis {BALANCE_FROM}, les budgets annexes, ceux de certains "
+                        "services de l’État.",
+                    ),
+                ),
+            )
         )
-        return (
-            f"{since}{word} le plus grand est de {md(abs(float(first['executed_eur'])))} Md€, "
-            f"en {first['year']}, et le plus petit de {md(abs(float(second['executed_eur'])))} "
-            f"Md€, en {second['year']}."
-        )
-    return (
-        f"{since}le solde le plus bas est {deficit_or_surplus(low['executed_eur'])} en "
-        f"{low['year']} et le plus haut {deficit_or_surplus(high['executed_eur'])} en "
-        f"{high['year']}."
-    )
-
-
-def key_texts(
-    marts: Marts, revenue: Chart | None, years: Chart | None, months: Mart | None
-) -> tuple[tuple[KeyFigure, ...], tuple[KeyPoint, ...], tuple[Fact, ...]]:
-    """Return the key figures, the key points and the facts of the marts that are published.
-
-    The points answer the question of the page. What belongs to one table or one chart (the two
-    monthly series, the totals that do not add up) is written beside it, not here.
-    """
-    figures: list[KeyFigure] = []
-    points: list[KeyPoint] = []
-    facts: list[Fact] = []
     if (mart := marts[REVENUE]) is not None and revenue is not None:
-        rows = mart.rows[mart.rows.line_label == NET_REVENUE]
-        if (latest := latest_with(rows, "executed_eur")) is not None:
-            figures.append(
-                KeyFigure(
-                    float(latest["executed_eur"]) / 1e9,
-                    1,
-                    "Md€",
+        caveats.append(
+            Caveat(
+                f"Peut-on comparer {BREAK.year - 1} et {BREAK.year} ?",
+                (
                     Paragraph(
-                        f"Les recettes nettes encaissées par l’État en {latest['year']}, en "
-                        "milliards d’euros (Md€) : l’argent "
-                        "reçu, impôts et autres recettes, après déduction des impôts remboursés "
-                        "ou annulés et avant ce que l’État reverse aux collectivités territoriales "
-                        f"et à l’Union européenne, selon la {WORLD}, qui compte ce qui est "
-                        "encaissé et payé dans l’année (",
+                        f"Pas directement pour les recettes nettes. Jusqu’en {BREAK.year - 1}, "
+                        "elles sont aussi diminuées des remboursements et dégrèvements d’impôts "
+                        f"locaux ; depuis {BREAK.year}, elles ne le sont plus, selon la source. "
+                        "Le trait vertical du ",
                         Cite(revenue),
-                        ").",
+                        " et la dernière colonne de son tableau marquent ce changement de mesure.",
+                    ),
+                ),
+            )
+        )
+        both = latest_with(net_rows(mart.rows), "voted_eur", "executed_eur")
+        if both is not None:
+            gap = float(both["gap_pct"])
+            caveats.append(
+                Caveat(
+                    "Un écart avec le vote est-il une faute ?",
+                    (
+                        Paragraph(
+                            "Non : c’est la différence entre une prévision votée et l’argent "
+                            f"encaissé. En {both['year']}, les recettes nettes sont "
+                            f"{'supérieures' if gap >= 0 else 'inférieures'} de "
+                            f"{number(abs(gap), 1)} % à la prévision que le Parlement a adoptée "
+                            "avec la loi de finances initiale."
+                        ),
                     ),
                 )
             )
-            facts.append(Fact("Dernière année de recettes", str(latest["year"])))
-        if (both := latest_with(rows, "voted_eur", "executed_eur")) is not None:
-            gap = float(both["gap_eur"])
-            points.append(
-                KeyPoint(
-                    f"En {both['year']}, l’État a encaissé {md(both['executed_eur'])} Md€ de "
-                    f"recettes nettes, soit {md(abs(gap))} Md€ {more_or_less(gap)} que le budget "
-                    "voté, la prévision de recettes adoptée par le Parlement avec la loi de "
-                    f"finances initiale de l’année, un écart de "
-                    f"{number(abs(float(both['gap_pct'])), 1)} % (",
-                    Cite(revenue),
-                    "). Cet écart ne dit pas qu’il y a eu une faute : c’est la différence entre la "
-                    "prévision votée et l’argent encaissé.",
-                )
-            )
-        points.append(
-            KeyPoint(
-                f"Les recettes d’avant {BREAK_YEAR} et celles d’après ne se comparent pas "
-                "directement : la source change ce qu’elle retranche, les remboursements d’impôts "
-                "locaux (",
-                Cite(revenue),
-                f").{revenue_range(rows)}",
-            )
-        )
-    if (mart := marts[BALANCE_YEARS]) is not None and years is not None:
-        if (latest := latest_with(mart.rows, "executed_eur")) is not None:
-            balance = float(latest["executed_eur"])
-            figures.append(
-                KeyFigure(
-                    abs(balance) / 1e9,
-                    1,
-                    "Md€",
-                    Paragraph(
-                        "Le solde budgétaire de l’État est ce qu’il a encaissé moins ce qu’il a "
-                        "payé dans l’année, tous ses budgets compris : à la fin de "
-                        f"{latest['year']}, c’est {balance_meaning(balance)}, selon la {WORLD} (",
-                        Cite(years),
-                        ").",
-                    ),
-                )
-            )
-        if (both := latest_with(mart.rows, "voted_eur", "executed_eur")) is not None:
-            points.append(
-                KeyPoint(
-                    f"Le solde budgétaire exécuté de {both['year']} est "
-                    f"{deficit_or_surplus(both['executed_eur'])}, contre "
-                    f"{deficit_or_surplus(both['voted_eur'])} au budget voté (",
-                    Cite(years),
-                    "). Il ne se réduit pas aux recettes nettes moins les dépenses du budget "
-                    "général : il retire aussi les prélèvements sur les recettes, ajoute les "
-                    f"{FONDS_EXPLAINED}, et compte les comptes spéciaux, des comptes à part dont "
-                    "les recettes servent un usage précis ou qui font des prêts, et, depuis "
-                    f"{BALANCE_FROM}, les budgets annexes, ceux de certains services de "
-                    f"l’État.{balance_range(mart.rows)}",
-                )
-            )
-    if months is not None:
-        last = months.rows.sort_values(["year", "month"]).to_dict("records")[-1]
-        facts.append(Fact("Dernier mois du solde", f"{MONTHS[last['month'] - 1]} {last['year']}"))
-    return tuple(figures), tuple(points), tuple(facts)
+    return (BeforeComparing(tuple(caveats)),) if caveats else ()
 
 
-def balance_blocks(years: tuple[Block, ...], months: tuple[Block, ...]) -> tuple[Block, ...]:
-    """Return the blocks of the balance section, with a message for the part that is missing.
-
-    The common message would stand under a drawn chart when only one of the two marts is there.
-    """
-    gone = (NOT_PUBLISHED,)
-    if years == gone or months == gone:
-        if years == months:
-            return gone
-        what = "de chaque année" if years == gone else "de chaque mois"
-        return (
-            *(() if years == gone else years),
-            Paragraph(f"Le solde {what} n’est pas encore publié."),
-            *(() if months == gone else months),
-        )
-    return (*years, *months)
+def summary(marts: Marts, revenue: Chart | None, balance: Chart | None) -> Summary | None:
+    """Return the last revenue and balance with the two series, `None` when one has no amount."""
+    collected, executed = marts[REVENUE], marts[BALANCE_YEARS]
+    if collected is None or executed is None or revenue is None or balance is None:
+        return None
+    net, years = net_rows(collected.rows), executed.rows.sort_values("year")
+    last, end = latest_with(net, "executed_eur"), latest_with(years, "executed_eur")
+    if last is None or end is None:
+        return None
+    levies = levies_of(collected.rows, last["year"])
+    passed_on = (
+        f", dont {levies} reversés aux collectivités territoriales et à l’Union européenne"
+        if levies
+        else ""
+    )
+    amount, result = in_md(last["executed_eur"]), deficit_or_surplus(end["executed_eur"])
+    return Summary(
+        f"En {last['year']}, l’État a encaissé {amount} de recettes nettes{passed_on}. "
+        f"Son solde budgétaire de {end['year']} est {result} ({WORLD}).",
+        (
+            small_bars(
+                [(y, billions(v)) for y, v in zip(net.year, net.executed_eur, strict=True)],
+                "revenue",
+                "Recettes nettes",
+                unit="Md€ de chaque année",
+                system=WORLD,
+                broken=BREAK,
+                last=f"{amount} en {last['year']}",
+            ),
+            small_bars(
+                [(y, billions(v)) for y, v in zip(years.year, years.executed_eur, strict=True)],
+                "balance",
+                "Solde budgétaire de l’État",
+                unit="Md€ de chaque année",
+                system=WORLD,
+                last=f"{result} en {end['year']}",
+            ),
+        ),
+        exhibits=(revenue, balance),
+    )
 
 
 def content(marts: Marts) -> Content:
     revenue, revenue_blocks = run(marts, REVENUE, revenue_part)
-    detail_table, section_blocks = run(
-        marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE])
-    )
-    years, year_blocks = run(marts, BALANCE_YEARS, balance_years_part)
+    balance, balance_blocks = run(marts, BALANCE_YEARS, balance_years_part)
     months, month_blocks = run(marts, BALANCE_MONTHS, months_part)
-    total, year = months if months is not None else (None, None)
-    check, check_blocks = run(marts, CHECK, lambda mart: check_part(mart, detail_table))
-    flows, flow_blocks = run(
+    by_month, year = months if months is not None else (None, None)
+    flow_year, flow_blocks = run(
         marts,
         budget_flows.FLOWS,
         lambda mart: flows_part(mart, marts[REVENUE], marts[CHECK], revenue),
     )
-    flow_year, meanings = flows if flows is not None else (None, None)
-    figures, points, facts = key_texts(marts, revenue, years, marts[BALANCE_MONTHS])
-    by_line = marts[SECTIONS]
-    detail = (
-        f"Le détail de {int(by_line.rows['year'].max())}, ligne par ligne"
-        if by_line is not None
-        else "Le détail d’une année, ligne par ligne"
-    )
+    detail, detail_blocks = run(marts, SECTIONS, lambda mart: sections_part(mart, marts[REVENUE]))
+    by_line, collected = marts[SECTIONS], marts[REVENUE]
+    of_year = f"de {by_line.rows['year'].max()}" if by_line is not None else "d’une année"
     return Content(
-        question=QUESTION,
-        key_figures=figures,
-        key_points=points,
-        facts=facts,
         sections=(
             Section(REVENUE_HEADING, revenue_blocks),
-            Section(detail, section_blocks),
-            Section("Le solde budgétaire de l’État", balance_blocks(year_blocks, month_blocks)),
-            Section(CHECK_HEADING, check_blocks),
+            Section("Le solde budgétaire de l’État", balance_blocks),
             Section("D’où vient l’argent et où il va", flow_blocks),
-            *(() if meanings is None else (meanings,)),
+            Section("Le solde budgétaire de l’État, mois par mois", month_blocks),
+        ),
+        closing=(
+            *before_comparing(marts, revenue, balance),
+            *yearly_tables(revenue, balance),
+            *(months_folds(by_month.table) if by_month is not None else ()),
+            Fold(
+                f"Les recettes {of_year}, ligne par ligne",
+                detail_blocks,
+                id=section_id(f"Le détail {of_year}, ligne par ligne"),
+            ),
+            *((net_revenue_fold(), *fonds_fold(collected.rows)) if collected is not None else ()),
+            Fold(
+                CHECK_HEADING,
+                mart_blocks(marts, lambda mart: check_blocks(mart, detail), CHECK),
+                id=section_id(CHECK_HEADING),
+            ),
         ),
         downloads=downloads(marts, year, flow_year),
+        summary=summary(marts, revenue, balance),
     )
 
 
 PAGE = Page(
     path="recettes-et-solde.html",
-    title="Recettes et solde",
+    title="Recettes et solde budgétaire",
+    heading="Combien l’État encaisse-t-il, et que manque-t-il à la fin de l’année ?",
+    folder="revenue",
     content=content,
     marts=(CHECK, REVENUE, SECTIONS, BALANCE_YEARS, BALANCE_MONTHS, budget_flows.FLOWS),
     method=MethodPage.VOTE_AND_EXECUTION,

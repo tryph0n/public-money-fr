@@ -1,4 +1,4 @@
-"""Builders of the four marts of the page "Ce que l'État possède et doit" (dataset `finance`).
+"""Builders of the four marts of the page "Patrimoine et dettes de l'État" (dataset `finance`).
 
 Each mart selects one series of a shared table of the same build (`Builder.reads`) and keeps the
 `source_id` of its rows, so a figure of the page traces to a published table:

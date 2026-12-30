@@ -1,8 +1,20 @@
 <section id="sources" aria-labelledby="sources-titre">
 <h2 id="sources-titre">{{ sources_heading }}</h2>
-<p class="sources-intro">Pour la méthode, voir «&nbsp;<a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a>&nbsp;» (page en anglais).</p>
-<p class="sources-intro">Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source. La page <a href="{{ sources.about_path|e }}">À propos des données</a> dit comment le travail est fait, quelles sont ses limites et où trouver les tables publiées.{% if sources.english_texts %} Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.{% endif %}</p>
-<ul class="sources-list">
+<p class="sources-intro">Pour la méthode, voir «&nbsp;<a href="{{ sources.method_url|e }}" hreflang="en">{{ sources.method.label }}</a>&nbsp;» (page en anglais). Le <a href="{{ sources.catalogue_url|e }}" hreflang="en">catalogue des données</a> (en anglais) décrit chaque source et ses colonnes. La page «&nbsp;À propos des données&nbsp;» dit <a href="{{ sources.about_path|e }}">comment le travail est fait</a>, quelles sont ses limites et où trouver les tables publiées.</p>
+<ul class="producers" role="list">
+{% for line in sources.producers %}
+<li><span class="source-name">{{ line.producer }}</span>
+<span>{% for source in line.titled %}<a href="{{ source.page_url|e }}"{% if source.title_english %} lang="en"{% endif %}>{{ source.title }}</a>{% if source.last_update %} (mise à jour du {{ long_date(source.last_update) }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}<a href="#sources-detail">{{ line.sources|length }}&nbsp;fichiers</a>{% endfor %}
+{%- if line.updates %}, mises à jour du {{ long_date(line.updates[0]) }} au {{ long_date(line.updates[1]) }}{% endif %}</span></li>
+{% endfor %}
+</ul>
+<details class="fold">
+<summary>Licence, identifiants et modifications de chaque source</summary>
+<span class="fold-target" id="sources-detail"></span>
+{% if sources.english_texts %}
+<p>Certains textes sont en anglais, comme dans les fiches des jeux de données&nbsp;: {{ sources.english_texts|join(", ") }}.</p>
+{% endif %}
+<ul class="sources-list" role="list">
 {% for group in sources.groups %}
 {% set first = group[0] %}
 <li>
@@ -28,17 +40,23 @@
 </li>
 {% endfor %}
 </ul>
+</details>
 {% if download %}
 <div class="downloads">
-<ul class="download-list" hidden>
+<div class="download-list" hidden>
+<p class="download-note">Chaque fichier contient toutes les lignes, quels que soient vos choix, sauf indication contraire. Il commence par les sources et les licences.</p>
+<ul role="list">
 {% for item in content.downloads %}
 <li class="download" data-download="{{ item.name|e }}">
-<button type="button">Télécharger : {{ item.title }} (CSV)</button>
-<p class="download-note">Le fichier contient {% if item.filters %}les lignes de «&nbsp;{{ item.title }}&nbsp;» qui correspondent à vos choix{% else %}toutes les lignes de «&nbsp;{{ item.title }}&nbsp;», quels que soient vos choix{% endif %}, précédées des sources et des licences.</p>
-<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées.</p>
+<button type="button">Télécharger&nbsp;: {{ item.title }} (CSV)</button>
+{% if item.filters %}
+<p class="download-note">Seulement les lignes qui correspondent à vos choix.</p>
+{% endif %}
+{{ blocks.download_error() }}
 </li>
 {% endfor %}
 </ul>
+</div>
 <script type="application/json" id="download-settings">{{ download|tojson }}</script>
 <noscript><p class="download-note">Sans JavaScript, toutes les lignes sont dans {% for file in download.downloads %}{% if not loop.first %}, {% endif %}<a href="{{ file.data|e }}">{{ content.downloads[loop.index0].title }} (fichier JSON)</a>{% endfor %}.</p></noscript>
 <p class="download-note">Les tables entières sont dans {% for dataset, url in datasets %}{% if not loop.first %}, {% endif %}<a href="{{ url|e }}" hreflang="en">le jeu de données <code>{{ dataset }}</code> sur Hugging Face</a>{% endfor %}.</p>

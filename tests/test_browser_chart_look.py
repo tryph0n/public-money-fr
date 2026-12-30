@@ -21,31 +21,30 @@ from tests.look_support import (
     LINES_CAPTION,
     LOOKS,
     PANELS_CAPTION,
+    TRUNK_CAPTION,
     fills_chart,
     lines_chart,
     panels_chart,
+    trunk_chart,
 )
-from tests.site_support import tabled
+from tests.site_support import completed
 from web.charts import chart, fill
-from web.model import Content, Site
+from web.model import Content, Section, Site
 from web.model import Page as SitePage
-from web.theme import COLOURS, TONES
-from web.typography import NO_BREAK_SPACE as NBSP
+from web.theme import COLOURS, FILLS, TONES
 from web.writer import write_site
 
 PHONE: ViewportSize = {"width": 390, "height": 800}
 WIDE: ViewportSize = {"width": 1280, "height": 900}
-CAPTIONS = [
-    f"Graphique{NBSP}{number} – {caption}"
-    for number, caption in enumerate([LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION], 1)
-]
+WIDEST_DRAWING: ViewportSize = {"width": 1170, "height": 900}
+"""The page where a drawing is the widest: from 1180 px, the words of a chart stand beside it."""
+CAPTIONS = [LINES_CAPTION, FILLS_CAPTION, PANELS_CAPTION, TRUNK_CAPTION]
 STAGES = {
-    "outturn": ("2.5", None),
+    "outturn": ("3", None),
     "voted": ("1.5", None),
-    "announced": ("1.5", None),
-    "forecast": ("2", "5,4"),
+    "forecast": ("3", "6,5"),
 }
-"""The width and the dash of each stage, as the drawing writes them."""
+"""The width and the dash of the line of each stage, as the drawing writes them."""
 TEXTS = """
 () => [...document.querySelectorAll('.chart svg text')].map((text) => ({
   role: text.closest('[class*="role-"]').getAttribute('class').match(/role-([a-z-]+)/)[1],
@@ -91,8 +90,9 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("browser-look")
     look = SitePage("look.html", title="Essai", content=lambda _: Content())
     neutral = SitePage("neutral.html", title="Gris", content=lambda _: Content())
+    forms = (lines_chart(), fills_chart(), panels_chart(), trunk_chart())
     contents = {
-        "look.html": Content(blocks=(lines_chart(), fills_chart(), panels_chart())),
+        "look.html": Content(sections=(Section("Les formes", forms),)),
         "neutral.html": Content(
             blocks=(
                 chart("sans-champ", "sans-champ", BARS),
@@ -102,7 +102,7 @@ def look_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             )
         ),
     }
-    write_site(Site(look, (neutral,)), {k: tabled(v) for k, v in contents.items()}, folder)
+    write_site(Site(look, (neutral,)), {k: completed(v) for k, v in contents.items()}, folder)
     return folder
 
 
@@ -125,36 +125,59 @@ def drawn(page: Page, caption: str, mark: str) -> list[tuple[str | None, ...]]:
     return [tuple(mark) for mark in marks]
 
 
-def tone(theme: str, concept: str, rank: int | None) -> str:
-    return str(getattr(TONES[concept if rank is None else f"{concept}-{rank}"], theme))
+def tone(theme: str, concept: str) -> str:
+    return str(getattr(TONES[concept], theme))
+
+
+def filled(theme: str, concept: str) -> tuple[str | None, ...]:
+    """Return the fill, the stroke, the width and the dash of a filled mark at the stage outturn.
+
+    The revenue has its own inside and an outline of 1 px in its tone, because the inside alone is
+    1.73:1 on the light sheet.
+    """
+    if concept in FILLS:
+        return (str(getattr(FILLS[concept], theme)), tone(theme, concept), "1", None)
+    return (tone(theme, concept), None, None, None)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_each_mark_is_drawn_in_the_tone_of_its_concept_with_the_line_of_its_stage(
+def test_each_mark_is_drawn_in_the_tone_of_its_concept_with_the_form_of_its_stage(
     browser: Browser, look_site: Path, theme: str
 ) -> None:
-    ink = getattr(COLOURS["ink"], theme)
+    ink, ink_2 = getattr(COLOURS["ink"], theme), getattr(COLOURS["ink-2"], theme)
     with browsing(browser, look_site, color_scheme=theme) as seen:
         page = open_look(seen)
-        lines = drawn(page, LINES_CAPTION, "line")
+        *lines, second, others = drawn(page, LINES_CAPTION, "line")
         labels = drawn(page, LINES_CAPTION, "text")
         rules = drawn(page, LINES_CAPTION, "rule")
         fills = drawn(page, FILLS_CAPTION, "rect")
-    assert lines == [
-        (None, tone(theme, concept, rank), *STAGES[stage]) for _, concept, stage, rank in LOOKS
-    ]
+    assert lines == [(None, tone(theme, concept), *STAGES[stage]) for _, concept, stage in LOOKS]
     assert fills == [
-        (tone(theme, concept, rank), None, None, None)
-        if stage == "outturn"
-        else (None, tone(theme, concept, rank), *STAGES[stage])
-        for _, concept, stage, rank in LOOKS
+        filled(theme, concept) if stage == "outturn" else (None, tone(theme, concept), "1.5", None)
+        for _, concept, stage in LOOKS
     ]
-    assert [fill for fill, *_ in labels] == [
-        ink if concept == "spending" or rank == 0 else tone(theme, concept, rank)
-        for _, concept, _, rank in LOOKS
-    ]
-    threshold, plain = (None, ink, "1.5", "2,3"), (None, ink, "1.5", None)
-    assert rules == [threshold, plain]
+    assert [second[2:], others[2:]] == [("1.8", None), ("1.2", None)]
+    assert [fill for fill, *_ in labels] == [ink] * len(LOOKS)
+    threshold, broken = (None, ink_2, "1.4", "2,3"), (None, ink, "1.4", "5,5")
+    assert rules == [threshold, broken, (None, ink, "1.5", None)]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_the_trunk_its_text_and_the_value_of_a_bar_are_drawn_in_their_colours_and_weight(
+    browser: Browser, look_site: Path, theme: str
+) -> None:
+    with browsing(browser, look_site, color_scheme=theme) as seen:
+        page = open_look(seen)
+        rects = drawn(page, TRUNK_CAPTION, "rect")
+        texts = page.locator("figure.chart", has_text=TRUNK_CAPTION).evaluate(
+            f"""(chart) => [...chart.querySelectorAll('{MARKS}')]
+              .filter((shape) => shape.parentNode.classList.contains('mark-text'))
+              .map((shape) => [shape.textContent, shape.getAttribute('fill'),
+                getComputedStyle(shape).fontWeight])"""
+        )
+    trunk, sheet, ink = (getattr(COLOURS[name], theme) for name in ("trunk", "surface", "ink"))
+    assert rects == [(trunk, None, None, None), filled(theme, "spending")]
+    assert texts == [["Tronc", sheet, "400"], ["6", ink, "700"]]
 
 
 def spread(colour: str) -> int:
@@ -176,7 +199,7 @@ def test_a_mark_with_no_look_is_in_ink_and_a_colour_read_from_a_field_is_a_grey(
         fills = {name: {str(mark[0]) for mark in drawn(page, name, "rect")} for name in COLOURED}
     assert plain == {getattr(COLOURS["ink"], theme)}
     assert {name: len(colours) for name, colours in fills.items()} == dict.fromkeys(COLOURED, 3)
-    assert [(name, c) for name, colours in fills.items() for c in colours if spread(c) > 25] == []
+    assert [(name, c) for name, colours in fills.items() for c in colours if spread(c) > 30] == []
 
 
 def test_a_width_or_a_text_size_read_from_a_field_starts_at_the_least_that_reads(
@@ -189,7 +212,7 @@ def test_a_width_or_a_text_size_read_from_a_field_starts_at_the_least_that_reads
             f"(chart) => [...chart.querySelectorAll('{MARKS}')]"
             ".filter((mark) => mark.textContent).map((mark) => getComputedStyle(mark).fontSize)"
         )
-    assert (widths[0], sizes[0]) == ("1.5", "14px")
+    assert (widths[0], sizes[0]) == ("1.5", "14.5px")
 
 
 def test_a_point_a_circle_a_square_and_a_tick_have_their_full_tone(
@@ -218,7 +241,7 @@ def test_each_text_of_a_chart_is_drawn_at_14_px_or_more_in_the_sans_stack(
         "title-text",
         "title-subtitle",
     }
-    assert [t for t in texts if t["size"] < 14 or not t["font"].startswith('"PMF Sans"')] == []
+    assert [t for t in texts if t["size"] < 14 or not t["font"].startswith('"Rethink Sans"')] == []
 
 
 def accessible(page: Page) -> list[dict[str, Any]]:
@@ -267,7 +290,7 @@ def test_a_drawing_is_a_stop_of_the_keyboard_with_its_name_only_while_it_scrolls
         groups = [n["name"] for n in accessible(page) if n["role"] == "group" and n["focusable"]]
         assert groups == [CAPTIONS[2]]
         assert axe_violations(page) == []
-        page.set_viewport_size(WIDE)
+        page.set_viewport_size(WIDEST_DRAWING)
         page.wait_for_selector(stops, state="detached")
 
 

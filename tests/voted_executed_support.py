@@ -1,4 +1,4 @@
-"""The marts of the page « Dépenses : voté et exécuté », small enough to read: both tables, built
+"""The marts of the page « Dépenses », small enough to read: both tables, built
 by the code of the project from a few lines of `state_budget_lines`."""
 
 import json
@@ -225,8 +225,3 @@ def chart_spec(site: Path, name: str = "depenses") -> dict[str, Any]:
         if "spec" in block and block["options"]["downloadFileName"] == name
     ]
     return found  # type: ignore[no-any-return]
-
-
-def chart_records(site: Path, name: str) -> list[dict[str, Any]]:
-    """The rows of the data of the chart `name`."""
-    return list(next(iter(chart_spec(site, name)["datasets"].values())))

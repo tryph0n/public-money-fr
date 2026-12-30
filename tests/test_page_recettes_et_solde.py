@@ -1,12 +1,11 @@
-"""Tests of the page « Recettes et solde » on the marts of `tests/revenue_marts_support.py`."""
+"""Tests of « Recettes et solde budgétaire » on the marts of `tests/revenue_marts_support.py`."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import pytest
-from playwright.sync_api import Browser
+from playwright.sync_api import Browser, expect
 
 from core.publish.reader import MARTS_DIR_ENV
 from projects.public_finance import budget_flows as bf
@@ -15,11 +14,14 @@ from projects.public_finance.totals_check import SPENDING_TOTAL
 from tests import budget_flows_marts_support
 from tests.browser_support import browsing, wait_for_charts
 from tests.download_support import build
+from tests.form_support import drawn_levels
 from tests.revenue_marts_support import euros, frames, publish
 from tests.sources_support import OPEN
 from tests.test_browser_download import rows_of, taken
 from web.build import read_marts
-from web.model import Chart, Cite, Content, JsOnly, Paragraph, Table
+from web.exhibits import blocks_of
+from web.layout import section_id
+from web.model import BeforeComparing, Chart, Cite, Content, Fold, JsOnly, Paragraph, Table
 from web.pages import budget_flows
 from web.pages import recettes_et_solde as page
 
@@ -59,30 +61,17 @@ def marts_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Any:
     return read
 
 
-def exhibits(content: Content) -> Iterator[Any]:
-    yield from (*content.blocks, *(b for s in content.sections for b in s.blocks))
-
-
 def table_of(content: Content, caption_start: str) -> Table:
-    (found,) = [
-        b for b in exhibits(content) if isinstance(b, Table) and b.caption.startswith(caption_start)
-    ]
+    tables = (b for b in blocks_of(content) if isinstance(b, Table))
+    (found,) = [t for t in tables if (t.caption or "").startswith(caption_start)]
     return found
 
 
 def chart_of(content: Content, title_start: str) -> Chart:
     (found,) = [
-        b for b in exhibits(content) if isinstance(b, Chart) and b.title.startswith(title_start)
+        b for b in blocks_of(content) if isinstance(b, Chart) and b.title.startswith(title_start)
     ]
     return found
-
-
-def units(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    """Yield each unit of a spec that draws a mark, however deep its layers lie."""
-    if "mark" in spec:
-        yield spec
-    for layer in spec.get("layer", []):
-        yield from units(layer)
 
 
 def flat(parts: Any) -> list[Any]:
@@ -99,12 +88,12 @@ def text_of(parts: Any) -> str:
 
 
 def words(content: Content) -> str:
-    return " ".join(text_of(b.parts) for b in exhibits(content) if isinstance(b, Paragraph))
+    return " ".join(text_of(b.parts) for b in blocks_of(content) if isinstance(b, Paragraph))
 
 
 def paragraph_with(content: Content, text: str) -> Paragraph:
     (found,) = [
-        b for b in exhibits(content) if isinstance(b, Paragraph) and text in text_of(b.parts)
+        b for b in blocks_of(content) if isinstance(b, Paragraph) and text in text_of(b.parts)
     ]
     return found
 
@@ -113,10 +102,14 @@ def cited(paragraph: Paragraph) -> list[Any]:
     return [part.target for part in flat(paragraph.parts) if isinstance(part, Cite)]
 
 
-def first_screen(content: Content) -> str:
-    """Return the text of the key figures and the key points."""
-    sentences = [text_of(f.sentence.parts) for f in content.key_figures]
-    return " ".join([*sentences, *(text_of(p.parts) for p in content.key_points)])
+def fold_of(content: Content, line: str) -> Fold:
+    (found,) = [b for b in blocks_of(content) if isinstance(b, Fold) and b.line == line]
+    return found
+
+
+def last_figure(chart: Chart) -> str:
+    (reading,) = chart.readings
+    return f"{reading.figure} {reading.beside}"
 
 
 def balance_frame(*years: tuple[int, str, str]) -> pd.DataFrame:
@@ -177,133 +170,132 @@ def test_the_page_builds_with_no_mart_a_part_of_them_or_all_and_gives_one_file_f
     names = [DOWNLOADS[ref] for ref in published]
     names += [name for ref, name in ALL_YEARS_FILES.items() if ref in published]
     assert files == sorted(f"recettes-et-solde.{name}.data.json" for name in names)
-    balance = {page.BALANCE_YEARS, page.BALANCE_MONTHS}
-    missing = len(set(ALL) - balance - set(published))
-    if not balance & set(published):
-        missing += 1  # one message for the whole balance section
+    missing = len(ALL) - len(published)
     assert html.count("Les données de cette partie ne sont pas encore publiées.") == missing
 
 
-BALANCE_DEFICITS = (
-    balance_frame(
-        (2023, "-160.00", "-170.00"), (2024, "-140.00", "-120.00"), (2025, "-140.00", "-150.00")
-    ),
-    [
-        "à la fin de 2025, c’est un déficit : ce montant manquait pour couvrir ses dépenses",
-        "est un déficit de 150,0 Md€, contre un déficit de 140,0 Md€ au budget voté",
-        "Depuis 2023, le déficit le plus grand est de 170,0 Md€, en 2023, et le plus petit de "
-        "120,0 Md€, en 2024.",
-    ],
-)
-BALANCE_MIXED = (
-    balance_frame((2023, "-10.00", "-20.00"), (2024, "40.00", "50.00"), (2025, "25.00", "30.00")),
-    [
-        "Depuis 2023, le solde le plus bas est un déficit de 20,0 Md€ en 2023 et le plus haut "
-        "un excédent de 50,0 Md€ en 2024.",
-    ],
-)
-BALANCE_SURPLUS = (
-    balance_frame((2023, "10.00", "20.00"), (2024, "40.00", "50.00"), (2025, "25.00", "30.00")),
-    [
-        "à la fin de 2025, c’est un excédent : ce montant restait une fois ses dépenses couvertes",
-        "est un excédent de 30,0 Md€, contre un excédent de 25,0 Md€ au budget voté",
-        "Depuis 2023, l’excédent le plus grand est de 50,0 Md€, en 2024, et le plus petit de "
-        "20,0 Md€, en 2023.",
-    ],
-)
+def test_each_section_that_the_page_had_before_keeps_its_address(marts_in: Any) -> None:
+    content = page.PAGE.content(marts_in())
+
+    folds = {b.id for b in blocks_of(content) if isinstance(b, Fold)}
+    assert {
+        "ce-que-l-etat-a-encaisse",
+        "le-detail-de-2024-ligne-par-ligne",
+        "les-totaux-de-la-source-qui-ne-tombent-pas-juste",
+        "le-solde-budgetaire-de-l-etat",
+        "d-ou-vient-l-argent-et-ou-il-va",
+        "les-mots-du-graphique-des-entrees-et-des-sorties",
+    } <= folds | {section_id(s.heading) for s in content.sections}
+
+
+BALANCE_SURPLUS = balance_frame((2024, "-40.00", "-50.00"), (2025, "25.00", "30.00"))
+BALANCE_NOT_VOTED = balance_frame((2024, "-40.00", "-50.00")).assign(voted_eur=None, gap_eur=None)
 
 
 @pytest.mark.parametrize(
-    ("balance", "expected", "value"),
-    [(*BALANCE_DEFICITS, 150.0), (*BALANCE_SURPLUS, 30.0), (*BALANCE_MIXED, 30.0)],
-    ids=["deficit", "surplus", "mixed"],
+    ("balance", "expected"),
+    [
+        (
+            frames(None)["budget_balance_years"],
+            "−150,0 Md€ en 2025, un déficit ; le budget voté prévoyait un déficit de 140,0 Md€",
+        ),
+        (
+            BALANCE_SURPLUS,
+            "30,0 Md€ en 2025, un excédent ; le budget voté prévoyait un excédent de 25,0 Md€",
+        ),
+        (BALANCE_NOT_VOTED, "−50,0 Md€ en 2024, exécuté, un déficit"),
+    ],
+    ids=["deficit", "surplus", "no vote"],
 )
-def test_the_balance_of_the_first_screen_says_deficit_or_surplus_with_the_lowest_and_highest_year(
-    marts_in: Any, balance: pd.DataFrame, expected: list[str], value: float
+def test_the_last_balance_is_named_a_deficit_or_a_surplus_beside_what_the_vote_planned(
+    marts_in: Any, balance: pd.DataFrame, expected: str
 ) -> None:
     content = page.PAGE.content(marts_in(budget_balance_years=balance))
 
-    text = first_screen(content)
-    for sentence in expected:
-        assert sentence in text
-    assert content.key_figures[1].value == value
+    assert last_figure(chart_of(content, "Solde budgétaire de l’État par année")) == expected
 
 
-def revenue_without(*dropped: int) -> pd.DataFrame:
+def revenue_until(year: int) -> pd.DataFrame:
     rows = frames(None)["revenue_vote_execution"]
-    return rows[~rows["year"].isin(dropped)]
+    return rows[rows["year"] <= year]
 
 
 @pytest.mark.parametrize(
-    ("replaced", "present", "absent"),
+    ("last_year", "expected", "caveat"),
     [
-        pytest.param(
-            {},
-            [
-                "En 2025, l’État a encaissé 360,0 Md€ de recettes nettes, soit 5,0 Md€ de moins "
-                "que le budget voté",
-                "un écart de 1,4 %",
-                "Depuis 2023, le plus bas est 350,0 Md€ en 2023 et le plus haut 380,0 Md€ en 2024.",
-                "Cet écart ne dit pas qu’il y a eu une faute : c’est la différence entre la "
-                "prévision votée et l’argent encaissé.",
-            ],
-            [],
-            id="below the vote, three years since the break",
+        (
+            2026,
+            "360,0 Md€ en 2025, 5,0 Md€ de moins que la prévision votée",
+            "En 2025, les recettes nettes sont inférieures de 1,4 % à la prévision",
         ),
-        pytest.param(
-            {"revenue_vote_execution": revenue_without(2025)},
-            ["En 2024, l’État a encaissé 380,0 Md€ de recettes nettes, soit 10,0 Md€ de plus"],
-            [],
-            id="above the vote",
-        ),
-        pytest.param(
-            {"revenue_vote_execution": revenue_without(2024, 2025)},
-            ["En 2023, l’État a encaissé 350,0 Md€"],
-            ["le plus bas est"],
-            id="one year since the break gives no lowest and highest",
+        (
+            2024,
+            "380,0 Md€ en 2024, 10,0 Md€ de plus que la prévision votée",
+            "En 2024, les recettes nettes sont supérieures de 2,7 % à la prévision",
         ),
     ],
+    ids=["below the vote, before a year that is voted only", "above the vote"],
 )
-def test_the_revenue_of_the_first_screen_gives_the_gap_and_the_lowest_and_highest_year(
-    marts_in: Any, replaced: dict[str, pd.DataFrame], present: list[str], absent: list[str]
+def test_the_last_collected_revenue_comes_with_its_gap_in_words_and_with_its_unit(
+    marts_in: Any, last_year: int, expected: str, caveat: str
 ) -> None:
-    content = page.PAGE.content(marts_in(**replaced))
+    content = page.PAGE.content(marts_in(revenue_vote_execution=revenue_until(last_year)))
 
-    text = first_screen(content)
-    for sentence in present:
-        assert sentence in text
-    for sentence in absent:
-        assert sentence not in text
+    assert last_figure(chart_of(content, "Recettes nettes")) == expected
+    assert caveat in words(content)
 
 
-def test_the_first_screen_explains_its_words_and_keeps_the_tables_out_of_its_points(
+@pytest.mark.parametrize(
+    ("published", "questions"),
+    [
+        (
+            ALL,
+            [
+                "Le solde budgétaire est-il « recettes moins dépenses » ?",
+                "Peut-on comparer 2022 et 2023 ?",
+                "Un écart avec le vote est-il une faute ?",
+            ],
+        ),
+        ((page.BALANCE_YEARS,), ["Le solde budgétaire est-il « recettes moins dépenses » ?"]),
+        ((page.BALANCE_MONTHS,), None),
+    ],
+    ids=["all", "no revenue", "no chart by year"],
+)
+def test_the_questions_before_comparing_are_those_of_the_charts_on_the_page(
+    marts_in: Any, published: tuple[Any, ...], questions: list[str] | None
+) -> None:
+    content = page.PAGE.content(marts_in(published))
+
+    asked = [b for b in blocks_of(content) if isinstance(b, BeforeComparing)]
+    assert [[c.question for c in b.caveats] for b in asked] == ([questions] if questions else [])
+
+
+def test_the_summary_tells_the_last_revenue_with_its_levies_and_the_last_balance(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    text = first_screen(content)
-    for explained in (
-        "milliards d’euros (Md€)",
-        "après déduction des impôts remboursés ou annulés et avant ce que l’État reverse aux "
-        "collectivités territoriales et à l’Union européenne",
-        "comptabilité budgétaire de l’État, qui compte ce qui est encaissé et payé dans l’année",
-        "la prévision de recettes adoptée par le Parlement",
-        "comptes spéciaux, des comptes à part",
-        "budgets annexes, ceux de certains services de l’État",
-    ):
-        assert explained in text
-    assert len(content.key_points) == 3
-    assert "totaux" not in text and "séries" not in text
+    assert content.summary is not None
+    assert content.summary.answer == (
+        "En 2025, l’État a encaissé 360,0 Md€ de recettes nettes, dont 69,0 Md€ reversés aux "
+        "collectivités territoriales et à l’Union européenne. Son solde budgétaire de 2025 est "
+        "un déficit de 150,0 Md€ (comptabilité budgétaire de l’État)."
+    )
+    assert content.summary.exhibits == (
+        chart_of(content, "Recettes nettes"),
+        chart_of(content, "Solde budgétaire de l’État par année"),
+    )
 
 
-def test_the_headline_is_the_latest_year_with_a_collected_amount_not_a_voted_only_year(
-    marts_in: Any,
-) -> None:
-    content = page.PAGE.content(marts_in())
+def test_with_no_collected_revenue_the_page_has_no_summary_and_no_gap(marts_in: Any) -> None:
+    rows = frames(None)["revenue_vote_execution"].query("year == 2026").reset_index(drop=True)
 
-    assert content.key_figures[0].value == 360.0
-    assert "en 2025" in text_of(content.key_figures[0].sentence.parts)
-    assert "2026" not in first_screen(content)
+    content = page.PAGE.content(marts_in(revenue_vote_execution=rows))
+
+    assert content.summary is None
+    assert "Un écart avec le vote est-il une faute ?" not in [
+        c.question for b in blocks_of(content) if isinstance(b, BeforeComparing) for c in b.caveats
+    ]
 
 
 def test_a_total_whose_lines_do_not_add_up_shows_both_numbers_the_size_of_the_gap_and_its_reason(
@@ -362,13 +354,8 @@ def test_the_years_with_no_forecast_for_the_fonds_de_concours_have_no_value_and_
     ]
     rows = {r.name: r.values for r in table.rows}
     assert rows == {"2022": (7.0, None, None), "2023": (6.0, None, None), "2024": (8.0, 6.0, 2.0)}
-    section = next(s for s in content.sections if s.heading == "Ce que l’État a encaissé")
-    note = next(
-        i
-        for i, b in enumerate(section.blocks)
-        if "donne 0 pour le budget voté des fonds" in text_of(getattr(b, "parts", ()))
-    )
-    assert note < section.blocks.index(table)
+    line = "Les fonds de concours, sans budget voté dans la source pour les années 2022 et 2023"
+    assert table in fold_of(content, line).blocks
     text = words(content)
     assert "De 2022 à 2023, le fichier de la Direction générale des Finances publiques donne 0" in (
         text
@@ -431,7 +418,7 @@ def test_the_notes_of_the_detail_say_which_years_it_covers_and_why_the_totals_di
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    section = next(s for s in content.sections if s.heading.startswith("Le détail de 2024"))
+    section = fold_of(content, "Les recettes de 2024, ligne par ligne")
     table = table_of(content, "Recettes de 2024")
     position = section.blocks.index(table)
     before = " ".join(
@@ -468,7 +455,7 @@ def test_the_gap_to_the_law_is_left_out_when_the_revenue_mart_is_not_published(
     assert "Pour les autres années" not in text
 
 
-def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
+def test_the_table_says_which_years_have_the_refunds_of_local_taxes_off_and_the_text_why(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
@@ -488,16 +475,9 @@ def test_the_break_between_2022_and_2023_is_drawn_and_written_in_the_table(
         "2025": (360.0, 365.0, -5.0, "non"),
         "2026": (None, 380.0, None, "non"),
     }
-    (rule,) = [unit for unit in units(drawn.spec) if unit["mark"]["type"] == "rule"]
-    assert drawn.spec["datasets"][rule["data"]["name"]] == [{"year": 2023}]
-    section = next(s for s in content.sections if s.heading == "Ce que l’État a encaissé")
-    note = next(
-        i
-        for i, b in enumerate(section.blocks)
-        if "Rupture de série" in text_of(getattr(b, "parts", ()))
-    )
-    assert note < section.blocks.index(drawn)
-    assert "(les prélèvements sur les recettes, 69,0 Md€ en 2025)" in words(content)
+    text = words(content)
+    assert "Jusqu’en 2022, elles sont aussi diminuées des remboursements et dégrèvements" in text
+    assert "l’Union européenne (69,0 Md€ en 2025)" in text
 
 
 def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_filled(
@@ -505,23 +485,24 @@ def test_a_bar_chart_draws_the_voted_amount_in_outline_and_the_executed_one_fill
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    for title, voted, other in (
-        ("Recettes nettes", {2023: 360.0, 2024: 370.0, 2026: 380.0}, {2023: 350.0, 2024: 380.0}),
+    for title, concept, voted, other in (
+        (
+            "Recettes nettes",
+            "revenue",
+            {2023: 360.0, 2024: 370.0, 2026: 380.0},
+            {2023: 350.0, 2024: 380.0, 2026: None},
+        ),
         (
             "Solde budgétaire de l’État par année",
+            "balance",
             {2023: -160.0, 2025: -140.0},
             {2023: -170.0, 2025: -150.0},
         ),
     ):
         spec = chart_of(content, title).spec
-        by_style = {
-            u["mark"]["style"].rsplit(".", 1)[1]: u
-            for u in units(spec)
-            if u["mark"]["type"] == "bar"
-        }
-        for style, expected in (("voted", voted), ("outturn", other)):
-            rows = spec["datasets"][by_style[style]["data"]["name"]]
-            assert {r["year"]: r["amount"] for r in rows if r["year"] in expected} == expected
+        for stage, expected in (("voted", voted), ("outturn", other)):
+            drawn = drawn_levels(spec, f"fill.{concept}.{stage}")
+            assert {year: drawn[year] for year in expected} == expected
 
 
 def test_the_table_of_the_balance_by_year_gives_the_three_amounts_of_each_year(
@@ -543,34 +524,57 @@ def test_the_table_of_the_balance_by_year_gives_the_three_amounts_of_each_year(
     }
 
 
-def test_the_total_from_january_and_the_flow_of_a_month_are_two_charts_and_the_year_stops(
+def test_the_months_of_a_year_are_one_chart_of_the_total_or_of_each_month_alone(
     marts_in: Any,
 ) -> None:
     content = page.PAGE.content(marts_in())
 
-    total = chart_of(content, "Solde budgétaire de l’État, total depuis le 1er janvier")
-    flow = chart_of(content, "Solde budgétaire de l’État de chaque mois pris seul")
-    for drawn, field, march, last in (
-        (total, "from_january", -30.0, {"décembre 2024": (-120.0,), "mars 2025": (-15.0,)}),
-        (flow, "of_month", -10.0, {"décembre 2024": (-10.0,), "mars 2025": (-5.0,)}),
-    ):
-        (unit,) = units(drawn.spec)
-        assert unit["encoding"]["y"]["field"] == field
-        rows = drawn.spec["datasets"][unit["data"]["name"]]
-        assert next(r[field] for r in rows if (r["year"], r["month"]) == (2024, 3)) == march
-        assert drawn.table is not None
-        assert {r.name: r.values for r in drawn.table.rows} == last
-    text = words(content)
-    both = paragraph_with(content, "Le choix de l’année, au-dessus du ")
-    assert cited(both) == [total, flow]
-    assert total.controls == flow.controls
-    (control,) = total.controls
-    assert [o.value for o in control.options] == [2024, 2025] and control.chosen == 2025
-    assert "L’année 2025 n’est pas complète : le dernier mois publié est mars" in text
+    drawn = chart_of(content, "Solde budgétaire de l’État, mois par mois")
+    total = {"vue": page.FROM_JANUARY}
+    alone = {"vue": page.OF_MONTH}
+    levels = {
+        (year, name): drawn_levels(drawn.spec, style, year=year, **view)
+        for year in (2024, 2025)
+        for name, style, view in (
+            ("total", "line.balance.outturn", total),
+            ("alone", "fill.balance.outturn", alone),
+        )
+    }
+    assert levels[2024, "total"] == {month: -10.0 * month for month in range(1, 13)}
+    assert levels[2024, "alone"] == dict.fromkeys(range(1, 13), -10.0)
+    assert levels[2025, "total"] == {1: -5.0, 2: -10.0, 3: -15.0}
+    assert levels[2025, "alone"] == {1: -5.0, 2: -5.0, 3: -5.0}
+    assert {tuple(r.keys.values()): f"{r.figure} {r.beside}" for r in drawn.readings} == {
+        (2024, page.FROM_JANUARY): "−120,0 Md€ fin décembre 2024, total depuis le 1er janvier, "
+        "un déficit",
+        (2025, page.FROM_JANUARY): "−15,0 Md€ fin mars 2025, total depuis le 1er janvier, "
+        "un déficit",
+        (2024, page.OF_MONTH): "−10,0 Md€ en décembre 2024, solde du mois seul, un déficit",
+        (2025, page.OF_MONTH): "−5,0 Md€ en mars 2025, solde du mois seul, un déficit",
+    }
+    assert drawn.table is not None
+    assert [(r.name, r.values) for r in drawn.table.rows if r.keys == {"year": 2025}] == [
+        ("janvier 2025", (-5.0, -5.0)),
+        ("février 2025", (-10.0, -5.0)),
+        ("mars 2025", (-15.0, -5.0)),
+    ]
+    assert "L’année 2025 s’arrête en mars, dernier mois publié." in words(content)
 
-    done = frames(None)["budget_balance_months"].query("year == 2024")
-    complete = page.PAGE.content(marts_in(budget_balance_months=done))
-    assert "n’est pas complète" not in words(complete)
+
+def test_a_month_that_the_source_lacks_cuts_the_line_and_has_no_bar_and_no_row(
+    marts_in: Any,
+) -> None:
+    rows = frames(None)["budget_balance_months"].query("year != 2024 or month != 5")
+
+    content = page.PAGE.content(marts_in(budget_balance_months=rows))
+
+    drawn = chart_of(content, "Solde budgétaire de l’État, mois par mois")
+    line = drawn_levels(drawn.spec, "line.balance.outturn", year=2024, vue=page.FROM_JANUARY)
+    bars = drawn_levels(drawn.spec, "fill.balance.outturn", year=2024, vue=page.OF_MONTH)
+    assert (line[4], line[5], line[6]) == (-40.0, None, -60.0)
+    assert sorted(bars) == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12]
+    assert drawn.table is not None
+    assert "mai 2024" not in [row.name for row in drawn.table.rows]
 
 
 def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_years_of_a_control(
@@ -590,43 +594,80 @@ def test_the_page_gives_one_file_for_each_mart_and_a_second_one_with_all_the_yea
     flows = by_name[ALL_YEARS_FILES[budget_flows.FLOWS]]
     assert set(flows.rows["year"]) == {2024, 2025, 2026}
     assert by_name["solde-mensuel"].title != every.title
-    assert f"le fichier CSV « {every.title} » les donne tous" in words(content)
     assert {name: d.marts for name, d in by_name.items() if name != "solde-mensuel"} == {
         name: (ref,) for ref, name in DOWNLOADS.items() if ref != page.BALANCE_MONTHS
     } | {name: (ref,) for ref, name in ALL_YEARS_FILES.items()}
 
 
-@pytest.mark.parametrize(
-    ("published", "message"),
-    [
-        ((page.BALANCE_YEARS,), "Le solde de chaque mois n’est pas encore publié."),
-        (
-            (page.BALANCE_MONTHS,),
-            "Le solde de chaque année n’est pas encore publié.",
-        ),
-    ],
-    ids=["only the years", "only the months"],
-)
-def test_with_one_balance_mart_the_message_names_the_missing_part_and_not_the_whole_section(
-    marts_in: Any, published: tuple[Any, ...], message: str
+MONTHS_CHART = "figure:has(h3:text-is('Solde budgétaire de l’État, mois par mois'))"
+
+
+def test_the_year_and_the_view_change_the_chart_its_figure_its_table_and_its_file_by_keyboard(
+    browser: Browser, tmp_path: Path, marts_in: Any
 ) -> None:
-    content = page.PAGE.content(marts_in(published))
+    marts_in()
+    site = build(tmp_path / "site", page.PAGE)
 
-    section = next(s for s in content.sections if s.heading == "Le solde budgétaire de l’État")
-    texts = [text_of(b.parts) for b in section.blocks if isinstance(b, Paragraph)]
-    assert message in texts
-    assert not any("Les données de cette partie" in t for t in texts)
+    with browsing(browser, site) as seen:
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        chart = browsed.locator(MONTHS_CHART)
+        year = chart.get_by_label("Année")
+
+        def state(end_of_line: str, bars: int) -> dict[str, Any]:
+            """The full state of the part, once the drawing has the last value and the bars."""
+            drawing = chart.locator(".chart-view svg")
+            expect(drawing).to_contain_text(end_of_line)
+            expect(drawing.locator(".mark-rect.role-mark path")).to_have_count(bars)
+            name, text = taken(browsed, "Solde budgétaire de chaque mois, année choisie (CSV)")
+            return {
+                "figure": chart.locator(".chart-figure:visible").all_inner_texts(),
+                "sentence": chart.locator(".chart-reading:visible").all_inner_texts(),
+                "marks": [
+                    path.get_attribute("d")
+                    for path in drawing.locator(".role-mark path").element_handles()
+                ],
+                "texts": sorted(drawing.locator("text").all_text_contents()),
+                "table": browsed.locator(
+                    "table:has(th:text-is('Mois')) tbody tr:not([hidden])"
+                ).all_text_contents(),
+                "file": (name, text),
+            }
+
+        opening = state("−15,0", 0)
+        year.focus()
+        browsed.keyboard.press("ArrowUp")
+        of_2024 = state("−120,0", 0)
+        year.focus()
+        browsed.keyboard.press("Tab")
+        browsed.keyboard.press("ArrowRight")
+        alone = state("déc.", 12)
+        year.focus()
+        browsed.keyboard.press("Tab")
+        browsed.keyboard.press("ArrowLeft")
+        year.focus()
+        browsed.keyboard.press("ArrowDown")
+        undone = state("−15,0", 0)
+
+    assert [len(one["table"]) for one in (opening, of_2024, alone)] == [3, 12, 12]
+    assert [len(rows_of(one["file"][1])) - 1 for one in (opening, of_2024, alone)] == [3, 12, 12]
+    assert [one["figure"][0][:6] for one in (opening, of_2024, alone)] == [
+        "−15,0\u202f",
+        "−120,0",
+        "−10,0\u202f",
+    ]
+    assert alone["sentence"] != of_2024["sentence"]
+    assert (alone["table"], alone["file"]) == (of_2024["table"], of_2024["file"])
+    assert undone == opening
 
 
-def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and_undoes(
+def test_after_a_choice_the_file_of_the_flows_holds_the_rows_of_the_year_and_undoes(
     browser: Browser, tmp_path: Path, marts_in: Any
 ) -> None:
     marts = marts_in()
     site = build(tmp_path / "site", page.PAGE)
     flows = marts[budget_flows.FLOWS].rows
-    months = marts[page.BALANCE_MONTHS].rows
     flow_button = "Télécharger : Flux du budget général, année choisie (CSV)"
-    month_button = "Télécharger : Solde budgétaire de chaque mois, année choisie (CSV)"
 
     def shown(browsed: Any, button: str) -> tuple[Any, ...]:
         """The name, header and rows of the file, and the years that the flows table shows."""
@@ -640,16 +681,12 @@ def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and
     with browsing(browser, site) as seen:
         browsed = seen.open("recettes-et-solde.html")
         wait_for_charts(browsed)
+        browsed.get_by_text("Le tableau, avec chaque mission", exact=True).click()
         flow_opening = shown(browsed, flow_button)
-        month_opening = shown(browsed, month_button)
         browsed.select_option("#filtre-flow_year", "2024")
         flow_2024 = shown(browsed, flow_button)
-        browsed.select_option("#filtre-year", "2024")
-        month_2024 = shown(browsed, month_button)
         browsed.select_option("#filtre-flow_year", "2025")
-        browsed.select_option("#filtre-year", "2025")
         flow_undone = shown(browsed, flow_button)
-        month_undone = shown(browsed, month_button)
 
     for name, header, rows, table_years in (flow_opening, flow_2024):
         year = rows[0][header.index("year")]
@@ -659,9 +696,3 @@ def test_after_a_choice_in_each_control_each_file_holds_the_rows_of_the_year_and
         assert set(table_years) == {year}
     assert flow_2024 != flow_opening
     assert flow_undone == flow_opening
-    for _, header, rows, _ in (month_opening, month_2024):
-        year = rows[0][header.index("year")]
-        assert {row[header.index("year")] for row in rows} == {year}
-        assert len(rows) == (months["year"] == int(year)).sum()
-    assert (len(month_opening[2]), len(month_2024[2])) == (3, 12)
-    assert month_undone == month_opening

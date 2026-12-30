@@ -8,71 +8,83 @@ from types import ModuleType
 
 import pytest
 
-from web.model import Block, MartRef, Marts, Page, Paragraph, Section, Strong
+from web.model import (
+    BeforeComparing,
+    Caveat,
+    Fold,
+    MartRef,
+    Marts,
+    Page,
+    Paragraph,
+    Section,
+    Summary,
+)
 from web.pages import budget_execute, budget_tests, budget_vote
-from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
+from web.pages.rules import BudgetTest, Part, commitments, debt_arithmetic, forecast_realism
 
 RULES = {"A": commitments, "B": debt_arithmetic, "C": forecast_realism}
 MARTS: Marts = {MartRef("core", "macro_fr", ("year",)): None}
 
 
-def show_only(monkeypatch: pytest.MonkeyPatch, *names: str) -> None:
-    """Make each named rule show one paragraph, and each other rule nothing."""
+def show(monkeypatch: pytest.MonkeyPatch, **summaries: Summary | None) -> None:
+    """Make each rule give one section, one fold and one caveat, with the summary named for it."""
 
-    def blocks_of(name: str, marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
-        shown = (Paragraph(f"{name} of {test.name}, {len(marts)} mart"),)
-        return shown if name in names else ()
+    def part_of(name: str, test: BudgetTest) -> Part:
+        return Part(
+            f"Section {name}",
+            (Paragraph(f"{name} of {test.name}"),),
+            (Fold(f"Fold {name}", (Paragraph(f"fold {name}"),), id=f"fold-{name}"),),
+            (Caveat(f"Question {name} ?", (Paragraph(f"answer {name}"),)),),
+            summaries.get(name),
+        )
 
     for name, module in RULES.items():
-        monkeypatch.setattr(
-            module, "blocks", lambda marts, test, name=name: blocks_of(name, marts, test)
-        )
+        monkeypatch.setattr(module, "part", lambda marts, test, name=name: part_of(name, test))
+        monkeypatch.setattr(module, "downloads", lambda marts, test: ())
 
 
 @pytest.mark.parametrize(
-    ("page", "test"),
+    ("page", "test", "order"),
     [
-        pytest.param(budget_vote.PAGE, "VOTED_BUDGET", id="test-2"),
-        pytest.param(budget_execute.PAGE, "EXECUTION", id="test-3"),
+        pytest.param(budget_vote.PAGE, "VOTED_BUDGET", "ABC", id="test-2"),
+        pytest.param(budget_execute.PAGE, "EXECUTION", "BAC", id="test-3"),
     ],
 )
-def test_a_test_page_shows_the_section_of_each_rule_for_its_test(
-    monkeypatch: pytest.MonkeyPatch, page: Page, test: str
+def test_a_test_page_shows_a_section_for_each_rule_in_its_order_then_the_caveats_then_the_folds(
+    monkeypatch: pytest.MonkeyPatch, page: Page, test: str, order: str
 ) -> None:
-    show_only(monkeypatch, "A", "B", "C")
+    show(monkeypatch)
 
     content = page.content(MARTS)
 
     assert content.blocks == ()
-    assert content.sections == (
-        Section("Règle A : les engagements", (Paragraph(f"A of {test}, 1 mart"),)),
-        Section("Règle B : l’arithmétique de la dette", (Paragraph(f"B of {test}, 1 mart"),)),
-        Section("Règle C : le réalisme des prévisions", (Paragraph(f"C of {test}, 1 mart"),)),
+    assert content.sections == tuple(
+        Section(f"Section {name}", (Paragraph(f"{name} of {test}"),)) for name in order
     )
+    before, *folds = content.closing
+    assert isinstance(before, BeforeComparing)
+    assert [caveat.question for caveat in before.caveats] == [f"Question {n} ?" for n in order]
+    assert [fold.id for fold in folds if isinstance(fold, Fold)] == [f"fold-{n}" for n in order]
 
 
-def test_a_rule_that_shows_nothing_has_no_heading_on_the_page(
+def test_a_test_page_with_no_caveat_has_no_block_before_comparing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    show_only(monkeypatch, "B")
+    for module in RULES.values():
+        monkeypatch.setattr(module, "part", lambda marts, test: Part("Section", ()))
+        monkeypatch.setattr(module, "downloads", lambda marts, test: ())
 
-    content = budget_vote.PAGE.content(MARTS)
-
-    assert [section.heading for section in content.sections] == [debt_arithmetic.HEADING]
-    assert content.blocks == ()
+    assert budget_vote.PAGE.content(MARTS).closing == ()
 
 
-def test_a_test_page_says_that_it_is_in_construction_while_no_rule_shows_anything(
+def test_a_test_page_takes_the_summary_of_the_first_rule_that_gives_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    show_only(monkeypatch)
+    rule_a, rule_b = Summary("A", ()), Summary("B", ())
+    show(monkeypatch, A=rule_a, B=rule_b, C=None)
 
-    content = budget_vote.PAGE.content(MARTS)
-
-    assert content.sections == ()
-    (paragraph,) = content.blocks
-    assert isinstance(paragraph, Paragraph)
-    assert paragraph.parts[0] == Strong("En construction.")
+    assert budget_vote.PAGE.content(MARTS).summary == rule_a
+    assert budget_execute.PAGE.content(MARTS).summary == rule_b
 
 
 def test_a_rule_gives_its_marts_to_the_page_of_a_test_that_reads_them_only(

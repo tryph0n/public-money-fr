@@ -8,7 +8,7 @@ import pytest
 from altair.typing import ChartType
 
 from tests.look_support import lines_chart
-from web.chart_look import CHART_THEMES, Concept, themes_script
+from web.chart_look import CHART_THEMES, themes_script
 from web.charts import chart, fill, label, look
 
 
@@ -38,44 +38,46 @@ def test_the_two_chart_themes_are_one_file_for_the_site() -> None:
 
 
 @pytest.mark.parametrize(
-    ("concept", "stage", "rank", "message"),
+    ("concept", "stage", "message"),
     [
-        ("dette", "outturn", None, "no concept 'dette'"),
-        ("debt", "executed", None, "no stage 'executed'"),
-        ("debt", "announced", None, "does not go with the concept debt"),
-        ("announced", "outturn", 1, "does not go with the concept announced"),
-        ("announced", "announced", None, "rank from 0"),
-        ("announced", "announced", 3, "rank from 0"),
-        ("debt", "outturn", 1, "only the laws"),
+        ("dette", "outturn", "no concept 'dette'"),
+        ("debt", "executed", "no stage 'executed'"),
     ],
     ids=[
         "unknown-concept",
         "unknown-stage",
-        "announced-stage-of-another-concept",
-        "laws-at-outturn",
-        "law-without-rank",
-        "rank-out-of-range",
-        "rank-of-another-concept",
     ],
 )
-def test_look_refuses_a_name_that_does_not_exist_or_does_not_go_together(
-    concept: str, stage: str, rank: int | None, message: str
-) -> None:
+def test_look_refuses_a_name_that_does_not_exist(concept: str, stage: str, message: str) -> None:
     with pytest.raises(ValueError, match=message):
-        look(concept, stage, rank=rank)  # type: ignore[arg-type]
+        look(concept, stage)  # type: ignore[arg-type]
 
 
-@pytest.mark.parametrize(("concept", "rank"), [("spending", None), ("announced", 0)])
-def test_a_label_refuses_a_tone_that_is_only_for_lines_and_says_to_leave_it_in_ink(
-    concept: Concept, rank: int | None
+def test_a_label_takes_a_role_and_no_concept_so_text_has_no_data_colour() -> None:
+    with pytest.raises(ValueError, match="no label role 'debt'"):
+        label("debt")  # type: ignore[arg-type]
+    for role in ("name", "value", "note", "halo", "on-trunk"):
+        assert label(role)["style"] in CHART_THEMES["light"]["style"]  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_each_concept_has_a_line_and_a_filled_style_at_each_stage(
+    mode: str,
 ) -> None:
-    with pytest.raises(ValueError, match="draws lines, not text.*without `label"):
-        label(concept, rank=rank)
+    styles = set(CHART_THEMES[mode]["style"])
+    expected = {
+        f"{kind}.{concept}.{stage}"
+        for kind in ("line", "fill")
+        for concept in ("debt", "balance", "spending", "revenue", "comparison", "rate", "growth")
+        for stage in ("outturn", "voted", "forecast")
+    }
+    assert expected <= styles
 
 
 BASE = alt.Chart(alt.Data(values=[{"a": 1}])).encode(x="a:Q")
 LINE, BAR = BASE.mark_line(), BASE.mark_bar()
 RED = alt.value("red")
+TEXT = BASE.mark_text(**label())
 
 
 @pytest.mark.parametrize(
@@ -111,8 +113,19 @@ RED = alt.value("red")
         (BASE.mark_line(style="line.debt.outurn"), "no style 'line.debt.outurn': use `look"),
         (BASE.mark_line(style=[look("debt")["style"], "x"]), "no style 'x'"),
         (BASE.mark_bar(**look("debt", "voted")), "'line.debt.voted' does not fit bar.*`fill"),
-        (BASE.mark_text(**look("spending")), "'line.spending.outturn' does not fit text"),
+        (
+            BASE.mark_text(**look("spending")),
+            "chart essai: .*'line.spending.outturn' does not fit text",
+        ),
+        (BASE.mark_text(**fill("debt")), "chart essai: .*'fill.debt.outturn' does not fit text"),
         (BASE.mark_line(**fill("debt")), "'fill.debt.outturn' does not fit line"),
+        (TEXT.encode(color="c:N"), "`color` on a text: remove it.*`label\\(\\)`"),
+        (alt.layer(TEXT, LINE).encode(color="c:N"), "`color` on a text: remove it"),
+        (
+            alt.layer(alt.layer(TEXT, LINE), BAR).encode(color="c:N"),
+            "`color` on a text: remove it",
+        ),
+        (TEXT.encode(opacity="c:N"), "`opacity` on a text"),
         (BAR.encode(x=alt.X("a:Q", axis=alt.Axis(style="line.debt.voted"))), "not fit axis"),
     ],
     ids=[
@@ -138,7 +151,12 @@ RED = alt.value("red")
         "unknown-style-in-a-list",
         "style-of-a-line-on-a-bar",
         "style-of-a-line-on-a-text",
+        "style-of-a-bar-on-a-text",
         "style-of-a-bar-on-a-line",
+        "colour-field-on-a-text",
+        "colour-field-shared-with-a-text-layer",
+        "colour-field-shared-with-a-nested-text-layer",
+        "opacity-field-on-a-text",
         "style-outside-a-mark",
     ],
 )

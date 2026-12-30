@@ -598,42 +598,129 @@ deploys nothing; the `CI` run of the newer commit deploys it once it passes. A r
 of `pages` uses the commit of that run and deploys it again: to deploy the last commit of `main`,
 run `pages` by hand.
 
-## Pages and menu of the site
+## Pages, header and tabs of the site
 
-`web/catalog.py` lists the pages and the menu: the home page, then each entry of the menu, a page or
-a group of pages under one heading. The build writes the pages of this list and no other. To add a
-page, add its module in `web/pages/`, its entry in `web/catalog.py` and its URL in the list of
-`tests/site_support.py`. That list is typed by hand, so that a page that leaves the catalogue by
-mistake fails a test. The title of a page is also its text in the menu and in the links of the other
-pages.
+`web/catalog.py` lists the pages and the header: the home page, then each entry of the header, a page
+or a project. A project (`web.model.Project`) is a name and its pages in the order of its tabs; the
+pages of « Finances publiques » are listed once, in `web/pages/projects.py`. The tabs, their
+numbers, the header link and the browser title of a page come from that list. Each page of a
+project names the colour of its folder in `Page.folder`, a key of `web.theme.FOLDERS` that no other
+page of the project has; the build refuses a page with no question, no key, an unknown key or the
+key of another page. The build writes the pages of this list and no other. To add a page to a
+project, add its module in `web/pages/`, its entry in `web/pages/projects.py` (and a folder colour
+in `web/theme.py`) and its URL in the list of `tests/site_support.py`. That list is typed by hand, so
+that a page that leaves the catalogue by mistake fails a test. The title of a page is its name in
+the tabs and in the links of the other pages; its heading, for a page of a project, is its
+question, the `h1`. The browser title is the name of the page, then the name of the project, then
+« Argent public ».
 
-A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`).
-Remove the call when the page gets its first mart: a test of `tests/test_site.py` fails when a page
-reads a mart and still says that it is in construction.
+The head of each page holds what a social network or a chat shows for a link of the page
+(`web/share.py`), in the tags of the [Open Graph protocol](https://ogp.me/): the type `website`, the
+address of the page, the browser title, a description and [the image of the
+site](#the-image-for-shared-links). The description is the question of the page. A page that has no
+question sets `Page.description`: one sentence that stays true when the data change, so with no
+figure. A page that shows no data yet sets it too, because its question alone promises data.
+
+A page that shows no data yet says so with `under_construction` (`web/pages/construction.py`), and
+its `Page.description` starts with the same words. Remove both when the page gets its first mart: a
+test of `tests/test_site.py` fails when a page reads a mart and still says that it is in
+construction, and one of `tests/test_share.py` when only one of the two says it.
 
 A section with much of its own (names, drawing rule, table) has its own module beside the page, which
-calls it: `web/pages/budget_flows.py` gives the last two sections of « Recettes et solde » (the chart
-of the flows, then the words that it uses), their control and their downloads, and
-`web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses : voté et exécuté ».
+calls it: `web/pages/budget_flows.py` gives a section of « Recettes et solde budgétaire » (the chart
+of the flows, then two folds: its table, and the words that it uses), its control and its downloads, and
+`web/pages/depenses_effectifs.py` gives the section on the staff of « Dépenses ».
 
-The home page (`web/pages/home.py`), `README.md` (section Status) and `docs/index.md` say which
-projects show data and which do not yet. Change the three texts in the pull request that gives a
-project its first data: a test of `tests/test_site.py` fails when the sentence of the home page is
-false, and no test checks this sentence in the two other files.
+The home page shows the folder of each page of each project, one under the other, from the list of the
+project and from the summary of each page ([The summary of a page](#the-summary-of-a-page)). Its own
+module, `web/pages/home.py`, holds only its title and « Le reste du site ». It says that a page is
+in construction until the page names a mart.
 
-The pages « Test 2 : le budget voté » and « Test 3 : l’exécution » show the same three sections, one
-for each of rules A, B and C ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
-execution](test_3_execution.md)). Each section has its own module in `web/pages/rules/`, with the
-heading, the marts and a function `blocks` that both pages call with the test that they show. A rule
-whose function returns no block has no heading on the page. `web/pages/budget_tests.py` puts the
-sections together, and says that the page is in construction while no rule returns a block.
+`README.md` (section Status) and `docs/index.md` say which projects show data and which do not yet.
+Change the two texts in the pull request that gives a project its first data: no test checks them.
 
-The group of the menu is a `<details>` element, closed when a page opens, so that the title of the
-page stays on the first screen of a phone. It needs no script: the browser opens it with a click,
-Enter or Space. The open list moves the page down and covers nothing.
+The pages « Cohérence du budget voté » and « Cohérence de l’exécution » show the same three rules, A, B
+and C, each page in its own order ([Test 2: the voted budget](test_2_voted_budget.md), [Test 3: the
+execution](test_3_execution.md)). Each rule has its own module in `web/pages/rules/`, with the marts
+and a function `part(marts, test)` that both pages call with the test that they show. It returns a
+`Part`: the section (a plain heading and its blocks), the folds, the caveats of the block « Avant de
+comparer » and, for the first rule of the page that has one, the summary. A rule whose mart is not
+published still gives its section and its fold, with the message of `NOT_PUBLISHED`, so that its
+old address (`#regle-a-les-engagements`, `#regle-b-l-arithmetique-de-la-dette`,
+`#regle-c-le-realisme-des-previsions`) opens a place on both pages. `web/pages/budget_tests.py` puts the
+parts together: the sections, then « Avant de comparer », then the folds.
+
+The header links the projects and the other pages as plain links, with no script. The tabs of a
+project are an ordered list of links in a `nav` on each page of that project; the tab of the page has
+`aria-current="page"`, and the list is never a `tablist`, because each tab is a link to another
+page. The theme switch is in the footer. A row of tabs takes as many tabs as fit with their longest
+word whole, then the next tab goes to a new row, so a ninth tab needs no change of the style sheet.
+Each number and each name holds two hidden copies of itself (`data-text` in `page.html`), one in the
+weight of the current tab and one in the weight of the others. A tab keeps the size of the wider one,
+current or not, so the row has the same height on each page and the title does not move.
+
+### The frame of a page
+
+`page.html` gives a page one of three frames, from its place in the catalogue:
+
+- A page of a project: `.folder`, a band in the colour of its tab as wide as the window, with the
+  question, the contents and the first sheet (the opening), then `.parts`, the rest of the page on
+  the desk.
+- The home page: `.home`, its title on the desk, then the folders of the project, then `.parts`.
+- Any other page: `.plain`, one sheet with the outline of a folder.
+
+A chart, a table and a list of entries each lie on a `.sheet`, which `blocks.html` writes. Put no
+control, no data colour and no second text straight on `.folder`: `tests/test_browser_frame.py`
+fails on each page that does. The three elements are as wide as the window, and `--edge` is the
+space at their two sides, so their contents line up. A child of a frame or of a section stops at the
+length of a line of text; a part that needs the whole width sets `max-width: none` in its own rule.
+
+The same test file reads each page of the catalogue, with its folds open, at the widths of the
+design, with no script, with the browser font at 200 % and with the text spacing of WCAG 2.2, 1.4.12.
+It fails on a page that scrolls sideways, on a text that leaves its box or covers another one, on a
+control under 24 px, and on a focus ring that is cut. A new page is read with no new test. Give a
+breakpoint in `em` and not in `px`, so that a larger browser font gives a page the layout of a
+narrower screen.
 
 The name of the site is `SITE_NAME` in `web/model.py`. The home page, the `<title>` of each page, the
 name at the top of the page and the footer read it there.
+
+### The summary of a page
+
+Each page of a project ends with the folder of the next one, and the last page with the first
+(`web/folders.py`). The home page shows all of them. A folder shows the question of its page, then
+its `Content.summary`: the answer, the small drawings, and a link to each table that
+has the values. A page writes its summary in its own `content`, and no shared file changes:
+
+```python
+paid = [(year, billions(amount)) for year, amount in executed]
+Content(
+    summary=Summary(
+        f"En {last_year}, l’État a dépensé {number(last_amount, 1)} Md€.",
+        drawings=(
+            small_bars(paid, "spending", "Dépensé", unit="Md€", system=SYSTEM, broken=BREAK),
+        ),
+        exhibits=(spending_chart,),
+    ),
+    ...
+)
+```
+
+- The answer repeats figures of the page, so take both from one computation: `last_amounts` in
+  `web/pages/finances_publiques.py` gives the summary. It names the year and the
+  accounting system, and gives each sign in words ([Wording rules](wording_rules.md)).
+- `small_bars` and `small_lines` (`web/small_chart.py`) draw an SVG at the build. They write the
+  notes under the drawing from the values: the unit, the years, the accounting system, the break, a
+  forecast, a missing year, a gap of zero. A drawing holds no colour; `style.css` gives the one of its
+  concept. Amounts that a reader compares take the same `ends`, so that they have one scale.
+- `exhibits` holds the charts or the tables of the page that have the values of the drawings: one for
+  all the drawings, or one for each. The folder links the table of each; of several links, each one
+  starts with the name of its drawing (« Recettes nettes : voir le tableau de 2013 à 2025 »), for the
+  number of a table means nothing on another page. The build stops when one is not on the page, or
+  when a drawing has none.
+- A folder shows the question alone when its page has no summary, and also when one mart of the page
+  is not published: a page must not compute a summary from rows that it lacks, and the build drops
+  the one that it gives.
 
 ## Marts of the site
 
@@ -666,18 +753,18 @@ What the build does when a mart is missing:
 The function of a page takes the blocks of each part from `mart_blocks` (`web/marts.py`), which
 returns the message in place of the part when one of its marts is not published yet. Each part gets
 its own copy of the rows and can change them. A page that draws one chart for each mart may use
-`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Ce que l’État possède et
-doit » does; then the notes that speak of the chart or of its file go with the chart, so that a page
+`NOT_PUBLISHED` (`web/marts.py`) directly in place of the chart, as « Patrimoine et dettes de
+l’État » does; then the notes that speak of the chart or of its file go with the chart, so that a page
 with no mart does not speak of a table that is not there.
 
 A typing error in the name of a table or a column would look like a mart that is not published yet,
 and the build would pass. So whoever adds a mart to a page also writes a small file of it, with
 `write_table`, which checks the schema, in the support module of the page
-(for example `tests/revenue_marts_support.py` for the page « Recettes et solde »,
+(for example `tests/revenue_marts_support.py` for the page « Recettes et solde budgétaire »,
 `tests/budget_flows_marts_support.py` for its chart of the flows,
-`tests/voted_executed_support.py` for the page « Dépenses : voté et exécuté »,
-`tests/general_government_support.py` for the page « Administrations publiques »,
-`tests/state_stock_marts_support.py` for the page « Ce que l’État possède et doit », and
+`tests/voted_executed_support.py` for the page « Dépenses »,
+`tests/general_government_support.py` for the page « Toutes les administrations publiques »,
+`tests/state_stock_marts_support.py` for the page « Patrimoine et dettes de l’État », and
 `tests/commitment_marts_support.py`, `tests/debt_arithmetic_marts_support.py` and
 `tests/growth_forecasts_marts_support.py` for rules A, B and C of the pages of tests 2 and 3, and
 `tests/highlights_marts_support.py` for the table `highlights`), which calls
@@ -769,9 +856,12 @@ a page cannot forget the credit that a licence asks for. The facts of the source
   of its last update after its id, linked to the page of the producer that states it. The block
   says in French which of its texts are in English (titles, licence names, notices, disclaimers,
   change notes), and they carry `lang="en"` (WCAG 2.2, success criterion 3.1.2).
-- The sources that share the producer, the licence and the same notes are one line, with their ids
-  in a row; each line links its licence.
-- The block is the last entry of the « Sommaire » of a page that has one.
+- The block opens on a short register, one line for each producer: the titles with their links and
+  their dates, or the number of files of a producer with many files. The licences, the credits, the
+  ids, the notices and the change notes are in the fold under it, which prints open. In the fold,
+  the sources that share the producer, the licence and the same notes are one entry, with their ids
+  in a row; each entry links its licence.
+- The block is the last entry of the contents of a page that has them.
 - The block names the method page of the page: `Page.method`, a `MethodPage` of `web/model.py`. It
   has no default: the build refuses a page that names marts and no method page, so the page of a
   test cannot link the common rules by omission. A value of that list is a file of `docs/`, which
@@ -835,14 +925,24 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
   and at each `input` of a control, with the same test as the file (a key is the value of the
   control of that name), and reads no data file. The build refuses a key that no control of the
   page has, a key of another kind than the options, and a table where only some rows have keys.
-  With JavaScript off the HTML shows the rows of the choices at opening, and the block « Sources et
-  méthode » links the data file. A control can follow another: `Select(..., follows=leader)`, and
+  With JavaScript off the HTML shows the rows of the choices at opening, and the writer puts a
+  sentence over the table that names these choices and links the data file, which holds every row
+  (`opening_rows` in `web/writer.py`); the page writes nothing for it.
+  A control can follow another: `Select(..., follows=leader)`, and
   `Option(..., of=(values of the leader,))` on each option; an option with no `of` always shows.
-  List the leader before the follower. A table of more than 40 rows (`LONG_TABLE`) scrolls in a box
-  with its header in view, and prints in full. The writer puts a line above the box that gives the
-  number of rows and says to scroll; `download.js` keeps it true after each choice, and it does not
-  print. A page writes no such line itself. The name of the row, or a column, also gives its
-  choices (`Défense, 2024`): else the same name comes back and nothing tells the rows apart.
+  List the leader before the follower. In a table that a chart shares, the name of each row that
+  stands for one choice of the leader and every choice of the follower becomes a button that makes
+  this choice (the total of a mission in « Dépenses »), and « Tout effacer » beside the lists brings
+  back the choices at opening. A table of more rows than `Table.first` (`FIRST_ROWS`, 10)
+  shows its first rows and a button « Afficher les n autres lignes », which `web/static/page.js`
+  makes; a page gives `first=6` to a table that is tall (the staff table). `download.js` hides the
+  rows that a choice drops (the attribute `hidden`) and sends `rows-set` to the box, and `page.js`
+  puts the rest behind the button with the class `behind`, which only the screen hides, so paper
+  prints those rows and not the ones that a choice dropped. `page.js` also writes a hidden status
+  text after a choice (`Tableau 1, Agriculture, 2025 : 4 programmes`, with `Table.row_name`), one
+  for each table that follows the control. A page writes no button or status itself. The name of the
+  row, or a column, also gives its choices (`Défense, 2024`): else the same name comes back and
+  nothing tells the rows apart.
 - The rows are not in the HTML: the writer puts each file in `<page>.<name>.data.json` next to the
   page, and the script `download.js` reads that file, by a relative address, when the reader asks
   for it. A missing value is `null`; a date is an ISO text. The script reads the choices once, at
@@ -871,27 +971,34 @@ where `table = Table(..., rows=(Row("Défense, 2024", ..., keys={"year": 2024, "
 ## Site typography
 
 Page modules write plain spaces and the typographic apostrophe (’). The text of a template is not
-passed through `web/typography.py`: a template writes `&nbsp;` before a colon itself. The writer applies
-`web/typography.py` (’ in place of a straight apostrophe between two letters, narrow no-break space
-before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets, and a pair of
-straight quotes, single or double, as guillemets with their spaces) to each
-plain-text value of the templates, through the `finalize` hook of the Jinja environment. The hook
-runs on every `{{ }}` output, so a template marks each value that is not text (URL, path, id,
-`value`, `data-*`, code text, script content) with `|e` or `|tojson`; a test of
-`tests/test_typography.py` fails on an unmarked output in a tag, a `<script>` or a `<style>`. The two
-spaces and the minus sign are constants of `web/typography.py`, which the number format of the charts
-reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
+passed through `web/typography.py`, and neither is the text of a script: a template writes `&nbsp;`
+and a script `\u00a0` itself. A test of `tests/test_typography.py` fails on a plain space before
+`: ; ? ! % »` or after `«` in one of them, and names the file and the line. The writer applies `web/typography.py` (’ in place of a straight apostrophe between two letters, narrow
+no-break space before `?`, `!`, `;` and before a unit, no-break space around `:` and the guillemets,
+and a pair of straight quotes, single or double, as guillemets with their spaces, and “ ” for a
+group between guillemets inside another one) to each plain-text value of the templates, through the
+`finalize` hook of the Jinja environment. The hook runs on every `{{ }}` output, so a template marks
+each value that is not text (URL, path, id, `value`, `data-*`, code text, script content) with `|e`
+or `|tojson`; a test of `tests/test_typography.py` fails on an unmarked output in a tag, a
+`<script>` or a `<style>`. The two spaces and the minus sign are constants of `web/typography.py`,
+which the number format of the charts reads (see [Add a chart to a page](#add-a-chart-to-a-page)).
 
 ## Site colours and fonts
 
 The colours and the font stacks of the site live in `web/theme.py`, and nowhere else. The build
 writes `tokens.css` and `favicon.svg` from it; `style.css` reads them only through `var(--...)`. A
-change of colour is one edit in `web/theme.py`. The spacing steps, the type sizes and the widths of
+change of colour is one edit in `web/theme.py` and the tables of `docs/site_design.md`.
+`web/theme.py` holds the colours of the interface (`COLOURS`), the colour of each data concept
+(`TONES`, with `FILLS` for the inside of a revenue bar) and the colour of each folder (`FOLDERS`),
+which the pages and the charts both read; `tokens.css` writes them as `--spending`,
+`--revenue-fill`, `--folder-overview` and so on. The spacing steps, the type sizes and the widths of
 the layout are custom properties at the top of `web/static/style.css`.
 
 `web/static/theme.js` is the one owner of the theme in force: the choice that the reader stored with
 the switch, else the theme of the system. Under forced colours it is the theme of the system whatever
-the choice, because the page then has the colours of the system. A printed page is light. The style
+the choice, because the page then has the colours of the system: a tab, a folder and a sheet then
+draw an edge in a system colour, and the current tab a thicker one, because its bar is a shadow that
+the system colours remove. A printed page is light. The style
 sheet follows a change by itself. A script that draws with the colours of a theme reads
 `window.themeInForce()` (`"light"` or `"dark"`), and draws again on the event `themechange` of the
 window, which comes only when the theme in force is another one. It never reads the stored choice or
@@ -907,34 +1014,74 @@ Put the space that joins it to the next text inside the part, and read the parag
 that names a control or a file. A sentence that is true in both states goes in its list
 `TRUE_WITHOUT_SCRIPT`, with the reason.
 
-The site serves two fonts, `PMF Serif` and `PMF Sans`: renamed Latin subsets of Source Serif 4 and
-Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The files are in
-`web/static/fonts/`: two `.woff2` files and, byte for byte as Adobe publishes them, the two
-licences (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`). They are committed, because the Pages build
-installs the runtime dependencies only, and fontTools is a dev dependency. To rebuild them, run:
+The site serves two fonts, `Young Serif` (one weight, for the name of the site and the titles) and
+`Rethink Sans` (weights 400 to 800, for the rest, charts included): Latin subsets under the SIL Open
+Font License 1.1. The files are in `web/static/fonts/`: two `.woff2` files and, byte for byte as
+Google Fonts publishes them, the two licences (`OFL-young-serif.txt`, `OFL-rethink-sans.txt`). They
+are committed, because the Pages build installs the runtime dependencies only, and fontTools is a
+dev dependency. To rebuild them, run:
 
 ```bash
 uv run python scripts/build_fonts.py
 ```
 
-The script downloads the four inputs from the tagged Adobe releases, checks the SHA-256 of each
-one (it stops with an error that names the file, before it writes anything), subsets, pins the
-optical size of the serif, renames and widens the narrow no-break space of the sans, and writes
-the four files, after it has checked each built font against the rules below. A second run writes
-the same bytes. To use another release, change the URLs and hashes in the script, rebuild and
-review the diff.
+The script downloads the four inputs from fixed commits of `google/fonts` (the fonts have no
+release), checks the SHA-256 of each one (it stops with an error that names the file, before it
+writes anything), subsets them, adds the narrow no-break space, and writes the four files, after it
+has checked each built font. A second run writes the same bytes. To use another version, change the
+URLs and hashes in the script, rebuild and review the diff.
+
+Neither source holds the narrow no-break space (U+202F), which the site sets before `? ! ;` and
+between a figure and its unit: without a glyph the browser takes the space from another font. The
+script adds an empty glyph of a fixed advance (167 units for Young Serif, 177 for Rethink Sans, of
+1,000) and drops the `HVAR` table of Rethink Sans, because a browser reads the advances there first
+and a new glyph with no entry would take the variation of another glyph. The script checks the
+advance at 400, 600 and 700, the weights that `web/static/charts.js` waits for.
 
 `web/static/style.css` declares both fonts (`@font-face`, with the `unicode-range` of the script)
 and `web/templates/page.html` preloads them; `tests/test_fonts.py` fails when they differ from
-the script.
+the script. The licences do not declare a Reserved Font Name, so the fonts keep their names;
+`.gitattributes` marks the folder `-text` so that no line-ending conversion changes a licence file.
+`tests/test_fonts.py` checks the name, the narrow space, the total size (below the 80.6 kB of the
+fonts before them) and the hash of each licence file on the committed files.
 
-The licence reserves the name "Source", so the name records of a font (except the copyright,
-the trademark, the licence and its URL) never hold it; `.gitattributes` marks the folder
-`-text` so that no line-ending conversion changes a licence file. `tests/test_fonts.py` checks
-these rules, the size limit of 60 KB and the hash of each licence file on the committed files.
+Rethink Sans has no `tnum` or `lnum` feature: its figures are already tabular and lining. Its
+digits are 0.60 em wide at weight 400, so a table of four years and the names of the flow chart
+(`MEDIUM`, `WIDE` and `LIST_LETTERS` in `web/flow_chart.py`) are sized for that width.
 
-Source Sans 3 has no `tnum` or `lnum` feature: its default figures are already tabular and
-lining, so PMF Sans needs none.
+## The image for shared links
+
+`web/static/preview.png` is the image that a social network or a chat shows for a link of the site.
+The build copies it to the root of the site, so its address is
+`https://tryph0n.github.io/public-money-fr/preview.png`, which the head of each page declares. Never
+change the name of the file: pages of other sites show the image by this address.
+
+To make it again, run:
+
+```bash
+uv run python scripts/build_preview.py
+```
+
+The script reads the table of the page « Vue d’ensemble » (`state_budget_three_way`) as the build of
+the site reads it, from Hugging Face or from the folder of `PUBLIC_MONEY_MARTS_DIR`, and draws each
+year that has a voted and a spent budget. For a total that differs from the sum of its lines, it
+draws that sum. Chromium draws it (`uv run
+playwright install --only-shell chromium` the first time) with `web/static/style.css` and the
+colours of `web/theme.py`. A second run on the
+same table, with the same Chromium, writes the same bytes. The script writes nothing when it cannot
+read the table or load the fonts.
+
+Run it, look at the image at 1,200 and at 400 px wide, and commit the file:
+
+- when the table gets the spent budget of a new year, or a published amount changes: neither the
+  monthly refresh nor a test makes the image again or says that it is old;
+- when the name of the site, a colour of the image, a font or the look of a folder changes.
+
+When the image shows another thing, change also the text that describes it to a reader who does not
+see it (`IMAGE_TEXT` in `web/share.py`).
+
+The image has no part of a source document, only a drawing of the project and the fonts of the
+site. Its rules are in [Site design](site_design.md#the-image-for-shared-links).
 
 ## Chart scripts
 
@@ -956,82 +1103,189 @@ the scripts. The README of that folder gives the steps. The colour scan of
 ### Add a chart to a page
 
 The docstring of `web/charts.py` holds the rule on charts: which tool draws a chart, and when another
-one may come. A page puts the block that `chart` returns among its blocks:
+one may come. A page gives its values to a form, and puts the block that `chart` returns among its
+blocks:
 
 ```python
-YEAR = Select("annee", "Année", (Option(2024, "2024"), Option(2025, "2025")), chosen=2025)
-
-bars = (
-    alt.Chart(mart.rows, width="container")
-    .mark_bar(**fill("spending"))
-    .encode(
-        x=alt.X("montant_eur:Q", title="Montant payé", axis=alt.Axis(format="$,.0f")),
-        y=alt.Y("mission:N", title="Mission de l’État"),
-    )
-    .transform_filter(alt.datum.exercice == chosen(YEAR))
-)
+spent = [(2022, 446.2), (2023, 455.7), (2024, 443.3), (2025, 449.1)]
 chart(
-    "depenses-par-mission",
-    "Dépenses de l’État par mission",
-    bars,
-    (YEAR,),
+    "depenses-nettes",
+    "Dépenses nettes de l’État",
+    year_bars(spent, "spending", unit="Md€", broken=BREAK),
     table=Table(
-        "Mission",
-        (Column("2024 (M€)", 1), Column("2025 (M€)", 1)),
-        (Row("Défense", (47_200.0, 50_100.0)), Row("Total", (574_000.0, 590_300.0), total=True)),
+        "Année",
+        (Column("Dépenses nettes (Md€)", 1),),
+        tuple(Row(str(year), (value,)) for year, value in reversed(spent)),
     ),
+    system=GENERAL_BUDGET,
+    sources=SITUATION_SOURCES,
+    readings=(since_break(spent, in_md, BREAK),),
+    file="depenses",
 )
 ```
 
-- A chart has its table, and the build refuses a chart with none: the drawing is hidden from screen
-  readers and absent without JavaScript, so the table gives the values. The table of a chart has no
-  caption (the title of the chart is its caption, hidden for the table with `.visually-hidden`) and no
-  number of its own: it is a part of the exhibit « Graphique N ». See [Tables](#tables-and-citations).
+`web/chart_forms.py` has one function for each form of the table of
+[site design](site_design.md#charts):
+
+| Data | Function |
+|---|---|
+| One amount by year | `year_bars`, with `stage="voted"` for outlines, `sums` for a second amount of some years |
+| Voted and done | `stage_bars`, with `picked` for a year that the reader chooses beside the chart |
+| A gap or a balance by year | `gap_bars`, with `forecast` |
+| A level over more than 25 years, or two | `year_lines`, with one `Series` or two |
+| A level by month over several years | `month_line` |
+| The months of a chosen year, as a total before those of the other years or each month alone | `year_months`, with the control of the year and that of the view |
+
+- A form takes pairs of a year and a value, in the unit of the chart, with `None` where the source has
+  no value. It sets the axes, the labels and their places for each width and each size of the text.
+- When the reader chooses what the chart draws, give one `Choice` for each choice, with its keys as
+  for a reading, and the `controls`. The browser keeps the rows of the choice and computes no value.
+- A `Reference` is a level to compare with and a `YearMark` is a year that the text explains. Give
+  them to a form of gaps or lines.
+- `top` or `ends` gives one scale to charts side by side: the highest value of them all, or the lowest
+  and the highest.
+- A break of the series is one `Break` (`BREAK` in `web/state_budget.py`). Give it to the form, and to
+  `since_break` for the sentence. The table under the chart takes it from the drawing, and the build
+  stops when the three differ. The line shows only when the years go over the break.
+- The years with no value, and those at zero in a chart of one amount, are named under the drawing. In
+  a chart with controls, put the sentences of `absent_years` or `absent_stages` in the reading of each
+  choice. When the site computes the values from others, `computed=True` on the form, the small drawing
+  and the reading writes « non calculable » in place of « pas de valeur ».
+- `key=forecasts("balance")` says that an outline is a forecast, on a chart of bars that has some.
+
+`tests/form_support.py` has a chart of each form, with the series that are hard to draw. After a change
+of a form, `tests/test_browser_chart_forms.py` checks that no text is cut or lies on a text, a bar or a
+line, from 240 to 1,200 px and with a font of 200 %.
+
+- A chart reads alone, so it carries more than its drawing, and the build refuses a chart that lacks
+  one of these parts, with the title of the chart in the message (`CHART_PARTS` in
+  `web/exhibits.py`):
+  - `table`: the drawing is hidden from screen readers and absent without JavaScript, so the table
+    gives the values. With no caption, it stands under the chart: the title of the chart is its
+    caption, hidden with `.visually-hidden`, and it has no number of its own, because it is a part of
+    the exhibit « Graphique N ». With a caption, it is a table of the page, which several charts can
+    share (see [Tables](#tables-and-citations)).
+  - `system`: the accounting system of the amounts, or the name of a series that is in none. The
+    constants of the pages of the State are in `web/state_budget.py`, those of the national accounts
+    in `web/pages/rules/wording.py`.
+  - `sources`: who publishes the values, for the line under the drawing.
+  - `readings`: the last figure and the sentence (see [below](#the-figure-and-the-sentence-of-a-chart)).
+- `file` is the name of the `Download` that holds the values, for the button « Télécharger (CSV) »
+  under the chart. On a page with downloads, the build refuses a chart that names none of them.
+- `key=stages("spending", "Budget voté", "Budget dépensé")` names the two stages of a chart that has
+  no name beside its bars.
+- The title is a heading (`h3`), so a chart stands in a section, after the `h2` of the page. The
+  number, the system and the sources are in the line under the drawing, not in the title.
+- `charts.js` makes the text and the height of a chart larger with the font of the browser.
+  A chart whose names have no place for a larger text keeps its size: its spec declares the
+  parameter `enlarged` (`ENLARGED` of `web/charts.py`, as the flow chart does);
+  `docs/site_design.md` names these charts, and `tests/test_browser_chart_text.py` fails on another.
+  A spec of the page that places a mark in px next to a text reads the growth of the text in the
+  parameter `text_growth`.
 - When the drawing alone would mislead (a mark that is not at its scale), give the chart a `note`:
-  one sentence under the drawing, above the table. It is hidden with the drawing when no script
+  one sentence under the drawing, above its sentence. It is hidden with the drawing when no script
   runs, and when the drawing fails.
 - A filter control is a `Select` (`web/model.py`), and the chart reads its value with `chosen`. The
   writer makes a `<select>` with its label in the HTML of the page, and the parameter of the chart
   binds to that element. So a table or a download of the page reads the same control: by the id
   `Select.element_id`, on the event `input`. The value of an HTML element is a text: compare it with
   a number only after a conversion, as `chosen` does.
+- `Select(..., view=True)` is a choice of how one chart shows its values (« Depuis janvier » or
+  « Chaque mois seul »). The writer sets its options as words side by side, with a hidden field that
+  holds the value, so the chart and the shared scripts read it as they read a list. It chooses no
+  row: the table and the file give the values of each view, no `Filter` declares it, and a row whose
+  keys name it stops the build. The readings do name it, one for each view.
 - To make one control filter several charts, give the same `Select` to each `chart`. The page shows
   it once, with the first of them. Two different controls with one name stop the build.
 - Write the texts with plain spaces and the apostrophe ’, as in the rest of the page. `chart` sets
   the titles, and `web/static/charts.js` sets each value of the rows when the chart draws it (axis,
   legend, label), so the rows and the field names keep their characters. A text typed inside an
   expression (`labelExpr`) stays as it is: write it with the constants of `web/typography.py`.
-- Give each field a title. Without one, the chart shows the field name, and a field name with an
+- Give each field of a spec of the page a title. Without one, the chart shows the field name, and a field name with an
   apostrophe shows the backslash that Vega-Lite needs to read it.
 - The numbers and the dates of a time axis are French: use the formats of d3 (`$,.0f` gives an amount
   in euros, `.1%` a rate). A date with a time unit outside an axis, or on a discrete axis
   (`yearmonthdate(jour):O`), keeps the American order without its own format: `%-d %b %Y` gives
   `7 janv. 2024`.
 - A page names a concept and a stage, never a colour, a font, a text size, a line width or a dash.
-  Four functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or
-  a rule, `look("announced", "announced", rank=1)` for the line of a law, `fill("spending", "voted")`
-  for a bar, an area or another filled mark (full for `outturn`, an outline for the other stages),
-  `label("debt")` for the text at the end of a line, `threshold()` for a limit. A mark with none of
-  them is in ink, and a colour read from a field is a grey.
+  Functions of `web/charts.py` give the look of a mark: `look("debt", "forecast")` for a line or a
+  rule, `fill("spending", "voted")` for a bar, an area or another filled mark (full for `outturn`,
+  an outline for the other stages), `label()` for the text at the end of a line, `label("value")`
+  for the figure of a bar (weight 700), `threshold()` for a level to compare with, and `trunk()` with
+  `label("on-trunk")` for the trunk of the flow chart and its text. The concepts are `debt`,
+  `balance`, `spending`, `revenue` and `comparison`, and in the colours of the text `rate` (an
+  interest rate) and `growth`. Text is never in a data colour. A mark with
+  none of them is in ink, a colour read from a field is a grey, and a text reads none.
 - A look that the page writes itself stops the build, on a mark, an axis, a legend, a title or a
   channel, and so do a wrong name, a function that does not fit the mark, a page `config` and a
   tooltip. The message says what to write. `look_problems` in `web/chart_look.py` gives the exact
   rule. That module makes the two looks (light and dark) from `web/theme.py`, and the build writes
-  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py`, with its
-  contrast.
+  them once as `chart-themes.js`. A colour of a chart goes in `TONES` of `web/theme.py` (and `FILLS`
+  for the inside of a bar that is not its tone), with its contrast: `tests/test_theme.py` computes
+  it in both themes.
 - A chart has no tooltip: its table gives the values. A page gives no option of
   vega-embed; `web/charts.py` holds them all. The rows are in the page: `chart` refuses data given by
   a URL.
 - Only a page with a chart loads the chart scripts and links their licences.
-- Give a chart its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
+- Give a spec of the page its `height` in px when it is not close to 300 px (`.properties(height=480)`): the page
   keeps that place until the chart is drawn. A chart whose height comes from its rows (`alt.Step`), a
   facet and a `concat` have no height at the top of their spec, so the page keeps 300 px for them.
 - A flow chart with one node comes from `flow_chart` (`web/flow_chart.py`), which takes the flows of
-  each year, the label of the node, a sentence for each year with no flow, and the control.
-  `web/flow_layout.py` computes the places at the build, in px, with no chart library: each side is
-  as wide as its total, so the two sides of a year must be equal before the call. Each year is in
-  the page twice, for a phone and for a wider page, and the chart keeps the form that fits its
+  each year, the text of the trunk, the titles of the lists, a sentence for each year with no flow,
+  and the control. `web/flow_layout.py` computes the places at the build, in px, with no chart
+  library: each side fills the trunk, so the two sides of a year must be equal before the call. A
+  flow of a year is one row, with its place in each of the three forms: two lists of bars for a
+  phone, and a trunk with short or long lines for its names. The chart takes the form that fits its
   width. The names are texts of the drawing that wrap in lines, so none is cut.
+- The browser computes the points of the curves of the flow chart, with `sequence` and `flatten` of
+  Vega-Lite. Do not write them at the build: they weighed about three times the whole chart.
+
+### The figure and the sentence of a chart
+
+`web/readings.py` makes the last figure of a chart and its visible sentence from the values, so a
+refresh of the data changes them and a page types no year and no value. A function returns a
+`Reading`, with the figure, what stands beside it, and the sentence:
+
+- `reading(points, amount, subject=…, extremes=…, meaning=…, after=…)` reads a series: its first
+  and last values with their dates, and its highest one. Give `extremes=BOTH` for a gap, and
+  `NEITHER` when its years do not all compare. Give a `subject` when the chart draws several series,
+  so the sentence says which one it speaks of. A value that the source lacks is never the last
+  figure. Give it measured values only, and say in `after` that forecasts follow.
+- `balance_reading(points, amount, subject=…, after=…)` reads a balance: the figure has « un
+  déficit » or « un excédent » beside it. When no value is above zero, the sentence names the
+  smallest and the largest deficit, because « valeur la plus haute » is then the smallest one.
+- `since_break(values, amount, broken, subject)` reads a series whose measure changes in one year (a
+  `Break`, such as `BREAK` of `web/state_budget.py`): the sentence starts there and says why.
+- `ranking(when, total, highest, amount)` reads a chart of one date: its total,
+  and its highest value with its name.
+
+`amount` writes a value with its unit (`in_md` of `web/amounts.py`, `points` of
+`web/pages/rules/wording.py`). A figure whose sign says something needs `meaning`, the words that
+say what is below what: `by_sign(below, above, level)` of `web/amounts.py` makes it. Two values are
+the same when their texts are the same, because the reader sees the texts. Read the sentences of a
+page as a reader does after a change: a series can have one value, two equal ends, or its highest
+value many times.
+
+When a control changes what the chart draws, give one reading for each choice, with its `keys`:
+
+```python
+readings = tuple(
+    replace(ranking(...), keys={"annee": year})
+    for year in years  # dataclasses.replace
+)
+```
+
+- The writer puts every reading in the page, and hides those of the choices not made. So the page of
+  a reader with no JavaScript has the figure and the sentence of the choices at opening, and
+  `download.js` shows those of a later choice with no value computed and no text written.
+- A reading shows when each value of `keys` is the one chosen. This differs from the row of a table,
+  which shows also under the choice that keeps every row: « Toutes les missions » has a sentence of
+  its own, not the sentences of all the missions together.
+- A control that is not in `keys` does not change the reading. Leave out each control that does not
+  change what the reading says: each reading is HTML, and a page with 200 programmes has many.
+- The build stops when a choice that a reader can make has no reading or has two, and when the chart
+  has a control that no reading names (`web.download.DownloadError`). A choice that a list which
+  follows another cannot give needs no reading.
 
 ### Tables and citations
 
@@ -1070,10 +1324,10 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   (<https://gss.civilservice.gov.uk/policy-store/symbols-in-tables-definitions-and-help>). The
   table does not say who gives no value, in which file, or why a result cannot be computed: the page
   says it in a sentence under the exhibit.
-- The order of the rows of a table of years: a short table starts with the oldest year, because the
-  chart above it reads from left to right and the table is its text form; a long table that scrolls
-  (more than `LONG_TABLE` rows) starts with the newest year, because the reader sees only its first
-  rows and looks first for the latest data. A new page follows this rule.
+- A table of the years of a series starts with the newest year, because the reader looks first for
+  the latest data and the button of a long table hides the rows after the tenth. The data file keeps
+  its own order. `web.model.years_in_order` gives this order to a table of more than `FIRST_ROWS`
+  rows, as each series of the site has.
 - A series that covers its own years takes one row with its years in a text column (`"2024 à
   2030"`), not a column for each year of the page, which would leave empty cells. A long series
   takes one row for each year, not one column: a table does not hold more columns than a sheet, and
@@ -1083,8 +1337,11 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
 - A table that stands alone needs a `caption` and is « Tableau N ». The writer numbers the charts and
   the tables of a page, each kind from 1, in reading order, and gives the anchors `#graphique-N` and
   `#tableau-N`. A page never writes the number or the anchor: it cites the exhibit with `Cite`, which
-  may come before the exhibit. A `Cite` of an exhibit that is not on the page, an exhibit put twice
-  and a table with a caption inside a chart stop the build.
+  may come before the exhibit. A `Cite` of an exhibit that is not on the page and an exhibit put
+  twice stop the build.
+- Several charts can share one table: give the table a `caption`, put it on the page once, where it
+  reads best (also in a `Fold`), and give the same object as `table` of each chart. The link « Voir le
+  tableau » of each chart then goes to it. The build stops when that table is not on the page.
 - The headers are `th` with `scope`, the caption is a `caption`, the numbers are aligned to the right
   with tabular figures, and a table wider than its box scrolls in its own box, which the keyboard
   reaches and which the caption names. The caption wraps at the width of the box and the column of
@@ -1092,9 +1349,16 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   rule. The borders are not collapsed, because the sticky names painted over the shared rules and
   some were lost. A rule at the right of the names and a rule at the right of the box, always shown
   on the screen, show where a figure is cut; on paper the sticky names and the rule are off.
-- Under 30rem the row names wrap at 8rem and the figures take a little less room, so that a table
-  of four years can show its last column on a phone. The longest word of the row names, the words of
-  a cell with no value and the largest amount decide the width, so a page gives large amounts in Md€.
+- Under 30rem a table of up to four columns of figures (the class `stacked` on its box) puts the
+  name of the row on its own line over its figures, so that no word is cut and the last column
+  shows with no scroll; the header of the names has its line over the years. The header and the rows
+  share the columns of one grid, so that a header stands over its figures. Four figures take two
+  lines of two when a header has a long word (« Administrations ») and on the narrowest phones. With
+  a larger browser font, three figures take two lines too, then each figure has its own line, so
+  that no header makes the table scroll up to a font of 200 % at 390 px. A column of phrases
+  (`Column(phrase=True)`), or of dates, has its line under the figures. A wider table scrolls in its
+  box and its names take 8rem and break only between words. The words of a cell with no value and
+  the largest amount decide the width, so a page gives large amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.
 
@@ -1117,12 +1381,17 @@ Entries(
 )
 ```
 
-- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `label` and
-  `note`, and one line of links. The figures wrap in columns of one width, so the same figure keeps
-  its place from one entry to the next, and two columns fit a phone. The names of the figures are the
-  same in each entry of a list.
-- `first` gives the number of entries shown; the others are in a closed `details`, which needs no
-  JavaScript and prints as the reader left it.
+- An `Entry` is a heading (its years, then its title), its figures as a `dl` and one line of links.
+  The figures wrap in columns of one width, so the same figure keeps its place from one entry to the
+  next, and two columns fit a phone. The names of the figures are the same in each entry of a list.
+  What is true of every entry goes above the list.
+- The page holds every entry, so a reader with no script, and paper, get them all. `first` gives the
+  number of entries that `web/static/entries.js` shows first (three on a phone); a button shows the
+  others. The script also adds a search, and the choice of one list among the lists of the page.
+  The search ignores accents, capitals and the kind of apostrophe. It reads the heading and the
+  figures of an entry, not its links. A period names only its two ends, so give each
+  year that it covers in `years`: a search for 2021 then finds « 2019 à 2022 ». `apart=True` marks a list outside the count and outside the
+  choices, such as the anomalies of the sources.
 - The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of
   one list may mix euros and points of GDP. Make them with `web/amounts.py` and `web/typography.py`.
 - `SourceLink(source_id)` links the page that the files of a source come from. The writer takes the
@@ -1133,73 +1402,62 @@ Entries(
 
 ### A line that opens a text
 
-`Fold(line, paragraphs)` is a closed native `details`: the reader sees `line` and opens the
-paragraphs under it, with no JavaScript. The page « À propos des données » uses it for its limits.
-`line` is a whole sentence that is true alone, because it is all that a reader of the closed page
-sees. On paper every fold is open, unlike the rest of a long `Entries`. A fold holds paragraphs
-only: a chart or a table that is closed has no size to be drawn in.
+`Fold(line, blocks)` is a closed native `details`: the reader sees `line` and opens the blocks under
+it, with no JavaScript. The page « À propos des données » uses it for its limits.
+`line` is true alone, because it is all that a reader of the closed page sees. It is a title, so it
+has no final period. On paper every fold is open, and so are the entries behind the button of a long
+`Entries`. The rows of a table behind its button print too, and the rows that a choice left out do
+not. A fold holds any block. A chart or a table in it has its number in the reading order of the page, and it keeps its
+width and text size; only the sentences of the fold keep the width of a line of text. The fold opens
+when a link goes to a block in it, on a click and when the page opens at the address: the browser
+does it, with no script. A fold or a paragraph that takes the place of a section that is online
+keeps the links to it: `Fold(line, blocks, id="ancienne-section")` and
+`Paragraph(text, id="ancienne-section")`, with the id of that section. The build refuses an id that
+the page already has. The folder of the next page has the id `pour-aller-plus-loin` on a page where
+no section, fold or paragraph has it.
 
-### Key points, key figures and facts
+### The caveats before a comparison
 
-A data page starts with its question, then what it shows. Its question, key points, key figures and
-facts are fields of its `Content`, not blocks that a page puts where it likes: their place is a
-rule of the layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
+`BeforeComparing(caveats)` is the block « Avant de comparer », once on a page that has a chart. It
+stands where the page puts it: before the first section, at the end of a section or in
+`Content.closing`. Its id is `avant-de-comparer`, so no section takes this heading. Each
+`Caveat(question, answer)` is a question that the chart above makes a reader ask and the paragraphs
+that answer it. The build refuses a second block, and a block with no question or with more than
+three (`BEFORE_COMPARING_MOST`). A caveat that does not change how the chart reads, a long table or
+a definition goes in a `Fold`.
+
+### The question and the contents
+
+A data page starts with its question, then its contents. The question is a field of its `Content`
+(`Content.question`), not a block that a page puts where it likes: it comes directly under the
+heading, so a reader sees what the page answers before the answers, and `Content` refuses a
+`Question` in a block of the page. The place of the question and of the contents is a rule of the
+layout (`web/layout.py`, `page.html` and `style.css`), the same on each data page.
 
 ```python
 Content(
     question=Question("Comment la dette évolue-t-elle ?"),
-    key_points=(KeyPoint("La dette dépasse 110 % du PIB : ", Cite(debt_chart), "."),),
-    key_figures=(
-        KeyFigure(115.7, 1, "% du PIB", Paragraph("La dette publique atteint ce niveau en 2025.")),
-    ),
-    facts=(Fact("Dernière année", "2025"),),
     blocks=(debt_chart,),
     sections=(Section("Dépenses", ...), Section("Recettes", ...)),
 )
 ```
 
-- A `KeyPoint` is one sentence (the inline parts of the model) with at least one `Cite` of an exhibit
-  of the page, so its number is never written by hand. `KeyPoint` refuses a sentence with none, and
-  the build stops on a `Cite` of an exhibit that is not on the page, in a key point or in the
-  sentence of a key figure.
-- A `KeyFigure` is a number, its decimals, its unit and its sentence, which starts with its subject
-  (« La dette publique ... »). The page gives the number and not a text: the site sets it with
-  `web.typography.number`, and the number and the unit are one element that does not break over two
-  lines, down to a screen of 20rem (a narrower one, as a phone has at a large text size, breaks it
-  rather than scroll sideways). So a unit stays short (`% du PIB`, `Md€`): a long one would run out
-  of a phone screen. A number inside a key sentence is written with `web.typography.number`, which
-  a page may import: `Paragraph("La dette atteint ", number(115.7, 1), " % du PIB.")`. A figure
-  with no value is not a key figure: leave it out (`KeyFigure` refuses `None` and `NaN`).
-- The facts are pairs of a name and a value (`Fact`), shown as a `dl`. The contents are a `nav`
-  named « Sommaire » that the site makes from the headings of the sections, when the page has an
-  opening and at least two sections; a page never writes them. Each section has an id made from its
-  heading (`web.layout.section_id`: ASCII, accents removed). Two equal ids, or an id that an exhibit,
-  one of its controls (`filtre-<name>`) or the layout (`contenu`, `points`, `chiffres`, `sommaire`)
-  already has, stop the build. A paragraph links to a section with `SectionLink(text, section)`; a
-  section that is not on the page stops the build. It links to a section of another page with the
-  heading of that section, `PageLink(text, path, heading)`: import the heading from the module of
-  that page, so that a new heading changes both. `tests/test_site.py` fails on a link to a section
-  that the other page does not have.
-- A key point or a key figure that reads a mart which is not published yet must be left out of the
-  page. `mart_blocks` puts a message in place of the blocks of that part, so a `Cite` in a key point
-  finds no chart, and the build stops. Build the key points only when `marts[ref]` is not `None`.
-- The question is a field too (`Content.question`): it comes directly under the heading, above the
-  opening, so a reader sees what the page answers before the answers. `Content` refuses a
-  `Question` in `blocks` or `closing`; only a section holds one as a block (the home page lists the
-  question of each project).
-- The place: the opening comes right after the question, before the other blocks, so before any
-  chart. The order of the HTML is key figures, key points, facts, contents, which is also the order of
-  a single column (WCAG 2.2, 1.3.2). The figures come first so that a phone shows one, with its
-  sentence, under a question of the length of the real ones. From 62rem the facts and the contents
-  sit in the margin column at the right of the key figures and the key points; the order of the
-  keyboard stays the order of the HTML, because no `order` and no grid area moves an element
-  (WCAG 2.2, 2.4.3). A chart or a table below keeps the full width of the frame. On paper the contents go, because a link of a sheet leads
-  nowhere, and the facts stay.
-- A page that gives no key point, key figure or fact has no opening; its question, if any, stays
-  under the heading and the blocks follow.
-- The test `tests/test_browser_opening.py` shows, on a phone, the first key figure and its sentence
-  whole on the first screen under the question of `web/pages/finances_publiques.py`. The order is
-  fixed, so a page that pushes them down must shorten its question or its first figure's sentence.
+- The contents are a `nav` named « Sur cette page » that the site makes from the headings of the
+  sections, when the page is in a project and has at least two sections; a page never writes them.
+  They are a `details` that is closed at 559 px and less, where the links would push the first chart
+  down. On a wider screen the style sheet shows the links with no fold (`::details-content`), so no
+  script is needed; a browser that does not know this selector keeps the fold. On paper they go,
+  because a link of a printed page leads nowhere.
+- Each section has an id made from its heading (`web.layout.section_id`: ASCII, accents removed). Two
+  equal ids, or an id that an exhibit, one of its controls (`filtre-<name>`) or the layout
+  (`contenu`, `sommaire`, `avant-de-comparer`) already has, stop the build. A paragraph links to a
+  section with `SectionLink(text, section)`; a section that is not on the page stops the build. It
+  links to a section of another page with the heading of that section,
+  `PageLink(text, path, heading)`: import the heading from the module of that page, so that a new
+  heading changes both. `tests/test_site.py` fails on a link to a section that the other page does
+  not have.
+- The order of the HTML is the question, the contents, then the blocks, so the first chart comes
+  right after them (WCAG 2.2, 1.3.2 and 2.4.3).
 
 ### When a chart is drawn
 
@@ -1223,11 +1481,12 @@ and the focus. A chart far from the reader takes the new theme when they come ne
   (event `beforeprint`). This works because a drawing waits for no task of the browser once the font
   is there: the rows are in the page. A page printed before the font has loaded prints the sentence
   « Ce graphique n’est pas encore affiché. » in place of its charts. A chart wider than the sheet is
-  made smaller, and one as high as the sheet leaves room for its caption, its controls and its note.
+  made smaller, and one as high as the sheet leaves room for its title, its figure, its controls, its
+  note, its sentence and its source line. The menu of the drawing and the links under it do not print.
   A caption stays on the sheet of its figure or table (`break-after: avoid`), and a note on the sheet
   of its drawing.
-- **Without JavaScript**, a chart leaves its caption and its table: no control, no empty place and no
-  sentence.
+- **Without JavaScript**, a chart leaves its title, its last figure, its sentence, its source line and
+  its table: no control, no empty place, no download button and no sentence of failure.
 - **Tests.** `wait_for_charts` in `tests/browser_support.py` scrolls to each chart, so a test sees
   them all drawn. `undrawn_charts` uses it: the test of the built pages checks each chart of each page.
 

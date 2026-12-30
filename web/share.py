@@ -1,7 +1,8 @@
 """What another site shows for a link of a page: a title, a description and the image of the site.
 
 The head of each page declares them in the tags of the Open Graph protocol (https://ogp.me/), which
-social networks and chats read. The image is the same on every page: `web/static/preview.png`.
+social networks and chats read. The image is the same on every page; `scripts/build_preview.py`
+draws it.
 """
 
 from dataclasses import dataclass

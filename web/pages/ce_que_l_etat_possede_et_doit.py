@@ -1,30 +1,36 @@
-"""Page « Ce que l’État possède et doit »: four series, each in its own chart and its own world.
+"""Page « Patrimoine et dettes de l’État »: four series, each in its own chart and its own world.
 
 The balance sheet is general accounting of the State, at 31 December; the interest is budget
 accounting of the State, by year; the negotiable debt and the market rate are in no accounting world
 and are monthly (`docs/tests_common_rules.md`, « Three accounting worlds, never in one chart »). So
-there is one chart, one table and one download for each mart, and no chart holds two of them.
+there is one download for each mart, and no chart holds two of them. The balance sheet has two
+charts (what the State owes and owns, then its net position) that share one table and one file.
+
+No series has a break: each one counts the same thing in its first and its last year (one producer
+and one definition; the sources list no change of perimeter).
 """
 
-from typing import Any, NamedTuple
+from collections.abc import Iterable
+from dataclasses import replace
+from typing import NamedTuple
 
-import altair as alt
 import pandas as pd
 
-from web.amounts import billions, md
-from web.charts import chart, fill, five_years, label, look, zero_line
+from web.amounts import billions, by_sign, in_md, md
+from web.chart_forms import Series, gap_bars, month_line, year_bars, year_lines
+from web.chart_look import Concept
+from web.charts import chart
 from web.marts import NOT_PUBLISHED
 from web.model import (
+    BeforeComparing,
     Block,
+    Caveat,
     Chart,
-    Cite,
     Column,
     Content,
     Download,
-    Fact,
+    Fold,
     JsOnly,
-    KeyFigure,
-    KeyPoint,
     Link,
     MartRef,
     Marts,
@@ -32,13 +38,17 @@ from web.model import (
     Page,
     PageLink,
     Paragraph,
-    Question,
     Row,
     Section,
+    Summary,
     Table,
 )
 from web.pages import administrations_publiques
-from web.typography import MONTHS, number
+from web.pages.rules.wording import INSEE
+from web.readings import BOTTOM, Amount, by_year, reading
+from web.small_chart import small_lines
+from web.state_budget import CREDITS_SOURCES, WORLD
+from web.typography import MONTHS, list_of, number
 
 BALANCE = MartRef(
     "finance", "state_balance_totals", ("year", "section", "line_label", "amount_eur")
@@ -48,12 +58,10 @@ INTEREST = MartRef("finance", "state_debt_interest", ("year", "amount_eur"))
 RATE = MartRef("finance", "long_term_rate_monthly", ("year", "month", "rate_pct"))
 
 BILLION = 1e9
-BAR: dict[str, Any] = fill("spending")
+GENERAL_ACCOUNTING = "comptabilité générale de l’État"
+BALANCE_FILE = "bilan"
+"""The name of the download that holds the values of the two charts of the balance sheet."""
 
-QUESTION = Question(
-    "Que possède l’État, que doit-il, combien paie-t-il pour sa dette, et à quel taux "
-    "emprunterait-il aujourd’hui sur les marchés ?"
-)
 SENATE_REPORT = Link(
     "commission des finances du Sénat",
     "https://www.senat.fr/rap/l25-736-213/l25-736-213_mono.html",
@@ -67,18 +75,17 @@ EUROSTAT_RATE = Link(
     "critère de Maastricht, Eurostat",
     "https://ec.europa.eu/eurostat/databrowser/view/irt_lt_mcby_m/default/table",
 )
-INTRO = Paragraph(
-    "La page donne quatre séries, chacune dans son graphique, parce qu’elles ne se mesurent pas "
-    "de la même façon. Le bilan vient de la comptabilité générale de l’État : ce qu’il possède "
-    "(l’actif) et ce qu’il doit (le passif) au 31 décembre, quelle que soit la date de paiement ; "
-    "la situation nette est l’actif moins le passif. La charge de la dette vient de la "
-    "comptabilité budgétaire de l’État : ce que le budget exécuté compte dans l’année. La dette "
-    "négociable et le taux de marché ne viennent ni de l’une ni de l’autre, et ils sont mensuels. "
-    "Une série d’une comptabilité ne sert pas à vérifier une série d’une autre. Les séries ne "
-    "commencent pas la même année : le bilan en 2006, la dette négociable en janvier 2009, la "
-    "charge de la dette en 2010 (premier fichier d’exécution par programme que ce site reprend), "
-    "et le taux de marché est gardé depuis janvier 2006, début du bilan."
+CERTIFICATION_2006 = Link(
+    "Cour des comptes, certification des comptes de l’État de 2006, paragraphe I.5",
+    "https://www.vie-publique.fr/files/rapport/pdf/074000373.pdf",
 )
+FIRST_BALANCE = (
+    " Le bilan de 2006 est le premier qui suit les règles comptables des entreprises, adaptées à "
+    "l’État (",
+    CERTIFICATION_2006,
+    ") : les bilans d’avant suivent d’autres règles et ne s’y comparent pas directement.",
+)
+"""The first year of the series is also the first one of its rules, so its opening is no break."""
 TAX_POWER = Paragraph(
     "Le droit de prélever l’impôt n’est pas un actif du bilan. Une situation nette négative ne se "
     "lit donc pas comme celle d’une entreprise dont les fonds propres seraient négatifs : l’État "
@@ -89,18 +96,20 @@ TABLE_NOTE = Paragraph(
     JsOnly(" ; le fichier CSV donne tous les mois"),
     ".",
 )
-DEBT_WORLD = Paragraph(
+DEBT_DEFINITION = Paragraph(
     "La dette négociable est la somme des titres que l’État a émis et n’a pas remboursés, au "
     "dernier jour de chaque mois (série de l’Agence France Trésor, reprise par l’Insee). Pour les "
     "titres indexés sur l’inflation, elle comprend la hausse du capital déjà acquise à cette date "
     "(",
     BUDGET_DOCUMENT,
-    "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire. Les "
-    "mêmes titres sont aussi dans le passif du bilan, comptés avec d’autres règles : les deux "
-    "montants ne s’ajoutent pas. La dette négociable n’est pas non plus la dette publique de "
-    "l’ensemble des administrations publiques, que montre la page « ",
+    "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire.",
+)
+DEBT_NOT_PUBLIC = Paragraph(
+    "Non. La dette négociable est la dette en titres de l’État seul. La dette publique est celle "
+    "de l’ensemble des administrations publiques, que montre la page « ",
     PageLink(administrations_publiques.PAGE.title, administrations_publiques.PAGE.path),
-    " » : la page ne les compare pas.",
+    " » : la page ne les compare pas. Les mêmes titres sont aussi dans le passif du bilan, comptés "
+    "avec d’autres règles : les deux montants ne s’ajoutent pas.",
 )
 INTEREST_DEFINITIONS = Paragraph(
     "La charge de la dette est le programme 117 « Charge de la dette et trésorerie de l’État » du "
@@ -127,13 +136,6 @@ RATE_NOTE = Paragraph(
     "). Ce n’est pas le taux que l’État paie sur l’ensemble de sa dette : celle-ci a été émise "
     "pendant de nombreuses années, à d’autres taux.",
 )
-
-
-def known_billions(value: float) -> float:
-    """Return an amount of euros that the mart gives, in billions (`billions` also takes None)."""
-    in_billions = billions(value)
-    assert in_billions is not None
-    return in_billions
 
 
 def month_name(year: int, month: int) -> str:
@@ -197,50 +199,9 @@ def last_month_of_each_year(months: list[MonthValue]) -> list[MonthValue]:
     return list(last.values())
 
 
-def balance_chart(years: list[BalanceYear]) -> Chart:
-    names = {"assets": "Actif", "liabilities": "Passif", "net_position": "Situation nette"}
-    long = pd.DataFrame(
-        [
-            {"year": item.year, "section": section, "series": name, "amount": billions(amount)}
-            for item in years
-            for (section, name), amount in zip(
-                names.items(), (item.assets, item.liabilities, item.net_position), strict=True
-            )
-        ]
-    )
-    first, last = years[0].year, years[-1].year
-    base = alt.Chart(long, width="container").encode(
-        x=alt.X(
-            "year:Q",
-            title="Fin de l’année",
-            axis=alt.Axis(format="d", values=five_years(first, last)),
-            scale=alt.Scale(domain=[first, last]),
-        ),
-        y=alt.Y(
-            "amount:Q",
-            title="Milliards d’euros",
-            axis=alt.Axis(format=",.0f"),
-            scale=alt.Scale(padding=28),
-        ),
-    )
-
-    def series(section: str, line: dict[str, Any], text: dict[str, Any]) -> Any:
-        own = base.transform_filter(alt.datum.section == section)
-        end = own.transform_filter(alt.datum.year == last)
-        names_at_end = end.mark_text(**{"align": "right", "baseline": "bottom", "dy": -8, **text})
-        return own.mark_line(**line) + names_at_end.encode(text="series:N")
-
-    layers = (
-        series("assets", {}, {})
-        + series("liabilities", look("debt"), label("debt"))
-        + series(
-            "net_position",
-            look("balance"),
-            {**label("balance"), "baseline": "top", "dy": 8},
-        )
-        + zero_line()
-    ).properties(height=380)
-    table = Table(
+def balance_table(years: list[BalanceYear]) -> Table:
+    """Return the three totals of each year, the newest year first, for the two charts."""
+    return Table(
         "Fin de l’année",
         (Column("Actif (Md€)", 1), Column("Passif (Md€)", 1), Column("Situation nette (Md€)", 1)),
         tuple(
@@ -248,16 +209,70 @@ def balance_chart(years: list[BalanceYear]) -> Chart:
                 str(item.year),
                 (billions(item.assets), billions(item.liabilities), billions(item.net_position)),
             )
-            for item in years
+            for item in reversed(years)
+        ),
+        caption=(
+            f"Totaux du bilan de l’État au 31 décembre, de {years[0].year} à {years[-1].year}, "
+            f"en milliards d’euros ({GENERAL_ACCOUNTING})"
         ),
     )
+
+
+def balance_series(years: list[BalanceYear]) -> tuple[Series, Series]:
+    """Return what the State owes (the thick line) and what it owns (the thin one)."""
+    return (
+        Series([(item.year, billions(item.liabilities)) for item in years], "debt", "Passif"),
+        Series([(item.year, billions(item.assets)) for item in years], "comparison", "Actif"),
+    )
+
+
+def owes_and_owns_chart(years: list[BalanceYear], table: Table) -> Chart:
+    last = years[-1]
     return chart(
         "bilan",
-        "Bilan de l’État au 31 décembre : actif, passif et situation nette "
-        "(comptabilité générale de l’État)",
-        layers,
-        (),
-        table,
+        "Ce que l’État doit (passif) et possède (actif) au 31 décembre",
+        year_lines(balance_series(years), unit="Milliards d’euros"),
+        table=table,
+        system=GENERAL_ACCOUNTING,
+        sources=("DGFiP (compte général de l’État)",),
+        readings=(
+            reading(
+                [(f"fin {item.year}", item.liabilities) for item in years],
+                in_md,
+                subject="passif",
+                after=f"Fin {last.year}, l’actif est de {in_md(last.assets)}.",
+            ),
+        ),
+        file=BALANCE_FILE,
+    )
+
+
+def net_position_chart(years: list[BalanceYear], table: Table) -> Chart:
+    return chart(
+        "situation-nette",
+        "Situation nette de l’État au 31 décembre : l’actif moins le passif",
+        gap_bars(
+            [(item.year, billions(item.net_position)) for item in years],
+            "balance",
+            unit="Milliards d’euros",
+        ),
+        table=table,
+        system=GENERAL_ACCOUNTING,
+        sources=("DGFiP (compte général de l’État)",),
+        readings=(
+            reading(
+                [(f"fin {item.year}", item.net_position) for item in years],
+                in_md,
+                subject="situation nette",
+                extremes=BOTTOM,
+                meaning=by_sign(
+                    "un passif plus grand que l’actif",
+                    "un actif plus grand que le passif",
+                    "un actif égal au passif",
+                ),
+            ),
+        ),
+        file=BALANCE_FILE,
     )
 
 
@@ -266,52 +281,54 @@ def monthly_chart(
     *,
     name: str,
     title: str,
-    axis_title: str,
-    axis_format: str,
-    style: dict[str, Any],
+    unit: str,
+    concept: Concept,
     column: Column,
     scale: float,
-    zero: bool = False,
+    system: str,
+    source: str,
+    date: str,
+    amount: Amount,
 ) -> Chart:
-    drawn = pd.DataFrame(
-        [
-            {
-                "date": pd.Timestamp(year=item.year, month=item.month, day=1),
-                "amount": item.value / scale,
-            }
-            for item in months
-        ]
+    drawn = month_line(
+        [(item.year, item.month, item.value / scale) for item in months],
+        concept,
+        unit=unit,
+        decimals=column.decimals or 0,
     )
-    line = (
-        alt.Chart(drawn, width="container")
-        .mark_line(**style)
-        .encode(
-            x=alt.X("date:T", title="Mois", axis=alt.Axis(format="%Y")),
-            y=alt.Y("amount:Q", title=axis_title, axis=alt.Axis(format=axis_format)),
-        )
-        .properties(height=340)
-    )
-    if zero:
-        line = line + zero_line()
     table = Table(
         "Dernier mois de l’année",
         (column,),
-        tuple(Row(item.name, (item.value / scale,)) for item in last_month_of_each_year(months)),
+        tuple(
+            Row(item.name, (item.value / scale,))
+            for item in reversed(last_month_of_each_year(months))
+        ),
     )
-    return chart(name, title, line, (), table)
+    return chart(
+        name,
+        title,
+        drawn,
+        table=table,
+        system=system,
+        sources=(source,),
+        readings=(reading([(f"{date} {item.name}", item.value) for item in months], amount),),
+        file=name,
+    )
 
 
 def debt_chart(months: list[MonthValue]) -> Chart:
     return monthly_chart(
         months,
         name="dette-negociable",
-        title="Dette négociable de l’État à la fin de chaque mois "
-        "(série de l’Agence France Trésor)",
-        axis_title="Milliards d’euros",
-        axis_format=",.0f",
-        style={},
+        title="Dette négociable de l’État à la fin de chaque mois",
+        unit="Milliards d’euros",
+        concept="debt",
         column=Column("Dette négociable (Md€)", 1),
         scale=BILLION,
+        system="série de l’Agence France Trésor",
+        source=INSEE,
+        date="fin",
+        amount=in_md,
     )
 
 
@@ -319,166 +336,99 @@ def rate_chart(months: list[MonthValue]) -> Chart:
     return monthly_chart(
         months,
         name="taux-long-terme",
-        title="Taux de marché à long terme de la France, chaque mois (série d’Eurostat)",
-        axis_title="Pour cent par an",
-        axis_format=",.1f",
-        style={},
+        title="Taux de marché à long terme de la France, chaque mois",
+        unit="Pour cent par an",
+        concept="rate",
         column=Column("Taux de marché à long terme (%)", 2),
         scale=1.0,
-        zero=True,
+        system="série d’Eurostat",
+        source="Eurostat",
+        date="en",
+        amount=lambda rate: f"{number(rate, 2)} %",
     )
 
 
 def interest_chart(years: list[YearValue]) -> Chart:
-    drawn = pd.DataFrame([{"year": item.year, "amount": billions(item.value)} for item in years])
-    bars = (
-        alt.Chart(drawn, width="container")
-        .mark_bar(**BAR)
-        .encode(
-            x=alt.X(
-                "year:O",
-                title="Année",
-                axis=alt.Axis(labelAngle=0, values=five_years(years[0].year, years[-1].year)),
-            ),
-            y=alt.Y("amount:Q", title="Milliards d’euros", axis=alt.Axis(format=",.0f")),
-        )
-        .properties(height=320)
-    )
     table = Table(
         "Année",
         (Column("Charge de la dette (Md€)", 1),),
-        tuple(Row(str(item.year), (billions(item.value),)) for item in years),
+        tuple(Row(str(item.year), (billions(item.value),)) for item in reversed(years)),
     )
     return chart(
         "charge-de-la-dette",
         "Charge de la dette de l’État dans le budget exécuté : crédits de paiement du programme "
-        "117 (comptabilité budgétaire de l’État)",
-        bars,
-        (),
-        table,
+        "117",
+        year_bars(
+            [(item.year, billions(item.value)) for item in years],
+            "spending",
+            unit="Milliards d’euros",
+        ),
+        table=table,
+        system=WORLD,
+        sources=CREDITS_SOURCES,
+        readings=(reading(by_year((item.year, item.value) for item in years), in_md),),
+        file="charge-de-la-dette",
     )
 
 
-def balance_point(years: list[BalanceYear], drawn: Chart) -> KeyPoint:
+def summary(years: list[BalanceYear], drawn: Chart) -> Summary:
+    """Return the answer of the page and its drawing: what the State owns and owes.
+
+    The folder has no room to explain « passif » and « actif », so its drawing uses plain words.
+    """
     last = years[-1]
-    return KeyPoint(
-        f"Fin {last.year}, l’État possède {md(last.assets)} Md€ et doit "
-        f"{md(last.liabilities)} Md€ : sa situation nette est de "
-        f"{md(last.net_position)} Md€ (comptabilité générale de l’État, ",
-        Cite(drawn),
-        ").",
+    owes, owns = balance_series(years)
+    return Summary(
+        f"Fin {last.year}, l’État possède {md(last.assets)} Md€ et doit {md(last.liabilities)} "
+        f"Md€ : ces montants viennent de son bilan ({GENERAL_ACCOUNTING}), non du budget.",
+        (
+            small_lines(
+                (replace(owes, name="ce que l’État doit"), replace(owns, name="ce qu’il possède")),
+                "Ce que l’État doit et possède",
+                unit="Md€",
+                system=GENERAL_ACCOUNTING,
+                last=f"{md(last.liabilities)} Md€ dus fin {last.year}",
+            ),
+        ),
+        exhibits=(drawn,),
     )
 
 
-def debt_point(months: list[MonthValue], drawn: Chart) -> KeyPoint | None:
-    decembers = {item.year: item.value for item in months if item.month == 12}
-    if not decembers:
-        return None
-    year = max(decembers)
-    if year - 1 not in decembers:
-        return None
-    change = decembers[year] - decembers[year - 1]
-    way = "augmenté" if change > 0 else "diminué"
-    return KeyPoint(
-        f"En {year}, la dette négociable de l’État a {way} de {md(abs(change))} Md€ (",
-        Cite(drawn),
-        ").",
-    )
-
-
-def interest_point(years: list[YearValue], drawn: Chart) -> KeyPoint:
-    low = min(years, key=lambda item: item.value)
-    high = max(years, key=lambda item: item.value)
-    last = years[-1]
-    return KeyPoint(
-        "La charge de la dette dans le budget exécuté (programme 117) est de "
-        f"{md(last.value)} Md€ en {last.year}. Depuis {years[0].year}, le plus bas est "
-        f"{md(low.value)} Md€ en {low.year} et le plus haut {md(high.value)} Md€ "
-        f"en {high.year} (",
-        Cite(drawn),
-        ").",
-    )
-
-
-def rate_point(months: list[MonthValue], drawn: Chart) -> KeyPoint:
-    top = max(months, key=lambda item: item.value)
-    return KeyPoint(
-        "Le taux de marché à long terme, le prix d’un nouvel emprunt, a atteint "
-        f"{number(top.value, 2)} % en {top.name}, le plus haut depuis {months[0].name} (",
-        Cite(drawn),
-        ").",
-    )
-
-
-def key_figures(
+def starts(
     balance: list[BalanceYear] | None,
     debt: list[MonthValue] | None,
     interest: list[YearValue] | None,
     rate: list[MonthValue] | None,
-) -> tuple[KeyFigure, ...]:
-    figures: list[KeyFigure] = []
+) -> Paragraph | None:
+    """Say where each series starts on the page: they do not start in the same year."""
+    found = []
     if balance:
-        last = balance[-1]
-        figures.append(
-            KeyFigure(
-                known_billions(last.net_position),
-                1,
-                "Md€",
-                Paragraph(
-                    "La situation nette de l’État, ce qu’il possède moins ce qu’il doit, fin "
-                    f"{last.year} (comptabilité générale)."
-                ),
-            )
-        )
+        found.append(f"le bilan en {balance[0].year}")
     if debt:
-        figures.append(
-            KeyFigure(
-                known_billions(debt[-1].value),
-                1,
-                "Md€",
-                Paragraph(f"La dette négociable de l’État, fin {debt[-1].name}."),
-            )
-        )
+        found.append(f"la dette négociable en {debt[0].name}")
     if interest:
-        figures.append(
-            KeyFigure(
-                known_billions(interest[-1].value),
-                1,
-                "Md€",
-                Paragraph(
-                    "La charge de la dette de l’État dans le budget exécuté de "
-                    f"{interest[-1].year} (programme 117, comptabilité budgétaire de l’État)."
-                ),
-            )
+        found.append(
+            f"la charge de la dette en {interest[0].year} (premier fichier d’exécution par "
+            "programme que ce site reprend)"
         )
     if rate:
-        figures.append(
-            KeyFigure(
-                rate[-1].value,
-                2,
-                "%",
-                Paragraph(f"Le taux de marché à long terme de la France en {rate[-1].name}."),
-            )
+        found.append(
+            f"le taux de marché en {rate[0].name} (la source commence en 1980 ; le site le garde "
+            "depuis le début du bilan)"
         )
-    return tuple(figures)
-
-
-def facts(
-    balance: list[BalanceYear] | None,
-    debt: list[MonthValue] | None,
-    interest: list[YearValue] | None,
-    rate: list[MonthValue] | None,
-) -> tuple[Fact, ...]:
-    found: list[Fact] = []
-    if balance:
-        found.append(Fact("Bilan de l’État", f"{balance[0].year} à {balance[-1].year}"))
-    if interest:
-        found.append(Fact("Charge de la dette", f"{interest[0].year} à {interest[-1].year}"))
-    if debt:
-        found.append(Fact("Dette négociable", f"{debt[0].name} à {debt[-1].name}"))
-    if rate:
-        found.append(Fact("Taux de marché", f"{rate[0].name} à {rate[-1].name}"))
-    return tuple(found)
+    if not found:
+        return None
+    return Paragraph(
+        "La page donne quatre séries, chacune dans son graphique, parce qu’elles ne se mesurent "
+        "pas de la même façon. Le bilan vient de la comptabilité générale de l’État : ce qu’il "
+        "possède (l’actif) et ce qu’il doit (le passif) au 31 décembre, quelle que soit la date de "
+        "paiement ; la situation nette est l’actif moins le passif. La charge de la dette vient de "
+        "la comptabilité budgétaire de l’État : ce que le budget exécuté compte dans l’année. La "
+        "dette négociable et le taux de marché ne viennent ni de l’une ni de l’autre, et ils sont "
+        "mensuels. Une série d’une comptabilité ne sert pas à vérifier une série d’une autre. Les "
+        f"séries ne commencent pas la même année sur cette page : {list_of(found)}.",
+        *(FIRST_BALANCE if balance else ()),
+    )
 
 
 def balance_file(rows: pd.DataFrame) -> pd.DataFrame:
@@ -498,6 +448,52 @@ def year_file(rows: pd.DataFrame) -> pd.DataFrame:
     return kept.sort_values("year").reset_index(drop=True)
 
 
+def shown(drawn: Iterable[Chart | None], *notes: Paragraph) -> tuple[Block, ...]:
+    """Return the charts of a section and its notes, or the message when it has no chart."""
+    charts = tuple(each for each in drawn if each is not None)
+    return (*charts, *notes) if charts else (NOT_PUBLISHED,)
+
+
+def caveats(balance: bool, debt: bool, rate: bool) -> tuple[BeforeComparing, ...]:
+    """Return the block « Avant de comparer », with the questions of the charts that are drawn."""
+    asked = (
+        (
+            balance,
+            "Une situation nette négative se lit-elle comme celle d’une entreprise ?",
+            TAX_POWER,
+        ),
+        (debt, "La dette négociable est-elle la dette publique ?", DEBT_NOT_PUBLIC),
+        (rate, "Le taux de marché est-il le taux que l’État paie sur sa dette ?", RATE_NOTE),
+    )
+    found = tuple(Caveat(question, (answer,)) for drawn, question, answer in asked if drawn)
+    return (BeforeComparing(found),) if found else ()
+
+
+def folds(
+    table: Table | None, starting: Paragraph | None, debt: bool, interest: bool
+) -> tuple[Fold, ...]:
+    """Return the folds: the table of the balance sheet, then the definitions."""
+    found = []
+    if table is not None:
+        found.append(
+            Fold("Les totaux du bilan de chaque année : actif, passif et situation nette", (table,))
+        )
+    if starting is not None:
+        found.append(
+            Fold("Ce que compte chaque série, et depuis quand elle est montrée", (starting,))
+        )
+    if debt:
+        found.append(Fold("Ce que compte la dette négociable", (DEBT_DEFINITION,)))
+    if interest:
+        found.append(
+            Fold(
+                "Ce que compte la charge de la dette, et ce qu’elle laisse de côté",
+                (INTEREST_DEFINITIONS, INTEREST_NOTE),
+            )
+        )
+    return tuple(found)
+
+
 def content(marts: Marts) -> Content:
     """Return the page: a section for each mart; the lead and the files, published marts only."""
     balance_mart, debt_mart, interest_mart, rate_mart = (
@@ -507,25 +503,17 @@ def content(marts: Marts) -> Content:
     debt = month_values(debt_mart.rows, "amount_eur") if debt_mart else None
     interest = year_values(interest_mart.rows) if interest_mart else None
     rate = month_values(rate_mart.rows, "rate_pct") if rate_mart else None
-    drawn_balance = balance_chart(balance) if balance else None
+    table = balance_table(balance) if balance else None
+    owes = owes_and_owns_chart(balance, table) if balance and table else None
+    net = net_position_chart(balance, table) if balance and table else None
     drawn_debt = debt_chart(debt) if debt else None
     drawn_interest = interest_chart(interest) if interest else None
     drawn_rate = rate_chart(rate) if rate else None
 
-    points = (
-        balance_point(balance, drawn_balance) if balance and drawn_balance else None,
-        debt_point(debt, drawn_debt) if debt and drawn_debt else None,
-        interest_point(interest, drawn_interest) if interest and drawn_interest else None,
-        rate_point(rate, drawn_rate) if rate and drawn_rate else None,
-    )
-
-    def shown(drawn: Chart | None, *notes: Paragraph) -> tuple[Block, ...]:
-        return (drawn, *notes) if drawn is not None else (NOT_PUBLISHED,)
-
     downloads = []
     if balance_mart:
         title = "Totaux du bilan de l’État de chaque année"
-        downloads.append(Download("bilan", title, balance_file(balance_mart.rows), (BALANCE,)))
+        downloads.append(Download(BALANCE_FILE, title, balance_file(balance_mart.rows), (BALANCE,)))
     if debt_mart:
         title = "Dette négociable de l’État de chaque mois"
         rows = month_file(debt_mart.rows, "amount_eur")
@@ -539,30 +527,29 @@ def content(marts: Marts) -> Content:
         rows = month_file(rate_mart.rows, "rate_pct")
         downloads.append(Download("taux-long-terme", title, rows, (RATE,)))
     return Content(
-        question=QUESTION,
-        key_figures=key_figures(balance, debt, interest, rate),
-        key_points=tuple(point for point in points if point is not None),
-        facts=facts(balance, debt, interest, rate),
-        blocks=(INTRO,),
         sections=(
-            Section("Le bilan de l’État", (*shown(drawn_balance), TAX_POWER)),
-            Section("La dette négociable de l’État", (*shown(drawn_debt, TABLE_NOTE), DEBT_WORLD)),
+            Section("Le bilan de l’État", shown((owes, net))),
+            Section("La dette négociable de l’État", shown((drawn_debt,), TABLE_NOTE)),
             Section(
                 "La charge de la dette dans le budget de l’État",
-                (
-                    *shown(drawn_interest, INTEREST_PROVISION, INTEREST_NOTE),
-                    INTEREST_DEFINITIONS,
-                ),
+                shown((drawn_interest,), INTEREST_PROVISION),
             ),
-            Section("Le taux de marché à long terme", (*shown(drawn_rate, TABLE_NOTE), RATE_NOTE)),
+            Section("Le taux de marché à long terme", shown((drawn_rate,), TABLE_NOTE)),
+        ),
+        closing=(
+            *caveats(bool(balance), bool(debt), bool(rate)),
+            *folds(table, starts(balance, debt, interest, rate), bool(debt), bool(interest)),
         ),
         downloads=tuple(downloads),
+        summary=summary(balance, owes) if balance and owes else None,
     )
 
 
 PAGE = Page(
     path="ce-que-l-etat-possede-et-doit.html",
-    title="Ce que l’État possède et doit",
+    title="Patrimoine et dettes de l’État",
+    heading="Que possède l’État, et combien doit-il ?",
+    folder="debt",
     content=content,
     marts=(BALANCE, DEBT, INTEREST, RATE),
     method=MethodPage.COMMON_RULES,

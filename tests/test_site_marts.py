@@ -114,7 +114,7 @@ def test_the_menu_and_the_home_page_name_a_page_whose_mart_is_not_published(
 
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert '<li><a href="essai.html">Une page d’essai</a></li>' in html
-    assert '<h2><a href="essai.html">Une page d’essai</a></h2>' in html
+    assert '<p id="une-page-d-essai"><a href="essai.html">Une page d’essai</a>' in html
     assert MESSAGE in (tmp_path / "essai.html").read_text(encoding="utf-8")
 
 

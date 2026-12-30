@@ -28,9 +28,11 @@ from tests.sources_support import AMECO, MART, OPEN, PLAIN, write_mart
 from web.model import Column, Download, Row, Table
 
 BOM = "\ufeff"
-SPENDING_BUTTON = "Télécharger : Dépenses par programme (CSV)"
-REVENUE_BUTTON = "Télécharger : Recettes de chaque année (CSV)"
-SENTENCE = "Le fichier n’a pas pu être préparé : les données de la page ne se sont pas chargées."
+SPENDING_BUTTON = "Télécharger\u00a0: Dépenses par programme (CSV)"
+REVENUE_BUTTON = "Télécharger\u00a0: Recettes de chaque année (CSV)"
+SENTENCE = (
+    "Le fichier n’a pas pu être préparé\u00a0: les données de la page ne se sont pas chargées."
+)
 
 
 @pytest.fixture(scope="module")
@@ -106,7 +108,7 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
         choose(page, "0", "tous")
         wait_for_rows(page, 4)
         undone = shown(page)
-        sentence_after = page.locator(".table-empty").inner_text()
+        status_after = page.locator(".table-status").inner_text()
         again_name, again = taken(page, SPENDING_BUTTON)
 
     assert (first_name, name, again_name) == (
@@ -121,9 +123,21 @@ def test_the_table_the_chart_and_the_file_keep_the_same_rows_for_a_choice_and_fo
     assert one_choice["chart"] == one_choice["table"]
     assert sorted(row[2] for row in rows_of(text)[1:]) == one_choice["table"]
     assert none_kept == "Aucune ligne ne correspond à vos choix."
-    assert sentence_after == "4 lignes affichées."
+    assert status_after == "Graphique\u00a01\u00a0: 4 lignes"
     assert undone == everything
     assert again == first
+
+
+def test_the_button_under_a_chart_gives_the_file_of_the_list_of_the_page(
+    browser: Browser, download_site: Path
+) -> None:
+    with browsing(browser, download_site) as seen:
+        page = seen.open("depenses.html")
+        choose(page, "2024", "Défense")
+
+        under_the_chart = taken(page, "Télécharger (CSV)\u00a0: Dépenses par programme")
+
+        assert under_the_chart == taken(page, SPENDING_BUTTON)
 
 
 def test_the_file_follows_rfc_4180_and_a_hash_does_not_cut_a_row_for_a_reader_of_comments(
@@ -253,56 +267,154 @@ def test_the_buttons_are_targets_of_24_px_with_a_visible_focus_and_ask_for_no_ot
         buttons.first.focus()
         outline = buttons.first.evaluate("(b) => getComputedStyle(b).outlineStyle")
 
-        assert len(sizes) == 2
+        assert len(sizes) == 3, "one beside the chart, two in the block of sources"
         assert all(box and box["width"] >= 24 and box["height"] >= 24 for box in sizes)
         assert outline == "solid"
         assert seen.foreign == []
         assert seen.problems == []
 
 
-def test_a_table_is_boxed_only_while_the_choices_keep_more_than_40_rows(
-    browser: Browser, tmp_path: Path
-) -> None:
-    keys = [{"annee": 2023 if n < 45 else 2024, "famille": "Défense"} for n in range(50)]
+def long_table_site(tmp_path: Path, *others: Table) -> Path:
+    """A page with a table of 60 rows: the family alternates in 2023 (45 rows), 2024 has 15.
+
+    The tables of `others` come after the chart that holds it.
+    """
+    keys = [
+        {"annee": 2023, "famille": "Défense" if n % 2 else "Éducation, culture"} for n in range(45)
+    ] + [{"annee": 2024, "famille": "Défense"} for _ in range(15)]
     table = Table(
         "Ligne",
         (Column("Montant", 1),),
         tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
+        row_name="programme",
     )
     frame = (
         pd.DataFrame(keys).rename(columns={"famille": "mission"}).assign(programme="x", montant=1.0)
     )
     page_object = page_with(
-        (bars(table, YEAR, FAMILY),), (Download("depenses", "Lignes", frame, (MART,), FILTERS),)
+        (bars(table, YEAR, FAMILY), *others),
+        (Download("depenses", "Lignes", frame, (MART,), FILTERS),),
     )
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(MARTS_DIR_ENV, str(tmp_path / "marts"))
         write_mart(tmp_path / "marts", MART, [AMECO, OPEN])
-        site = build(tmp_path / "site", page_object)
+        return build(tmp_path / "site", page_object)
+
+
+def table_state(page: Page) -> tuple[list[str], str, str]:
+    """The names of the rows on the screen, the text of the button ('' when none), the status."""
+    names = page.locator("tbody tr:visible th").all_inner_texts()
+    more = page.locator(".table-more button > span:first-child")
+    button = more.inner_text() if more.count() and more.is_visible() else ""
+    status = page.locator(".table-status")
+    return names, button, status.inner_text() if status.count() else ""
+
+
+def test_the_caption_of_a_table_and_the_name_of_its_button_say_the_choices_and_their_undo(
+    browser: Browser, tmp_path: Path
+) -> None:
+    site = long_table_site(tmp_path)
+
+    def words(page: Page) -> tuple[str, str]:
+        caption = page.locator("caption").text_content() or ""
+        return caption, page.locator(".table-more button .visually-hidden").text_content() or ""
 
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
-        box = page.locator(".table-scroll")
-        sign = page.locator(".table-more")
-
-        def state() -> tuple[str | None, bool, str]:
-            return box.get_attribute("class"), sign.is_visible(), sign.inner_text()
-
-        at_opening = state()
+        opening = words(page)
         page.select_option("#filtre-annee", "2024")
-        small = state()
+        page.select_option("#filtre-famille", "Défense")
+        chosen = words(page)
         page.select_option("#filtre-annee", "0")
-        undone = state()
+        page.select_option("#filtre-famille", "tous")
+        undone = words(page)
 
-    scrolls = "50 lignes : faites défiler le tableau pour voir la suite."
-    assert (at_opening, small, undone) == (
-        ("table-scroll long", True, scrolls),
-        ("table-scroll", False, "5 lignes : faites défiler le tableau pour voir la suite."),
-        ("table-scroll long", True, scrolls),
+    title = "Graphique\u00a01 – Les barres"
+    assert opening == (title, f"\u00a0: {title}")
+    assert chosen == (f"{title}, 2024, Défense", f"\u00a0: {title}, 2024, Défense")
+    assert undone == opening
+
+
+@pytest.mark.parametrize("width", [390, 1280], ids=["phone", "wide"])
+def test_a_long_table_shows_its_first_rows_and_the_button_follows_the_filters_and_their_undo(
+    browser: Browser, tmp_path: Path, width: int
+) -> None:
+    """Filter, button, other filter, undo, back: the rows are a function of the filters alone.
+
+    A row that a filter left out never comes back with the button. A phone lays the rows out in
+    another way than a wide screen.
+    """
+    site = long_table_site(tmp_path)
+    with browsing(browser, site, viewport={"width": width, "height": 800}) as seen:
+        page = seen.open("depenses.html")
+        opening = table_state(page)
+        page.select_option("#filtre-famille", "Défense")
+        defense = table_state(page)
+        page.get_by_role("button", name="Afficher les 27 autres lignes").click()
+        defense_all = table_state(page)
+        focused = page.evaluate("document.activeElement.querySelector('th')?.textContent")
+        page.select_option("#filtre-annee", "2024")
+        in_2024 = table_state(page)
+        page.select_option("#filtre-annee", "0")
+        undone = table_state(page)
+        page.select_option("#filtre-famille", "tous")
+        back = table_state(page)
+
+    names = lambda n: [f"ligne {i}" for i in n]  # noqa: E731
+    even = [n for n in range(60) if n >= 45 or n % 2]
+    assert opening[:2] == (names(range(10)), "Afficher les 50 autres lignes")
+    assert defense[:2] == (names(even[:10]), "Afficher les 27 autres lignes")
+    assert defense_all[0] == names(even), "all the rows of the filter and none that it left out"
+    assert defense_all[1] == ""
+    assert focused == f"ligne {even[10]}", "the first row that the button showed"
+    assert in_2024[0] == names(range(45, 55)), "a new choice starts again on its first rows"
+    assert in_2024[1] == "Afficher les 5 autres lignes"
+    assert undone == defense, "the undo gives back the same rows, button and status"
+    assert back == (*opening[:2], "Graphique\u00a01\u00a0: 60 programmes"), "no choice is left"
+
+
+def test_a_choice_writes_one_status_text_for_each_table_that_follows_it_and_none_for_another(
+    browser: Browser, tmp_path: Path
+) -> None:
+    by_year = Table(
+        "Mois",
+        (Column("Montant", 1),),
+        tuple(
+            Row(f"mois {n}", (1.0,), keys={"annee": year})
+            for n, year in enumerate((2023, 2024, 2024))
+        ),
+        caption="Les mois de chaque année",
+        row_name="mois",
     )
+    site = long_table_site(tmp_path, by_year)
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        page.evaluate(
+            """() => {
+                window.written = [];
+                for (const status of document.querySelectorAll('.table-status')) {
+                    new MutationObserver(() => written.push(status.textContent)).observe(status,
+                        {childList: true, characterData: true, subtree: true});
+                }
+            }"""
+        )
+        at_opening = page.get_by_role("status").all_inner_texts()
+        page.select_option("#filtre-famille", "Éducation, culture")
+        after_family = page.evaluate("written.splice(0)")
+        page.select_option("#filtre-annee", "2024")
+        after_year = page.evaluate("written.splice(0)")
+        empty = [message.is_visible() for message in page.locator(".table-empty").all()]
+
+    assert at_opening == ["", ""]
+    assert after_family == ["Graphique\u00a01, É\u00a0: 23 programmes"]
+    assert after_year == [
+        "Graphique\u00a01, 2024, É\u00a0: 0 programme",
+        "Tableau\u00a01, 2024\u00a0: 2 mois",
+    ]
+    assert empty == [True, False]
 
 
-def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
+def test_a_table_with_no_choice_has_its_button_on_a_page_with_a_download(
     browser: Browser, tmp_path: Path
 ) -> None:
     static = Table(
@@ -321,6 +433,26 @@ def test_a_table_with_no_choice_keeps_its_box_on_a_page_with_a_download(
 
     with browsing(browser, site) as seen:
         page = seen.open("depenses.html")
-        classes = page.locator(".table-scroll").first.get_attribute("class")
+        state = table_state(page)
 
-    assert classes == "table-scroll long"
+    first_rows = [f"ligne {n}" for n in range(10)]
+    assert state[0] == [*first_rows, "Défense"], "then the table of the chart"
+    assert state[1] == "Afficher les 40 autres lignes"
+
+
+def test_on_paper_the_rows_behind_the_button_print_and_the_rows_a_filter_left_out_do_not(
+    browser: Browser, tmp_path: Path
+) -> None:
+    site = long_table_site(tmp_path)
+    with browsing(browser, site) as seen:
+        page = seen.open("depenses.html")
+        page.select_option("#filtre-famille", "Défense")
+        on_screen = table_state(page)[0]
+        assert len(on_screen) == 10
+
+        page.emulate_media(media="print")
+
+        names = page.locator("tbody tr:visible th").all_inner_texts()
+        assert len(names) == 37
+        assert "ligne 0" not in names
+        assert "ligne 1" in names

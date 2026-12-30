@@ -1,6 +1,5 @@
 """What a page declares for a link of it on another site: a title, a description, the image."""
 
-import struct
 from pathlib import Path
 
 import pytest
@@ -58,13 +57,13 @@ def test_each_page_has_a_description_of_its_own_that_is_not_only_its_name(site: 
     assert names.isdisjoint(descriptions.values())
 
 
-def test_the_site_serves_the_image_at_its_root_as_a_png_of_1200_by_630_under_1_mb(
+def test_the_links_that_say_under_construction_are_those_of_the_pages_that_say_it(
     site: Path,
 ) -> None:
-    data = (site / "preview.png").read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n"
-    assert struct.unpack(">II", data[16:24]) == (1200, 630)
-    assert len(data) < 1_000_000
+    descriptions = {path: dict(tags_of(site, path))["og:description"] for path in EXPECTED_PATHS}
+    linked = {path for path, text in descriptions.items() if text.startswith("En construction")}
+    said = {path for path in EXPECTED_PATHS if "En construction." in read(site, path).text}
+    assert linked == said
 
 
 def content(marts: Marts) -> Content:

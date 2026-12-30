@@ -8,23 +8,76 @@ from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 
-from web.model import Block, Chart, Column, Content, Row, Table
+from web.model import (
+    Block,
+    Break,
+    Chart,
+    Column,
+    Content,
+    MartRef,
+    MethodPage,
+    Page,
+    PageFunction,
+    Project,
+    Reading,
+    Row,
+    Site,
+    Table,
+)
 from web.page_weight import is_built_relative_path
+from web.small_chart import small_bars
 
 EXPECTED_PATHS = [
     "index.html",
     "finances-publiques.html",
-    "depenses.html",
     "recettes-et-solde.html",
-    "budget-vote.html",
-    "budget-execute.html",
+    "depenses.html",
     "ce-que-l-etat-possede-et-doit.html",
     "administrations-publiques.html",
+    "budget-vote.html",
+    "budget-execute.html",
     "ecarts-marquants.html",
     "securite.html",
     "election-2027.html",
     "a-propos-des-donnees.html",
 ]
+
+
+DRAWING = small_bars(
+    [(2022, 1.0), (2023, 2.0)],
+    "spending",
+    "Dépensé",
+    unit="Md€",
+    system="comptabilité budgétaire de l’État",
+    broken=Break(2023),
+)
+"""A small drawing with a break, as the summary of a page holds it."""
+
+
+def page_of(name: str, content: PageFunction = lambda _: Content(), *marts: MartRef) -> Page:
+    """Return a page of a project, whose folder has the colour `name`."""
+    return Page(
+        f"{name}.html",
+        name,
+        content,
+        marts,
+        heading=f"Question {name} ?",
+        method=MethodPage.COMMON_RULES,
+        folder=name,
+    )
+
+
+def site_of(*pages: Page) -> Site:
+    """Return a site with a home page and one project, which holds `pages`."""
+    return Site(Page("index.html", "Accueil", lambda _: Content()), (Project("Essai", pages),))
+
+
+def project_site(page: Page) -> Site:
+    """Return a site whose one page is in a project, so that it has the frame of a data page."""
+    held = dataclasses.replace(
+        page, heading=page.heading or page.title, folder=page.folder or "overview"
+    )
+    return Site(held, (Project("Projet", (held,)),))
 
 
 class PageReader(HTMLParser):
@@ -98,23 +151,41 @@ def link_problems(folder: Path, path: str) -> list[str]:
 CHART_TABLE = Table(
     "Année", (Column("Montant (M€)", 1),), (Row("2023", (120.5,)), Row("2024", (Decimal("200"),)))
 )
-"""The table that `tabled` gives a chart that has none."""
+"""The table that `completed` gives a chart that has none."""
 
 
-def tabled(content: Content) -> Content:
-    """Return the content of a page with `CHART_TABLE` in each chart that has no table.
+def default_readings(chart: Chart) -> tuple[Reading, ...]:
+    """Return one reading, or one for each option of the first control of the chart."""
+    said = "De 120,5 M€ en 2023 à 200,0 M€ en 2024."
+    if not chart.controls:
+        return (Reading(said),)
+    first = chart.controls[0]
+    return tuple(Reading(said, keys={first.name: option.value}) for option in first.options)
 
-    The build refuses a chart with no table (`web.exhibits`), and most tests of charts are about
-    the drawing, so they build their pages through this and write no table each.
+
+def complete(chart: Chart, file: str = "") -> Chart:
+    """Return the chart with each part that the build asks for: those of the chart, or a default."""
+    return dataclasses.replace(
+        chart,
+        table=chart.table or CHART_TABLE,
+        system=chart.system or "comptabilité budgétaire de l’État",
+        sources=chart.sources or ("Insee",),
+        readings=chart.readings or default_readings(chart),
+        file=chart.file or file,
+    )
+
+
+def completed(content: Content) -> Content:
+    """Return the content of a page where no chart lacks a part (`complete`).
+
+    The build refuses a chart with no table, no source, no accounting system or no reading
+    (`web.exhibits`), and most tests of charts are about the drawing, so they build their pages
+    through this. A chart that names no file takes the first one of the page.
     """
+    file = content.downloads[0].name if content.downloads else ""
 
     def give(blocks: tuple[Block, ...]) -> tuple[Block, ...]:
-        return tuple(
-            dataclasses.replace(block, table=CHART_TABLE)
-            if isinstance(block, Chart) and block.table is None
-            else block
-            for block in blocks
-        )
+        return tuple(complete(b, file) if isinstance(b, Chart) else b for b in blocks)
 
     return dataclasses.replace(
         content,

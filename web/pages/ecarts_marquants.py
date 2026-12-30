@@ -20,7 +20,7 @@ from typing import Any, cast
 
 import pandas as pd
 
-from core.publish.card import CATALOGUE_URL, DOCS_URL
+from core.publish.card import DOCS_URL
 from web.amounts import amount_text, more_or_less
 from web.marts import NOT_PUBLISHED
 from web.model import (
@@ -30,8 +30,8 @@ from web.model import (
     Entries,
     Entry,
     Fact,
+    Fold,
     Inline,
-    KeyFigure,
     Link,
     MartRef,
     Marts,
@@ -39,7 +39,6 @@ from web.model import (
     Page,
     PageLink,
     Paragraph,
-    Question,
     Section,
     SectionLink,
     SourceLink,
@@ -92,8 +91,6 @@ REVENUE_FAR_FROM_FORECAST = 2
 RULES_DISAGREE = 3
 TOTAL_UNLIKE_LINES = 4
 NO_VOTED_CREDITS = 5
-FINDINGS = (FAR_FROM_VOTE, REVENUE_FAR_FROM_FORECAST, RULES_DISAGREE, NO_VOTED_CREDITS)
-"""The rules on the budget, in the order of the page. Rule 4 is on the files, in its own block."""
 
 HEADINGS = {
     FAR_FROM_VOTE: "Programmes loin de leur budget voté",
@@ -103,10 +100,11 @@ HEADINGS = {
     TOTAL_UNLIKE_LINES: "Anomalies des sources",
 }
 DISAGREEMENT_POINTS = 0.5
-ENTRIES_SHOWN = 10
-"""The entries that a long list shows. The others are closed: the lists are sorted by size, so the
-main gaps are the first ones, and the page with all its entries is too long for a phone."""
-KIND_LABELS = {"loans_and_advances": "prêts et avances", "guarantees": "garanties"}
+ENTRIES_SHOWN = 5
+"""The entries that a list shows first, three on a phone. The page holds them all, and a button
+(`web/static/entries.js`) shows the others: the lists are sorted by size, so the main gaps come
+first, and the page with all its entries is too long for a phone."""
+KIND_NAMES = {"loans_and_advances": "prêts et avances", "guarantees": "garanties"}
 
 DETAIL_PAGES = {
     PurePosixPath(page.path).stem: page
@@ -115,8 +113,8 @@ DETAIL_PAGES = {
 DETAIL_SECTIONS = {
     REVENUE_FAR_FROM_FORECAST: (recettes_et_solde.REVENUE_HEADING,),
     RULES_DISAGREE: (
-        commitments.HEADING,
-        debt_arithmetic.HEADING,
+        commitments.EXECUTED_HEADING,
+        debt_arithmetic.EXECUTED_HEADING,
         forecast_realism.HEADING,
     ),
     TOTAL_UNLIKE_LINES: (recettes_et_solde.CHECK_HEADING,),
@@ -130,9 +128,7 @@ RULES_PAGE = Link(
 COVERAGE_PAGE = Link(
     "couverture et qualité de chaque source (en anglais)", f"{DOCS_URL}_generated/coverage.html"
 )
-CATALOGUE = Link("catalogue des données", CATALOGUE_URL)
 
-QUESTION = Question("Où le budget de l’État s’est-il éloigné de ce qui était voté ou prévu ?")
 TRANSFER = {"337", "217"}
 """Two programmes that `docs/highlights_rules.md` names: the credits voted on one are spent on the
 other, so one transfer makes two entries."""
@@ -149,6 +145,11 @@ def years(row: Any) -> str:
     if row.first_year == row.last_year:
         return str(row.last_year)
     return f"{row.first_year} à {row.last_year}"
+
+
+def each_year(row: Any) -> tuple[int, ...]:
+    """Return every year of an entry, from its first one to its last one."""
+    return tuple(range(row.first_year, row.last_year + 1))
 
 
 def gap(amount: Any) -> str:
@@ -184,14 +185,12 @@ def detail_links(row: Any) -> tuple[Inline, ...]:
 
 
 def links(row: Any, source_ids: Iterable[str]) -> Paragraph:
-    """Return the line of links of an entry: the detail, the files and the catalogue."""
+    """Return the line of links of an entry: the detail and the files."""
     return Paragraph(
         "Détail : ",
         *detail_links(row),
         ". Sources : ",
         *joined(SourceLink(source_id) for source_id in source_ids),
-        ". Colonnes : ",
-        CATALOGUE,
         ".",
     )
 
@@ -202,8 +201,11 @@ def sources_of(row: Any) -> list[str]:
 
 
 def programme_name(row: Any) -> str:
-    """Return the code and the published name of the programme."""
-    return f"Programme {row.programme_code} : {row.programme_label}"
+    """Return the code and the published name of the programme, with its kind in parentheses."""
+    kind = KIND_NAMES.get(row.programme_kind)
+    return f"Programme {row.programme_code} : {row.programme_label}" + (
+        f" ({kind})" if kind else ""
+    )
 
 
 def far_from_vote(row: Any) -> Entry:
@@ -215,8 +217,8 @@ def far_from_vote(row: Any) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=programme_name(row),
-        label=KIND_LABELS.get(row.programme_kind),
         figures=(
             Fact(f"Voté en {row.figures_year}", amount_text(row.voted_eur)),
             Fact(f"Dépensé en {row.figures_year}", amount_text(row.executed_eur)),
@@ -246,14 +248,13 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=programme_name(row),
-        label=KIND_LABELS.get(row.programme_kind),
         figures=(
             Fact(voted_in, "aucun crédit"),
             Fact(f"Dépensé en {row.figures_year}", amount_text(row.executed_eur)),
             Fact("Écart en pourcentage", "non calculable, car aucun crédit n’était voté"),
         ),
-        note=Paragraph("Cette liste ne montre pas des dépenses faites sans autorisation."),
         links=links(row, source_ids),
     )
 
@@ -267,6 +268,7 @@ def far_from_forecast(row: Any) -> Entry:
     )
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=row.line_label,
         figures=(
             Fact("Prévu au budget voté", amount_text(row.voted_eur)),
@@ -289,6 +291,7 @@ def rules_apart(row: Any) -> Entry:
     below = list_of([name for name, value in gaps.items() if value < -DISAGREEMENT_POINTS])
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=f"Au-dessus de la référence : {above} ; au-dessous : {below}",
         figures=(
             Fact(
@@ -312,6 +315,7 @@ def total_unlike_lines(row: Any) -> Entry:
     """Return the entry of a published total that is not the sum of its lines."""
     return Entry(
         period=years(row),
+        years=each_year(row),
         title=f"{row.line_label} ({TEXT_NAMES[row.legislative_text]})",
         figures=(
             Fact("Total publié", amount_text(row.total_eur)),
@@ -338,22 +342,35 @@ def counted(rows: pd.DataFrame, name: str = "entrée") -> str:
     return f"{len(rows)} {name}{'s' if len(rows) > 1 else ''}"
 
 
+def rule_line(list_name: str) -> str:
+    """The line of the fold that gives the rule of a list, named so that no two lines are alike.
+
+    Args:
+        list_name: A short name of the list.
+
+    Returns:
+        The line.
+    """
+    return f"La règle et ses limites : {list_name}"
+
+
 def intro() -> tuple[Block, ...]:
     """Say what the lists are, what they are not, and how to read an entry."""
     return (
-        Paragraph(
-            "Des règles fixes font ces listes : personne ne choisit une entrée à la main. Un écart "
-            "n’est pas une faute, et la page ne dit pas d’où il vient."
-        ),
-        Paragraph(
-            "Le texte avant chaque liste donne sa règle et son seuil. Les seuils sont un choix "
-            "du projet, car aucune loi ni aucune norme n’en fixe pour cet usage : ",
-            RULES_PAGE,
-            ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
-        ),
-        Paragraph(
-            "Chaque liste va du plus grand écart au plus petit, pour l’année que montre l’entrée. "
-            "« Md€ » veut dire milliards d’euros, et « M€ » millions d’euros."
+        Fold(
+            "Un écart n’est pas une faute : comment lire ces listes",
+            (
+                Paragraph(
+                    "Des règles fixes font ces listes : personne ne choisit une entrée à la main, "
+                    "et la page ne dit pas d’où vient un écart. Chaque liste va du plus grand "
+                    "écart au plus petit, pour l’année que montre l’entrée, et donne sa règle "
+                    "dans une ligne qui s’ouvre. Les seuils sont un choix du projet, car aucune "
+                    "loi ni aucune norme n’en fixe pour cet usage : ",
+                    RULES_PAGE,
+                    ". Un grand écart qui ne remplit aucune de ces règles n’est donc pas ici.",
+                ),
+                Paragraph("« Md€ » veut dire milliards d’euros, et « M€ » millions d’euros."),
+            ),
         ),
     )
 
@@ -368,27 +385,36 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
     )
     return (
         Paragraph(
-            f"{counted(rows)}. Un programme regroupe les crédits d’un ministère pour un ensemble "
-            "cohérent d’actions. Il est dans cette liste quand ses crédits de paiement (ce que "
-            "l’État peut payer dans l’année) dépensés s’écartent des crédits votés de plus de 10 % "
-            "et de plus de 100 M€, chaque année pendant au moins trois années de suite. Une entrée "
-            "donne les montants de la dernière de ces années, et la liste suit l’écart de cette "
-            "année. L’écart peut changer de sens d’une année à l’autre. Les montants votés de 2015 "
-            "viennent du fichier du budget de l’année suivante."
+            f"{counted(rows)} de programmes dont les crédits de paiement (ce que l’État peut payer "
+            "dans l’année) diffèrent du vote de plus de 10 % et de plus de 100 M€, au moins trois "
+            "années de suite."
         ),
-        Paragraph(
-            f"L’écart « sans les fonds de concours » retire les {FONDS_EXPLAINED}, que le budget "
-            "voté ne contient pas. Les fichiers donnent ce montant depuis 2023 ; avant, il est "
-            "« non disponible »."
-        ),
-        Paragraph(
-            "Les deux réserves de l’État (programmes 551 et 552) n’y sont pas, car leurs crédits "
-            "sont faits pour être répartis entre les autres programmes. Les crédits des programmes "
-            "marqués « prêts et avances » ou « garanties » ne mesurent pas un service qui coûte "
-            "plus ou moins que son vote." + transfer + " Un programme sans crédits votés est dans "
-            "une autre liste : ",
-            SectionLink("programmes sans crédits au budget voté", no_vote),
-            ".",
+        Fold(
+            rule_line("programmes"),
+            (
+                Paragraph(
+                    "Un programme regroupe les crédits d’un ministère pour un ensemble cohérent "
+                    "d’actions. Il est dans cette liste quand son écart passe les deux seuils, en "
+                    "pourcentage et en euros, chacune de ces années. Chaque entrée donne les "
+                    "montants de la dernière de ces années, et la liste suit son écart. L’écart "
+                    "peut changer de sens d’une année à l’autre. Les montants votés de 2015 "
+                    "viennent du fichier du budget de l’année suivante."
+                ),
+                Paragraph(
+                    f"L’écart « sans les fonds de concours » retire les {FONDS_EXPLAINED}, que le "
+                    "budget voté ne contient pas. Les fichiers donnent ce montant depuis 2023 ; "
+                    "avant, il est « non disponible »."
+                ),
+                Paragraph(
+                    "Les deux réserves de l’État (programmes 551 et 552) n’y sont pas, car leurs "
+                    "crédits sont faits pour être répartis entre les autres programmes. Les "
+                    "crédits des programmes « prêts et avances » ou « garanties » ne mesurent pas "
+                    "un service qui coûte plus ou moins que son vote." + transfer + " Un programme "
+                    "sans crédits votés est dans une autre liste : ",
+                    SectionLink("programmes sans crédits au budget voté", no_vote),
+                    ".",
+                ),
+            ),
         ),
         Entries(tuple(far_from_vote(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
@@ -398,14 +424,23 @@ def revenue_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     """Return the list of rule 2 with its threshold."""
     return (
         Paragraph(
-            f"{counted(rows)}. La liste compare, pour chaque année depuis 2013, les recettes que "
-            "le budget voté prévoyait et celles que l’État a encaissées. Le total des recettes "
-            "nettes (après les remboursements et dégrèvements d’impôts) y est quand son écart "
-            "dépasse 0,5 point de PIB. Six lignes de recettes y sont aussi quand leur écart "
-            "dépasse 10 % : l’impôt sur le revenu, l’impôt sur les sociétés, la TVA, la taxe sur "
-            "les produits énergétiques, l’ensemble des autres impôts et l’ensemble des recettes "
-            "non fiscales. Une même année peut donc avoir plusieurs entrées, et l’écart du total "
-            "contient ceux de ses lignes."
+            f"{counted(rows)} où les recettes encaissées s’éloignent de celles que le budget voté "
+            "prévoyait : le total, ou une de six grandes lignes."
+        ),
+        Fold(
+            rule_line("recettes"),
+            (
+                Paragraph(
+                    "La liste compare, pour chaque année depuis 2013, les recettes que le budget "
+                    "voté prévoyait et celles que l’État a encaissées. Le total des recettes "
+                    "nettes (après les remboursements et dégrèvements d’impôts) y est quand son "
+                    "écart dépasse 0,5 point de PIB. Six lignes de recettes y sont aussi quand "
+                    "leur écart dépasse 10 % : l’impôt sur le revenu, l’impôt sur les sociétés, "
+                    "la TVA, la taxe sur les produits énergétiques, l’ensemble des autres impôts "
+                    "et l’ensemble des recettes non fiscales. Une même année peut donc avoir "
+                    "plusieurs entrées, et l’écart du total contient ceux de ses lignes."
+                ),
+            ),
         ),
         Entries(tuple(far_from_forecast(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
@@ -416,22 +451,33 @@ def rules_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     page = budget_execute.PAGE
     return (
         Paragraph(
-            f"{counted(rows, 'année')}. La page « ",
-            PageLink(page.title, page.path),
-            " » compare chaque année à trois références. La règle A compare le solde public "
-            "(ensemble des administrations publiques) au plan que l’État avait publié. La règle B "
-            "compare le solde primaire (solde hors intérêts) à celui qui stabiliserait la dette. "
-            "La règle C compare la croissance à la prévision du projet de budget.",
+            f"{counted(rows, 'année')} où les trois écarts (solde public, solde primaire, "
+            "croissance) ne vont pas dans le même sens."
         ),
-        Paragraph(
-            "Une année est dans cette liste quand un des trois écarts est à plus de 0,5 point "
-            "au-dessus de sa référence, et un autre à plus de 0,5 point au-dessous. « De plus » "
-            "veut dire un déficit plus petit que dans le plan (A), un solde primaire au-dessus de "
-            "celui qui stabiliserait la dette (B) ou plus de croissance que prévu (C). Les "
-            "écarts A et B sont en points de PIB, et C en points de croissance. L’ordre suit la "
-            "distance entre le plus haut et le plus bas des trois."
+        Fold(
+            rule_line("trois règles"),
+            (
+                Paragraph(
+                    "La page « ",
+                    PageLink(page.title, page.path),
+                    " » compare chaque année à trois références. La règle A compare le solde "
+                    "public (ensemble des administrations publiques) au plan que l’État avait "
+                    "publié. La règle B compare le solde primaire (solde hors intérêts) à celui "
+                    "qui stabiliserait la dette. La règle C compare la croissance à la prévision "
+                    "du projet de budget.",
+                ),
+                Paragraph(
+                    "Une année est dans cette liste quand un des trois écarts est à plus de 0,5 "
+                    "point au-dessus de sa référence, et un autre à plus de 0,5 point au-dessous. "
+                    "« De plus » veut dire un déficit plus petit que dans le plan (A), un solde "
+                    "primaire au-dessus de celui qui stabiliserait la dette (B) ou plus de "
+                    "croissance que prévu (C). Les écarts A et B sont en points de PIB, et C en "
+                    "points de croissance. L’ordre suit la distance entre le plus haut et le plus "
+                    "bas des trois."
+                ),
+            ),
         ),
-        Entries(tuple(rules_apart(row) for row in each(rows))),
+        Entries(tuple(rules_apart(row) for row in each(rows)), first=ENTRIES_SHOWN),
     )
 
 
@@ -441,17 +487,25 @@ def no_vote_blocks(
     """Return the list of rule 5 with its threshold and its exclusions."""
     return (
         Paragraph(
-            f"{counted(rows)}. Un programme est dans cette liste quand l’État y a dépensé plus de "
-            "100 M€ de crédits de paiement dans l’année, alors que le budget voté de cette année "
-            "ne lui donnait aucun crédit. Les crédits dépensés ont été ouverts en cours d’année ou "
-            "reportés de l’année précédente. Une seule année suffit. Quand plusieurs années se "
-            "suivent, l’entrée donne la dépense de l’année où le programme a dépensé le plus, et "
-            "la liste suit cette dépense."
+            f"{counted(rows)} de programmes qui ont dépensé plus de 100 M€ de crédits de paiement "
+            "dans l’année, alors que le budget voté de cette année ne leur donnait aucun crédit. "
+            "Cette liste ne montre pas des dépenses faites sans autorisation."
         ),
-        Paragraph(
-            "Les montants votés de 2010 viennent du fichier du budget de 2011. Dix programmes de "
-            "2010, et les comptes d’affectation spéciale et les budgets annexes de 2015, sont "
-            "écartés : les fichiers ne donnent pas leur budget voté."
+        Fold(
+            rule_line("programmes sans vote"),
+            (
+                Paragraph(
+                    "Les crédits dépensés ont été ouverts en cours d’année ou reportés de l’année "
+                    "précédente. Une seule année suffit. Quand plusieurs années se suivent, "
+                    "l’entrée donne la dépense de l’année où le programme a dépensé le plus, et "
+                    "la liste suit cette dépense."
+                ),
+                Paragraph(
+                    "Les montants votés de 2010 viennent du fichier du budget de 2011. Dix "
+                    "programmes de 2010, et les comptes d’affectation spéciale et les budgets "
+                    "annexes de 2015, sont écartés : les fichiers ne donnent pas leur budget voté."
+                ),
+            ),
         ),
         Entries(tuple(without_vote(row, voted_files) for row in each(rows)), first=ENTRIES_SHOWN),
     )
@@ -461,87 +515,23 @@ def anomaly_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
     """Return the block of rule 4, which is on the files, with the link to the other limits."""
     return (
         Paragraph(
-            f"{counted(rows)}. Cette partie ne porte pas sur le budget mais sur ses fichiers. Un "
-            "total publié y est quand il diffère de plus de 1 € de la somme de ses lignes. La page "
-            "montre les deux montants et ne corrige aucun des deux. Les autres limites des "
-            "fichiers : ",
-            COVERAGE_PAGE,
-            ".",
+            f"{counted(rows)} où un total publié diffère de la somme de ses lignes. Cette partie "
+            "ne porte pas sur le budget mais sur ses fichiers."
         ),
-        Entries(tuple(total_unlike_lines(row) for row in each(rows))),
-    )
-
-
-def place(rows: pd.DataFrame, section: Section) -> tuple[Inline, ...]:
-    """Return the sentence that gives the place of the first entry in its list, and its link."""
-    of = "la seule entrée" if len(rows) == 1 else f"la première des {len(rows)} entrées"
-    return (f"C’est {of} de la liste ", SectionLink(section.heading, section), ".")
-
-
-def first_vote_gap(row: Any) -> tuple[Any, str]:
-    """Return the gap of a programme with its vote, and the sentence that says what it is."""
-    return row.gap_eur, (
-        f"Le programme « {row.programme_label} » a dépensé ce montant "
-        f"{more_or_less(row.gap_eur)} que ses crédits votés en {row.figures_year}. "
-    )
-
-
-def first_revenue_gap(row: Any) -> tuple[Any, str]:
-    """Return the gap of a revenue with its forecast, and the sentence that says what it is."""
-    return row.gap_eur, (
-        f"« {row.line_label} » : l’État a encaissé ce montant {more_or_less(row.gap_eur)} que "
-        f"prévu en {row.figures_year}. "
-    )
-
-
-def first_spending_without_vote(row: Any) -> tuple[Any, str]:
-    """Return the spending of a programme with no vote, and the sentence that says what it is."""
-    return row.executed_eur, (
-        f"Le programme « {row.programme_label} » a dépensé ce montant en {row.figures_year}, sans "
-        "crédit au budget voté. "
-    )
-
-
-FIRST_ENTRIES = {
-    FAR_FROM_VOTE: first_vote_gap,
-    REVENUE_FAR_FROM_FORECAST: first_revenue_gap,
-    NO_VOTED_CREDITS: first_spending_without_vote,
-}
-
-
-def years_apart(rows: pd.DataFrame, section: Section) -> KeyFigure:
-    """Return the number of years whose three rules disagree, with the years."""
-    found = [str(year) for year in sorted(rows["figures_year"])]
-    limit = f"plus de {number(DISAGREEMENT_POINTS, 1)} point"
-    return KeyFigure(
-        len(found),
-        0,
-        "année" if len(found) == 1 else "années",
-        Paragraph(
-            f"En {list_of(found)}, un des trois chiffres (solde public, solde primaire, "
-            f"croissance) est à {limit} au-dessus de sa référence, et un autre à {limit} "
-            "au-dessous : ",
-            SectionLink(section.heading, section),
-            ".",
+        Fold(
+            rule_line("anomalies"),
+            (
+                Paragraph(
+                    "Un total publié y est quand il diffère de plus de 1 € de la somme de ses "
+                    "lignes. La page montre les deux montants et ne corrige aucun des deux. Les "
+                    "autres limites des fichiers : ",
+                    COVERAGE_PAGE,
+                    ".",
+                ),
+            ),
         ),
+        Entries(tuple(total_unlike_lines(row) for row in each(rows)), apart=True),
     )
-
-
-def key_figures(rows: dict[int, pd.DataFrame], lists: dict[int, Section]) -> tuple[KeyFigure, ...]:
-    """Return the first entry of each list on the budget; a list with no entry gives nothing."""
-    figures = []
-    for rule in FINDINGS:
-        found, section = rows[rule], lists[rule]
-        if found.empty:
-            continue
-        if rule == RULES_DISAGREE:
-            figures.append(years_apart(found, section))
-            continue
-        amount, sentence = FIRST_ENTRIES[rule](next(each(found)))
-        figures.append(
-            KeyFigure(abs(amount) / 10**9, 1, "Md€", Paragraph(sentence, *place(found, section)))
-        )
-    return tuple(figures)
 
 
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
@@ -555,7 +545,7 @@ def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
             "partie": rows["budget_part"],
             "programme": rows["programme_code"],
             "libelle_programme": rows["programme_label"],
-            "mention": rows["programme_kind"].map(KIND_LABELS),
+            "mention": rows["programme_kind"].map(KIND_NAMES),
             "ligne": rows["line_label"],
             "budget_de_la_ligne": rows["legislative_text"].map(TEXT_NAMES),
             "budget_vote_eur": rows["voted_eur"],
@@ -581,7 +571,7 @@ def content(marts: Marts) -> Content:
     """Return the lists of the page, or the message of a mart that is not published yet."""
     highlights, programmes = marts[HIGHLIGHTS], marts[VOTED_FILES]
     if highlights is None or programmes is None:
-        return Content(question=QUESTION, blocks=(*intro(), NOT_PUBLISHED))
+        return Content(blocks=(*intro(), NOT_PUBLISHED))
     rows = {rule: highlights.rows[highlights.rows["rule"] == rule] for rule in HEADINGS}
     blocks = {
         REVENUE_FAR_FROM_FORECAST: revenue_blocks(rows[REVENUE_FAR_FROM_FORECAST]),
@@ -594,14 +584,8 @@ def content(marts: Marts) -> Content:
         HEADINGS[FAR_FROM_VOTE], vote_blocks(rows[FAR_FROM_VOTE], lists[NO_VOTED_CREDITS])
     )
     return Content(
-        question=QUESTION,
         blocks=intro(),
         sections=tuple(lists[rule] for rule in HEADINGS),
-        key_figures=key_figures(rows, lists),
-        facts=(
-            Fact("Entrées des quatre listes", str(sum(len(rows[rule]) for rule in FINDINGS))),
-            Fact("Anomalies des sources, à part", str(len(rows[TOTAL_UNLIKE_LINES]))),
-        ),
         downloads=(
             Download(
                 "ecarts-marquants",
@@ -616,6 +600,8 @@ def content(marts: Marts) -> Content:
 PAGE = Page(
     path="ecarts-marquants.html",
     title="Écarts marquants",
+    heading="Où le budget s’est-il éloigné de ce qui était voté ou prévu ?",
+    folder="gaps",
     content=content,
     marts=(HIGHLIGHTS, VOTED_FILES),
     method=MethodPage.HIGHLIGHTS,

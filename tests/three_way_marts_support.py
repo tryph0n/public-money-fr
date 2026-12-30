@@ -1,4 +1,4 @@
-"""The fixture marts of the page « Finances publiques »: four years with distinct amounts."""
+"""The fixture marts of the page « Vue d’ensemble »: four years with distinct amounts."""
 
 from decimal import Decimal
 from pathlib import Path

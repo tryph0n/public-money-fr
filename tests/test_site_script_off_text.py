@@ -8,7 +8,7 @@ import pytest
 
 from tests.site_support import EXPECTED_PATHS
 from web.catalog import SITE
-from web.model import Cite, Column, Content, MenuGroup, Page, Paragraph, Row, Site, Table
+from web.model import Cite, Column, Content, Page, Paragraph, Project, Row, Site, Table
 from web.model import JsOnly as ScriptOnly
 from web.writer import render_page
 
@@ -30,9 +30,9 @@ TRUE_WITHOUT_SCRIPT = (
     "Les seuils sont un choix du projet",
 )
 """The sentences that stay: the first holds for the table of the page, the second names a method
-(« Test 3 : l’exécution »), not a control. The third is on a chart whose title gives the year at
-opening. The two after it are titles of data files, in the list that replaces the CSV files. The
-last two say who chose the entries and the thresholds of « Écarts marquants »."""
+(« Cohérence de l’exécution »), not a control. The third is on a chart whose last figure gives the
+year at opening. The two after it are titles of data files, in the list that replaces the CSV files.
+The last two say who chose the entries and the thresholds of « Écarts marquants »."""
 
 
 class Seen(HTMLParser):
@@ -104,28 +104,20 @@ def one_line(text: str) -> str:
     [
         (
             "depenses.html",
-            "Sans choix de mission ni de programme, le graphique additionne",
-            "précaution. Sans choix de mission ni de programme",
+            "additionnent le budget général seul. Budget voté et budget dépensé, par année",
+            "additionnent le budget général seul. Choisissez une mission dans la liste",
         ),
         (
             "depenses.html",
-            "de 10,0 M€. Effectifs : voté et exécuté",
+            "de 10,0 M€. Le voté et le dépensé",
             "de 10,0 M€. Le chemin de chaque programme est dans le fichier « Du budget voté",
         ),
         (
-            "finances-publiques.html",
-            "du budget général. Les montants nets",
-            "du budget général. Le choix « Voir » montre deux des trois montants, ou les trois. "
-            "Les montants nets",
-        ),
-        (
             "recettes-et-solde.html",
-            "ne s’additionnent pas. Sous chaque graphique, le tableau donne le dernier mois "
-            "publié de chaque année. Graphique",
-            "ne s’additionnent pas. Le choix de l’année, au-dessus du graphique N, vaut aussi "
-            "pour le graphique N. Sous chaque graphique, le tableau donne le dernier mois publié "
-            "de chaque année ; le fichier CSV « Solde budgétaire de chaque mois, toutes les "
-            "années » les donne tous. Graphique",
+            "Sans JavaScript, ce tableau montre seulement les lignes de « Année : 2025 ». Toutes "
+            "les lignes sont dans Solde budgétaire de chaque mois, année choisie (fichier JSON). "
+            "Tableau",
+            "Le solde de chaque mois, en tableau Tableau",
         ),
         (
             "ce-que-l-etat-possede-et-doit.html",
@@ -155,8 +147,14 @@ def test_the_guard_finds_a_text_that_names_a_control_and_lets_a_script_part_thro
     )
 
     def seen(content: Content) -> str:
-        page = Page(path="x.html", title="Titre", content=lambda _: content)
-        site = Site(home=SITE.home, menu=(MenuGroup(heading="Pages", pages=(page,)),))
+        page = Page(
+            path="x.html",
+            title="Titre",
+            content=lambda _: content,
+            heading="Question ?",
+            folder="overview",
+        )
+        site = Site(home=SITE.home, menu=(Project(name="Pages", pages=(page,)),))
         return seen_text(render_page(site, page, content), with_script=False)
 
     assert len(named_not_shown(seen(bad))) == 1

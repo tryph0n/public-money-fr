@@ -1,4 +1,4 @@
-"""The page « Ce que l’État possède et doit » on fixture marts, and on marts not published yet."""
+"""The page « Patrimoine et dettes de l’État » on fixture marts, and on marts not published yet."""
 
 from pathlib import Path
 
@@ -9,14 +9,8 @@ from core.tables.writer import write_table
 from projects.public_finance import assets_and_debt
 from tests.state_stock_marts_support import SOURCES, frames, publish
 from web.build import read_marts
-from web.model import Chart, Content
-from web.pages.ce_que_l_etat_possede_et_doit import (
-    PAGE,
-    MonthValue,
-    YearValue,
-    debt_point,
-    interest_point,
-)
+from web.model import BeforeComparing, Chart, Content, Fold, Table
+from web.pages.ce_que_l_etat_possede_et_doit import PAGE
 
 
 def page_on(tables: set[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Content:
@@ -34,35 +28,55 @@ def charts(content: Content) -> list[Chart]:
     ]
 
 
+def table_of(drawn: Chart) -> Table:
+    assert drawn.table is not None
+    return drawn.table
+
+
+def questions(content: Content) -> list[str]:
+    return [
+        caveat.question
+        for block in content.closing
+        if isinstance(block, BeforeComparing)
+        for caveat in block.caveats
+    ]
+
+
 def words(content: Content) -> str:
-    texts = []
-    for section in content.sections:
-        for block in section.blocks:
-            texts.extend(part for part in getattr(block, "parts", ()) if isinstance(part, str))
-    return " ".join(texts)
+    texts: list[object] = []
+    blocks = [block for section in content.sections for block in section.blocks]
+    for block in (*blocks, *content.closing):
+        if isinstance(block, BeforeComparing):
+            for caveat in block.caveats:
+                texts.extend(part for each in caveat.answer for part in getattr(each, "parts", ()))
+        texts.extend(part for part in getattr(block, "parts", ()) if isinstance(part, str))
+    return " ".join(part for part in texts if isinstance(part, str))
 
 
-def test_each_chart_names_its_world_in_its_caption(
+def test_each_chart_names_its_accounts_or_its_series_and_the_two_of_the_balance_share_a_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content = page_on(set(SOURCES), tmp_path, monkeypatch)
 
-    titles = [drawn.title for drawn in charts(content)]
-
-    assert len(titles) == 4
-    assert "(comptabilité générale de l’État)" in titles[0]
-    assert "Dette négociable de l’État" in titles[1]
-    assert "(série de l’Agence France Trésor)" in titles[1]
-    assert "(comptabilité budgétaire de l’État)" in titles[2]
-    assert "Taux de marché à long terme" in titles[3]
-    assert "(série d’Eurostat)" in titles[3]
+    assert [(drawn.file, drawn.system) for drawn in charts(content)] == [
+        ("bilan", "comptabilité générale de l’État"),
+        ("bilan", "comptabilité générale de l’État"),
+        ("dette-negociable", "série de l’Agence France Trésor"),
+        ("charge-de-la-dette", "comptabilité budgétaire de l’État"),
+        ("taux-long-terme", "série d’Eurostat"),
+    ]
 
 
-def test_the_page_says_that_the_power_to_levy_tax_is_not_on_the_balance_sheet(
+def test_the_caveats_say_that_the_power_to_levy_tax_is_not_on_the_balance_sheet(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content = page_on(set(SOURCES), tmp_path, monkeypatch)
 
+    assert questions(content) == [
+        "Une situation nette négative se lit-elle comme celle d’une entreprise ?",
+        "La dette négociable est-elle la dette publique ?",
+        "Le taux de marché est-il le taux que l’État paie sur sa dette ?",
+    ]
     assert "Le droit de prélever l’impôt n’est pas un actif du bilan" in words(content)
 
 
@@ -81,42 +95,78 @@ def test_each_mart_has_its_own_download_with_its_own_rows(
     assert by_name["taux-long-terme"].rows["rate_pct"].tolist() == [3.34, 3.51]
 
 
-def test_the_chart_tables_show_the_mart_values_in_billions_of_euros(
+def test_the_chart_tables_show_the_mart_values_in_billions_of_euros_newest_year_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content = page_on(set(SOURCES), tmp_path, monkeypatch)
 
-    balance, debt, interest, rate = (drawn.table for drawn in charts(content))
+    owes, net, debt, interest, rate = charts(content)
 
-    assert [row.values for row in balance.rows][-1] == (1300.0, 3300.0, -2000.0)
-    records = [
-        row
-        for rows in charts(content)[0].spec["datasets"].values()
-        for row in rows
-        if "series" in row
+    assert owes.table is net.table
+    assert table_of(owes).caption is not None
+    assert [(row.name, row.values) for row in table_of(owes).rows] == [
+        ("2024", (1300.0, 3300.0, -2000.0)),
+        ("2023", (1000.0, 3000.0, -2000.0)),
     ]
-    assert {(row["series"], row["amount"]) for row in records if row["year"] == 2024} == {
-        ("Actif", 1300.0),
-        ("Passif", 3300.0),
-        ("Situation nette", -2000.0),
-    }
-    assert [row.name for row in debt.rows] == ["décembre 2023", "décembre 2024"]
-    assert [row.values for row in debt.rows] == [(2500.0,), (2600.0,)]
-    assert [row.values for row in interest.rows] == [(35.0,), (49.0,)]
-    assert [(row.name, row.values) for row in rate.rows] == [("février 2006", (3.51,))]
+    assert [(row.name, row.values) for row in table_of(debt).rows] == [
+        ("décembre 2024", (2600.0,)),
+        ("décembre 2023", (2500.0,)),
+    ]
+    assert [(row.name, row.values) for row in table_of(interest).rows] == [
+        ("2024", (49.0,)),
+        ("2020", (35.0,)),
+    ]
+    assert [(row.name, row.values) for row in table_of(rate).rows] == [("février 2006", (3.51,))]
 
 
-def test_a_page_with_no_mart_published_has_no_figure_no_download_and_still_builds(
+def test_the_balance_sheet_readings_name_the_debts_the_assets_and_the_net_position(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = page_on(set(SOURCES), tmp_path, monkeypatch)
+
+    owes, net, *_ = charts(content)
+
+    assert owes.readings[0].figure == "3\u202f300,0 Md€"
+    assert owes.readings[0].beside == "fin 2024, passif"
+    assert "Fin 2024, l’actif est de 1\u202f300,0 Md€." in owes.readings[0].sentence
+    assert net.readings[0].beside == "fin 2024, situation nette, un passif plus grand que l’actif"
+
+
+def test_the_balance_sheet_table_is_in_a_fold_that_the_two_charts_link_to(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = page_on(set(SOURCES), tmp_path, monkeypatch)
+
+    owes, *_ = charts(content)
+    folded = [each for fold in content.closing if isinstance(fold, Fold) for each in fold.blocks]
+
+    assert any(each is owes.table for each in folded if isinstance(each, Table))
+
+
+def test_the_summary_gives_the_last_balance_sheet_and_says_that_it_is_not_the_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    content = page_on(set(SOURCES), tmp_path, monkeypatch)
+
+    assert content.summary is not None
+    assert content.summary.answer.startswith("Fin 2024, l’État possède 1\u202f300,0 Md€ et doit")
+    assert "3\u202f300,0 Md€" in content.summary.answer
+    assert "non du budget" in content.summary.answer
+    assert content.summary.exhibits == (charts(content)[0],)
+    (drawing,) = content.summary.drawings
+    assert drawing.last == "3\u202f300,0 Md€ dus fin 2024"
+    assert "Trait épais : ce que l’État doit. Trait fin : ce qu’il possède." in drawing.notes
+
+
+def test_a_page_with_no_mart_published_has_no_figure_no_download_no_summary_and_still_builds(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     content = page_on(set(), tmp_path, monkeypatch)
 
     assert charts(content) == []
     assert content.downloads == ()
-    assert content.key_figures == ()
-    assert content.key_points == ()
-    assert "Le droit de prélever l’impôt n’est pas un actif du bilan" in words(content)
-    assert "Le tableau donne" not in words(content)
+    assert content.summary is None
+    assert content.closing == ()
 
 
 def test_a_page_with_one_mart_published_shows_only_that_one(
@@ -124,78 +174,10 @@ def test_a_page_with_one_mart_published_shows_only_that_one(
 ) -> None:
     content = page_on({"long_term_rate_monthly"}, tmp_path, monkeypatch)
 
-    assert [drawn.table.header for drawn in charts(content)] == ["Dernier mois de l’année"]
+    assert [table_of(drawn).header for drawn in charts(content)] == ["Dernier mois de l’année"]
     assert [download.name for download in content.downloads] == ["taux-long-terme"]
-    assert len(content.key_figures) == 1
-    assert len(content.key_points) == 1
-
-
-def test_the_interest_sentence_names_the_lowest_the_highest_and_the_last_year(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    content = page_on(set(SOURCES), tmp_path, monkeypatch)
-    drawn = charts(content)[2]
-    years = [
-        YearValue(2010, 40e9),
-        YearValue(2012, 30e9),
-        YearValue(2015, 55e9),
-        YearValue(2025, 50e9),
-    ]
-
-    parts = interest_point(years, drawn).parts
-
-    assert parts[0] == (
-        "La charge de la dette dans le budget exécuté (programme 117) est de 50,0 Md€ en 2025. "
-        "Depuis 2010, le plus bas est 30,0 Md€ en 2012 et le plus haut 55,0 Md€ en 2015 ("
-    )
-
-
-@pytest.mark.parametrize(
-    ("months", "expected"),
-    [
-        (
-            [MonthValue(2024, 12, 2800e9), MonthValue(2025, 12, 2900e9)],
-            "En 2025, la dette négociable de l’État a augmenté de 100,0 Md€ (",
-        ),
-        (
-            [MonthValue(2024, 12, 2900e9), MonthValue(2025, 12, 2800e9)],
-            "En 2025, la dette négociable de l’État a diminué de 100,0 Md€ (",
-        ),
-        (
-            [
-                MonthValue(2024, 12, 2800e9),
-                MonthValue(2025, 12, 2900e9),
-                MonthValue(2026, 10, 3000e9),
-            ],
-            "En 2025, la dette négociable de l’État a augmenté de 100,0 Md€ (",
-        ),
-        ([MonthValue(2024, 11, 2800e9), MonthValue(2025, 12, 2900e9)], None),
-        ([MonthValue(2025, 10, 2800e9), MonthValue(2026, 10, 2900e9)], None),
-    ],
-    ids=[
-        "up",
-        "down",
-        "months after the last December are ignored",
-        "no previous December",
-        "no December",
-    ],
-)
-def test_the_debt_sentence_compares_the_last_two_decembers(
-    months: list[MonthValue],
-    expected: str | None,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    content = page_on(set(SOURCES), tmp_path, monkeypatch)
-    drawn = charts(content)[1]
-
-    point = debt_point(months, drawn)
-
-    if expected is None:
-        assert point is None
-    else:
-        assert point is not None
-        assert point.parts[0] == expected
+    assert questions(content) == ["Le taux de marché est-il le taux que l’État paie sur sa dette ?"]
+    assert content.summary is None
 
 
 def test_the_page_shows_the_same_debt_whether_the_published_column_is_decimal_or_float(
@@ -225,5 +207,4 @@ def test_the_page_shows_the_same_debt_whether_the_published_column_is_decimal_or
         return download.rows.values.tolist()
 
     assert debt_download(float_page) == debt_download(decimal_page)
-    assert charts(float_page)[1].table == charts(decimal_page)[1].table
-    assert float_page.key_figures == decimal_page.key_figures
+    assert charts(float_page)[2].table == charts(decimal_page)[2].table

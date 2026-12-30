@@ -30,6 +30,11 @@ Three rules come before the lists:
 | ETPT | « emplois en équivalent temps plein travaillé (ETPT) » at the first use, then « ETPT » | the abbreviation is on the axis of the chart, so the page explains it |
 | plafond d’emplois, for one programme | « emplois votés du programme » | Parliament votes a ceiling by ministry, not by programme ([staff](test_1_vote_and_execution.md#staff)) |
 
+Exception: page 7 keeps « exécution » in its name (« Cohérence de l’exécution »), in its question
+(« L’exécution est-elle cohérente avec les finances publiques ? ») and in the title of its file of
+rows. « Exécution » is the word of the official documents for what the State did after the vote, and
+the name of the page answers the name of page 6, « Cohérence du budget voté ».
+
 « Mission » and « programme » keep their name, because they are the words of the vote. The site
 explains them at their first use, with the definitions of the
 [State budget model](state_budget_model.md#0-grain-and-columns).
@@ -50,8 +55,8 @@ One word has a different value in each
 | solde stabilisant, alone | « solde primaire qui stabiliserait la dette », with « solde primaire (solde hors intérêts) » at the first use | the page of rule B compares the two |
 
 The names of the three worlds are « comptabilité budgétaire de l’État », « comptabilité générale de
-l’État » and « comptabilité nationale ». The title or the caption of each chart holds one of them, or
-the name of one of [the two series in no world](tests_common_rules.md#accounting-worlds).
+l’État » and « comptabilité nationale ». The title or the source line of each chart holds one of
+them, or the name of one of [the two series in no world](tests_common_rules.md#accounting-worlds).
 
 ## Names of the results
 
@@ -63,6 +68,7 @@ the name of one of [the two series in no world](tests_common_rules.md#accounting
 | erreur de prévision | « écart à la prévision » | same reason |
 | respecté, non respecté | « déficit plus élevé que prévu de 0,97 point de PIB » | the figure says by how much, and the reader decides |
 | % for a difference between two percentages | « point », « point de PIB » or « point de croissance » | a debt ratio that goes from 100 % to 103 % rises by 3 points |
+| « points de PIB » for a level: a debt, a balance, a threshold | « % du PIB » | a level is a share of GDP; a point is the unit of a difference between two of them |
 | the name of a government or a minister | the year of the budget | [no government is on the charts](tests_common_rules.md#no-government-on-the-charts) |
 
 A label that comes from a table (a programme, a mission, a revenue line, a document) stays as the

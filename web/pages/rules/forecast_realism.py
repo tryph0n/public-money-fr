@@ -3,27 +3,26 @@
 The section is the same for the two tests, because the forecast is that of the bill as filed,
 before the vote; the government can change it during the debate. It
 shows the growth that each budget bill relied on against the growth that happened, from the mart
-`budget_growth_forecasts`. The revenue part is on the page « Recettes et solde », which the section
-links, so the gap of the revenue is computed once.
+`budget_growth_forecasts`. The revenue part is on the page « Recettes et solde budgétaire »,
+which the section links, so the gap of the revenue is computed once.
 """
 
 import datetime
 from collections.abc import Hashable, Iterable
 from typing import Any
 
-import altair as alt
 import pandas as pd
-from altair.typing import ChartType
 
 from core.publish.mart import Mart
-from web.charts import chart
-from web.marts import mart_blocks
+from web.amounts import by_sign
+from web.chart_forms import gap_bars
+from web.charts import Drawing, chart
 from web.model import (
     NOT_COMPUTABLE,
-    Block,
     Cite,
     Column,
     Download,
+    Fold,
     Inline,
     Link,
     MartRef,
@@ -33,14 +32,24 @@ from web.model import (
     Row,
     Strong,
     Table,
+    years_in_order,
 )
 from web.pages import recettes_et_solde
-from web.pages.rules import BudgetTest
-from web.pages.rules.drawing import CHART_HEIGHT, gap_layers
-from web.pages.rules.wording import AMECO, points
-from web.typography import long_date, number
+from web.pages.rules import BudgetTest, Part, not_published
+from web.pages.rules.wording import AMECO, COMMISSION, VOTED_PAGE, gap_reading, points
+from web.typography import long_date, number, year_list
 
-HEADING = "Règle C : le réalisme des prévisions"
+HEADING = "Les prévisions de croissance"
+FOLD_ID = "regle-c-le-realisme-des-previsions"
+"""The id that the section of the rule had before: the fold of the rule takes it."""
+FOLD_LINE = "Règle C : d’où vient la prévision de chaque année"
+FOLD_LINE_EXECUTED = "Règle C : ce qu’elle compare"
+TITLE = "La croissance prévue se réalise-t-elle ?"
+MEANING = by_sign(
+    "une croissance plus faible que prévu",
+    "une croissance plus forte que prévu",
+    "une croissance égale à la prévision",
+)
 FORECASTS = MartRef(
     "finance",
     "budget_growth_forecasts",
@@ -64,10 +73,7 @@ COMMITTEE_REPORT_1999 = Link(
     "rapport n° 1111 de l’Assemblée nationale",
     "https://www.assemblee-nationale.fr/budget/plf99/1111a1.pdf",
 )
-CAPTION = (
-    "Écart entre la croissance observée et celle que le projet de budget prévoyait, "
-    "en points de croissance du PIB en volume"
-)
+FILE = "regle-c-previsions"
 
 
 def marts(test: BudgetTest) -> tuple[MartRef, ...]:
@@ -95,22 +101,16 @@ def last_year(years: Iterable[int]) -> int:
     return max(LAST_YEAR, *years)
 
 
-def gap_chart(rows: pd.DataFrame) -> ChartType:
-    """Return the bars of the error of each budget year, with the zero line.
-
-    A budget year with no row has a place on the axis and no bar.
-    """
-    drawn = rows[["year", "growth_error"]].astype({"year": int})
-    last = last_year(drawn["year"])
-    labelled = sorted({FIRST_YEAR, *range(2005, last + 1, 5), last})
-    years = alt.X(
-        "year:O",
-        title="Année du budget",
-        scale=alt.Scale(domain=list(range(FIRST_YEAR, last + 1))),
-        axis=alt.Axis(labelAngle=0, values=labelled),
+def gap_chart(rows: pd.DataFrame) -> Drawing:
+    """Return the bars of the error of each budget year; a year with no row is a missing one."""
+    found = dict(zip(rows["year"].astype(int), rows["growth_error"], strict=True))
+    return gap_bars(
+        [(year, found.get(year)) for year in range(FIRST_YEAR, last_year(found) + 1)],
+        "growth",
+        unit="Points de croissance",
+        decimals=2,
+        computed=True,
     )
-    layers = gap_layers(drawn, "growth_error", "balance", years, "Écart (points de croissance)")
-    return alt.layer(*layers).properties(width="container", height=CHART_HEIGHT)
 
 
 def missing_years(records: list[dict[Hashable, Any]]) -> list[int]:
@@ -143,9 +143,19 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column("Écart (points de croissance)", 2),
             Column("Croissance prévue, hors prix (%)", 2),
             Column("Croissance observée, hors prix (%)", 2),
-            Column("Date de dépôt du projet"),
+            Column("Date de dépôt du projet", phrase=True),
         ),
-        tuple(rows),
+        years_in_order(rows),
+    )
+
+
+def last_sentence(last: dict[Hashable, Any]) -> str:
+    """Say the forecast and the growth of the last year of the mart, and what the sign means."""
+    return (
+        f"En {last['year']}, le projet de budget comptait sur une croissance de "
+        f"{percent(last['forecast_growth'])} ; la croissance observée est de "
+        f"{percent(last['realised_growth'])}, soit un écart de "
+        f"{growth_points(last['growth_error'])} ({MEANING(last['growth_error'])})."
     )
 
 
@@ -160,10 +170,7 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
     lowest = min(records, key=lambda row: row["growth_error"])
     highest = max(records, key=lambda row: row["growth_error"])
     return Paragraph(
-        f"En {last['year']}, le projet de budget comptait sur une croissance de "
-        f"{percent(last['forecast_growth'])} ; la croissance observée est de "
-        f"{percent(last['realised_growth'])}, soit un écart de "
-        f"{growth_points(last['growth_error'])}. "
+        f"{last_sentence(last)} "
         f"Sur les {len(records)} années de {records[0]['year']} à {last['year']}, la croissance "
         f"observée est plus faible que prévu dans {below} d’entre elles ; l’écart le plus bas est "
         f"de {growth_points(lowest['growth_error'])} en {lowest['year']}, le plus haut de "
@@ -173,11 +180,11 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
 
 def missing_paragraph(years: list[int]) -> Paragraph:
     """Say which budget years have no figure and why, so that an empty place is not read as zero."""
-    named = ", ".join(str(year) for year in years)
     return Paragraph(
         Strong("Non calculable"),
-        f" pour {'l’année' if len(years) == 1 else 'les années'} {named} : le site n’a pas à la "
-        "fois la croissance prévue par le projet de budget et la croissance observée.",
+        f" pour {'l’année' if len(years) == 1 else 'les années'} {year_list(years)} : le "
+        "site n’a pas à la fois la croissance prévue par le projet de budget et la croissance "
+        "observée.",
     )
 
 
@@ -203,59 +210,111 @@ def filing_paragraph(records: list[dict[Hashable, Any]]) -> Paragraph:
     return Paragraph(*parts)
 
 
-def part(mart: Mart) -> tuple[Block, ...]:
-    """Return the section from the mart."""
+def about_paragraph() -> Paragraph:
+    """Say what rule C is, which the fold of its id holds."""
+    return Paragraph(
+        "La règle C demande si les prévisions sur lesquelles un budget s’est appuyé étaient "
+        "réalistes. Pour chaque année de budget, le site met la croissance du PIB en volume (la "
+        "hausse de la production, hors hausse des prix) que le projet de budget prévoyait face à "
+        "celle qui a eu lieu. Un écart n’est pas une faute : il compare une prévision à ce qui "
+        "s’est passé ensuite. La prévision est celle du projet de budget à son dépôt, avant le "
+        "vote ; le gouvernement peut la changer pendant le débat."
+    )
+
+
+def voted_part(mart: Mart) -> Part:
+    """Return the part of test 2: the chart of the gaps, with the sources of the forecasts."""
     rows = mart.rows.sort_values("year").reset_index(drop=True)
     records = rows.to_dict("records")
-    drawing = chart("regle-c", CAPTION, gap_chart(rows), table=table_of(records))
+    drawing = chart(
+        "regle-c",
+        TITLE,
+        gap_chart(rows),
+        table=table_of(records),
+        system="comptabilité nationale",
+        sources=("Gouvernement français", "Assemblée nationale", COMMISSION),
+        readings=(
+            gap_reading(
+                ((row["year"], row["growth_error"]) for row in records),
+                growth_points,
+                MEANING,
+            ),
+        ),
+        file=FILE,
+    )
     absent = missing_years(records)
-    return (
-        Paragraph(
-            "La règle C demande si les prévisions sur lesquelles un budget s’est appuyé étaient "
-            "réalistes. Pour chaque année de budget, le site met la croissance du PIB en volume "
-            "(la hausse de la production, hors hausse des prix) que le projet de budget "
-            "prévoyait face à celle qui a eu lieu. L’écart est la croissance observée moins la "
-            "croissance prévue, en points de croissance : sous zéro, la croissance a été plus "
-            "faible que prévu (",
-            Cite(drawing),
-            "). Un écart n’est pas une faute : il compare une prévision à ce qui s’est passé "
-            "ensuite. La prévision est celle du projet de budget à son dépôt, avant le vote ; le "
-            "gouvernement peut la changer pendant le débat. Cette section est la même pour le "
-            "budget voté et pour son exécution.",
+    return Part(
+        HEADING,
+        (
+            drawing,
+            Paragraph(
+                "Le projet de budget prévoit une croissance du PIB en volume (la hausse de la "
+                "production, hors hausse des prix). Le site la compare à celle qui a eu lieu. "
+                "L’écart est la croissance observée moins la croissance prévue, en points de "
+                "croissance : sous zéro, la croissance a été plus faible que prévu (",
+                Cite(drawing),
+                "). Les recettes sont à part : le budget voté est la prévision des recettes, et "
+                "la page ",
+                PageLink(recettes_et_solde.PAGE.title, recettes_et_solde.PAGE.path),
+                " montre les recettes votées face aux recettes encaissées.",
+            ),
+            years_sentence(records),
+            *((missing_paragraph(absent),) if absent else ()),
         ),
-        years_sentence(records),
-        Paragraph(
-            "La croissance observée est calculée avec le PIB en volume de la dernière publication "
-            "de la ",
-            AMECO,
-            ", non avec la première estimation de l’année. Quand une publication révise une "
-            "année passée, l’écart de cette année change aussi, sans que la prévision ait "
-            "changé.",
-        ),
-        *((missing_paragraph(absent),) if absent else ()),
-        drawing,
-        filing_paragraph(records),
-        Paragraph(
-            "Les recettes sont à part : le budget voté est la prévision des recettes, et la page ",
-            PageLink("Recettes et solde", recettes_et_solde.PAGE.path),
-            " montre les recettes votées face aux recettes encaissées.",
+        (
+            Fold(
+                FOLD_LINE,
+                (
+                    about_paragraph(),
+                    Paragraph(
+                        "La croissance observée est calculée avec le PIB en volume de la "
+                        "dernière publication de la ",
+                        AMECO,
+                        ", non avec la première estimation de l’année. Quand une publication "
+                        "révise une année passée, l’écart de cette année change aussi, sans que "
+                        "la prévision ait changé.",
+                    ),
+                    filing_paragraph(records),
+                ),
+                id=FOLD_ID,
+            ),
         ),
     )
 
 
-def blocks(marts: Marts, test: BudgetTest) -> tuple[Block, ...]:
-    """Return the content of the section, the same for the two tests."""
-    return mart_blocks(marts, part, FORECASTS)
+def executed_part(mart: Mart) -> Part:
+    """Return the part of test 3: the last year of the rule, and where its chart is."""
+    last = mart.rows.sort_values("year").iloc[-1].to_dict()
+    return Part(
+        HEADING,
+        (
+            Paragraph(
+                f"{last_sentence(last)} Les prévisions de croissance des projets de budget de "
+                "chaque année sont comparées à la croissance observée sur la page ",
+                VOTED_PAGE,
+                ", car la prévision est celle du projet de budget, avant le vote.",
+            ),
+        ),
+        (Fold(FOLD_LINE_EXECUTED, (about_paragraph(),), id=FOLD_ID),),
+    )
+
+
+def part(marts: Marts, test: BudgetTest) -> Part:
+    """Return the part of the rule for one test."""
+    mart = marts[FORECASTS]
+    if mart is None:
+        return not_published(HEADING, Fold(FOLD_LINE, (), id=FOLD_ID))
+    return voted_part(mart) if test is BudgetTest.VOTED_BUDGET else executed_part(mart)
 
 
 def downloads(marts: Marts, test: BudgetTest) -> tuple[Download, ...]:
-    """Return the file of the section: the rows of the mart, once it is published."""
+    """Return the file of the chart: the rows of the mart, for test 2 once it is published."""
     mart = marts.get(FORECASTS)
-    if mart is None:
+    if mart is None or test is BudgetTest.EXECUTION:
         return ()
     return (
         Download(
-            "regle-c-previsions",
+            FILE,
             "Prévisions de croissance des projets de budget et croissance observée",
             mart.rows.sort_values("year"),
             (FORECASTS,),

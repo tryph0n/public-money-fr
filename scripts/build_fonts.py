@@ -1,18 +1,20 @@
-"""Build the two web fonts and their licence files from the pinned Adobe releases.
+"""Build the two web fonts and their licence files from the pinned Google Fonts files.
 
 Run `uv run python scripts/build_fonts.py` to rewrite `web/static/fonts/`. The inputs are
-pinned by URL and SHA-256; a file whose hash differs stops the run before anything is
-written. A second run writes the same bytes.
+pinned by URL (a commit of `google/fonts`, because the two fonts have no release) and SHA-256; a
+file whose hash differs stops the run before anything is written. A second run writes the same
+bytes.
 
-The fonts are subsets of Source Serif 4 and Source Sans 3 (SIL OFL 1.1) under the new
-names "PMF Serif" and "PMF Sans", because the licence reserves the name "Source" and a
-subset is a modified version. The licence files are copied byte for byte.
+The fonts are Latin subsets of Young Serif and Rethink Sans (SIL OFL 1.1). They keep their
+names, because neither licence file declares a Reserved Font Name (OFL FAQ, questions 2.6 and 5.7).
+Neither source holds the narrow no-break space (U+202F), which the site sets before `? ! ;` and
+between a figure and its unit; without a glyph the browser takes the space from another font.
+The script adds an empty glyph of a fixed advance.
 """
 
 import hashlib
 import io
 import logging
-import re
 import sys
 import urllib.error
 import urllib.request
@@ -22,6 +24,7 @@ from pathlib import Path
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.tables._g_l_y_f import Glyph
 from fontTools.varLib import instancer
 
 logger = logging.getLogger(__name__)
@@ -35,11 +38,12 @@ UNICODES = (
 )
 EXTRA_FEATURES = ["tnum", "lnum", "onum", "pnum"]
 NARROW_NO_BREAK_SPACE = 0x202F
-MAX_FONT_BYTES = 60 * 1024
-# Weights of the site that the advance of U+202F is checked at.
-CHECKED_WEIGHTS = (400, 600)
-# Name records that stay word for word: copyright, trademark, licence, licence URL.
-KEPT_NAME_IDS = frozenset({0, 7, 13, 14})
+NARROW_SPACE_GLYPH = "uni202F"
+TOTAL_BYTES_BELOW = 80_624
+"""The two font files weigh less than the two of the site before them, in bytes."""
+CHECKED_WEIGHTS = (400, 600, 700)
+"""The weights of the site that the advance of U+202F is checked at: the three that
+`web/static/charts.js` waits for."""
 
 
 @dataclass(frozen=True)
@@ -47,12 +51,8 @@ class Family:
     """One font to build and the pinned inputs it comes from."""
 
     name: str
-    prefix: str
-    old_names: tuple[str, ...]
-    old_prefixes: tuple[str, ...]
-    advance_range: tuple[int, int | None]
-    widened_advance: int | None
-    pinned_axes: Mapping[str, float]
+    narrow_space: int
+    advance_range: tuple[int, int]
     font_url: str
     font_sha256: str
     licence_url: str
@@ -61,44 +61,32 @@ class Family:
     licence_file: str
 
 
+GOOGLE_FONTS = "https://raw.githubusercontent.com/google/fonts"
+YOUNG_SERIF = f"{GOOGLE_FONTS}/51aae4a01b9ac4d123d8e840ad6602af06f53ff6/ofl/youngserif"
+RETHINK_SANS = f"{GOOGLE_FONTS}/456eaf569d256a8c35acff67b2e003e518bacc04/ofl/rethinksans"
+
 FAMILIES = (
     Family(
-        name="PMF Serif",
-        prefix="PMFSerif",
-        old_names=("Source Serif 4 Variable", "Source Serif 4"),
-        old_prefixes=("SourceSerif4Variable", "SourceSerif4"),
-        advance_range=(120, None),
-        widened_advance=None,
-        pinned_axes={"opsz": 20},
-        font_url=(
-            "https://raw.githubusercontent.com/adobe-fonts/source-serif/4.005R/"
-            "WOFF2/VAR/SourceSerif4Variable-Roman.ttf.woff2"
-        ),
-        font_sha256="940a76eda1388de39d38c8e7a79bf6ea058a387faee0a9f33c8d25c6ba05e1be",
-        licence_url=(
-            "https://raw.githubusercontent.com/adobe-fonts/source-serif/4.005R/LICENSE.md"
-        ),
-        licence_sha256="75784a295293a8992f5a8d99210566e0064a012e6dab6731305e3787f15896c7",
-        font_file="pmf-serif-latin-wght.woff2",
-        licence_file="OFL-pmf-serif.txt",
+        name="Young Serif",
+        narrow_space=167,
+        advance_range=(150, 185),
+        font_url=f"{YOUNG_SERIF}/YoungSerif-Regular.ttf",
+        font_sha256="42bb2602364b28569fdce5eeb6ab3d81cf8090ba81b211f1229ed69f33155523",
+        licence_url=f"{YOUNG_SERIF}/OFL.txt",
+        licence_sha256="737d8d343b674c6894f373de71a044b6782c130f2aebf180933d63ddf7a3dc19",
+        font_file="young-serif-latin.woff2",
+        licence_file="OFL-young-serif.txt",
     ),
     Family(
-        name="PMF Sans",
-        prefix="PMFSans",
-        old_names=("Source Sans 3 VF", "Source Sans 3"),
-        old_prefixes=("SourceSans3VF", "SourceSans3"),
-        advance_range=(160, 180),
-        widened_advance=170,
-        pinned_axes={},
-        font_url=(
-            "https://raw.githubusercontent.com/adobe-fonts/source-sans/3.052R/"
-            "WOFF2/VF/SourceSans3VF-Upright.ttf.woff2"
-        ),
-        font_sha256="5f16566f7a40d39b339ad26be151fa5a1ab1f0c2574c7a2e619765584a1acbd8",
-        licence_url=("https://raw.githubusercontent.com/adobe-fonts/source-sans/3.052R/LICENSE.md"),
-        licence_sha256="89ad2c4f66dd29127527493e729c31e731f111cf10faf5774c3db9275ed0c22c",
-        font_file="pmf-sans-latin-wght.woff2",
-        licence_file="OFL-pmf-sans.txt",
+        name="Rethink Sans",
+        narrow_space=177,
+        advance_range=(160, 195),
+        font_url=f"{RETHINK_SANS}/RethinkSans%5Bwght%5D.ttf",
+        font_sha256="c700224149f9248587ccb1e1482bb01c1c779076c8c593720838877ad9643347",
+        licence_url=f"{RETHINK_SANS}/OFL.txt",
+        licence_sha256="453da5aa5ad479f38cfec84f83ea03fa89106e728e286272db8a4198d681a9db",
+        font_file="rethink-sans-latin-wght.woff2",
+        licence_file="OFL-rethink-sans.txt",
     ),
 )
 
@@ -122,69 +110,62 @@ def check_sha256(url: str, data: bytes, expected: str) -> None:
         raise ValueError(f"{url}: SHA-256 is {actual}, expected {expected}")
 
 
-def rename(font: TTFont, family: Family) -> None:
-    """Give every name record that holds the old family name the new name.
+def add_narrow_space(font: TTFont, advance: int) -> None:
+    """Add an empty glyph for U+202F with a fixed `advance`, at every weight.
 
-    Records 0, 7, 13 and 14 stay as published. Name ID 1 and the full name (ID 4) are
-    exactly the family name.
+    A new glyph has no variation in `gvar`, so its advance does not move. The `HVAR` table is
+    dropped: a browser reads the advances there first, and a glyph that has no entry in it takes
+    the variation of another glyph. Without it the advances come from `gvar`, as the check reads
+    them.
     """
-    spaced = re.compile("|".join(re.escape(n) for n in family.old_names))
-    joined = re.compile("|".join(re.escape(n) for n in family.old_prefixes))
-    names = font["name"]
-    for record in list(names.names):
-        if record.nameID in KEPT_NAME_IDS:
-            continue
-        text = str(record)
-        new = joined.sub(family.prefix, spaced.sub(family.name, text))
-        if new != text:
-            record.string = new
-    for name_id in (1, 4):
-        names.setName(family.name, name_id, 3, 1, 0x409)
+    order = [*font.getGlyphOrder(), NARROW_SPACE_GLYPH]
+    font.setGlyphOrder(order)
+    font["glyf"].glyphs[NARROW_SPACE_GLYPH] = Glyph()
+    font["glyf"].glyphOrder = order
+    font["hmtx"][NARROW_SPACE_GLYPH] = (advance, 0)
+    if "gvar" in font:
+        font["gvar"].variations[NARROW_SPACE_GLYPH] = []
+    if "HVAR" in font:
+        del font["HVAR"]
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap[NARROW_NO_BREAK_SPACE] = NARROW_SPACE_GLYPH
 
 
-def widen_narrow_space(font: TTFont, advance: int) -> None:
-    """Set the advance of the glyph of U+202F, keeping its left side bearing."""
-    glyph = font.getBestCmap()[NARROW_NO_BREAK_SPACE]
-    _, lsb = font["hmtx"][glyph]
-    font["hmtx"][glyph] = (advance, lsb)
+def advance_at(font: TTFont, weight: int) -> int | None:
+    """Return the advance of U+202F in `font` at `weight`, or None when it has no glyph for it.
 
-
-def advance_at(font: TTFont, weight: int) -> int:
-    """Return the advance of U+202F in `font` at `weight`, on a copy of the font."""
-    buffer = io.BytesIO()
-    font.save(buffer)
-    copy = instancer.instantiateVariableFont(TTFont(buffer), {"wght": weight})
-    advance: int = copy["hmtx"][copy.getBestCmap()[NARROW_NO_BREAK_SPACE]][0]
+    A font with a weight axis is read on a copy that is set at `weight`; one with no axis has
+    one advance.
+    """
+    if NARROW_NO_BREAK_SPACE not in font.getBestCmap():
+        return None
+    if "fvar" in font:
+        buffer = io.BytesIO()
+        font.save(buffer)
+        font = instancer.instantiateVariableFont(TTFont(buffer), {"wght": weight})
+    advance: int = font["hmtx"][font.getBestCmap()[NARROW_NO_BREAK_SPACE]][0]
     return advance
 
 
-def font_problems(font: TTFont, size: int, family: Family) -> list[str]:
-    """Return what breaks the rules of the licence and the limits in one built font.
-
-    Every record of name ID 1 and 4 is read, whatever its platform.
-    """
+def font_problems(font: TTFont, family: Family) -> list[str]:
+    """Return what breaks the limits in one built font."""
     problems = []
-    names = font["name"]
-    for name_id in (1, 4):
-        if {str(r) for r in names.names if r.nameID == name_id} != {family.name}:
-            problems.append(f"name ID {name_id} is not {family.name}")
-    if any("Source" in str(r) for r in names.names if r.nameID not in (0, 7)):
-        problems.append("a record other than 0 and 7 holds Source")
-    for name_id in (13, 14):
-        if names.getDebugName(name_id) is None:
-            problems.append(f"record {name_id} is missing")
+    if font["name"].getDebugName(1) != family.name:
+        problems.append(f"name ID 1 is not {family.name}")
     low, high = family.advance_range
     for weight in CHECKED_WEIGHTS:
         advance = advance_at(font, weight)
-        if advance < low or (high is not None and advance > high):
+        if advance is None:
+            problems.append("U+202F has no glyph")
+            break
+        if not low <= advance <= high:
             problems.append(f"U+202F advance {advance} out of range at weight {weight}")
-    if size > MAX_FONT_BYTES:
-        problems.append("file above 60 KB")
     return problems
 
 
 def build_font(source: bytes, family: Family) -> bytes:
-    """Subset, pin, rename and widen one variable font; return it as WOFF2."""
+    """Subset one font, add the narrow no-break space and return it as WOFF2."""
     font = TTFont(io.BytesIO(source), recalcTimestamp=False)
     options = subset.Options()
     options.layout_features = [*options.layout_features, *EXTRA_FEATURES]
@@ -195,19 +176,12 @@ def build_font(source: bytes, family: Family) -> bytes:
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=subset.parse_unicodes(UNICODES))
     subsetter.subset(font)
-    if family.pinned_axes:
-        font = instancer.instantiateVariableFont(
-            font, dict(family.pinned_axes), updateFontNames=False
-        )
-        font.recalcTimestamp = False
-    rename(font, family)
-    if family.widened_advance is not None:
-        widen_narrow_space(font, family.widened_advance)
+    add_narrow_space(font, family.narrow_space)
     font.flavor = "woff2"
     out = io.BytesIO()
     font.save(out)
     data = out.getvalue()
-    problems = font_problems(TTFont(io.BytesIO(data)), len(data), family)
+    problems = font_problems(TTFont(io.BytesIO(data)), family)
     if problems:
         raise ValueError(f"{family.font_file}: {'; '.join(problems)}")
     return data
@@ -227,10 +201,14 @@ def build(out_dir: Path, fetch: Fetch = download, families: Sequence[Family] = F
         check_sha256(family.licence_url, licence, family.licence_sha256)
         inputs[family.name] = (font, licence)
     files: dict[str, bytes] = {}
+    fonts_size = 0
     for family in families:
         font, licence = inputs[family.name]
         files[family.font_file] = build_font(font, family)
         files[family.licence_file] = licence
+        fonts_size += len(files[family.font_file])
+    if fonts_size >= TOTAL_BYTES_BELOW:
+        raise ValueError(f"the fonts weigh {fonts_size} bytes, the limit is {TOTAL_BYTES_BELOW}")
     write_all(out_dir, files)
 
 

@@ -62,7 +62,7 @@ defines them in full.
 | `fiscal_commitments` | the value of one indicator (net lending, gross debt, growth of real GDP or of net primary expenditure) that one document (a stability programme, a programming law of public finances, an initial finance law (`finance_law`, the balance that the law voted for its own year), the medium-term plan of October 2024 or one of its progress reports; the programmes read from the file of the European Commission share one `document` and differ by `document_date`) planned for France for one target year | target years 1998 to 2029 |
 | `budget_growth_forecasts` | the growth of real GDP, in per cent, that the budget bill of one year relied on, the growth that happened and the error, in points of growth | 1999 to 2025 |
 | `commitment_deviations` | the balance or the debt of general government that the State planned for one year, in the latest stability programme, programming law or medium-term plan dated before 1 October of the year before, against the balance that the initial finance law voted (`test` 2) or the outturn (`test` 3), and the gap in points of GDP; a row with no gap gives its reason | 2002 to 2026: gap with the vote 2014 to 2026, gap with the outturn 2002 to 2025; the growth of net primary expenditure has its plan only (2026) |
-| `debt_arithmetic` | the primary balance of general government that would have kept the debt ratio at its level of the year before, the actual primary balance and their gap, in points of GDP, for one year | 1979 to 2025 |
+| `debt_arithmetic` | the primary balance of general government that would have kept the debt ratio at its level of the year before, the actual primary balance, in per cent of GDP, and their gap, in points of GDP, for one year | 1979 to 2025 |
 | `highlights` | one gap of the tables of `finance` that a [fixed rule](https://public-money-fr.readthedocs.io/en/latest/highlights_rules.html) selects (a programme over a series of years, a revenue total or line, a published total or a year), with the figures that triggered the rule and the ids of their source files | 2004 to 2025 |
 | `legislative_totals_check` | one total of `legislative_texts` (the levies on revenue, the net spending of the general budget, the tax revenue), as published, the sum of its lines and a mark when they differ by more than 1 euro, for one year and one text | 2013 to 2025 |
 | `revenue_vote_execution` | the amount, in euros, of one revenue line in the initial finance law and in the execution of one year, and their gap; a line has no gap, with a reason, when its voted amount is not a forecast or its total does not equal its lines | 2013 to 2025 |
@@ -126,24 +126,25 @@ Built on `main`:
   shows whether it is enabled; see [How it works](#how-it-works).
 - Site: a [static site](https://tryph0n.github.io/public-money-fr/) on GitHub Pages, in
   French (`web/`). It answers the question of project 2, public finance (see
-  [The three questions](#the-three-questions)), on these pages:
-  - [« Finances publiques »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
+  [The three questions](#the-three-questions)), on these pages, the numbered tabs of one folder. Each
+  page opens on its question, then on the chart or the list that answers it:
+  - [« Vue d’ensemble »](https://tryph0n.github.io/public-money-fr/finances-publiques.html):
     what the State had, what the finance law voted and what the State spent, year by year;
-  - [« Dépenses : voté et exécuté »](https://tryph0n.github.io/public-money-fr/depenses.html):
-    the credits and the staff that Parliament voted and that the State used, by mission and
-    programme;
-  - [« Recettes et solde »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
+  - [« Recettes et solde budgétaire »](https://tryph0n.github.io/public-money-fr/recettes-et-solde.html):
     the revenue and the budget balance, voted and collected, and the flows from the revenue to the
     missions;
-  - [« Test 2 : le budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) and
-    [« Test 3 : l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html):
-    the vote and the outturn against the plans of the State, the arithmetic of the debt and the
-    growth forecasts;
-  - [« Ce que l’État possède et doit »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html):
+  - [« Dépenses »](https://tryph0n.github.io/public-money-fr/depenses.html):
+    the credits and the staff that Parliament voted and that the State used, by mission and
+    programme;
+  - [« Patrimoine et dettes de l’État »](https://tryph0n.github.io/public-money-fr/ce-que-l-etat-possede-et-doit.html):
     the balance sheet of the State, its negotiable debt, its debt charge and the long-term interest
     rate;
-  - [« Administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html):
+  - [« Toutes les administrations publiques »](https://tryph0n.github.io/public-money-fr/administrations-publiques.html):
     the deficit and the debt of general government and of its sub-sectors;
+  - [« Cohérence du budget voté »](https://tryph0n.github.io/public-money-fr/budget-vote.html) and
+    [« Cohérence de l’exécution »](https://tryph0n.github.io/public-money-fr/budget-execute.html):
+    the vote and the outturn against the plans of the State, the arithmetic of the debt and the
+    growth forecasts;
   - [« Écarts marquants »](https://tryph0n.github.io/public-money-fr/ecarts-marquants.html):
     the gaps that fixed rules select, each with links to its files.
 
@@ -396,9 +397,9 @@ give the licence `etalab-2.0`, the Licence Ouverte 2.0 (`core/publish/card.py`).
 catalogue gives the licence of each source. Some inputs are under CC BY 4.0 or the Eurostat reuse
 licence; the card of each dataset gives their credit and disclaimer.
 
-The font files of `web/static/fonts/` are not under Apache-2.0: they are renamed subsets of Source
-Serif 4 and Source Sans 3 by Adobe, under the SIL Open Font License 1.1. The licence text of each
-one sits next to it (`OFL-pmf-serif.txt`, `OFL-pmf-sans.txt`) and the site links to both.
+The font files of `web/static/fonts/` are not under Apache-2.0: they are Latin subsets of Young
+Serif and Rethink Sans (Google Fonts), under the SIL Open Font License 1.1. The licence text of each
+one sits next to it (`OFL-young-serif.txt`, `OFL-rethink-sans.txt`) and the site links to both.
 
 The chart scripts of `web/static/vendor/` (Vega, Vega-Lite and vega-embed) are copies of npm
 releases under the BSD-3-Clause licence, and their bundles hold packages under the ISC, MIT, 0BSD,

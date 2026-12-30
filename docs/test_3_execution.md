@@ -239,7 +239,7 @@ The bill forecast 1.1 and the realised growth is 0.804518, so the error is 0.804
 
 **Revenue**, in euros, budget accounting of the State. The voted revenue is the forecast of the
 revenue, and the error is the `gap_eur` of [test 1](test_1_vote_and_execution.md#revenue). The site
-computes it once, on the page « Recettes et solde », and the pages of tests 2 and 3 link that page,
+computes it once, on the page « Recettes et solde budgétaire », and the pages of tests 2 and 3 link that page,
 because a second computation can give a second value.
 
 Example: `legislative_texts`, 2024, `Total recettes nettes du budget général`. `LFI` is

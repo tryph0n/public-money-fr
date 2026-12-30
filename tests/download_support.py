@@ -7,6 +7,7 @@ from pathlib import Path
 import altair as alt
 import pandas as pd
 
+from tests.site_support import completed
 from tests.sources_support import MART, fixture_manifest
 from web.build import build_site
 from web.charts import chart, chosen
@@ -22,6 +23,7 @@ from web.model import (
     Option,
     Page,
     Paragraph,
+    Project,
     Row,
     Select,
     Site,
@@ -107,8 +109,8 @@ def page_with(
     downloads: tuple[Download, ...],
     marts: tuple[MartRef, ...] = (MART, OTHER_MART),
 ) -> Page:
-    """The page `depenses.html`, whose content is `blocks` and `downloads`."""
-    content = Content(blocks=blocks, downloads=downloads)
+    """The page `depenses.html`, whose content is `blocks` and `downloads`, each chart complete."""
+    content = completed(Content(blocks=blocks, downloads=downloads))
     return Page(
         "depenses.html",
         "Dépenses",
@@ -129,8 +131,9 @@ def with_text(*downloads: Download, marts: tuple[MartRef, ...] = (MART, OTHER_MA
 
 
 def build(folder: Path, page: Page) -> Path:
-    """Build a site of `page` and return its folder."""
-    build_site(Site(home.PAGE, (page,)), folder, fixture_manifest())
+    """Build a site of `page`, in a project when it has a folder colour, and return its folder."""
+    entry = Project("Projet", (page,)) if page.folder else page
+    build_site(Site(home.PAGE, (entry,)), folder, fixture_manifest())
     return folder
 
 

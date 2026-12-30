@@ -6,7 +6,7 @@ import pandas as pd
 from tests.download_support import FAMILY, page_with
 from tests.sources_support import MART
 from web.charts import chart, chosen
-from web.model import Column, Download, Filter, Option, Page, Row, Select, Table
+from web.model import Column, Download, Filter, Option, Page, Reading, Row, Select, Table
 
 PROGRAMME = Select(
     "programme",
@@ -30,7 +30,11 @@ ROWS = pd.DataFrame(
 
 
 def follow_page(
-    programme: Select = PROGRAMME, leader: Select = FAMILY, *, leader_first: bool = True
+    programme: Select = PROGRAMME,
+    leader: Select = FAMILY,
+    *,
+    leader_first: bool = True,
+    readings: tuple[Reading, ...] = (),
 ) -> Page:
     """A page with a chart and a keyed table that read the family, then the programme."""
     records = ROWS.to_dict("records")
@@ -59,6 +63,5 @@ def follow_page(
         (MART,),
         (Filter(leader, unfiltered="tous"), Filter(programme, unfiltered="tous")),
     )
-    return page_with(
-        (chart("programmes", "Les programmes", base, controls, table),), (download,), (MART,)
-    )
+    drawn = chart("programmes", "Les programmes", base, controls, table, readings=readings)
+    return page_with((drawn,), (download,), (MART,))

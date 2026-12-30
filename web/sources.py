@@ -130,6 +130,39 @@ class SourceFile:
     page_url: str
 
 
+MOST_TITLES = 3
+"""The most sources of one producer that its line names one by one."""
+
+
+@dataclass(frozen=True)
+class ProducerLine:
+    """What a reader sees at once of the sources of one producer.
+
+    Attributes:
+        producer: Who publishes the data, by its French name.
+        sources: The sources of the page from this producer.
+    """
+
+    producer: str
+    sources: tuple[SourceFacts, ...]
+
+    @property
+    def titled(self) -> tuple[SourceFacts, ...]:
+        """The sources that the line names; none when they are too many, and it counts them."""
+        return self.sources if len(self.sources) <= MOST_TITLES else ()
+
+    @property
+    def updates(self) -> tuple[datetime.date, ...]:
+        """The first and the last date of update, for sources that the line counts.
+
+        Empty when a source has no date: the two would then speak for a file that they do not date.
+        """
+        dates = [source.last_update for source in self.sources if source.last_update]
+        if self.titled or len(dates) < len(self.sources):
+            return ()
+        return min(dates), max(dates)
+
+
 @dataclass(frozen=True)
 class SourcesNote:
     """The block « Sources et méthode » of a page.
@@ -184,6 +217,14 @@ class SourcesNote:
                 "in web/source_names.py"
             )
         return SourceFile(name, facts.page_url)
+
+    @property
+    def producers(self) -> tuple[ProducerLine, ...]:
+        """The sources by producer, for the short list that stays visible."""
+        by_producer: dict[str, list[SourceFacts]] = {}
+        for source in self.sources:
+            by_producer.setdefault(source.producer, []).append(source)
+        return tuple(ProducerLine(name, tuple(found)) for name, found in by_producer.items())
 
     @property
     def groups(self) -> tuple[tuple[SourceFacts, ...], ...]:

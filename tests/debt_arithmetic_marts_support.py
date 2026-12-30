@@ -34,7 +34,18 @@ def frame() -> pd.DataFrame:
     )
 
 
+def frame_over(first_year: int, last_year: int) -> pd.DataFrame:
+    """Return the rows of `frame`, with its first row repeated for each year from `first_year` and
+    its last row for each year to `last_year`."""
+    rows = frame()
+    before, after = YEARS[0] - first_year, last_year - YEARS[-1]
+    places = [0] * before + list(range(len(rows))) + [len(rows) - 1] * after
+    years = pd.Series(range(first_year, last_year + 1), dtype="int16")
+    return rows.iloc[places].reset_index(drop=True).assign(year=years)
+
+
 def publish(folder: Path) -> None:
-    """Write the fixture mart into `<folder>/finance/`."""
+    """Write the fixture mart into `<folder>/finance/`, with the years of the real one, because the
+    drawing names the year 1995 at its place among them."""
     builders = [replace(builder, changes=CHANGES) for builder in da.builders()]
-    write_marts(folder, builders, {da.TABLE: frame()}, {da.TABLE: SOURCES})
+    write_marts(folder, builders, {da.TABLE: frame_over(1979, 2025)}, {da.TABLE: SOURCES})

@@ -6,9 +6,13 @@
  * that keeps every row), and for each file its data file, its filters and its credit lines.
  *
  * A row of a table that has `data-keys` (`{"annee": 2024}`) is hidden when a choice drops it, at
- * opening and at each `input`. A file keeps the rows that the same test keeps. Without JavaScript
- * the HTML already hides the rows that the choices at opening drop, no button shows, and a
- * link gives the data file.
+ * opening and at each `input`; `page.js` lays out the rows that remain (see there). A file keeps
+ * the rows that the same test keeps. Without JavaScript the HTML already hides the rows that the
+ * choices at opening drop, no button shows, and a link gives the data file.
+ *
+ * The figure and the sentence of a chart that have `data-choice` show when each of its values is the
+ * one chosen, also for the value that keeps every row: « Toutes » has a sentence of its own. The
+ * build writes those of every choice, so this script computes no value and writes no text.
  *
  * A control that follows another (`follows` in the settings) keeps only the options that go with
  * the choice of the leader (`data-of` on the option: a JSON list of values of the leader); a
@@ -16,6 +20,10 @@
  * not hidden, because Safari ignores `hidden` on an option. When the choice of the follower goes,
  * it takes the first option with no `data-of` (« Tous ») and sends `input`: removing the chosen
  * option fires no event, and a chart would keep the old choice.
+ *
+ * Where a control follows another, the name of a row of the leader (a mission) in a table that a
+ * chart shares is a button that chooses it, and the lists have a button that brings back the
+ * choices at opening. The script makes both, because they do nothing without it.
  *
  * A data file is read when the reader asks for its file, not when the page opens: a page of many
  * rows would send them to each reader.
@@ -85,37 +93,37 @@
     return changed;
   }
 
+  /* The choices that a table follows, in words: « Agriculture, 2025 ». A choice that keeps every
+     row says nothing. */
+  function said(names, picked) {
+    return [...controls.values()]
+      .filter((control) => names.has(control.name) && !picked.get(control.name).all)
+      .map((control) => document.getElementById(control.element).selectedOptions[0].text)
+      .join(", ");
+  }
+
+  /* Hide the rows that the choices drop. `page.js` then lays out the rows that remain (the button,
+     the rules) and writes the status text, so the rows are decided in one place. */
   function showRows() {
     const picked = choices();
-    for (const body of document.querySelectorAll("tbody")) {
-      const rows = [...body.querySelectorAll(":scope > tr[data-keys]")];
-      for (const row of rows) {
+    for (const box of document.querySelectorAll(".table-scroll[data-row-name]")) {
+      const names = new Set();
+      for (const row of box.querySelectorAll(":scope > table > tbody > tr[data-keys]")) {
         const keys = JSON.parse(row.dataset.keys);
+        Object.keys(keys).forEach((name) => names.add(name));
         row.hidden = !Object.entries(keys).every(([name, key]) => keeps(picked.get(name), key));
-        row.classList.remove("last-shown", "before-total");
       }
-      const open = rows.filter((row) => !row.hidden);
-      open.at(-1)?.classList.add("last-shown");
-      /* The row above a shown total loses its rule also when hidden rows lie between them. */
-      open.forEach((row, place) => {
-        if (row.classList.contains("total")) open[place - 1]?.classList.add("before-total");
+      box.dispatchEvent(new CustomEvent("rows-set", { detail: { label: said(names, picked) } }));
+    }
+  }
+
+  function showReadings() {
+    const picked = choices();
+    for (const part of document.querySelectorAll(".chart [data-choice]")) {
+      part.hidden = !Object.entries(JSON.parse(part.dataset.choice)).every(([name, key]) => {
+        const { control, value, number } = picked.get(name);
+        return (control.numeric ? number : value) === key;
       });
-      const box = body.closest(".table-scroll");
-      if (box?.dataset.longTable) {
-        const long = open.length > Number(box.dataset.longTable);
-        box.classList.toggle("long", long);
-        const sign = box.previousElementSibling;
-        if (sign?.classList.contains("table-more")) {
-          sign.hidden = !long;
-          sign.querySelector("span").textContent = open.length.toLocaleString("fr-FR");
-        }
-      }
-      const empty = box?.nextElementSibling;
-      if (empty?.classList.contains("table-empty")) {
-        empty.textContent = open.length
-          ? `${open.length.toLocaleString("fr-FR")} ${open.length > 1 ? "lignes affichées" : "ligne affichée"}.`
-          : "Aucune ligne ne correspond à vos choix.";
-      }
     }
   }
 
@@ -189,13 +197,98 @@
   function onInput() {
     for (const select of narrow()) select.dispatchEvent(new Event("input", { bubbles: true }));
     showRows();
+    showReadings();
+  }
+
+  /* Set the value of several lists, then tell the page. The values come first, so that no output is
+     drawn for a pair of choices that the reader did not ask. */
+  function choose(values) {
+    const changed = values.filter(([select, value]) => select.value !== value);
+    for (const [select, value] of changed) select.value = value;
+    for (const [select] of changed) select.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+
+  /* Make a button of the name of each row that stands for one choice of the leader and every choice
+     of its follower. The button and the plain name are both in the cell: the row of the choice
+     already made shows the plain name. */
+  function addRowButtons(leader, follower) {
+    const links = document.querySelectorAll('.chart-links a[href^="#"]');
+    for (const id of new Set([...links].map((link) => link.hash.slice(1)))) {
+      const box = document.getElementById(id);
+      const caption = box?.querySelector("caption");
+      const rows = [...(box?.querySelectorAll("tr[data-keys]") ?? [])].filter((row) => {
+        const keys = JSON.parse(row.dataset.keys);
+        return (
+          leader.name in keys &&
+          keys[leader.name] !== leader.unfiltered &&
+          keys[follower.name] === follower.unfiltered
+        );
+      });
+      if (!caption || !rows.length) continue;
+      caption.tabIndex = -1;
+      for (const row of rows) {
+        const value = String(JSON.parse(row.dataset.keys)[leader.name]);
+        const name = document.createElement("span");
+        name.append(...row.cells[0].childNodes);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "row-choice";
+        button.dataset.value = value;
+        button.textContent = name.textContent;
+        button.addEventListener("click", () => {
+          choose([
+            [document.getElementById(follower.element), String(follower.unfiltered)],
+            [document.getElementById(leader.element), value],
+          ]);
+          caption.focus();
+        });
+        row.cells[0].append(button, name);
+      }
+    }
+  }
+
+  function showRowButtons(leader) {
+    const chosen = document.getElementById(leader.element).value;
+    for (const button of document.querySelectorAll(".row-choice")) {
+      button.hidden = button.dataset.value === chosen;
+      button.nextElementSibling.hidden = !button.hidden;
+    }
+  }
+
+  function addReset(follower) {
+    const group = document.getElementById(follower.element).closest(".chart-filters");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "reset-choices";
+    button.textContent = "Tout effacer";
+    button.addEventListener("click", () => {
+      choose(
+        [...group.querySelectorAll("select")].map((select) => [
+          select,
+          [...select.options].find((option) => option.defaultSelected).value,
+        ]),
+      );
+    });
+    const place = document.createElement("div");
+    place.append(button);
+    group.append(place);
   }
 
   narrow();
   showRows();
+  showReadings();
+  for (const follower of controls.values()) {
+    if (!follower.follows) continue;
+    const leader = controls.get(follower.follows);
+    addRowButtons(leader, follower);
+    addReset(follower);
+    showRowButtons(leader);
+    document.addEventListener("input", () => showRowButtons(leader));
+  }
   document.addEventListener("input", onInput);
-  for (const item of settings.downloads) {
-    const entry = document.querySelector(`.download[data-download="${item.id}"]`);
+  /* A file has a button in the block of sources, and one under each chart that draws its rows. */
+  for (const entry of document.querySelectorAll(".download")) {
+    const item = settings.downloads.find(({ id }) => id === entry.dataset.download);
     const failure = entry.querySelector(".download-error");
     entry.querySelector("button").addEventListener("click", async () => {
       try {
@@ -206,6 +299,7 @@
         failure.hidden = false;
       }
     });
+    entry.hidden = false;
   }
   document.querySelector(".download-list").hidden = false;
 })();

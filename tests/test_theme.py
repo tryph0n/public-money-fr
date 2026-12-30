@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 
 from web.build import main
-from web.theme import COLOURS, LINE_ONLY_TONES, TONES, Pair, tokens_css
+from web.theme import COLOURS, FOLDERS, TONES, Pair, tokens, tokens_css
 
-MIN_TEXT_CONTRAST = {"ink": 4.5, "ink-2": 4.5, "link": 4.5, "focus": 3.0, "line-strong": 3.0}
+TEXT, GRAPHIC = 4.5, 3.0
 
 
 def luminance(colour: str) -> float:
@@ -21,17 +21,39 @@ def contrast(first: str, second: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
+def colour(name: str, mode: str) -> str:
+    """Return the value of a colour by the name of its custom property."""
+    return str(getattr(tokens()[name], mode))
+
+
+SHEET_PAIRS = [
+    *[(name, "surface", TEXT) for name in ("ink", "ink-2", "link")],
+    *[(name, "surface", GRAPHIC) for name in ("focus", "line-strong", *TONES)],
+    ("ink", "desk", TEXT),
+    ("ink-2", "desk", TEXT),
+    ("focus", "desk", GRAPHIC),
+    ("line-strong", "desk", GRAPHIC),
+    ("surface", "trunk", TEXT),
+    ("trunk", "surface", GRAPHIC),
+    *[(name, "folder-" + key, TEXT) for key in FOLDERS for name in ("ink", "on-folder")],
+]
+"""Each pair that the ticket names, as (foreground, background, least ratio): text is 4.5:1 on each
+of its backgrounds (WCAG 2.2, 1.4.3), and a line, an outline, the border of a control and the focus
+ring are 3:1 on the sheet (1.4.11). A data colour and the second text are never on a folder."""
+
+
 @pytest.mark.parametrize("mode", ["light", "dark"])
-@pytest.mark.parametrize("token", MIN_TEXT_CONTRAST)
-def test_token_reaches_its_contrast_on_the_surface(token: str, mode: str) -> None:
-    ratio = contrast(getattr(COLOURS[token], mode), getattr(COLOURS["surface"], mode))
-    assert ratio >= MIN_TEXT_CONTRAST[token]
+@pytest.mark.parametrize(("front", "back", "least"), SHEET_PAIRS)
+def test_each_pair_of_colours_reaches_its_contrast_in_both_themes(
+    front: str, back: str, least: float, mode: str
+) -> None:
+    assert contrast(colour(front, mode), colour(back, mode)) >= least
 
 
-def test_contrast_formula_gives_the_values_of_the_ticket_table() -> None:
-    assert contrast("#878d97", "#ffffff") == pytest.approx(3.34, abs=0.01)
-    assert contrast("#5b6270", "#ffffff") == pytest.approx(6.13, abs=0.01)
-    assert contrast("#e8e9ec", "#17191d") == pytest.approx(14.50, abs=0.01)
+def test_contrast_formula_gives_known_ratios() -> None:
+    assert contrast("#7c8290", "#ffffff") == pytest.approx(3.85, abs=0.01)
+    assert contrast("#474d5c", "#ffffff") == pytest.approx(8.45, abs=0.01)
+    assert contrast("#eceef3", "#1d212b") == pytest.approx(13.87, abs=0.01)
 
 
 def fallback_blocks(css: str) -> dict[str, str]:
@@ -45,10 +67,10 @@ def fallback_blocks(css: str) -> dict[str, str]:
     return {"light": root, "system dark": system_dark, "stored dark": stored_dark}
 
 
-@pytest.mark.parametrize("token", list(COLOURS))
+@pytest.mark.parametrize("token", list(tokens()))
 def test_each_token_has_its_value_in_every_block_of_tokens_css(token: str) -> None:
     css = tokens_css()
-    pair = COLOURS[token]
+    pair = tokens()[token]
     blocks = fallback_blocks(css)
     assert f"--{token}: light-dark({pair.light}, {pair.dark});" in css.split("@supports")[0]
     assert f"--{token}: {pair.light};" in blocks["light"]
@@ -75,27 +97,3 @@ def test_changing_one_colour_changes_tokens_css_and_the_favicon(
         text = (tmp_path / name).read_text()
         assert "#010203" in text and "#fafbfc" in text
     assert ".ink { fill: #010203; }" in (tmp_path / "favicon.svg").read_text()
-
-
-@pytest.mark.parametrize("mode", ["light", "dark"])
-@pytest.mark.parametrize("tone", list(TONES))
-def test_a_chart_tone_is_3_to_1_on_the_surface_and_4_5_to_1_when_it_colours_text(
-    tone: str, mode: str
-) -> None:
-    ratio = contrast(getattr(TONES[tone], mode), getattr(COLOURS["surface"], mode))
-    assert ratio >= 3.0
-    if tone not in LINE_ONLY_TONES:
-        assert ratio >= 4.5
-
-
-def test_the_tones_that_are_for_lines_only_are_those_under_4_5_to_1_in_a_theme() -> None:
-    under = {
-        tone
-        for tone, pair in TONES.items()
-        if min(
-            contrast(pair.light, COLOURS["surface"].light),
-            contrast(pair.dark, COLOURS["surface"].dark),
-        )
-        < 4.5
-    }
-    assert under == LINE_ONLY_TONES

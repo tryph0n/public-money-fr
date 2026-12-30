@@ -1067,9 +1067,9 @@ general government that has all its inputs, from 1979.
 ### Revenue and budget balance
 
 `projects.public_finance.revenue_balance` is the module of five tables of the dataset `finance`,
-which the page « Recettes et solde » shows, `projects.public_finance.budget_flows` the module of
+which the page « Recettes et solde budgétaire » shows, `projects.public_finance.budget_flows` the module of
 `budget_flows`, which the same page draws, and `projects.public_finance.three_way` the module of
-`state_budget_three_way`, which the page « Finances publiques » shows. Each table keeps the values
+`state_budget_three_way`, which the page « Vue d’ensemble » shows. Each table keeps the values
 as published. The tables that read `legislative_texts` select a line by
 its label and its text, never by its level, because the level of a label can differ from one
 text to another. An amount that a source leaves out is missing, never zero; a 0 that the source
@@ -1081,7 +1081,7 @@ read come from the same build (`Builder.reads`), not from the files again.
   fiscales`) with the sum of its lines, for each text and year. A text that does not give all the
   lines has no sum and no mark. The mark is set when the gap is more than 1 euro. The totals that
   do not equal their lines are those of the section on `legislative_texts` above; the page
-  « Recettes et solde » names them.
+  « Recettes et solde budgétaire » names them.
 - `revenue_vote_execution` puts `LFI` against `Exécution` for the revenue lines. The gap is
   executed minus voted, and its percentage is on the absolute voted amount. The levies on revenue
   are positive in this table. `no_gap_reason` is `forecast_not_in_file` for the line `Fonds de
@@ -1139,7 +1139,7 @@ The rule of the test that compares a vote with its execution is on the page
 `projects.public_finance.spending_voted_executed` is the module of `spending_voted_executed` (one row
 for each year, budget part, programme and title group) and of `spending_voted_executed_programme`
 (all title groups together), and `projects.public_finance.staff_voted_executed` the module of
-`staff_voted_executed`. The page « Dépenses : voté et exécuté » shows the three. The rules and their
+`staff_voted_executed`. The page « Dépenses » shows the three. The rules and their
 reasons are on the page [Test 1](test_1_vote_and_execution.md); the tables apply them so:
 
 - Payment credits (`CP`) only. A missing figure is missing, never zero: the row then has no gap, and
@@ -1179,7 +1179,7 @@ and `projects.public_finance.highlights_entries` one function for each rule.
 `projects.public_finance.general_government` is the one builder of `general_government` (dataset
 `finance`, project 2): one row for each year from 1978, indicator, sector, unit and source, read from
 `macro_fr` of the same build. The table is national accounts (ESA 2010), not the budget accounting of
-the State; the page « Administrations publiques » shows it.
+the State; the page « Toutes les administrations publiques » shows it.
 
 - Indicators: the deficit (`net_lending`, negative for a net borrowing) and the Maastricht debt
   (`gross_debt`) of general government (`S13`), of its three sub-sectors central government
@@ -1208,8 +1208,8 @@ the State; the page « Administrations publiques » shows it.
 
 ### State stock marts
 
-`projects.public_finance.assets_and_debt` holds the four builders of the page « Ce que l’État
-possède et doit » (dataset `finance`, project 2). Each one reads a table of the same build (through
+`projects.public_finance.assets_and_debt` holds the four builders of the page « Patrimoine et dettes
+de l’État » (dataset `finance`, project 2). Each one reads a table of the same build (through
 `Builder.reads`), keeps the `source_id` of its rows, and gives a month or a year that its series
 does not give no row, because a row with a gap would read as zero.
 

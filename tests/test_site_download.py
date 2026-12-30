@@ -3,6 +3,7 @@
 import dataclasses
 import datetime
 import json
+import re
 from decimal import Decimal
 from pathlib import Path
 
@@ -28,24 +29,28 @@ from tests.download_support import (
     with_chart,
     with_text,
 )
-from tests.site_support import read
+from tests.site_support import complete, read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
 from web.download import DownloadError
 from web.model import (
     Column,
+    Content,
     Download,
     Filter,
     MartRef,
     MethodPage,
     Option,
     Page,
+    Reading,
     Row,
     Select,
     Table,
 )
-from web.pages.budget_tests import rule_marts, rules_content
-from web.pages.rules import BudgetTest, commitments, debt_arithmetic, forecast_realism
-from web.writer import table_rows
+from web.pages.budget_tests import VOTED_ORDER, rule_marts, rules_content
+from web.pages.rules import BudgetTest, Part, commitments, debt_arithmetic, forecast_realism
+from web.writer import opening_rows, table_rows
+
+OF_EACH_YEAR = tuple(Reading("De 1 à 2.", keys={"annee": year}) for year in (0, 2023, 2024))
 
 
 @pytest.fixture(autouse=True)
@@ -153,6 +158,25 @@ def test_a_numpy_number_as_a_key_is_accepted_and_written_as_a_plain_number(tmp_p
     assert """data-keys='{"annee": 2024}'""" in (site / "depenses.html").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("readings", "message"),
+    [
+        ((Reading("Tout."),), "its readings name none"),
+        ((Reading("Tout.", keys={"mois": 1}),), "key 'mois': no control"),
+        (OF_EACH_YEAR[:-1], "0 readings for the choice {'annee': 2024}, not one"),
+        ((*OF_EACH_YEAR, Reading("Tout.")), "2 readings for the choice {'annee': 0}, not one"),
+    ],
+    ids=["no choice named", "a control that the chart lacks", "a choice with none", "with two"],
+)
+def test_a_choice_with_no_reading_or_with_two_stops_the_build_and_names_the_chart(
+    tmp_path: Path, readings: tuple[Reading, ...], message: str
+) -> None:
+    drawn = dataclasses.replace(bars(plain_table(), YEAR, FAMILY), readings=readings)
+
+    with pytest.raises(DownloadError, match=f"chart 'Les barres'.*{re.escape(message)}"):
+        build(tmp_path / "site", page_with((drawn,), (one(),)))
+
+
 def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Path) -> None:
     rows = pd.DataFrame(
         {
@@ -195,21 +219,22 @@ def test_a_page_with_a_chart_and_no_mart_needs_no_download(tmp_path: Path) -> No
 def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    shown = complete(bars(plain_table()), "engagements")
     monkeypatch.setattr(commitments, "marts", lambda test: (MART,))
-    monkeypatch.setattr(commitments, "blocks", lambda marts, test: (bars(plain_table()),))
+    monkeypatch.setattr(commitments, "part", lambda marts, test: Part("Le plan", (shown,)))
     monkeypatch.setattr(
         commitments,
         "downloads",
         lambda marts, test: (Download("engagements", "Engagements", SPENDING, (MART,)),),
     )
     monkeypatch.setattr(debt_arithmetic, "marts", lambda test: (OTHER_MART,))
-    monkeypatch.setattr(
-        debt_arithmetic,
-        "blocks",
-        lambda marts, test: (
-            Table("Année", (Column("Dette (%)", 1),), (Row("2024", (110.0,)),), caption="La dette"),
-        ),
+    debt_table = Table(
+        "Année", (Column("Dette (%)", 1),), (Row("2024", (110.0,)),), caption="La dette"
     )
+    monkeypatch.setattr(
+        debt_arithmetic, "part", lambda marts, test: Part("La dette", (debt_table,))
+    )
+    monkeypatch.setattr(forecast_realism, "part", lambda marts, test: Part("La croissance", ()))
     monkeypatch.setattr(
         debt_arithmetic,
         "downloads",
@@ -218,7 +243,7 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
     page = Page(
         "depenses.html",
         "Test 3",
-        lambda marts: rules_content(marts, BudgetTest.EXECUTION, "x"),
+        lambda marts: rules_content(marts, BudgetTest.EXECUTION, VOTED_ORDER),
         rule_marts(BudgetTest.EXECUTION),
         method=MethodPage.COMMON_RULES,
     )
@@ -235,6 +260,11 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
 NO_COLUMN = Select("poste", "Poste", (Option("x", "x"),), "x")
 TEXT_YEAR = Select("annee", "Année", (Option("2024", "2024"),), "2024")
 BIG = pd.DataFrame({"annee": [2**53 + 1], "mission": ["Défense"]})
+
+
+VIEW = Select(
+    "vue", "Montrer", (Option("total", "Total"), Option("mois", "Mois")), "total", view=True
+)
 
 
 def one(name: str = "x", **fields: object) -> Download:
@@ -349,20 +379,33 @@ def test_a_download_that_the_script_could_not_apply_stops_the_build_and_names_it
     assert not (tmp_path / "site").exists()
 
 
+def test_a_chart_that_names_a_file_that_the_page_lacks_stops_the_build(tmp_path: Path) -> None:
+    drawing = dataclasses.replace(bars(plain_table(), YEAR, FAMILY), file="recettes")
+
+    with pytest.raises(DownloadError, match="chart 'Les barres': `file` is 'recettes', which is"):
+        build(tmp_path / "site", page_with((drawing,), (one(),)))
+
+
 @pytest.mark.parametrize(
     ("keys", "message"),
     [
         ({"mois": 1}, "key 'mois': no control of the page has this name"),
         ({"annee": "2024"}, "key 'annee': the options of the control are numbers, not '2024'"),
         ({"annee": 2030}, "key 'annee': 2030 is not one of the options of the control"),
+        ({"vue": "total"}, "key 'vue': no control of the page has this name"),
     ],
-    ids=["a control that the page lacks", "a key of another kind", "a value that is no option"],
+    ids=[
+        "a control that the page lacks",
+        "a key of another kind",
+        "a value that is no option",
+        "a view, which chooses no row",
+    ],
 )
 def test_a_key_of_a_row_that_no_control_can_choose_stops_the_build(
     tmp_path: Path, keys: dict[str, object], message: str
 ) -> None:
     table = Table("Programme", (Column("Montant (M€)", 2),), (Row("Défense", (1.0,), keys=keys),))
-    page = page_with((bars(table, YEAR, FAMILY),), (one(),))
+    page = page_with((bars(table, YEAR, FAMILY, VIEW),), (one(),))
 
     with pytest.raises(DownloadError, match=message):
         build(tmp_path / "site", page)
@@ -420,17 +463,61 @@ def test_a_table_hides_the_rows_that_the_choices_at_opening_drop(
     assert [off for _, _, off in rows] == hidden
 
 
-@pytest.mark.parametrize(("count", "scrolls"), [(40, False), (41, True)], ids=["at-limit", "over"])
-def test_a_table_of_more_than_40_rows_scrolls_in_a_box(
-    tmp_path: Path, count: int, scrolls: bool
+@pytest.mark.parametrize(
+    ("year", "family", "cited", "expected"),
+    [
+        (2024, "tous", True, (("Année : 2024",), "Dépenses par programme")),
+        (2024, "Défense", False, (("Année : 2024", "Famille : Défense"), None)),
+        (0, "tous", True, None),
+    ],
+    ids=["one-choice-and-a-file", "two-choices-and-no-file", "every-row"],
+)
+def test_a_table_names_the_choices_that_hide_its_rows_at_opening_and_the_file_with_every_row(
+    year: int, family: str, cited: bool, expected: tuple[tuple[str, ...], str | None] | None
+) -> None:
+    table = spending_table()
+    controls = (
+        dataclasses.replace(YEAR, chosen=year),
+        dataclasses.replace(FAMILY, chosen=family),
+    )
+    shown = bars(table if cited else plain_table(), *controls)
+    content = Content(
+        blocks=(dataclasses.replace(shown, file="depenses"),), downloads=two_files()[:1]
+    )
+
+    found = opening_rows(
+        table, content, content.blocks, {"annee": (year, 0), "famille": (family, "tous")}
+    )
+
+    assert (found and (found.shown, found.file and found.file.title)) == expected
+
+
+def test_the_caption_of_a_table_says_at_opening_the_choice_that_narrows_it_and_not_the_other(
+    tmp_path: Path,
+) -> None:
+    family = dataclasses.replace(FAMILY, chosen="Défense")
+    file = one(filters=(FILTERS[0], Filter(family, unfiltered="tous", column="mission")))
+    shown = bars(spending_table(), YEAR, family)
+
+    site = build(tmp_path / "site", page_with((shown,), (file,)))
+
+    html = (site / "depenses.html").read_text(encoding="utf-8")
+    assert re.findall(r'<span class="caption-choices">(.*?)</span></caption>', html) == [
+        ", Défense"
+    ]
+
+
+@pytest.mark.parametrize(("count", "folds"), [(10, False), (11, True)], ids=["at-limit", "over"])
+def test_a_table_of_more_rows_than_it_shows_first_says_so_in_its_box(
+    tmp_path: Path, count: int, folds: bool
 ) -> None:
     rows = tuple(Row(f"r{n}", (1.0,)) for n in range(count))
     table = Table("Ligne", (Column("Montant", 1),), rows, caption="Lignes")
 
     site = build(tmp_path / "site", page_with((table,), (), marts=()))
 
-    built = read(site, "depenses.html")
-    boxes = [a.get("class") for a in built.attrs_of("div")]
-    signs = [a for a in built.attrs_of("p") if a.get("class") == "table-more"]
-    assert ("table-scroll long" in boxes) is scrolls
-    assert len(signs) == scrolls
+    box = next(
+        a for a in read(site, "depenses.html").attrs_of("div") if "table-scroll" in a["class"]
+    )
+    assert box.get("data-first") == ("10" if folds else None)
+    assert all("hidden" not in tr for tr in read(site, "depenses.html").attrs_of("tr"))

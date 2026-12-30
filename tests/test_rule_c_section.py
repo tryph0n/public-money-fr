@@ -9,7 +9,9 @@ import pytest
 from core.publish.mart import Mart
 from core.publish.reader import MARTS_DIR_ENV
 from core.tables.writer import TableMetadata
+from tests.form_support import drawn_levels
 from tests.growth_forecasts_marts_support import YEARS, frame, publish
+from tests.rule_part_support import flat
 from web.build import build_site
 from web.catalog import SITE
 from web.marts import NOT_PUBLISHED
@@ -24,7 +26,8 @@ from web.model import (
     Table,
 )
 from web.pages.rules import BudgetTest
-from web.pages.rules.forecast_realism import FORECASTS, blocks, downloads
+from web.pages.rules.forecast_realism import FORECASTS, downloads, part
+from web.pages.rules.wording import VOTED_PAGE
 
 MISSING = 2003
 
@@ -50,7 +53,7 @@ def table_of(content: tuple[object, ...]) -> Table:
 
 
 def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() -> None:
-    shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
     table = table_of(shown)
     assert [column.header for column in table.columns] == [
@@ -62,22 +65,20 @@ def test_the_section_gives_the_forecast_the_growth_and_the_error_of_each_year() 
     by_year = {row.name: row.values for row in table.rows}
     assert by_year["2025"] == (-0.3, 3.6, 3.3, "28\u00a0septembre\u00a02024")
     assert by_year["2001"] == (-1.1, 1.2, 0.1, "28\u00a0septembre\u00a02000")
-    assert list(by_year) == [str(year) for year in YEARS]
+    assert list(by_year) == [str(year) for year in reversed(YEARS)]
 
 
 def test_the_chart_draws_the_error_and_not_the_growth_of_each_year() -> None:
-    shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
-    bars = next(block for block in shown if isinstance(block, Chart)).spec["layer"][0]
-    assert bars["encoding"]["y"]["field"] == "growth_error"
-    drawn = next(
-        iter(next(block for block in shown if isinstance(block, Chart)).spec["datasets"].values())
-    )
-    assert [(row["year"], row["growth_error"]) for row in drawn[:3]] == [
-        (1999, -1.3),
-        (2000, -1.2),
-        (2001, -1.1),
-    ]
+    drawing = next(block for block in shown if isinstance(block, Chart))
+    assert drawing.readings[0].beside == "en 2025, une croissance plus faible que prévu"
+    drawn = drawn_levels(drawing.spec, "fill.growth.outturn")
+    assert {year: drawn[year] for year in (1999, 2000, 2001)} == {
+        1999: -1.3,
+        2000: -1.2,
+        2001: -1.1,
+    }
 
 
 def test_a_year_after_2025_in_the_mart_extends_the_chart_and_the_tables() -> None:
@@ -90,16 +91,16 @@ def test_a_year_after_2025_in_the_mart_extends_the_chart_and_the_tables() -> Non
         forecast_mart().metadata,
     )
 
-    shown = blocks({FORECASTS: mart}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: mart}, BudgetTest.VOTED_BUDGET))
 
-    assert [row.name for row in table_of(shown).rows][-2:] == ["2025", "2026"]
+    assert [row.name for row in table_of(shown).rows][:2] == ["2026", "2025"]
     assert "En 2026, le projet de budget" in texts(shown)
     drawing = next(block for block in shown if isinstance(block, Chart))
     assert drawing.spec["layer"][0]["encoding"]["x"]["scale"]["domain"][-1] == 2026
 
 
 def test_the_section_says_the_last_year_and_how_the_gap_stood_over_all_the_years() -> None:
-    text = texts(blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION))
+    text = texts(flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET)))
 
     assert "En 2025, le projet de budget comptait sur une croissance de 3,60 %" in text
     assert (
@@ -112,7 +113,7 @@ def test_the_section_says_the_last_year_and_how_the_gap_stood_over_all_the_years
 
 
 def test_a_year_with_no_row_is_not_computable_with_its_reason_and_not_zero() -> None:
-    shown = blocks({FORECASTS: forecast_mart((MISSING,))}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart((MISSING,))}, BudgetTest.VOTED_BUDGET))
 
     row = next(row for row in table_of(shown).rows if row.name == str(MISSING))
     assert row.values == (NOT_COMPUTABLE,) * 3 + (None,)
@@ -122,7 +123,7 @@ def test_a_year_with_no_row_is_not_computable_with_its_reason_and_not_zero() -> 
     assert "plus faible que prévu dans 13 d’entre elles" in text
 
 
-def test_the_built_pages_of_both_tests_show_non_calculable_for_the_missing_year(
+def test_the_built_pages_show_the_missing_year_as_non_calculable_on_test_2_and_keep_the_old_id(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     marts = tmp_path / "marts"
@@ -131,21 +132,25 @@ def test_the_built_pages_of_both_tests_show_non_calculable_for_the_missing_year(
 
     build_site(SITE, tmp_path / "site")
 
-    for name in ("budget-vote.html", "budget-execute.html"):
-        html = (tmp_path / "site" / name).read_text(encoding="utf-8")
-        assert "réalisme des prévisions" in html
-        assert "Non calculable</strong> pour l’année 2003" in html
-        assert re.search(r'<th scope="row">2003</th>\s*(<td[^>]*>non calculable</td>\s*){3}', html)
+    voted, executed = (
+        (tmp_path / "site" / name).read_text(encoding="utf-8")
+        for name in ("budget-vote.html", "budget-execute.html")
+    )
+    assert "Non calculable</strong> pour l’année 2003" in voted
+    assert re.search(r'<th scope="row">2003</th>\s*(<td[^>]*>non calculable</td>\s*){3}', voted)
+    assert "non calculable</td>" not in executed
+    for html in (voted, executed):
+        assert 'id="regle-c-le-realisme-des-previsions"' in html
 
 
 def test_the_date_of_1999_is_given_as_an_upper_bound_next_to_it() -> None:
-    shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
     dates = {row.name: row.values[-1] for row in table_of(shown).rows}
     assert dates["1999"] == "au plus tard le 8\u00a0octobre\u00a01998"
     assert dates["2000"] == "28\u00a0septembre\u00a01999"
     assert "le 8\u00a0octobre\u00a01998 est la date la plus tardive possible" in texts(shown)
-    links = [part for block in shown if isinstance(block, Paragraph) for part in block.parts]
+    links = [piece for block in shown if isinstance(block, Paragraph) for piece in block.parts]
     assert (
         Link(
             "rapport n° 1111 de l’Assemblée nationale",
@@ -156,7 +161,7 @@ def test_the_date_of_1999_is_given_as_an_upper_bound_next_to_it() -> None:
 
 
 def test_the_section_says_that_the_growth_is_the_latest_release_of_ameco() -> None:
-    shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
     text = texts(shown)
     assert "calculée avec le PIB en volume de la dernière publication de la" in text
@@ -167,7 +172,7 @@ def test_the_section_says_that_the_growth_is_the_latest_release_of_ameco() -> No
 def test_the_section_says_the_midpoints_the_source_of_the_forecast_and_that_a_gap_is_no_fault() -> (
     None
 ):
-    text = texts(blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION))
+    text = texts(flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET)))
 
     assert "pour 2000, elle vient du projet de loi lui-même" in text
     assert "la prévision est son milieu : 2,80 % pour 2000 (de 2,6 % à 3 %)" in text
@@ -177,30 +182,42 @@ def test_the_section_says_the_midpoints_the_source_of_the_forecast_and_that_a_ga
 
 
 def test_the_section_links_the_page_of_the_revenue_with_no_anchor() -> None:
-    shown = blocks({FORECASTS: forecast_mart()}, BudgetTest.EXECUTION)
+    shown = flat(part({FORECASTS: forecast_mart()}, BudgetTest.VOTED_BUDGET))
 
-    links = [part for block in shown if isinstance(block, Paragraph) for part in block.parts]
-    assert PageLink("Recettes et solde", "recettes-et-solde.html") in links
+    links = [piece for block in shown if isinstance(block, Paragraph) for piece in block.parts]
+    assert PageLink("Recettes et solde budgétaire", "recettes-et-solde.html") in links
 
 
-def test_the_two_tests_show_the_same_section() -> None:
+def test_test_3_gives_the_last_value_and_the_link_to_the_chart_of_test_2_and_no_file() -> None:
     marts: Marts = {FORECASTS: forecast_mart()}
 
-    assert blocks(marts, BudgetTest.VOTED_BUDGET) == blocks(marts, BudgetTest.EXECUTION)
-    assert [d.name for d in downloads(marts, BudgetTest.VOTED_BUDGET)] == [
-        d.name for d in downloads(marts, BudgetTest.EXECUTION)
+    executed = part(marts, BudgetTest.EXECUTION)
+
+    assert not any(isinstance(block, Chart) for block in flat(executed))
+    assert "En 2025, le projet de budget comptait sur une croissance de 3,60 %" in texts(
+        flat(executed)
+    )
+    assert VOTED_PAGE in [
+        piece for block in executed.blocks if isinstance(block, Paragraph) for piece in block.parts
     ]
+    assert downloads(marts, BudgetTest.EXECUTION) == ()
+    assert [d.name for d in downloads(marts, BudgetTest.VOTED_BUDGET)] == ["regle-c-previsions"]
 
 
-def test_a_mart_not_published_gives_its_message_and_no_file() -> None:
+def test_a_mart_not_published_gives_its_message_in_the_section_and_the_fold_and_no_file() -> None:
     marts: Marts = {FORECASTS: None}
 
-    assert blocks(marts, BudgetTest.EXECUTION) == (NOT_PUBLISHED,)
-    assert downloads(marts, BudgetTest.EXECUTION) == ()
+    for test in BudgetTest:
+        missing = part(marts, test)
+        assert missing.blocks == (NOT_PUBLISHED,)
+        (fold,) = missing.folds
+        assert fold.blocks == (NOT_PUBLISHED,)
+        assert fold.id == "regle-c-le-realisme-des-previsions"
+        assert downloads(marts, test) == ()
 
 
 def test_the_file_holds_the_rows_of_the_mart_by_year() -> None:
-    (download,) = downloads({FORECASTS: forecast_mart((MISSING,))}, BudgetTest.EXECUTION)
+    (download,) = downloads({FORECASTS: forecast_mart((MISSING,))}, BudgetTest.VOTED_BUDGET)
 
     assert isinstance(download, Download)
     assert MISSING not in list(download.rows["year"])

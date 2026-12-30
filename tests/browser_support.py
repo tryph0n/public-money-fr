@@ -86,6 +86,21 @@ def browsing(
         context.close()
 
 
+def open_folds(page: Page) -> None:
+    """Open each fold of the page, as a reader who reads all of it does."""
+    page.evaluate("document.querySelectorAll('details').forEach((fold) => { fold.open = true; })")
+
+
+def set_browser_font(page: Page, size: int) -> None:
+    """Set the default font size of the browser, in pixels, as a reader does in its settings.
+
+    It moves `rem` and the `em` of a media query together. A `font-size` on `html` moves only the
+    first, and a zoom changes the width of the screen too.
+    """
+    sizes = {"standard": size, "fixed": size}
+    page.context.new_cdp_session(page).send("Page.setFontSizes", {"fontSizes": sizes})
+
+
 def axe_violations(page: Page) -> list[dict[str, Any]]:
     """Run axe-core on the page, in its present state, and return each violation it finds.
 
@@ -134,6 +149,11 @@ def choose_theme(page: Page, name: str) -> None:
     page.locator(".theme-switch label", has_text=name).click()
 
 
+def said(page: Page) -> list[str]:
+    """Return the figures and the sentences of the charts that the reader sees, in their order."""
+    return page.locator(".chart-figure:visible, .chart-reading:visible").all_inner_texts()
+
+
 def wait_for_charts(page: Page) -> None:
     """Wait until each chart has drawn or has shown its sentence of failure.
 
@@ -146,7 +166,7 @@ def wait_for_charts(page: Page) -> None:
 
 
 def undrawn_charts(page: Page) -> list[str]:
-    """Return the caption of each chart that shows no mark, or the sentence of failure.
+    """Return the title of each chart that shows no mark, or the sentence of failure.
 
     A chart with no row or with a field that no row has draws its axes and no mark, and a map whose
     rows have no geometry draws a shape with no outline, all with no sentence and no error (Vega
@@ -161,6 +181,6 @@ def undrawn_charts(page: Page) -> list[str]:
                 || ![...chart.querySelectorAll('{MARKS}')].some(
                   (mark) => mark.getAttribute('d') || mark.textContent
                     || ['image', 'line'].includes(mark.tagName)))
-              .map((chart) => chart.querySelector('figcaption').textContent)"""
+              .map((chart) => chart.querySelector('figcaption h3').textContent)"""
         )
     )

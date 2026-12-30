@@ -1,4 +1,4 @@
-"""Builders of the marts of the page "Recettes et solde": revenue and budget balance.
+"""Builders of the marts of the page "Recettes et solde budgétaire": revenue and budget balance.
 
 All are in the budget accounting of the State and in euros of each year. They read the shared
 tables `legislative_texts`, `state_revenue_lines` and `state_monthly` of the dataset `core`, and

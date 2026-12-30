@@ -16,32 +16,45 @@
 <span class="exhibit-number">{{ label }}</span> – {{ text }}
 {%- endmacro %}
 {# A table of numbers. It scrolls in its own box when it is wider than the screen, and the box is a
-   stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10). #}
-{% macro table(item, label, text, caption, hidden) -%}
+   stop of the keyboard that the caption names (WCAG 2.2, 2.1.1 and 1.4.10), so a link to the box
+   takes the reader who follows it into the table. The caption of a table that follows the choices of
+   the reader ends with them; `page.js` writes those of each later choice. #}
+{% macro table(item, label, text, anchor, hidden) -%}
+{%- set box = "valeurs-" ~ anchor -%}
+{%- set caption = "legende-" ~ anchor ~ ("-tableau" if hidden else "") -%}
 {%- set rows = table_rows(item, opening_choices) -%}
-{%- set shown = rows|rejectattr(2)|list|length -%}
-{# The sign of a table that scrolls, in words: the box shows only its first rows, and the height of a
-   row changes with the zoom and the font. `download.js` keeps it true after each choice. #}
-{% if shown > long_table or item.rows[0].keys %}
-<p class="table-more"{% if shown <= long_table %} hidden{% endif %}><span>{{ shown }}</span> lignes : faites défiler le tableau pour voir la suite.</p>
+{%- set broken_at = break_place(item) -%}
+{%- set opening = opening_rows(item, content, charts, opening_choices) -%}
+{% if opening %}
+<noscript><p>Sans JavaScript, ce tableau montre seulement les lignes de «&nbsp;{{ opening.shown|join(", ") }}&nbsp;».
+{%- if opening.file %} Toutes les lignes sont dans <a href="{{ data_file(page, opening.file)|e }}">{{ opening.file.title }} (fichier JSON)</a>.{% endif %}</p></noscript>
 {% endif %}
-<div class="table-scroll{% if shown > long_table %} long{% endif %}"{% if item.rows[0].keys %} data-long-table="{{ long_table|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+{# The button that shows the rows after the first ones is made by `page.js`: without the script every
+   row shows. The box has no `data-first` when the table is short, and the status text after a
+   choice needs the name of a row. `--figures` is the number of columns of figures of a stacked table,
+   and `paired` puts four figures on two lines of two. #}
+<div id="{{ box|e }}" class="table-scroll{% if item.columns|length < 5 %} stacked{% if figures_paired(item) %} paired{% endif %}" style="--figures: {{ item.columns|rejectattr("phrase")|list|length|e }}{% endif %}"{% if item.rows|length > item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.rows[0].keys %} data-row-name="{{ item.row_name|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
-<caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}</caption>
+<caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}
+{%- if item.rows[0].keys %}{% set words = choice_words(item, charts, opening_choices) %}<span class="caption-choices">{% if words %}, {{ words }}{% endif %}</span>{% endif %}</caption>
 <thead>
 <tr>
 <th scope="col">{{ item.header }}</th>
 {% for column in item.columns %}
-<th scope="col"{% if column.decimals is not none %} class="number"{% endif %}>{{ column.header }}</th>
+<th scope="col"{% if column.decimals is not none %} class="number"{% elif column.phrase %} class="phrase"{% endif %}>{{ column.header }}</th>
 {% endfor %}
 </tr>
 </thead>
 <tbody>
 {% for row, cells, off in rows %}
+{% if loop.index0 == broken_at %}
+<tr class="break"><td colspan="{{ (item.columns|length + 1)|e }}">{{ item.broken.label }}</td></tr>
+{% endif %}
 <tr{% if off %} hidden{% endif %}{% if row.total %} class="total"{% endif %}{% if row.keys %} data-keys='{{ row.keys|tojson }}'{% endif %}>
 <th scope="row">{{ row.name }}</th>
 {% for cell in cells %}
-<td{% if cell.missing or cell.number %} class="{% if cell.missing %}missing{% endif %}{% if cell.missing and cell.number %} {% endif %}{% if cell.number %}number{% endif %}"{% endif %}>{{ cell.text }}</td>
+{%- set classes = ["missing" if cell.missing, "number" if cell.number, "phrase" if item.columns[loop.index0].phrase]|select|list %}
+<td{% if classes %} class="{{ classes|join(" ")|e }}"{% endif %}>{{ cell.text }}</td>
 {% endfor %}
 </tr>
 {% endfor %}
@@ -49,18 +62,57 @@
 </table>
 </div>
 {% if item.rows[0].keys %}
-<p class="table-empty" role="status"></p>
+<p class="table-status visually-hidden" role="status"></p>
+<p class="table-empty" hidden>Aucune ligne ne correspond à vos choix.</p>
 {% endif %}
 {%- endmacro %}
-{% macro chart(item) -%}
+{# The sentence of a file that did not load, beside each button that gives it. #}
+{% macro download_error() -%}
+<p class="download-error" role="alert" hidden>Le fichier n’a pas pu être préparé&nbsp;: les données de la page ne se sont pas chargées.</p>
+{%- endmacro %}
+{# The choices that show the figure or the sentence of a reading, and whether those at opening hide
+   it. `download.js` shows those of each later choice. #}
+{% macro said(kind, reading, chart) %}
+<p class="chart-{{ kind|e }}"{% if reading.keys %} data-choice='{{ reading.keys|tojson }}'{% if not reading_shown(reading, chart) %} hidden{% endif %}{% endif %}>{{ caller() }}</p>
+{% endmacro %}
+{# A chart reads alone: title, last figure, key, drawing, sentence, source, then its table and its file.
+   The hidden words after « Voir le tableau » and « Télécharger (CSV) » tell apart the links of two
+   charts for a reader who hears them out of their place (WCAG 2.2, 2.4.4). #}
+{% macro chart(item, on_sheet=true) -%}
 {%- set label = exhibits.label(item) %}
-{%- set caption = "legende-" ~ exhibits.anchor(item) %}
-<figure class="chart" id="{{ exhibits.anchor(item)|e }}" aria-labelledby="{{ caption|e }}">
-<figcaption id="{{ caption|e }}">{{ title(label, item.title) }}</figcaption>
+{%- set anchor = exhibits.anchor(item) %}
+{%- set caption = "legende-" ~ anchor %}
+{# A table with a caption is an exhibit of the page, which several charts can share. #}
+{%- set shared = item.table.caption is not none %}
+<figure class="chart{% if on_sheet %} sheet{% endif %}" id="{{ anchor|e }}" aria-labelledby="{{ caption|e }}">
+<figcaption>
+<h3 id="{{ caption|e }}">{{ item.title|question_title }}</h3>
+{% for reading in item.readings if reading.figure %}
+{% call said("figure", reading, item) %}<strong>{{ reading.figure }}</strong> {{ reading.beside }}{% endcall %}
+{% endfor %}
+{% if item.key %}
+<ul class="chart-key js-only" role="list">
+{% for stage in item.key %}
+<li><svg viewBox="0 0 18 18" aria-hidden="true"><rect class="{{ stage.stage|e }} {{ stage.concept|e }}" x="2" y="2" width="14" height="14"/></svg>{{ stage.text }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+</figcaption>
 {% for control in item.controls if first_readers[control.name] is sameas item %}
 {% if loop.first %}
 <div class="chart-filters" hidden>
 {% endif %}
+{% if control.view %}
+{# The words of a view stand side by side. The hidden field holds the choice, as a list does, for
+   the scripts that read a control by its id; `charts.js` writes it. #}
+<fieldset class="words-switch">
+<legend>{{ control.label }}</legend>
+<input type="hidden" id="{{ control.element_id|e }}" value="{{ control.chosen|e }}" autocomplete="off">
+{% for option in control.options %}
+<label><input type="radio" name="{{ control.name|e }}" value="{{ option.value|e }}" autocomplete="off"{% if option.value == control.chosen %} checked{% endif %}><span data-text="{{ option.text|e }}">{{ option.text }}</span></label>
+{% endfor %}
+</fieldset>
+{% else %}
 <div>
 <label for="{{ control.element_id|e }}">{{ control.label }}</label>
 {# Without `autocomplete="off"`, the Back button brings the last choice back in the list after the
@@ -71,6 +123,7 @@
 {% endfor %}
 </select>
 </div>
+{% endif %}
 {% if loop.last %}
 </div>
 {% endif %}
@@ -84,21 +137,37 @@
 <p class="chart-wait js-only">Ce graphique n’est pas encore affiché.</p>
 <p class="chart-error" role="alert" hidden>Ce graphique n’a pas pu s’afficher.</p>
 </div>
+<div class="chart-beside">
 {% if item.note %}
 <p class="chart-note js-only">{{ item.note }}</p>
 {% endif %}
-{{ table(item.table, label, item.title, caption ~ "-tableau", true) }}
+{% for reading in item.readings %}
+{% call said("reading", reading, item) %}{{ reading.sentence }}{% endcall %}
+{% endfor %}
+<div class="chart-foot">
+<p class="chart-source"><span class="exhibit-number">{{ label }}</span>. {{ source_line(item) }}</p>
+<div class="chart-links">
+<a href="#valeurs-{{ (exhibits.anchor(item.table) if shared else anchor)|e }}">Voir le tableau<span class="visually-hidden"> du {{ label|lower }}</span></a>
+{% if download %}
+<div class="download" data-download="{{ item.file|e }}" hidden>
+<button type="button">Télécharger (CSV)<span class="visually-hidden">&nbsp;: {{ file_titles[item.file] }}</span></button>
+{{ download_error() }}
+</div>
+{% endif %}
+</div>
+</div>
+</div>
+{% if not shared %}
+{{ table(item.table, label, item.title, anchor, true) }}
+{% endif %}
 <script type="application/json">{{ {"spec": item.spec, "options": item.options, "texts": item.texts}|tojson }}</script>
 </figure>
 {%- endmacro %}
 {# One finding. The years come first in the heading, so a reader who goes from heading to heading
    tells apart two items on one subject. #}
 {% macro entry_item(entry) -%}
-<li>
+<li{% if entry.years %} data-years="{{ entry.years|join(' ')|e }}"{% endif %}>
 <h3><span class="entry-period">{{ entry.period }}</span> {{ entry.title }}</h3>
-{% if entry.label %}
-<p class="entry-label">{{ entry.label }}</p>
-{% endif %}
 <dl class="entry-figures">
 {% for figure in entry.figures %}
 <div>
@@ -107,32 +176,19 @@
 </div>
 {% endfor %}
 </dl>
-{% if entry.note %}
-<p class="entry-note">{% for part in entry.note.parts %}{{ inline(part) }}{% endfor %}</p>
-{% endif %}
 <p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
 </li>
 {%- endmacro %}
-{# The summary counts the entries and does not say « Voir »: it stays true when the element is open
-   and on paper. #}
+{# Every entry is in the page, so a page without the script and the paper show them all.
+   `entries.js` hides the ones after `data-first` behind a button. #}
 {% macro entries(item) -%}
-{%- set shown = item.first or item.entries|length -%}
-{%- set others = item.entries[shown:] -%}
-<ol class="entries">
-{% for entry in item.entries[:shown] %}
+<div class="sheet">
+<ol class="entries" role="list"{% if item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.apart %} data-apart{% endif %}>
+{% for entry in item.entries %}
 {{ entry_item(entry) }}
 {% endfor %}
 </ol>
-{% if others %}
-<details class="more-entries">
-<summary>{{ others|length }} {{ "autre entrée" if others|length == 1 else "autres entrées" }}</summary>
-<ol class="entries" start="{{ (shown + 1)|e }}">
-{% for entry in others %}
-{{ entry_item(entry) }}
-{% endfor %}
-</ol>
-</details>
-{% endif %}
+</div>
 {%- endmacro %}
 {% macro block(item) -%}
 {%- set k = kind(item) -%}
@@ -142,20 +198,44 @@
 <p class="question">{{ item.text }}</p>
 {%- elif k == "chart" -%}
 {{ chart(item) }}
+{%- elif k == "chart_row" -%}
+<div class="chart-row sheet">
+{% for each in item.charts %}
+{{ chart(each, false) }}
+{% endfor %}
+</div>
 {%- elif k == "entries" -%}
 {{ entries(item) }}
 {%- elif k == "fold" -%}
 <details class="fold">
 <summary>{{ item.line }}</summary>
-{% for paragraph in item.paragraphs %}
-{{ block(paragraph) }}
+{# Inside the content, because a browser opens a closed fold for a target in it, not for the fold. #}
+{% if item.id %}
+<span class="fold-target" id="{{ item.id|e }}"></span>
+{% endif %}
+{% for inside in item.blocks %}
+{{ block(inside) }}
 {% endfor %}
 </details>
+{%- elif k == "before_comparing" -%}
+<section class="before-comparing" aria-labelledby="avant-de-comparer">
+<h2 id="avant-de-comparer">Avant de comparer</h2>
+<div class="caveats">
+{% for caveat in item.caveats %}
+<div>
+<h3>{{ caveat.question|question_title }}</h3>
+{% for part in caveat.answer %}
+{{ block(part) }}
+{% endfor %}
+</div>
+{% endfor %}
+</div>
+</section>
 {%- elif k == "table" -%}
-<div class="table-exhibit" id="{{ exhibits.anchor(item)|e }}">
-{{ table(item, exhibits.label(item), item.caption, "legende-" ~ exhibits.anchor(item), false) }}
+<div class="table-exhibit sheet" id="{{ exhibits.anchor(item)|e }}">
+{{ table(item, exhibits.label(item), item.caption, exhibits.anchor(item), false) }}
 </div>
 {%- else -%}
-<p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
+<p{% if item.id %} id="{{ item.id|e }}"{% endif %}>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
 {%- endif %}
 {% endmacro %}

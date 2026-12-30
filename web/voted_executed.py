@@ -1,4 +1,4 @@
-"""The figures of the page « Dépenses : voté et exécuté », from two marts of the finance dataset.
+"""The figures of the page « Dépenses », from two marts of the finance dataset.
 
 Plain functions on data frames: no HTML, no chart. Amounts are `Decimal` in euros; a value that a
 mart lacks is `None`. The page (`web.pages.depenses`) turns them into rows and sentences.
@@ -7,7 +7,7 @@ A total adds every row that a stage holds. A programme with one stage only there
 total and not in the other, which `Total` lists next to the figure.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, cast
@@ -30,7 +30,11 @@ PART_NAMES = {
 }
 """The part of the budget in a name of total."""
 
-REFUND_PROGRAMMES = ("200", "201")
+STATE_REFUNDS = "200"
+"""The programme of the refunds and rebates of State taxes."""
+LOCAL_REFUNDS = "201"
+"""The programme of the refunds and rebates of local taxes."""
+REFUND_PROGRAMMES = (STATE_REFUNDS, LOCAL_REFUNDS)
 """The programmes of the refunds and rebates of taxes, which the general budget holds."""
 
 PATH_STEPS = (
@@ -80,6 +84,12 @@ NO_VALUE_REASONS = {
     ),
 }
 """One sentence for each `no_gap_reason` of the programme mart, the only place that words them."""
+
+TOTAL_WITHOUT = {
+    "voted": "Pas de budget voté pour cette ligne cette année" + NOT_COMPUTABLE_END,
+    "executed": "Pas de budget dépensé pour cette ligne cette année" + NOT_COMPUTABLE_END,
+}
+"""The reason of a total that lacks a stage because none of its programmes has it, by the stage."""
 
 VOTED_2010_TOTALS = {
     "general": (
@@ -194,6 +204,18 @@ def sum_of(values: pd.Series) -> Decimal | None:
     return sum(kept, Decimal(0)) if kept else None
 
 
+def refunded(
+    rows: pd.DataFrame, year: int, stage: str, codes: Iterable[str] = REFUND_PROGRAMMES
+) -> Decimal | None:
+    """Return the voted or the executed amount of the refunds of taxes in a year, if any."""
+    kept = rows[
+        (rows["year"] == year)
+        & (rows["budget_part"] == "BG")
+        & rows["programme_code"].isin(list(codes))
+    ]
+    return sum_of(kept[stage])
+
+
 def _listed(rows: pd.DataFrame, stage: str) -> tuple[Listed, ...]:
     """Return the programmes of `rows` with a `stage` amount that is not zero, by code."""
     rows = rows[_where(rows[stage], lambda v: v != 0)]
@@ -269,6 +291,15 @@ def part_notes(total: Total) -> list[str]:
     if "no_executed_part" in total.reasons:
         notes.append(NO_VALUE_REASONS["no_executed_part"])
     return notes
+
+
+def gap_reasons(total: Total) -> list[str]:
+    """Return why the gap of a total is not computed, in sentences; none when it has a gap."""
+    if total.gap is not None:
+        return []
+    return part_notes(total) or [
+        reason for stage, reason in TOTAL_WITHOUT.items() if getattr(total, stage) is None
+    ]
 
 
 def programmes(rows: pd.DataFrame) -> pd.DataFrame:

@@ -15,11 +15,10 @@ from tests.sources_support import OPEN
 from tests.three_way_marts_support import publish as publish_three_way
 from tests.voted_executed_support import line, nomenclature
 from web.build import read_marts
-from web.gap_reconciliation import Reconciliation, on_gross_page, on_net_page, reconcile
-from web.model import Content, Inline, Page, PageLink
+from web.exhibits import blocks_of
+from web.gap_reconciliation import Reconciliation, reconcile
+from web.model import Content, Paragraph
 from web.pages import depenses, finances_publiques
-
-OTHER = PageLink("Autre page", "autre.html")
 
 
 def net(voted: str, executed: str, year: int = 2025) -> pd.DataFrame:
@@ -46,14 +45,6 @@ def programmes(*rows: tuple[str, str | None, str | None]) -> pd.DataFrame:
     )
 
 
-def text_of(parts: tuple[Inline, ...]) -> str:
-    """Return the words of a sentence: the name of a page link, and no citation."""
-    return "".join(
-        part if isinstance(part, str) else part.text if isinstance(part, PageLink) else ""
-        for part in parts
-    )
-
-
 PUBLISHED_2025 = programmes(
     ("150", "438820187244.00", "441194313369.76"),
     ("200", "143576796000.00", "136844347947.57"),
@@ -63,20 +54,30 @@ NET_2025 = net("438820187244.00", "441194313369.76")
 
 
 def test_a_year_where_the_net_amounts_are_the_programmes_minus_programme_200_reconciles() -> None:
-    assert reconcile(2025, NET_2025, PUBLISHED_2025) == Reconciliation(
-        2025,
-        net_gap=Decimal("2374126125.76"),
-        gross_gap=Decimal("-4358321926.67"),
+    found = reconcile(2025, NET_2025, PUBLISHED_2025)
+
+    assert found == Reconciliation(
+        net_voted=Decimal("438820187244.00"),
+        net_executed=Decimal("441194313369.76"),
+        gross_voted=Decimal("582396983244.00"),
+        gross_executed=Decimal("578038661317.33"),
         refunds_voted=Decimal("143576796000.00"),
         refunds_executed=Decimal("136844347947.57"),
     )
+    assert found.net_gap == Decimal("2374126125.76")
+    assert found.gross_gap == Decimal("-4358321926.67")
+    assert found.refunds_gap == Decimal("-6732448052.43")
+
+
+def test_amounts_that_the_sources_round_to_the_euro_reconcile() -> None:
+    assert reconcile(2025, net("438820187245.00", "441194313368.76"), PUBLISHED_2025) is not None
 
 
 @pytest.mark.parametrize(
     ("amounts", "rows"),
     [
-        pytest.param(("438820187244.00", "441194313369.75"), PUBLISHED_2025, id="executed off"),
-        pytest.param(("438820187244.01", "441194313369.76"), PUBLISHED_2025, id="voted off"),
+        pytest.param(("438820187244.00", "441194313368.75"), PUBLISHED_2025, id="executed off"),
+        pytest.param(("438820187245.01", "441194313369.76"), PUBLISHED_2025, id="voted off"),
         pytest.param(
             ("100.00", "110.00"),
             programmes(("150", "100.00", "110.00"), ("201", "5.00", "5.00")),
@@ -99,47 +100,6 @@ def test_a_year_that_the_net_mart_does_not_hold_gives_no_reconciliation() -> Non
     assert (
         reconcile(2025, net("438820187244.00", "441194313369.76", year=2024), PUBLISHED_2025)
         is None
-    )
-
-
-def test_each_page_gives_its_gap_the_figure_of_the_other_and_the_refunds() -> None:
-    found = reconcile(2025, NET_2025, PUBLISHED_2025)
-    assert found is not None
-
-    assert text_of(on_net_page(found, OTHER)) == (
-        " La page « Autre page » donne, pour 2025, 4,4 Md€ de moins que le vote. Elle compte "
-        "aussi les remboursements et dégrèvements d’impôts de l’État (programme 200) : "
-        "136,8 Md€ dépensés pour "
-        "143,6 Md€ votés, soit 6,7 Md€ de moins. Sans eux, l’écart devient 2,4 Md€ de plus."
-    )
-    assert text_of(on_gross_page(found, OTHER)) == (
-        "La page « Autre page » donne, pour 2025, 2,4 Md€ de plus que le vote, parce qu’elle ne "
-        "compte pas les remboursements et dégrèvements d’impôts de l’État (programme 200). "
-        "Ils représentent "
-        "136,8 Md€ dépensés pour 143,6 Md€ votés, soit 6,7 Md€ de moins : sans eux, l’écart de "
-        "4,4 Md€ de moins devient un écart de 2,4 Md€ de plus."
-    )
-
-
-def test_the_direction_words_follow_the_signs_when_they_are_the_opposite_ones() -> None:
-    rows = programmes(
-        ("150", "100000000000.00", "90000000000.00"), ("200", "20000000000.00", "35000000000.00")
-    )
-    found = reconcile(2025, net("100000000000.00", "90000000000.00"), rows)
-    assert found is not None
-
-    assert text_of(on_net_page(found, OTHER)) == (
-        " La page « Autre page » donne, pour 2025, 5,0 Md€ de plus que le vote. Elle compte "
-        "aussi les remboursements et dégrèvements d’impôts de l’État (programme 200) : "
-        "35,0 Md€ dépensés pour "
-        "20,0 Md€ votés, soit 15,0 Md€ de plus. Sans eux, l’écart devient 10,0 Md€ de moins."
-    )
-    assert text_of(on_gross_page(found, OTHER)) == (
-        "La page « Autre page » donne, pour 2025, 10,0 Md€ de moins que le vote, parce qu’elle "
-        "ne compte pas les remboursements et dégrèvements d’impôts de l’État (programme 200). "
-        "Ils représentent "
-        "35,0 Md€ dépensés pour 20,0 Md€ votés, soit 15,0 Md€ de plus : sans eux, l’écart de "
-        "5,0 Md€ de plus devient un écart de 10,0 Md€ de moins."
     )
 
 
@@ -167,11 +127,14 @@ def publish(folder: Path, voted_programme: str) -> None:
     write_marts(folder, spending_mart.builders(), frames, {table: [OPEN] for table in frames})
 
 
-def paragraphs_of(content: Content, other: Page) -> list[str]:
-    """Return the text of each paragraph, key point and section block that links `other`."""
-    texts = [text_of(point.parts) for point in content.key_points]
-    texts += [text_of(block.parts) for block in content.blocks if hasattr(block, "parts")]
-    return [text for text in texts if f"La page « {other.title} »" in text]
+def explained(content: Content) -> list[str]:
+    """Return the text of each paragraph that compares the refunds of a page with their vote."""
+    texts = [
+        "".join(part for part in block.parts if isinstance(part, str))
+        for block in blocks_of(content)
+        if isinstance(block, Paragraph)
+    ]
+    return [text for text in texts if "votés, soit" in text]
 
 
 @pytest.fixture
@@ -180,29 +143,24 @@ def published(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return tmp_path
 
 
-def test_both_pages_explain_the_gap_when_the_amounts_reconcile(published: Path) -> None:
+def test_each_page_explains_the_gap_of_the_other_once_when_the_amounts_reconcile(
+    published: Path,
+) -> None:
     publish(published, voted_programme="420000.00")
 
-    shown = paragraphs_of(
-        finances_publiques.PAGE.content(read_marts(finances_publiques.PAGE)), depenses.PAGE
-    )
-    reading = paragraphs_of(
-        depenses.PAGE.content(read_marts(depenses.PAGE)), finances_publiques.PAGE
-    )
+    (overview,) = explained(finances_publiques.PAGE.content(read_marts(finances_publiques.PAGE)))
+    (spending_page,) = explained(depenses.PAGE.content(read_marts(depenses.PAGE)))
 
-    assert len(shown) == 1
-    assert "donne, pour 2025, 5,0 Md€ de moins que le vote" in shown[0]
-    assert "30,0 Md€ dépensés pour 40,0 Md€ votés, soit 10,0 Md€ de moins" in shown[0]
-    assert "Sans eux, l’écart devient 5,0 Md€ de plus." in shown[0]
-    assert len(reading) == 1
-    assert "donne, pour 2025, 5,0 Md€ de plus que le vote" in reading[0]
+    assert "donne, pour 2025, 5,0 Md€ de moins que le vote" in overview
+    assert "30,0 Md€ dépensés pour 40,0 Md€ votés, soit 10,0 Md€ de moins" in overview
+    assert "Sans eux, l’écart devient 5,0 Md€ de plus" in overview
+    assert "donne, pour 2025, 5,0 Md€ de plus que le vote" in spending_page
+    assert "30,0 Md€ pour 40,0 Md€ votés, soit 10,0 Md€ de moins" in spending_page
+    assert "l’écart de −5,0 Md€ devient +5,0 Md€" in spending_page
 
 
-def test_neither_page_explains_anything_when_the_amounts_do_not_reconcile(published: Path) -> None:
+def test_neither_page_explains_a_gap_when_the_amounts_do_not_reconcile(published: Path) -> None:
     publish(published, voted_programme="421000.00")
 
-    finances = finances_publiques.PAGE.content(read_marts(finances_publiques.PAGE))
-    spent = depenses.PAGE.content(read_marts(depenses.PAGE))
-
-    assert paragraphs_of(finances, depenses.PAGE) == []
-    assert paragraphs_of(spent, finances_publiques.PAGE) == []
+    for page in (finances_publiques.PAGE, depenses.PAGE):
+        assert explained(page.content(read_marts(page))) == []

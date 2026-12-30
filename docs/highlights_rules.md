@@ -400,14 +400,14 @@ The text for the reader says what the figures show and no more:
 
 > En 2020, l’État a dépensé 17 806,2 millions d’euros de crédits de paiement (ce que l’État peut
 > payer dans l’année) pour le programme 356, alors que le budget voté de 2020 ne lui donnait aucun
-> crédit. Ces crédits ont été ouverts en cours d’année ou reportés de l’année précédente. Cette
-> liste ne montre pas des dépenses faites sans autorisation.
+> crédit. Ces crédits ont été ouverts en cours d’année ou reportés de l’année précédente.
 
 The text follows the [wording rules](wording_rules.md): « budget voté » and not « LFI », and the
 definition of the payment credits at the first use of the page. The project did not look up which
-later law, decree or carry-over gave the credits of each entry, so the entry names none. The last
-sentence is in each entry, because a reader can take a gap with no vote for a spending with no
-authorisation, and the rule does not measure that.
+later law, decree or carry-over gave the credits of each entry, so the entry names none. The page
+says once, above the list, « Cette liste ne montre pas des dépenses faites sans autorisation. »,
+because a reader can take a gap with no vote for a spending with no authorisation, and the rule does
+not measure that.
 
 (rule-5-exclusions)=
 ### Exclusions

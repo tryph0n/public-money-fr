@@ -34,7 +34,8 @@ Where to start:
   [vote and execution](test_1_vote_and_execution.md), [the voted budget](test_2_voted_budget.md) and
   [the execution](test_3_execution.md). The page [Highlights](highlights_rules.md) gives the
   thresholds of the list of the gaps that its rules select, and the page
-  [Wording rules](wording_rules.md) the words of the site. The page
+  [Wording rules](wording_rules.md) the words of the site, and the page
+  [Site design](site_design.md) its names, colours, text, charts and tables. The page
   [Coverage and quality](_generated/coverage.md) shows which years, stages and budget parts the
   State budget tables hold, why the other cells are empty, and the traps of each source. The
   [State budget model](state_budget_model.md) gives the rules that turn the budget files into
@@ -97,6 +98,7 @@ test_2_voted_budget
 test_3_execution
 highlights_rules
 wording_rules
+site_design
 import_boundary
 pipeline_design
 ```

@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from web.amounts import billions
-from web.model import Column, Row, Table
+from web.model import Break, Column, Row, Table
 
 WORLD = "comptabilité budgétaire de l’État"
 FONDS = "Fonds de concours et attribution de produits"
@@ -17,7 +17,14 @@ FONDS_EXPLAINED = (
     "fonds de concours et les attributions de produits "
     "(argent versé à l’État pour un usage précis, ou en paiement d’un service)"
 )
-BREAK_YEAR = 2023
+GENERAL_BUDGET = f"{WORLD}, budget général"
+"""The accounting system of a chart that draws the budget général only."""
+CREDITS_SOURCES = ("Direction du budget", "DGFiP", "Assemblée nationale")
+"""Who publishes the credits and the staff ceilings, voted and executed, by programme."""
+SITUATION_SOURCES = ("DGFiP (situations mensuelles budgétaires de l’État)",)
+"""Who publishes the revenue, the spending and the balance of the State, by year and by month."""
+BREAK = Break(2023)
+"""The break of the net amounts: the source then stops taking off the refunds of local taxes."""
 TEXT_NAMES = {
     "LFI": "budget voté",
     "Exécution": "budget exécuté",

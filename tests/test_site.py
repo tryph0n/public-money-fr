@@ -11,22 +11,33 @@ import pytest
 from tests.site_support import (
     EXPECTED_PATHS,
     PageReader,
+    completed,
     link_problems,
     read,
-    tabled,
 )
 from tests.test_import_boundaries import ROOT
 from web.build import build_site
 from web.catalog import SITE
 from web.charts import chart, chosen
-from web.model import Chart, Content, MenuGroup, Option, Page, Paragraph, Section, Select, Site
+from web.model import (
+    BeforeComparing,
+    Caveat,
+    Chart,
+    Content,
+    Option,
+    Page,
+    Paragraph,
+    Project,
+    Section,
+    Select,
+    Site,
+)
 from web.page_weight import PageFileError, page_files
-from web.pages.home import PROJECTS
+from web.pages import election_2027, securite
 from web.theme import THEME_KEY
 from web.typography import (
     MINUS_SIGN,
     NARROW_NO_BREAK_SPACE,
-    NO_BREAK_SPACE,
     STRAIGHT_APOSTROPHE,
 )
 from web.writer import render_page, write_site
@@ -54,9 +65,7 @@ def test_build_writes_each_page_at_its_path(site: Path) -> None:
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
-    site: Path, path: str
-) -> None:
+def test_page_has_language_viewport_and_title(site: Path, path: str) -> None:
     page = read(site, path)
     assert [attrs.get("lang") for attrs in page.attrs_of("html")] == ["fr"]
     assert {"name": "viewport", "content": "width=device-width, initial-scale=1"} in page.attrs_of(
@@ -64,9 +73,6 @@ def test_page_has_language_viewport_title_and_menu_with_its_own_entry_marked(
     )
     assert {"charset": "utf-8"} in page.attrs_of("meta")
     assert page.title.strip()
-    menu = [attrs for attrs in page.attrs_of("a") if attrs["href"] in EXPECTED_PATHS]
-    assert [attrs["href"] for attrs in menu][: len(EXPECTED_PATHS)] == EXPECTED_PATHS
-    assert [attrs["href"] for attrs in menu if attrs.get("aria-current") == "page"] == [path]
 
 
 def load_problems(folder: Path, path: str) -> list[str]:
@@ -222,6 +228,13 @@ def test_page_has_no_lfi_in_its_visible_text(site: Path, path: str) -> None:
     assert not LFI.search(" ".join([page.title, *page.text]))
 
 
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_the_line_of_a_fold_has_no_final_period(site: Path, path: str) -> None:
+    lines = re.findall(r"<summary>(.*?)</summary>", (site / path).read_text(encoding="utf-8"))
+
+    assert [line for line in lines if line.endswith(".")] == []
+
+
 def straight_apostrophes(page: PageReader) -> list[str]:
     """Return each visible text of a page that has a straight apostrophe between two letters.
 
@@ -257,21 +270,34 @@ def test_the_apostrophe_check_names_each_text_and_leaves_out_code_and_other_mark
     ]
 
 
-def test_home_has_three_sections_and_no_wake_up_notice(site: Path) -> None:
-    home = read(site, "index.html")
-    assert home.headings == ["Finances publiques", "Sécurité", "Élection 2027"]
-    text = " ".join(home.text)
-    assert "minute" not in text
-    assert "veille" not in text
-
-
-@pytest.mark.parametrize("project", [project.PAGE for project in PROJECTS], ids=lambda p: p.path)
-def test_home_says_that_a_project_is_in_construction_until_its_page_reads_a_mart(
-    site: Path, project: Page
+def test_home_shows_each_page_of_the_project_then_the_rest_and_loads_no_chart_library(
+    site: Path,
 ) -> None:
-    text = " ".join("".join(read(site, "index.html").text).split())
-    [sentence] = [part for part in text.split(". ") if f"« {project.title} »" in part]
-    assert ("en construction" in sentence) == (not project.marts)
+    html = (site / "index.html").read_text(encoding="utf-8")
+
+    folders = re.findall(
+        r'<p class="folder-tab [^"]*">(.*?)</p>.*?<h3><a href="([^"]*)">', html, re.DOTALL
+    )
+    assert [(href, name) for name, href in folders] == TABS
+    assert '<div class="project-name" id="finances-publiques">' in html
+    rest = html.split("<h2>Le reste du site</h2>")[1].split("</section>")[0]
+    assert re.findall(r'<p(?: id="([^"]*)")?><a href="([^"]*)">', rest) == [
+        ("securite", "securite.html"),
+        ("election-2027", "election-2027.html"),
+        ("", "a-propos-des-donnees.html"),
+    ]
+    assert '<a href="a-propos-des-donnees.html#les-donnees-brutes">' in rest
+    scripts = [attrs.get("src") for attrs in read(site, "index.html").attrs_of("script")]
+    assert scripts == [None, "theme.js", "page.js"]
+
+
+@pytest.mark.parametrize("page", [securite.PAGE, election_2027.PAGE], ids=lambda page: page.path)
+def test_home_says_that_a_page_is_in_construction_until_it_reads_a_mart(
+    site: Path, page: Page
+) -> None:
+    html = (site / "index.html").read_text(encoding="utf-8")
+    (said,) = re.findall(rf'<p id="[^"]*"><a href="{page.path}">[^<]*</a>(.*?)</p>', html)
+    assert ("En construction" in said) == (not page.marts)
 
 
 def test_election_page_names_no_candidate(site: Path) -> None:
@@ -286,19 +312,29 @@ def test_text_with_a_script_tag_comes_out_escaped() -> None:
         closing=(Paragraph("<script>end</script>"),),
         sections=(Section("<script>h</script>", (Paragraph("<script>alert(1)</script>"),)),),
     )
-    page = Page(path="x.html", title="<script>title</script>", content=lambda _: content)
-    group = MenuGroup(heading="<script>group</script>", pages=(page,))
+    page = Page(
+        path="x.html",
+        title="<script>title</script>",
+        content=lambda _: content,
+        heading="<script>question</script>",
+        folder="overview",
+    )
+    group = Project(name="<script>group</script>", pages=(page,))
     html = render_page(Site(home=SITE.home, menu=(group,)), page, content)
     reader = PageReader()
     reader.feed(html)
-    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [None, "theme.js"]
-    for label in ["group", "title", "intro", "h", "alert(1)", "end"]:
+    assert [attrs.get("src") for attrs in reader.attrs_of("script")] == [
+        None,
+        "theme.js",
+        "page.js",
+    ]
+    for label in ["group", "title", "question", "intro", "h", "alert(1)", "end"]:
         assert f"&lt;script&gt;{label}&lt;/script&gt;" in html
         assert f"<script>{label}</script>" not in html
 
 
 @pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, path: str) -> None:
+def test_page_shell_has_skip_link_wordmark_theme_switch_and_footer(site: Path, path: str) -> None:
     page = read(site, path)
     home = path == "index.html"
     focusable = [
@@ -310,22 +346,29 @@ def test_page_shell_has_skip_link_wordmark_menu_switch_and_footer(site: Path, pa
     assert brand == {"class": "brand", "href": "index.html"} | (
         {"aria-current": "page"} if home else {}
     )
-    radios = {a["value"]: "checked" in a for a in page.attrs_of("input") if a["type"] == "radio"}
+    radios = {
+        a["value"]: "checked" in a for a in page.attrs_of("input") if a.get("name") == "theme"
+    }
     assert radios == {"system": True, "light": False, "dark": False}
     assert any("hidden" in attrs for attrs in page.attrs_of("fieldset"))
     assert "Code source sur GitHub" in " ".join(page.text)
+    assert "Site indépendant et non officiel" in " ".join(page.text)
 
 
-def menu_labels(html: str) -> list[tuple[str, str]]:
-    """Return the path and the text of each menu entry in a part of a page."""
-    return re.findall(r'<li><a href="([^"]*)"[^>]*>(.*?)</a></li>', html)
-
-
-@pytest.mark.parametrize("path", EXPECTED_PATHS)
-def test_page_title_ends_with_the_site_name_except_on_the_home_page(site: Path, path: str) -> None:
-    title = read(site, path).title
-    names = dict(menu_labels((site / path).read_text(encoding="utf-8")))
-    assert title == ("Argent public" if path == "index.html" else f"{names[path]} – Argent public")
+@pytest.mark.parametrize(
+    ("path", "title"),
+    [
+        ("index.html", "Argent public"),
+        ("finances-publiques.html", "Vue d’ensemble – Finances publiques – Argent public"),
+        ("ecarts-marquants.html", "Écarts marquants – Finances publiques – Argent public"),
+        ("securite.html", "Sécurité – Argent public"),
+        ("a-propos-des-donnees.html", "À propos des données – Argent public"),
+    ],
+)
+def test_page_title_is_the_name_of_the_page_then_its_project_then_the_site(
+    site: Path, path: str, title: str
+) -> None:
+    assert read(site, path).title == title
 
 
 def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer_of_each_page(
@@ -344,45 +387,78 @@ def test_a_new_site_name_reaches_the_home_page_and_the_title_wordmark_and_footer
     assert shown == []
 
 
-def test_the_menu_shows_the_pages_of_the_finance_project_under_one_heading(site: Path) -> None:
-    html = (site / "index.html").read_text(encoding="utf-8")
-    menu = re.search(r'<nav class="menu".*?</nav>', html, re.DOTALL)
-    assert menu
-    [(heading, grouped)] = re.findall(
-        r"<summary[^>]*>(.*?)</summary>(.*?)</details>", menu[0], re.DOTALL
+def links_of(html: str, nav_class: str) -> list[tuple[str, str | None, str]]:
+    """Return the link, the `aria-current` and the text of each link of a `nav`, or `[]` if none."""
+    nav = re.search(rf'<nav class="{nav_class}".*?</nav>', html, re.DOTALL)
+    found = (
+        re.findall(r'<a href="([^"]*)"(?: aria-current="(\w+)")?>(.*?)</a>', nav[0]) if nav else []
     )
-    finance_pages = [
-        ("finances-publiques.html", "Finances publiques"),
-        ("depenses.html", f"Dépenses{NO_BREAK_SPACE}: voté et exécuté"),
-        ("recettes-et-solde.html", "Recettes et solde"),
-        ("budget-vote.html", f"Test 2{NO_BREAK_SPACE}: le budget voté"),
-        ("budget-execute.html", f"Test 3{NO_BREAK_SPACE}: l’exécution"),
-        ("ce-que-l-etat-possede-et-doit.html", "Ce que l’État possède et doit"),
-        ("administrations-publiques.html", "Administrations publiques"),
-        ("ecarts-marquants.html", "Écarts marquants"),
+    return [
+        (href, current or None, " ".join(re.sub(r"<[^>]+>", " ", text).split()))
+        for href, current, text in found
     ]
-    assert heading == "Finances publiques"
-    assert menu_labels(grouped) == finance_pages
-    assert menu_labels(menu[0]) == [
-        *finance_pages,
-        ("securite.html", "Sécurité"),
-        ("election-2027.html", "Élection 2027"),
-        ("a-propos-des-donnees.html", "À propos des données"),
-    ]
+
+
+HEADER_LINKS = [
+    ("finances-publiques.html", "Finances publiques"),
+    ("securite.html", "Sécurité"),
+    ("election-2027.html", "Élection 2027"),
+    ("a-propos-des-donnees.html", "À propos des données"),
+]
 
 
 @pytest.mark.parametrize(
-    ("path", "marks"),
+    ("path", "current"),
     [
-        pytest.param("depenses.html", ["true"], id="page-of-the-group"),
-        pytest.param("securite.html", [None], id="page-outside-the-group"),
+        pytest.param("index.html", None, id="home"),
+        pytest.param("budget-vote.html", ("finances-publiques.html", "true"), id="project-page"),
+        pytest.param("election-2027.html", ("election-2027.html", "page"), id="plain-page"),
     ],
 )
-def test_the_heading_of_the_menu_is_marked_on_the_pages_of_its_group(
-    site: Path, path: str, marks: list[str | None]
+def test_the_header_links_the_project_and_the_pages_and_marks_the_one_that_holds_the_page(
+    site: Path, path: str, current: tuple[str, str] | None
 ) -> None:
-    summaries = read(site, path).attrs_of("summary")
-    assert [attrs.get("aria-current") for attrs in summaries] == marks
+    links = links_of((site / path).read_text(encoding="utf-8"), "projects")
+    assert [(href, text) for href, _, text in links] == HEADER_LINKS
+    assert [(href, mark) for href, mark, _ in links if mark] == ([current] if current else [])
+
+
+TABS = [
+    ("finances-publiques.html", "1 Vue d’ensemble"),
+    ("recettes-et-solde.html", "2 Recettes et solde budgétaire"),
+    ("depenses.html", "3 Dépenses"),
+    ("ce-que-l-etat-possede-et-doit.html", "4 Patrimoine et dettes de l’État"),
+    ("administrations-publiques.html", "5 Toutes les administrations publiques"),
+    ("budget-vote.html", "6 Cohérence du budget voté"),
+    ("budget-execute.html", "7 Cohérence de l’exécution"),
+    ("ecarts-marquants.html", "8 Écarts marquants"),
+]
+
+
+@pytest.mark.parametrize("path", [href for href, _ in TABS])
+def test_each_page_of_the_project_shows_the_eight_tabs_in_order_with_its_own_tab_current(
+    site: Path, path: str
+) -> None:
+    html = (site / path).read_text(encoding="utf-8")
+    links = links_of(html, "tabs")
+    assert [(href, text) for href, _, text in links] == TABS
+    assert [(href, mark) for href, mark, _ in links if mark] == [(path, "page")]
+    assert 'role="tablist"' not in html
+
+
+@pytest.mark.parametrize("path", ["index.html", "securite.html"])
+def test_a_page_outside_the_project_shows_no_tabs(site: Path, path: str) -> None:
+    assert links_of((site / path).read_text(encoding="utf-8"), "tabs") == []
+
+
+@pytest.mark.parametrize("path", EXPECTED_PATHS)
+def test_each_page_has_one_h1_which_is_the_question_of_a_page_of_a_project(
+    site: Path, path: str
+) -> None:
+    page = next(page for page in SITE.pages if page.path == path)
+    shown = re.findall(r"<h1>(.*?)</h1>", (site / path).read_text(encoding="utf-8"))
+    plain = [re.sub(r"<[^>]+>", "", text).replace("\u202f", " ") for text in shown]
+    assert plain == [page.heading or page.title]
 
 
 def test_the_inline_script_and_theme_js_use_the_one_storage_key(site: Path) -> None:
@@ -428,7 +504,7 @@ def fixture_chart(name: str, *controls: Select) -> Chart:
 
 def write_page(folder: Path, content: Content) -> PageReader:
     page = Page("page.html", "Page", lambda _: content)
-    write_site(Site(home=page, menu=()), {page.path: tabled(content)}, folder)
+    write_site(Site(home=page, menu=()), {page.path: completed(content)}, folder)
     return read(folder, "page.html")
 
 
@@ -450,6 +526,7 @@ def test_a_page_with_a_chart_loads_its_scripts_from_the_site(chart_site: Path) -
     scripts = read(chart_site, "page.html").attrs_of("script")
     assert [attrs["src"] for attrs in scripts if "src" in attrs] == [
         "theme.js",
+        "page.js",
         "vendor/vega.min.js",
         "vendor/vega-lite.min.js",
         "vendor/vega-embed.min.js",
@@ -492,7 +569,7 @@ def test_a_control_of_two_charts_is_in_the_page_once_and_both_charts_read_its_el
         ("2024", True),
     ]
     parameter = {"name": "annee", "value": "2024", "bind": {"element": f"#{select['id']}"}}
-    assert [block["spec"]["params"] for block in data_blocks(page)] == [[parameter]] * 2
+    assert [block["spec"]["params"][0] for block in data_blocks(page)] == [parameter] * 2
 
 
 def test_two_controls_with_one_name_stop_the_build(tmp_path: Path) -> None:
@@ -539,9 +616,6 @@ def test_each_label_of_the_menu_has_a_key_that_vega_embed_reads(chart_site: Path
     assert [key for key in labels if f"{key}:" not in script] == []
 
 
-PROJECT_PATHS = ["finances-publiques.html", "securite.html", "election-2027.html"]
-
-
 @pytest.mark.parametrize("path", ["securite.html", "election-2027.html"])
 def test_project_page_shows_its_question_then_its_state_in_one_paragraph(
     site: Path, path: str
@@ -565,29 +639,41 @@ def test_a_page_of_the_menu_says_that_it_is_in_construction_until_it_reads_a_mar
     assert said == without_mart - {"index.html", "a-propos-des-donnees.html"}
 
 
-def test_home_links_each_project_heading_to_its_page_with_its_question(site: Path) -> None:
-    html = (site / "index.html").read_text(encoding="utf-8")
-    sections = re.findall(
-        r'<h2><a href="([^"]*)">(.*?)</a></h2>\n<p class="question">(.*?)</p>', html
-    )
-    assert [(href, heading) for href, heading, _ in sections] == [
-        ("finances-publiques.html", "Finances publiques"),
-        ("securite.html", "Sécurité"),
-        ("election-2027.html", "Élection 2027"),
-    ]
-    for (_, _, home_question), path in zip(sections, PROJECT_PATHS, strict=True):
-        assert f'<p class="question">{home_question}</p>' in (site / path).read_text("utf-8")
-
-
 def test_each_question_text_is_typed_once_in_the_page_modules() -> None:
     """Counts the string constants equal to each question, so a copy typed as one literal or split
     by implicit concatenation fails. A copy joined with `+` or built with an f-string escapes it.
     """
-    texts = [module.QUESTION.text for module in PROJECTS]
+    texts = [
+        *(page.heading or "" for project in SITE.projects for page in project.pages),
+        securite.QUESTION.text,
+        election_2027.QUESTION.text,
+    ]
     typed = [
         node.value
         for path in PAGE_MODULES_DIR.rglob("*.py")
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     ]
-    assert [typed.count(text) for text in texts] == [1, 1, 1]
+    assert [text for text in texts if typed.count(text) != 1] == []
+
+
+def caveats(count: int) -> tuple[Caveat, ...]:
+    return tuple(Caveat(f"Question {i} ?", (Paragraph(f"Réponse {i}."),)) for i in range(count))
+
+
+@pytest.mark.parametrize("count", [0, 4])
+def test_the_block_before_comparing_refuses_no_question_and_more_than_three(count: int) -> None:
+    with pytest.raises(ValueError, match="holds 1 to 3 questions"):
+        BeforeComparing(caveats(count))
+
+
+def test_the_block_before_comparing_gives_each_question_a_heading_over_its_answer(
+    tmp_path: Path,
+) -> None:
+    page = write_page(tmp_path, Content(blocks=(BeforeComparing(caveats(3)),)))
+    assert [attrs["id"] for attrs in page.attrs_of("h2")] == ["avant-de-comparer"]
+    assert len(page.attrs_of("h3")) == 3
+    text = " ".join(page.text)
+    assert "Avant de comparer" in text
+    assert "Question 2" in text
+    assert "Réponse 2." in text

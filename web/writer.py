@@ -9,38 +9,43 @@ A chart comes out as its controls and one JSON data block, which `static/charts.
 page with a chart loads the chart scripts and `chart-themes.js`, the two chart configs that the
 build makes from `web.theme`, as it makes `tokens.css`. Each chart comes with its table, which gives
 the values to a reader that the drawing does not reach. The numbers of the exhibits and the form of
-each number of a table or of a key figure are made here and in `web.exhibits` and `web.typography`,
+each number of a table are made here and in `web.exhibits` and `web.typography`,
 never by a page. The ids of the sections and the contents come from `web.layout`.
 """
 
+import re
 import shutil
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup, escape
 
 from core.publish.hub import dataset_url, repo_id
 from web import download, model, theme, typography
 from web.chart_look import themes_script
-from web.exhibits import exhibits_of
-from web.layout import SOURCES_HEADING, opening_of, section_id, section_ids
+from web.exhibits import blocks_of, exhibits_of
+from web.folders import folders_of, next_folder
+from web.layout import SOURCES_HEADING, contents_of, next_folder_id, section_id, section_ids
 from web.model import (
-    LONG_TABLE,
+    BeforeComparing,
     Block,
     Chart,
+    ChartRow,
     Cite,
     Code,
     Column,
     Content,
+    Download,
     Entries,
     Fold,
     Inline,
     JsOnly,
-    KeyFigure,
     Link,
     LinkLine,
     NotComputable,
+    Option,
     Page,
     PageLink,
     Paragraph,
@@ -55,6 +60,7 @@ from web.model import (
     Value,
 )
 from web.share import share_of
+from web.small_chart import HEIGHT, WIDTH
 from web.sources import SourcesNote
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -78,6 +84,8 @@ KINDS: dict[type, str] = {
     SourceLink: "source_link",
     Entries: "entries",
     Fold: "fold",
+    BeforeComparing: "before_comparing",
+    ChartRow: "chart_row",
 }
 
 
@@ -102,6 +110,23 @@ ENVIRONMENT = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+
+
+INVERTED_VERB = re.compile(r"[\w’]+-(?:t-)?(?:ils?|elles?|on)\b")
+
+
+def question_title(text: str) -> Markup:
+    """Return a title with each verb and its pronoun (« dépense-t-il ») in one element.
+
+    A browser may end a line at each hyphen, and « dépense-t- » alone at the end of a line is hard
+    to read. The style sheet keeps the element on one line where it fits; a no-break hyphen (U+2011)
+    would keep it everywhere, also where a large text then leaves the screen.
+    """
+    title = str(escape(typography.french(text)))
+    return Markup(INVERTED_VERB.sub(r'<span class="verb">\g<0></span>', title))
+
+
+ENVIRONMENT.filters["question_title"] = question_title
 ENVIRONMENT.globals["kind"] = kind
 ENVIRONMENT.globals["long_date"] = typography.long_date
 ENVIRONMENT.globals["section_id"] = section_id
@@ -165,19 +190,125 @@ def table_rows(
     ]
 
 
-ENVIRONMENT.globals["table_rows"] = table_rows
-ENVIRONMENT.globals["long_table"] = LONG_TABLE
+@dataclass(frozen=True)
+class OpeningRows:
+    """What the page says of a table that shows only some of its rows without JavaScript.
 
-
-def figure_text(figure: KeyFigure) -> str:
-    """Return the number of a key figure and its unit, as the one text that the page keeps whole.
-
-    The typography of the site then sets the space between them (`web.typography.french`).
+    Attributes:
+        shown: The choices at opening whose rows the table shows, « Année : 2025 ».
+        file: The file with every row, or None when no chart of the page gives one for the table.
     """
-    return f"{typography.number(figure.value, figure.decimals)} {figure.unit}"
+
+    shown: tuple[str, ...]
+    file: Download | None
 
 
-ENVIRONMENT.globals["figure_text"] = figure_text
+def _chosen(charts: Sequence[Chart], names: Collection[str]) -> list[tuple[Select, Option]]:
+    """Return each control of these names with its option at opening, in the order of the page."""
+    controls = {control.name: control for chart in charts for control in chart.controls}
+    return [
+        (control, option)
+        for name, control in controls.items()
+        if name in names
+        for option in control.options
+        if option.value == control.chosen
+    ]
+
+
+def choice_words(
+    table: Table,
+    charts: Sequence[Chart],
+    choices: Mapping[str, tuple[str | float, str | float | None]],
+) -> str:
+    """Return the choices at opening that a table follows, in words: « Agriculture, 2025 ».
+
+    A choice that keeps every row says nothing. `said` of `download.js` gives the same words for
+    each later choice.
+
+    Args:
+        table: A table of the page.
+        charts: The charts of the page, whose controls the keys of the rows name.
+        choices: The choices of the page at opening (`download.opening_choices`).
+    """
+    followed = {name for row in table.rows for name in row.keys if name in choices}
+    narrowing = {name for name in followed if choices[name][0] != choices[name][1]}
+    return ", ".join(option.text for _, option in _chosen(charts, narrowing))
+
+
+def opening_rows(
+    table: Table,
+    content: Content,
+    charts: Sequence[Chart],
+    choices: Mapping[str, tuple[str | float, str | float | None]],
+) -> OpeningRows | None:
+    """Return the choices that hide rows of a table at opening and its file, None if none does.
+
+    Args:
+        table: A table of the page.
+        content: What the page shows, with its files.
+        charts: The charts of the page, whose controls the keys of the rows name.
+        choices: The choices of the page at opening (`download.opening_choices`).
+    """
+    hiding = {
+        name
+        for row in table.rows
+        for name, key in row.keys.items()
+        if not download.row_shown({name: key}, choices)
+    }
+    if not hiding:
+        return None
+    names = {chart.file for chart in charts if chart.table == table}
+    return OpeningRows(
+        tuple(f"{control.label} : {option.text}" for control, option in _chosen(charts, hiding)),
+        next((item for item in content.downloads if item.name in names), None),
+    )
+
+
+def break_place(table: Table) -> int | None:
+    """Return the place of the row before which the line of the break of a table goes.
+
+    The name of each row is its year, from the first to the last or the other way.
+    """
+    if table.broken is None:
+        return None
+    before = [int(row.name) < table.broken.year for row in table.rows]
+    return next((at for at in range(1, len(before)) if before[at] != before[at - 1]), None)
+
+
+LONG_WORD = 12
+"""The letters over which a word of a header is wider than a fourth of the screen of a phone."""
+
+
+def figures_paired(table: Table) -> bool:
+    """Say whether a phone puts the four figures of a row on two lines, two by two.
+
+    It does so when a header has a long word (« Administrations »): four columns of that width would
+    make the table scroll. On the narrowest phones, the style sheet pairs any four figures.
+    """
+    headers = [column.header for column in table.columns if not column.phrase]
+    return len(headers) == 4 and any(
+        len(word) > LONG_WORD for header in headers for word in header.split()
+    )
+
+
+ENVIRONMENT.globals["figures_paired"] = figures_paired
+ENVIRONMENT.globals["table_rows"] = table_rows
+ENVIRONMENT.globals["break_place"] = break_place
+ENVIRONMENT.globals["choice_words"] = choice_words
+ENVIRONMENT.globals["opening_rows"] = opening_rows
+ENVIRONMENT.globals["data_file"] = download.data_file
+
+
+def source_line(chart: Chart) -> str:
+    """Return what follows the number under a chart: its accounting system, then its sources."""
+    word = "Sources" if len(chart.sources) > 1 else "Source"
+    producers = typography.list_of(list(chart.sources))
+    return f"{typography.capital(chart.system)}. {word} : {producers}."
+
+
+ENVIRONMENT.globals["small_chart_size"] = (WIDTH, HEIGHT)
+ENVIRONMENT.globals["source_line"] = source_line
+ENVIRONMENT.globals["reading_shown"] = download.reading_shown
 
 
 def first_readers(charts: Sequence[Chart]) -> dict[str, Chart]:
@@ -205,6 +336,7 @@ def render_page(
     content: Content,
     sources: SourcesNote | None = None,
     file_sources: Mapping[str, SourcesNote] | None = None,
+    contents: Mapping[str, Content] | None = None,
 ) -> str:
     """Return the HTML of `page`, one of the pages of `site`.
 
@@ -217,6 +349,9 @@ def render_page(
             it.
         file_sources: The credit of each file of the page, by the name of its download: the
             sources of its marts.
+        contents: The content of each page of the site, by its path, for the summaries that the
+            home page and the folder of the next page show; without it, a folder shows its
+            question alone.
     """
     exhibits = exhibits_of(content)
     charts = list(exhibits.charts)
@@ -226,6 +361,8 @@ def render_page(
         if content.downloads and sources is not None
         else None
     )
+    project = site.project_of(page)
+    shown = site.projects if page == site.home and project is None else ()
     return ENVIRONMENT.get_template("page.html").render(
         site_name=model.SITE_NAME,
         site=site,
@@ -234,13 +371,23 @@ def render_page(
         share=share_of(site, page, content),
         theme_key=theme.THEME_KEY,
         charts=charts,
+        has_entries=any(isinstance(block, Entries) for block in blocks_of(content)),
         exhibits=exhibits,
         section_ids=ids,
-        opening=opening_of(content, ids, sources is not None),
+        contents=contents_of(
+            content,
+            ids,
+            in_project=project is not None,
+            has_sources=sources is not None,
+        ),
         sources_heading=SOURCES_HEADING,
+        projects=[(each, folders_of(each, contents or {})) for each in shown],
+        next_folder=next_folder(project, page, contents or {}) if project else None,
+        next_folder_id=next_folder_id(content, ids),
         first_readers=first_readers(charts),
         sources=sources,
         download=settings,
+        file_titles={item.name: item.title for item in content.downloads},
         opening_choices=download.opening_choices(page, content) if settings else {},
         datasets=[
             (repo_id(dataset), dataset_url(repo_id(dataset)))
@@ -285,7 +432,7 @@ def write_site(
     }
     texts = {
         page.path: render_page(
-            site, page, contents[page.path], notes.get(page.path), files.get(page.path)
+            site, page, contents[page.path], notes.get(page.path), files.get(page.path), contents
         )
         for page in site.pages
     }

@@ -34,7 +34,7 @@ the test.
 ## Three accounting worlds, never in one chart
 
 The public accounts use three accounting systems, here called worlds. One chart holds the figures
-of one world only, and its title or its caption names that world.
+of one world only, and its title or its source line names that world.
 
 | World | Name on the site | Rule of the world | Tables |
 | --- | --- | --- | --- |

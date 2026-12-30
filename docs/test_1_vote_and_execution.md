@@ -283,6 +283,24 @@ and `executed` 149,687.47, so the gap is −1,332.32 ETPT, or −0.9 %.
   the file of the Direction du budget. Its gap is « non calculable », and the total stays: other
   columns of the row give 0 for the missing value, and the programme has 0.25 executed ETPT in 2022
   and 0.47 in 2024. The site names the programme next to the total, with its 291 voted ETPT.
+- The staff of programme 230, « Vie de l'élève », does not compare across 2023. The file counts the
+  staff paid on personnel credits (« titre 2 »), and the State paid a part of the staff that
+  supports disabled pupils (AESH) on other credits of the same programme: 41,056 ETPT in 2022,
+  beside 35,107 in the count
+  ([RAP 2023](https://www2.assemblee-nationale.fr/static/16/pdf/RAP2023_BG_Enseignement_scolaire_EC.pdf),
+  p. 160). They all moved to personnel credits in 2023 and 2024
+  ([answer to written question 10088](https://www.assemblee-nationale.fr/dyn/17/questions/QANR5L17QE10088)),
+  with a part of the « assistants d'éducation » (3,065 ETPT in 2023, RAP 2023, p. 153). The
+  programme goes from 61,385 executed ETPT in 2022 to 122,023 in 2025. The total of the State goes
+  from 1,914,696 to 1,985,329 with it, and from 1,853,311 to 1,863,306 without it. The rise also
+  holds created jobs. So the site gives no highest value for the years, and says why.
+  A first move of 6,400 ETPT dates from 2018
+  ([Senate report](https://www.senat.fr/rap/l17-108-314/l17-108-3141.pdf), p. 23).
+- The gap of one year does not have this break: the voted and the executed staff follow the same
+  rule. In 2023 the staff moved more slowly than the vote planned, which is a part of the gap of
+  programme 230, −6,667 ETPT (RAP 2023, p. 154; the published table gives −6,666, because the RAP
+  counts one more transferred job). The euros of the programme do not have it either, because the
+  State paid these jobs from the same programme before.
 - An ETPT is not a person: one person who works half of the time for the whole year, or full time
   for half of the year, is 0.5 ETPT.
 - The figure of a programme is its voted staff, not a ceiling. The finance law fixes the ceilings
@@ -353,7 +371,7 @@ money that does not exist. Reason for 5 million:
 - It is about one hundred-thousandth of the total of a year, below the last digit that a chart in
   billion euros shows.
 
-**How the site draws it** (`web/pages/budget_flows.py`, page « Recettes et solde »):
+**How the site draws it** (`web/pages/budget_flows.py`, page « Recettes et solde budgétaire »):
 
 - One scale for all the years, so that the reader who changes the year also sees the total change.
   A year at its own scale would fill the same width whatever its total. The limit of this choice:

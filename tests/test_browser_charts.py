@@ -12,16 +12,16 @@ from playwright.sync_api import Browser, Page
 from tests.browser_support import (
     browsing,
     drawing,
+    open_folds,
     undrawn_charts,
     wait_for_charts,
     wait_for_drawing,
 )
-from tests.site_support import tabled
+from tests.site_support import completed
 from web.catalog import SITE
 from web.charts import chart, chosen
-from web.model import Chart, Content, Option, PageLink, Paragraph, Select, Site
+from web.model import Chart, Content, KeyItem, Option, PageLink, Paragraph, Select, Site
 from web.model import Page as SitePage
-from web.typography import NO_BREAK_SPACE as NBSP
 from web.typography import STRAIGHT_APOSTROPHE
 from web.writer import write_site
 
@@ -53,7 +53,7 @@ def read_by_year(name: str, mark: str) -> Chart:
 
 def write(folder: Path, pages: dict[str, Content]) -> None:
     home, *others = [SitePage(path, title=path, content=lambda _: Content()) for path in pages]
-    write_site(Site(home, tuple(others)), {k: tabled(v) for k, v in pages.items()}, folder)
+    write_site(Site(home, tuple(others)), {k: completed(v) for k, v in pages.items()}, folder)
 
 
 @pytest.fixture(scope="module")
@@ -61,7 +61,11 @@ def chart_site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """Two charts that read one control, a page to leave for and come back from, and failures."""
     folder = tmp_path_factory.mktemp("browser-charts")
     link = Paragraph(PageLink("Autre page", "other.html"))
-    noted = dataclasses.replace(read_by_year("textes", "text"), note="Une remarque sur le dessin.")
+    noted = dataclasses.replace(
+        read_by_year("textes", "text"),
+        note="Une remarque sur le dessin.",
+        key=(KeyItem("Budget dépensé", "spending", "outturn"),),
+    )
     faulty = [
         bars("bon", [ROWS[0]]),
         chart(
@@ -200,16 +204,21 @@ def test_a_page_whose_script_is_blocked_shows_a_sentence_in_place_of_each_chart(
     assert visible == [sentence, sentence]
 
 
-def test_without_javascript_a_chart_leaves_its_caption_and_its_table(
+def test_without_javascript_a_chart_leaves_its_title_its_sentence_and_its_table(
     browser: Browser, chart_site: Path
 ) -> None:
     with browsing(browser, chart_site, java_script_enabled=False) as seen:
         page = seen.open("chart.html")
-        assert page.locator(".chart figcaption").all_inner_texts() == [
-            f"Graphique{NBSP}1 – Le graphique barres",
-            f"Graphique{NBSP}2 – Le graphique textes",
+        assert page.locator(".chart h3").all_inner_texts() == [
+            "Le graphique barres",
+            "Le graphique textes",
         ]
-        of_the_drawing = ".chart-place > :visible, .chart-filters:visible, .chart-note:visible"
+        sentence = "De 120,5\u202fM€ en 2023 à 200,0\u202fM€ en 2024."
+        assert page.locator(".chart-reading:visible").all_inner_texts() == [sentence] * 2
+        of_the_drawing = (
+            ".chart-place > :visible, .chart-filters:visible, .chart-note:visible, "
+            ".chart-key:visible"
+        )
         assert page.locator(of_the_drawing).count() == 0
         assert page.locator(".chart td:visible").all_inner_texts() == ["120,5", "200,0"] * 2
 
@@ -223,8 +232,8 @@ def test_a_chart_that_fails_shows_the_sentence_and_the_others_still_draw(
         sentences = page.locator(".chart-error:visible")
         assert sentences.all_inner_texts() == [ERROR_SENTENCE]
         assert sentences.first.get_attribute("role") == "alert"
-        assert page.locator(".chart:has(.chart-error:visible) figcaption").all_inner_texts() == [
-            f"Graphique{NBSP}2 – Le graphique expression"
+        assert page.locator(".chart:has(.chart-error:visible) h3").all_inner_texts() == [
+            "Le graphique expression"
         ]
         before, problems = drawing(page), list(seen.problems)
         assert len(before[0]["marks"]) == 1
@@ -241,10 +250,10 @@ def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_
     with browsing(browser, chart_site) as seen:
         page = seen.open("faulty.html")
         assert undrawn_charts(page) == [
-            f"Graphique{NBSP}2 – Le graphique expression",
-            f"Graphique{NBSP}3 – Le graphique sans ligne",
-            f"Graphique{NBSP}4 – Le graphique sans champ",
-            f"Graphique{NBSP}5 – Le graphique carte sans géométrie",
+            "Le graphique expression",
+            "Le graphique sans ligne",
+            "Le graphique sans champ",
+            "Le graphique carte sans géométrie",
         ]
         assert page.locator(".chart-error:visible").count() == 1
 
@@ -252,16 +261,15 @@ def test_a_chart_with_no_row_no_field_or_no_geometry_is_found_undrawn_though_it_
 def test_each_chart_of_a_built_page_draws_a_mark_with_its_first_choices(
     browser: Browser, site: Path
 ) -> None:
-    """Open each built page that has a chart; a page without chart is not opened.
-
-    No built page has a chart yet, so this holds for the pages that a later ticket adds, with no
-    change here.
-    """
-    pages = [p.path for p in SITE.pages if 'class="chart"' in (site / p.path).read_text("utf-8")]
+    """Open each built page that has a chart, and its folds: a closed fold draws no chart."""
+    pages = [p.path for p in SITE.pages if 'class="chart ' in (site / p.path).read_text("utf-8")]
+    assert pages
     undrawn = {}
     with browsing(browser, site) as seen:
         for path in pages:
-            if charts := undrawn_charts(seen.open(path)):
+            page = seen.open(path)
+            open_folds(page)
+            if charts := undrawn_charts(page):
                 undrawn[path] = charts
     assert undrawn == {}
     assert seen.foreign == []

@@ -1,45 +1,35 @@
 """The opening of a data page: the ids of its sections and the contents that the site makes of them.
 
-A page gives its question, its key points, its key figures and its facts as fields of its content
-(`web.model`); their place is a rule of the layout, the same on each data page, set by the template
-and the style sheet. The contents are never written by a page: they are the headings of its
-sections, and each section gets an id made from its heading.
+A page gives its question as a field of its content (`web.model`); its place is a rule of the
+layout, the same on each data page, set by the template and the style sheet. The contents are never
+written by a page: they are the headings of its sections, and each section gets an id made from its
+heading.
 """
 
 import re
 import unicodedata
-from dataclasses import dataclass
 
-from web.exhibits import Exhibits, sentences
-from web.model import Chart, Content, SectionLink, Table
+from web.exhibits import Exhibits, blocks_of, sentences
+from web.model import BeforeComparing, Chart, Content, Fold, Paragraph, SectionLink, Table
 
 SOURCES_ID = "sources"
 SOURCES_HEADING = "Sources et méthode"
 """The id and the heading of the block that the build adds at the end of a page with marts."""
 
-RESERVED_IDS = frozenset({"contenu", "points", "chiffres", "sommaire", SOURCES_ID, "sources-titre"})
-"""The ids that the layout sets itself, which no section takes."""
+RESERVED_IDS = frozenset(
+    {
+        "contenu",
+        "sommaire",
+        "avant-de-comparer",
+        SOURCES_ID,
+        "sources-titre",
+    }
+)
+"""The ids that the layout sets itself, which no section, fold or paragraph takes."""
 
-
-@dataclass(frozen=True)
-class Opening:
-    """What the top of a data page shows.
-
-    Attributes:
-        lead: Whether there are key points or key figures.
-        margin: Whether the margin column has facts or contents.
-        contents: The id and the heading of each section, which the contents list; empty when the
-            page has no opening, or fewer than two sections.
-    """
-
-    lead: bool
-    margin: bool
-    contents: tuple[tuple[str, str], ...]
-
-    @property
-    def shown(self) -> bool:
-        """Whether the page has an opening."""
-        return self.lead or self.margin
+NEXT_FOLDER_ID = "pour-aller-plus-loin"
+"""The id of the folder of the next page, which took the place of the section « Pour aller plus
+loin ». A page whose section, fold or paragraph has this id keeps it there (`next_folder_id`)."""
 
 
 def section_id(heading: str) -> str:
@@ -62,42 +52,66 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     """Return the id of each section of the page, in order.
 
     Raises:
-        ValueError: If two sections give one id, or an id is one that the page already has (the id
-            of an exhibit, of its caption, of a control of a chart or of a part of the layout), or
-            a `SectionLink` names a section that is not on the page.
+        ValueError: If two sections, folds or paragraphs have one id, or an id is one that the page
+            already has (the id of an exhibit, of its caption, of a control of a chart or of a part
+            of the layout), the page has the block « Avant de comparer » twice, or a `SectionLink`
+            names a section that is not on the page.
     """
+    if sum(isinstance(block, BeforeComparing) for block in blocks_of(content)) > 1:
+        raise ValueError("the page has the block « Avant de comparer » twice")
     taken = {*RESERVED_IDS}
     every: list[Chart | Table] = [*exhibits.charts, *exhibits.tables]
     for exhibit in every:
         anchor = exhibits.anchor(exhibit)
-        taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau"}
+        taken |= {anchor, f"legende-{anchor}", f"legende-{anchor}-tableau", f"valeurs-{anchor}"}
     taken |= {control.element_id for chart in exhibits.charts for control in chart.controls}
-    ids: list[str] = []
-    for section in content.sections:
-        found = section_id(section.heading)
-        if found in taken or found in ids:
-            raise ValueError(
-                f"the section {section.heading!r} gives the id {found!r}, which is not new"
-            )
-        ids.append(found)
+    named = [
+        *((f"section {each.heading!r}", section_id(each.heading)) for each in content.sections),
+        *_kept_ids(content),
+    ]
+    for name, found in named:
+        if found in taken:
+            raise ValueError(f"the {name} has the id {found!r}, which is not new")
+        taken.add(found)
     for part in sentences(content):
         if isinstance(part, SectionLink) and part.section not in content.sections:
             raise ValueError(
                 f"the page links to the section {part.section.heading!r}, which is not on the page"
             )
-    return tuple(ids)
+    return tuple(section_id(section.heading) for section in content.sections)
 
 
-def opening_of(content: Content, ids: tuple[str, ...], has_sources: bool = False) -> Opening:
-    """Return the opening of a page: what its top shows, and the contents made from its sections.
+def next_folder_id(content: Content, ids: tuple[str, ...]) -> str | None:
+    """Return the id of the folder of the next page, or None when the page uses it elsewhere.
 
-    The block « Sources et méthode » is a section of the page, so the contents end with it when the
+    Args:
+        content: What the page shows.
+        ids: The ids of its sections (`section_ids`).
+    """
+    used = {*ids, *(found for _, found in _kept_ids(content))}
+    return None if NEXT_FOLDER_ID in used else NEXT_FOLDER_ID
+
+
+def _kept_ids(content: Content) -> list[tuple[str, str]]:
+    """Return each fold and paragraph that keeps the id of a former section: its name and the id."""
+    return [
+        (f"fold {block.line!r}" if isinstance(block, Fold) else "paragraph", block.id)
+        for block in blocks_of(content)
+        if isinstance(block, Fold | Paragraph) and block.id is not None
+    ]
+
+
+def contents_of(
+    content: Content, ids: tuple[str, ...], *, in_project: bool, has_sources: bool
+) -> tuple[tuple[str, str], ...]:
+    """Return the contents of a page: the id and the heading of each section, in order.
+
+    The contents are empty when the page is not in a project or has fewer than two sections. The
+    block « Sources et méthode » is a section of the page, so the contents end with it when the
     page has one.
     """
-    lead = bool(content.key_points or content.key_figures)
-    shown = lead or bool(content.facts)
     headings = [section.heading for section in content.sections]
-    contents = tuple(zip(ids, headings, strict=True)) if shown and len(ids) > 1 else ()
+    contents = tuple(zip(ids, headings, strict=True)) if in_project and len(ids) > 1 else ()
     if contents and has_sources:
         contents += ((SOURCES_ID, SOURCES_HEADING),)
-    return Opening(lead, bool(content.facts or contents), contents)
+    return contents
