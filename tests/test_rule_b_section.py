@@ -47,15 +47,15 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
     assert "l’écart est de −1,71 point de PIB" in text
     assert "2 des 2 années de 1994 à 1995" in text
     assert "jusqu’à 2,8 points de PIB en 1995" in text
-    assert "est de −0,16 % du PIB (un déficit)" in text
+    assert "est de −0,16 %\u00a0du PIB (un déficit)" in text
     assert "sous zéro dans 4 d’entre elles" in text
     assert "le plus bas est de −3,90 points de PIB en 1994" in text
     assert "le plus haut de −1,71 point de PIB en 1997" in text
     first = [column.header for column in drawing.table.columns][:3]
     assert first == [
         "Écart (points de PIB)",
-        "Solde primaire (% du PIB)",
-        "Solde primaire qui stabiliserait la dette (% du PIB)",
+        "Solde primaire (%\u00a0du PIB)",
+        "Solde primaire qui stabiliserait la dette (%\u00a0du PIB)",
     ]
     assert "Croissance du PIB, hausse des prix comprise (%)" in [
         column.header for column in drawing.table.columns
@@ -76,8 +76,8 @@ def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() ->
         "En 1995, la dette a augmenté d’environ 2,8 points de PIB de plus que ne l’explique" in text
     )
     assert "Consortium de réalisation (CDR)" in text
-    assert "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année" in text
-    assert "45,5 milliards de francs (0,6 % du PIB)" in text
+    assert "186 milliards de francs fin 1995, soit 2,4 %\u00a0du PIB de l’année" in text
+    assert "45,5 milliards de francs (0,6 %\u00a0du PIB)" in text
 
 
 def test_test_3_defines_the_ratio_and_says_that_the_gap_is_not_a_forecast() -> None:

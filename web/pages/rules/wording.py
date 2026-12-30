@@ -34,7 +34,9 @@ AMECO = Link(
 )
 
 
-SHARE = "% du PIB"
+SHARE = "%\u00a0du PIB"
+"""The unit of a level. The space after the sign does not break: « (% » at the end of the line of a
+header does not read as a unit."""
 
 
 def share_of_gdp(value: float, decimals: int = 1) -> str:

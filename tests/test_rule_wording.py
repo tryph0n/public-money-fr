@@ -16,8 +16,8 @@ def test_a_value_below_two_in_absolute_value_takes_the_singular(value: float, te
 @pytest.mark.parametrize(
     ("value", "decimals", "text"),
     [
-        (-2.87, 2, "un déficit de 2,87 % du PIB"),
-        (0.10, 2, "un excédent de 0,10 % du PIB"),
+        (-2.87, 2, "un déficit de 2,87 %\u00a0du PIB"),
+        (0.10, 2, "un excédent de 0,10 %\u00a0du PIB"),
         (0.04, 1, "un solde nul"),
     ],
     ids=["deficit", "surplus", "rounds-to-zero"],

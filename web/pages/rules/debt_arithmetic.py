@@ -118,7 +118,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column(f"Solde primaire qui stabiliserait la dette ({SHARE})", 2),
             Column("Taux apparent de la dette (%)", 2),
             Column("Croissance du PIB, hausse des prix comprise (%)", 2),
-            Column("Dette de l’année précédente (% du PIB)", 1),
+            Column(f"Dette de l’année précédente ({SHARE})", 1),
         ),
         years_in_order(
             Row(
@@ -158,7 +158,7 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
         f"dette serait de {share_of_gdp(last['stable_primary_balance'], 2)} : l’écart est de "
         f"{points(last['gap'], 2)}. "
         f"Le ratio de la dette publique est passé de {number(last['previous_debt_ratio'], 1)} % "
-        f"à {number(last['debt_ratio'], 1)} % du PIB. Sur les {len(records)} années de "
+        f"à {share_of_gdp(last['debt_ratio'])}. Sur les {len(records)} années de "
         f"{records[0]['year']} à {last['year']}, l’écart est sous zéro dans {below} d’entre "
         f"elles ; le plus bas est de {points(lowest['gap'], 2)} en {lowest['year']}, "
         f"le plus haut de {points(highest['gap'], 2)} en {highest['year']}."
@@ -202,9 +202,9 @@ def lyonnais_paragraph(adjustment: float) -> Paragraph:
         "compromis du Crédit lyonnais s’ajoute à la dette publique : l’Établissement public de "
         "financement et de restructuration (EPFR), créé par la loi du 28 novembre 1995, et le "
         "Consortium de réalisation (CDR). Dans un article de 1999, l’Insee évaluait cette dette à "
-        "186 milliards de francs fin 1995, soit 2,4 % du PIB de l’année, et comptait aussi dans le "
-        "déficit public de 1995 un transfert de 45,5 milliards de francs (0,6 % du PIB) lié à "
-        "cette opération (",
+        f"186 milliards de francs fin 1995, soit {share_of_gdp(2.4)} de l’année, et comptait aussi "
+        "dans le déficit public de 1995 un transfert de 45,5 milliards de francs "
+        f"({share_of_gdp(0.6)}) lié à cette opération (",
         INSEE_ES_321,
         "). Ce qui est compté dans le solde est dans l’écart, et non dans ces "
         "points de PIB de plus. L’État prend en charge les pertes (",
