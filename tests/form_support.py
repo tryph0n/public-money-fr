@@ -127,6 +127,19 @@ def two_lines() -> Drawing:
     )
 
 
+def two_lines_near_zero() -> Drawing:
+    """Return two series that start near zero, one of which stays there."""
+    low = [3.0 + 1.4 * n for n in range(48)]
+    high = [44.3 + 1.2 * n * n for n in range(48)]
+    return year_lines(
+        (
+            Series(years(1978, high), "debt", "État"),
+            Series(years(1978, low), "comparison", "Organismes"),
+        ),
+        unit="Md€",
+    )
+
+
 def months() -> Drawing:
     """Return a rate by month of 40 years that goes under zero."""
     rates = [9 - 0.0275 * n + (n % 37) / 40 for n in range(478)]
@@ -162,6 +175,7 @@ FORMS = {
     "Solde sur 48 ans, avec une prévision": long_gap,
     "Niveau sur 48 ans, avec une prévision": long_line,
     "Deux niveaux": two_lines,
+    "Deux niveaux, dont un près de zéro": two_lines_near_zero,
     "Niveau par mois": months,
     "Mois de l’année choisie": chosen_year,
     "Écart de chaque mois": chosen_months,

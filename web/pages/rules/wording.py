@@ -34,6 +34,14 @@ AMECO = Link(
 )
 
 
+SHARE = "% du PIB"
+
+
+def share_of_gdp(value: float, decimals: int = 1) -> str:
+    """Return a level as a share of GDP; a difference between two shares is in `points`."""
+    return f"{number(value, decimals)} {SHARE}"
+
+
 def points(value: float, decimals: int = 1, of: str = "de PIB") -> str:
     """Return an amount in points of something; « point » is singular below 2, as in French.
 
@@ -57,13 +65,13 @@ def gap_reading(gaps: Iterable[tuple[int, Any]], amount: Amount, meaning: Meanin
     return reading(by_year(gaps), amount, extremes=BOTH, meaning=meaning, computed=True)
 
 
-def balance_in_points(value: float, decimals: int = 1) -> str:
-    """Return a balance with its sign in words: « un déficit de 2,9 points de PIB » or « nul ».
+def balance_as_share(value: float, decimals: int = 1) -> str:
+    """Return a balance with its sign in words: « un déficit de 2,9 % du PIB » or « nul ».
 
     Args:
-        value: The balance in points of GDP.
+        value: The balance in percent of GDP.
         decimals: The decimals of the figure; a balance that they round to zero is « un solde nul ».
     """
     if number(value, decimals) == number(0, decimals):
         return balance_word(0)
-    return f"{balance_word(value)} de {points(abs(value), decimals)}"
+    return f"{balance_word(value)} de {share_of_gdp(abs(value), decimals)}"

@@ -126,8 +126,8 @@ def test_a_year_that_becomes_measured_leaves_the_dashes_the_outlines_and_the_not
     assert list(drawn_levels(debt.spec, "line.debt.forecast")) == []
     assert list(drawn_levels(balance.spec, "fill.balance.forecast")) == []
     assert (debt.note, balance.note, balance.key) == (
-        "Le trait pointillé est le seuil du traité de Maastricht : 60 points de PIB.",
-        "Le trait pointillé est le seuil du traité de Maastricht : −3 points de PIB.",
+        "Le trait pointillé est le seuil du traité de Maastricht : 60 % du PIB.",
+        "Le trait pointillé est le seuil du traité de Maastricht : −3 % du PIB.",
         (),
     )
     assert len(content({MART: measured}).closing[0].caveats) == 2
@@ -140,7 +140,7 @@ def test_the_reading_counts_the_measured_years_whose_shown_balance_is_under_the_
 
     (read,) = chart.readings
     assert read.sentence.endswith(
-        "Le solde public est plus bas que −3 points de PIB dans 2 des 5 années constatées de 1993 "
+        "Le solde public est plus bas que −3 % du PIB dans 2 des 5 années constatées de 1993 "
         "à 1997. Des prévisions ensuite, jusqu’en 1998."
     )
 
@@ -179,10 +179,10 @@ def test_the_three_sub_sectors_have_a_chart_each_on_one_scale_and_share_one_tabl
     assert sub_sectors[0].table is sub_sectors[1].table is sub_sectors[2].table
     assert {c.file for c in sub_sectors} == {"administrations-publiques"}
     assert [column.header for column in table_of(sub_sectors[0]).columns] == [
-        "Ensemble des administrations publiques (points de PIB)",
-        "Administrations centrales (points de PIB)",
-        "Administrations locales (points de PIB)",
-        "Administrations de sécurité sociale (points de PIB)",
+        "Ensemble des administrations publiques (% du PIB)",
+        "Administrations centrales (% du PIB)",
+        "Administrations locales (% du PIB)",
+        "Administrations de sécurité sociale (% du PIB)",
     ]
     assert row_of(sub_sectors[0], 1993) == (-2.0, -1.0, -0.5, -0.25)
 

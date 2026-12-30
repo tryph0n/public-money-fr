@@ -41,14 +41,16 @@ from web.pages.rules import BudgetTest, Part, not_published
 from web.pages.rules.wording import (
     AMECO,
     EXECUTION_PAGE,
+    SHARE,
     WORLD,
-    balance_in_points,
+    balance_as_share,
     gap_reading,
     points,
+    share_of_gdp,
 )
 from web.readings import Meaning
 from web.small_chart import small_bars
-from web.typography import MONTHS, long_date, number, year_list
+from web.typography import MONTHS, long_date, year_list
 
 VOTED_HEADING = "Le solde voté face au plan"
 EXECUTED_HEADING = "Le solde et la dette face au plan"
@@ -105,7 +107,6 @@ class Measure:
         caption: The caption of its chart, before the world of the figures.
         compared: The start of the caption of its table, before the years.
         concept: What it is about, for the colour of the bars.
-        unit: The unit of the outturn and of the plan.
         observed: The header of the outturn, without the unit.
         planned: The header of the plan, without the unit.
         meaning: Says what the sign of its gap means.
@@ -116,7 +117,6 @@ class Measure:
     caption: str
     compared: str
     concept: Concept
-    unit: str
     observed: str
     planned: str
     meaning: Meaning
@@ -129,7 +129,6 @@ MEASURES = {
         "Le solde public suit-il le plan ?",
         "Le solde public face au plan",
         "balance",
-        "points de PIB",
         "Solde observé",
         "Solde prévu",
         by_sign(
@@ -144,7 +143,6 @@ MEASURES = {
         "La dette publique suit-elle le plan ?",
         "La dette publique face au plan",
         "balance",
-        "% du PIB",
         "Dette observée",
         "Dette prévue",
         by_sign(
@@ -479,15 +477,15 @@ def voted_part(records: Records) -> Part:
         table=table_of(
             balance,
             "Année du budget",
-            Column("Solde voté (points de PIB)", 1),
-            "Solde prévu (points de PIB)",
+            Column(f"Solde voté ({SHARE})", 1),
+            f"Solde prévu ({SHARE})",
         ),
     )
     answer = (
         f"Pour {last['target_year']}, en comptabilité nationale, le budget voté prévoit "
-        f"{balance_in_points(last['compared_value'])} (ensemble des administrations publiques). "
+        f"{balance_as_share(last['compared_value'])} (ensemble des administrations publiques). "
         f"Le plan pris comme référence, {short_name(last)}, prévoyait "
-        f"{balance_in_points(last['planned_value'])}."
+        f"{balance_as_share(last['planned_value'])}."
     )
     absent = years_without(balance, REASON_NO_VOTED_VALUE)
     return Part(
@@ -505,8 +503,9 @@ def voted_part(records: Records) -> Part:
             ),
             Paragraph(
                 f"Pour {last['target_year']}, le solde public voté est de "
-                f"{points(last['compared_value'])}, et le plan ({short_name(last)}) prévoyait "
-                f"{points(last['planned_value'])} : l’écart est de {points(last['deviation'])}. "
+                f"{share_of_gdp(last['compared_value'])}, et le plan ({short_name(last)}) "
+                f"prévoyait {share_of_gdp(last['planned_value'])} : l’écart est de "
+                f"{points(last['deviation'])}. "
                 f"L’écart est sous zéro pour {sum(sign < 0 for sign in signs)} des {len(voted)} "
                 f"budgets de {voted[0]['target_year']} à {last['target_year']}. "
                 f"{extremes(voted, 1)}"
@@ -550,8 +549,8 @@ def outturn_table(rows: Records, measure: Measure) -> Table:
     return table_of(
         rows,
         "Année",
-        Column(f"{measure.observed} ({measure.unit})", 2),
-        f"{measure.planned} ({measure.unit})",
+        Column(f"{measure.observed} ({SHARE})", 2),
+        f"{measure.planned} ({SHARE})",
         f"{measure.compared}, de {min(years)} à {max(years)} ({WORLD})",
     )
 
@@ -579,8 +578,8 @@ def outturn_paragraph(rows: Records, measure: Measure) -> Paragraph:
     below = sum(row["deviation"] < 0 for row in closed)
     return Paragraph(
         f"En {last['target_year']}, {measure.subject} est de "
-        f"{number(last['compared_value'], 2)} {measure.unit}, et le plan ({short_name(last)}) "
-        f"prévoyait {number(last['planned_value'], 1)} {measure.unit} : l’écart est de "
+        f"{share_of_gdp(last['compared_value'], 2)}, et le plan ({short_name(last)}) "
+        f"prévoyait {share_of_gdp(last['planned_value'])} : l’écart est de "
         f"{points(last['deviation'], 2)}. L’écart est sous zéro pour {below} des {len(closed)} "
         f"années de {closed[0]['target_year']} à {last['target_year']}. {extremes(closed, 2)}"
     )

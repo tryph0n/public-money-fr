@@ -104,7 +104,7 @@ def test_test_2_says_the_last_vote_and_the_signs() -> None:
 
     assert "Depuis 2014, chaque loi de finances initiale donne" in text
     assert "sous zéro, le déficit voté est plus élevé que prévu" in text
-    assert "Pour 2023, le solde public voté est de −4,0 points de PIB" in text
+    assert "Pour 2023, le solde public voté est de −4,0 % du PIB" in text
     assert "l’écart est de 0,0 point de PIB" in text
     assert "sous zéro pour 1 des 3 budgets de 2021 à 2023" in text
     assert "de −5,5 points de PIB en 2021, le plus haut de 0,2 point de PIB en 2022" in text
@@ -153,8 +153,8 @@ def test_test_3_says_the_last_closed_year_what_each_sign_means_and_the_ameco_rel
 
     assert "pour le solde, au-dessus de zéro, le déficit est plus faible que prévu" in text
     assert "pour la dette, au-dessus de zéro, la dette est plus élevée que prévu" in text
-    assert "est de −5,50 points de PIB, et le plan (plan à moyen terme de juillet 2022)" in text
-    assert "prévoyait −4,0 points de PIB : l’écart est de −1,50 point de PIB" in text
+    assert "est de −5,50 % du PIB, et le plan (plan à moyen terme de juillet 2022)" in text
+    assert "prévoyait −4,0 % du PIB : l’écart est de −1,50 point de PIB" in text
     assert "de −7,75 points de PIB en 2020, le plus haut de 0,25 point de PIB en 2022" in text
     assert "est de 109,75 % du PIB" in text
     assert "sous zéro pour 3 des 4 années de 2020 à 2023" in text
@@ -182,9 +182,9 @@ def test_the_summary_of_test_2_gives_the_vote_and_the_plan_in_words_and_cites_it
 
     assert summary is not None
     assert summary.answer == (
-        "Pour 2023, en comptabilité nationale, le budget voté prévoit un déficit de 4,0 points "
-        "de PIB (ensemble des administrations publiques). Le plan pris comme référence, plan à "
-        "moyen terme de juillet 2022, prévoyait un déficit de 4,0 points de PIB."
+        "Pour 2023, en comptabilité nationale, le budget voté prévoit un déficit de 4,0 % "
+        "du PIB (ensemble des administrations publiques). Le plan pris comme référence, plan à "
+        "moyen terme de juillet 2022, prévoyait un déficit de 4,0 % du PIB."
     )
     assert summary.exhibits == tuple(charts(part(marts, BudgetTest.VOTED_BUDGET).blocks))
     assert part(marts, BudgetTest.EXECUTION).summary is None

@@ -47,7 +47,7 @@ from web.model import (
     Summary,
     Table,
 )
-from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, points
+from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, SHARE, share_of_gdp
 from web.readings import BOTH, balance_reading, by_year, reading
 from web.small_chart import small_lines
 from web.typography import MINUS_SIGN, number, period, signed, year_list
@@ -117,7 +117,7 @@ NOT_THE_BUDGET = (
 def series(rows: pd.DataFrame, indicator: str, sector: str, unit: str) -> pd.DataFrame:
     """Return the years of one series of the mart: `year`, `value` and `forecast`.
 
-    The value is in billions of euros for the unit `eur`, in points of GDP for `pct_gdp`.
+    The value is in billions of euros for the unit `eur`, in percent of GDP for `pct_gdp`.
 
     Raises:
         ValueError: If two rows give one year, because a chart would then draw two producers.
@@ -185,8 +185,7 @@ def forecast_year_list(*frames: pd.DataFrame) -> list[int]:
 def chart_note(frame: pd.DataFrame, look: str, threshold: float) -> str:
     """Return the line under a chart that says whose threshold it draws, and its forecast years."""
     limit = (
-        "Le trait pointillé est le seuil du traité de Maastricht : "
-        f"{number(threshold, 0)} points de PIB."
+        f"Le trait pointillé est le seuil du traité de Maastricht : {number(threshold, 0)} {SHARE}."
     )
     years = forecast_year_list(frame)
     if not years:
@@ -200,7 +199,7 @@ def measured(
     subject: str = "",
     after: str = "",
 ) -> Reading:
-    """Return the reading of a series in points of GDP: its measured years, never a forecast.
+    """Return the reading of a series in percent of GDP: its measured years, never a forecast.
 
     Args:
         frame: The years of the series, from `series`.
@@ -212,7 +211,7 @@ def measured(
     later = "" if forecast.empty else f"Des prévisions ensuite, jusqu’en {forecast.max()}."
     return read(
         by_year(zip(known["year"], known["value"], strict=True)),
-        lambda value: points(value, SHOWN_DECIMALS),
+        share_of_gdp,
         subject=subject,
         after=" ".join(filter(None, (after, later))),
     )
@@ -225,21 +224,21 @@ def below_threshold(frame: pd.DataFrame) -> str:
         return ""
     count = int((shown(known["value"]) < -MAASTRICHT_DEFICIT).sum())
     return (
-        f"Le solde public est plus bas que {number(-MAASTRICHT_DEFICIT, 0)} points de PIB dans "
+        f"Le solde public est plus bas que {number(-MAASTRICHT_DEFICIT, 0)} {SHARE} dans "
         f"{count} des {len(known)} années constatées de {known['year'].min()} à "
         f"{known['year'].max()}."
     )
 
 
 def debt_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
-    """Return the chart of the public debt in points of GDP, and the series that it draws."""
+    """Return the chart of the public debt in percent of GDP, and the series that it draws."""
     pct = series(rows, "gross_debt", GENERAL, "pct_gdp")
     eur = series(rows, "gross_debt", GENERAL, "eur")
     net = series(rows, "net_debt", GENERAL, "eur")
     table = Table(
         "Année",
         (
-            Column("Dette (points de PIB)", 1),
+            Column(f"Dette ({SHARE})", 1),
             Column("Dette (Md€)", 1),
             Column("Dette nette (Md€)", 1),
             Column("Nature"),
@@ -251,7 +250,7 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
         "Dette publique au sens de Maastricht",
         year_lines(
             Series(drawn_values(pct), "debt", forecast=drawn_values(pct, forecast=True)),
-            unit="Points de PIB",
+            unit=SHARE,
             references=(Reference(MAASTRICHT_DEBT, "Seuil : 60"),),
             marks=(CREDIT_LYONNAIS,),
         ),
@@ -266,13 +265,13 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
 
 
 def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
-    """Return the chart of the public balance in points of GDP, and the series that it draws."""
+    """Return the chart of the public balance in percent of GDP, and the series that it draws."""
     pct = series(rows, "net_lending", GENERAL, "pct_gdp")
     eur = series(rows, "net_lending", GENERAL, "eur")
     later = drawn_values(pct, forecast=True)
     table = Table(
         "Année",
-        (Column("Solde (points de PIB)", 1), Column("Solde (Md€)", 1), Column("Nature")),
+        (Column(f"Solde ({SHARE})", 1), Column("Solde (Md€)", 1), Column("Nature")),
         wide_rows({"pct": pct, "eur": eur}, with_nature=True),
     )
     drawn = chart(
@@ -281,7 +280,7 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
         gap_bars(
             drawn_values(pct),
             "balance",
-            unit="Points de PIB",
+            unit=SHARE,
             forecast=later,
             references=(Reference(-MAASTRICHT_DEFICIT, f"Seuil : {MINUS_SIGN}3"),),
         ),
@@ -311,13 +310,13 @@ def sub_sector_charts(rows: pd.DataFrame) -> tuple[tuple[Chart, ...], Table]:
     table = Table(
         "Année",
         (
-            Column("Ensemble des administrations publiques (points de PIB)", 1),
-            *(Column(f"{name} (points de PIB)", 1) for name in names.values()),
+            Column(f"Ensemble des administrations publiques ({SHARE})", 1),
+            *(Column(f"{name} ({SHARE})", 1) for name in names.values()),
         ),
         wide_rows({"total": total, **{names[s]: frame for s, frame in frames.items()}}, False),
         caption=(
             "Solde public de l’ensemble des administrations publiques et de ses trois "
-            "sous-secteurs, en points de PIB, négatif pour un déficit "
+            f"sous-secteurs, en {SHARE}, négatif pour un déficit "
             f"({WORLD})"
         ),
     )
@@ -331,7 +330,7 @@ def sub_sector_charts(rows: pd.DataFrame) -> tuple[tuple[Chart, ...], Table]:
                 gap_bars(
                     drawn_values(frame),
                     "balance",
-                    unit="Points de PIB",
+                    unit=SHARE,
                     forecast=later,
                     ends=ends,
                 ),
@@ -615,8 +614,8 @@ def summary(deficit: pd.DataFrame, debt: pd.DataFrame, drawn: Chart) -> Summary 
     balance_year, debt_year = int(balance["year"]), int(level["year"])
     value = float(balance["value"])
     name = by_sign("le déficit public", "l’excédent public", "le solde public")(shown(value))
-    amount = "nul" if shown(value) == 0 else f"de {number(abs(value), 1)} % du PIB"
-    share = f"{number(level['value'], 1)} % du PIB"
+    amount = "nul" if shown(value) == 0 else f"de {share_of_gdp(abs(value))}"
+    share = share_of_gdp(level["value"])
     debt_text = (
         f" et la dette publique de {share}"
         if balance_year == debt_year
@@ -633,7 +632,7 @@ def summary(deficit: pd.DataFrame, debt: pd.DataFrame, drawn: Chart) -> Summary 
             small_lines(
                 Series(drawn_values(debt), "debt", forecast=drawn_values(debt, forecast=True)),
                 "Dette publique",
-                unit="% du PIB",
+                unit=SHARE,
                 system=WORLD,
                 last=f"{share} en {debt_year}",
             ),

@@ -63,6 +63,7 @@ them, or the name of one of [the two series in no world](tests_common_rules.md#a
 | erreur de prévision | « écart à la prévision » | same reason |
 | respecté, non respecté | « déficit plus élevé que prévu de 0,97 point de PIB » | the figure says by how much, and the reader decides |
 | % for a difference between two percentages | « point », « point de PIB » or « point de croissance » | a debt ratio that goes from 100 % to 103 % rises by 3 points |
+| « points de PIB » for a level: a debt, a balance, a threshold | « % du PIB » | a level is a share of GDP; a point is the unit of a difference between two of them |
 | the name of a government or a minister | the year of the budget | [no government is on the charts](tests_common_rules.md#no-government-on-the-charts) |
 
 A label that comes from a table (a programme, a mission, a revenue line, a document) stays as the

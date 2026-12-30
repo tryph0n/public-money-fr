@@ -39,10 +39,12 @@ from web.pages.rules.wording import (
     CREDIT_LYONNAIS,
     EXECUTION_PAGE,
     INSEE,
+    SHARE,
     WORLD,
-    balance_in_points,
+    balance_as_share,
     gap_reading,
     points,
+    share_of_gdp,
 )
 from web.small_chart import small_bars
 from web.typography import number
@@ -111,8 +113,8 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
         "Année",
         (
             Column("Écart (points de PIB)", 2),
-            Column("Solde primaire (points de PIB)", 2),
-            Column("Solde primaire qui stabiliserait la dette (points de PIB)", 2),
+            Column(f"Solde primaire ({SHARE})", 2),
+            Column(f"Solde primaire qui stabiliserait la dette ({SHARE})", 2),
             Column("Taux apparent de la dette (%)", 2),
             Column("Croissance du PIB, hausse des prix comprise (%)", 2),
             Column("Dette de l’année précédente (% du PIB)", 1),
@@ -136,7 +138,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
 
 def balance_in_words(value: float) -> str:
     """Return the primary balance with its sign in words: a deficit or a surplus."""
-    return f"{points(value, 2)} ({balance_word(value)})"
+    return f"{share_of_gdp(value, 2)} ({balance_word(value)})"
 
 
 def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
@@ -152,7 +154,7 @@ def years_sentence(records: list[dict[Hashable, Any]]) -> Paragraph:
     return Paragraph(
         f"En {last['year']}, le solde primaire des administrations publiques est de "
         f"{balance_in_words(last['primary_balance'])}. Le solde primaire qui stabiliserait la "
-        f"dette serait de {points(last['stable_primary_balance'], 2)} : l’écart est de "
+        f"dette serait de {share_of_gdp(last['stable_primary_balance'], 2)} : l’écart est de "
         f"{points(last['gap'], 2)}. "
         f"Le ratio de la dette publique est passé de {number(last['previous_debt_ratio'], 1)} % "
         f"à {number(last['debt_ratio'], 1)} % du PIB. Sur les {len(records)} années de "
@@ -244,8 +246,8 @@ def summary_of(records: list[dict[Hashable, Any]], drawing: Chart) -> Summary:
     return Summary(
         f"En {last['year']}, en comptabilité nationale, le solde primaire (solde hors intérêts) "
         "de l’ensemble des administrations publiques est "
-        f"{balance_in_points(last['primary_balance'], 2)}. Le solde primaire qui stabiliserait "
-        f"la dette serait {balance_in_points(last['stable_primary_balance'], 2)}.",
+        f"{balance_as_share(last['primary_balance'], 2)}. Le solde primaire qui stabiliserait "
+        f"la dette serait {balance_as_share(last['stable_primary_balance'], 2)}.",
         (
             small_bars(
                 [(row["year"], row["gap"]) for row in records],

@@ -850,8 +850,9 @@ def _line_values(
     """Return the texts beside the lines: the first values, and those of the start of a forecast.
 
     The first value stands on the side of its line where it is the closest to it; of two lines, the
-    higher one has it above. The last measured value before a forecast stands under the forecast,
-    because the word « prévision » is over it.
+    higher one has it above. A first value that would then stand on the other side of zero is left
+    out: a reader takes a value under the zero line for one below zero. The last measured value
+    before a forecast stands under the forecast, because the word « prévision » is over it.
     """
     rows: Rows = []
     starts = [known[min(known)] for known, _ in given if known]
@@ -868,7 +869,8 @@ def _line_values(
             up = start == max(starts)
         else:
             up = abs(sides[True][-1] - start) <= abs(sides[False][-1] - start)
-        rows.append({"x": first, "t": text, "up": up, "c": sides[up], "role": "value"})
+        if (start >= 0) == up or start * sides[up][-1] > 0:
+            rows.append({"x": first, "t": text, "up": up, "c": sides[up], "role": "value"})
     if later:
         for x, value in sorted(given[0][0].items())[-1:]:
             level = plot.clear(min(value, *later.values()), up=False)

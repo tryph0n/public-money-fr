@@ -234,6 +234,8 @@ its sentence, and names it.
   moves it away from its own bar: a reader takes a value under the zero line for one below zero. In
   a drawing too narrow for it and the lowest or the highest value of that side, it is left out: at
   the end of the longer bar it would read as the value of that bar, and the last figure gives it.
+- **The first value of a line** follows the same rule: the lower one of two lines near zero is left
+  out, because its place is under the zero line. The table gives it.
 - No label covers another label, a bar or an axis label, at any width of the page.
 - **The flow chart** has the inflows on the left, a dark trunk with the total, and the outflows on the
   right. The height of a band is its amount, on the same scale and in the same order each year. A band

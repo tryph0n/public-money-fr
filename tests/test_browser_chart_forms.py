@@ -185,6 +185,18 @@ def test_the_last_gap_is_left_out_where_it_would_stand_at_the_end_of_the_lowest_
     assert "\u22125,1" not in words
 
 
+def test_the_first_value_of_the_lower_line_is_left_out_where_it_would_stand_under_zero(
+    browser: Browser, forms_site: Path
+) -> None:
+    with forms_page(browser, forms_site, 640) as page:
+        near, far = (
+            [text for text, _ in page.evaluate(DRAWN, title)["texts"]]
+            for title in ("Deux niveaux, dont un près de zéro", "Deux niveaux")
+        )
+    assert ("44,3" in near, "3,0" in near) == (True, False)
+    assert {"59,8", "75,9"} <= set(far)
+
+
 def test_a_year_with_no_value_has_its_mark_and_a_gap_of_zero_its_figure_and_no_bar(
     browser: Browser, forms_site: Path
 ) -> None:
