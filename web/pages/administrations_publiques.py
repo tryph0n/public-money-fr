@@ -14,6 +14,7 @@ another way of counting.
 """
 
 from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 import pandas as pd
@@ -47,7 +48,7 @@ from web.model import (
     Table,
 )
 from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, points
-from web.readings import balance_reading, by_year, reading
+from web.readings import BOTH, balance_reading, by_year, reading
 from web.small_chart import small_lines
 from web.typography import MINUS_SIGN, number, period, signed, year_list
 
@@ -75,7 +76,10 @@ WORLDS_URL = f"{DOCS_URL}tests_common_rules.html#accounting-worlds"
 MAASTRICHT_DEFICIT = 3.0
 MAASTRICHT_DEBT = 60.0
 PROVISIONAL_YEAR = 2025
-"""The last year that the Insee gives as provisional (its note of 28 August 2026)."""
+"""The last year that the Insee gives as provisional (its note of 28 August 2026).
+
+A later measured year is newer than the note, so it is provisional too.
+"""
 EPFR_DEBT_FRANCS = 186.0
 FRANCS_PER_EURO = 6.55957
 SHOWN_DECIMALS = 1
@@ -178,16 +182,23 @@ def forecast_year_list(*frames: pd.DataFrame) -> list[int]:
     return sorted({int(year) for frame in frames for year in frame[frame["forecast"]]["year"]})
 
 
-def forecast_note(frame: pd.DataFrame, look: str) -> str | None:
-    """Return the line under a chart that tells how its forecast years are drawn."""
+def chart_note(frame: pd.DataFrame, look: str, threshold: float) -> str:
+    """Return the line under a chart that says whose threshold it draws, and its forecast years."""
+    limit = (
+        "Le trait pointillé est le seuil du traité de Maastricht : "
+        f"{number(threshold, 0)} points de PIB."
+    )
     years = forecast_year_list(frame)
     if not years:
-        return None
-    return f"En {look} : prévisions de la Commission européenne, {year_list(years)}"
+        return limit
+    return f"{limit} En {look} : prévisions de la Commission européenne, {year_list(years)}."
 
 
 def measured(
-    frame: pd.DataFrame, read: Callable[..., Reading] = reading, subject: str = ""
+    frame: pd.DataFrame,
+    read: Callable[..., Reading] = reading,
+    subject: str = "",
+    after: str = "",
 ) -> Reading:
     """Return the reading of a series in points of GDP: its measured years, never a forecast.
 
@@ -195,13 +206,28 @@ def measured(
         frame: The years of the series, from `series`.
         read: What makes the reading: `reading`, or `balance_reading` for a balance.
         subject: The series that the sentence speaks of, when the chart draws several.
+        after: What the reader must know of the measured years, as a whole sentence.
     """
     known, forecast = frame[~frame["forecast"]], frame[frame["forecast"]]["year"]
+    later = "" if forecast.empty else f"Des prévisions ensuite, jusqu’en {forecast.max()}."
     return read(
         by_year(zip(known["year"], known["value"], strict=True)),
         lambda value: points(value, SHOWN_DECIMALS),
         subject=subject,
-        after="" if forecast.empty else f"Des prévisions ensuite, jusqu’en {forecast.max()}.",
+        after=" ".join(filter(None, (after, later))),
+    )
+
+
+def below_threshold(frame: pd.DataFrame) -> str:
+    """Return the count of the measured years whose balance, as shown, is under the threshold."""
+    known = frame[~frame["forecast"]]
+    if known.empty:
+        return ""
+    count = int((shown(known["value"]) < -MAASTRICHT_DEFICIT).sum())
+    return (
+        f"Le solde public est plus bas que {number(-MAASTRICHT_DEFICIT, 0)} points de PIB dans "
+        f"{count} des {len(known)} années constatées de {known['year'].min()} à "
+        f"{known['year'].max()}."
     )
 
 
@@ -232,8 +258,8 @@ def debt_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
         table=table,
         system=WORLD,
         sources=(INSEE, COMMISSION),
-        readings=(measured(pct),),
-        note=forecast_note(pct, "tirets"),
+        readings=(measured(pct, partial(reading, extremes=BOTH)),),
+        note=chart_note(pct, "tirets", MAASTRICHT_DEBT),
         file=FILE,
     )
     return drawn, pct
@@ -262,9 +288,9 @@ def deficit_chart(rows: pd.DataFrame) -> tuple[Chart, pd.DataFrame]:
         table=table,
         system=WORLD,
         sources=(COMMISSION,),
-        readings=(measured(pct, balance_reading),),
+        readings=(measured(pct, balance_reading, after=below_threshold(pct)),),
         key=forecasts("balance") if later else (),
-        note=forecast_note(pct, "contour"),
+        note=chart_note(pct, "contour", -MAASTRICHT_DEFICIT),
         file=FILE,
     )
     return drawn, pct
@@ -311,7 +337,7 @@ def sub_sector_charts(rows: pd.DataFrame) -> tuple[tuple[Chart, ...], Table]:
                 ),
                 table=table,
                 system=WORLD,
-                sources=(INSEE, COMMISSION),
+                sources=(INSEE,),
                 readings=(measured(frame, balance_reading),),
                 key=forecasts("balance") if later else (),
                 file=FILE,
@@ -374,16 +400,28 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Chart, Chart]:
     return balance, debt
 
 
-def provisional_year(rows: pd.DataFrame) -> Paragraph:
-    """Say that the last measured year is provisional, and what an earlier publication gave."""
+def provisional_year(rows: pd.DataFrame, last: int | None) -> Paragraph:
+    """Say that the last measured year is provisional, and what an earlier publication gave.
+
+    The note of the Insee is about `PROVISIONAL_YEAR`. A later year is named before it.
+
+    Args:
+        rows: The rows of the mart.
+        last: The last measured year of the page, or None when it has none.
+    """
     earlier = series(rows, "net_lending", GENERAL, "eur").set_index("year")["value"]
     against = (
         f", contre {number(-earlier[PROVISIONAL_YEAR], 1)} ici"
         if PROVISIONAL_YEAR in earlier.index
         else ""
     )
+    newer = (
+        f"Les chiffres de {last}, les derniers publiés, peuvent changer. "
+        if last is not None and last > PROVISIONAL_YEAR
+        else ""
+    )
     return Paragraph(
-        "Non. Selon l’Insee, au 28 août 2026, ",
+        f"Non. {newer}Selon l’Insee, au 28 août 2026, ",
         Link(
             f"les chiffres de {PROVISIONAL_YEAR} sont provisoires et ceux de "
             f"{PROVISIONAL_YEAR - 1} semi-définitifs",
@@ -406,9 +444,13 @@ def forecast_caveat(debt: pd.DataFrame, deficit: pd.DataFrame) -> Paragraph:
 
 def caveats(rows: pd.DataFrame, debt: pd.DataFrame, deficit: pd.DataFrame) -> BeforeComparing:
     """Return the block « Avant de comparer »: the budget, the last year, the forecasts."""
+    last = max(
+        (int(year) for frame in (debt, deficit) for year in frame[~frame["forecast"]]["year"]),
+        default=None,
+    )
     asked = [
         Caveat("Ces chiffres sont-ils ceux du budget de l’État ?", NOT_THE_BUDGET),
-        Caveat("Le dernier chiffre mesuré est-il définitif ?", (provisional_year(rows),)),
+        Caveat("Le dernier chiffre mesuré est-il définitif ?", (provisional_year(rows, last),)),
     ]
     if forecast_year_list(debt, deficit):
         asked.append(
@@ -433,7 +475,9 @@ def sources_fold(rows: pd.DataFrame) -> Fold:
                 "d’AMECO pour que la série n’ait qu’un producteur.",
             ),
             Paragraph(
-                "Pour la dette, chaque année que l’Insee donne vient de sa série (",
+                "La dette publique est la dette de l’ensemble des administrations publiques au "
+                "31 décembre, au sens du traité de Maastricht. Chaque année que l’Insee donne "
+                "vient de sa série (",
                 Code("insee-debt-sector"),
                 ") ; pour les années suivantes, c’est celle de la Commission européenne (",
                 Code("ameco-gross-debt"),
@@ -579,7 +623,7 @@ def summary(deficit: pd.DataFrame, debt: pd.DataFrame, drawn: Chart) -> Summary 
         else f" ; en {debt_year}, la dette publique est de {share}"
     )
     provisional = (
-        ", chiffres provisoires" if max(balance_year, debt_year) == PROVISIONAL_YEAR else ""
+        ", chiffres provisoires" if max(balance_year, debt_year) >= PROVISIONAL_YEAR else ""
     )
     return Summary(
         f"En {balance_year}, {name} (ensemble des administrations publiques) est {amount}"
@@ -650,6 +694,9 @@ PAGE = Page(
     title="Toutes les administrations publiques",
     heading="Et avec les collectivités locales et la Sécurité sociale ?",
     folder="public",
+    description=(
+        "La dette et le solde de toutes les administrations publiques, et pas seulement de l’État."
+    ),
     content=content,
     marts=(MART,),
     method=MethodPage.COMMON_RULES,

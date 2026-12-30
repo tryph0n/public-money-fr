@@ -125,8 +125,24 @@ def test_a_year_that_becomes_measured_leaves_the_dashes_the_outlines_and_the_not
     ]
     assert list(drawn_levels(debt.spec, "line.debt.forecast")) == []
     assert list(drawn_levels(balance.spec, "fill.balance.forecast")) == []
-    assert (debt.note, balance.note, balance.key) == (None, None, ())
+    assert (debt.note, balance.note, balance.key) == (
+        "Le trait pointillé est le seuil du traité de Maastricht : 60 points de PIB.",
+        "Le trait pointillé est le seuil du traité de Maastricht : −3 points de PIB.",
+        (),
+    )
     assert len(content({MART: measured}).closing[0].caveats) == 2
+
+
+def test_the_reading_counts_the_measured_years_whose_shown_balance_is_under_the_threshold() -> None:
+    rows = mart_rows((-2.0, -4.0, -3.04, -3.06, 1.0))
+
+    chart = charts(make_mart(rows))["Solde public de chaque année, négatif pour un déficit"]
+
+    (read,) = chart.readings
+    assert read.sentence.endswith(
+        "Le solde public est plus bas que −3 points de PIB dans 2 des 5 années constatées de 1993 "
+        "à 1997. Des prévisions ensuite, jusqu’en 1998."
+    )
 
 
 def test_the_notes_under_the_charts_name_the_forecast_years_and_how_they_are_drawn(
@@ -134,11 +150,11 @@ def test_the_notes_under_the_charts_name_the_forecast_years_and_how_they_are_dra
 ) -> None:
     built = charts(mart)
 
-    assert built["Dette publique au sens de Maastricht"].note == (
-        "En tirets : prévisions de la Commission européenne, 1998"
+    assert str(built["Dette publique au sens de Maastricht"].note).endswith(
+        " En tirets : prévisions de la Commission européenne, 1998."
     )
-    assert built["Solde public de chaque année, négatif pour un déficit"].note == (
-        "En contour : prévisions de la Commission européenne, 1998"
+    assert str(built["Solde public de chaque année, négatif pour un déficit"].note).endswith(
+        " En contour : prévisions de la Commission européenne, 1998."
     )
 
 
@@ -226,9 +242,7 @@ def test_the_page_asks_the_three_questions_to_ask_before_comparing(mart: Mart) -
     )
 
 
-def test_the_caveat_on_the_last_year_gives_the_2025_deficit_of_the_mart_and_the_earlier_one() -> (
-    None
-):
+def test_the_caveat_on_the_last_year_names_a_newer_one_and_gives_the_two_deficits_of_2025() -> None:
     rows = pd.concat(
         [mart_rows(), pd.DataFrame([line(2025, "net_lending", "S13", "eur", -151.592e9)])],
         ignore_index=True,
@@ -236,6 +250,7 @@ def test_the_caveat_on_the_last_year_gives_the_2025_deficit_of_the_mart_and_the_
 
     built = content({MART: make_mart(rows)})
     without = content({MART: make_mart(mart_rows())})
+    newer = content({MART: make_mart(mart_rows().assign(year=mart_rows()["year"] + 29))})
 
     def last_year(page: Content) -> str:
         (before,) = [b for b in page.closing if isinstance(b, BeforeComparing)]
@@ -243,6 +258,10 @@ def test_the_caveat_on_the_last_year_gives_the_2025_deficit_of_the_mart_and_the_
 
     assert "en mai 2026, contre 151,6 ici" in last_year(built)
     assert "en mai 2026." in last_year(without)
+    assert last_year(newer).startswith(
+        "Non. Les chiffres de 2026, les derniers publiés, peuvent changer. Selon l’Insee"
+    )
+    assert last_year(without).startswith("Non. Selon l’Insee")
 
 
 @pytest.mark.parametrize(
@@ -275,6 +294,13 @@ def test_the_caveat_on_the_last_year_gives_the_2025_deficit_of_the_mart_and_the_
             "En 2025, le déficit public (ensemble des administrations publiques) est de 5,1 % "
             "du PIB et la dette publique de 42,0 % du PIB, chiffres provisoires.",
             id="the provisional year says so",
+        ),
+        pytest.param(
+            29,
+            (-2.0, -4.0, -3.5, -1.0, -5.1),
+            "En 2026, le déficit public (ensemble des administrations publiques) est de 5,1 % "
+            "du PIB et la dette publique de 42,0 % du PIB, chiffres provisoires.",
+            id="a year after the provisional one says so too",
         ),
     ],
 )
