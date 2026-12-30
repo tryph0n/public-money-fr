@@ -1708,6 +1708,59 @@ thead th:first-child {
   }
 }
 
+/* With a larger browser font (the `rem` of a media query follows it), a header would make the table
+   scroll. Three figures then take two lines, the third with the whole width, so that the rule under
+   the row is whole. Four figures with a long word in a header take one line each. A figure is on
+   the right, so the room at its left is not needed. */
+@media (max-width: 18.99rem) {
+  .stacked tr > :not(:first-child) {
+    padding-inline-start: 0;
+  }
+
+  .stacked:has(thead th:nth-child(4):not(.phrase)) table {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+  }
+
+  .stacked:has(thead th:nth-child(4):not(.phrase)) tr > :is(:nth-child(2), :nth-child(3)) {
+    border-bottom: 0;
+  }
+
+  .stacked:has(thead th:nth-child(4):not(.phrase)) tr > :is(:nth-child(3), :nth-child(4)) {
+    padding-inline-end: var(--space-2);
+  }
+
+  .stacked tr > :nth-child(4):is(:last-child, :has(+ .phrase)) {
+    grid-column: 1 / -1;
+  }
+
+  .stacked.paired:has(thead th:nth-child(4)) table {
+    grid-template-columns: minmax(min-content, 1fr);
+  }
+
+  .stacked.paired:has(thead th:nth-child(4)) tr > :not(:first-child) {
+    padding-inline-end: var(--space-2);
+  }
+
+  .stacked.paired:has(thead th:nth-child(4)) tr > :not(:first-child, :last-child) {
+    border-bottom: 0;
+  }
+}
+
+/* On a phone with a font at 200 %, each figure takes one line. */
+@media (max-width: 12.99rem) {
+  .stacked:has(thead th:nth-child(3):not(.phrase)) table {
+    grid-template-columns: minmax(min-content, 1fr);
+  }
+
+  .stacked:has(thead th:nth-child(3):not(.phrase)) tr > :not(:first-child) {
+    padding-inline-end: var(--space-2);
+  }
+
+  .stacked:has(thead th:nth-child(3):not(.phrase)) tr > :not(:first-child, :last-child) {
+    border-bottom: 0;
+  }
+}
+
 /* Footer: on the desk, under a rule. */
 
 .site-footer {

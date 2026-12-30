@@ -6,7 +6,7 @@ import altair as alt
 import pytest
 from playwright.sync_api import Browser
 
-from tests.browser_support import axe_violations, browsing
+from tests.browser_support import axe_violations, browsing, set_browser_font
 from tests.site_support import completed, project_site
 from web.charts import NUMBER_LOCALE, chart
 from web.model import (
@@ -249,17 +249,28 @@ def test_on_a_phone_a_phrase_takes_the_line_under_the_figures_and_the_table_does
 
 
 @pytest.mark.parametrize(
-    ("width", "headers", "lines"),
+    ("width", "font", "headers", "lines"),
     [
-        (390, ("Écart (points de croissance)", "Budget voté", "Solde (Md€)"), 1),
-        (390, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 1),
-        (390, ("Ensemble", "Administrations centrales", "Administrations locales", "Reste"), 2),
-        (320, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 2),
+        (390, 16, ("Écart (points de croissance)", "Budget voté", "Solde (Md€)"), 1),
+        (390, 16, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 1),
+        (390, 16, ("Ensemble", "Administrations centrales", "Administrations locales", "Reste"), 2),
+        (320, 16, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 2),
+        (390, 24, ("Écart (points de croissance)", "Croissance prévue", "Croissance observée"), 2),
+        (390, 24, ("Ensemble", "Administrations centrales", "Administrations locales", "Reste"), 4),
+        (390, 32, ("Écart (points de croissance)", "Croissance prévue", "Croissance observée"), 3),
     ],
-    ids=["three", "four", "four-with-a-long-word", "four-on-the-narrowest-phone"],
+    ids=[
+        "three",
+        "four",
+        "four-with-a-long-word",
+        "four-on-the-narrowest-phone",
+        "three-with-a-larger-font",
+        "four-with-a-long-word-and-a-larger-font",
+        "three-with-a-font-at-200-percent",
+    ],
 )
 def test_on_a_phone_each_header_ends_where_its_figures_end_and_the_table_does_not_scroll(
-    browser: Browser, tmp_path: Path, width: int, headers: tuple[str, ...], lines: int
+    browser: Browser, tmp_path: Path, width: int, font: int, headers: tuple[str, ...], lines: int
 ) -> None:
     rows = (Row("2025", (-1.2,) * len(headers)), Row("2024", (NOT_COMPUTABLE,) * len(headers)))
     page = SitePage("index.html", title="Page", content=lambda _: Content())
@@ -272,6 +283,7 @@ def test_on_a_phone_each_header_ends_where_its_figures_end_and_the_table_does_no
     tops = "(cells) => new Set(cells.map((cell) => cell.getBoundingClientRect().top)).size"
     with browsing(browser, tmp_path, viewport={"width": width, "height": 800}) as seen:
         page_ = seen.open("index.html")
+        set_browser_font(page_, font)
         scroll_width, client_width = page_.locator(".table-scroll").evaluate(
             "(box) => [box.scrollWidth, box.clientWidth]"
         )

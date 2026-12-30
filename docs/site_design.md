@@ -261,7 +261,8 @@ its sentence, and names it.
 - On a phone, a table of up to five columns puts the name on its own line, and a column of phrases on
   a line under the figures; a wider one scrolls in its box, with the first column fixed, and the box
   keeps its name and its keyboard stop. A table of four years shows its last column with no scroll at
-  390 px.
+  390 px. With a larger browser font, the figures of a row take two lines, then one line each, so that
+  a table of up to five columns does not scroll at 390 px up to a font of 200 %.
 - A fold can hold any block. A link to a fold or to an element in it opens the fold. On paper, the
   folds are open and the rows behind a button print; a row that a filter leaves out does not. The
   contents and the folder of the next page do not print, because a link leads nowhere on a sheet.
