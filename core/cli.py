@@ -1,6 +1,7 @@
 """Command line of the project: `uv run python -m core COMMAND`.
 
-Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`, `coverage`.
+Commands: `fetch`, `build`, `extract`, `validate`, `publish`, `nomenclature-page`, `coverage`,
+`version`.
 Exit codes:
 
 - 0: success; a command with nothing to do (no builder registered) also exits 0.
@@ -26,7 +27,10 @@ Exit codes:
   that the builder does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when
   the file of `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is
   not a list of strings, or names an unknown dataset (the message names the file; nothing is
-  built, checked or uploaded), and for `coverage --blocked` without `--check`.
+  built, checked or uploaded), and for `coverage --blocked` without `--check`. Also 2 for
+  `version` when the file of versions cannot be used (the message names it), the dataset has no
+  table, its tables equal its last version and no `--note` is given, or `--update-last` finds no
+  entry to complete.
 - 3: `fetch` only: every other source was fetched, but the host of at least one source did not
   answer, limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with `Retry-After`).
   When the host says how long, the fetch first waits and tries again, up to 571 seconds of waits
@@ -59,6 +63,13 @@ from core.parse.errors import ParserLayoutError
 from core.publish.errors import PublishStop
 from core.publish.hub import DATASET_NAMES
 from core.publish.publisher import run
+from core.publish.versions import (
+    VERSIONS_DIR,
+    VersionsError,
+    load_entries,
+    next_entries,
+    write_entries,
+)
 from core.sources.manifest import MANIFEST_DIR, ManifestError, Source, load_manifest
 from core.tables.blocked import BlockedReportError, read_blocked, with_readers, without_blocked
 from core.tables.build import (
@@ -83,6 +94,7 @@ from core.tables.coverage import (
 from core.tables.manual import DEFAULT_ROWS_DIR, ManualRowsError, extract_frame
 from core.tables.nomenclature import Nomenclature
 from core.tables.nomenclature_changes import UnexplainedGapError, nomenclature_changes_page
+from core.tables.shape import dataset_shape
 from core.tables.writer import TableError
 
 REFUSAL_EXIT_CODE = 4
@@ -118,6 +130,10 @@ _PATH_OPTIONS = {
     "--coverage-dir": (
         "folder of the committed coverage summaries, one CSV file for each summary",
         DEFAULT_COVERAGE_DIR,
+    ),
+    "--versions-dir": (
+        "folder of the files of the versions of the datasets, one JSON file for each dataset",
+        VERSIONS_DIR,
     ),
     "--output": ("page to write", _ROOT / "docs" / "nomenclature_changes.md"),
 }
@@ -225,6 +241,27 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_path_options(coverage, "--build-dir", "--coverage-dir")
     _add_blocked_option(coverage, "; goes with --check only")
+    version = commands.add_parser(
+        "version",
+        help="write the entry of a new version of a dataset, or complete the last one, from its "
+        "registered tables (docs/develop.md, section Versions of a dataset)",
+    )
+    version.add_argument("dataset", choices=DATASET_NAMES, help="the dataset to record")
+    version.add_argument(
+        "--update-last",
+        action="store_true",
+        help="complete the last entry with the tables as they are now, because that version is "
+        "not published yet (the card of the dataset on Hugging Face does not give it); its "
+        "number rises only if the change needs it, and the entry is removed when its whole "
+        "change is undone",
+    )
+    version.add_argument(
+        "--note",
+        help="a sentence for the entry, for what the tables do not show, for example a renamed "
+        "column with its old and its new name; alone, it records a correction of the processing "
+        "that changes no table, as a patch version",
+    )
+    _add_path_options(version, "--versions-dir")
     return parser
 
 
@@ -451,6 +488,37 @@ def _publish(
     return code
 
 
+def _version(args: argparse.Namespace, builders: Sequence[Builder]) -> int:
+    """Run the `version` command: record the tables of a dataset in its file of versions."""
+    try:
+        before = load_entries(args.dataset, args.versions_dir)
+        entries = next_entries(
+            before,
+            dataset_shape(args.dataset, builders),
+            update_last=args.update_last,
+            note=args.note,
+        )
+    except (VersionsError, TableError) as error:
+        logger.error("%s", error)
+        return 2
+    path = write_entries(args.dataset, entries, args.versions_dir)
+    version = entries[-1].version
+    if len(entries) < len(before):
+        print(
+            f"wrote {path}: removed version {before[-1].version}; the tables equal {version} "
+            "again; this is right only if the card of the dataset on Hugging Face does not "
+            f"give {before[-1].version}"
+        )
+    elif args.update_last:
+        print(
+            f"wrote {path}: completed version {version} in place; this is right only if the "
+            "card of the dataset on Hugging Face does not give it"
+        )
+    else:
+        print(f"wrote {path}: {args.dataset} is at version {version}")
+    return 0
+
+
 def _register(builders: Sequence[Builder] | None) -> list[Builder] | None:
     """Return the registered builders after their check, or None after the error is logged."""
     try:
@@ -491,6 +559,9 @@ def main(argv: Sequence[str] | None = None, builders: Sequence[Builder] | None =
             return 2
     if args.command == "nomenclature-page":
         return _nomenclature_page(args)
+    if args.command == "version":
+        registered = _register(builders)
+        return 2 if registered is None else _version(args, registered)
     if args.command == "coverage":
         registered = _register(builders)
         return (

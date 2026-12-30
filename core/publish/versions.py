@@ -26,15 +26,23 @@ or a rewrite of the entry of a published version; the developer raises the numbe
 two, and the review sees the others in the diff.
 """
 
+import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
+from pathlib import Path
 
 from core.tables.shape import ColumnShape, TableShape
 
+VERSIONS_DIR = Path(__file__).parent / "versions"
 #: The first version of each dataset. It is before 1.0.0, so its tables can still change.
 FIRST_VERSION = "0.9.0"
+FIRST_TEXT = (
+    f"First version, before version 1.0.0. The tag v{FIRST_VERSION} keeps the files as they are "
+    "at this version, for good. The tables and columns can still change until version 1.0.0, and "
+    "such a change gets a new version."
+)
 _VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 
 
@@ -68,6 +76,11 @@ class Entry:
     changes: tuple[str, ...]
     #: The tables of the dataset at this version.
     tables: Mapping[str, TableShape]
+
+
+def versions_path(dataset: str, folder: Path = VERSIONS_DIR) -> Path:
+    """Return the file of the versions of a dataset."""
+    return folder / f"{dataset}.json"
 
 
 def parse_version(text: str) -> tuple[int, int, int]:
@@ -244,3 +257,171 @@ def check_entries(
             f"changed for a reader in {path}"
         )
     return problems
+
+
+def _texts(changes: Sequence[Change]) -> tuple[str, ...]:
+    """Return the sentence of each change, for the list of an entry."""
+    return tuple(f"{change.text[0].upper()}{change.text[1:]}." for change in changes)
+
+
+def next_entries(
+    entries: tuple[Entry, ...],
+    current: Mapping[str, TableShape],
+    *,
+    update_last: bool = False,
+    note: str | None = None,
+) -> tuple[Entry, ...]:
+    """Return the versions of a dataset with the change of its tables recorded.
+
+    Args:
+        entries: The versions now, oldest first.
+        current: The tables that the code makes now.
+        update_last: Complete the last entry with the new shape, because that version is not
+            published. Its texts say what changed since the version before it, which is the only
+            one that a reader saw: a sentence that the new shape makes false goes, a sentence
+            that the developer wrote stays, and a new change adds its sentence. The first
+            version keeps its texts. The number rises only if the change needs it, as compared
+            with the version before, and never falls. When the tables equal the version before
+            again and no sentence is left, the entry is removed, because no reader saw it.
+        note: A sentence for the entry; a correction of the processing that changes no table
+            needs one, and gives a patch version.
+
+    Returns:
+        The versions with the new or completed entry; one entry fewer when `update_last` undoes
+        the whole change of the last entry.
+
+    Raises:
+        VersionsError: If the dataset has no table, there is nothing to record (the tables equal
+            the last entry and no note is given), or `update_last` has no entry to complete.
+    """
+    if not current:
+        raise VersionsError("the dataset has no table, so it has no version")
+    extra = () if note is None else (note,)
+    if not entries:
+        if update_last:
+            raise VersionsError("the dataset has no version to complete")
+        return (Entry(FIRST_VERSION, (FIRST_TEXT, *extra), dict(current)),)
+    last = entries[-1]
+    changes = diff_shapes(last.tables, current)
+    if not changes and not extra:
+        raise VersionsError(
+            f"the tables equal version {last.version}; for a correction of the processing "
+            "that changes no table, give a sentence with `--note`"
+        )
+    if not update_last:
+        version = bump(last.version, required_level(changes))
+        return (*entries, Entry(version, (*_texts(changes), *extra), dict(current)))
+    if len(entries) == 1:
+        return (Entry(last.version, (*last.changes, *extra), dict(current)),)
+    before = entries[-2]
+    since = diff_shapes(before.tables, current)
+    old = _texts(diff_shapes(before.tables, last.tables))
+    new = _texts(since)
+    texts = (
+        *(text for text in last.changes if text not in old or text in new),
+        *(text for text in new if text not in old),
+        *extra,
+    )
+    if not since and not texts:
+        return entries[:-1]
+    version = max(last.version, bump(before.version, required_level(since)), key=parse_version)
+    return (*entries[:-1], Entry(version, texts, dict(current)))
+
+
+def _column_json(column: ColumnShape) -> str:
+    data: dict[str, object] = {"type": column.type, "nullable": column.nullable}
+    if column.allowed is not None:
+        data["allowed"] = list(column.allowed)
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _table_json(table: TableShape) -> str:
+    columns = ",\n".join(
+        f"            {json.dumps(name)}: {_column_json(column)}"
+        for name, column in table.columns.items()
+    )
+    return (
+        f'{{\n          "key": {json.dumps(list(table.key))},\n'
+        f'          "columns": {{\n{columns}\n          }}\n        }}'
+    )
+
+
+def dump_entries(entries: tuple[Entry, ...]) -> str:
+    """Return the text of the file of versions: one line for each column, so a diff is short."""
+    blocks = []
+    for entry in entries:
+        tables = ",\n".join(
+            f"        {json.dumps(name)}: {_table_json(table)}"
+            for name, table in entry.tables.items()
+        )
+        changes = ",\n".join(
+            f"        {json.dumps(text, ensure_ascii=False)}" for text in entry.changes
+        )
+        blocks.append(
+            f'    {{\n      "version": {json.dumps(entry.version)},\n'
+            f'      "changes": [\n{changes}\n      ],\n'
+            f'      "tables": {{\n{tables}\n      }}\n    }}'
+        )
+    return '{\n  "versions": [\n' + ",\n".join(blocks) + "\n  ]\n}\n"
+
+
+def _column_from(data: object) -> ColumnShape:
+    if not isinstance(data, dict):
+        raise TypeError("a column is an object")
+    allowed = data.get("allowed")
+    return ColumnShape(
+        type=str(data["type"]),
+        nullable=bool(data["nullable"]),
+        allowed=None if allowed is None else tuple(str(value) for value in allowed),
+    )
+
+
+def load_entries(dataset: str, folder: Path = VERSIONS_DIR) -> tuple[Entry, ...]:
+    """Read the versions of a dataset.
+
+    Args:
+        dataset: The dataset name.
+        folder: The folder of the files; the one of the repository by default.
+
+    Returns:
+        The versions, oldest first; empty when the dataset has no file, because it has no table.
+
+    Raises:
+        VersionsError: If the file cannot be read or does not have the form that
+            `dump_entries` writes; the message names the file.
+    """
+    path = versions_path(dataset, folder)
+    if not path.is_file():
+        return ()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        entries = tuple(
+            Entry(
+                version=str(item["version"]),
+                changes=tuple(str(text) for text in item["changes"]),
+                tables={
+                    name: TableShape(
+                        key=tuple(str(column) for column in table["key"]),
+                        columns={
+                            column: _column_from(shape)
+                            for column, shape in table["columns"].items()
+                        },
+                    )
+                    for name, table in item["tables"].items()
+                },
+            )
+            for item in data["versions"]
+        )
+        for item in entries:
+            parse_version(item.version)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise VersionsError(f"{path}: cannot be used: {error!r}") from error
+    return entries
+
+
+def write_entries(dataset: str, entries: tuple[Entry, ...], folder: Path = VERSIONS_DIR) -> Path:
+    """Write the file of versions of a dataset, and return its path."""
+    path = versions_path(dataset, folder)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(dump_entries(entries), encoding="utf-8")
+    return path

@@ -1,3 +1,4 @@
+import dataclasses
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -5,12 +6,17 @@ import pandas as pd
 import pandera.pandas as pa
 import pytest
 
+from core.cli import main
 from core.publish.versions import (
     Entry,
     Level,
+    VersionsError,
     bump,
     check_entries,
     diff_shapes,
+    dump_entries,
+    load_entries,
+    next_entries,
 )
 from core.sources.manifest import Source
 from core.tables.build import Builder
@@ -232,6 +238,126 @@ def test_a_problem_names_the_smallest_number_and_the_file_to_edit() -> None:
     assert "core/publish/versions/core.json" in problems[-1]
 
 
+def test_a_new_entry_or_a_correction_is_added_after_the_last_one() -> None:
+    added = table(*BASE.columns.items(), ("n", AMOUNT))
+    first = (entry("1.0.0"),)
+
+    appended = next_entries(first, one(added))
+    patched = next_entries(first, one(BASE), note="Corrected the amounts of 2020.")
+
+    assert [e.version for e in appended] == ["1.0.0", "1.1.0"]
+    assert appended[-1].changes == ("Table t, column n: added.",)
+    assert [(e.version, e.changes) for e in patched] == [
+        ("1.0.0", ("Something.",)),
+        ("1.0.1", ("Corrected the amounts of 2020.",)),
+    ]
+
+
+def test_the_first_entry_completed_in_place_keeps_its_texts_and_takes_the_new_shape() -> None:
+    first = (entry("0.9.0"),)
+
+    changed = next_entries(first, one(NO_NOTE), update_last=True)
+    noted = next_entries(first, one(NO_NOTE), update_last=True, note="Amounts in cents.")
+
+    assert [(e.version, e.changes, e.tables) for e in changed] == [
+        ("0.9.0", ("Something.",), one(NO_NOTE))
+    ]
+    assert noted[0].changes == ("Something.", "Amounts in cents.")
+
+
+def test_a_later_entry_completed_in_place_says_what_changed_since_the_version_before() -> None:
+    added = table(*BASE.columns.items(), ("n", AMOUNT))
+    written = Entry("1.1.0", ("Table t, column n: added.", "Written by hand."), one(added))
+    entries = (entry("1.0.0"), written)
+
+    gone = next_entries(entries, one(BASE), update_last=True)
+    other = next_entries(entries, one(NO_NOTE), update_last=True, note="Dropped the amounts.")
+    kept = next_entries(
+        entries, one(table(*added.columns.items(), ("m", AMOUNT))), update_last=True
+    )
+    undone = next_entries(
+        (entry("1.0.0"), Entry("1.1.0", ("Table t, column n: added.",), one(added))),
+        one(BASE),
+        update_last=True,
+    )
+
+    assert [(e.version, e.changes) for e in gone] == [
+        ("1.0.0", ("Something.",)),
+        ("1.1.0", ("Written by hand.",)),
+    ]
+    assert [(e.version, e.changes) for e in other[1:]] == [
+        ("2.0.0", ("Written by hand.", "Table t, column amount: removed.", "Dropped the amounts."))
+    ]
+    assert [e.version for e in undone] == ["1.0.0"]
+    assert kept[1].changes == (
+        "Table t, column n: added.",
+        "Written by hand.",
+        "Table t, column m: added.",
+    )
+    assert (kept[1].version, kept[1].tables["t"].columns.keys()) == (
+        "1.1.0",
+        {"year", "amount", "unit", "n", "m"},
+    )
+
+
+def test_the_first_tables_of_a_dataset_start_at_0_9_0() -> None:
+    (first,) = next_entries((), one(BASE))
+
+    (noted,) = next_entries((), one(BASE), note="Built from the 2020 files.")
+
+    assert first.version == "0.9.0"
+    assert "can still change until version 1.0.0" in first.changes[0]
+    assert first.tables == one(BASE)
+    assert noted.changes[1:] == ("Built from the 2020 files.",)
+
+
+@pytest.mark.parametrize(
+    ("entries", "current", "update_last", "message"),
+    [
+        pytest.param((), {}, False, "has no table", id="no table"),
+        pytest.param((entry("1.0.0"),), one(BASE), False, "equal version 1.0.0", id="no change"),
+        pytest.param((), one(BASE), True, "no version to complete", id="no entry to complete"),
+    ],
+)
+def test_recording_nothing_is_refused(
+    entries: tuple[Entry, ...],
+    current: Mapping[str, TableShape],
+    update_last: bool,
+    message: str,
+) -> None:
+    with pytest.raises(VersionsError, match=message):
+        next_entries(entries, current, update_last=update_last)
+
+
+def test_the_file_of_versions_reads_back_as_written(tmp_path: Path) -> None:
+    entries = (
+        Entry("1.0.0", ("First.",), one(BASE)),
+        Entry("1.1.0", ('Né "é".',), {**one(BASE), "u": table(("year", YEAR), key=("year",))}),
+    )
+    (tmp_path / "core.json").write_text(dump_entries(entries), encoding="utf-8")
+
+    assert load_entries("core", tmp_path) == entries
+    assert load_entries("finance", tmp_path) == ()
+
+
+def test_a_broken_file_of_versions_is_refused_with_its_name(tmp_path: Path) -> None:
+    (tmp_path / "core.json").write_text('{"versions": [{"version": "1.0.0"}]}', encoding="utf-8")
+
+    with pytest.raises(VersionsError, match="core.json"):
+        load_entries("core", tmp_path)
+
+
+def test_a_number_that_is_not_a_version_is_refused_with_the_name_of_the_file(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "core.json").write_text(
+        dump_entries((entry("1.0.0"),)).replace("1.0.0", "1.1"), encoding="utf-8"
+    )
+
+    with pytest.raises(VersionsError, match=r"core\.json.*MAJOR\.MINOR\.PATCH"):
+        load_entries("core", tmp_path)
+
+
 def stub_builder(dataset: str = "core") -> Builder:
     schema = pa.DataFrameSchema(
         {
@@ -257,3 +383,51 @@ def test_the_shape_has_the_type_of_the_file_the_empty_cells_and_the_sorted_allow
         key=("year", "stage"),
     )
     assert dataset_shape("finance", [stub_builder()]) == {}
+
+
+def test_the_command_writes_the_first_version_then_refuses_an_unchanged_dataset(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    argv = ["version", "core", "--versions-dir", str(tmp_path)]
+
+    assert main(argv, [stub_builder()]) == 0
+    assert [e.version for e in load_entries("core", tmp_path)] == ["0.9.0"]
+    assert main(argv, [stub_builder()]) == 2
+    assert "equal version 0.9.0" in caplog.text
+    assert main(["version", "finance", "--versions-dir", str(tmp_path)], [stub_builder()]) == 2
+
+
+def test_the_command_completes_the_last_version_in_place_with_a_note(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = ["--versions-dir", str(tmp_path)]
+    assert main(["version", "core", *folder], [stub_builder()]) == 0
+
+    code = main(
+        ["version", "core", "--update-last", "--note", "Levels are in cents.", *folder],
+        [stub_builder()],
+    )
+
+    (only,) = load_entries("core", tmp_path)
+    assert code == 0
+    assert (only.version, only.changes[1:]) == ("0.9.0", ("Levels are in cents.",))
+    assert "completed version 0.9.0 in place" in capsys.readouterr().out
+
+
+def test_the_command_removes_an_unpublished_version_when_its_change_is_undone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = ["--versions-dir", str(tmp_path)]
+    plain = stub_builder()
+    schema = plain.schema.add_columns({"extra": pa.Column("string", description="Extra.")})
+    wider = dataclasses.replace(plain, schema=schema)
+    assert main(["version", "core", *folder], [plain]) == 0
+    assert main(["version", "core", *folder], [wider]) == 0
+    assert [e.version for e in load_entries("core", tmp_path)] == ["0.9.0", "0.9.1"]
+
+    assert main(["version", "core", "--update-last", *folder], [plain]) == 0
+
+    assert [e.version for e in load_entries("core", tmp_path)] == ["0.9.0"]
+    out = capsys.readouterr().out
+    assert "removed version 0.9.1; the tables equal 0.9.0 again" in out
+    assert "right only if the card of the dataset on Hugging Face does not give 0.9.1" in out
