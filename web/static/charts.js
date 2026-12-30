@@ -112,13 +112,14 @@
   }
 
   /* The state of each chart: `place` is the box of its drawing, `theme` the theme of its drawing,
-     `clear` takes the drawing down, `near` tells that the reader sees the place or soon will, `busy`
+     `drawn` the view of Vega, `clear` takes the drawing down, `near` tells that the reader sees the place or soon will, `busy`
      that a drawing is under way, and `failed` that no other drawing may start. */
   const charts = [...document.querySelectorAll(".chart")].map((chart) => ({
     chart,
     place: chart.querySelector(".chart-place"),
     data: JSON.parse(chart.querySelector("script").textContent),
     theme: null,
+    drawn: null,
     clear: () => {},
     near: false,
     busy: false,
@@ -215,6 +216,19 @@
     };
   }
 
+  /* A chart whose spec gives a width for paper (`PAPER_WIDTH` of `web/charts.py`) takes it on a sheet,
+     with its form for the default font: its form for a small screen is higher than the sheet, and made
+     smaller to fit, its text could not be read. The drawing follows its frame again on the screen. */
+  let printing = false;
+  function fitMedium({ drawn, data: { spec } }) {
+    const paper = spec.params?.find(({ name }) => name === "paper_width");
+    if (!drawn || !paper) return;
+    drawn
+      .signal("width", printing ? paper.value : drawn.container().clientWidth)
+      .signal("enlarged", !printing && growth > 1)
+      .run();
+  }
+
   /* Draw a chart in the theme in force, in place of its drawing if it has one. The browser paints
      no empty frame between the two: `vegaEmbed` waits for no task when the rows are in the spec. */
   async function draw(state) {
@@ -223,12 +237,15 @@
     const putBack = state.theme ? placeIn(view) : () => {};
     state.theme = window.themeInForce();
     state.clear();
+    state.drawn = null;
     const embedded = await vegaEmbed(view, sized(spec, window.chartThemes[state.theme]), {
       ...options,
       logger: loggerOf(state),
       expressionFunctions: { [FUNCTION]: show },
       patch: (compiled) => wrapTexts(compiled, show),
     });
+    state.drawn = embedded.view;
+    if (printing) fitMedium(state);
     const observer = nameDrawing(chart, embedded.view.container());
     state.clear = () => {
       observer.disconnect();
@@ -298,5 +315,11 @@
   });
   /* A printed page has all its charts. The browser prints when the listener and the drawings that it
      starts have ended, as they wait for no task. */
-  window.addEventListener("beforeprint", () => charts.forEach(update));
+  for (const [event, value] of [["beforeprint", true], ["afterprint", false]]) {
+    window.addEventListener(event, () => {
+      printing = value;
+      charts.forEach(fitMedium);
+      if (printing) charts.forEach(update);
+    });
+  }
 })();

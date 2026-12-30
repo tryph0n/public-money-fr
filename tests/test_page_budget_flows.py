@@ -516,3 +516,27 @@ def test_each_name_and_amount_is_whole_and_over_no_other_text_and_no_bar(
         and other["top"] + 1.5 < one["bottom"]
     ]
     assert over == []
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"], ids=["the drawing stays", "a new drawing"])
+def test_the_page_of_a_phone_is_printed_with_the_trunk_and_has_its_two_lists_again_after(
+    browser: Browser, marts: Path, tmp_path: Path, scheme: str
+) -> None:
+    site = build(tmp_path / "site", page.PAGE)
+    at_the_print = f"""matchMedia('print').addEventListener('change', ({{ matches }}) => {{
+      if (matches) window.printed = ({DRAWN})().bands.length;
+    }})"""
+
+    with browsing(
+        browser, site, color_scheme=scheme, viewport={"width": 390, "height": 800}
+    ) as seen:
+        seen.context.add_init_script(at_the_print)
+        browsed = seen.open("recettes-et-solde.html")
+        wait_for_charts(browsed)
+        before = drawing(browsed)
+
+        browsed.pdf(format="A4")
+
+        assert browsed.evaluate("printed") == 11
+        wait_for_drawing(browsed, before)
+        assert seen.problems == []

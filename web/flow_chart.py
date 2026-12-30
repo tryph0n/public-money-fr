@@ -13,7 +13,7 @@ from typing import Any
 import altair as alt
 from altair.typing import ChartType
 
-from web.charts import ENLARGED, Concept, chosen, fill, label, trunk
+from web.charts import ENLARGED, PAPER_WIDTH, Concept, chosen, fill, label, trunk
 from web.flow_layout import (
     LINE_HEIGHT,
     LIST_BAR,
@@ -57,6 +57,8 @@ class Form:
 
 MEDIUM = Form("medium", 620, left=146, right=262, inflow_letters=18, outflow_letters=23)
 WIDE = Form("wide", 850, left=230, right=390, inflow_letters=28, outflow_letters=40)
+SHEET_WIDTH = 640
+"""The width of the drawing with its margins on paper, that of the text of an A4 sheet: `MEDIUM`."""
 LISTS = "lists"
 """The name of the form of the two lists, and of its column in the rows of the chart."""
 LIST_LETTERS = 34
@@ -342,6 +344,7 @@ def _drawing(
         .properties(height=round(heights[LISTS]))
         .add_params(
             alt.param(name=ENLARGED, value=False),
+            alt.param(name=PAPER_WIDTH, value=SHEET_WIDTH),
             *(alt.param(name=name, expr=expr) for name, expr in parameters.items()),
         )
     )

@@ -136,6 +136,10 @@ ENLARGED = "enlarged"
 """The parameter of a chart that keeps its text size with a larger browser font. `charts.js` sets it
 to true then, so a spec can read it and take another form."""
 
+PAPER_WIDTH = "paper_width"
+"""The parameter of a chart that has another form on a small screen: the width in px of its drawing
+on a sheet, from any screen. `charts.js` reads it when the page is printed."""
+
 TEXT_GROWTH = "text_growth"
 """The parameter of each other chart: how much larger its text is, from 1. `charts.js` sets it for
 the font of the browser, so that a distance that a spec gives in px can grow with the text."""

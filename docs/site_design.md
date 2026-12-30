@@ -240,7 +240,9 @@ its sentence, and names it.
   has 40 % opacity and ends in a bar of the full colour, with its name and amount. An end bar is at
   least 3 px high, so that a small amount shows, and the text says so. Under 720 px the chart is two
   lists of bars with the same data. With a larger browser font it takes this narrow form instead of a
-  larger text, because its names are placed at the build. No name is cut.
+  larger text, because its names are placed at the build. No name is cut. On paper it has its trunk
+  from any screen and any font: the two lists are higher than a sheet, and made smaller to fit, their
+  text could not be read.
 - **What not to draw**: an area under a line, a second axis, a tooltip, a rank.
 
 ## Tables, folds and focus
