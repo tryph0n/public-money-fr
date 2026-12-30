@@ -47,7 +47,7 @@ from web.pages import administrations_publiques
 from web.pages.rules.wording import INSEE
 from web.readings import BOTTOM, Amount, by_year, reading
 from web.small_chart import small_lines
-from web.state_budget import CREDITS_SOURCES, WORLD
+from web.state_budget import CREDITS_SOURCES, PROGRAMME_EXPLAINED, WORLD
 from web.typography import MONTHS, list_of, number
 
 BALANCE = MartRef(
@@ -128,10 +128,9 @@ DEBT_NOT_PUBLIC = Paragraph(
 )
 INTEREST_DEFINITIONS = Paragraph(
     "La charge de la dette est le programme 117 « Charge de la dette et trésorerie de l’État » du "
-    "budget de l’État. Un programme regroupe les crédits d’une action de l’État, et plusieurs "
-    "programmes forment une mission, ici « Engagements financiers de l’État ». La page compte "
-    "les crédits de paiement (ce que l’État peut payer dans l’année) qui ont été exécutés, "
-    "c’est-à-dire dépensés."
+    f"budget de l’État. {PROGRAMME_EXPLAINED}, et plusieurs programmes forment une mission, ici "
+    "« Engagements financiers de l’État ». La page compte les crédits de paiement "
+    "(ce que l’État peut payer dans l’année) qui ont été exécutés, c’est-à-dire dépensés."
 )
 INTEREST_PROVISION = Paragraph(
     "Le montant de chaque année ne compte pas que des intérêts payés : il contient aussi une "

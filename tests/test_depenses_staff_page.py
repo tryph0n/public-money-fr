@@ -48,7 +48,7 @@ def prose_of(site: Path) -> str:
     [
         pytest.param(SECTION, id="heading"),
         pytest.param(
-            "en équivalents temps plein travaillés (ETPT). Un ETPT n’est pas une personne",
+            "Un ETPT n’est pas une personne : une personne qui travaille à mi-temps",
             id="etpt-explained-and-not-a-person",
         ),
         pytest.param(
@@ -58,9 +58,9 @@ def prose_of(site: Path) -> str:
             id="programme-figure-is-not-a-ceiling-and-operators-are-not-counted",
         ),
         pytest.param(
-            "En 2023, l’État (budget général et budgets annexes) a compté 1 565 ETPT exécutés "
-            "pour 1 730 emplois votés : 165 ETPT de moins, soit 9,5 %. Un écart n’est pas "
-            "une faute",
+            "En 2023, l’État (budget général et budgets annexes) a compté 1 565 équivalents "
+            "temps plein travaillés (ETPT) exécutés pour 1 730 emplois votés : 165 ETPT de moins, "
+            "soit 9,5 %. Un écart n’est pas une faute",
             id="answer-for-the-last-year-with-both-stages",
         ),
         pytest.param(
@@ -107,7 +107,10 @@ def test_the_section_says_each_figure_and_limit(page_site: Path, sentence: str) 
 def test_more_staff_than_voted_is_said_in_words() -> None:
     latest = {"voted": 1000.0, "executed": 1025.0, "gap": 25.0, "gap_pct": 2.5}
     said = SPACES.sub(" ", depenses_effectifs.answer(2025, latest))
-    assert "1 025 ETPT exécutés pour 1 000 emplois votés : 25 ETPT de plus, soit 2,5 %." in said
+    assert (
+        "1 025 équivalents temps plein travaillés (ETPT) exécutés pour 1 000 emplois votés : "
+        "25 ETPT de plus, soit 2,5 %." in said
+    )
 
 
 def test_the_section_follows_the_sections_of_the_page(page_site: Path) -> None:

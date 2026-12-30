@@ -73,7 +73,6 @@ YEARS_STAGES = ("Emplois votés", "ETPT exécutés")
 STAFF_FIRST_ROWS = 6
 """The missions that the staff table shows before its button, because its rows are tall."""
 ETPT = (
-    "Les effectifs de l’État sont comptés ici en équivalents temps plein travaillés (ETPT). "
     "Un ETPT n’est pas une personne : une personne qui travaille à mi-temps toute "
     "l’année, ou à plein temps pendant six mois, compte pour 0,5 ETPT."
 )
@@ -83,8 +82,12 @@ CEILING_LINE = (
 )
 CEILING = (
     "La loi de finances fixe les plafonds d’emplois par ministère et par budget annexe (loi "
-    "organique relative aux lois de finances, article 34), pas par programme."
+    "organique relative aux lois de finances, article 34), pas par programme. Les opérateurs de "
+    "l’État sont des organismes distincts de l’État, par exemple les universités, à qui il confie "
+    "une mission de service public."
 )
+"""The operators: vademecum of the Direction du budget and the DGFiP on public bodies, part 4, and
+the « jaune » of the operators, annex of the finance bill, which counts the universities."""
 
 TRANSFER_YEAR = 2017
 TRANSFER_FROM = "337"
@@ -204,8 +207,9 @@ def answer(last: int, latest: Mapping[Any, float]) -> str:
     gap, pct = latest["gap"], latest["gap_pct"]
     return (
         f"En {last}, l’État (budget général et budgets annexes) a compté "
-        f"{full_time(latest['executed'])} exécutés pour {number(latest['voted'], 0)} emplois "
-        f"votés : {full_time(abs(gap))} {more_or_less(gap)}, soit {number(abs(pct), 1)} %. "
+        f"{number(latest['executed'], 0)} équivalents temps plein travaillés (ETPT) exécutés pour "
+        f"{number(latest['voted'], 0)} emplois votés : {full_time(abs(gap))} "
+        f"{more_or_less(gap)}, soit {number(abs(pct), 1)} %. "
         "Un écart n’est pas une faute : c’est la différence entre deux chiffres."
     )
 

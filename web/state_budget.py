@@ -20,6 +20,13 @@ FONDS_EXPLAINED = (
     "fonds de concours et les attributions de produits "
     "(argent versé à l’État pour un usage précis, ou en paiement d’un service)"
 )
+REFUNDS_EXPLAINED = "l’argent rendu aux contribuables et les impôts annulés"
+"""What the « remboursements et dégrèvements d’impôts » are, in the words of a reader."""
+PROGRAMME_EXPLAINED = (
+    "Un programme regroupe les crédits d’un ministère pour une action ou un ensemble "
+    "cohérent d’actions"
+)
+"""What a programme is, with no full stop (organic law on finance laws, article 7)."""
 GENERAL_BUDGET = f"{WORLD}, budget général"
 """The accounting system of a chart that draws the budget général only."""
 CREDITS_SOURCES = ("Direction du budget", "DGFiP", "Assemblée nationale")

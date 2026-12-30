@@ -46,7 +46,7 @@ from web.model import (
 from web.pages import budget_execute, depenses, recettes_et_solde
 from web.pages.rules import commitments, debt_arithmetic, forecast_realism
 from web.pages.rules.wording import points
-from web.state_budget import FONDS_EXPLAINED, KIND_NAMES, TEXT_NAMES
+from web.state_budget import FONDS_EXPLAINED, KIND_NAMES, PROGRAMME_EXPLAINED, TEXT_NAMES
 from web.typography import list_of, number
 
 HIGHLIGHTS = MartRef(
@@ -392,12 +392,11 @@ def vote_blocks(rows: pd.DataFrame, no_vote: Section) -> tuple[Block, ...]:
             rule_line("programmes"),
             (
                 Paragraph(
-                    "Un programme regroupe les crédits d’un ministère pour un ensemble cohérent "
-                    "d’actions. Il est dans cette liste quand son écart passe les deux seuils, en "
-                    "pourcentage et en euros, chacune de ces années. Chaque entrée donne les "
-                    "montants de la dernière de ces années, et la liste suit son écart. L’écart "
-                    "peut changer de sens d’une année à l’autre. Les montants votés de 2015 "
-                    "viennent du fichier du budget de l’année suivante."
+                    f"{PROGRAMME_EXPLAINED}. Il est dans cette liste quand son écart passe "
+                    "les deux seuils, en pourcentage et en euros, chacune de ces années. Chaque "
+                    "entrée donne les montants de la dernière de ces années, et la liste suit son "
+                    "écart. L’écart peut changer de sens d’une année à l’autre. Les montants votés "
+                    "de 2015 viennent du fichier du budget de l’année suivante."
                 ),
                 Paragraph(
                     f"L’écart « sans les fonds de concours » retire les {FONDS_EXPLAINED}, que le "
@@ -434,9 +433,10 @@ def revenue_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
                     "voté prévoyait et celles que l’État a encaissées. Le total des recettes "
                     "nettes (après les remboursements et dégrèvements d’impôts) y est quand son "
                     "écart dépasse 0,5 point de PIB. Six lignes de recettes y sont aussi quand "
-                    "leur écart dépasse 10 % : l’impôt sur le revenu, l’impôt sur les sociétés, "
-                    "la TVA, la taxe sur les produits énergétiques, l’ensemble des autres impôts "
-                    "et l’ensemble des recettes non fiscales. Une même année peut donc avoir "
+                    "leur écart dépasse 10 % : l’impôt sur le revenu, l’impôt sur les sociétés "
+                    "(sans la contribution sociale sur les bénéfices des sociétés), la TVA, la "
+                    "taxe sur les produits énergétiques, l’ensemble des autres impôts et "
+                    "l’ensemble des recettes non fiscales. Une même année peut donc avoir "
                     "plusieurs entrées, et l’écart du total contient ceux de ses lignes."
                 ),
             ),

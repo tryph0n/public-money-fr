@@ -213,8 +213,8 @@ def filing_paragraph(records: list[dict[Hashable, Any]]) -> Paragraph:
 def about_paragraph() -> Paragraph:
     """Say what rule C is, which the fold of its id holds."""
     return Paragraph(
-        "La règle C demande si les prévisions sur lesquelles un budget s’est appuyé étaient "
-        "réalistes. Pour chaque année de budget, le site met la croissance du PIB en volume (la "
+        "La règle C compare ce qui s’est passé aux prévisions sur lesquelles un budget s’est "
+        "appuyé. Pour chaque année de budget, le site met la croissance du PIB en volume (la "
         "hausse de la production, hors hausse des prix) que le projet de budget prévoyait face à "
         "celle qui a eu lieu. Un écart n’est pas une faute : il compare une prévision à ce qui "
         "s’est passé ensuite. La prévision est celle du projet de budget à son dépôt, avant le "

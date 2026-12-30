@@ -489,11 +489,11 @@ def voted_part(records: Records) -> Part:
         (
             drawing,
             Paragraph(
-                "Depuis 2014, chaque loi de finances initiale donne, dans son article liminaire, "
-                "le solde public (ensemble des administrations publiques) qu’elle prévoit. Le "
-                "site le compare au solde du plan pris comme référence. L’écart est le solde "
-                "voté moins le solde prévu, en points de PIB : sous zéro, le déficit voté est "
-                "plus élevé que prévu ; au-dessus de zéro, il est plus faible (",
+                "Depuis 2014, chaque budget voté donne, dans son article liminaire, placé en tête "
+                "de la loi, le solde public (ensemble des administrations publiques) qu’il "
+                "prévoit. Le site le compare au solde du plan pris comme référence. L’écart est le "
+                "solde voté moins le solde prévu, en points de PIB : sous zéro, le déficit voté "
+                "est plus élevé que prévu ; au-dessus de zéro, il est plus faible (",
                 Cite(drawing),
                 ").",
             ),

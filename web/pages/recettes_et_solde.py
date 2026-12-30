@@ -52,6 +52,7 @@ from web.model import (
     Table,
 )
 from web.pages import budget_flows
+from web.pages.data_limits import HIGHLIGHTS_PAGE
 from web.readings import Dated, balance_reading, by_year, since_break
 from web.small_chart import small_bars
 from web.state_budget import (
@@ -261,8 +262,9 @@ def net_revenue_fold() -> Fold:
                 f"recettes, y est encore. Elles ne comptent pas les {FONDS_EXPLAINED}."
             ),
             Paragraph(
-                "Le budget voté est la prévision de recettes que le Parlement adopte avec la loi "
-                "de finances initiale de l’année ; l’encaissé est ce que l’État a reçu."
+                "Le budget voté est la prévision de recettes que le Parlement adopte avec le "
+                "budget de l’année, avant les rectifications en cours d’année ; l’encaissé est ce "
+                "que l’État a reçu."
             ),
         ),
     )
@@ -429,6 +431,13 @@ def sections_part(mart: Mart, law: Mart | None) -> tuple[Table, tuple[Block, ...
             "source ; le pourcentage de l’écart se calcule sur la valeur absolue du budget voté, "
             "il a donc le signe de l’écart. Les lignes de la fin, sous un double trait, sont les "
             "totaux de chaque catégorie."
+        ),
+        Paragraph(
+            "La ligne 13 réunit l’impôt sur les sociétés, la contribution sociale sur les "
+            "bénéfices des sociétés et la contribution que la Caisse des dépôts et consignations "
+            "verse à la place de cet impôt. La page ",
+            HIGHLIGHTS_PAGE,
+            " compte l’impôt sur les sociétés seul : ses montants sont donc différents.",
         ),
         Paragraph(coverage(years, every)),
     ]
@@ -821,8 +830,7 @@ def before_comparing(
                             "Non : c’est la différence entre une prévision votée et l’argent "
                             f"encaissé. En {both['year']}, les recettes nettes sont "
                             f"{'supérieures' if gap >= 0 else 'inférieures'} de "
-                            f"{number(abs(gap), 1)} % à la prévision que le Parlement a adoptée "
-                            "avec la loi de finances initiale."
+                            f"{number(abs(gap), 1)} % à la prévision du budget voté."
                         ),
                     ),
                 )

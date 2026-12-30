@@ -50,6 +50,7 @@ from web.model import (
 from web.pages.rules.wording import COMMISSION, CREDIT_LYONNAIS, INSEE, SHARE, share_of_gdp
 from web.readings import BOTH, balance_reading, by_year, reading
 from web.small_chart import small_lines
+from web.state_budget import WORLD as BUDGET_WORLD
 from web.typography import MINUS_SIGN, number, period, signed, year_list
 
 MART = MartRef(
@@ -101,9 +102,9 @@ NOT_THE_BUDGET = (
     Paragraph(
         "Non. Cette page compte l’ensemble des administrations publiques selon la comptabilité "
         "nationale : le système européen de comptes (SEC 2010) fixe ses définitions dans l’Union "
-        "européenne. Elle ne mêle jamais ses chiffres à ceux du budget de l’État, qui sont d’un "
-        "autre monde comptable : voir les ",
-        Link("règles communes des trois tests", WORLDS_URL),
+        "européenne. Elle ne mêle jamais ses chiffres à ceux du budget de l’État, qui suivent une "
+        f"autre comptabilité, la {BUDGET_WORLD} : voir les ",
+        Link("règles communes des trois tests (en anglais)", WORLDS_URL),
         ".",
     ),
     Paragraph(
@@ -350,7 +351,13 @@ def state_odac_charts(rows: pd.DataFrame) -> tuple[Chart, Chart]:
     the colour of the concept, the ODAC in the comparison grey.
     """
     specs: list[tuple[str, Concept, str, str, tuple[YearMark, ...]]] = [
-        ("net_lending", "balance", "etat-et-odac-solde", "Solde de l’État et des ODAC", ()),
+        (
+            "net_lending",
+            "balance",
+            "etat-et-odac-solde",
+            "Solde de l’État et des organismes divers d’administration centrale (ODAC)",
+            (),
+        ),
         (
             "gross_debt",
             "debt",
