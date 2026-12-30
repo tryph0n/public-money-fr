@@ -150,7 +150,7 @@ def test_a_list_of_entries_holds_every_entry_and_tells_the_script_how_many_to_sh
     html = html_of(Content((dataclasses.replace(entries, entries=found),)))
 
     assert re.findall(r"Essai \d+", html) == [f"Essai {n}" for n in range(1, 13)]
-    assert f'<ol class="entries"{attributes}>' in html
+    assert f'<ol class="entries" role="list"{attributes}>' in html
 
 
 def test_the_caption_of_a_figure_names_it_and_its_table_has_the_same_hidden_caption(

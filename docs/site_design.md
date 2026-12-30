@@ -137,7 +137,9 @@ comparer » or in a fold.
   starts at most 800 px from the top on a phone of 390 px, and 600 px at 760, 960 and 1440 px. The
   spaces over it are the small ones of the scale, 8 to 16 px, so that a question of one more line
   still holds; the tabs and the question are never cut for it.
-- **The chart comes first in its section**, then the paragraphs that explain it. The title of a chart
+- **The chart comes first in its section**, then the paragraphs that explain it. A later section has
+  a text before its chart only when the reader needs it to read the drawing or to choose (what a
+  mission is, what an ETPT counts); the first section of a page never has one. The title of a chart
   is its question alone, the line of the figure says what the last value means, and the first
   paragraph under the chart defines the gap: a definition in the title gave it five lines on a phone.
 - **A wide screen uses its width, not its height.** From 1180 px the words of a chart (its sentence,
@@ -278,6 +280,11 @@ its sentence, and names it.
 - Colour is never the only sign: a weight, an outline, a name or a dash comes with it.
 - No two links or buttons of a page have the same accessible name with different targets: the name
   starts with the visible words, then hidden words name the chart, the entry or the file.
+- A list with no marker (`list-style: none`) outside a `nav` has `role="list"`. Safari does not say
+  such a list to a reader who uses VoiceOver ([MDN, `list-style`, section
+  Accessibility](https://developer.mozilla.org/en-US/docs/Web/CSS/list-style#accessibility)), and
+  the W3C allows the redundant role for this case
+  ([ARIA in HTML](https://www.w3.org/TR/html-aria/#avoid-specifying-redundant-roles)).
 - With forced colours, tabs, folders and sheets keep an edge, and the current tab and the checked
   option differ from the others.
 - The page works without JavaScript: texts, tables, folds and contents. A sentence shown without

@@ -1346,9 +1346,11 @@ Paragraph("Le ", Cite(table), " donne les crédits, le ", Cite(a_chart), " leur 
   on the screen, show where a figure is cut; on paper the sticky names and the rule are off.
 - Under 30rem a table of up to four columns of figures (the class `stacked` on its box) puts the
   name of the row on its own line over its figures, so that no word is cut and the last column
-  shows with no scroll; the header of the names has its line over the years. A column of phrases
-  (`Column(phrase=True)`) has its line under the figures. A wider table scrolls in its box and its
-  names take 8rem and break only between words. The words of a cell with no value and the largest
+  shows with no scroll; the header of the names has its line over the years. The header and the rows
+  share the columns of one grid, so that a header stands over its figures. Four figures take two
+  lines of two when a header has a long word (« Administrations ») and on the narrowest phones. A
+  column of phrases (`Column(phrase=True)`), or of dates, has its line under the figures. A wider
+  table scrolls in its box and its names take 8rem and break only between words. The words of a cell with no value and the largest
   amount decide the width, so a page gives large amounts in Md€.
 - On paper a caption and the head stay with the first row, the total stays with the row above it,
   and a row is not cut between two sheets.

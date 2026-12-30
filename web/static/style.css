@@ -1756,9 +1756,11 @@ thead th:first-child {
 
 /* On a phone a table of up to four figures a row (`stacked`) puts the name of the row on its own
    line, over its figures, so that the name has the width of the screen and no word is cut; the
-   header of the names has its line too, over the years, and a phrase takes one under the figures. A
-   wider table scrolls in its box with its names fixed on the left: they take 8rem and break only
-   between words, so that « Programme » and « olympiques » stay whole. */
+   header of the names has its line too, over the years, and a phrase takes one under the figures.
+   The header and the rows share the columns of one grid, so a header stands over its figures. Four
+   figures with a long word in a header (`paired`) take two lines of two. A wider table scrolls in
+   its box with its names fixed on the left: they take 8rem and break only between words, so that
+   « Programme » and « olympiques » stay whole. */
 @media (max-width: 29.99rem) {
   th,
   td {
@@ -1772,36 +1774,35 @@ thead th:first-child {
     overflow-wrap: normal;
   }
 
-  .stacked table,
+  .stacked table {
+    display: grid;
+    grid-template-columns: repeat(var(--figures), minmax(min-content, 1fr));
+  }
+
   .stacked thead,
-  .stacked tbody {
-    display: block;
-  }
-
-  .stacked caption {
-    display: block;
-  }
-
+  .stacked tbody,
   .stacked tr:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .stacked caption,
+  .stacked .break td,
+  .stacked tr > .phrase:not(:first-child),
+  .stacked tbody th,
+  .stacked thead th:first-child {
+    grid-column: 1 / -1;
   }
 
   .stacked tbody th,
   .stacked thead th:first-child {
-    flex: 0 0 100%;
     width: auto;
     min-width: 0;
     padding-bottom: 0;
     border-bottom: 0;
     border-inline-end: 0;
     position: static;
-  }
-
-  .stacked td,
-  .stacked thead th:not(:first-child) {
-    flex: 1 1 0;
-    min-width: min-content;
   }
 
   /* The lines of one row have no rule between them, so that a rule always starts a row. */
@@ -1815,8 +1816,34 @@ thead th:first-child {
   }
 
   .stacked tr > .phrase:not(:first-child) {
-    flex-basis: 100%;
     padding-inline-start: 0;
+  }
+
+  .stacked.paired table {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+  }
+
+  .stacked.paired tr > :is(:nth-child(2), :nth-child(3)) {
+    border-bottom: 0;
+  }
+
+  .stacked.paired tr > :nth-child(3) {
+    padding-inline-end: var(--space-2);
+  }
+}
+
+/* On the narrowest phones, and with a larger font, any four figures go two by two. */
+@media (max-width: 22.5rem) {
+  .stacked:has(thead th:nth-child(5):not(.phrase)) table {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+  }
+
+  .stacked:has(thead th:nth-child(5):not(.phrase)) tr > :is(:nth-child(2), :nth-child(3)) {
+    border-bottom: 0;
+  }
+
+  .stacked:has(thead th:nth-child(5):not(.phrase)) tr > :nth-child(3) {
+    padding-inline-end: var(--space-2);
   }
 }
 
@@ -2374,8 +2401,17 @@ thead th:first-child {
   border-top: 1px solid var(--rule);
 }
 
-.producers li:first-child {
-  border-top-color: var(--line-strong);
+/* The strong rule spans the two columns of a wide screen, over the rule of the first entry of each
+   column, so that the columns start alike. */
+:is(.producers, .sources-list) {
+  position: relative;
+}
+
+:is(.producers, .sources-list)::before {
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--line-strong);
+  content: "";
 }
 
 @media (min-width: 50em) {
@@ -2416,10 +2452,6 @@ thead th:first-child {
 .sources-list li {
   padding-block: var(--space-3);
   border-top: 1px solid var(--rule);
-}
-
-.sources-list li:first-child {
-  border-top-color: var(--line-strong);
 }
 
 .sources-intro {

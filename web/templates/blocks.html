@@ -31,8 +31,9 @@
 {% endif %}
 {# The button that shows the rows after the first ones is made by `page.js`: without the script every
    row shows. The box has no `data-first` when the table is short, and the status text after a
-   choice needs the name of a row. #}
-<div id="{{ box|e }}" class="table-scroll{% if item.columns|length < 5 %} stacked{% endif %}"{% if item.rows|length > item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.rows[0].keys %} data-row-name="{{ item.row_name|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
+   choice needs the name of a row. `--figures` is the number of columns of figures of a stacked table,
+   and `paired` puts four figures on two lines of two. #}
+<div id="{{ box|e }}" class="table-scroll{% if item.columns|length < 5 %} stacked{% if figures_paired(item) %} paired{% endif %}" style="--figures: {{ item.columns|rejectattr("phrase")|list|length|e }}{% endif %}"{% if item.rows|length > item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.rows[0].keys %} data-row-name="{{ item.row_name|e }}"{% endif %} role="region" aria-labelledby="{{ caption|e }}" tabindex="0">
 <table>
 <caption id="{{ caption|e }}"{% if hidden %} class="visually-hidden"{% endif %}>{{ title(label, text) }}
 {%- if item.rows[0].keys %}{% set words = choice_words(item, charts, opening_choices) %}<span class="caption-choices">{% if words %}, {{ words }}{% endif %}</span>{% endif %}</caption>
@@ -90,7 +91,7 @@
 {% call said("figure", reading, item) %}<strong>{{ reading.figure }}</strong> {{ reading.beside }}{% endcall %}
 {% endfor %}
 {% if item.key %}
-<ul class="chart-key js-only">
+<ul class="chart-key js-only" role="list">
 {% for stage in item.key %}
 <li><svg viewBox="0 0 18 18" aria-hidden="true"><rect class="{{ stage.stage|e }} {{ stage.concept|e }}" x="2" y="2" width="14" height="14"/></svg>{{ stage.text }}</li>
 {% endfor %}
@@ -185,7 +186,7 @@
    `entries.js` hides the ones after `data-first` behind a button. #}
 {% macro entries(item) -%}
 <div class="sheet">
-<ol class="entries"{% if item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.apart %} data-apart{% endif %}>
+<ol class="entries" role="list"{% if item.first %} data-first="{{ item.first|e }}"{% endif %}{% if item.apart %} data-apart{% endif %}>
 {% for entry in item.entries %}
 {{ entry_item(entry) }}
 {% endfor %}

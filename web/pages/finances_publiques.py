@@ -590,7 +590,7 @@ def blocks_of_page(marts: Marts, mart: Mart) -> tuple[tuple[Block, ...], Summary
     table = table_of(frame)
     row = charts_of(mart, table)
     marked = marked_table(mart)
-    blocks: list[Block] = [EUROS_OF_EACH_YEAR, row]
+    blocks: list[Block] = [row, EUROS_OF_EACH_YEAR]
     folds: list[Fold | None] = [
         Fold(f"Le tableau, de {int(frame['year'].min())} à {int(frame['year'].max())}", (table,))
     ]

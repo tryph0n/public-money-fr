@@ -94,7 +94,7 @@
 {% if content.key_figures %}
 <section class="key-figures" aria-labelledby="chiffres">
 <h2 id="chiffres" class="visually-hidden">Chiffres clés</h2>
-<ul>
+<ul role="list">
 {% for figure in content.key_figures %}
 <li>
 <span class="figure-value">{{ figure_text(figure) }}</span>
@@ -139,7 +139,7 @@
 <p>{{ each.about }}</p>
 {% endif %}
 </div>
-<ol class="folder-stack">
+<ol class="folder-stack" role="list">
 {% for item in items %}
 <li>{{ folders.folder(item, "h3") }}</li>
 {% endfor %}
@@ -181,7 +181,7 @@
 <label><input type="radio" name="theme" value="light"><span data-text="Clair">Clair</span></label>
 <label><input type="radio" name="theme" value="dark"><span data-text="Sombre">Sombre</span></label>
 </fieldset>
-<ul class="footer-links">
+<ul class="footer-links" role="list">
 <li><a href="https://github.com/tryph0n/public-money-fr">Code source sur GitHub</a></li>
 </ul>
 <p>Le code du site est libre, sous licence Apache 2.0.</p>

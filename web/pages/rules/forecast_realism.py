@@ -143,7 +143,7 @@ def table_of(records: list[dict[Hashable, Any]]) -> Table:
             Column("Écart (points de croissance)", 2),
             Column("Croissance prévue, hors prix (%)", 2),
             Column("Croissance observée, hors prix (%)", 2),
-            Column("Date de dépôt du projet"),
+            Column("Date de dépôt du projet", phrase=True),
         ),
         years_in_order(rows),
     )

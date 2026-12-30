@@ -98,13 +98,13 @@ def test_each_chart_answers_one_question_with_the_last_amount_of_its_series(
     ]
 
 
-def test_a_reader_learns_before_the_first_chart_that_the_amounts_hold_the_rise_of_prices(
+def test_the_page_opens_on_its_charts_then_says_that_the_amounts_hold_the_rise_of_prices(
     content_of: Any,
 ) -> None:
-    before, first = list(blocks(content_of()))[:2]
+    first, after = content_of().sections[0].blocks[:2]
 
     assert isinstance(first, ChartRow)
-    assert "hausse des prix comprise" in text_of(before.parts)
+    assert "hausse des prix comprise" in text_of(after.parts)
 
 
 def test_the_three_charts_draw_one_scale_that_the_highest_amount_sets(content_of: Any) -> None:

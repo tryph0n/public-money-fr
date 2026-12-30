@@ -276,6 +276,23 @@ def break_place(table: Table) -> int | None:
     return next((at for at in range(1, len(before)) if before[at] != before[at - 1]), None)
 
 
+LONG_WORD = 12
+"""The letters over which a word of a header is wider than a fourth of the screen of a phone."""
+
+
+def figures_paired(table: Table) -> bool:
+    """Say whether a phone puts the four figures of a row on two lines, two by two.
+
+    It does so when a header has a long word (« Administrations »): four columns of that width would
+    make the table scroll. On the narrowest phones, the style sheet pairs any four figures.
+    """
+    headers = [column.header for column in table.columns if not column.phrase]
+    return len(headers) == 4 and any(
+        len(word) > LONG_WORD for header in headers for word in header.split()
+    )
+
+
+ENVIRONMENT.globals["figures_paired"] = figures_paired
 ENVIRONMENT.globals["table_rows"] = table_rows
 ENVIRONMENT.globals["break_place"] = break_place
 ENVIRONMENT.globals["choice_words"] = choice_words

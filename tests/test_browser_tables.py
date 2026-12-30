@@ -245,7 +245,43 @@ def test_on_a_phone_a_phrase_takes_the_line_under_the_figures_and_the_table_does
 
     assert scroll_width <= client_width
     assert phrase["top"] >= max(figure["bottom"] for figure in figures)
-    assert phrase["width"] == client_width
+    assert round(phrase["width"]) == client_width
+
+
+@pytest.mark.parametrize(
+    ("width", "headers", "lines"),
+    [
+        (390, ("Écart (points de croissance)", "Budget voté", "Solde (Md€)"), 1),
+        (390, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 1),
+        (390, ("Ensemble", "Administrations centrales", "Administrations locales", "Reste"), 2),
+        (320, ("Budget voté", "Budget dépensé", "Écart (Md€)", "Écart (%)"), 2),
+    ],
+    ids=["three", "four", "four-with-a-long-word", "four-on-the-narrowest-phone"],
+)
+def test_on_a_phone_each_header_ends_where_its_figures_end_and_the_table_does_not_scroll(
+    browser: Browser, tmp_path: Path, width: int, headers: tuple[str, ...], lines: int
+) -> None:
+    rows = (Row("2025", (-1.2,) * len(headers)), Row("2024", (NOT_COMPUTABLE,) * len(headers)))
+    page = SitePage("index.html", title="Page", content=lambda _: Content())
+    table = Table("Année", tuple(Column(header, 1) for header in headers), rows, "Les écarts")
+    write_site(project_site(page), {"index.html": Content(blocks=(table,))}, tmp_path)
+    ends = """(cells) => cells.map((cell) => {
+        const box = cell.getBoundingClientRect();
+        return Math.round(box.right - parseFloat(getComputedStyle(cell).paddingRight));
+    })"""
+    tops = "(cells) => new Set(cells.map((cell) => cell.getBoundingClientRect().top)).size"
+    with browsing(browser, tmp_path, viewport={"width": width, "height": 800}) as seen:
+        page_ = seen.open("index.html")
+        scroll_width, client_width = page_.locator(".table-scroll").evaluate(
+            "(box) => [box.scrollWidth, box.clientWidth]"
+        )
+        header_ends = page_.locator("thead th:not(:first-child)").evaluate_all(ends)
+        first, second = page_.locator("tbody tr").all()
+        assert first.locator("td").evaluate_all(ends) == header_ends
+        assert second.locator("td").evaluate_all(ends) == header_ends
+        assert first.locator("td").evaluate_all(tops) == lines
+
+    assert scroll_width <= client_width
 
 
 @pytest.mark.parametrize("path", ["index.html", "wide.html"])
