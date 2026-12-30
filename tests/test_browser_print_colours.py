@@ -67,17 +67,15 @@ def test_on_paper_the_folds_and_the_entries_behind_a_line_show(
         )
 
 
-@pytest.mark.parametrize("engine", ["browser", "firefox"])
 def test_under_forced_colours_a_tab_a_folder_and_a_sheet_have_an_edge_and_the_current_one_differs(
-    request: pytest.FixtureRequest, folded_site: Path, engine: str
+    each_browser: Browser, folded_site: Path
 ) -> None:
     """Chromium, and Firefox when it is installed."""
-    browser: Browser = request.getfixturevalue(engine)
     edges = """(selector) => {
         const style = getComputedStyle(document.querySelector(selector));
         return [style.borderTopWidth, style.borderBottomWidth, style.borderTopStyle];
     }"""
-    with browsing(browser, folded_site, forced_colors="active") as seen:
+    with browsing(each_browser, folded_site, forced_colors="active") as seen:
         page = seen.open("index.html")
         for selector in (".tabs a[aria-current]", ".folder", ".sheet"):
             assert page.evaluate(edges, selector)[2] == "solid"
