@@ -93,6 +93,12 @@ testpaths = ["tests"]
 # A failure in a thread, such as a connection that `no_network` (tests/conftest.py) refuses, ends in
 # that thread: without this line the test passes with a warning.
 filterwarnings = ["error::pytest.PytestUnhandledThreadExceptionWarning"]
+# A test that hangs ends its process after this time (seconds; the slowest test takes a few), with the
+# stack of each thread, and pytest-xdist names the test and goes on. Without it, the CI job stops at
+# its own limit and does not say which test hung. For the debugger of an editor, turn it off with
+# `-o faulthandler_timeout=0` (pytest turns it off itself for `--pdb` and `breakpoint()`).
+faulthandler_timeout = 180
+faulthandler_exit_on_timeout = true
 markers = [
     "browser: starts a browser (Playwright); `-m 'not browser'` leaves these tests out",
 ]

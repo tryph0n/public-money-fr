@@ -2,7 +2,6 @@
 
 from pathlib import Path
 
-import pytest
 from playwright.sync_api import Browser
 
 from tests.browser_support import browsing
@@ -29,18 +28,16 @@ def test_the_link_of_a_chart_to_its_table_opens_the_fold_that_holds_the_table(
         page.locator("table").wait_for(state="visible")
 
 
-@pytest.mark.parametrize("engine", ["browser", "firefox"])
 def test_a_page_opened_at_the_address_of_a_table_in_a_closed_fold_opens_the_fold_and_shows_it(
-    request: pytest.FixtureRequest, tmp_path: Path, engine: str
+    each_browser: Browser, tmp_path: Path
 ) -> None:
     """Firefox only when it is installed; a click on the link is proved in the test above."""
-    browser: Browser = request.getfixturevalue(engine)
     table = Table("Année", (Column("Md€", 1),), (Row("2025", (1.0,)),), caption="Les montants")
     content = Content(blocks=(complete(bars(table)), Fold("Le tableau.", (table,))))
     home = Page("index.html", "Accueil", lambda _: content)
     write_site(Site(home=home, menu=()), {home.path: content}, tmp_path)
 
-    with browsing(browser, tmp_path) as seen:
+    with browsing(each_browser, tmp_path) as seen:
         link = seen.open("index.html").get_by_role("link", name="Voir le tableau")
         address = link.get_attribute("href")
         assert address is not None
@@ -53,18 +50,16 @@ def test_a_page_opened_at_the_address_of_a_table_in_a_closed_fold_opens_the_fold
         assert 0 <= box["y"] < page.viewport_size["height"]  # type: ignore[index]
 
 
-@pytest.mark.parametrize("engine", ["browser", "firefox"])
 def test_a_page_opened_at_the_id_of_a_fold_opens_it_and_shows_its_line(
-    request: pytest.FixtureRequest, tmp_path: Path, engine: str
+    each_browser: Browser, tmp_path: Path
 ) -> None:
-    browser: Browser = request.getfixturevalue(engine)
     filler = tuple(Paragraph(f"Paragraphe {n}.") for n in range(60))
     fold = Fold("Ligne.", (Paragraph("Texte."),), id="ancienne-section")
     content = Content(blocks=(*filler, fold, *filler))
     home = Page("index.html", "Accueil", lambda _: content)
     write_site(Site(home=home, menu=()), {home.path: content}, tmp_path)
 
-    with browsing(browser, tmp_path) as seen:
+    with browsing(each_browser, tmp_path) as seen:
         page = seen.open("index.html#ancienne-section")
 
         page.get_by_text("Texte.").wait_for(state="visible")

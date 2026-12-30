@@ -21,8 +21,9 @@ def test_the_tests_have_one_site_fixture_and_import_nothing_from_test_site() -> 
     assert imports == []
 
 
-def test_only_conftest_starts_playwright() -> None:
-    starters = {"sync_playwright", "async_playwright"}
+def test_only_conftest_starts_playwright_or_computes_the_name_of_a_fixture() -> None:
+    """A test that takes a browser through `getfixturevalue` gets no marker `browser`."""
+    starters = {"sync_playwright", "async_playwright", "getfixturevalue"}
     files = []
     for name, text in SOURCES.items():
         names = set()

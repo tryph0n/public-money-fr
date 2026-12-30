@@ -153,7 +153,7 @@ def test_tables_text(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(DATASET_TEXTS, "core", core)
 
 
-BROWSER_FIXTURES = frozenset({"browser", "firefox"})
+BROWSER_FIXTURES = frozenset({"browser", "each_browser", "firefox"})
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
@@ -195,3 +195,14 @@ def firefox(playwright_driver: "Playwright") -> "Iterator[Browser]":
         pytest.skip("Playwright Firefox is not installed")
     yield engine
     engine.close()
+
+
+@pytest.fixture(params=["browser", "firefox"])
+def each_browser(request: pytest.FixtureRequest) -> "Browser":
+    """Chromium, then Firefox when it is installed: the test runs once in each.
+
+    A test that asked for a browser by a name that it computes would not get the marker `browser`,
+    because the collection hook reads the names of the fixtures.
+    """
+    engine: Browser = request.getfixturevalue(request.param)
+    return engine
