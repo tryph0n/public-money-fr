@@ -159,7 +159,8 @@ AIDES_NOTE = (
 def general_budget_only(rows: pd.DataFrame) -> str:
     """Return the sentence on the years whose rows lack a budget part that other years have.
 
-    The sentence is empty when every year has the same budget parts.
+    The sentence is empty when every year has the same budget parts. It speaks of the voted total
+    when these years have no executed figure, because it follows a sentence on the executed staff.
     """
     every = set(rows["budget_part"])
     years = sorted(
@@ -169,8 +170,11 @@ def general_budget_only(rows: pd.DataFrame) -> str:
     )
     if not years:
         return ""
+    total = (
+        "total" if rows.loc[rows["year"].isin(years), "executed"].notna().any() else "total voté"
+    )
     return (
-        f"{period(years)}, le total est celui du budget général seul : les fichiers lus ici ne "
+        f"{period(years)}, le {total} est celui du budget général seul : les fichiers lus ici ne "
         "donnent pas les emplois des budgets annexes "
         + ("de cette année." if len(years) == 1 else "de ces années.")
     )

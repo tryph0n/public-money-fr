@@ -771,7 +771,12 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
     drawn = chart(
         "ecart",
         f"Dépensé moins voté, {years}",
-        gap_bars([(t.year, billions(t.gap)) for t in general], "spending", unit=TOTALS_UNIT),
+        gap_bars(
+            [(t.year, billions(t.gap)) for t in general],
+            "spending",
+            unit=TOTALS_UNIT,
+            computed=True,
+        ),
         table=table,
         system=GENERAL_BUDGET,
         sources=CREDITS_SOURCES,
@@ -892,7 +897,7 @@ def largest_gap(general: list[ve.Total], notes: Table | None) -> Fold:
                 f"{_programmes(len(biggest.executed_only), 'qui n’a', 'qui n’ont')} "
                 "aucune ligne de budget voté cette année-là. Le total de cette année, dans le ",
                 Cite(notes),
-                ", les nomme.",
+                ", le nomme." if len(biggest.executed_only) == 1 else ", les nomme.",
             ),
         )
     return Fold(f"{biggest.year} : l’écart le plus grand, {size}", tuple(blocks))

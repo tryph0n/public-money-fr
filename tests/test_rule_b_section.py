@@ -12,9 +12,10 @@ from web.pages.rules.debt_arithmetic import DEBT, downloads, part
 from web.pages.rules.wording import EXECUTION_PAGE
 
 
-def debt_mart() -> Mart:
+def debt_mart(without: int | None = None) -> Mart:
     metadata = TableMetadata("debt_arithmetic", ("insee-debt-sector",), "2026-12-27", "abc")
-    return Mart("finance", "debt_arithmetic", frame(), metadata)
+    rows = frame()
+    return Mart("finance", "debt_arithmetic", rows[rows["year"] != without], metadata)
 
 
 def texts(content: tuple[object, ...]) -> str:
@@ -59,6 +60,13 @@ def test_test_3_charts_the_gap_and_says_that_stock_flow_adjustments_are_ignored(
     assert "Croissance du PIB, hausse des prix comprise (%)" in [
         column.header for column in drawing.table.columns
     ]
+
+
+def test_the_chart_says_that_the_gap_of_a_year_with_no_row_is_not_computable() -> None:
+    shown = flat(part({DEBT: debt_mart(without=1996)}, BudgetTest.EXECUTION))
+
+    drawing = next(block for block in shown if isinstance(block, Chart))
+    assert drawing.note == "Non calculable (n. c.) : 1996."
 
 
 def test_test_3_explains_the_break_of_1995_with_the_adjustment_of_that_year() -> None:

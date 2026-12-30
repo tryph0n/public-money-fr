@@ -151,31 +151,36 @@ def test_the_section_says_that_the_data_are_not_published_while_its_mart_is_not(
 
 
 @pytest.mark.parametrize(
-    ("parts_by_year", "sentence"),
+    ("parts_by_year", "executed", "sentence"),
     [
         pytest.param(
             {2011: ["BG"], 2012: ["BG", "BA"]},
-            "En 2011, le total est celui du budget général seul : les fichiers lus ici ne "
+            None,
+            "En 2011, le total voté est celui du budget général seul : les fichiers lus ici ne "
             "donnent pas les emplois des budgets annexes de cette année.",
-            id="one-year-without-annex",
+            id="one-year-without-annex-and-without-executed-staff",
         ),
         pytest.param(
             {2011: ["BG"], 2012: ["BG"], 2013: ["BG", "BA"]},
+            100.0,
             "De 2011 à 2012, le total est celui du budget général seul : les fichiers lus ici "
             "ne donnent pas les emplois des budgets annexes de ces années.",
             id="years-in-a-row-without-annex",
         ),
         pytest.param(
-            {2011: ["BG", "BA"], 2012: ["BG", "BA"]}, "", id="every-year-has-the-same-parts"
+            {2011: ["BG", "BA"], 2012: ["BG", "BA"]},
+            100.0,
+            "",
+            id="every-year-has-the-same-parts",
         ),
     ],
 )
 def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
-    parts_by_year: dict[int, list[str]], sentence: str
+    parts_by_year: dict[int, list[str]], executed: float | None, sentence: str
 ) -> None:
     rows = pd.DataFrame(
         [
-            {"year": year, "budget_part": part}
+            {"year": year, "budget_part": part, "executed": executed}
             for year, parts in parts_by_year.items()
             for part in parts
         ]

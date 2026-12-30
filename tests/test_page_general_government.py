@@ -126,8 +126,8 @@ def test_a_year_that_becomes_measured_leaves_the_dashes_the_outlines_and_the_not
     assert list(drawn_levels(debt.spec, "line.debt.forecast")) == []
     assert list(drawn_levels(balance.spec, "fill.balance.forecast")) == []
     assert (debt.note, balance.note, balance.key) == (
-        "Le trait pointillé est le seuil du traité de Maastricht : 60 % du PIB.",
-        "Le trait pointillé est le seuil du traité de Maastricht : −3 % du PIB.",
+        "Le trait pointillé horizontal est le seuil du traité de Maastricht : 60 % du PIB.",
+        "Le trait pointillé horizontal est le seuil du traité de Maastricht : −3 % du PIB.",
         (),
     )
     assert len(content({MART: measured}).closing[0].caveats) == 2

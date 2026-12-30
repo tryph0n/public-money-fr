@@ -57,7 +57,8 @@ def prose_of(site: Path) -> str:
         ),
         pytest.param(
             "l’écart le plus grand est celui de 2024 : 18,0 M€ de plus que le vote. 5,0 M€ "
-            "viennent de 1 programme qui n’a aucune ligne de budget voté cette année-là.",
+            "viennent de 1 programme qui n’a aucune ligne de budget voté cette année-là. Le total "
+            "de cette année, dans le tableau 3 , le nomme.",
             id="largest-gap-and-its-share-without-vote",
         ),
         pytest.param(
@@ -101,6 +102,9 @@ def prose_of(site: Path) -> str:
         pytest.param(
             "Soutien de l’enseignement (150, 2010) 100,0 110,0 non calculable non calculable",
             id="2010-has-no-gap",
+        ),
+        pytest.param(
+            "Non calculable (n. c.) : 2010 à 2022.", id="years-with-no-gap-in-the-first-chart"
         ),
         pytest.param(
             "Soutien de l’enseignement (150, 2010) 100,0 110,0 "

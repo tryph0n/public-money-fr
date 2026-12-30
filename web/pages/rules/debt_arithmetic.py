@@ -104,6 +104,7 @@ def gap_chart(rows: pd.DataFrame) -> Drawing:
         unit="Points de PIB",
         decimals=2,
         marks=(CREDIT_LYONNAIS,),
+        computed=True,
     )
 
 

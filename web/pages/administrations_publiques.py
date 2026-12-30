@@ -185,7 +185,8 @@ def forecast_year_list(*frames: pd.DataFrame) -> list[int]:
 def chart_note(frame: pd.DataFrame, look: str, threshold: float) -> str:
     """Return the line under a chart that says whose threshold it draws, and its forecast years."""
     limit = (
-        f"Le trait pointillé est le seuil du traité de Maastricht : {number(threshold, 0)} {SHARE}."
+        "Le trait pointillé horizontal est le seuil du traité de Maastricht : "
+        f"{number(threshold, 0)} {SHARE}."
     )
     years = forecast_year_list(frame)
     if not years:
