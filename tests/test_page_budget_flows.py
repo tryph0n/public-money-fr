@@ -24,6 +24,7 @@ from web.flow_layout import Flow
 from web.model import Chart, Content, Fold, Paragraph
 from web.pages import budget_flows as section
 from web.pages import recettes_et_solde as page
+from web.state_budget import FLOW_NAMES
 from web.typography import french
 
 NOT_BALANCED = (
@@ -71,14 +72,13 @@ def one_line(text: str) -> str:
     return " ".join(text.split())
 
 
-def test_the_kinds_the_reasons_and_the_labels_of_the_section_are_those_of_the_builder() -> None:
+def test_the_kinds_and_the_labels_of_the_section_are_those_of_the_builder() -> None:
     kinds = {*section.INFLOWS, *section.OUTFLOW_BALANCES, bf.KIND_FAMILY, bf.KIND_LEVY}
 
     assert kinds == set(bf.KINDS)
-    assert set(section.REASONS) == set(bf.REASONS)
     assert section.BUDGET == bf.BUDGET_NODE
     assert set(section.LEVIES) == set(PSR_LINES)
-    assert section.FLOW_NAMES["Tax refunds and relief"] == french(bf.LOCAL_REFUNDS_LABEL)
+    assert FLOW_NAMES["Tax refunds and relief"] == french(bf.LOCAL_REFUNDS_LABEL)
 
 
 @pytest.mark.parametrize(

@@ -75,6 +75,25 @@ A label that comes from a table (a programme, a mission, a revenue line, a docum
 source publishes it, also when it holds a word of these lists, because the reader must find the same
 label in the file.
 
+## Names of the columns of the CSV files
+
+A reader who downloads a file sees the names of its columns without the page, so they follow the
+words above, without accents and with underscores: « budget voté » gives `budget_vote_eur`, « écart
+en % » gives `ecart_pct`. One thing has one name in all the files. The build takes the names from
+`web/file_columns.py` ([Site framework](develop.md#download-of-the-rows)). Some names
+differ from the words of the page, or say more:
+
+| Column | What the page writes | Reason |
+| --- | --- | --- |
+| `budget_execute_eur` | « dépensé » or « encaissé » | one name for the two, because « Écarts marquants » holds spending and revenue in one column |
+| `partie` | « budget général », « budgets annexes » and the other parts | the values stay the published codes (`BG`, `BA`, `CAS`, `CCF`), so a reader joins the file with the files of the State |
+| `regle_a_points_pib`, `regle_b_points_pib`, `regle_c_points_croissance` | « Écart (points de PIB) », « Écart (points de croissance) » | « Écarts marquants » holds the three in one file, so the name says the rule |
+| `entrees_moins_sorties_eur` | the note on the budget that does not balance | it is a difference between the two sides of the chart, and `ecart_eur` is the gap between the vote and the execution |
+| `total_moins_somme_des_lignes_eur` | « Écart : total moins somme » | same reason; in the file of the three amounts, it is `montant_eur` minus `montant_avec_somme_des_lignes_eur` |
+| `total_different_de_ses_lignes` | the mark on a total | the mark has no meaning outside the page; the cell is empty when the source does not give the lines, because nothing was compared |
+| `budget_de_la_ligne` | « budget voté », « budget exécuté », « dernière loi rectificative ou de gestion » | the only labels of a source that the files change: two of the three (`LFI`, `Dernière LFR/LFG`) are acronyms, and the pages write these words |
+| `taux_apparent_de_la_dette_fraction`, `croissance_du_pib_prix_compris_fraction` | a rate in % | the file keeps the values of the mart, where 0.02 is 2 % |
+
 (judging-words)=
 ## Words that judge
 

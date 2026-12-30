@@ -4,6 +4,7 @@ The staff mart of `tests.voted_executed_support`: 2021 has voted staff only, 202
 both stages, 2024 has executed staff only. 2023 totals 1,730 voted and 1,565 executed ETPT.
 """
 
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -188,14 +189,15 @@ def test_the_sentence_on_the_general_budget_comes_from_the_parts_of_each_year(
     assert depenses_effectifs.general_budget_only(rows) == sentence
 
 
-def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap() -> None:
-    frame = staff_frame()
-    rows = depenses_effectifs.download_frame(frame)
-    chosen = rows[(rows["annee"] == 2023) & (rows["programme"].isin(["152", "153"]))]
-    assert dict(zip(chosen["programme"], chosen["raison_sans_ecart"], strict=True)) == {
-        "152": "no_executed_row",
-        "153": "no_voted_row",
-    }
+def test_the_file_of_the_section_gives_the_reason_of_a_missing_gap_in_words(
+    page_site: Path,
+) -> None:
+    file = json.loads((page_site / "depenses.effectifs.data.json").read_text(encoding="utf-8"))
+    rows = [dict(zip(file["columns"], row, strict=True)) for row in file["rows"]]
+    reasons = {r["programme"]: r["raison_sans_ecart"] for r in rows if r["annee"] == 2023}
+
+    assert reasons["152"].startswith("Le fichier de l’exécution ne donne pas")
+    assert reasons["153"].startswith("Le fichier de la loi de finances ne donne pas")
 
 
 def text_of(paragraph: Paragraph | None) -> str | None:

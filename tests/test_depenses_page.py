@@ -1,5 +1,6 @@
 """The page « Dépenses », built from the small marts of the support module."""
 
+import json
 import re
 from collections.abc import Iterator
 from decimal import Decimal
@@ -17,14 +18,12 @@ from web.model import NOT_COMPUTABLE, PageLink
 from web.pages.depenses import (
     choice_readings,
     choices,
-    download_frame,
     gap_blocks,
     gap_readings,
     general_totals,
     notes_rows,
     overview_caveat,
     path_fold,
-    path_frame,
     table_rows,
     total_note,
 )
@@ -153,13 +152,16 @@ def test_the_chart_draws_the_voted_amount_in_the_voted_layer_and_the_executed_on
     assert (voted[2024], executed[2024]) == (100.0, 110.0)
 
 
-def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_each_step() -> None:
+def test_the_path_gives_no_value_where_a_budget_has_no_step_and_the_file_gives_each_step(
+    page_site: Path,
+) -> None:
     opened = ve.path_rows(ve.prepare(frames()[0]))
 
     table = next(b for b in path_fold(opened).blocks if hasattr(b, "rows"))
     annex = next(r for r in table.rows if r.name == "Total des budgets annexes (2023)")
-    file = path_frame(opened)
-    programme_200 = file[(file["annee"] == 2023) & (file["programme"] == "200")].iloc[0]
+    file = json.loads((page_site / "depenses.chemin.data.json").read_text(encoding="utf-8"))
+    rows = [dict(zip(file["columns"], row, strict=True)) for row in file["rows"]]
+    (programme_200,) = [r for r in rows if (r["annee"], r["programme"]) == (2023, "200")]
 
     assert annex.values[1] is None and annex.values[2] is None and annex.values[4] is None
     assert annex.values[0] == pytest.approx(3.0)
@@ -273,7 +275,8 @@ def test_the_first_chart_and_its_table_give_the_gap_of_each_year_and_the_reason_
         ("2023", (0.24, 0.24, 0.0, 0.0)),
         ("2010", (0.1, 0.11, NOT_COMPUTABLE, NOT_COMPUTABLE)),
     ]
-    assert ve.VOTED_2010_TOTALS["general"] in figure.readings[0].sentence
+    said = ve.VOTED_2010_TOTALS["general"].format(voted="4,1 Md€")
+    assert said in figure.readings[0].sentence
 
 
 @pytest.mark.parametrize(
@@ -282,7 +285,7 @@ def test_the_first_chart_and_its_table_give_the_gap_of_each_year_and_the_reason_
         pytest.param(
             {"mission": "tous", "programme": "tous"},
             {2010: None, 2023: 0.0, 2024: 18.0, 2025: -2.0},
-            ve.VOTED_2010_TOTALS["general"],
+            ve.VOTED_2010_TOTALS["general"].format(voted="4\u202f102,0 M€"),
             id="general-budget",
         ),
         pytest.param(
@@ -327,6 +330,20 @@ def test_a_mission_total_with_one_budget_says_which_one_is_missing(
     assert reason in total_note(ve.summarise(rows, 2024, "Defence"))
 
 
+def test_the_notes_of_the_search_give_billions_in_the_unit_of_its_table() -> None:
+    part = {"year": 2010, "budget_part": "BG", "programme_code": "315"}
+    recovery = lines_of([{**part, "executed": Decimal("2.4e9"), "no_gap_reason": "voted_2010"}])
+    late = lines_of([{**part, "executed": Decimal("2.4e9"), "no_gap_reason": "no_voted_row"}])
+
+    of_2010, of_a_programme = (
+        total_note(ve.summarise(rows, 2010, "Economic recovery plan 2009"))
+        for rows in (recovery, late)
+    )
+
+    assert "a voté 4\u202f102,0 M€ pour cette mission" in of_2010
+    assert "(315, 2\u202f400,0 M€)" in of_a_programme
+
+
 def net_totals(voted: int, executed: int) -> pd.DataFrame:
     """Return the net totals of 2024, in millions of euros, as `state_budget_three_way` has them."""
     return pd.DataFrame(
@@ -355,7 +372,7 @@ def test_the_page_explains_no_other_total_when_the_net_amounts_are_not_published
     assert overview_caveat(2024, ve.prepare(frames()[0]), None) is None
 
 
-def test_the_table_and_the_file_give_the_full_name_that_the_list_of_choices_shortens() -> None:
+def test_the_table_gives_the_full_name_that_the_list_of_choices_shortens() -> None:
     rows = lines_of([{"year": 2024, "budget_part": "BG", "programme_code": "149", "voted": 1}])
     name = "Compétitivité et durabilité de l’agriculture, de l’agroalimentaire et de la forêt"
     rows["programme_label"] = name
@@ -363,7 +380,6 @@ def test_the_table_and_the_file_give_the_full_name_that_the_list_of_choices_shor
     (row,) = [r for r in table_rows(rows) if r.keys["programme"] == "149"]
 
     assert row.name.startswith(name)
-    assert download_frame(rows)["libelle_programme"].tolist() == [name]
 
 
 def test_the_long_tables_start_with_the_newest_year_and_keep_the_order_inside_a_year() -> None:

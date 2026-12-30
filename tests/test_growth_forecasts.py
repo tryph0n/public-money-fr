@@ -119,7 +119,7 @@ def test_forecast_taken_by_rule_3_is_the_midpoint_and_says_so(
     [row] = frame.to_dict("records")
     assert (row["year"], row["forecast_growth"]) == (year, growth)
     assert row["reference"].startswith(page + ",")
-    assert "midpoint of the range" in row["reference"]
+    assert "milieu de la fourchette" in row["reference"]
 
 
 def test_each_document_gives_the_forecast_of_its_own_year() -> None:

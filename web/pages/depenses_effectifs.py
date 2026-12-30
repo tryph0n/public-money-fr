@@ -53,9 +53,9 @@ STAFF = MartRef(
     (
         "year",
         "budget_part",
+        "mission_family",
         "programme_code",
         "programme_label",
-        "mission_family",
         "voted",
         "executed",
         "gap_fte",
@@ -66,7 +66,6 @@ STAFF = MartRef(
 
 HEADING = "Effectifs : voté et exécuté"
 YEAR_CONTROL = "annee_effectifs"
-YEAR_COLUMN = "annee"
 STAFF_FILE = "effectifs"
 """The name of the file of the section, one row for each programme and year."""
 YEARS_STAGES = ("Emplois votés", "ETPT exécutés")
@@ -355,28 +354,6 @@ def one_stage_notes(rows: pd.DataFrame, both: list[int]) -> list[str]:
     return notes
 
 
-def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file: every programme row, with French column names.
-
-    The column `annee` is the one that the control of the section filters.
-    """
-    frame = pd.DataFrame(
-        {
-            YEAR_COLUMN: rows["year"],
-            "partie": rows["budget_part"],
-            "mission": rows["mission_family"].map(MISSION_NAMES),
-            "programme": rows["programme_code"],
-            "libelle_programme": rows["programme_label"],
-            "emplois_votes_etpt": rows["voted"],
-            "etpt_executes": rows["executed"],
-            "ecart_etpt": rows["gap_fte"],
-            "ecart_pct": rows["gap_pct"],
-            "raison_sans_ecart": rows["no_gap_reason"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
-
-
 def years_of(rows: pd.DataFrame, stage: str) -> list[int]:
     """Return the years that have a figure of a stage, `voted` or `executed`."""
     return sorted(int(y) for y in rows.loc[rows[stage].notna(), "year"].unique())
@@ -524,9 +501,9 @@ def download_of(staff: Mart) -> Download:
     return Download(
         STAFF_FILE,
         "Emplois votés et ETPT exécutés, par programme",
-        download_frame(staff.rows),
+        staff.rows,
         (STAFF,),
-        (Filter(year_control(staff.rows), column=YEAR_COLUMN),),
+        (Filter(year_control(staff.rows), column="year"),),
     )
 
 

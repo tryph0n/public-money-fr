@@ -46,7 +46,7 @@ from web.model import (
 from web.pages import budget_execute, depenses, recettes_et_solde
 from web.pages.rules import commitments, debt_arithmetic, forecast_realism
 from web.pages.rules.wording import points
-from web.state_budget import FONDS_EXPLAINED, TEXT_NAMES
+from web.state_budget import FONDS_EXPLAINED, KIND_NAMES, TEXT_NAMES
 from web.typography import list_of, number
 
 HIGHLIGHTS = MartRef(
@@ -104,7 +104,6 @@ ENTRIES_SHOWN = 5
 """The entries that a list shows first, three on a phone. The page holds them all, and a button
 (`web/static/entries.js`) shows the others: the lists are sorted by size, so the main gaps come
 first, and the page with all its entries is too long for a phone."""
-KIND_NAMES = {"loans_and_advances": "prêts et avances", "guarantees": "garanties"}
 
 DETAIL_PAGES = {
     PurePosixPath(page.path).stem: page
@@ -535,36 +534,18 @@ def anomaly_blocks(rows: pd.DataFrame) -> tuple[Block, ...]:
 
 
 def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file: each entry of the page, with French column names and labels."""
-    frame = pd.DataFrame(
-        {
-            "liste": rows["rule"].map(HEADINGS),
-            "premiere_annee": rows["first_year"],
-            "derniere_annee": rows["last_year"],
-            "annee_des_chiffres": rows["figures_year"],
-            "partie": rows["budget_part"],
-            "programme": rows["programme_code"],
-            "libelle_programme": rows["programme_label"],
-            "mention": rows["programme_kind"].map(KIND_NAMES),
-            "ligne": rows["line_label"],
-            "budget_de_la_ligne": rows["legislative_text"].map(TEXT_NAMES),
-            "budget_vote_eur": rows["voted_eur"],
-            "budget_execute_eur": rows["executed_eur"],
-            "ecart_eur": rows["gap_eur"],
-            "ecart_pct": rows["gap_pct"],
-            "ecart_points_pib": rows["gap_gdp_points"],
-            "fonds_de_concours_eur": rows["funds_attached_eur"],
-            "ecart_sans_fonds_eur": rows["gap_without_funds_eur"],
-            "ecart_sans_fonds_pct": rows["gap_without_funds_pct"],
-            "regle_a_points_pib": rows["commitment_deviation_points"],
-            "regle_b_points_pib": rows["stable_balance_gap_points"],
-            "regle_c_points_croissance": rows["growth_error_points"],
-            "total_publie_eur": rows["total_eur"],
-            "somme_des_lignes_eur": rows["lines_sum_eur"],
-            "identifiants_des_sources": rows["source_ids"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
+    """Return the rows of the file: each entry of the page, under the heading of its list.
+
+    The file leaves out `page`, the address of the page that shows the detail of an entry. The gap
+    of a total to its lines is in `total_gap_eur`, because `gap_eur` is the gap to the vote.
+    """
+    of_total = rows["rule"] == TOTAL_UNLIKE_LINES
+    named = rows.assign(
+        rule=[HEADINGS[rule] for rule in rows["rule"]], gap_eur=rows["gap_eur"].mask(of_total)
+    ).drop(columns="page")
+    beside = list(named.columns).index("lines_sum_eur") + 1
+    named.insert(beside, "total_gap_eur", rows["gap_eur"].where(of_total))
+    return named
 
 
 def content(marts: Marts) -> Content:

@@ -24,7 +24,15 @@ from core.markdown import escape, join_spaces, year_range
 from core.publish import hub
 from core.publish.dataset_text import DatasetText
 from core.publish.errors import PublishStop
-from core.publish.licence_duties import CHANGE_NOTE, DISCLAIMER, DUTIES, KNOWN_DUTIES
+from core.publish.licence_duties import (
+    CC_BY_4,
+    CC_BY_4_URL,
+    CHANGE_NOTE,
+    DISCLAIMER,
+    DUTIES,
+    KNOWN_DUTIES,
+    LICENCE_URL,
+)
 from core.sources.manifest import NOT_DECLARED, LastUpdate, Source, is_not_declared
 from core.tables.schemas import KEYS, SCHEMAS
 from core.tables.writer import TableMetadata
@@ -35,11 +43,14 @@ CATALOGUE_URL = "https://public-money-fr.readthedocs.io/en/latest/catalogue.html
 ISSUES_URL = "https://github.com/tryph0n/public-money-fr/issues"
 DATA_ERROR_FORM = "data-error.yml"
 DATA_ERROR_URL = f"{ISSUES_URL}/new?template={DATA_ERROR_FORM}"
+COVERAGE_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html"
 DICTIONARY_URL = "https://public-money-fr.readthedocs.io/en/latest/_generated/data_dictionary.html"
-LICENCE_URL = "https://github.com/etalab/licence-ouverte/blob/master/LO.md"
 CARD_LICENCE = "etalab-2.0"
-CC_BY_4 = "CC BY 4.0"
-CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/"
+#: The headings of the sections of the card that hold the ready credit text; the page "Licences
+#: and attributions" names them too.
+INPUTS_HEADING = "Inputs"
+CC_BY_HEADING = f"Inputs under {CC_BY_4}"
+CHANGES_HEADING = "Changes made by this project"
 NO_LICENCE = "No licence declared"
 
 
@@ -153,6 +164,19 @@ class Duties:
     disclaimer: str | None
 
 
+def licence_key(source: Source) -> str:
+    """Give the key of the licence of an input in the records of duties.
+
+    Args:
+        source: The manifest entry.
+
+    Returns:
+        The licence name, or `NOT_DECLARED` for an input that its producer gives no licence for.
+    """
+    name = source.licence.name
+    return NOT_DECLARED if is_not_declared(name) else name
+
+
 def duties_of(source: Source, records: Mapping[str, Mapping[str, str | bool]] = DUTIES) -> Duties:
     """Read the duties that the licence of an input puts on the card.
 
@@ -168,7 +192,7 @@ def duties_of(source: Source, records: Mapping[str, Mapping[str, str | bool]] = 
             one, or its disclaimer is missing or blank.
     """
     name = source.licence.name
-    key = NOT_DECLARED if is_not_declared(name) else name
+    key = licence_key(source)
     if key not in records:
         raise CardError(
             f"{source.id} is under the licence {name!r}, whose duties are not recorded; record "
@@ -347,7 +371,7 @@ def _cc_by_section(sources: Sequence[Source], changed: Mapping[str, list[str]]) 
     blocks = [source for source in sources if is_cc_by(source)]
     if not blocks:
         return []
-    lines = ["## Inputs under CC BY 4.0", ""]
+    lines = [f"## {CC_BY_HEADING}", ""]
     for source in blocks:
         lines.extend([f"### {source.id}", "", f"- Credit: {escape(source.producer)}"])
         if source.licence.notice:
@@ -390,6 +414,7 @@ def _links_section() -> list[str]:
         f"- Repository: {REPOSITORY_URL}",
         f"- Documentation: {DOCS_URL}",
         f"- Data catalogue: {CATALOGUE_URL}",
+        f"- Coverage and quality: {COVERAGE_URL}",
         "",
     ]
 
@@ -423,7 +448,7 @@ def _changes_section(
 ) -> list[str]:
     if not grouped and not disclaimed:
         return []
-    lines = ["## Changes made by this project", ""]
+    lines = [f"## {CHANGES_HEADING}", ""]
     for text, ids in disclaimed:
         lines.extend([f"Disclaimer for {', '.join(ids)}: {escape(text)}", ""])
     for table, notes in grouped.items():
@@ -512,7 +537,7 @@ def build_card(
         lines.extend([f"## {statement.heading}", "", statement.text.strip(), ""])
     lines.extend(
         [
-            "## Inputs",
+            f"## {INPUTS_HEADING}",
             "",
             "The date of the last update is the one that the producer states, with a link to "
             "where it is stated.",

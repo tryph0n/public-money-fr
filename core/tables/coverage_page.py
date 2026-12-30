@@ -63,7 +63,8 @@ def _note_target(note: CellNote) -> str:
     return f"coverage-note-{note.id}"
 
 
-def _source_target(ref: TableRef, source_id: str) -> str:
+def source_target(ref: TableRef, source_id: str) -> str:
+    """Give the anchor of the block of a source under a table on the page."""
     return f"coverage-source-{ref.dataset}-{ref.table}-{source_id}"
 
 
@@ -229,7 +230,7 @@ def _count_section(builder: Builder, counts: Counts, source_ids: Sequence[str]) 
             )
         counted.add(source_id)
         rows.append(
-            [f"[{source_id}](#{_source_target(builder.ref, source_id)})", *map(str, years.values())]
+            [f"[{source_id}](#{source_target(builder.ref, source_id)})", *map(str, years.values())]
         )
     uncounted = sorted(set(source_ids) - counted)
     if uncounted:
@@ -251,7 +252,7 @@ def _source_lines(ref: TableRef, source: Source, change: str | None) -> list[str
     traps = f"{len(source.traps)} trap{'s' if len(source.traps) > 1 else ''}"
     summary = f"{traps}, no change note" if change is None else f"{traps} and the change note"
     return [
-        f"({_source_target(ref, source.id)})=",
+        f"({source_target(ref, source.id)})=",
         "",
         f"[{source.id}](catalogue/{source.id}.md). Producer: {escape(source.producer)}.",
         "",

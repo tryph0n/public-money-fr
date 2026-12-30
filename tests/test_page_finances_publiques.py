@@ -269,6 +269,14 @@ def test_the_totals_that_miss_their_lines_are_named_by_series_with_their_years_a
     assert text_of(paragraph.parts).startswith(sentence + " Les graphiques montrent")
 
 
+def test_the_file_gives_no_answer_for_a_total_that_the_source_does_not_detail() -> None:
+    mart = mart_of((2019, tw.DONE, 100, 106), (2020, tw.DONE, 110, 110), (2021, tw.DONE, 120, None))
+
+    (file,) = page.downloads({page.THREE_WAY: mart})
+
+    assert file.rows["is_marked"].tolist() == [True, False, None]
+
+
 def test_two_years_of_a_total_with_no_lines_are_named_in_the_plural() -> None:
     mart = mart_of((2019, tw.HAD, 100, None), (2020, tw.HAD, 110, None))
 

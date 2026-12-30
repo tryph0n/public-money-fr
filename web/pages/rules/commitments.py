@@ -50,6 +50,7 @@ from web.pages.rules.wording import (
 )
 from web.readings import Meaning
 from web.small_chart import small_bars
+from web.state_budget import PLAN_NAMES
 from web.typography import MONTHS, long_date, year_list
 
 VOTED_HEADING = "Le solde voté face au plan"
@@ -86,11 +87,6 @@ REASON_NO_VOTED_VALUE = "no_voted_value"
 REASON_NO_OUTTURN = "no_outturn"
 REASON_NOT_IN_TABLES = "not_in_tables"
 
-DOCUMENT_NAMES = {
-    "stability_programme": "programme de stabilité",
-    "programming_law": "loi de programmation",
-    "medium_term_plan": "plan à moyen terme",
-}
 PROGRESS_REPORT = "Rapport"
 """How the title of a progress report starts in the mart, which gives it the type of its plan."""
 
@@ -201,9 +197,9 @@ def short_name(row: dict[Hashable, Any]) -> str:
     """
     kind, day = row["commitment_type"], row["document_date"]
     if kind == "programming_law":
-        return f"{DOCUMENT_NAMES[kind]} du {long_date(day)}"
+        return f"{PLAN_NAMES[kind]} du {long_date(day)}"
     report = str(row["document"]).startswith(PROGRESS_REPORT)
-    return f"{'rapport d’avancement' if report else DOCUMENT_NAMES[kind]} {month_of(day)}"
+    return f"{'rapport d’avancement' if report else PLAN_NAMES[kind]} {month_of(day)}"
 
 
 def computed(records: Records) -> Records:

@@ -26,7 +26,7 @@ from web.amounts import amount_text, billions, by_sign, more_or_less
 from web.chart_forms import Choice, absent_stages, absent_years, gap_bars, stage_bars
 from web.chart_plot import MISSING
 from web.charts import Drawing, chart, stages
-from web.gap_reconciliation import reconcile
+from web.gap_reconciliation import Reconciliation, reconcile
 from web.marts import NOT_PUBLISHED
 from web.model import (
     NOT_COMPUTABLE,
@@ -103,6 +103,21 @@ NET_TOTALS = MartRef("finance", "state_budget_three_way", ("year", "series", "am
 
 PROGRAMMES_FILE = "programmes"
 """The name of the file of the three charts, one row for each programme and year."""
+PROGRAMMES_COLUMNS = [
+    "year",
+    "budget_part",
+    "mission_family",
+    "programme_code",
+    "programme_label",
+    "voted",
+    "executed",
+    "gap_eur",
+    "gap_pct",
+    "no_gap_reason",
+    "voted_basis",
+    "executed_basis",
+]
+"""The columns of the mart that its file gives."""
 ALL = "tous"
 ALL_YEARS = 0
 
@@ -147,12 +162,12 @@ def _million(amount: Decimal | None) -> float | None:
     return None if amount is None else float(amount) / 1e6
 
 
-def _in_millions(amount: float) -> str:
-    """Return an amount in `UNIT`, the unit of the chart: « 578 038,7 M€ ».
+def _in_millions(amount: Decimal | float) -> str:
+    """Return an amount in `UNIT`, the unit of the search: « 578 038,7 M€ ».
 
     One that this unit rounds to zero keeps its euros, as « 42 000 € ».
     """
-    text = number(amount / 1e6, 1)
+    text = number(float(amount) / 1e6, 1)
     return amount_text(Decimal(amount)) if text == number(0, 1) else f"{text} M€"
 
 
@@ -360,7 +375,7 @@ def table_rows(rows: pd.DataFrame) -> list[Row]:
 
 def _named(items: tuple[ve.Listed, ...], stage: str) -> str:
     """Return « Ce sont : … » (« C’est : … » for one programme) with the amount of each."""
-    listed = ", ".join(f"{i.label} ({i.code}, {amount_text(getattr(i, stage))})" for i in items)
+    listed = ", ".join(f"{i.label} ({i.code}, {_in_millions(getattr(i, stage))})" for i in items)
     return f"{'C’est' if len(items) == 1 else 'Ce sont'} : {listed}."
 
 
@@ -374,7 +389,7 @@ def above_the_law_note(amount: Decimal) -> str:
 
 def total_note(total: ve.Total) -> str:
     """Say what a total holds: what a stage lacks, the programmes with one stage only, refunds."""
-    notes = ve.part_notes(total)
+    notes = ve.part_notes(total, _in_millions)
     if total.executed_only:
         notes.append(
             f"{_programmes(len(total.executed_only), 'a', 'ont')} un budget dépensé et pas de "
@@ -400,13 +415,13 @@ def total_note(total: ve.Total) -> str:
         notes.append(
             "Ce total contient les remboursements et dégrèvements d’impôts (programmes 200 et 201)."
         )
-    return " ".join(notes or ve.gap_reasons(total))
+    return " ".join(notes or ve.gap_reasons(total, _in_millions))
 
 
 def anomaly_note(groups: list[tuple[str, str, Decimal]]) -> str:
     """Say which title groups of a programme have one stage only."""
     parts = [
-        f"{GROUP_NAMES[group]} ({amount_text(amount)}) ont un {STAGE_NAMES[stage]} et pas de "
+        f"{GROUP_NAMES[group]} ({_in_millions(amount)}) ont un {STAGE_NAMES[stage]} et pas de "
         f"ligne de {STAGE_NAMES[OTHER_STAGE[stage]]}"
         for group, stage, amount in groups
     ]
@@ -447,30 +462,6 @@ def notes_rows(rows: pd.DataFrame, by_title: pd.DataFrame) -> list[Row]:
     return out
 
 
-def download_frame(rows: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file: every programme row, with French column names.
-
-    The columns `annee`, `mission` and `programme` are the controls of the page.
-    """
-    frame = pd.DataFrame(
-        {
-            "annee": rows["year"],
-            "partie": rows["budget_part"],
-            "mission": rows["mission_family"].map(MISSION_NAMES),
-            "programme": rows["programme_code"],
-            "libelle_programme": rows["programme_label"],
-            "budget_vote_eur": rows["voted"],
-            "budget_execute_eur": rows["executed"],
-            "ecart_eur": rows["gap_eur"],
-            "ecart_pct": rows["gap_pct"],
-            "raison_sans_ecart": rows["no_gap_reason"],
-            "base_vote": rows["voted_basis"],
-            "base_execute": rows["executed_basis"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
-
-
 class ChosenYear(NamedTuple):
     """One year of a choice: what `Chosen.years` holds.
 
@@ -509,7 +500,7 @@ class Chosen(NamedTuple):
 
 def _of_total(total: ve.Total) -> ChosenYear:
     """Return the year of a total, with the gap and the reason that its row of the table has."""
-    reason = "" if total.gap is not None else " ".join(ve.gap_reasons(total))
+    reason = "" if total.gap is not None else " ".join(ve.gap_reasons(total, _in_millions))
     return ChosenYear(total.year, total.voted, total.executed, total.gap, reason)
 
 
@@ -757,7 +748,9 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
         general: The totals of the general budget, from the first year to the last.
         latest: The total of the last complete year.
     """
-    reasons = dict.fromkeys(note for t in general if t.gap is None for note in ve.part_notes(t))
+    reasons = dict.fromkeys(
+        note for t in general if t.gap is None for note in ve.part_notes(t, amount_text)
+    )
     net = (
         ", net des rétablissements de crédits (par exemple une somme payée à tort et rendue à "
         "l’État),"
@@ -796,6 +789,13 @@ def gap_blocks(general: list[ve.Total], latest: ve.Total) -> tuple[Chart, Fold]:
     )
 
 
+def compared_with_overview(
+    year: int, rows: pd.DataFrame, net_totals: pd.DataFrame | None
+) -> Reconciliation | None:
+    """Return the amounts of a year here and on the page « Vue d’ensemble », when they reconcile."""
+    return None if net_totals is None else reconcile(year, net_totals, rows)
+
+
 def overview_caveat(
     year: int, rows: pd.DataFrame, net_totals: pd.DataFrame | None
 ) -> Caveat | None:
@@ -810,8 +810,7 @@ def overview_caveat(
         The question and its answer, or None when the refunds of State taxes do not explain the
         amounts of the two pages (`web.gap_reconciliation`).
     """
-    found = None if net_totals is None else reconcile(year, net_totals, rows)
-    if found is None:
+    if (found := compared_with_overview(year, rows, net_totals)) is None:
         return None
     here, there = (
         number(amount / 10**9, 1) for amount in (found.gross_executed, found.net_executed)
@@ -953,26 +952,16 @@ leaves them out."""
 
 PATH_FILE = "Du budget voté aux crédits ouverts, par programme"
 PATH_TITLE = "Du budget voté aux crédits ouverts, étape par étape"
-
-
-def path_frame(opened: pd.DataFrame) -> pd.DataFrame:
-    """Return the rows of the file of the path: each programme, its steps and what is missing."""
-    frame = pd.DataFrame(
-        {
-            "annee": opened["year"],
-            "partie": opened["budget_part"],
-            "programme": opened["programme_code"],
-            "libelle_programme": opened["programme_label"],
-            "budget_vote_eur": opened["voted"],
-            "rectifications_en_cours_d_annee_eur": opened["amending_laws"],
-            "reports_eur": opened["carried_over"],
-            "mouvements_reglementaires_eur": opened["regulatory_moves"],
-            "fonds_de_concours_eur": opened["funds_attached"],
-            "credits_ouverts_eur": opened["opened"],
-            "manque_eur": opened["missing"],
-        }
-    )
-    return frame.astype(object).where(frame.notna(), None)
+PATH_COLUMNS = [
+    "year",
+    "budget_part",
+    "programme_code",
+    "programme_label",
+    *SHOWN_STEPS,
+    "opened",
+    "missing",
+]
+"""The columns of the file of the path: each programme, its steps and what is missing."""
 
 
 def path_fold(opened: pd.DataFrame) -> Fold:
@@ -1048,11 +1037,24 @@ def path_fold(opened: pd.DataFrame) -> Fold:
     )
 
 
-def summary(general: list[ve.Total], latest: ve.Total, drawn: Chart) -> Summary:
-    """Return the answer of the page and the gap of each year, for its folder on other pages."""
+def summary(
+    general: list[ve.Total], latest: ve.Total, drawn: Chart, compared: Reconciliation | None
+) -> Summary:
+    """Return the answer of the page and the gap of each year, for its folder on other pages.
+
+    The home page shows the totals of the page « Vue d’ensemble » too. The answer says what
+    separates them from those of this page, or nothing when the amounts do not reconcile.
+    """
     assert latest.gap is not None
+    refunds = (
+        ""
+        if compared is None
+        else " Ces deux totaux comptent les remboursements et dégrèvements d’impôts de l’État "
+        f"({amount_text(compared.refunds_executed)} dépensés, "
+        f"{amount_text(compared.refunds_voted)} votés), que la « {OVERVIEW.text} » laisse de côté."
+    )
     return Summary(
-        answer(latest, system=" (comptabilité budgétaire)"),
+        answer(latest, system=" (comptabilité budgétaire)") + refunds,
         (
             small_bars(
                 [(t.year, billions(t.gap)) for t in general],
@@ -1173,6 +1175,7 @@ def build(
     first, its_table = gap_blocks(general, latest)
     found, notes = search_blocks(rows, ve.prepare(by_title.rows), general, picked)
     opened = ve.path_rows(rows)
+    net_rows = None if net_totals is None else net_totals.rows
     return Content(
         sections=(
             Section(GAP_HEADING, (first, its_table)),
@@ -1180,7 +1183,7 @@ def build(
                 SEARCH_HEADING,
                 (
                     *found,
-                    before_comparing(latest, rows, None if net_totals is None else net_totals.rows),
+                    before_comparing(latest, rows, net_rows),
                     largest_gap(general, notes),
                     *(() if opened.empty else (path_fold(opened),)),
                     definitions(latest, rows),
@@ -1188,21 +1191,23 @@ def build(
             ),
             *staff_sections,
         ),
-        summary=summary(general, latest, first),
+        summary=summary(
+            general, latest, first, compared_with_overview(latest.year, rows, net_rows)
+        ),
         downloads=(
             Download(
                 PROGRAMMES_FILE,
                 "Budget voté et budget dépensé, par programme",
-                download_frame(rows),
+                rows[PROGRAMMES_COLUMNS],
                 (PROGRAMMES,),
                 (
-                    Filter(picked[0], unfiltered=ALL_YEARS),
-                    Filter(picked[1], unfiltered=ALL),
-                    Filter(picked[2], unfiltered=ALL),
+                    Filter(picked[0], unfiltered=ALL_YEARS, column="year"),
+                    Filter(picked[1], unfiltered=ALL, column="mission_family"),
+                    Filter(picked[2], unfiltered=ALL, column="programme_code"),
                 ),
             ),
             *(
-                (Download("chemin", PATH_FILE, path_frame(opened), (PROGRAMMES,)),)
+                (Download("chemin", PATH_FILE, opened[PATH_COLUMNS], (PROGRAMMES,)),)
                 if not opened.empty
                 else ()
             ),

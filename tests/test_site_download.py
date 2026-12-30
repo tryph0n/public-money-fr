@@ -16,6 +16,7 @@ from tests.download_support import (
     FAMILY,
     FILTERS,
     OTHER_MART,
+    REVENUE,
     SPENDING,
     YEAR,
     bars,
@@ -31,7 +32,7 @@ from tests.download_support import (
 )
 from tests.site_support import complete, read
 from tests.sources_support import AMECO, MART, NOT_THERE, OPEN, PLAIN, write_mart
-from web.download import DownloadError
+from web.download import DownloadError, whole_file, whole_files
 from web.model import (
     Column,
     Content,
@@ -105,11 +106,11 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
         "depenses.depenses.data.json",
         "depenses.recettes.data.json",
     ]
-    assert spending["columns"] == ["annee", "mission", "programme", "montant"]
+    assert spending["columns"] == ["annee", "ligne", "programme", "budget_vote_eur"]
     assert spending["rows"][0] == [2023, "Défense", 'Équipement "spécial"', 1234.5]
     assert spending["rows"][2][3] is None
     assert revenue == {
-        "columns": ["annee", "recettes"],
+        "columns": ["annee", "budget_execute_eur"],
         "rows": [[2022, 10.5], [2023, 11.0], [2024, 12.25]],
     }
     assert settings["controls"] == [
@@ -131,7 +132,7 @@ def test_each_download_has_its_own_data_file_with_its_rows_and_a_relative_addres
     assert [d["filters"] for d in settings["downloads"]] == [
         [
             {"control": "annee", "column": "annee"},
-            {"control": "famille", "column": "mission"},
+            {"control": "famille", "column": "ligne"},
         ],
         [],
     ]
@@ -180,12 +181,12 @@ def test_a_choice_with_no_reading_or_with_two_stops_the_build_and_names_the_char
 def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Path) -> None:
     rows = pd.DataFrame(
         {
-            "entier": pd.array([1, None], dtype="Int16"),
-            "texte": pd.array(["a", None], dtype="string"),
-            "float": [float("nan"), 2.5],
-            "montant": [Decimal("12.50"), Decimal("0.10")],
-            "jour": [datetime.date(2024, 1, 2), None],
-            "vrai": [True, False],
+            "month": pd.array([1, None], dtype="Int16"),
+            "line_label": pd.array(["a", None], dtype="string"),
+            "voted_eur": [float("nan"), 2.5],
+            "executed_eur": [Decimal("12.50"), Decimal("0.10")],
+            "document_date": [datetime.date(2024, 1, 2), None],
+            "is_marked": [True, False],
         }
     )
     page = with_text(Download("depenses", "Tout", rows, (MART,)))
@@ -194,8 +195,8 @@ def test_values_of_every_kind_that_a_mart_holds_are_written_as_json(tmp_path: Pa
 
     data = json.loads((site / "depenses.depenses.data.json").read_text(encoding="utf-8"))
     assert data["rows"] == [
-        [1, "a", None, 12.5, "2024-01-02", True],
-        [None, None, 2.5, 0.1, None, False],
+        [1, "a", None, 12.5, "2024-01-02", "oui"],
+        [None, None, 2.5, 0.1, None, "non"],
     ]
 
 
@@ -259,7 +260,7 @@ def test_the_page_of_a_test_collects_the_file_of_each_rule_with_its_own_credit(
 
 NO_COLUMN = Select("poste", "Poste", (Option("x", "x"),), "x")
 TEXT_YEAR = Select("annee", "Année", (Option("2024", "2024"),), "2024")
-BIG = pd.DataFrame({"annee": [2**53 + 1], "mission": ["Défense"]})
+BIG = pd.DataFrame({"year": [2**53 + 1], "line_label": ["Défense"]})
 
 
 VIEW = Select(
@@ -298,12 +299,12 @@ def one(name: str = "x", **fields: object) -> Download:
             "control",
         ),
         (
-            (one(filters=(Filter(TEXT_YEAR),)),),
+            (one(filters=(Filter(TEXT_YEAR, column="year"),)),),
             (TEXT_YEAR,),
             "download 'x', filter 'annee': its options are texts and the column holds 2023",
         ),
         (
-            (one(filters=(Filter(YEAR, unfiltered=1999), FILTERS[1])),),
+            (one(filters=(Filter(YEAR, unfiltered=1999, column="year"), FILTERS[1])),),
             (YEAR, FAMILY),
             "download 'x', filter 'annee': 1999 is not one of its options",
         ),
@@ -313,7 +314,10 @@ def one(name: str = "x", **fields: object) -> Download:
             "download 'x', filter 'annee': declared twice",
         ),
         (
-            (one("a"), one("b", filters=(Filter(YEAR, unfiltered=2024), FILTERS[1]))),
+            (
+                one("a"),
+                one("b", filters=(Filter(YEAR, unfiltered=2024, column="year"), FILTERS[1])),
+            ),
             (YEAR, FAMILY),
             "filter 'annee': two downloads give it a different `unfiltered`",
         ),
@@ -325,7 +329,7 @@ def one(name: str = "x", **fields: object) -> Download:
         (
             (one(rows=BIG),),
             (YEAR, FAMILY),
-            "column 'annee': 9007199254740993 is larger than 2**53",
+            "column 'year': 9007199254740993 is larger than 2**53",
         ),
         (
             (one("Dépenses 2024"),),
@@ -347,6 +351,21 @@ def one(name: str = "x", **fields: object) -> Download:
             (YEAR, FAMILY),
             "download 'x': the mart 'other' is not one of the marts of the page",
         ),
+        (
+            (one(rows=SPENDING.assign(new_column=1)),),
+            (YEAR, FAMILY),
+            "page 'depenses.html', download 'x': the column 'new_column' has no French name",
+        ),
+        (
+            (one(rows=SPENDING[["year", "line_label", "year"]]),),
+            (YEAR, FAMILY),
+            "download 'x': the column 'year' and another one have the French name 'annee'",
+        ),
+        (
+            (one(rows=SPENDING.assign(unit="usd")),),
+            (YEAR, FAMILY),
+            "page 'depenses.html', download 'x', column 'unit': the code 'usd' has no French words",
+        ),
     ],
     ids=[
         "a filter on a column that the rows lack",
@@ -363,6 +382,9 @@ def one(name: str = "x", **fields: object) -> Download:
         "an empty title",
         "a download with no mart",
         "a download of a mart that the page does not read",
+        "a column with no French name",
+        "two columns with one French name",
+        "a code with no French words",
     ],
 )
 def test_a_download_that_the_script_could_not_apply_stops_the_build_and_names_its_place(
@@ -492,11 +514,21 @@ def test_a_table_names_the_choices_that_hide_its_rows_at_opening_and_the_file_wi
     assert (found and (found.shown, found.file and found.file.title)) == expected
 
 
+def test_without_javascript_a_page_names_the_file_of_every_row_and_not_its_filtered_twin() -> None:
+    filtered = one()
+    chosen_year = one("annee-choisie", rows=REVENUE, filters=FILTERS[:1])
+    every_year = one("toutes-les-annees", rows=REVENUE.copy(), filters=())
+    content = Content(downloads=(filtered, chosen_year, every_year))
+
+    assert whole_files(content) == (filtered, every_year)
+    assert whole_file(content, chosen_year) is every_year
+
+
 def test_the_caption_of_a_table_says_at_opening_the_choice_that_narrows_it_and_not_the_other(
     tmp_path: Path,
 ) -> None:
     family = dataclasses.replace(FAMILY, chosen="Défense")
-    file = one(filters=(FILTERS[0], Filter(family, unfiltered="tous", column="mission")))
+    file = one(filters=(FILTERS[0], Filter(family, unfiltered="tous", column="line_label")))
     shown = bars(spending_table(), YEAR, family)
 
     site = build(tmp_path / "site", page_with((shown,), (file,)))

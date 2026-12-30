@@ -127,6 +127,13 @@ def publish(folder: Path, voted_programme: str) -> None:
     write_marts(folder, spending_mart.builders(), frames, {table: [OPEN] for table in frames})
 
 
+def folder_of_the_spending_page() -> str:
+    """Return what the folder of the page « Dépenses » says on the home page."""
+    told = depenses.PAGE.content(read_marts(depenses.PAGE)).summary
+    assert told is not None
+    return told.answer
+
+
 def explained(content: Content) -> list[str]:
     """Return the text of each paragraph that compares the refunds of a page with their vote."""
     texts = [
@@ -159,8 +166,19 @@ def test_each_page_explains_the_gap_of_the_other_once_when_the_amounts_reconcile
     assert "l’écart de −5,0 Md€ devient +5,0 Md€" in spending_page
 
 
-def test_neither_page_explains_a_gap_when_the_amounts_do_not_reconcile(published: Path) -> None:
+def test_the_folder_of_the_spending_page_gives_the_refunds_that_the_overview_leaves_out(
+    published: Path,
+) -> None:
+    publish(published, voted_programme="420000.00")
+
+    told = folder_of_the_spending_page()
+
+    assert "(30,0 Md€ dépensés, 40,0 Md€ votés), que la « Vue d’ensemble » laisse de côté" in told
+
+
+def test_no_text_explains_a_gap_when_the_amounts_do_not_reconcile(published: Path) -> None:
     publish(published, voted_programme="421000.00")
 
     for page in (finances_publiques.PAGE, depenses.PAGE):
         assert explained(page.content(read_marts(page))) == []
+    assert "Vue d’ensemble" not in folder_of_the_spending_page()

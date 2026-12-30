@@ -24,15 +24,13 @@ TRUE_WITHOUT_SCRIPT = (
     "Sans choix de mission ni de programme",
     "Le choix de la mesure des intérêts",
     "pour l’année choisie",
-    "choisie (fichier JSON)",
-    "Les montants de la vue choisie, chaque année (fichier JSON)",
     "personne ne choisit une entrée à la main",
     "Les seuils sont un choix du projet",
 )
 """The sentences that stay: the first holds for the table of the page, the second names a method
 (« Cohérence de l’exécution »), not a control. The third is on a chart whose last figure gives the
-year at opening. The two after it are titles of data files, in the list that replaces the CSV files.
-The last two say who chose the entries and the thresholds of « Écarts marquants »."""
+year at opening. The last two say who chose the entries and the thresholds of « Écarts
+marquants »."""
 
 
 class Seen(HTMLParser):
@@ -115,8 +113,8 @@ def one_line(text: str) -> str:
         (
             "recettes-et-solde.html",
             "Sans JavaScript, ce tableau montre seulement les lignes de « Année : 2025 ». Toutes "
-            "les lignes sont dans Solde budgétaire de chaque mois, année choisie (fichier JSON). "
-            "Tableau",
+            "les lignes sont dans Solde budgétaire de chaque mois, toutes les années (fichier "
+            "JSON). Tableau",
             "Le solde de chaque mois, en tableau Tableau",
         ),
         (

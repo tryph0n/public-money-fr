@@ -79,6 +79,11 @@ CERTIFICATION_2006 = Link(
     "Cour des comptes, certification des comptes de l’État de 2006, paragraphe I.5",
     "https://www.vie-publique.fr/files/rapport/pdf/074000373.pdf",
 )
+DEBT_BULLETIN = Link(
+    "bulletin de septembre 2026, page 3",
+    "https://www.aft.gouv.fr/files/medias-aft/7_Publications/7.2_BM/"
+    "436_Bulletin%20mensuel%20septembre%202026.pdf#page=3",
+)
 FIRST_BALANCE = (
     " Le bilan de 2006 est le premier qui suit les règles comptables des entreprises, adaptées à "
     "l’État (",
@@ -104,6 +109,16 @@ DEBT_DEFINITION = Paragraph(
     BUDGET_DOCUMENT,
     "). Cette série ne vient ni de la comptabilité générale ni de la comptabilité budgétaire.",
 )
+DEBT_BULLETINS_NOTE = Paragraph(
+    "Pendant une partie des années 2024, 2025 et 2026, cette série dépasse d’environ 20 milliards "
+    "d’euros le total que l’Agence France Trésor donne dans ses bulletins mensuels (par exemple à "
+    "la fin d’août 2026 : ",
+    DEBT_BULLETIN,
+    "). Les deux montants sont égaux à la fin de 2024, à la fin de janvier et de décembre 2025, et "
+    "à la fin de septembre et d’octobre 2026.",
+)
+"""The months compared are in the traps of the source `insee-state-debt`. No document that was read
+gives the cause, so the note gives none."""
 DEBT_NOT_PUBLIC = Paragraph(
     "Non. La dette négociable est la dette en titres de l’État seul. La dette publique est celle "
     "de l’ensemble des administrations publiques, que montre la page « ",
@@ -529,7 +544,10 @@ def content(marts: Marts) -> Content:
     return Content(
         sections=(
             Section("Le bilan de l’État", shown((owes, net))),
-            Section("La dette négociable de l’État", shown((drawn_debt,), TABLE_NOTE)),
+            Section(
+                "La dette négociable de l’État",
+                shown((drawn_debt,), DEBT_BULLETINS_NOTE, TABLE_NOTE),
+            ),
             Section(
                 "La charge de la dette dans le budget de l’État",
                 shown((drawn_interest,), INTEREST_PROVISION),

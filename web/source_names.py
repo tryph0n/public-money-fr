@@ -13,7 +13,13 @@ The titles of the manifest are long, and some are in English. A link inside the 
 import re
 from dataclasses import dataclass
 
-from core.publish.card import CC_BY_4_URL, LICENCE_URL
+from core.publish.licence_duties import (
+    CC_BY_4_URL,
+    ETALAB_V1_URL,
+    EUROSTAT_URL,
+    LICENCE_URL,
+    ODBL_URL,
+)
 
 MINISTRY = "ministère de l’Économie, des Finances et de l’Industrie"
 DB = "Direction du budget (ministères économiques et financiers)"
@@ -95,9 +101,6 @@ class LicenceName:
     english: bool = False
 
 
-ETALAB_V1_URL = "https://www.etalab.gouv.fr/wp-content/uploads/2014/05/Licence_Ouverte.pdf"
-"""The text of the Licence Ouverte of 2011, in French and English, on the site of Etalab."""
-
 LICENCES: dict[str, LicenceName] = {
     "Creative Commons Attribution 4.0 International (CC BY 4.0)": LicenceName(
         "Creative Commons Attribution 4.0 International (CC BY 4.0)", CC_BY_4_URL, english=True
@@ -107,14 +110,14 @@ LICENCES: dict[str, LicenceName] = {
     "Licence Ouverte / Open Licence": LicenceName("Licence Ouverte / Open Licence", ETALAB_V1_URL),
     "Open Data Commons Open Database License (ODbL)": LicenceName(
         "Open Data Commons Open Database License (ODbL)",
-        "https://opendatacommons.org/licenses/odbl/1-0/",
+        ODBL_URL,
         english=True,
     ),
     "Reuse of Eurostat statistical data authorised with acknowledgement of the source "
     "(Commission Decision 2011/833/EU)": LicenceName(
         "Réutilisation des données statistiques d’Eurostat autorisée avec mention de la source "
         "(décision 2011/833/UE de la Commission)",
-        "https://ec.europa.eu/eurostat/web/main/help/copyright-notice",
+        EUROSTAT_URL,
     ),
 }
 """The licence of the manifest by its name, and how the block names it."""

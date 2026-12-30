@@ -227,7 +227,8 @@ class Filter:
 
     A row is kept when its value in the column of the filter is the value chosen, or when the choice
     is `unfiltered`. The column is `column` when it is given, else the name of the control
-    (`Select.name`).
+    (`Select.name`), and it has its name in the mart, as `Download.rows`. The options of the control
+    have the values that the file writes: the name of a mission, not the code of the mart.
 
     Attributes:
         control: The control. A chart of the page shows it and reads it (`web.charts.chart`).
@@ -263,9 +264,10 @@ class Download:
             (`depenses`); the choices of the reader follow (`depenses-2024.csv`). Two downloads
             of a page have two names.
         title: What the file holds, for the button and the credit (`Recettes de chaque année`).
-        rows: The rows of the file, with its columns. A column holds numbers, texts, booleans or
-            dates; a missing value is `None` or `NaN`. The values are written as they are, with
-            no French typography.
+        rows: The rows of the file, with the names and the codes that the columns have in the mart:
+            the build writes the French ones (`web.file_columns`) and stops on a column that has
+            none. A column holds numbers, texts, booleans or dates; a missing value is `None` or
+            `NaN`. A number is written with no French typography, and a boolean as `oui` or `non`.
         marts: The marts that the rows come from, among the marts of the page. The credit lines of
             the file name the sources of these marts and no others.
         filters: The controls that choose among the rows. The controls of all the downloads of a

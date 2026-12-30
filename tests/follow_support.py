@@ -22,9 +22,9 @@ PROGRAMME = Select(
 )
 ROWS = pd.DataFrame(
     {
-        "famille": ["Défense", "Éducation, culture", "Défense"],
-        "programme": ["Soutien", "École", "Équipement"],
-        "montant": [1.0, 2.0, 3.0],
+        "line_label": ["Défense", "Éducation, culture", "Défense"],
+        "programme_code": ["Soutien", "École", "Équipement"],
+        "voted_eur": [1.0, 2.0, 3.0],
     }
 )
 
@@ -37,7 +37,8 @@ def follow_page(
     readings: tuple[Reading, ...] = (),
 ) -> Page:
     """A page with a chart and a keyed table that read the family, then the programme."""
-    records = ROWS.to_dict("records")
+    named = ROWS.rename(columns={"line_label": "famille", "programme_code": "programme"})
+    records = named.to_dict("records")
     kept = ((alt.datum.famille == chosen(leader)) | (chosen(leader) == "tous")) & (
         (alt.datum.programme == chosen(programme)) | (chosen(programme) == "tous")
     )
@@ -61,7 +62,10 @@ def follow_page(
         "Programmes",
         ROWS,
         (MART,),
-        (Filter(leader, unfiltered="tous"), Filter(programme, unfiltered="tous")),
+        (
+            Filter(leader, unfiltered="tous", column="line_label"),
+            Filter(programme, unfiltered="tous", column="programme_code"),
+        ),
     )
     drawn = chart("programmes", "Les programmes", base, controls, table, readings=readings)
     return page_with((drawn,), (download,), (MART,))

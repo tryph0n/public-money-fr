@@ -52,4 +52,7 @@
 The data catalogue is generated from the source manifest at each build
 (`core/publish/catalogue.py`, called from `docs/conf.py`): one page per `core/sources/*.yaml`
 file, in `docs/_generated/` (git-ignored). An entry that breaks a manifest rule, such as a
-missing licence, fails the build.
+missing licence, fails the build. The page "Licences and attributions" lists the new source under its
+licence name with no edit. A new licence name needs a row in `REUSER_ASKS`
+(`core/publish/licence_duties.py`), and one in `DUTIES` when a table reads the source: without them
+the docs build fails.

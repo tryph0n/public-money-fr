@@ -8,10 +8,11 @@ inflow goes to the budget général and every outflow leaves it. The mart names 
 by the labels of the source; the French names, the order, the colours, the texts and the table are
 here, and `web.flow_chart` draws the bands.
 
-`tests/test_page_budget_flows.py` checks the kinds, the reasons and the labels against the builder.
+`tests/test_page_budget_flows.py` checks the kinds and the labels against the builder, and
+`tests/test_file_columns.py` the reasons.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, NamedTuple
 
@@ -41,7 +42,7 @@ from web.model import (
     Table,
 )
 from web.readings import ranking
-from web.state_budget import FONDS_EXPLAINED, GENERAL_BUDGET, MISSION_NAMES
+from web.state_budget import FLOW_NAMES, FONDS_EXPLAINED, GENERAL_BUDGET, NO_FLOW_REASONS
 from web.typography import list_of, number, period
 
 FLOWS = MartRef(
@@ -63,13 +64,6 @@ OWN_BAND_FROM = 10
 one year of the mart, in each year in which it spent something. The 15 missions that do are the
 ones whose names fit beside the trunk; one list for all the years keeps the order and the names when
 the reader changes the year."""
-
-FLOW_NAMES = {
-    **MISSION_NAMES,
-    "Tax refunds and relief": "Remboursements et dégrèvements d’impôts locaux",
-}
-"""The names of the missions in the chart, which leaves out the refunds of State taxes that the
-mission « Remboursements et dégrèvements » also holds."""
 
 
 class Name(NamedTuple):
@@ -174,7 +168,7 @@ def in_billions(amount: Any) -> str:
 
 
 def not_balanced(gap: Any) -> str:
-    """Return why a year that does not balance has no chart, with its gap."""
+    """Return why a year that does not balance has no chart, with its gap (`NO_FLOW_REASONS`)."""
     size = number(abs(float(gap)) / 1e6, 1)
     more, less = ("entrées", "sorties") if float(gap) > 0 else ("sorties", "entrées")
     return (
@@ -183,25 +177,11 @@ def not_balanced(gap: Any) -> str:
     )
 
 
-REASONS: dict[str, Callable[[Any], str]] = {
-    "text_line_missing": lambda _: (
-        "il manque dans le fichier de la source un des montants à montrer, par exemple une "
-        "recette ou un prélèvement"
-    ),
-    "spending_missing": lambda _: (
-        "nous n’avons pas les dépenses exécutées du budget général de cette année"
-    ),
-    "negative_flow": lambda _: (
-        "un des montants est négatif, et une bande ne peut pas montrer un montant négatif"
-    ),
-    "not_balanced": not_balanced,
-}
-"""Why a year has no chart, from the reason and the gap of its row in the mart."""
-
-
 def message(row: Mapping[Any, Any]) -> str:
     """Return the sentence that stands in place of the chart of a year with no flow."""
-    return f"Pas de graphique pour {row['year']} : {REASONS[row['reason']](row['gap_eur'])}."
+    reason = str(row["reason"])
+    why = not_balanced(row["gap_eur"]) if reason == "not_balanced" else NO_FLOW_REASONS[reason]
+    return f"Pas de graphique pour {row['year']} : {why}."
 
 
 def year_reading(year: int, lines: list[Line]) -> Reading:
@@ -462,7 +442,7 @@ def definitions(own: int) -> tuple[Paragraph, ...]:
         ),
         Paragraph(
             "Parmi les sorties, la mission "
-            f"« {MISSION_NAMES['State financial commitments']} » paie surtout "
+            f"« {FLOW_NAMES['State financial commitments']} » paie surtout "
             "les intérêts de la dette de l’État. Les prélèvements sur les recettes sont l’argent "
             "que l’État encaisse et reverse aux collectivités territoriales et à l’Union "
             "européenne : ce ne sont pas des dépenses de l’État, et ils ont la même couleur que "

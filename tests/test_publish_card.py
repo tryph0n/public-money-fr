@@ -10,7 +10,6 @@ import yaml
 from core.publish import publisher
 from core.publish.card import (
     CATALOGUE_URL,
-    CC_BY_4_URL,
     DATA_ERROR_URL,
     DOCS_URL,
     CardError,
@@ -26,6 +25,7 @@ from core.publish.dataset_text import (
     GlossaryEntry,
     Statement,
 )
+from core.publish.licence_duties import CC_BY_4_URL
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import load_builders
 from core.tables.writer import TableMetadata
@@ -542,7 +542,7 @@ def test_card_sections_come_in_the_documented_order(manifest: dict[str, Source])
     ]
 
 
-def test_card_links_the_repository_the_docs_and_the_catalogue_after_the_summary(
+def test_card_links_the_repository_the_docs_the_catalogue_and_the_coverage_page_after_the_summary(
     manifest: dict[str, Source],
 ) -> None:
     card = build_card("sam-bot/public-money-core", metadata((CRPA,)), manifest, TEXT)
@@ -553,7 +553,9 @@ def test_card_links_the_repository_the_docs_and_the_catalogue_after_the_summary(
         "## Links\n\n"
         "- Repository: https://github.com/tryph0n/public-money-fr\n"
         "- Documentation: https://public-money-fr.readthedocs.io/en/latest/\n"
-        "- Data catalogue: https://public-money-fr.readthedocs.io/en/latest/catalogue.html\n\n"
+        "- Data catalogue: https://public-money-fr.readthedocs.io/en/latest/catalogue.html\n"
+        "- Coverage and quality: "
+        "https://public-money-fr.readthedocs.io/en/latest/_generated/coverage.html\n\n"
         "## Tables\n"
     )
 
@@ -918,3 +920,13 @@ def test_the_check_and_the_disclaimer_follow_the_record_not_the_licence_name(
         no_duty,
     )
     assert "## Changes made by this project" not in card
+
+
+@pytest.mark.parametrize("dataset", ["core", "finance"])
+def test_text_of_a_dataset_with_tables_says_that_its_tables_hold_no_personal_data(
+    dataset: str,
+) -> None:
+    statements = {s.heading: s.text for s in DATASET_TEXTS[dataset].statements}
+    assert statements["Personal and sensitive information"].startswith(
+        "The tables hold no personal data"
+    )

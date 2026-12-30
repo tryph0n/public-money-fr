@@ -149,9 +149,9 @@ def test_the_file_follows_rfc_4180_and_a_hash_does_not_cut_a_row_for_a_reader_of
     assert text.startswith(
         BOM + "# Argent public, page « Dépenses », fichier « Dépenses par programme »"
     )
-    body = text[text.index("annee,mission") :]
+    body = text[text.index("annee,ligne") :]
     assert body == (
-        "annee,mission,programme,montant\r\n"
+        "annee,ligne,programme,budget_vote_eur\r\n"
         '2023,Défense,"Équipement ""spécial""",1234.5\r\n'
         '2024,Défense,"Soutien, logistique",-20.25\r\n'
         '2024,"Éducation, culture",École,\r\n'
@@ -176,7 +176,7 @@ def test_a_file_with_no_filter_gives_all_its_rows_whatever_the_choices_and_its_o
 
     assert name == "recettes.csv"
     assert rows_of(text) == [
-        ["annee", "recettes"],
+        ["annee", "budget_execute_eur"],
         ["2022", "10.5"],
         ["2023", "11"],
         ["2024", "12.25"],
@@ -288,9 +288,7 @@ def long_table_site(tmp_path: Path, *others: Table) -> Path:
         tuple(Row(f"ligne {n}", (float(n),), keys=key) for n, key in enumerate(keys)),
         row_name="programme",
     )
-    frame = (
-        pd.DataFrame(keys).rename(columns={"famille": "mission"}).assign(programme="x", montant=1.0)
-    )
+    frame = pd.DataFrame(keys).rename(columns={"annee": "year", "famille": "line_label"})
     page_object = page_with(
         (bars(table, YEAR, FAMILY), *others),
         (Download("depenses", "Lignes", frame, (MART,), FILTERS),),
