@@ -106,8 +106,8 @@ def test_the_words_of_the_image_are_large_and_whole_and_clear_of_its_sides(
         )
     assert [word["text"] for word in words] == [
         "Argent public",
-        "Le budget voté et",
-        "le budget dépensé",
+        "Budget voté",
+        "Budget dépensé",
         "2023",
         "2025",
     ]

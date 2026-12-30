@@ -71,9 +71,9 @@ body {{ display: block; min-height: 0; }}
 <div class="sheet">
 <ul class="chart-key">
 <li><svg viewBox="0 0 18 18"><rect class="spending voted" x="1" y="1" width="16" height="16"/></svg>
-Le budget voté et</li>
+Budget voté</li>
 <li><svg viewBox="0 0 18 18"><rect class="spending" x="1" y="1" width="16" height="16"/></svg>
-le budget dépensé</li>
+Budget dépensé</li>
 </ul>
 <div class="small-chart"><svg viewBox="0 0 {width} {height}">{marks}</svg></div>
 <p class="years"><span>{first}</span><span>{last}</span></p>

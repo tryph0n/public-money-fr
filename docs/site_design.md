@@ -299,8 +299,8 @@ one idea: the budget that was voted next to the budget that was spent, by year.
 
 - It looks like the page « Vue d’ensemble »: one folder with its tab, which holds the name of the
   site, and one white sheet. A voted budget is an outline and a spent one a full bar, as on the
-  site, and the line of text is the key.
-- Its only words are the name, the line, and the first and last year. Each one is at least 42 px
+  site, and a key over the bars names the two.
+- Its only words are the name, the key, and the first and last year. Each one is at least 42 px
   high in the image of 1,200 px, so that it can be read at a third of that size, and stays 60 px
   from the left and right sides, because some sites crop the image.
 - It gives no amount and no gap, because a figure goes false when the data change and nobody sees
