@@ -22,6 +22,7 @@ from web.model import (
     NOT_COMPUTABLE,
     Caveat,
     Chart,
+    ChartRow,
     Cite,
     Column,
     Download,
@@ -102,6 +103,7 @@ class Measure:
         exhibit: The name of its chart.
         subject: The indicator in a sentence, with its article.
         caption: The caption of its chart, before the world of the figures.
+        compared: The start of the caption of its table, before the years.
         concept: What it is about, for the colour of the bars.
         unit: The unit of the outturn and of the plan.
         observed: The header of the outturn, without the unit.
@@ -112,6 +114,7 @@ class Measure:
     exhibit: str
     subject: str
     caption: str
+    compared: str
     concept: Concept
     unit: str
     observed: str
@@ -124,6 +127,7 @@ MEASURES = {
         "regle-a-solde",
         "le solde public (ensemble des administrations publiques)",
         "Le solde public suit-il le plan ?",
+        "Le solde public face au plan",
         "balance",
         "points de PIB",
         "Solde observé",
@@ -138,6 +142,7 @@ MEASURES = {
         "regle-a-dette",
         "la dette publique (ensemble des administrations publiques)",
         "La dette publique suit-elle le plan ?",
+        "La dette publique face au plan",
         "balance",
         "% du PIB",
         "Dette observée",
@@ -230,8 +235,14 @@ def gap_chart(
     )
 
 
-def table_of(records: Records, year_title: str, compared: Column, planned: str) -> Table:
-    """Return the deviation, its two values and the document of the plan, one row per year."""
+def table_of(
+    records: Records, year_title: str, compared: Column, planned: str, caption: str | None = None
+) -> Table:
+    """Return the deviation, its two values and the document of the plan, one row per year.
+
+    A table with a caption stands apart from its chart, because charts side by side leave no width
+    for the column of the documents.
+    """
     rows = []
     for row in records:
         deviation = none_if_missing(row["deviation"])
@@ -255,6 +266,7 @@ def table_of(records: Records, year_title: str, compared: Column, planned: str) 
             Column("Document du plan et sa date", phrase=True),
         ),
         years_in_order(rows),
+        caption,
     )
 
 
@@ -532,8 +544,22 @@ def voted_part(records: Records) -> Part:
     )
 
 
-def outturn_chart(rows: Records, measure: Measure, ends: tuple[float, float]) -> Chart:
-    """Return the chart of one indicator, with all its target years in the table."""
+def outturn_table(rows: Records, measure: Measure) -> Table:
+    """Return the table of one indicator, with all its target years."""
+    years = [row["target_year"] for row in rows]
+    return table_of(
+        rows,
+        "Année",
+        Column(f"{measure.observed} ({measure.unit})", 2),
+        f"{measure.planned} ({measure.unit})",
+        f"{measure.compared}, de {min(years)} à {max(years)} ({WORLD})",
+    )
+
+
+def outturn_chart(
+    rows: Records, measure: Measure, table: Table, ends: tuple[float, float]
+) -> Chart:
+    """Return the chart of one indicator, on the scale that the two charts share."""
     return chart(
         measure.exhibit,
         measure.caption,
@@ -542,12 +568,7 @@ def outturn_chart(rows: Records, measure: Measure, ends: tuple[float, float]) ->
         sources=OUTTURN_SOURCES,
         readings=(deviations_reading(rows, 2, measure.meaning),),
         file=FILE,
-        table=table_of(
-            rows,
-            "Année",
-            Column(f"{measure.observed} ({measure.unit})", 2),
-            f"{measure.planned} ({measure.unit})",
-        ),
+        table=table,
     )
 
 
@@ -586,14 +607,16 @@ def executed_part(records: Records) -> Part:
     )
     every = [row["deviation"] for row in (*computed(balance), *computed(debt))]
     ends = (min(0, *every), max(0, *every))
-    balance_chart = outturn_chart(balance, MEASURES[BALANCE], ends)
-    debt_chart = outturn_chart(debt, MEASURES[DEBT], ends)
+    balance_table = outturn_table(balance, MEASURES[BALANCE])
+    debt_table = outturn_table(debt, MEASURES[DEBT])
+    balance_chart = outturn_chart(balance, MEASURES[BALANCE], balance_table, ends)
+    debt_chart = outturn_chart(debt, MEASURES[DEBT], debt_table, ends)
     waiting = years_without(records, REASON_NO_OUTTURN)
     closed = computed(records)
     return Part(
         EXECUTED_HEADING,
         (
-            balance_chart,
+            ChartRow((balance_chart, debt_chart)),
             Paragraph(
                 "Le site compare le solde public et la dette publique (ensemble des "
                 "administrations publiques) à ce que le plan pris comme référence prévoyait. "
@@ -606,8 +629,9 @@ def executed_part(records: Records) -> Part:
                 ").",
             ),
             outturn_paragraph(balance, MEASURES[BALANCE]),
-            debt_chart,
+            balance_table,
             outturn_paragraph(debt, MEASURES[DEBT]),
+            debt_table,
             *(
                 (
                     Paragraph(
