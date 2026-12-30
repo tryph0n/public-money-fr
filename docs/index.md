@@ -116,6 +116,7 @@ public_finance
 :caption: Reference
 
 catalogue
+tables
 _generated/data_dictionary
 _generated/coverage
 _generated/cli
