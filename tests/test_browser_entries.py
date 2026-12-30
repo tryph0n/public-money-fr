@@ -148,7 +148,6 @@ def test_a_word_without_its_accents_or_capitals_finds_the_same_entries(
         ),
         pytest.param("2021", ["2019 à 2022 Politique de l’eau"], id="a year inside a period"),
         pytest.param("prévu", ["2020 Forêt"], id="the name of a figure"),
-        pytest.param("réserve", [], id="a word of the note"),
         pytest.param("fichier", [], id="a word of the links"),
     ],
 )
@@ -161,7 +160,6 @@ def test_the_search_reads_the_heading_the_years_and_the_figures_of_an_entry(
         "Politique de l’eau",
         (Fact("Écart", "1 €"),),
         links,
-        note=Paragraph("Une réserve."),
         years=(2019, 2020, 2021, 2022),
     )
     forest = Entry("2020", "Forêt", (Fact("Prévu", "2 €"),), links)

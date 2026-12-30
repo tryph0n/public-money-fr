@@ -112,14 +112,16 @@ def test_a_link_to_an_exhibit_that_is_not_on_the_page_is_found_by_the_link_guard
     assert link_problems(tmp_path, "p.html") == ["no id for #graphique-2"]
 
 
-def test_a_citation_in_the_links_or_the_note_of_an_entry_must_find_its_exhibit() -> None:
+def test_a_citation_in_the_links_of_an_entry_must_find_its_exhibit() -> None:
     shown, absent = drawn("un"), drawn("deux")
-    entry = Entry("2020", "Essai", (Fact("Écart", "1 €"),), Paragraph("Voir le ", Cite(shown), "."))
-    with_note = dataclasses.replace(entry, note=Paragraph("Voir le ", Cite(absent), "."))
+    found, lost = (
+        Entry("2020", "Essai", (Fact("Écart", "1 €"),), Paragraph("Voir le ", Cite(d), "."))
+        for d in (shown, absent)
+    )
 
-    assert 'href="#graphique-1"' in html_of(Content((shown, Entries((entry,)))))
+    assert 'href="#graphique-1"' in html_of(Content((shown, Entries((found,)))))
     with pytest.raises(ValueError, match="not on the page"):
-        html_of(Content((shown, Entries((with_note,)))))
+        html_of(Content((shown, Entries((lost,)))))
 
 
 def test_a_citation_in_a_fold_must_find_its_exhibit() -> None:

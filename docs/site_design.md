@@ -154,11 +154,10 @@ comparer » or in a fold.
   these two heights, because new data can change them with no change of the code. When a page passes
   its target, a list shows 4 entries before its button and not 5; no content is removed.
 - **A list of findings is a register.** From 940 px an entry has its years and its name on the left,
-  its figures, its note and its files on the right, over one hairline, as a line of an account. The
-  figures of a list keep their columns, so the eye goes down them. What is the same for all entries
-  is said once: « Sources et méthode » links the catalogue that describes the columns. The note on
-  spending with no vote stays in each entry, because a reader can arrive on one entry by the search
-  ([rule 5](highlights_rules.md)).
+  its figures and its files on the right, over one hairline, as a line of an account. The figures of
+  a list keep their columns, so the eye goes down them. What is the same for all entries is said
+  once: « Sources et méthode » links the catalogue that describes the columns, and the sentence on
+  spending with no vote stands above its list ([rule 5](highlights_rules.md)).
 - **The search of the lists** is one field, never in a box of its own. The lists are words under it,
   or beside it from 1180 px, and one `select` below 940 px.
 - **« Avant de comparer »** holds one to three questions, each a caveat that changes how the chart

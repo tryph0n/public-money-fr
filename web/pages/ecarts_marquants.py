@@ -255,7 +255,6 @@ def without_vote(row: Any, voted_files: dict[tuple[int, str], str]) -> Entry:
             Fact(f"Dépensé en {row.figures_year}", amount_text(row.executed_eur)),
             Fact("Écart en pourcentage", "non calculable, car aucun crédit n’était voté"),
         ),
-        note=Paragraph("Cette liste ne montre pas des dépenses faites sans autorisation."),
         links=links(row, source_ids),
     )
 
@@ -489,7 +488,8 @@ def no_vote_blocks(
     return (
         Paragraph(
             f"{counted(rows)} de programmes qui ont dépensé plus de 100 M€ de crédits de paiement "
-            "dans l’année, alors que le budget voté de cette année ne leur donnait aucun crédit."
+            "dans l’année, alors que le budget voté de cette année ne leur donnait aucun crédit. "
+            "Cette liste ne montre pas des dépenses faites sans autorisation."
         ),
         Fold(
             rule_line("programmes sans vote"),

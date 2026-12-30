@@ -1379,15 +1379,15 @@ Entries(
 )
 ```
 
-- An `Entry` is a heading (its years, then its title), its figures as a `dl`, an optional `note`,
-  and one line of links. The figures wrap in columns of one width, so the same figure keeps
-  its place from one entry to the next, and two columns fit a phone. The names of the figures are the
-  same in each entry of a list.
+- An `Entry` is a heading (its years, then its title), its figures as a `dl` and one line of links.
+  The figures wrap in columns of one width, so the same figure keeps its place from one entry to the
+  next, and two columns fit a phone. The names of the figures are the same in each entry of a list.
+  What is true of every entry goes above the list.
 - The page holds every entry, so a reader with no script, and paper, get them all. `first` gives the
   number of entries that `web/static/entries.js` shows first (three on a phone); a button shows the
   others. The script also adds a search, and the choice of one list among the lists of the page.
   The search ignores accents, capitals and the kind of apostrophe. It reads the heading and the
-  figures of an entry, not its note or its links. A period names only its two ends, so give each
+  figures of an entry, not its links. A period names only its two ends, so give each
   year that it covers in `years`: a search for 2021 then finds « 2019 à 2022 ». `apart=True` marks a list outside the count and outside the
   choices, such as the anomalies of the sources.
 - The figures of an `Entry` are texts: each one carries its unit and its sign, because the entries of

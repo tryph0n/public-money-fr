@@ -280,9 +280,7 @@ def test_a_year_whose_rules_disagree_says_which_ones_and_gives_the_unit_of_each_
         pytest.param("Programme 356", "Voté de 2020 à 2021", "Dépensé en 2020", id="a-run"),
     ],
 )
-def test_a_programme_with_no_vote_has_no_percent_and_is_not_said_to_lack_an_authorisation(
-    title: str, voted: str, spent: str
-) -> None:
+def test_a_programme_with_no_vote_has_no_percent(title: str, voted: str, spent: str) -> None:
     entry = entry_of(PAGE.content(read_marts(PAGE)), title)
 
     figures = figures_of(entry)
@@ -290,8 +288,14 @@ def test_a_programme_with_no_vote_has_no_percent_and_is_not_said_to_lack_an_auth
     assert list(figures) == [voted, spent, "Écart en pourcentage"]
     assert figures[voted] == "aucun crédit"
     assert figures["Écart en pourcentage"] == "non calculable, car aucun crédit n’était voté"
-    assert entry.note is not None
-    assert "Cette liste ne montre pas des dépenses faites sans autorisation." in str(entry.note)
+
+
+def test_the_list_of_programmes_with_no_vote_says_that_an_authorisation_is_not_what_it_shows() -> (
+    None
+):
+    words = words_of(PAGE.content(read_marts(PAGE)), page.HEADINGS[page.NO_VOTED_CREDITS])
+
+    assert "Cette liste ne montre pas des dépenses faites sans autorisation." in words
 
 
 @pytest.mark.parametrize(

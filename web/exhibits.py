@@ -152,7 +152,6 @@ def sentences(content: Content) -> Iterator[Inline]:
         elif isinstance(block, Entries):
             for entry in block.entries:
                 yield from _flat(entry.links.parts)
-                yield from _flat(entry.note.parts) if entry.note else ()
 
 
 def _flat(parts: tuple[Inline, ...]) -> Iterator[Inline]:

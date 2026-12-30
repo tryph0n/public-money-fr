@@ -2151,22 +2151,17 @@ thead th:first-child {
   }
 }
 
-.entries .entry-note,
 .entries .entry-links {
   margin-top: var(--space-3);
 }
 
-.entry-note {
-  font-size: var(--size-note);
-}
-
 /* On a wide screen an entry is a line of a register: its years and its name on the left, its
-   figures, its note and its files on the right. The figures of a list are then in the same columns
-   from one entry to the next, so the eye goes down them. */
+   figures and its files on the right. The figures of a list are then in the same columns from one
+   entry to the next, so the eye goes down them. */
 @media (min-width: 58.75em) {
   .entries li:where(:not([hidden])) {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     column-gap: var(--space-5);
     padding-block: var(--space-2);
@@ -2186,7 +2181,6 @@ thead th:first-child {
     margin-top: 0;
   }
 
-  .entries .entry-note,
   .entries .entry-links {
     max-width: none;
     margin-top: var(--space-2);

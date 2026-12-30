@@ -176,9 +176,6 @@
 </div>
 {% endfor %}
 </dl>
-{% if entry.note %}
-<p class="entry-note">{% for part in entry.note.parts %}{{ inline(part) }}{% endfor %}</p>
-{% endif %}
 <p class="entry-links">{% for part in entry.links.parts %}{{ inline(part) }}{% endfor %}</p>
 </li>
 {%- endmacro %}
