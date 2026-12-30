@@ -25,7 +25,7 @@ from core.fetch.unavailable import main as unavailable_main
 from core.publish import publisher
 from core.publish.card import CardError
 from core.publish.card_check import CardRejectedError, check_card
-from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.dataset_text import DATASET_TEXTS, VersionsFileError, with_versions
 from core.publish.errors import PublishStop
 from core.publish.freshness import StaleDateError
 from core.publish.publisher import PublishError
@@ -895,6 +895,15 @@ def stop_two_files(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     return str(error.value)
 
 
+def stop_versions_file(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
+    (tmp_path / "core.json").write_text("<<<<<<< HEAD", encoding="utf-8")
+    mp.setattr(publisher, "with_versions", functools.partial(with_versions, folder=tmp_path))
+    path = write_macro(tmp_path / "a.parquet")
+    with pytest.raises(VersionsFileError) as error:
+        publisher.prepare("core", [path], load_manifest())
+    return str(error.value)
+
+
 def stop_no_summary(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
     mp.setitem(DATASET_TEXTS, "core", dataclasses.replace(DATASET_TEXTS["core"], summary=""))
     path = write_macro(tmp_path / "a.parquet")
@@ -921,6 +930,7 @@ def stop_card_rejected(tmp_path: Path, mp: pytest.MonkeyPatch) -> str:
 STOPS: dict[type, list[Callable[..., str]]] = {
     PublishError: [stop_no_table, stop_not_parquet, stop_two_files],
     CardError: [stop_no_summary],
+    VersionsFileError: [stop_versions_file],
     StaleDateError: [stop_stale_date],
     CardRejectedError: [stop_card_rejected],
 }

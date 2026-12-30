@@ -171,6 +171,9 @@ cases:
     or whose default table is not among the tables of the card. The message names the dataset;
     the texts are in `core/publish/dataset_text.py`, the keys of the YAML in
     `core/publish/card.py`.
+  - A file of versions (`core/publish/versions/<dataset>.json`) that cannot be read, or that is
+    missing or holds no version for a dataset with tables. The message names the file:
+    [Versions of a dataset](develop.md#versions-of-a-dataset).
   - A card whose YAML metadata the Hub refuses in its check before the upload (HTTP 400). The
     message names the dataset and holds the message of the Hub. Fix the card as above.
 - A log with no such line, which ends with a traceback: an error of the upload, or a network

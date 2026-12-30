@@ -214,8 +214,11 @@ statement that no table publishes it.
 - If the dataset holds a table file (`data/*.parquet`) that the publish does not hold, it stops
   before any upload with exit code 2 and names the file, so a publish gives every table of the
   dataset; other files, for example one added by hand, stay and do not block.
-- The card has, in this order: the YAML metadata, the title with the summary of the dataset,
-  `## Links`, `## Tables`, `## Licence`, `## Use the data`, the extra statements of the dataset
+- The card has, in this order: the YAML metadata, the title with the summary of the dataset and a
+  line `Version: <version>`, `## Links`, `## Tables`, `## Licence`, `## Use the data`,
+  `## Versions` (the rule of the numbers, then one entry for each version, the last first, with
+  what changed; none for a dataset with no table, see
+  [Versions of a dataset](#versions-of-a-dataset)), the extra statements of the dataset
   (each under its own heading, if it has any), `## Inputs`, `## Inputs under CC BY 4.0` (only if an input is under
   it), `## Inputs with no declared licence` (only if an input has none),
   `## Changes made by this project` (with the disclaimers of the licences), `## Glossary` (only if the dataset has entries) and
@@ -227,7 +230,10 @@ statement that no table publishes it.
     the query and the sentence that says why it filters, with no path, year or result figure);
     with none, the DuckDB block reads the first rows of the default table.
   - The display name, the summary, the default table, the example query, the glossary and the
-    extra statements of a dataset are in `core/publish/dataset_text.py` (`DATASET_TEXTS`). A dataset with no
+    extra statements of a dataset are in `core/publish/dataset_text.py` (`DATASET_TEXTS`). The
+    versions are in `core/publish/versions/<dataset>.json`; the publish reads them when it
+    builds the card, and stops with exit code 2 and the name of the file when it cannot read it
+    or finds no version. A dataset with no
     summary or no display name makes the publish stop with exit code 2, and a test over the
     registered builders fails when the dataset of a builder has no text, no display name, or a
     default table that its builders do not write, so the pull request that adds the first table

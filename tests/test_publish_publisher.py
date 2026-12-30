@@ -14,6 +14,7 @@ from core.cli import main
 from core.publish import publisher
 from core.publish.card_check import CardRejectedError, check_card
 from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.versions import load_entries
 from core.sources.manifest import Source, load_manifest
 from core.tables.build import Builder
 from core.tables.writer import read_metadata, write_table
@@ -145,6 +146,18 @@ def test_changed_card_text_changes_the_hash(
     retold = publisher.prepare("core", [path], manifest)
     assert retold.content_hash != base
     assert b"\nAnother summary.\n" in retold.files["README.md"]
+
+
+def test_the_published_card_gives_the_version_of_the_file_of_versions(
+    tmp_path: Path, manifest: dict[str, Source]
+) -> None:
+    upload = publisher.prepare("core", [write_macro(tmp_path / "a.parquet")], manifest)
+
+    card = upload.files["README.md"].decode()
+
+    version = load_entries("core")[-1].version
+    assert f"\nVersion: {version} (" in card
+    assert "\n## Versions\n" in card
 
 
 def test_row_groups_do_not_change_the_content_hash(

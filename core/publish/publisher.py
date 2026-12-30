@@ -38,7 +38,7 @@ from core.fetch.lockfile import Lockfile
 from core.publish import hub
 from core.publish.card import build_card
 from core.publish.card_check import check_card
-from core.publish.dataset_text import DATASET_TEXTS
+from core.publish.dataset_text import DATASET_TEXTS, with_versions
 from core.publish.errors import PublishStop
 from core.publish.freshness import check_last_update
 from core.publish.hf_check import CARD_PATH
@@ -136,6 +136,8 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
             file is not a Parquet file written by `write_table` (the message is the one of the
             `TableError` of the reader), or two files hold the same table.
         CardError: If `build_card` refuses the tables or the dataset text (see its Raises).
+        VersionsFileError: If the file of versions of the dataset cannot be read, is missing or
+            holds no version.
     """
     repo_id = repo_id_of(dataset)
     if not paths:
@@ -151,6 +153,8 @@ def prepare(dataset: str, paths: Sequence[Path], manifest: Mapping[str, Source])
     if len(set(names)) != len(names):
         raise PublishError(f"two files hold the same table: {', '.join(names)}")
     text = DATASET_TEXTS.get(dataset)
+    if text is not None:
+        text = with_versions(text, dataset)
     digest = hashlib.sha256()
     stable = [replace(item, build_date="", commit="") for item in metadata]
     digest.update(build_card(repo_id, stable, manifest, text).encode())
@@ -297,6 +301,8 @@ def run(
             written by `write_table`, two files hold the same table, or the dataset holds a
             table that the files do not hold.
         CardError: If `build_card` refuses the tables or the dataset text (see its Raises).
+        VersionsFileError: If the file of versions of the dataset cannot be read, is missing or
+            holds no version.
         StaleDateError: If the pinned checksums of an input do not match its date of last update.
         CardRejectedError: If the Hub rejects the YAML of the card (real run only).
     """

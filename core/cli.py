@@ -17,20 +17,20 @@ Exit codes:
   an invalid manifest, a missing lockfile, a table file that `validate` refuses, or a publish
   that stops (a table file that is not Parquet, two files for one table, a table that the
   dataset holds and the publish does not, a stale date of last update, a card that cannot
-  state a licence, a card whose YAML the Hub rejects). Nothing is uploaded. Also 2 for
-  `nomenclature-page` when a file of its lists folder is missing, or when a gap of mission
-  codes has no note (the message names the year and the programmes). Also 2 for `coverage` when
-  a table file is missing or unreadable (the message names the file), a table has no registered
-  builder in its dataset, two counted tables have one name (the message names the table and both
-  datasets; nothing is written), or the built tables hold a row that the summaries cannot count
-  (a year outside `YEARS`, a stage or budget part that the schema does not list, a source id
-  that the builder does not read). Also 2 for `build`, `validate`, `publish` and `coverage` when
-  the file of `--blocked` is missing, is not JSON, has no key `blocked`, holds a value that is
-  not a list of strings, or names an unknown dataset (the message names the file; nothing is
-  built, checked or uploaded), and for `coverage --blocked` without `--check`. Also 2 for
-  `version` when the file of versions cannot be used (the message names it), the dataset has no
-  table, its tables equal its last version and no `--note` is given, or `--update-last` finds no
-  entry to complete.
+  state a licence, a file of versions that cannot be read, is missing or holds no version, a card
+  whose YAML the Hub rejects). Nothing is uploaded. Also 2 for `nomenclature-page` when a file of
+  its lists folder is missing, or when a gap of mission codes has no note (the message names the
+  year and the programmes). Also 2 for `coverage` when a table file is missing or unreadable (the
+  message names the file), a table has no registered builder in its dataset, two counted tables
+  have one name (the message names the table and both datasets; nothing is written), or the built
+  tables hold a row that the summaries cannot count (a year outside `YEARS`, a stage or budget
+  part that the schema does not list, a source id that the builder does not read). Also 2 for
+  `build`, `validate`, `publish` and `coverage` when the file of `--blocked` is missing, is not
+  JSON, has no key `blocked`, holds a value that is not a list of strings, or names an unknown
+  dataset (the message names the file; nothing is built, checked or uploaded), and for `coverage
+  --blocked` without `--check`. Also 2 for `version` when the file of versions cannot be used (the
+  message names it), the dataset has no table, its tables equal its last version and no `--note`
+  is given, or `--update-last` finds no entry to complete.
 - 3: `fetch` only: every other source was fetched, but the host of at least one source did not
   answer, limits the rate of requests (HTTP 429) or asks to wait (HTTP 503 with `Retry-After`).
   When the host says how long, the fetch first waits and tries again, up to 571 seconds of waits

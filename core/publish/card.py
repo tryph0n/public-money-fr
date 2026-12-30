@@ -410,6 +410,45 @@ def _no_licence_section(dated: Sequence[tuple[Source, LastUpdate]]) -> list[str]
     return lines
 
 
+#: The rule of the numbers, one text for each paragraph of the section Versions.
+VERSIONS_RULE = (
+    "A version has three numbers, MAJOR.MINOR.PATCH, for example 2.1.0. It follows "
+    "[Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html), where the public "
+    "interface is the tables and their columns. The tag of a version keeps the files of the "
+    "dataset as they are at this version, for good.",
+    "Before version 1.0.0, the tables and columns can still change, and each such change gets a "
+    "new version. When the second number rises, for example from 0.9.0 to 0.10.0, code that reads "
+    "the tables may need a change: this is for each change that needs a major version from 1.0.0 "
+    "on (next paragraph). The third number rises for each other change: an addition, a column "
+    "that no longer holds empty cells, or a correction.",
+    "From version 1.0.0 on, code that reads the tables may need a change when the first number "
+    "rises. A major version removes or renames a table or a column, changes the type, the unit or "
+    "the meaning of a column, lets a column hold empty cells, removes or renames an allowed "
+    "value, or changes the key of a table. A minor version adds a table, a column or an allowed "
+    "value, or stops a column from holding empty cells. A patch version corrects what this "
+    "project's own processing made wrong, with the same tables, columns and allowed values.",
+    "Rows that a source adds, corrects or removes, a new source and new texts of this card never "
+    "give a new version: the date of the last update of each source is in the table Inputs.",
+)
+
+
+def _version_line(text: DatasetText) -> list[str]:
+    if text.version is None:
+        return []
+    return [f"Version: {text.version} ([what changed in each version](#versions))", ""]
+
+
+def _versions_section(text: DatasetText) -> list[str]:
+    if not text.versions:
+        return []
+    lines = ["## Versions", "", "\n\n".join(VERSIONS_RULE), ""]
+    for entry in reversed(text.versions):
+        lines.extend([f"### {entry.version}", ""])
+        lines.extend(f"- {escape(change)}" for change in entry.changes)
+        lines.append("")
+    return lines
+
+
 def _links_section() -> list[str]:
     return [
         "## Links",
@@ -475,14 +514,16 @@ def build_card(
             name of the dataset, the link to its page and the `hf://` paths come from it.
         tables: What each published table says about itself.
         manifest: The sources by id.
-        text: The display name, summary, default table, example query, glossary and extra
-            statements of the dataset.
+        text: The display name, summary, default table, example query, glossary, versions and
+            extra statements of the dataset. A dataset whose `versions` are empty gets no line
+            `Version:` and no section Versions.
         records: The duties of each licence name; `DUTIES`, except in a test of a made-up
             licence.
 
     Returns:
-        The text of `README.md`: YAML metadata, the summary, the links, the tables, the licence
-        of the tables, the section Use the data (DuckDB and pandas), the extra statements, the
+        The text of `README.md`: YAML metadata, the summary, the line `Version:`, the links, the
+        tables, the licence of the tables, the section Use the data (DuckDB and pandas), the
+        section Versions, the extra statements, the
         inputs with their licences and the date of their last update, what the licences of the
         inputs ask for, the change notes of each table with the disclaimers of the licences of the
         inputs, the glossary and the contact.
@@ -531,10 +572,12 @@ def build_card(
         "",
         text.summary.strip(),
         "",
+        *_version_line(text),
         *_links_section(),
         *_tables_section(ordered),
         *_licence_section(repo_name, hub.dataset_url(repo_id)),
         *_use_section(repo_id, text),
+        *_versions_section(text),
     ]
     for statement in text.statements:
         lines.extend([f"## {statement.heading}", "", statement.text.strip(), ""])

@@ -164,7 +164,7 @@ case "$route" in
         ;;
       "ERROR "*)
         host="none, a check of the project stopped the publish"
-        advice="A check of the project stopped the publish of a dataset before its upload: the error line names what to fix (a table, the date of last update of a source, a licence, the text of a dataset, or the card metadata that the Hub refused). Fix it in a pull request, then run the workflow again. The run goes on with the next dataset after such a stop, so other datasets may have been uploaded; the log of the step lists each stop."
+        advice="A check of the project stopped the publish of a dataset before its upload: the error line names what to fix (a table, the date of last update of a source, a licence, the text of a dataset, the file of versions of a dataset, or the card metadata that the Hub refused). Fix it in a pull request, then run the workflow again. The run goes on with the next dataset after such a stop, so other datasets may have been uploaded; the log of the step lists each stop."
         ;;
       *)
         host="huggingface.co"

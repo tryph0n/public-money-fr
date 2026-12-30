@@ -7,6 +7,7 @@ import pandera.pandas as pa
 import pytest
 
 from core.cli import main
+from core.publish.dataset_text import DATASET_TEXTS, VersionsFileError, with_versions
 from core.publish.hub import DATASET_NAMES
 from core.publish.versions import (
     Entry,
@@ -445,3 +446,32 @@ def test_the_versions_of_each_dataset_match_the_tables_of_the_code() -> None:
     ]
 
     assert problems == [], "\n".join(problems)
+
+
+def test_the_text_of_a_dataset_gets_the_versions_of_its_file_when_the_card_is_built(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "core.json").write_text(dump_entries((entry("0.9.0"),)), encoding="utf-8")
+
+    text = with_versions(DATASET_TEXTS["core"], "core", tmp_path)
+
+    assert DATASET_TEXTS["core"].versions == ()
+    assert (text.version, text.versions) == ("0.9.0", load_entries("core", tmp_path))
+
+
+def test_a_broken_file_of_versions_stops_the_publish_with_its_name(tmp_path: Path) -> None:
+    (tmp_path / "core.json").write_text("<<<<<<< HEAD", encoding="utf-8")
+
+    with pytest.raises(VersionsFileError, match=r"core\.json"):
+        with_versions(DATASET_TEXTS["core"], "core", tmp_path)
+
+
+@pytest.mark.parametrize("content", [None, '{"versions": []}'], ids=["missing file", "no entry"])
+def test_a_dataset_with_tables_and_no_version_stops_the_publish(
+    tmp_path: Path, content: str | None
+) -> None:
+    if content is not None:
+        (tmp_path / "core.json").write_text(content, encoding="utf-8")
+
+    with pytest.raises(VersionsFileError, match=r"has tables and no version.*core\.json"):
+        with_versions(DATASET_TEXTS["core"], "core", tmp_path)
