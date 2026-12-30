@@ -10,7 +10,7 @@ import re
 import unicodedata
 
 from web.exhibits import Exhibits, blocks_of, sentences
-from web.model import BeforeComparing, Chart, Content, Fold, SectionLink, Table
+from web.model import BeforeComparing, Chart, Content, Fold, Paragraph, SectionLink, Table
 
 SOURCES_ID = "sources"
 SOURCES_HEADING = "Sources et méthode"
@@ -25,11 +25,11 @@ RESERVED_IDS = frozenset(
         "sources-titre",
     }
 )
-"""The ids that the layout sets itself, which no section and no fold takes."""
+"""The ids that the layout sets itself, which no section, fold or paragraph takes."""
 
 NEXT_FOLDER_ID = "pour-aller-plus-loin"
 """The id of the folder of the next page, which took the place of the section « Pour aller plus
-loin ». A page whose section or fold has this id keeps it there (`next_folder_id`)."""
+loin ». A page whose section, fold or paragraph has this id keeps it there (`next_folder_id`)."""
 
 
 def section_id(heading: str) -> str:
@@ -52,9 +52,9 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     """Return the id of each section of the page, in order.
 
     Raises:
-        ValueError: If two sections or folds have one id, or an id is one that the page already has
-            (the id of an exhibit, of its caption, of a control of a chart or of a part of the
-            layout), the page has the block « Avant de comparer » twice, or a `SectionLink`
+        ValueError: If two sections, folds or paragraphs have one id, or an id is one that the page
+            already has (the id of an exhibit, of its caption, of a control of a chart or of a part
+            of the layout), the page has the block « Avant de comparer » twice, or a `SectionLink`
             names a section that is not on the page.
     """
     if sum(isinstance(block, BeforeComparing) for block in blocks_of(content)) > 1:
@@ -67,7 +67,7 @@ def section_ids(content: Content, exhibits: Exhibits) -> tuple[str, ...]:
     taken |= {control.element_id for chart in exhibits.charts for control in chart.controls}
     named = [
         *((f"section {each.heading!r}", section_id(each.heading)) for each in content.sections),
-        *((f"fold {fold.line!r}", found) for fold, found in _fold_ids(content)),
+        *_kept_ids(content),
     ]
     for name, found in named:
         if found in taken:
@@ -88,16 +88,16 @@ def next_folder_id(content: Content, ids: tuple[str, ...]) -> str | None:
         content: What the page shows.
         ids: The ids of its sections (`section_ids`).
     """
-    used = {*ids, *(found for _, found in _fold_ids(content))}
+    used = {*ids, *(found for _, found in _kept_ids(content))}
     return None if NEXT_FOLDER_ID in used else NEXT_FOLDER_ID
 
 
-def _fold_ids(content: Content) -> list[tuple[Fold, str]]:
-    """Return each fold of the page that has an id, with its id."""
+def _kept_ids(content: Content) -> list[tuple[str, str]]:
+    """Return each fold and paragraph that keeps the id of a former section: its name and the id."""
     return [
-        (block, block.id)
+        (f"fold {block.line!r}" if isinstance(block, Fold) else "paragraph", block.id)
         for block in blocks_of(content)
-        if isinstance(block, Fold) and block.id is not None
+        if isinstance(block, Fold | Paragraph) and block.id is not None
     ]
 
 

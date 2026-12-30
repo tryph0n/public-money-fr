@@ -109,12 +109,20 @@ Inline = str | Code | Link | PageLink | Strong | Cite | SectionLink | SourceLink
 
 @dataclass(frozen=True, init=False)
 class Paragraph:
-    """A paragraph made of plain text, links and bold text, in reading order."""
+    """A paragraph made of plain text, links and bold text, in reading order.
+
+    Attributes:
+        parts: The text and its links.
+        id: The id of the section whose place the paragraph takes, so that a link to that section
+            still leads to it. None for a paragraph that takes the place of none.
+    """
 
     parts: tuple[Inline, ...]
+    id: str | None
 
-    def __init__(self, *parts: Inline) -> None:
+    def __init__(self, *parts: Inline, id: str | None = None) -> None:
         object.__setattr__(self, "parts", parts)
+        object.__setattr__(self, "id", id)
 
 
 @dataclass(frozen=True)

@@ -90,7 +90,7 @@
 {% if project or projects %}
 </div>
 {% for each, items in projects %}
-<div class="project-name">
+<div class="project-name" id="{{ section_id(each.name)|e }}">
 <h2>{{ each.name }}</h2>
 {% if each.about %}
 <p>{{ each.about }}</p>

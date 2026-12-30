@@ -272,9 +272,12 @@ def test_home_shows_each_page_of_the_project_then_the_rest_and_loads_no_chart_li
         r'<p class="folder-tab [^"]*">(.*?)</p>.*?<h3><a href="([^"]*)">', html, re.DOTALL
     )
     assert [(href, name) for name, href in folders] == TABS
+    assert '<div class="project-name" id="finances-publiques">' in html
     rest = html.split("<h2>Le reste du site</h2>")[1].split("</section>")[0]
-    assert re.findall(r'<p><a href="([^"]*)">', rest) == [
-        path for path, _ in HEADER_LINKS if path != "finances-publiques.html"
+    assert re.findall(r'<p(?: id="([^"]*)")?><a href="([^"]*)">', rest) == [
+        ("securite", "securite.html"),
+        ("election-2027", "election-2027.html"),
+        ("", "a-propos-des-donnees.html"),
     ]
     assert '<a href="a-propos-des-donnees.html#les-donnees-brutes">' in rest
     scripts = [attrs.get("src") for attrs in read(site, "index.html").attrs_of("script")]
@@ -286,7 +289,7 @@ def test_home_says_that_a_page_is_in_construction_until_it_reads_a_mart(
     site: Path, page: Page
 ) -> None:
     html = (site / "index.html").read_text(encoding="utf-8")
-    (said,) = re.findall(rf'<p><a href="{page.path}">[^<]*</a>(.*?)</p>', html)
+    (said,) = re.findall(rf'<p id="[^"]*"><a href="{page.path}">[^<]*</a>(.*?)</p>', html)
     assert ("En construction" in said) == (not page.marts)
 
 

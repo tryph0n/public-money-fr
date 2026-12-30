@@ -239,6 +239,6 @@
 {{ table(item, exhibits.label(item), item.caption, exhibits.anchor(item), false) }}
 </div>
 {%- else -%}
-<p>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
+<p{% if item.id %} id="{{ item.id|e }}"{% endif %}>{% for part in item.parts %}{{ inline(part) }}{% endfor %}</p>
 {%- endif %}
 {% endmacro %}

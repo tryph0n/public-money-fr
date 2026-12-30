@@ -4,6 +4,7 @@ The template adds the projects and the folders of their pages, from the catalogu
 summary of each page (`web.folders`), so a page added to a project shows here with no change.
 """
 
+from web.layout import section_id
 from web.model import SITE_NAME, Content, Marts, Page, PageLink, Paragraph, Section
 from web.pages import a_propos_des_donnees, election_2027, securite
 
@@ -11,9 +12,14 @@ ABOUT = a_propos_des_donnees.PAGE
 
 
 def entry(page: Page, subject: str) -> Paragraph:
-    """Return the link to a page and its subject, with its state until it reads a mart."""
+    """Return the link to a page and its subject, with its state until it reads a mart.
+
+    The entry keeps the id that the section of the page had here before (`Paragraph.id`).
+    """
     state = "" if page.marts else "En construction, aucune donnée pour l’instant. "
-    return Paragraph(PageLink(page.title, page.path), f" {state}{subject}")
+    return Paragraph(
+        PageLink(page.title, page.path), f" {state}{subject}", id=section_id(page.title)
+    )
 
 
 def content(marts: Marts) -> Content:

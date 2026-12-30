@@ -685,7 +685,7 @@ li {
   text-decoration-color: currentColor;
 }
 
-section[id] {
+:is(section, p, .project-name)[id] {
   scroll-margin-top: var(--space-5);
 }
 

@@ -1406,10 +1406,11 @@ sees. On paper every fold is open, and so are the entries behind the button of a
 chart or a table in it has its number in the reading order of the page, and it keeps its width and
 text size; only the sentences of the fold keep the width of a line of text. The fold opens when a
 link goes to a block in it, on a click and when the page opens at the address: the browser does it,
-with no script. A fold that takes the content of a section that is online keeps the links to it:
-`Fold(line, blocks, id="ancienne-section")`, with the id of that section. The build refuses an id
+with no script. A fold or a paragraph that takes the place of a section that is online keeps the
+links to it: `Fold(line, blocks, id="ancienne-section")` and `Paragraph(text,
+id="ancienne-section")`, with the id of that section. The build refuses an id
 that the page already has. The folder of the next page has the id `pour-aller-plus-loin` on a page
-where no section and no fold has it.
+where no section, fold or paragraph has it.
 
 ### The caveats before a comparison
 
