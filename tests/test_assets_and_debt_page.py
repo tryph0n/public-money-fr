@@ -153,6 +153,9 @@ def test_the_summary_gives_the_last_balance_sheet_and_says_that_it_is_not_the_bu
     assert "3\u202f300,0 Md€" in content.summary.answer
     assert "non du budget" in content.summary.answer
     assert content.summary.exhibits == (charts(content)[0],)
+    (drawing,) = content.summary.drawings
+    assert drawing.last == "3\u202f300,0 Md€ dus fin 2024"
+    assert "Trait épais : ce que l’État doit. Trait fin : ce qu’il possède." in drawing.notes
 
 
 def test_a_page_with_no_mart_published_has_no_figure_no_download_no_summary_and_still_builds(

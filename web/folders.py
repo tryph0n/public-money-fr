@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from web.exhibits import exhibits_of
 from web.model import Chart, Content, Page, PageLink, Project, SmallChart, Summary, Table
+from web.typography import list_of
 
 
 @dataclass(frozen=True)
@@ -86,7 +87,8 @@ def _folder(
 def _table_links(page: Page, content: Content, summary: Summary) -> tuple[PageLink, ...]:
     """Return a link to each table of the exhibits of a summary, once, with the years of its rows.
 
-    One link says « Voir le tableau »; of several, each names its table by its number.
+    One link says « Voir le tableau »; of several, each starts with the names of its drawings, for
+    a number (« tableau 2 ») means nothing on another page.
 
     Raises:
         ValueError: If an exhibit is not on the page.
@@ -95,6 +97,7 @@ def _table_links(page: Page, content: Content, summary: Summary) -> tuple[PageLi
         return ()
     on_page = exhibits_of(content)
     holders: list[Chart | Table] = []
+    holder_of: list[int] = []
     for exhibit in summary.exhibits:
         try:
             holder = on_page.table_holder(exhibit)
@@ -102,16 +105,17 @@ def _table_links(page: Page, content: Content, summary: Summary) -> tuple[PageLi
             raise ValueError(f"the summary of {page.path!r}: {error}") from error
         if holder not in holders:
             holders.append(holder)
+        holder_of.append(holders.index(holder))
     links = []
-    for holder in holders:
-        name, comma = "le tableau", ""
+    for place, holder in enumerate(holders):
+        text = "Voir le tableau"
         if len(holders) > 1:
-            label = on_page.label(holder).lower()
-            name = f"le {label}" if isinstance(holder, Table) else f"le tableau du {label}"
-            comma = ","
+            pairs = zip(summary.drawings, holder_of, strict=True)
+            names = list_of([drawing.name for drawing, at in pairs if at == place])
+            text = f"{names} : voir le tableau"
         years = _years(holder)
-        when = f"{comma} de {min(years)} à {max(years)}" if len(years) > 1 else ""
-        links.append(PageLink(f"Voir {name}{when}", f"{page.path}#{on_page.table_box(holder)}"))
+        when = f" de {min(years)} à {max(years)}" if len(years) > 1 else ""
+        links.append(PageLink(f"{text}{when}", f"{page.path}#{on_page.table_box(holder)}"))
     return tuple(links)
 
 

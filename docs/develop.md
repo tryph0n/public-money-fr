@@ -713,9 +713,11 @@ Content(
   notes under the drawing from the values: the unit, the years, the accounting system, the break, a
   forecast, a missing year, a gap of zero. A drawing holds no colour; `style.css` gives the one of its
   concept. Amounts that a reader compares take the same `ends`, so that they have one scale.
-- `exhibits` holds each chart or table of the page that has the values of the drawings. The folder
-  links the table of each; of several links, each one names its table (« Voir le tableau 1, de 2013
-  à 2025 »). The build stops when one is not on the page, or when drawings have none.
+- `exhibits` holds the charts or the tables of the page that have the values of the drawings: one for
+  all the drawings, or one for each. The folder links the table of each; of several links, each one
+  starts with the name of its drawing (« Recettes nettes : voir le tableau de 2013 à 2025 »), for the
+  number of a table means nothing on another page. The build stops when one is not on the page, or
+  when a drawing has none.
 - A folder shows the question alone when its page has no summary, and also when one mart of the page
   is not published: a page must not compute a summary from rows that it lacks, and the build drops
   the one that it gives.

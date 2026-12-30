@@ -1,6 +1,7 @@
 """The folders of a project: the next page at the end of each page, and what a summary shows."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -102,26 +103,36 @@ def test_a_folder_shows_its_answer_its_drawing_and_a_link_to_the_table_of_its_pa
     assert box in ids_of(read(tmp_path, "revenue.html"))
 
 
-def test_a_folder_links_each_table_of_its_drawings_once_with_a_text_that_names_it(
+def test_a_folder_links_each_table_of_its_drawings_once_with_the_names_of_the_drawings(
     tmp_path: Path,
 ) -> None:
     sharing, holding = complete(bars(NUMBERS)), complete(programmes_chart(CHART_TABLE))
-    summary = Summary("Réponse.", (DRAWING, DRAWING), exhibits=(sharing, NUMBERS, holding))
+    spent, voted, programmes = (replace(DRAWING, name=n) for n in ("Dépensé", "Voté", "Eau"))
+    summary = Summary("Réponse.", (spent, voted, programmes), exhibits=(sharing, NUMBERS, holding))
     content = Content((sharing, holding, NUMBERS), summary=summary)
 
     html = write_two_pages(tmp_path, content)
 
     links = re.findall(r'<a href="revenue.html#([^"]+)">(.*?)</a>', html)
     assert links == [
-        ("valeurs-tableau-1", "Voir le tableau\u00a01, de 2022 à 2023"),
-        ("valeurs-graphique-2", "Voir le tableau du graphique\u00a02, de 2023 à 2024"),
+        ("valeurs-tableau-1", "Dépensé et Voté\u00a0: voir le tableau de 2022 à 2023"),
+        ("valeurs-graphique-2", "Eau\u00a0: voir le tableau de 2023 à 2024"),
     ]
     assert {box for box, _ in links} <= ids_of(read(tmp_path, "revenue.html"))
 
 
-def test_a_summary_whose_drawings_have_no_table_is_refused() -> None:
-    with pytest.raises(ValueError, match="hold their values"):
-        Summary("Réponse.", (DRAWING,))
+@pytest.mark.parametrize(
+    ("exhibits", "message"),
+    [
+        pytest.param((), "hold their values", id="none"),
+        pytest.param((NUMBERS, NUMBERS), "or one for each", id="two for one drawing"),
+    ],
+)
+def test_a_summary_whose_drawings_do_not_each_have_a_table_is_refused(
+    exhibits: tuple[Table, ...], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        Summary("Réponse.", (DRAWING,), exhibits=exhibits)
 
 
 def test_a_small_drawing_has_no_style_and_no_colour_of_its_own(tmp_path: Path) -> None:

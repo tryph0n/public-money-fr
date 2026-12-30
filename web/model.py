@@ -788,10 +788,12 @@ class Summary:
             words, and the accounting system that they come from.
         drawings: One to three small drawings (`web.small_chart`), or none.
         exhibits: The charts or the tables of the page whose tables give the values of the
-            drawings, to link each of these tables.
+            drawings, to link each of these tables: one for all the drawings, or one for each, in
+            their order.
 
     Raises:
-        ValueError: If there are more than three drawings, or drawings and no exhibit.
+        ValueError: If there are more than three drawings, drawings and no exhibit, or several
+            exhibits that are not one for each drawing.
     """
 
     answer: str
@@ -807,6 +809,8 @@ class Summary:
                 "a summary with drawings names the charts or the tables of its page that hold "
                 "their values (`exhibits`)"
             )
+        if len(self.exhibits) > 1 and len(self.exhibits) != len(self.drawings):
+            raise ValueError("a summary has one exhibit for all its drawings, or one for each")
 
 
 @dataclass(frozen=True)

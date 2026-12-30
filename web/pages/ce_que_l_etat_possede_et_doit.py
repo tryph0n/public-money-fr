@@ -11,6 +11,7 @@ and one definition; the sources list no change of perimeter).
 """
 
 from collections.abc import Iterable
+from dataclasses import replace
 from typing import NamedTuple
 
 import pandas as pd
@@ -371,18 +372,22 @@ def interest_chart(years: list[YearValue]) -> Chart:
 
 
 def summary(years: list[BalanceYear], drawn: Chart) -> Summary:
-    """Return the answer of the page and its drawing: what the State owns and owes."""
+    """Return the answer of the page and its drawing: what the State owns and owes.
+
+    The folder has no room to explain « passif » and « actif », so its drawing uses plain words.
+    """
     last = years[-1]
+    owes, owns = balance_series(years)
     return Summary(
         f"Fin {last.year}, l’État possède {md(last.assets)} Md€ et doit {md(last.liabilities)} "
         f"Md€ : ces montants viennent de son bilan ({GENERAL_ACCOUNTING}), non du budget.",
         (
             small_lines(
-                balance_series(years),
+                (replace(owes, name="ce que l’État doit"), replace(owns, name="ce qu’il possède")),
                 "Ce que l’État doit et possède",
                 unit="Md€",
                 system=GENERAL_ACCOUNTING,
-                last=f"{md(last.liabilities)} Md€ de passif fin {last.year}",
+                last=f"{md(last.liabilities)} Md€ dus fin {last.year}",
             ),
         ),
         exhibits=(drawn,),
