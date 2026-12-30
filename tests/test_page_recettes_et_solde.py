@@ -221,19 +221,28 @@ def revenue_until(year: int) -> pd.DataFrame:
 
 
 @pytest.mark.parametrize(
-    ("last_year", "expected"),
+    ("last_year", "expected", "caveat"),
     [
-        (2026, "360,0 Md€ en 2025, 5,0 Md€ de moins que la prévision votée"),
-        (2024, "380,0 Md€ en 2024, 10,0 Md€ de plus que la prévision votée"),
+        (
+            2026,
+            "360,0 Md€ en 2025, 5,0 Md€ de moins que la prévision votée",
+            "En 2025, les recettes nettes sont inférieures de 1,4 % à la prévision",
+        ),
+        (
+            2024,
+            "380,0 Md€ en 2024, 10,0 Md€ de plus que la prévision votée",
+            "En 2024, les recettes nettes sont supérieures de 2,7 % à la prévision",
+        ),
     ],
     ids=["below the vote, before a year that is voted only", "above the vote"],
 )
 def test_the_last_collected_revenue_comes_with_its_gap_in_words_and_with_its_unit(
-    marts_in: Any, last_year: int, expected: str
+    marts_in: Any, last_year: int, expected: str, caveat: str
 ) -> None:
     content = page.PAGE.content(marts_in(revenue_vote_execution=revenue_until(last_year)))
 
     assert last_figure(chart_of(content, "Recettes nettes")) == expected
+    assert caveat in words(content)
 
 
 @pytest.mark.parametrize(
@@ -259,8 +268,6 @@ def test_the_questions_before_comparing_are_those_of_the_charts_on_the_page(
 
     asked = [b for b in blocks_of(content) if isinstance(b, BeforeComparing)]
     assert [[c.question for c in b.caveats] for b in asked] == ([questions] if questions else [])
-    if published == ALL:
-        assert "En 2025, les recettes nettes s’écartent de 1,4 % de la prévision" in words(content)
 
 
 def test_the_summary_tells_the_last_revenue_with_its_levies_and_the_last_balance(

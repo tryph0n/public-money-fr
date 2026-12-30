@@ -384,7 +384,7 @@ def starts(
     interest: list[YearValue] | None,
     rate: list[MonthValue] | None,
 ) -> Paragraph | None:
-    """Say where each published series starts: they do not start in the same year."""
+    """Say where each series starts on the page: they do not start in the same year."""
     found = []
     if balance:
         found.append(f"le bilan en {balance[0].year}")
@@ -396,7 +396,10 @@ def starts(
             "programme que ce site reprend)"
         )
     if rate:
-        found.append(f"le taux de marché en {rate[0].name}")
+        found.append(
+            f"le taux de marché en {rate[0].name} (la source commence en 1980 ; le site le garde "
+            "depuis le début du bilan)"
+        )
     if not found:
         return None
     return Paragraph(
@@ -407,7 +410,7 @@ def starts(
         "la comptabilité budgétaire de l’État : ce que le budget exécuté compte dans l’année. La "
         "dette négociable et le taux de marché ne viennent ni de l’une ni de l’autre, et ils sont "
         "mensuels. Une série d’une comptabilité ne sert pas à vérifier une série d’une autre. Les "
-        f"séries ne commencent pas la même année : {list_of(found)}."
+        f"séries ne commencent pas la même année sur cette page : {list_of(found)}."
     )
 
 
@@ -461,7 +464,9 @@ def folds(
             )
         )
     if starting is not None:
-        found.append(Fold("Ce que compte chaque série, et depuis quand elle existe.", (starting,)))
+        found.append(
+            Fold("Ce que compte chaque série, et depuis quand elle est montrée.", (starting,))
+        )
     if debt:
         found.append(Fold("Ce que compte la dette négociable.", (DEBT_DEFINITION,)))
     if interest:

@@ -87,6 +87,7 @@ TOTAL_WORDS = {
     DONE: ("dépensé", "dépensés"),
 }
 QUESTION = Question("Que dépense l’État, et avec quel argent ?")
+EUROS_OF_EACH_YEAR = Paragraph("En euros de chaque année, hausse des prix comprise.")
 FORMS: tuple[tuple[str, Concept, Stage], ...] = (
     (HAD, "revenue", "outturn"),
     (DECIDED, "spending", "voted"),
@@ -480,11 +481,11 @@ def refunds_fold(marts: Marts, year: int) -> Fold | None:
 
 
 def vote_fold(marts: Marts, year: int, decided: float, done: float) -> Fold:
-    """Return why spending above the vote is not an overrun, with the fonds de concours."""
+    """Return why the gap to the vote does not measure an overrun, with the fonds de concours."""
     fonds = one_value(marts[FONDS_REVENUE], "executed_eur", year=year, line_label=FONDS)
     in_fonds = f" En {year}, l’État en a encaissé {md(fonds)} Md€." if fonds else ""
     return Fold(
-        "Dépenser plus que le budget voté n’est pas un dépassement",
+        "L’écart au budget voté ne mesure pas un dépassement",
         (
             Paragraph(
                 f"En {year}, l’État a dépensé {md(abs(done - decided))} Md€ "
@@ -589,7 +590,7 @@ def blocks_of_page(marts: Marts, mart: Mart) -> tuple[tuple[Block, ...], Summary
     table = table_of(frame)
     row = charts_of(mart, table)
     marked = marked_table(mart)
-    blocks: list[Block] = [row]
+    blocks: list[Block] = [EUROS_OF_EACH_YEAR, row]
     folds: list[Fold | None] = [
         Fold(f"Le tableau, de {int(frame['year'].min())} à {int(frame['year'].max())}", (table,))
     ]

@@ -187,6 +187,34 @@ def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one
     assert [key for key in found if key[1] == "154"] == [(None, "154")]
 
 
+def test_a_mission_says_that_its_programmes_change_only_when_they_are_not_the_same_each_year() -> (
+    None
+):
+    rows = lines_of(
+        [
+            {"year": year, "budget_part": "BG", "programme_code": code, "mission_family": family}
+            | {"voted": Decimal(1), "executed": Decimal(1)}
+            for year, code, family in (
+                (2024, "152", "Defence"),
+                (2025, "152", "Defence"),
+                (2024, "150", "School education"),
+                (2025, "150", "School education"),
+                (2025, "151", "School education"),
+            )
+        ]
+    )
+
+    readings = choice_readings(choices(rows, general_totals(ve.totals(rows))))
+
+    said = {r.keys["mission"]: r.sentence for r in readings if r.keys["programme"] == "tous"}
+    changed = "Cette mission ne réunit pas les mêmes programmes chaque année"
+    assert {mission: changed in sentence for mission, sentence in said.items()} == {
+        "tous": False,
+        "Défense": False,
+        "Enseignement scolaire": True,
+    }
+
+
 def test_the_figure_of_a_negative_spending_says_that_the_source_gives_it() -> None:
     rows = ve.prepare(frames()[0])
     rows.loc[(rows["programme_code"] == "151") & (rows["year"] == 2025), "executed"] = Decimal(-5e6)

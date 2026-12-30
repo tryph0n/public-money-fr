@@ -98,6 +98,15 @@ def test_each_chart_answers_one_question_with_the_last_amount_of_its_series(
     ]
 
 
+def test_a_reader_learns_before_the_first_chart_that_the_amounts_hold_the_rise_of_prices(
+    content_of: Any,
+) -> None:
+    before, first = list(blocks(content_of()))[:2]
+
+    assert isinstance(first, ChartRow)
+    assert "hausse des prix comprise" in text_of(before.parts)
+
+
 def test_the_three_charts_draw_one_scale_that_the_highest_amount_sets(content_of: Any) -> None:
     charts = charts_of(content_of())
 
@@ -290,7 +299,7 @@ def test_a_year_that_the_state_spent_less_than_the_vote_does_not_speak_of_an_ove
     years = tuple(y if y[0] != 2025 else (2025, "310.00", "420.00", "410.00", None) for y in YEARS)
     monkeypatch.setattr(support, "YEARS", years)
 
-    (fold,) = [f for line, f in folds_of(content_of()).items() if "dépassement" in line]
+    fold = folds_of(content_of())["L’écart au budget voté ne mesure pas un dépassement"]
 
     text = text_of(fold.blocks[0].parts)
     assert "dépensé 10,0 Md€ de moins que le budget voté" in text

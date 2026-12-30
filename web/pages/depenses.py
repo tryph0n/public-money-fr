@@ -489,11 +489,13 @@ class Chosen(NamedTuple):
         subject: What the sentences call the choice.
         years: Every year of the files. A year in which the choice has no row has no amount: the
             charts show it as missing, not as zero.
+        regrouped: True for a mission whose programmes are not the same in all its years.
     """
 
     keys: dict[str, str]
     subject: str
     years: list[ChosenYear]
+    regrouped: bool = False
 
 
 def _of_total(total: ve.Total) -> ChosenYear:
@@ -545,6 +547,7 @@ def choices(rows: pd.DataFrame, general: list[ve.Total]) -> Iterator[Chosen]:
             {"mission": name, "programme": ALL},
             f"mission « {name} »",
             of_mission(of_family, cast(str, family)),
+            regrouped=of_family.groupby("year")["programme_code"].agg(frozenset).nunique() > 1,
         )
     of_code = dict(iter(rows.groupby("programme_code")))
     for p in ve.each(ve.programmes(rows)):
@@ -607,6 +610,12 @@ GAP_WORDS = by_sign(
 """Says beside the figure of a gap what its sign means."""
 
 
+REGROUPED = (
+    "Cette mission ne réunit pas les mêmes programmes chaque année : une partie de l’évolution "
+    "peut venir de programmes qui y entrent ou en sortent."
+)
+
+
 def _choice_reading(
     one: Chosen, values: list[tuple[int, Decimal | None]], what: str, **words: Any
 ) -> Reading:
@@ -641,7 +650,10 @@ def choice_readings(every: Iterable[Chosen]) -> tuple[Reading, ...]:
             "budget dépensé",
             meaning=NEGATIVE_SPENDING,
             after=" ".join(
-                absent_stages([(y.year, y.voted, y.spent) for y in one.years], CHART_STAGES)
+                (
+                    *absent_stages([(y.year, y.voted, y.spent) for y in one.years], CHART_STAGES),
+                    *([REGROUPED] if one.regrouped else []),
+                )
             ),
         )
         for one in every
@@ -878,9 +890,9 @@ def largest_gap(general: list[ve.Total], notes: Table | None) -> Fold:
                 f"En euros, l’écart le plus grand est celui de {biggest.year} : {size}. "
                 f"{amount_text(extra)} viennent de "
                 f"{_programmes(len(biggest.executed_only), 'qui n’a', 'qui n’ont')} "
-                "aucune ligne de budget voté cette année-là. ",
+                "aucune ligne de budget voté cette année-là. Le total de cette année, dans le ",
                 Cite(notes),
-                " : le total de cette année les nomme.",
+                ", les nomme.",
             ),
         )
     return Fold(f"{biggest.year} : l’écart le plus grand, {size}", tuple(blocks))

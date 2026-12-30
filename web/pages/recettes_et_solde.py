@@ -803,15 +803,17 @@ def before_comparing(
         )
         both = latest_with(net_rows(mart.rows), "voted_eur", "executed_eur")
         if both is not None:
+            gap = float(both["gap_pct"])
             caveats.append(
                 Caveat(
                     "Un écart avec le vote est-il une faute ?",
                     (
                         Paragraph(
                             "Non : c’est la différence entre une prévision votée et l’argent "
-                            f"encaissé. En {both['year']}, les recettes nettes s’écartent de "
-                            f"{number(abs(float(both['gap_pct'])), 1)} % de la prévision que le "
-                            "Parlement a adoptée avec la loi de finances initiale."
+                            f"encaissé. En {both['year']}, les recettes nettes sont "
+                            f"{'supérieures' if gap >= 0 else 'inférieures'} de "
+                            f"{number(abs(gap), 1)} % à la prévision que le Parlement a adoptée "
+                            "avec la loi de finances initiale."
                         ),
                     ),
                 )
