@@ -6,11 +6,11 @@ government (`docs/test_3_execution.md`, "Rule B"):
 
     r(t)   = interest(t) / debt(t-1)                  fraction
     g(t)   = GDP(t) / GDP(t-1) - 1                    fraction, GDP at current prices
-    pb*(t) = d(t-1) * (r(t) - g(t)) / (1 + g(t))      points of GDP
+    pb*(t) = d(t-1) * (r(t) - g(t)) / (1 + g(t))      per cent of GDP
     gap(t) = pb(t) - pb*(t)                           points of GDP
     adjustment(t) = d(t) - d(t-1) + gap(t)            points of GDP, what the rule ignores
 
-`d` is the debt ratio and `pb` the primary balance, in points of GDP (a surplus is positive); `r`
+`d` is the debt ratio and `pb` the primary balance, in per cent of GDP (a surplus is positive); `r`
 and `g` are fractions (0.02 for 2 %), because a percentage in their place gives a result that is
 wrong by a factor of 100.
 
@@ -55,6 +55,7 @@ SERIES = {
 
 _YEAR = pa.Column("int16", description="Year t of the outcome.")
 _FRACTION = "{} (a fraction: 0.02 is 2 %)."
+_LEVEL = "{} in per cent of GDP."
 _POINTS = "{} in points of GDP."
 
 SCHEMA = pa.DataFrameSchema(
@@ -73,26 +74,26 @@ SCHEMA = pa.DataFrameSchema(
         ),
         "previous_debt_ratio": pa.Column(
             "float64",
-            description=_POINTS.format("Debt ratio d(t-1) at the end of year t-1 (Insee)"),
+            description=_LEVEL.format("Debt ratio d(t-1) at the end of year t-1 (Insee)"),
         ),
         "debt_ratio": pa.Column(
             "float64",
-            description=_POINTS.format("Debt ratio d(t) at the end of year t (Insee)"),
+            description=_LEVEL.format("Debt ratio d(t) at the end of year t (Insee)"),
         ),
         "primary_balance": pa.Column(
             "float64",
-            description=_POINTS.format("Primary balance pb(t), a surplus above zero (AMECO)"),
+            description=_LEVEL.format("Primary balance pb(t), a surplus above zero (AMECO)"),
         ),
         "stable_primary_balance": pa.Column(
             "float64",
-            description=_POINTS.format(
+            description=_LEVEL.format(
                 "Primary balance pb*(t) that keeps the debt ratio at d(t-1): "
                 "d(t-1) * (r(t) - g(t)) / (1 + g(t))"
             ),
         ),
         "gap": pa.Column(
             "float64",
-            description=_POINTS.format("Gap pb(t) - pb*(t); below zero, pb was too low"),
+            description=_POINTS.format("Gap pb(t) - pb*(t); below zero, pb was lower than pb*"),
         ),
         "stock_flow_adjustment": pa.Column(
             "float64",
@@ -118,7 +119,7 @@ def debt_arithmetic(
     """Compute r, g, pb* and the gap of each year that has all its inputs.
 
     Each series is indexed by year. The interest and the debt are in euros, the GDP at current
-    prices in euros, the debt ratio and the primary balance in points of GDP.
+    prices in euros, the debt ratio and the primary balance in per cent of GDP.
 
     Args:
         interest: Interest paid in year t.

@@ -151,11 +151,11 @@ FINANCE_SUMMARY = (
     "Table debt_arithmetic: for each year of general government that has all its inputs, the "
     "primary balance that would have kept the debt ratio at its level of the year before "
     "(from the apparent rate of the debt and the growth of GDP at current prices), the actual "
-    "primary balance, their gap and the part of the change of the debt ratio that the gap does "
-    "not explain, in points of GDP, with the rate and the growth as fractions; the interest, "
-    "the primary balance and the GDP are the AMECO series, the debt is the Insee series; these "
-    "are national accounts, not the budget accounting of the State (from the table macro_fr of "
-    "the dataset core).",
+    "primary balance, both in per cent of GDP, their gap and the part of the change of the debt "
+    "ratio that the gap does not explain, both in points of GDP, with the rate and the growth as "
+    "fractions; the interest, the primary balance and the GDP are the AMECO series, the debt is "
+    "the Insee series; these are national accounts, not the budget accounting of the State "
+    "(from the table macro_fr of the dataset core).",
     "Table commitment_deviations: for each year, the balance and the debt of general government "
     "that the State planned, in per cent of GDP, against the balance that the finance law voted "
     "and against the outturn, with each gap in points of GDP; the plan is the latest stability "

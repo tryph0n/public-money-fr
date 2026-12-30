@@ -17,15 +17,15 @@ not use.
 
 ## Which rule serves which test
 
-Tests 2 and 3 use the same three rules, because the voted budget and its execution must meet the
-same conditions. They differ only in the figure that they compare. A pair with no input is
+Tests 2 and 3 use the same three rules, so that the voted budget and its execution are compared with
+the same references. The tests differ only in the figure that they compare. A pair with no input is
 « non calculable », and the site shows it as such with its reason.
 
 | Rule | Question | Test 2, the voted budget | Test 3, the execution |
 | --- | --- | --- | --- |
 | A, commitments | Is the balance, or the debt, the one that the State planned? | balance: calculable from the finance law for 2014; debt: « non calculable » | balance and debt: calculable |
 | B, arithmetic of the debt | Is the primary balance high enough to keep the debt ratio stable? | « non calculable » | calculable |
-| C, realism of the forecasts | Was the forecast of the budget close to what happened? | calculable | calculable, the same figures as in test 2 |
+| C, growth forecasts | Was the forecast of the budget close to what happened? | calculable | calculable, the same figures as in test 2 |
 
 The inputs of each pair and the reason of each « non calculable » are in the table of the page of
 the test.

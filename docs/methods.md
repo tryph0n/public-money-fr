@@ -126,7 +126,7 @@ Assemblée nationale, within 0.50 euro for each cell; the AE of the budget gén�
 2020) and the AE and CP of the annex budgets of 2020 differ from the law for some programmes,
 and the data keeps the published figures.
 {py:mod}`core.tables.rap_synthese` parses the executed stage of 2021 and 2022 (`rap-synthese-2021`,
-`rap-synthese-2022`), two workbooks that the owner downloads by hand (`.xls`, read with the engine
+`rap-synthese-2022`), two workbooks that a person downloads by hand (`.xls`, read with the engine
 `python-calamine`): the sheet `Crédits` gives the four budget parts in AE and in CP, and the block
 of the executed year is found by the second header row, not by a column number. The rows are
 committed (`core/sources/rows/`), with the label frame of the programmes (the programme label and the code and label of its mission, for the nomenclature), so a build needs no raw file. An amount cell holds float noise
@@ -750,11 +750,11 @@ after `through` gives no row. The allowed values of `sector` are `SECTORS` in `c
 
 The two workbooks of Insee by sub-sector, the entries `insee-deficit-sector` and `insee-debt-sector`
 (national accounts, base 2020), are sources of kind `manual`: the
-robots file of www.insee.fr refuses `.xlsx` files to robots, so the owner downloads them by hand
+robots file of www.insee.fr refuses `.xlsx` files to robots, so a person downloads them by hand
 (`docs/extract_rows.md`), `extract` commits their rows and `build` reads the committed rows
 ({py:func}`core.tables.macro_fr_insee_sectors.insee_sector_rows`). The parser,
 {py:func}`core.tables.macro_fr_insee_sectors.sector_parser`, reads the sheets `Figure 1` (billions
-of euros, stored in euros) and `Figure 2` (points of GDP, `pct_gdp`) and stops with the file, the
+of euros, stored in euros) and `Figure 2` (per cent of GDP, `pct_gdp`) and stops with the file, the
 sheet and the cell when the unit line, the years of row 4, a label of rows 5 to 10 or an amount
 is not the one expected. It gives `net_lending` (deficit file, negative for a net borrowing, from
 1949) and `gross_debt` (debt file, the debt at 31 December, from 1978) for general government
@@ -935,13 +935,13 @@ The fourth, {py:func}`core.tables.fiscal_commitments_finance_laws.finance_law_ro
 thirteen initial finance laws for 2014 to 2026 (`finance-law-2014` to `finance-law-2026`), typed by
 hand in the same way, with `commitment_type` `finance_law`. Unlike a plan, a finance law is the
 budget that the Parliament voted: its article liminaire gives the planned effective balance of
-general government for the year of the law, in points of GDP, and this is the voted value that a
+general government for the year of the law, in per cent of GDP, and this is the voted value that a
 plan can be compared with. Each law gives one row: `net_lending` in `pct_gdp`, negative for a
 deficit, `target_year` the year of the law, `document_date` the date of the law and `reference`
 `art. liminaire, p. 3` (the page of the pinned file, which equals the printed page). The first
 initial finance law that has an article liminaire is the law for 2014 (law 2013-1278 of 29
 December 2013, article liminaire, page 3 of text adopted n° 267 of the Assemblée nationale), so
-the years before 2014 have no row: no voted value in points of GDP exists for them. The article
+the years before 2014 have no row: no voted value in per cent of GDP exists for them. The article
 liminaire prints several columns; only the line "Solde effectif" of the column of the finance
 law for its own year is typed. For 2023 to 2026 the table also gives the forecast of the
 programming law or bill for the same year, which is not typed: the column of the programming law
@@ -962,7 +962,7 @@ and leaves out `finance_law`.
 
 `projects.public_finance.growth_forecasts` is the one builder of `budget_growth_forecasts`
 (dataset `finance`, project 2): one row for each budget year from 1999 to 2025, with the growth of
-real GDP that the budget bill of the year relied on, the growth that happened and the error.
+real GDP that the budget bill of the year relied on, the growth that happened and their gap.
 
 - The forecast of year t is the growth of GDP in volume for year t that the bill of year t relies
   on, as the government filed it, not the forecast of the latest stability programme: for 2014 the
@@ -999,11 +999,11 @@ real GDP that the budget bill of the year relied on, the growth that happened an
   read through `Builder.reads` from the table of the same build, not from the AMECO file again. It
   comes from the latest AMECO release, not from the first estimate of each year, so a later release
   can revise it; the card gives the date of last update of the AMECO input.
-- The error is the realised growth minus the forecast, in points of growth, rounded to the six
+- The gap (`growth_gap`) is the realised growth minus the forecast, in points of growth, rounded to the six
   decimals of AMECO. A year with no forecast or no realised growth has no row, and the build logs
-  it: a row with a gap would read as an error of zero. A second `real_growth` row for a year stops
+  it: a row with an empty value would read as a gap of zero. A second `real_growth` row for a year stops
   the build.
-- Each bill of 2010 to 2025 gives the planned balance of general government in points of GDP for
+- Each bill of 2010 to 2025 gives the planned balance of general government in per cent of GDP for
   its year, and each manifest entry names its page; the article liminaire of the bill first appears
   with the bill for 2014. The bills of 1999 to 2009 give it too, in the text or a table of the
   report; the bill of 2000 gives it in its exposé général des motifs. Each manifest entry names its
@@ -1184,7 +1184,7 @@ the State; the page « Toutes les administrations publiques » shows it.
 - Indicators: the deficit (`net_lending`, negative for a net borrowing) and the Maastricht debt
   (`gross_debt`) of general government (`S13`), of its three sub-sectors central government
   (`S1311`), local government (`S1313`) and social security funds (`S1314`), and of the State
-  (`state`) and the ODAC (`odac`), in euros and in points of GDP; the net debt (`net_debt`) of
+  (`state`) and the ODAC (`odac`), in euros and in per cent of GDP; the net debt (`net_debt`) of
   general government, in euros only, because `macro_fr` holds no share of GDP for it, from 1995.
   `state` and `odac` are the two parts of `S1311`: the table never sums them with it.
 - The table starts in 1978, the first year of `FIRST_YEAR_STATE_ODAC`: the debt by sub-sector and

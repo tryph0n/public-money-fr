@@ -1,4 +1,4 @@
-"""Rule C of tests 2 and 3, the realism of the forecasts: its section on both pages.
+"""Rule C of tests 2 and 3, the growth forecasts: its section on both pages.
 
 The section is the same for the two tests, because the forecast is that of the bill as filed,
 before the vote; the government can change it during the debate. It

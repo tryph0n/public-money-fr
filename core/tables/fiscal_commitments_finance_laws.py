@@ -1,10 +1,10 @@
 """Initial finance laws, typed by hand into `fiscal_commitments`.
 
 The article liminaire of an initial finance law (« loi de finances initiale ») gives the planned
-effective balance of general government for the year of the law, in points of GDP: the deficit that
-the Parliament voted, not the deficit that a plan announced. Organic law 2012-1403 of 17 December
-2012 (article 7) asked for it; the first law that has one is the law for 2014. No file gives it, so
-each law is typed from its text, one typed file for each,
+effective balance of general government for the year of the law, in per cent of GDP: the deficit
+that the Parliament voted, not the deficit that a plan announced. Organic law 2012-1403 of 17
+December 2012 (article 7) asked for it; the first law that has one is the law for 2014. No file
+gives it, so each law is typed from its text, one typed file for each,
 `core/sources/typed/<source id>/fiscal_commitments.csv` (see the page "Type the rows of a pinned
 document", `docs/typed_rows.md`). `commitment_type` is `finance_law`, `indicator` `net_lending`
 (negative for a deficit) and `unit` `pct_gdp`, as for the programming laws

@@ -81,10 +81,10 @@ interest and its balance are in another world: cash, and the State alone.
 
 ## Rule C: the forecasts of the budget
 
-[Rule C](test_3_execution.md#rule-c-the-realism-of-the-forecasts) compares each forecast of the
+[Rule C](test_3_execution.md#rule-c-the-growth-forecasts) compares each forecast of the
 budget with what happened. It is the same in tests 2 and 3, figure for figure, because the forecast
 is that of the bill as filed, before the vote; the government can change it during the debate.
 
 Example: the bill for 2025 forecast a growth of 1.1 %, and the realised growth is 0.804518 %. The
-error is 0.804518 − 1.1 = −0.295482 point (`budget_growth_forecasts`, year 2025, source
+gap is 0.804518 − 1.1 = −0.295482 point (`budget_growth_forecasts`, year 2025, source
 `resf-plf-2025`, p. 47 of the PDF file).

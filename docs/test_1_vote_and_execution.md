@@ -233,7 +233,7 @@ The first pair is section 13 of the file, with its three lines: 1301, the tax it
 `Contribution sociale sur les bénéfices des sociétés`; 1303, the contribution that the Caisse des
 dépôts et consignations pays in place of the tax. The second pair is line 1301 alone. Both are
 right. A gap from the voted amount of the second to the collected amount of the first gives
-−17.6 %, which is the gap of nothing.
+−17.6 %, which has no meaning, because the two amounts do not cover the same lines.
 
 The levies on revenue have a sign of their own. `state_revenue_lines` holds them as negative amounts
 (sections 31 and 32 and their total), because they reduce the revenue. So a negative gap means that
