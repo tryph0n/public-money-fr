@@ -188,7 +188,9 @@ def test_a_programme_of_two_missions_has_a_sentence_for_each_and_another_has_one
         "dépensé : de 110,0 M€ en 2024 à 118,0 M€ en 2025. Pas de valeur (n. c.) : 2010 à 2023.",
     }
     assert found["Contrôle et exploitation aériens", "tous"] == (
-        "Mission « Contrôle et exploitation aériens », budget dépensé : pas de valeur."
+        "Mission « Contrôle et exploitation aériens », budget dépensé : pas de valeur. Budget "
+        "voté, pas de valeur (n. c.) : 2010 à 2022, 2024 et 2025. Budget dépensé, pas "
+        "de valeur (n. c.) : 2010 à 2025."
     )
     assert [key for key in found if key[1] == "154"] == [(None, "154")]
 
@@ -313,6 +315,39 @@ def test_each_choice_draws_its_gaps_and_says_why_2010_has_none(
 
     assert {year: drawn.get(year) for year in gaps} == gaps
     assert f"Écart non calculable (n. c.) : 2010. {reason}" in said
+
+
+@pytest.mark.parametrize(
+    ("gaps", "start", "empty"),
+    [
+        pytest.param(
+            {2018: Decimal(5_000_000), 2022: Decimal(7_000_000)},
+            "de 5,0 M€ en 2018 à 7,0 M€ en 2022.",
+            "2019 et 2021",
+            id="reason-between-two-empty-years",
+        ),
+        pytest.param({}, "non calculable.", "2018, 2019, 2021 et 2022", id="no-gap-at-all"),
+    ],
+)
+def test_a_year_with_no_gap_has_its_reason_and_is_not_also_a_year_with_no_value(
+    gaps: dict[int, Decimal], start: str, empty: str
+) -> None:
+    every_year = [
+        {"year": y, "budget_part": "BG", "programme_code": "1"} for y in range(2018, 2023)
+    ]
+    line = {"budget_part": "BG", "programme_code": "356", "executed": Decimal(9_000_000)}
+    no_vote = {**line, "year": 2020, "no_gap_reason": "no_voted_row"}
+    with_gap = [{**line, "year": year, "gap_eur": gap} for year, gap in gaps.items()]
+    rows = lines_of([*every_year, no_vote, *with_gap])
+
+    (said,) = [r for r in gap_readings(choices(rows, [])) if r.keys["programme"] == "356"]
+
+    subject = "Programme 356 « Programme », écart : "
+    assert SPACES.sub(" ", said.sentence) == (
+        f"{subject}{start} Écart non calculable (n. c.) : 2020. "
+        "Pas de budget voté pour ce programme cette année : l’écart n’est pas calculable. "
+        f"Pas de valeur (n. c.) : {empty}."
+    )
 
 
 @pytest.mark.parametrize(

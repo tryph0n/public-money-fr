@@ -675,7 +675,9 @@ def absent_gaps(years: list[ChosenYear]) -> str:
         + (reason if len(of_reason) == 1 else reason.replace("cette année", "ces années"))
         for reason, of_reason in without.items()
     ]
-    others = absent_years([(y.year, _million(y.gap)) for y in years if not y.reason])
+    others = absent_years(
+        [(y.year, _million(y.gap)) for y in years], explained=[y.year for y in years if y.reason]
+    )
     return " ".join(filter(None, (*sentences, others)))
 
 
@@ -689,6 +691,7 @@ def gap_readings(every: Iterable[Chosen]) -> tuple[Reading, ...]:
             extremes=BOTH,
             meaning=GAP_WORDS,
             after=absent_gaps(one.years),
+            computed=True,
         )
         for one in every
     )

@@ -150,7 +150,8 @@ def reading(
         extremes: The words of its highest and lowest values: `TOP`, `BOTH`, `BOTTOM`, `NEITHER`.
         meaning: Gives the words of the last value beside the figure. A figure with a sign needs
             them: « −8,3 Md€ » alone does not say what is below what.
-        after: What the reader must know to compare the values, as a whole sentence.
+        after: What the reader must know to compare the values, or why some are missing, as whole
+            sentences. A series with no value has them too.
         computed: Whether the site computes the values: one that lacks an input is then « non
             calculable », and « pas de valeur » is for an amount that the source does not give.
     """
@@ -160,7 +161,7 @@ def reading(
     places = [place for place, (_, value) in enumerate(every) if value is not None]
     named = f"{subject} : " if subject else ""
     if not known:
-        return Reading(f"{capital(f'{named}{absent}')}.")
+        return Reading(" ".join(filter(None, (capital(f"{named}{absent}."), after))))
     when, last = known[-1]
     hole = places[-1] - places[0] >= len(places)
     sentences = [
