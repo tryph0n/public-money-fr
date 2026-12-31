@@ -39,32 +39,54 @@ Three projects share one package, `core`. Each project answers one question.
 
 ```mermaid
 flowchart TB
-    manifest["Source manifest<br>core/sources/*.yaml"] --> fetch["fetch"]
-    fetch --> pins["Pin check<br>sources.lock.json"]
-    pins --> build["build"]
-    manual["Files downloaded<br>by hand<br>and typed values"] --> extract["extract"]
-    extract --> rows["Committed rows<br>core/sources/rows/"]
-    rows --> build
-    build --> validate["validate"]
-    validate --> publish["publish"]
-    publish --> hf["Hugging Face<br>datasets"]
-    hf --> site["Static site<br>GitHub Pages"]
+    accTitle: The path of the data, from the public producers to the site
+    accDescr: The source manifest lists each source of the public producers. For most sources, fetch downloads the file and pins it in sources.lock.json. For the others, a person downloads the file or types its values, and extract writes the rows. Then build makes the tables, validate checks them and publish uploads them to the Hugging Face datasets core and finance. The command web.build makes the static site from the dataset finance.
+    producers(["Public producers<br>budget ministry, INSEE, Eurostat..."])
+    manifest[/"Source manifest<br>core/sources/*.yaml"/]
+    fetch["fetch"]
+    extract["extract"]
+    raw[/"Raw files, pinned in<br>sources.lock.json"/]
+    rows[/"Committed rows<br>core/sources/rows/"/]
+    build["build<br>makes the tables"]
+    validate["validate<br>checks the tables"]
+    publish["publish<br>uploads the tables"]
+    core[("Hugging Face<br>dataset core")]
+    finance[("Hugging Face<br>dataset finance")]
+    web["web.build<br>makes the pages"]
+    site(["Static site<br>GitHub Pages"])
+    producers -->|"the project lists<br>each source"| manifest
+    manifest -->|"a script downloads<br>the file"| fetch
+    manifest -->|"a person downloads the file<br>or types its values"| extract
+    fetch --> raw --> build
+    extract --> rows --> build
+    build --> validate --> publish
+    publish --> core
+    publish --> finance --> web --> site
+    classDef command fill:#1b2030,stroke:#7c8290,color:#ffffff
+    classDef file fill:#f1f2f4,stroke:#7c8290,color:#1b2030
+    classDef place fill:#c6ccd5,stroke:#474d5c,color:#1b2030
+    class fetch,extract,build,validate,publish,web command
+    class manifest,raw,rows file
+    class producers,core,finance,site place
 ```
 
 1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
-   the date of last update of each source. The docs build makes the data catalogue from it.
-2. `fetch` downloads the sources into `data/raw/` and pins each file in `sources.lock.json`. In the
+   the date of last update of each source, also of a source that a person downloads by hand. The
+   docs build makes the data catalogue from it.
+2. `fetch` downloads the sources that a script can download into `data/raw/` and pins each file: it
+   writes its size and its SHA-256 in `sources.lock.json`, so that a later run sees a change. In the
    monthly refresh, the pin check (`core/fetch/pins.py`) compares these pins with the committed ones
    before the build.
 3. `build` runs the table builders of the entry point group `public_money_fr.builders`
    (`pyproject.toml`) and writes Parquet tables in `data/build/<dataset>/`. For a source
    downloaded by hand, a builder reads the rows that `extract` writes, from the file or from values
-   that a person typed, and that are committed.
+   that a person typed, and that are committed. The tables of the dataset `finance` are made from
+   those of `core`, and a few of them also read source files.
 4. `validate` checks the tables against their schemas, the builders and the manifest, and the
    sources of the rows against the source ids of each file.
 5. `publish` uploads the tables of each dataset to Hugging Face, with a card made from the manifest.
-6. `web.build` reads the published tables and writes the static site, which the workflow
-   `.github/workflows/pages.yml` puts on GitHub Pages.
+6. `web.build` reads the published tables of `finance` and writes the static site, which the
+   workflow `.github/workflows/pages.yml` puts on GitHub Pages.
 
 The workflow `.github/workflows/data-refresh.yml` is set to run `fetch`, `build`, `validate`, `publish`
 and a coverage check on the first day of each month and by hand; it skips only the datasets that
