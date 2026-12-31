@@ -505,6 +505,45 @@ read, for each file key:
 
 ## Monthly refresh
 
+The diagram gives the path of one run when no step breaks. Its question is asked for each dataset. A
+dataset is also skipped when it reads a table of a skipped dataset: `finance` reads tables of
+`core`, so a source that blocks `core` blocks both. A changed source or an unavailable host opens its
+issue and turns the run red, also when no dataset reads the source.
+
+A step that breaks opens the issue "Data refresh failed" too:
+[After a "Data refresh failed" issue](refresh_failed.md) gives the action for each step. When a step
+before `publish` breaks, the run publishes nothing. The site is built again after each run on
+`main`, red or green. The rules and the edge cases are in the text below the diagram.
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 20}}}%%
+flowchart TB
+    accTitle: One run of the monthly refresh
+    accDescr: The job test fetches the files, checks the pins and runs the tests. Then the job refresh fetches and checks again. A dataset whose sources are unchanged and available is built, validated and published. Any other dataset is skipped and keeps its last published tables. A changed source opens the issue Pinned source changed upstream, and a person pins the new file in a pull request, then starts a run. An unavailable host opens the issue Data refresh failed, and a person starts a run later.
+    start(["First day of the month,<br>or a person starts it"])
+    test["Job test:<br>fetch, pin check, tests"]
+    check["Job refresh:<br>fetch, pin check"]
+    ask{"Dataset with<br>a source changed<br>or unavailable?"}
+    publish["Same job:<br>build, validate,<br>publish"]
+    done(["Tables on<br>Hugging Face"])
+    skip["Dataset skipped:<br>it keeps its last<br>published tables"]
+    changed[/"Issue:<br>Pinned source<br>changed upstream"/]
+    failed[/"Issue:<br>Data refresh<br>failed"/]
+    pin(["Pin the new file<br>in a pull request,<br>then start a run"])
+    again(["Start a run<br>later"])
+    start --> test --> check --> ask
+    ask -->|"no"| publish --> done
+    ask -->|"yes"| skip
+    skip -->|"source<br>changed"| changed --> pin
+    skip -->|"host<br>unavailable"| failed --> again
+    classDef command fill:#1b2030,stroke:#7c8290,color:#ffffff
+    classDef file fill:#f1f2f4,stroke:#7c8290,color:#1b2030
+    classDef place fill:#c6ccd5,stroke:#474d5c,color:#1b2030
+    class test,check,publish command
+    class ask,skip,changed,failed file
+    class start,done,pin,again place
+```
+
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and
 by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a file: read
 it on its [page in the Actions
