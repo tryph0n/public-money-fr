@@ -27,6 +27,7 @@ Closes #
 
 - [ ] README (`README.md`, for a visitor: what the project does now, where the data is, how to run it): does a sentence become false with this change? Updated in this pull request (say what), or no sentence becomes false (say which ones you checked):
 - [ ] Docs (`docs/`, the Read the Docs site, the reference: methods, sources, commands, tables): does a sentence become false with this change? Updated in this pull request (say what), or no sentence becomes false (say which ones you checked):
+- [ ] Diagrams (`docs/diagrams.md` shows them all, with the files that each one describes): does a box or an arrow become false with this change? Updated in this pull request (say which), or no diagram becomes false (say which ones you checked):
 - [ ] CI (`.github/workflows/`): updated in this pull request (say what), or no update needed (say why):
 - [ ] Data pipeline (refresh workflow, source manifest, data catalogue): updated in this pull request (say what), or no update needed (say why):
 - [ ] Other shared files (for example `pyproject.toml`, `uv.lock`, `.readthedocs.yaml`, this template): updated in this pull request (say what), or no update needed (say why):

@@ -7,27 +7,37 @@ changes. For the steps to follow, read [Getting started](getting_started.md); fo
 
 ## The path of a file
 
-A file goes from its source to a published table in five steps.
+A file goes from its source to the site in six steps, the same as in the README of the repository.
+In the diagram, a dark rectangle is a command, a slanted box is a set of files that a command reads
+or writes, a cylinder is a published dataset, and a rounded box is where the path starts or ends.
 
-1. Fetch. The source manifest (`core/sources/*.yaml`) names each source, and `fetch` downloads its
-   file and pins it: it writes the size and the SHA-256 of the file in the lockfile,
-   `sources.lock.json`, so that a later run sees that the file changed. A source downloaded by hand
-   is never downloaded by `fetch`.
+```{include} ../README.md
+:start-after: <!-- docs/pipeline_design.md and docs/diagrams.md include from here -->
+:end-before: <!-- docs/pipeline_design.md and docs/diagrams.md include up to here -->
+```
+
+1. Manifest. The source manifest (`core/sources/*.yaml`) names each source, those that a script
+   downloads and those that a person downloads by hand.
+2. Fetch. `fetch` downloads the file of a source and pins it: it writes the size and the SHA-256 of
+   the file in the lockfile, `sources.lock.json`, so that a later run sees that the file changed. A
+   source downloaded by hand is never downloaded by `fetch`: `extract` writes its rows, from the
+   file or from the values that a person typed.
    - A changed pinned file blocks only the datasets that depend on it:
      [record 1](decisions/0001-pin-change-blocks-publish.md).
    - The rows of a source downloaded by hand are committed:
      [record 3](decisions/0003-committed-rows-of-manual-sources.md).
-2. Parse. A parser reads the file of a source into rows.
-3. Build. A table builder makes a table from the rows, and writes it as a Parquet file.
+3. Build. A parser reads the file of a source into rows, and a table builder makes a table from the
+   rows, or from other tables, and writes it as a Parquet file. The tables of the dataset `finance`
+   are made from those of `core`, and a few of them also read source files.
    - The amounts of the State budget and accounts are stored as exact decimals:
      [record 2](decisions/0002-exact-decimal-amounts.md).
 4. Validate. `validate` checks each table against its schema, and the sources of its rows.
 5. Publish. `publish` uploads the tables of each dataset to Hugging Face.
-   - The monthly workflow that runs these steps writes nothing to the repository:
-     [record 4](decisions/0004-refresh-writes-nothing-to-the-repository.md).
-
-The tables are then read by the public site, which is a set of static pages:
-[record 5](decisions/0005-static-site-on-github-pages.md).
+   - The monthly workflow that runs `fetch`, `build`, `validate` and `publish` writes nothing to the
+     repository: [record 4](decisions/0004-refresh-writes-nothing-to-the-repository.md). The section
+     [Monthly refresh](develop.md#monthly-refresh) has a diagram of its run.
+6. Site. The public site reads the published tables of `finance`. It is a set of static pages:
+   [record 5](decisions/0005-static-site-on-github-pages.md).
 
 ## The records
 

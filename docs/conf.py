@@ -23,6 +23,7 @@ extensions = [
     "sphinx.ext.autosummary",
     "sphinx.ext.intersphinx",
     "sphinx.ext.napoleon",
+    "sphinxcontrib.mermaid",
 ]
 
 autosummary_generate = True
@@ -33,6 +34,14 @@ autodoc_preserve_defaults = True
 nitpicky = True
 # A Markdown link can then open a section of a page, for example develop.md#publishing.
 myst_heading_anchors = 2
+# GitHub draws a fenced block `mermaid`, and this line makes Sphinx draw the same block, so the
+# README and the docs share one diagram. The browser draws it, with the Mermaid script that the
+# extension loads from cdn.jsdelivr.net.
+myst_fence_as_directive = ["mermaid"]
+# The default height, 500px, shrinks a tall diagram until its text is too small to read.
+mermaid_height = "auto"
+mermaid_width = "min(100%, 34rem)"
+mermaid_fullscreen = False
 # Smart quotes would turn the apostrophe of a column or file name (Ligne_d'execution) into a curly
 # one, and a reader who copies the name would not find the column.
 smartquotes = False
