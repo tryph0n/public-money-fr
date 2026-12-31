@@ -101,8 +101,8 @@ def share(part: float, total: float) -> float:
 ## Pull requests
 
 Each pull request answers the side-effects checklist of `.github/pull_request_template.md`:
-for the README, the docs, the CI, the data pipeline and the other shared files, it updates each
-one that the change affects in the same pull request, or says why no update is needed.
+for the README, the docs, the diagrams, the CI, the data pipeline and the other shared files, it
+updates each one that the change affects in the same pull request, or says why no update is needed.
 
 The web form and an interactive `gh pr create` offer the template. A body given with `--body`,
 `--body-file` or to the REST API does not get it. So a pull request created from a terminal or with the REST API

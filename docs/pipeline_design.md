@@ -12,8 +12,8 @@ In the diagram, a dark rectangle is a command, a slanted box is a set of files t
 or writes, a cylinder is a published dataset, and a rounded box is where the path starts or ends.
 
 ```{include} ../README.md
-:start-after: <!-- docs/pipeline_design.md includes from here -->
-:end-before: <!-- docs/pipeline_design.md includes up to here -->
+:start-after: <!-- docs/pipeline_design.md and docs/diagrams.md include from here -->
+:end-before: <!-- docs/pipeline_design.md and docs/diagrams.md include up to here -->
 ```
 
 1. Manifest. The source manifest (`core/sources/*.yaml`) names each source, those that a script

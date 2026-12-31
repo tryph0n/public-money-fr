@@ -515,6 +515,7 @@ A step that breaks opens the issue "Data refresh failed" too:
 before `publish` breaks, the run publishes nothing. The site is built again after each run on
 `main`, red or green. The rules and the edge cases are in the text below the diagram.
 
+<!-- docs/diagrams.md includes from here -->
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 20}}}%%
 flowchart TB
@@ -543,6 +544,7 @@ flowchart TB
     class ask,skip,changed,failed file
     class start,done,pin,again place
 ```
+<!-- docs/diagrams.md includes up to here -->
 
 The workflow `.github/workflows/data-refresh.yml` is set to run on the first day of each month and
 by hand ("Run workflow"). Its state (enabled or disabled) is a repository setting, not a file: read

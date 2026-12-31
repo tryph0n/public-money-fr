@@ -37,7 +37,7 @@ Three projects share one package, `core`. Each project answers one question.
 
 ## How it works
 
-<!-- docs/pipeline_design.md includes from here -->
+<!-- docs/pipeline_design.md and docs/diagrams.md include from here -->
 ```mermaid
 flowchart TB
     accTitle: The path of the data, from the public producers to the site
@@ -70,7 +70,7 @@ flowchart TB
     class manifest,raw,rows file
     class producers,core,finance,site place
 ```
-<!-- docs/pipeline_design.md includes up to here -->
+<!-- docs/pipeline_design.md and docs/diagrams.md include up to here -->
 
 1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
    the date of last update of each source, also of a source that a person downloads by hand. The
