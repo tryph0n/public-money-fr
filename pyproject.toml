@@ -35,6 +35,7 @@ docs = [
     "myst-parser>=5.2.0",
     "sphinx>=9.2.0",
     "docutils>=0.23.2",
+    "sphinxcontrib-mermaid>=2.1.1",
 ]
 
 [project.entry-points."public_money_fr.builders"]

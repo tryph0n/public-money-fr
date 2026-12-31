@@ -37,6 +37,7 @@ Three projects share one package, `core`. Each project answers one question.
 
 ## How it works
 
+<!-- docs/pipeline_design.md includes from here -->
 ```mermaid
 flowchart TB
     accTitle: The path of the data, from the public producers to the site
@@ -69,6 +70,7 @@ flowchart TB
     class manifest,raw,rows file
     class producers,core,finance,site place
 ```
+<!-- docs/pipeline_design.md includes up to here -->
 
 1. The source manifest (`core/sources/*.yaml`) gives the producer, the access, the licence and
    the date of last update of each source, also of a source that a person downloads by hand. The
@@ -98,7 +100,7 @@ built as it is, with a record for each main choice.
 
 Stack, from `pyproject.toml`: Python, pandas, pandera, PyArrow, python-calamine, PyYAML,
 huggingface-hub, Jinja2 and Altair; pytest (with pytest-xdist and Playwright), Ruff and mypy for
-the checks; Sphinx, MyST-Parser and Furo for the docs.
+the checks; Sphinx, MyST-Parser, Furo and sphinxcontrib-mermaid for the docs.
 
 ## Status
 
